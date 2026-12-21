@@ -5,6 +5,7 @@ import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { LIMIT, MOST } from '../../../src/engine/time/limits.js';
 import { originOf } from '../../../src/engine/time/map.js';
 import type { Stint } from '../../../src/engine/time/stints.js';
+import { trimmed } from '../../../src/engine/time/trim.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, VoiceSpec } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -265,5 +266,42 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
         );
     }
     expect(child.stints?.length).toBeLessThan(3 * MOST);
+  });
+  it('joins no clock that would read on through one let go of', () => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    m.cue({ patch: ten(), marks: { m: 100 } });
+    const voice = m.cued[0] as Voice<Part, Pose>;
+    const list: Stint[] = [];
+    const write = (since: number, at: number, rate: number) => {
+      const n = list.length;
+      const first = n === 0 ? Number.NEGATIVE_INFINITY : since;
+      list.push({
+        ...{ anchorNow: n === 0 ? 0 : since, anchorElapsed: at, rate, ramp: null, rebuilds: 0 },
+        ...{ skipped: false, rateWritten: false, pendingSeek: false, pendingKeep: false },
+        ...{ from: first, since: first, n, sought: false, soughtBy: Number.NEGATIVE_INFINITY },
+      });
+    };
+    write(0, 0, 1);
+    write(90, 90, 0.8);
+    // Briefly on to 99 and held there, then back to 97, held, and on past the mark at 100.
+    write(100, 98, 0.1);
+    write(110, 99, 0);
+    write(120, 99, -0.02);
+    write(220, 97, 0);
+    write(320, 97, 0.01);
+    write(520, 99, 0.01);
+    let t = 720;
+    for (let i = 0, e = 101; i < 3 * MOST; i++, t += 100, e += 100 * (1 + (i % 2) / 100))
+      write(t, e, 1 + ((i + 1) % 2) / 100);
+    const last = list[list.length - 1] as Stint;
+    const { anchorNow, anchorElapsed, rate } = last;
+    Object.assign(voice, { stints: list, stint: last.n, anchorNow, anchorElapsed, rate });
+    m.sync(t);
+    expect(originOf(voice, 100, false)).toBeCloseTo(620, 6);
+    const count = list.length - MOST / 8;
+    voice.stints = [...trimmed(voice, list, count), ...list.slice(count)];
+    expect(voice.stints.length).toBeLessThanOrEqual(MOST + MOST / 8);
+    expect(originOf(voice, 100, false)).toBeCloseTo(620, 6);
   });
 });

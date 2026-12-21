@@ -79,8 +79,8 @@ export function trimmed<I, O>(
   const zones = zonesOf(voice, (stints[0] as Stint).anchorElapsed);
   const dates = new Set(pinned);
   for (const { on, base, peak } of answers) if (within(zones, base, peak)) dates.add(on);
-  let out = joined(items, MOST, dates);
-  if (out.length > LIMIT) out = joined(out, LIMIT, new Set(ahead));
+  let out = joined(items, MOST, dates, count);
+  if (out.length > LIMIT) out = joined(out, LIMIT, new Set(ahead), count);
   // What an owner took back and forth can't be joined; the oldest of it goes.
   if (out.length > LIMIT) out = [out[0] as Item, ...out.slice(1 - LIMIT)];
   return out.map(({ stint }) => stint);
@@ -313,8 +313,9 @@ function aheadOf<I, O>(voice: Voice<I, O>, stints: readonly Stint[]): number[] {
 /** A stint as it is kept, and what it was played through as, where its owner's clock only ran on. */
 interface Item {
   readonly stint: Stint;
-  /** Where in the list the first it stands for is. */
+  /** Where in the list the first it stands for is, and the last. */
   readonly first: number;
+  readonly last: number;
   readonly leg: Pick<Leg, 'a' | 'b' | 'first' | 'last' | 'peak'> | null;
   readonly needed: boolean;
 }
@@ -361,12 +362,12 @@ function thinned(
       if (spare) continue;
       const prior = out[out.length - 1];
       if (leg !== null && prior?.leg && !prior.needed && prior.leg.b === leg.a) {
-        out[out.length - 1] = join(prior, { stint, first: i, leg, needed: false }, false);
+        out[out.length - 1] = join(prior, { stint, first: i, last: i, leg, needed: false }, false);
         kept[kept.length - 1] = (out[out.length - 1] as Item).stint;
         continue;
       }
     }
-    out.push({ stint, first: i, leg, needed: needed[i] as boolean });
+    out.push({ stint, first: i, last: i, leg, needed: needed[i] as boolean });
     kept.push(stint);
   }
   return out;
@@ -396,9 +397,11 @@ function replaced(kept: readonly Stint[], { a, b }: Leg): { low: number; peak: n
 /**
  * `items` with neighbors joined, the shortest pairs first, until no more than `most` are left: a
  * joined pair runs straight from where the first began to where the second ended, so an origin on it
- * is off by less than the pair lasted. Those in `fixed`, by where they were in the list, stay as they are.
+ * is off by less than the pair lasted. Only neighbors with no stint let go of between them or after
+ * them are joined, so a joined clock reads only where the two read. Those in `fixed`, by where they were
+ * in the list, stay as they are; `count` were given in all.
  */
-function joined(items: Item[], most: number, fixed: ReadonlySet<number>): Item[] {
+function joined(items: Item[], most: number, fixed: ReadonlySet<number>, count: number): Item[] {
   let all = items;
   while (all.length > most) {
     const lasts: number[] = [];
@@ -412,7 +415,11 @@ function joined(items: Item[], most: number, fixed: ReadonlySet<number>): Item[]
         fixed.has(q.first) ||
         // A seek back starts records afresh.
         (q.stint.sought && q.leg.first < p.leg.last) ||
-        !(q.leg.a >= p.leg.b);
+        // A joined clock runs on to where the next kept applies from, so it would read on through
+        // a stint let go of between them or after them instead of what that one read.
+        q.first !== p.last + 1 ||
+        ((all[i + 2] as Item | undefined)?.first ?? count) !== q.last + 1 ||
+        q.leg.a !== p.leg.b;
       lasts.push(apart ? Infinity : (q.leg as Leg).b - (p.leg as Leg).a);
     }
     let over = all.length - most;
@@ -442,6 +449,7 @@ function join(p: Item, q: Item, peak: boolean): Item {
   const { from: applies, since, n, sought } = p.stint;
   return {
     first: p.first,
+    last: q.last,
     needed: p.needed || q.needed,
     leg: { a: from.a, b: to.b, first: from.first, last, peak: Math.max(from.first, last) },
     stint: {

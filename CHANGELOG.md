@@ -156,6 +156,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A child whose rate is written in the frame its owner seeks back, keeping state, dates its stagger and records from
   that seek once it has had many clock writes. Trimming its old clocks missed the owner's seek, and could let go of
   the clock that read a delay again, moving the date of what that delay dates.
+- A voice past the clock writes it keeps whole dates a mark or a delay where its clock crossed it, after running
+  ahead, holding, and running back short of it. Trimming joined the clock before the hold to the hold, and the joined
+  clock ran on over the stretch it let go of, crossing the mark before the voice did.
 
 ## 2.0.0
 
