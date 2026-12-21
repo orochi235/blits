@@ -39,6 +39,8 @@ export class Trail<I> {
   private before: Frame<I> = frame();
 
   private readonly reading: { rows: number; forgotten?: Map<I, number> }[] = [];
+  /** By call depth, the rows a pull whose columns alias wrote, before a later column wrote over them. */
+  private readonly staged: Float64Array[][] = [];
 
   begin(): void {
     this.reading.push({ rows: 0 });
@@ -46,6 +48,27 @@ export class Trail<I> {
 
   end(): void {
     this.reading.pop();
+  }
+
+  /**
+   * Places for this call's rows, column by column, which a pull whose output columns alias writes
+   * each folded value into as it writes the output: the output keeps only the last column's numbers
+   * where they overlap, and `record` copies from these instead.
+   */
+  stage(columns: readonly Column[], rows: number): Float64Array[] {
+    const depth = this.reading.length - 1;
+    let staged = this.staged[depth];
+    if (staged === undefined) {
+      staged = [];
+      this.staged[depth] = staged;
+    }
+    staged.length = columns.length;
+    for (let c = 0; c < columns.length; c++) {
+      const len = rows * (columns[c] as Column).axes;
+      const data = staged[c];
+      if (data === undefined || data.length < len) staged[c] = new Float64Array(Math.max(len, 64));
+    }
+    return staged;
   }
 
   readThrough(rows: number): void {
@@ -59,6 +82,7 @@ export class Trail<I> {
     columns: readonly Column[],
     n = list.length,
     order = 0,
+    staged?: readonly Float64Array[],
   ): void {
     const forgotten = this.reading.at(-1)?.forgotten;
     if (this.now.at !== at) {
@@ -117,8 +141,12 @@ export class Trail<I> {
         data = new Float64Array(Math.max(len, 64));
         p.data[c] = data;
       }
-      const { buffer, byteOffset } = col.out;
-      data.set(new Float64Array(buffer, byteOffset, len));
+      const from = staged?.[c];
+      if (from !== undefined) data.set(from.subarray(0, len));
+      else {
+        const { buffer, byteOffset } = col.out;
+        data.set(new Float64Array(buffer, byteOffset, len));
+      }
       p.keys[c] = col.key;
       p.axes[c] = col.axes;
       p.arrays[c] = col.array;

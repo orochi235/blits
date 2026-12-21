@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A retarget from `'current'` leaves at the speed two `pull`s measured when they wrote several channels into one array. Such a pull was left out of what the mix remembers, since by its end a later channel had written over an earlier one, so the retarget started from rest.
 - A shader body pairs `<` and `>` as WGSL does, so `if array < phase && phase > (params).threshold` binds `params`. The comparison's `<` was taken to open a template the `>` closed, which left the kernel unable to compile.
 - A voice eased by a `linear` easing two of whose distinct inputs round to the same f32 stays on the CPU, with a reason saying so. Packed for the GPU, the curve jumped where it ramps. A fade in that a stagger eases by a function now gives the same reason as any other function easing.
 - An overdamped spring on the GPU keeps its position to f32 precision when its roots are close. Just above the old series cutoff, `(1 - exp(-z)) / z` lost about 10 bits, which put it as far as 0.00073 from the CPU's position.

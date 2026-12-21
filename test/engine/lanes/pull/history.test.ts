@@ -347,3 +347,37 @@ it('retains a zero-width pulled vector alongside scalar channels', () => {
   m.pull([a], { p: new Float64Array(0), x: new Float64Array(1) });
   expect(m.pullTrail?.frames(a)[0]?.pose).toMatchObject({ p: [], x: 0 });
 });
+
+it.each([
+  [false, 1],
+  [true, 1],
+  [false, 0],
+])(
+  'retargets from pulls into aliased columns as from separate ones, lanes %s, rate %s',
+  (lanes, rate) => {
+    type Pose = { x: number; y: number };
+    const a = parts[0] as Part;
+    const run = (aliased: boolean) => {
+      const m = mix<Part, Pose>(kit<Pose>({ x: sum(), y: sum() }), { lanes });
+      m.cue({
+        patch: keys<Part, Pose>(100, [
+          { at: 0, delta: { x: 0, y: 0 } },
+          { at: 1, delta: { x: 100, y: -50 } },
+        ]),
+      });
+      m.sync(0);
+      m.sync(30);
+      m.rate = rate;
+      for (const t of [30, 46]) {
+        m.sync(t);
+        const out = new Float64Array(2);
+        m.pull([a], aliased ? { x: out, y: out } : { x: out, y: out.subarray(1) });
+      }
+      m.cue({ from: 'current', patch: keys<Part, Pose>(100, [{ at: 1, delta: { x: 0, y: 0 } }]) });
+      m.rate = 1;
+      m.sync(70);
+      return m.probe(a);
+    };
+    expect(run(true)).toEqual(run(false));
+  },
+);
