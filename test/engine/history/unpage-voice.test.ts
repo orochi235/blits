@@ -272,3 +272,69 @@ it('keeps a bound owner’s value when a partly restored record pages again', ()
   expect(again.unkept).toBeUndefined();
   expect(again.kept?.get(inner)).toEqual({ n: 3 });
 });
+
+it('retries a whole voice’s page with the send counts of a life that paged before it', () => {
+  const store = memoryStore();
+  let reject = false;
+  const spec = () => ({
+    patch: sender((state) => {
+      if (reject) throw new Error('bad pack');
+      return { ...state };
+    }),
+    as: { kind: 'sender', data: null },
+  });
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store, revive: spec },
+    stepMs: 10,
+  });
+  m.sync(0);
+  const h = m.cue(spec());
+  m.sync(50);
+  m.probe('a');
+  m.drop('a');
+  m.probe('a');
+  const frame = m.seq;
+  const sent = () => [...store.held.values()].find((r) => r.stream === 'sent' && r.seq === frame);
+  m.sync(60);
+  h.fade({ over: 0 });
+  m.sync(70);
+  m.sync(85);
+  expect(sent()).toBeDefined();
+  reject = true;
+  expect(() => m.sync(150)).toThrow('bad pack');
+  reject = false;
+  m.sync(160);
+  expect([...store.held.values()].some((r) => r.stream === 'voice')).toBe(true);
+  expect(sent()?.data).toMatchObject({ lives: [{}, {}] });
+});
+
+it('lists a life once in a frame’s sent row however often a seek has it page again', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store },
+    stepMs: 10,
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({ patch: sender() });
+  m.sync(50);
+  m.probe('a');
+  m.drop('a');
+  m.probe('a');
+  const frame = m.seq;
+  const archived = () => {
+    const live = m.cued[0]?.subjects.get('a');
+    return live === undefined ? undefined : m.sends?.get(live)?.lives?.get(frame);
+  };
+  let now = 50;
+  for (let i = 0; i < 3; i++) {
+    for (const by of [10, 10, 15]) m.sync((now += by));
+    expect(archived()).toHaveLength(1);
+    await m.prepare({ frame });
+    m.seek({ frame });
+  }
+  m.sync((now += 10));
+  m.drop('a');
+  m.sync((now += 100));
+  const row = [...store.held.values()].find((r) => r.stream === 'sent' && r.seq === frame);
+  expect(row?.data).toMatchObject({ lives: [{}, {}] });
+});

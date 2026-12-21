@@ -220,19 +220,18 @@ function loansOf<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice['loans'] {
 export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: number): boolean {
   if (!pageable(voice)) return false;
   const keys = mix.keys as Keys;
+  let sent: SentPages | undefined;
   if (mix.sends !== null) {
+    sent = new SentPages();
     const pages = new PagedLives();
-    const batch = { collect: pages.add, sent: new SentPages() };
+    const batch = { collect: pages.add, sent };
     for (const e of voice.left?.all() ?? []) pageSends(mix, voice, e.subject, e.held, reach, batch);
     for (const key of voice.keyed ?? []) {
       const subject = keys.subject(key) as I;
       pageSends(mix, voice, subject, voice.subjects.get(subject), reach, batch);
     }
     const records = pages.packed();
-    if (records.length > 0) {
-      page(mix.transport, records, reach);
-      batch.sent.commit();
-    }
+    if (records.length > 0) page(mix.transport, records, reach);
   }
   const motion = voice.motion;
   if (motion !== undefined && mix.owner !== null)
@@ -247,6 +246,7 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
     () => data,
     reach,
   );
+  sent?.commit();
   const h = voice.handle as VoiceHandle<I, O>;
   VoiceHandle.page(h, {
     weight: voice.weight,
