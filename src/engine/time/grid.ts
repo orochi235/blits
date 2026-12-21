@@ -50,7 +50,12 @@ export class GridLine {
 
   /** The setting in force now: the host's over the tape's, else the latest one made. */
   get current(): GridMark {
-    return this.over ?? (this.marks[this.marks.length - 1] as GridMark);
+    return this.over ?? this.made;
+  }
+
+  /** The latest setting made for real, whatever the host holds over it. */
+  get made(): GridMark {
+    return this.marks[this.marks.length - 1] as GridMark;
   }
 
   /** Whether any setting it still holds is on. */
@@ -94,7 +99,7 @@ export class GridLine {
   set(grid: number, at: number, seq: number, origin = Number.isNaN(at) ? 0 : at): void {
     revision++;
     const mark = { seq, at: Number.isNaN(at) ? Number.NEGATIVE_INFINITY : at, grid, origin };
-    const last = this.current;
+    const last = this.made;
     // A second write in the same frame at the same time replaces the first.
     if (this.marks.length > 1 && last.seq === seq && last.at === mark.at)
       this.marks[this.marks.length - 1] = mark;

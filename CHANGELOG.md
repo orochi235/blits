@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `grid` set after a seek back keeps the cells it counted once the mix plays past its recorded calls, where the last grid recorded has the same size. It moved to the recorded one's cells. A recorded grid played again under one of its size is kept too, so a seek on past it lands on that grid, not the one before.
 - A seek back on a mix with a `grid` leaves `now` at the time sought. It read the time rounded down onto the grid until the next sync, and a grid set there counted its cells from the rounded time.
 - An owner whose `remap` holds its children's clock at a child's start while it runs back stays for that child, which can start there. Where a sibling finished in the same frame, the owner left and the child never played.
 - A span refitted for a child's backdated fade reads its clock by the writes made by then. Under an owner that had since run back, a `rate` written after the fade counted too, and the children still to come were placed and fitted by the wrong time left.

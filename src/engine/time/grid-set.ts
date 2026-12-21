@@ -69,7 +69,9 @@ export function setGrid(t: Transport, grid: number, mix: Any | null, origin?: nu
     line = mix.grids;
     reached = [mix];
   }
-  if (line.current.grid === grid) return;
+  // A call the tape plays again goes under a grid held over it, so the tape's own is what it changes.
+  const was = t.replaying ? line.made : line.current;
+  if (was.grid === grid && (grid === 0 || origin === undefined || origin === was.origin)) return;
   if (!t.replaying && (t.callsAhead || t.drive !== null)) {
     line.hold(grid, at, t.seq);
     t.gridsHeld = true;

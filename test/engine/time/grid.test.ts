@@ -167,6 +167,42 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     expect(xAt(m, 360)).toBe(300);
     expect(m.now).toBe(310);
   });
+
+  it('keeps the cells a held grid counted once it is taped, over a recorded grid of its size', () => {
+    const m = mix<Dot, Pose>(K, { lanes, grid: 100, history: { ms: 10_000, tape } });
+    m.cue({ patch: clock });
+    m.sync(0);
+    m.sync(500);
+    m.grid = 50;
+    m.sync(600);
+    m.seek(200);
+    m.sync(625);
+    expect(m.now).toBe(225);
+    m.grid = 50;
+    expect(xAt(m, 890)).toBe(475);
+    expect(xAt(m, 940)).toBe(525);
+    expect(xAt(m, 990)).toBe(575);
+    m.seek(520);
+    expect(m.probe(dot).x).toBe(500);
+  });
+
+  it('plays a recorded grid under a held one of its size, for a seek to land on', () => {
+    const m = mix<Dot, Pose>(K, { lanes, grid: 100, history: { ms: 10_000, tape } });
+    m.cue({ patch: clock });
+    m.sync(0);
+    m.sync(500);
+    m.grid = 50;
+    m.sync(600);
+    m.rate = 1.5;
+    m.sync(700);
+    m.seek(200);
+    m.sync(725);
+    m.grid = 50;
+    expect(xAt(m, 1040)).toBe(525);
+    m.seek(560);
+    expect(m.grid).toBe(50);
+    expect(m.probe(dot).x).toBe(550);
+  });
 });
 
 describe('grid errors and transports', () => {
