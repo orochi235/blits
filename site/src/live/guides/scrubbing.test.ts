@@ -180,3 +180,34 @@ it('repaints paused dots, ghosts, and controls after an external seek', () => {
     finish();
   }
 });
+
+it.each([true, false])('reaches a hop again after a drag back is let go, paused %s', (paused) => {
+  const { root, slider, dot, mix, seek, finish } = guide();
+  const drag = (to: number) => {
+    slider.dispatchEvent(
+      new PointerEvent('pointerdown', { pointerId: 1, button: 0, isPrimary: true }),
+    );
+    seek(String(to));
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }));
+  };
+  try {
+    vi.advanceTimersByTime(1000);
+    const hopped = mix.now;
+    dot.click();
+    vi.advanceTimersByTime(300);
+    const mid = mix.now;
+    const top = dot.style.transform;
+    vi.advanceTimersByTime(1000);
+    const latest = mix.now;
+    if (paused) setHeld(root, true);
+    drag(hopped - 500);
+    vi.advanceTimersByTime(64);
+    expect(Number(slider.max)).toBe(latest);
+    expect(root.querySelector('.scrub-time')?.textContent).toContain('s back');
+    drag(mid);
+    expect(mix.now).toBe(mid);
+    expect(dot.style.transform).toBe(top);
+  } finally {
+    finish();
+  }
+});

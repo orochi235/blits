@@ -73,11 +73,7 @@ export default demo((d) => {
       if (!hasFuture(m)) latest = m.now;
     });
 
-  const slider = timeline(d, m, scrubber, {
-    released: () => {
-      latest = m.now;
-    },
-  });
+  const slider = timeline(d, m, scrubber);
   const pose: DotPose = { y: 0 };
   const paint = () => {
     latest = Math.max(latest, m.now);
