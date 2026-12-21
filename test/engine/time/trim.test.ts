@@ -250,9 +250,10 @@ describe('an owner whose ramp turns it, under an owner that runs back', () => {
     for (let t = 610; t <= 1000; t += FRAME) m.sync(t);
     outer.rate = -1;
     for (let t = 1010; t <= 1400; t += FRAME) m.sync(t);
-    const voice = m.cued.find((v) => v.holding !== null && v.owner !== null && v.owner.owner === null);
+    const voice = m.cued.find(
+      (v) => v.holding !== null && v.owner !== null && v.owner.owner === null,
+    );
     // Its ramp peaks at 700 on its owner's clock: at 700 forward, and at 1300 run back.
     expect(turnsOf(voice as Voice<Part, Pose>).sort((a, b) => a - b)).toEqual([700, 1300]);
   });
 });
-

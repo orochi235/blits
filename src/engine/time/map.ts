@@ -523,7 +523,15 @@ function datedOn<I, O>(
     // Its local time came down to here, so it read `elapsed` above, where its owner ran back through.
     const t = crossingWith(clock, elapsed, -1);
     if (!Number.isFinite(t)) return by;
-    const at = search(owner, ownTimeFor(owner, t, true), -1, since, past(by), LAST_DATED, -Infinity);
+    const at = search(
+      owner,
+      ownTimeFor(owner, t, true),
+      -1,
+      since,
+      past(by),
+      LAST_DATED,
+      -Infinity,
+    );
     if (at > -Infinity) return Math.min(at, by);
     // From before its owner turned back, on as it ran when this was written.
     const speed = under * rateWith(clock, local);
