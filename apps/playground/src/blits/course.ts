@@ -8,6 +8,7 @@ import type { Mixed } from './kit';
 import { Player, tryPull } from './player';
 import type { Subject } from './stage';
 import { DEFAULT_PALETTE } from './stages/draw';
+import { Staging } from './staging';
 import { drawnWeight } from './weight';
 
 /** A pose as a mix gives it: a channel whose rule has no rest is absent until something writes it. */
@@ -25,6 +26,9 @@ const NUMBERS: readonly [string, (p: Read) => number | undefined][] = [
 
 /** An unwritten color, spelled as `css` spells any color that shows nothing, so the two match. */
 const CLEAR = css([0, 0, 0, 0]);
+
+/** A replay holds no slider: every level plays as authored and recorded. */
+const HELD: ReadonlyMap<string, number> = new Map();
 
 /** Samples a track takes over a composition's length, by default. */
 export const SAMPLES = 241;
@@ -88,6 +92,8 @@ export function* weighing(
   const built = compile(c, subjects, { listed: false, name: 'score weights' });
   try {
     const { transport, mix, handles, groupHandles } = built;
+    const staging = new Staging();
+    staging.author(c.levels);
     const members = new Map<Handle<Subject>, Handle<Subject>[]>();
     for (const h of handles.values()) {
       for (let owner = h.owner; owner !== undefined; owner = owner.owner) {
@@ -114,6 +120,7 @@ export function* weighing(
       n,
       (host) => {
         mix.drain();
+        staging.stage(built, subjects, HELD, host);
         transport.sync(host);
         pulled = tryPull(mix, subjects, columns, scratch) === null;
       },
@@ -165,6 +172,8 @@ export function* tracing(
   const built = compile(c, subjects, { solos: true, listed: false, name: 'score tracks' });
   try {
     const { transport, solos } = built;
+    const staging = new Staging();
+    staging.author(c.levels);
     const out: Traced = {
       comp: c,
       subject,
@@ -190,6 +199,7 @@ export function* tracing(
       n,
       (host) => {
         for (const m of solos.values()) m.drain();
+        staging.stage(built, subjects, HELD, host);
         transport.sync(host);
         poses.clear();
         for (const [id, m] of solos) {

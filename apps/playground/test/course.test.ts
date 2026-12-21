@@ -440,6 +440,59 @@ it('leaves a gap for a mean offset nothing writes while the voice’s scale stil
   expect(coursesOf(c, subjects, 0, 5).get('grow')?.channel).toBe('scale');
 });
 
+const mover = {
+  name: 'k',
+  value: 0,
+  min: 0,
+  max: 1,
+  moves: [
+    { at: 0, value: 0 },
+    { at: 1000, value: 1 },
+  ],
+};
+
+it('plays a level’s recorded moves in the weight and channel tracks', () => {
+  const c = {
+    ...comp([
+      held('a', { weight: { code: 'level("k")' } }),
+      held('b', {
+        patch: {
+          kind: 'fn',
+          period: 500,
+          writes: ['glow'],
+          at: '(p, s) => ({ glow: level("k")(s) })',
+        },
+      }),
+    ]),
+    levels: [mover],
+  };
+  const tracks = coursesOf(c, subjects, 0, 5);
+  expect(tracks.get('a')?.weights).toEqual([0, 0, 1, 1, 1]);
+  expect(tracks.get('b')?.channel).toBe('glow');
+  expect(tracks.get('b')?.values).toEqual([0, 0, 1, 1, 1]);
+});
+
+it('weighs and traces subjects where the composition’s place puts them', () => {
+  // Every subject stands a hundred columns away until 1000 ms, then on the pointer.
+  const c = {
+    ...comp([
+      held('near', { weight: { code: 'around(3)' } }),
+      held('lit', {
+        patch: {
+          kind: 'fn',
+          period: 500,
+          writes: ['glow'],
+          at: '(p, s) => ({ glow: around(3)(s) })',
+        },
+      }),
+    ]),
+    place: { code: '(s, t) => (t < 1000 ? [100, 0] : [1, 0.5])' },
+  };
+  const tracks = coursesOf(c, subjects, 0, 5);
+  expect(tracks.get('near')?.weights).toEqual([0, 0, 1, 1, 1]);
+  expect(tracks.get('lit')?.values).toEqual([0, 0, 1, 1, 1]);
+});
+
 it('keeps the owner weight at the opening of its child’s fade', () => {
   const c = {
     ...comp([held('kid', { owner: 'g', fade: { in: 100 } })], [group({ id: 'g', weight: 0.75 })]),
