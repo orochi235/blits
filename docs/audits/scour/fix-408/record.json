@@ -1,0 +1,133 @@
+{
+ "run": 408,
+ "areas": [
+  {
+   "area": "apps.playground.blits.stamps",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f3f58bee143fb482ce9ef05c7c5ee393f471610c",
+     "defects": [
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/course.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/course.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/course.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/course.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/flowSignals.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FlowDiagram/types.ts",
+        "apps/playground/src/widgets/FlowDiagram/style.ts",
+        "apps/playground/src/widgets/FoldStamp/stamp.ts",
+        "apps/playground/src/widgets/FoldStamp/curves.ts",
+        "apps/playground/src/app/flowKey.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stamps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] An unwritten mean offset aborts all score traces (scour): fixed 53889910a",
+       "sha": "53889910a"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] Score tracks ignore authored subject placement (scour): fixed 66e35a4f1",
+       "sha": "66e35a4f1"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] Score tracks omit recorded level changes (scour): fixed 66e35a4f1",
+       "sha": "66e35a4f1"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "- [D61] Average-color tracks use a different underlay from the stage (scour): fixed 5eefba98e. Every color rule now goes through one `toHex` over the accent. Only an unwritten color stays clear, so the separate handling for blend rules is gone.",
+       "sha": "5eefba98e"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "- [D62] The flow diagram puts stagger before target (scour): fixed 908be5da2",
+       "sha": "908be5da2"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] Flow stamps ignore a channel's bounds (scour): fixed bf07e16eb. The stamp and the filtered fold draw the actual bounds. The node outline uses one typical \"bounded\" shape per rule for `sum`, `mul`, `max` and `min`, so it doesn't scale to the authored numbers; bounded `norm` keeps its funnel outline. I haven't looked at either drawing on screen.",
+       "sha": "bf07e16eb"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] Stagger grids use grid positions for subjects with authored placement (scour): fixed a2be536f6. The preview now also opens each recorded level at its value at 0 ms, since the same rule covers it.",
+       "sha": "a2be536f6"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour408-apps.playground.blits.stamps-b1",
+     "verify": {
+      "ok": true,
+      "files": 14,
+      "testFiles": {
+       "failed": 0,
+       "passed": 16,
+       "total": 16
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.2816788000000001,
+     "minutes": 7.38955
+    }
+   ]
+  }
+ ],
+ "commit": "f3f58bee143fb482ce9ef05c7c5ee393f471610c",
+ "on": "main",
+ "started": "2026-12-21T20:08:01.079Z"
+}
