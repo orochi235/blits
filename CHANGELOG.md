@@ -78,6 +78,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `timing`'s `shows` runs to the end of a fade out begun during the passes, as its docs say, where the fade runs on past
+  the last pass. It stopped at the last pass, though the voice showed through the fade.
 - `timing` of a voice that opens past its passes at an edge it freezes at, for its clock to bring back, says when it
   shows. It said `never`, though its frozen frame shows from its start and its clock takes it back into its passes.
 - `timing` of a child its host wrote to keeps each of its clocks in force from the mix time it was written. A write

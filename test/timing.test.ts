@@ -388,6 +388,22 @@ describe('writes made as it plays', () => {
   });
 });
 
+it('a fade begun in the passes counts to its end, past the last pass', () => {
+  for (const write of [false, true]) {
+    const m = made();
+    const h = write
+      ? m.cue({ patch: on() })
+      : m.cue({ patch: on(), fade: { out: 200 }, anchor: { out: 350 } });
+    m.sync(0);
+    if (write) h.fade({ at: 350, over: 200 });
+    expect(m.timing(h)).toMatchObject({ plays: { from: 0, to: 400 }, shows: { from: 0, to: 550 } });
+    m.sync(549);
+    expect(m.probe(0).x).toBeGreaterThan(0);
+    m.sync(551);
+    expect(m.probe(0).x).toBe(0);
+  }
+});
+
 it('a fade under an owner running back counts to its end, past the voice’s start', () => {
   const m = made();
   const owner = m.owns({ rate: -0.5, seek: 1075, start: 225 });

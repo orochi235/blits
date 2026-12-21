@@ -141,10 +141,13 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
     !(voice.out !== null && fades < opens) &&
     // A ramp that took its clock out of its passes and turned before its owner opened counts too.
     (spentAt(course, opens, span, endless) || exitBeforeTurn(voice, opens) !== undefined);
+  // A fade begun in its passes, which it shows through to the end.
+  let fadesOn = false;
   if (!owns && !spent && Number.isFinite(opens)) {
     exit = exitOf(course, since, endless ? Infinity : soon, endless ? Infinity : span + late);
     // One already fading stays through its fade, its clock in its passes or not.
-    if (fades < exit || returns(course, exit, keptTo(mix, voice, exit), soon, span + late))
+    fadesOn = fades < exit;
+    if (fadesOn || returns(course, exit, keptTo(mix, voice, exit), soon, span + late))
       exit = Number.POSITIVE_INFINITY;
   }
 
@@ -221,6 +224,9 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
         to: none ? start : hostOf(mix, to),
       });
     }
+
+  // Past its last pass it shows on through such a fade, as far as nothing else cuts it.
+  if (fadesOn) for (const [x, y] of shown) if (x <= leaves && y > leaves) leaves = y;
 
   const reached = met === undefined || met.length > 0;
   const shows: Stretch | undefined =
