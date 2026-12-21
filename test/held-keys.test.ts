@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { objectPage } from '../src/engine/history/page-records.js';
 import { kit, mix, patch, sum } from '../src/index.js';
+import { spring } from '../src/values/motion/motion.js';
 import { memoryStore } from './store.js';
 
 // What a voice holds for a subject under a store, when the host's `keyOf` fails.
@@ -36,5 +38,25 @@ describe('a subject met under a store', () => {
     reaches = true;
     expect(m.probe(dot).x).toBe(1);
     expect(asked).toBe(2);
+  });
+
+  it('pages a motion meeting of an object subject marked as one, so a seek back skips it once collected', () => {
+    const store = memoryStore();
+    const m = mix<Dot, P>(kit<P>({ x: sum() }), {
+      name: 'm',
+      history: { ms: 100, store },
+      keyOf: (d) => d.id as string,
+    });
+    m.sync(0);
+    m.cue({ patch: spring<Dot, P, number>('x', { from: 0, to: 10 }), stagger: () => 500 });
+    const dot: Dot = { id: 'a' };
+    m.sync(10);
+    m.probe(dot);
+    m.sync(20);
+    m.drop(dot);
+    for (let t = 40; t <= 400; t += 20) m.sync(t);
+    const met = [...store.held.values()].filter((p) => p.stream === 'met');
+    expect(met).toHaveLength(1);
+    expect(met.map(objectPage)).toEqual([true]);
   });
 });

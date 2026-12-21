@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A seek back before a motion voice let go of an object subject, once the host has let go of the subject too, no longer puts the subject's key into the voice's waiting set in its place. The store's record of when the voice let go left out that the subject was an object, so it came back as the bare key from `keyOf`.
 - A subject a voice's `target` turned away, probed under a history store whose `keyOf` threw, is asked again on the next probe. The voice recorded the turn-away before asking for the key, so a retry once the host could key the subject skipped `target` and `keyOf` both, and the subject stayed unreached with no key paged.
 - A mix that `pull`s while paused no longer holds on to every subject dropped since. Each subject dropped was kept against the last two frames' pulls, read in them or not, until a pull at a new time replaced them.
 - A retarget from `'current'` takes no empty vector from a `pull` for a zero-width `vec(0, …)` channel no voice had written. The pull's history read every such channel as `[]`, though its output cannot tell an empty vector from none; it now leaves the channel to the fold and its rest.

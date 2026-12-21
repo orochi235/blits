@@ -1,6 +1,5 @@
-import type { Paged } from '../../../types.js';
 import { isObjectSubject, type Key } from '../../history/page-records.js';
-import { page } from '../../history/paging.js';
+import { pageOut } from '../../history/paging.js';
 import { noteBegun } from '../../history/seek/cut.js';
 import { scoreTouched } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -187,23 +186,16 @@ export function trimMeetings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   while ((read[count]?.seq ?? Infinity) <= first.seq) count++;
   const keys = mix.transport.pager === null ? null : mix.keys;
   if (keys !== null) {
-    const out: Paged[] = [];
+    // Filed at the oldest retained frame, so a seek before then can recover it.
+    const bySubject = new Map<I, { at: number; seq: number }[]>();
     for (let i = 0; i < count; i++) {
       const e = read[i] as (typeof read)[number];
-      // File it at the oldest retained frame, so a seek before then can recover it.
-      const r: Paged = {
-        mix: mix.name ?? '',
-        stream: 'met',
-        voice: voice.id,
-        at: first.at,
-        seq: e.seq,
-        data: null,
-      };
-      const key = keys.key(e.subject);
-      if (key !== undefined) r.subject = key;
-      out.push(r);
+      const list = bySubject.get(e.subject);
+      if (list === undefined) bySubject.set(e.subject, [{ at: first.at, seq: e.seq }]);
+      else list.push({ at: first.at, seq: e.seq });
     }
-    page(mix.transport, out, first.at);
+    for (const [subject, out] of bySubject)
+      pageOut(mix, 'met', voice.id, keys.key(subject), out, () => null, first.at);
   }
   if (count === read.length) voice.metRead = null;
   else read.splice(0, count);
