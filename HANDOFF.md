@@ -31,16 +31,20 @@ whose answers save to its `answers` collection (`db_list`). Record each answer w
 --why "<his choice as the fixer's direction>" --tenant blits` (skill `skulkr-rule`), then drop the card from `OPEN` in
 the page.
 
-**Running:** the fix drain over every triaged area, several fix runs at a time on the fleet (the drain sets how many); each lands through blits' gate
-and fast-forwards local `main`. `skulkr scour fix ls --tenant blits` shows where it stands; areas above the cut are
-still to run. Report what landed, what failed its gate, and the spend (`<state>/scour/usage.jsonl`, state is
-`~/.local/state/skulkr/blits`). Never push what it lands without Mike's say.
+**Drain finished** (2026-12-21): 17 areas landed, fixes 396–403 and 405–414, about $35.50 in fix runs on top of $8.08
+for triage. skulkr pushed every landing to `origin` (its `git.push` defaults to true); `skulkr.config.mjs` now sets
+`git: { push: false }`, so later landings move local `main` only. Left over:
+- Fix 404 on `core.time.owner` (D18–D20, D22, and D23) passed verification on `scour404-core.time.owner-b1`, but its merge
+  conflicted in `test/lifecycle.test.ts` and skulkr's repair died on a stale `rebase-apply` directory (a skulkr bug).
+  Land it with `skulkr scour land core.time.owner` or by hand, once Mike says.
+- Still open: `core.time.trim` D3 and D6 (the fixer gave no verdict), 2 in `core.fling` (likely D40 and D41), 2 in
+  `apps.playground.blits.stamps`, 1 each in `core.lanes.lane` and `core.time.owner`, and 4 in `core.time.map`.
 
 **In skulkr** (`~/src/skulkr`, committed on `main`, unpushed): `da9e95c` makes `scour lanes --triage N` stick (the flag
 was parsed and dropped), and `4d3e410` makes the triage brief rule by a rule in the project's `CLAUDE.md` before asking a
 person. Three of 21 triage jobs first failed on "D… appears twice" in the model's reply; rerun, they recorded.
 
-**Before releasing 3.0.0:** what the drain lands goes in Unreleased too, so let it finish (or ask Mike) before
+**Before releasing 3.0.0:** what the drain lands goes in Unreleased too, which it has, so it is ready for
 `npm run release -- 3.0.0`.
 
 ## Getting ready to release 3.0.0 — current work
