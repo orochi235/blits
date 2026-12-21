@@ -1,0 +1,92 @@
+{
+ "run": 399,
+ "areas": [
+  {
+   "area": "core.mix.probe",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "06200e55ae58face8dd32b935cfcc18837c7e9df",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/probe.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/early-reads.ts",
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/probe.ts",
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Role probe before the first sync or with no role voices skipped the read guard (scour): fixed c97e5a5c4",
+       "sha": "c97e5a5c4"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Primitive subjects read before the first sync stayed in the early-read set for the mix's whole life (scour): fixed 46d1c0b13",
+       "sha": "46d1c0b13"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] An aside probe or pull stamped a rest state that `atRest` then reused (scour): fixed e86331f44",
+       "sha": "e86331f44"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Role probe after a sibling was dropped this frame read the frame from before the drop and missed new cues (scour): fixed c97e5a5c4",
+       "sha": "c97e5a5c4"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour399-core.mix.probe-b1",
+     "verify": {
+      "ok": true,
+      "files": 10,
+      "testFiles": {
+       "failed": 0,
+       "passed": 434,
+       "total": 434
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.2486647999999996,
+     "minutes": 7.680983333333334
+    }
+   ]
+  }
+ ],
+ "commit": "06200e55ae58face8dd32b935cfcc18837c7e9df",
+ "on": "main",
+ "started": "2026-12-21T19:30:56.617Z"
+}
