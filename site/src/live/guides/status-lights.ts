@@ -17,6 +17,9 @@ const QUERIES = [
   { name: 'builds', wait: 3200 },
 ] as const;
 
+/** A status in words. It writes no channel, and is cued frozen, so the mix can sleep under it. */
+const status = patch<Light, LightPose>(1, () => ({}), { writes: [] });
+
 function button(label: string): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
@@ -121,7 +124,6 @@ export default demo((d) => {
     label.textContent = name;
     const state = document.createElement('span');
     state.className = 'status-state';
-    state.textContent = 'not fetched';
     const fetcher = button('Fetch');
     fetcher.setAttribute('aria-label', `Fetch ${name}`);
     d.on(fetcher, 'click', () => fetchIt(name, wait));
@@ -138,10 +140,27 @@ export default demo((d) => {
 
   const lights = statusLights(m);
   d.stops(watchQueries(client, lights, (query) => byQuery.get(hashKey(query.queryKey))));
+  // Each status is a voice that draws nothing and plays until the next one, so a seek back puts the
+  // text back with the light.
+  const said = new WeakMap<Handle<Light>, string>();
+  const saying = (key: string) =>
+    m.voices(`state:${key}`).findLast((voice) => voice.state !== 'fading');
   d.stops(
     client.getQueryCache().subscribe(({ query }) => {
-      const el = states.get(hashKey(query.queryKey));
-      if (el !== undefined) el.textContent = `${query.state.status}, ${query.state.fetchStatus}`;
+      const key = hashKey(query.queryKey);
+      if (!states.has(key)) return;
+      const text = `${query.state.status}, ${query.state.fetchStatus}`;
+      const last = saying(key);
+      if (last !== undefined && said.get(last) === text) return;
+      last?.fade({ over: 0 });
+      const voice = m.cue({
+        patch: status,
+        subjects: [],
+        freeze: 'after',
+        name: text,
+        tags: [`state:${key}`],
+      });
+      said.set(voice, text);
     }),
   );
 
@@ -173,6 +192,11 @@ export default demo((d) => {
     (now) => m.sync(now),
     () => {
       settleReplies();
+      for (const [key, el] of states) {
+        const voice = saying(key);
+        const text = (voice && said.get(voice)) ?? 'not fetched';
+        if (el.textContent !== text) el.textContent = text;
+      }
       for (const light of byQuery.values()) {
         const { el } = light;
         m.probe(light, pose);

@@ -62,3 +62,18 @@ it('cancels the older live request when a new branch discards its reply', async 
   expect(state('builds')).toBe('success, idle');
   expect(state('inbox')).toContain('fetching');
 });
+
+it('puts the text back with the light on a seek back, and forward again', async () => {
+  await advance(1000);
+  expect(state('jobs')).toBe('pending, fetching');
+  const m = mix();
+  const during = m.now;
+  await advance(2000);
+  expect(state('jobs')).toBe('success, idle');
+  setHeld(root, true);
+  m.seek(during);
+  expect(state('jobs')).toBe('pending, fetching');
+  setHeld(root, false);
+  await advance(1200);
+  expect(state('jobs')).toBe('success, idle');
+});
