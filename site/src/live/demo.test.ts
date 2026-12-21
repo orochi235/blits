@@ -86,3 +86,17 @@ it('unwinds a failed first draw and leaves a notice until stopped', () => {
   }
   expect(root.dataset.failed).toBeUndefined();
 });
+
+it('takes out what it added on stopping, and leaves what was there', () => {
+  const root = document.createElement('div');
+  const kept = root.appendChild(document.createElement('p'));
+  const run = demo((d) => {
+    d.root.append(document.createElement('canvas'));
+  });
+  const stop = run(root);
+  expect(root.childElementCount).toBe(2);
+  stop();
+  expect([...root.childNodes]).toEqual([kept]);
+  run(root)();
+  expect([...root.childNodes]).toEqual([kept]);
+});

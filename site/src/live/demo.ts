@@ -50,7 +50,10 @@ export interface Stage {
   loop?: Loop;
 }
 
-/** A live demo: `setup` builds it in `root`, and the function returned stops it and undoes it all. */
+/**
+ * A live demo: `setup` builds it in `root`, and the function returned stops it and undoes it all,
+ * taking out of `root` whatever was added since it started.
+ */
 export function demo(
   setup: (d: Demo) => void | PromiseLike<void>,
   report = failDemo,
@@ -128,19 +131,17 @@ export function demo(
       },
       stops: register,
     };
-    // One undo that throws is reported, and the rest still run.
+    // One undo that throws is reported, and the rest still run. What the demo added to `root` goes last.
     const stop = () => {
       if (stopped) return;
       stopped = true;
       for (const fn of undo.splice(0).reverse()) dispose(fn);
+      for (const child of [...root.childNodes]) if (!existing.has(child)) child.remove();
     };
     const fail = (err: unknown, phase: 'startup' | 'running' = 'startup') => {
       if (stopped) return;
       stop();
       console.error(err);
-      for (const child of [...root.childNodes]) {
-        if (!existing.has(child)) child.remove();
-      }
       clearFailure = report(root, err, phase);
     };
     try {
