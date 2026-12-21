@@ -101,7 +101,8 @@ export type Event =
   | { kind: 'hold'; hold: HoldInfo }
   /** Every mark from as far back as the plots reach to `AHEAD_CAP_MS` ahead, earliest first. */
   | { kind: 'marks'; marks: MarkInfo[] }
-  | { kind: 'arming'; on: boolean }
+  /** `seq`: that of the `arm` which armed picking, once disarmed too, so its sender knows it. */
+  | { kind: 'arming'; on: boolean; seq?: number }
   /** Whether the page draws each bounded voice's circle. */
   | { kind: 'circles'; on: boolean };
 
@@ -115,7 +116,8 @@ export type Command =
   | { kind: 'grid'; grid: number }
   /** `seq` numbers the seek, and `viewer` lets its sender recognize the acknowledgment. */
   | { kind: 'seek'; to: number; seq?: number; viewer?: string }
-  | { kind: 'arm'; on: boolean }
+  /** `seq` numbers the arm. The `arming` events that follow from it carry it. */
+  | { kind: 'arm'; on: boolean; seq?: number }
   | { kind: 'circles'; on: boolean }
   | { kind: 'outline'; subject: number | null };
 

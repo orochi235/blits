@@ -18,6 +18,8 @@ section here.
 - The note over a mix without a tape no longer offers stepping while the step button is disabled.
 - After the page behind a wire is replaced, the scrub bar reaches only as far as the new page's hold
   has gone.
+- Collapsing the panel disarms its pick on a slow channel too, where a late report that an earlier
+  pick was canceled had made it forget the new one. `arm` and `arming` carry an optional `seq`.
 
 ## 2.0.0
 

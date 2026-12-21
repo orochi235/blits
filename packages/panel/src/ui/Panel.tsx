@@ -25,12 +25,14 @@ const caseFold = (text: string) =>
 /** What the subject filter compares: labels case folded, with İ, which folds to a dotted i, as i. */
 const folded = (label: string) => caseFold(label).replaceAll('i\u0307', 'i');
 
-const armOwners = new WeakMap<Source, object>();
+/** By source: the panel whose arm stands, null once it is disarmed, and the last arm's `seq`. */
+const arms = new WeakMap<Source, { owner: object | null; seq: number }>();
 
 /** Turns picking off where `owner` is the panel that armed it. */
 function disarm(source: Source, owner: object): void {
-  if (armOwners.get(source) !== owner) return;
-  armOwners.delete(source);
+  const last = arms.get(source);
+  if (last?.owner !== owner) return;
+  last.owner = null;
   source.send({ kind: 'arm', on: false });
 }
 
@@ -119,7 +121,11 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         if (observe(hold)) dispatch({ kind: 'hold', hold, frontier });
         later();
       } else {
-        if (e.kind === 'arming' && !e.on) armOwners.delete(source);
+        if (e.kind === 'arming' && !e.on) {
+          // One from an earlier arm says nothing of the arm still on its way.
+          const last = arms.get(source);
+          if (last !== undefined && (e.seq === undefined || e.seq >= last.seq)) last.owner = null;
+        }
         dispatch(e);
       }
     });
@@ -133,11 +139,16 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   }, [source, observe]);
 
   const send = (command: Command) => {
-    if (command.kind === 'arm') {
-      if (command.on) armOwners.set(source, picker.current);
-      else armOwners.delete(source);
+    if (command.kind !== 'arm') return source.send(command);
+    const last = arms.get(source);
+    if (command.on) {
+      const seq = (last?.seq ?? 0) + 1;
+      arms.set(source, { owner: picker.current, seq });
+      source.send({ ...command, seq });
+    } else {
+      if (last !== undefined) last.owner = null;
+      source.send(command);
     }
-    source.send(command);
   };
   const mix = s.mixes.find((m) => m.id === s.mix);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;

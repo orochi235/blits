@@ -73,6 +73,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   /** The highest `seq` of the seeks handled. */
   let sought = 0;
   let seekAck: NonNullable<HoldInfo['seekAck']> | null = null;
+  /** The `seq` of the arm command that armed picking, the latest while it stays armed. */
+  let armSeq: number | undefined;
   let lastList = '';
   let voicesAt = Number.NEGATIVE_INFINITY;
   let lastMarks = '';
@@ -312,6 +314,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     sendVoices();
   };
 
+  const arming = (on: boolean): Event =>
+    armSeq === undefined ? { kind: 'arming', on } : { kind: 'arming', on, seq: armSeq };
   const page = picking(opts, {
     owner: (subject) => {
       const e = current();
@@ -323,7 +327,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     },
     arming: (on) => {
       if (on) sendSubjects();
-      emit({ kind: 'arming', on });
+      emit(arming(on));
     },
     picked: (s, e) => {
       if (curId !== e) pickMix(e);
@@ -383,6 +387,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         sendHold();
         return;
       case 'arm':
+        if (c.on && (!page.armed() || (c.seq ?? 0) > (armSeq ?? 0))) armSeq = c.seq;
         arm(c.on);
         return;
       case 'circles':
@@ -517,7 +522,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         });
         fn({ kind: 'hold', hold: holdInfo() });
         fn({ kind: 'circles', on: circling });
-        fn({ kind: 'arming', on: page.armed() });
+        fn(arming(page.armed()));
         const e = current();
         fn({
           kind: 'samples',

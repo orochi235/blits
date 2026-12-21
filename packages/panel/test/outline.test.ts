@@ -60,7 +60,10 @@ async function open(docked: boolean) {
     row?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
   });
   expect(sent.at(-1)).toEqual({ kind: 'outline', subject: 7 });
-  return { host, root, sent };
+  const emit = (e: Event) => {
+    for (const fn of [...fns]) fn(e);
+  };
+  return { host, root, sent, emit };
 }
 
 const lastOutline = (sent: Command[]) => sent.filter((c) => c.kind === 'outline').at(-1);
@@ -145,7 +148,7 @@ it('disarms picking when the floating panel collapses and returns keyboard focus
   const pick = host.querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]');
   const collapse = host.querySelector<HTMLButtonElement>('button[title="collapse"]');
   await act(async () => pick?.click());
-  expect(sent.at(-1)).toEqual({ kind: 'arm', on: true });
+  expect(sent.at(-1)).toEqual({ kind: 'arm', on: true, seq: 1 });
   await act(async () => {
     collapse?.focus();
     collapse?.click();
@@ -188,4 +191,20 @@ it('leaves no draw queued after an unmount whose disarming throws', async () => 
     page.dispose();
     m.close();
   }
+});
+
+it('still disarms on collapse after a late report that an earlier pick was canceled', async () => {
+  const { host, root, sent, emit } = await open(false);
+  const press = (title: string) =>
+    act(async () => host.querySelector<HTMLButtonElement>(`button[title="${title}"]`)?.click());
+  await press('pick a subject on the page');
+  await press('pick a subject on the page');
+  await act(async () => {
+    emit({ kind: 'arming', on: true, seq: 1 });
+    emit({ kind: 'arming', on: false, seq: 1 });
+    emit({ kind: 'arming', on: true, seq: 2 });
+  });
+  await press('collapse');
+  expect(sent).toContainEqual({ kind: 'arm', on: false });
+  await act(async () => root.unmount());
 });
