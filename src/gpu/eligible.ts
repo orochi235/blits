@@ -2,12 +2,11 @@ import type { Mixer } from '../engine/mix/mixer.js';
 import { type RoleKey, roleKey } from '../engine/mix/signals/blend.js';
 import { reading } from '../engine/mix/signals/reading.js';
 import type { Voice } from '../engine/voice/voice.js';
-import { curveData } from '../values/motion/easing/easing.js';
 import { remapped } from '../values/motion/easing/remap.js';
 import { type Answers, delayWindow, MAX_DELAY_SPREAD, varies } from './answers.js';
 import { overRoom } from './bounds.js';
 import { IDENT } from './kernel.js';
-import { type ChannelLookup, packOf } from './runner.js';
+import { type ChannelLookup, gpuCurve, packOf } from './runner.js';
 import { weightWhy } from './weight.js';
 import { type ChannelCode, codeFor } from './wgsl/channels.js';
 
@@ -130,8 +129,9 @@ function staggered<I, O>(voice: Voice<I, O>, delays: Float64Array): string | nul
   if (voice.named === null && !voice.beginless && delays.some((d) => d < 0))
     return 'its stagger is asked as subjects are met and gives some a negative delay, so where it ends running back depends on which were read';
   if ((voice.fade.in ?? 0) > 0) {
-    if (curveData(voice.ease) === undefined)
-      return 'its fade in eases by a function, which the GPU cannot run';
+    const curve = gpuCurve(voice.ease);
+    // A fade in eases by the voice's easing.
+    if ('why' in curve) return curve.why;
     if (voice.stalls !== null)
       return 'its fade in stalled where a fade out turned back, and its subjects start at different times';
   }

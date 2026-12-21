@@ -6,6 +6,7 @@ import { packOf } from '../src/gpu/runner.js';
 import { codeFor } from '../src/gpu/wgsl/channels.js';
 import {
   type Channel,
+  type Easing,
   keys,
   kit,
   last,
@@ -96,6 +97,36 @@ describe('packing a keys patch', () => {
       { at: 1, delta: { v: 1 }, ease: (u: number) => u * u },
     ]);
     expect(pack(k)).toEqual({ why: 'its easing is a function, which the GPU cannot run' });
+  });
+  it('keeps a linear easing on the CPU whose distinct inputs round to one f32', () => {
+    // 0.5 and 0.50000002 are one f32, so the packed curve would jump at 0.5 where the CPU's ramps.
+    const blurred = {
+      linear: [
+        [0, 0],
+        [0, 0.5],
+        [1, 0.50000002],
+        [1, 1],
+      ],
+    } as const;
+    const doubled = {
+      linear: [
+        [0, 0],
+        [0, 0.5],
+        [1, 0.5],
+        [1, 1],
+      ],
+    } as const;
+    const why = 'its linear easing has distinct inputs that round to the same f32';
+    const eased = (ease: Easing) =>
+      keys<unknown, O>(1000, [
+        { at: 0, delta: { v: 0 } },
+        { at: 1, delta: { v: 1 }, ease },
+      ]);
+    const tweened = (ease: Easing) => tween<unknown, O>('v', { from: 0, to: 1, ms: 1000, ease });
+    expect(pack(eased(blurred))).toEqual({ why });
+    expect(pack(tweened(blurred))).toEqual({ why });
+    expect(pack(eased(doubled))).toHaveProperty('values');
+    expect(pack(tweened(doubled))).toHaveProperty('values');
   });
   it('packs a first stop eased by a function, since no segment reads its easing', () => {
     const k = keys<unknown, O>(1000, [

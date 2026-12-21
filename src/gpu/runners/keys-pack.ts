@@ -2,9 +2,9 @@ import type { Patch } from '../../types.js';
 import { asColor } from '../../values/color/blend-modes.js';
 import { lchPair } from '../../values/color/lch.js';
 import { shortWay } from '../../values/geometry/turns.js';
-import { CURVE_WIDTH, curveData } from '../../values/motion/easing/easing.js';
+import { CURVE_WIDTH } from '../../values/motion/easing/easing.js';
 import { builtOf } from '../../values/motion/patch.js';
-import { type ChannelLookup, EASING_FUNCTION, type Packed } from '../runner.js';
+import { type ChannelLookup, gpuCurve, type Packed } from '../runner.js';
 import { type ChannelCode, codeFor } from '../wgsl/channels.js';
 import { keysRunner, widthOf } from './keys.js';
 
@@ -90,8 +90,8 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
     let phase = -Infinity;
     for (const [k, pt] of track.all.entries()) {
       // The first stop's easing shapes no segment, so the GPU never reads it.
-      const curve = curveData(k === 0 ? undefined : pt.ease);
-      if (curve === undefined) return { why: EASING_FUNCTION };
+      const curve = gpuCurve(k === 0 ? undefined : pt.ease);
+      if ('why' in curve) return curve;
       let value = pt.value;
       if (code.blend !== undefined && Array.isArray(value)) {
         if (code.blend === 'free' && value.length !== 4) value = asColor(value);
