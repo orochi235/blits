@@ -29,6 +29,7 @@ import {
 import { Arg, Begin, type Lane, type Laned, Per, type Role } from './lane.js';
 import type { LaneHost } from './lanehost.js';
 import {
+  numberFreed,
   owes,
   owesVoice,
   paid,
@@ -498,6 +499,7 @@ const methods = {
   owesVoice,
   paid,
   stretchChanged,
+  numberFreed,
   rerecord,
   reshown,
   voiceChanged,

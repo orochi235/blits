@@ -5,8 +5,9 @@ import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
 import { Flag, Hot } from './crowd/crowd.js';
 import { reportedRow, unplace } from './crowd/rows.js';
+import { settle } from './crowd/sample.js';
 import { seatOf } from './crowd/seat.js';
-import { type Lane, Per, probedWeight, Row } from './lane.js';
+import { type Lane, Per, type Positions, probedWeight, Row } from './lane.js';
 import type { Lanes } from './lanes.js';
 import { reach } from './meet.js';
 
@@ -86,6 +87,35 @@ export function stretchChanged<I, O>(this: Lanes<I, O>, run: Motions<I>, s: numb
     const q = lane.positionOfMotion(s);
     if (q >= 0) lane.fix(q);
   }
+}
+
+/**
+ * A laned voice's patch gave up number `s`: whoever still plays its subject keeps on its record what
+ * a probe read this frame, and asks the patch for a number again at the next fill, which starts the
+ * subject afresh as the general path does. A fill already made this frame gave it the old run's value,
+ * so it no longer stands.
+ */
+export function numberFreed<I, O>(this: Lanes<I, O>, run: Motions<I>, s: number): void {
+  for (const { crowd, row } of this.motionSeats.get(run) ?? []) {
+    if (crowd.data[row * Row.STRIDE + Row.MSLOT] !== s) continue;
+    unsample(this, crowd, row);
+    crowd.restale(row, crowd.hot[row * crowd.stride + Hot.FLAGS] as number);
+  }
+  for (const lane of this.motionLanes.get(run) ?? []) {
+    const p = lane.positionOfMotion(s);
+    if (p < 0) continue;
+    lane.unnumber(p);
+    unsample(this, lane, p);
+  }
+}
+
+/** Settles position `p`'s last sample onto its record, then leaves it with no number and no sample. */
+function unsample<I, O>(lanes: Lanes<I, O>, at: Positions<I, O>, p: number): void {
+  settle(lanes, at, p, at.list[p] as number, at.records[p] as Subject<unknown>);
+  const o = p * Row.STRIDE;
+  at.data[o + Row.MSLOT] = -1;
+  at.data[o + Row.SAMPLED] = -1;
+  lanes.refill();
 }
 
 /**

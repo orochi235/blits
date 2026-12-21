@@ -143,12 +143,12 @@ export interface MotionOwner {
   writable(motion: object, what: string): boolean;
 }
 
-/**
- * What a mix keeping copies of a patch's stretches is told, with its id and the subject's number,
- * before one changes.
- */
+/** What a mix keeping copies of a patch's stretches is told, with the subject's number. */
 export interface Watcher<I> {
+  /** Before the subject's stretch changes. */
   stretchChanged(run: Motions<I>, s: number): void;
+  /** As the number is given up, while its run still stands and before another subject can take it. */
+  numberFreed(run: Motions<I>, s: number): void;
 }
 
 /** A bounded glide's least and greatest edge per axis. */

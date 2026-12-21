@@ -1055,3 +1055,84 @@ describe('a drag', () => {
     expect(y(40)).toBe(950);
   });
 });
+
+describe("a subject whose number a shared motion patch gave up, still played by another's voice", () => {
+  type Dot = { start: number };
+  /** Plays `a` and `b`, has `leave` take `a` out through the patch's owner, then brings in `c`. */
+  const play = (
+    lanes: boolean,
+    named: boolean,
+    leave: (m: Any, patch: Any, a: Dot) => () => void,
+  ) => {
+    const patch: Any = tween<Dot, Pose>('x', {
+      from: (s) => s.start,
+      to: (s) => s.start + 1,
+      ms: 1000,
+      ease: 'linear',
+    });
+    const m: Any = mix<Dot, Pose>(KIT, { lanes });
+    const [a, b, c] = [{ start: 10 }, { start: 50 }, { start: 100 }];
+    m.sync(0);
+    if (named) for (const s of [a, b, c]) m.cue({ patch, subjects: [s] });
+    else m.cue({ patch });
+    const go = leave(m, patch, a);
+    const read = (...of: Dot[]) => of.map((s) => m.probe(s).x);
+    const shown: number[][] = [];
+    for (const at of [0, 100]) {
+      m.sync(at);
+      shown.push(read(a, b));
+    }
+    patch.to(a, 30);
+    m.sync(200);
+    shown.push(read(a, b));
+    m.sync(300);
+    // Fills the lanes with `a` still on its old run.
+    shown.push(read(b));
+    go();
+    shown.push(read(c, a, b));
+    m.sync(400);
+    const fresh = read(a, b, c);
+    shown.push(fresh);
+    patch.to(a, 200);
+    for (const at of [900, 2500]) {
+      m.sync(at);
+      shown.push(read(a, b, c));
+    }
+    return { shown, fresh };
+  };
+  /** How `a` is taken out, and how many voices of the mix play it once a retarget has come. */
+  const leaves: [string, number, (m: Any, patch: Any, a: Dot) => () => void][] = [
+    [
+      'a fade of the voice cued last',
+      // The retarget brings the subject back into the voice it faded out of.
+      2,
+      (m, patch, a) => {
+        const h = m.cue({ patch, subjects: [a] });
+        return () => h.fade({ subject: a, over: 0 });
+      },
+    ],
+    [
+      'a drop from the mix that cued last',
+      1,
+      (_, patch, a) => {
+        const other: Any = mix<Dot, Pose>(KIT);
+        other.sync(0);
+        other.cue({ patch });
+        return () => other.drop(a);
+      },
+    ],
+  ];
+
+  describe.each(leaves)('after %s', (_, playing, leave) => {
+    it.each([
+      ['over every subject', false],
+      ['of one subject each', true],
+    ])('starts afresh and takes retargets, for voices %s', (_, named) => {
+      const { shown, fresh } = play(true, named, leave);
+      expect(shown).toEqual(play(false, named, leave).shown);
+      expect(fresh[0]).toBeCloseTo(10.4);
+      expect(fresh[2]).toBeCloseTo(100.4);
+      expect(shown.at(-1)?.[0]).toBe(200 * playing);
+    });
+  });
+});
