@@ -782,6 +782,17 @@ describe('the voices a transport holds parked', () => {
   });
 });
 
+describe('a voice cued paused past its end', () => {
+  it('completes at the next sync', async () => {
+    const m = mix<Part, Pose>(KIT);
+    m.sync(0);
+    const h = m.cue({ patch: line(), subjects: [part], rate: 0, seek: 1500 });
+    m.sync(16);
+    expect(h.state).not.toBe('live');
+    expect(await h.played).toBe(true);
+  });
+});
+
 describe('a cue its mix refuses', () => {
   it("leaves another mix's motion and the gpu side as they were", () => {
     const patch = tween<Part, Pose>('x', { from: 350, to: 10, ms: 100, ease: 'linear' });
