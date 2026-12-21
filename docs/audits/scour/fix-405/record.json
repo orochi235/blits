@@ -1,0 +1,90 @@
+{
+ "run": 405,
+ "areas": [
+  {
+   "area": "core.history.unpage-voice",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0c3a4b324eb0d23dc0e17e404511dd4fe3fee3e4",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/pack.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/pack.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/sent-pages.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/revive.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] A partly restored keep record loses its bound owners when it pages again (scour): fixed a67387fa0",
+       "sha": "a67387fa0"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] Batched records all keep the last state a reused `pack` object held (scour): fixed 17d8708ed. This costs one extra `clone` per packed state for patches with a `pack`. It runs only when a record is packed, not per sample.",
+       "sha": "17d8708ed"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] Re-paging a restored send row lists the same life again (scour): fixed 6c1b904c2",
+       "sha": "6c1b904c2"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] Retrying a failed whole-voice page overwrites an earlier life's send count (scour, recurs from D4): fixed 6c1b904c2, which also fixes D36. A row now holds one entry per life, matched by the life order already in its data. `pageVoice` settles the send logs only after the voice's own record has paged.",
+       "sha": "6c1b904c2"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour405-core.history.unpage-voice-b1",
+     "verify": {
+      "ok": true,
+      "files": 8,
+      "testFiles": {
+       "failed": 0,
+       "passed": 435,
+       "total": 435
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.6813208,
+     "minutes": 7.6533
+    }
+   ]
+  }
+ ],
+ "commit": "0c3a4b324eb0d23dc0e17e404511dd4fe3fee3e4",
+ "on": "main",
+ "started": "2026-12-21T19:54:25.871Z"
+}
