@@ -78,6 +78,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A subject of a staggered child whose owner runs back past its start leaves where the owner closes, not where the
+  owner would have read it below its start, where the child reads nothing.
 - A voice whose clock, or an owner's, a ramp is turning around has its marks placed where that clock next brings it to
   them, not at a time already past, as if the clock had run at its first rate before the ramp. A voice on a ramp from
   rest whose owner has yet to reach where the ramp starts is no longer said to reach a time below it there.

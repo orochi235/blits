@@ -1,7 +1,11 @@
+import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { crossing, endReached, lastRunBack, originOf } from '../../src/engine/time/map.js';
 import { ownerReading } from '../../src/engine/time/owner.js';
 import { inForce } from '../../src/engine/time/stints.js';
+import type { Voice } from '../../src/engine/voice/voice.js';
+import { mixerOf } from '../../src/gpu/engine.js';
+import { kit, mix, patch, sum } from '../../src/index.js';
 import { type Chain, chain, crossings, type Log, leapt, readsAt, TICK } from './fuzz/chains.js';
 import { rng } from './fuzz/rng.js';
 
@@ -27,6 +31,33 @@ describe('the scan', () => {
   it('dates a plateau from the frame that reached it, and finds nothing never read', () => {
     expect(crossings(log(0, 5, 10, 10, 10, 15), 10, 1)).toEqual([{ lo: 1, hi: 2, jumped: false }]);
     expect(crossings(log(0, 10, 20), 30, 1)).toEqual([]);
+  });
+});
+
+describe('an owner run back past its start', () => {
+  it('closes what it holds there, and nothing it would read below it counts', () => {
+    const m = mix<object, { x: number }>(kit<{ x: number }>({ x: sum() }), {
+      history: { ms: 1e5, tape: createHistory },
+    });
+    m.sync(0);
+    const outer = m.owns({});
+    const inner = m.owns({ owner: outer, start: 100, remap: { window: [100, 200], length: 100 } });
+    m.cue({
+      owner: inner,
+      start: 0,
+      loop: false,
+      patch: patch<object, { x: number }>(1000, (u) => ({ x: u }), { writes: ['x'] }),
+    });
+    m.sync(1);
+    const child = mixerOf(m).cued.find((v) => v.holding === null) as unknown as Voice<
+      object,
+      { x: number }
+    >;
+    m.sync(150);
+    outer.rate = -1;
+    m.sync(275);
+    // It reads 100 at 200, as its owner closes, and nothing at 250, where its owner would read 50.
+    expect(lastRunBack(child, 50, 150, 275)).toBe(200);
   });
 });
 

@@ -167,8 +167,8 @@ function search<I, O>(
   const { stints, owner, start } = voice;
   // What an owner holds reads -Infinity from where it runs back past its start, whichever way it ran.
   const shuts = by.shuts && voice.holding !== null;
-  // And before it, so nothing it runs through there is read. A voice itself plays on once begun.
-  const hides = by.first && voice.holding !== null;
+  // And before it, so nothing it runs through there is read, first or last. A voice itself plays on once begun.
+  const hides = voice.holding !== null;
   let best = got;
   if (stints === null) {
     for (let way = direction, turn = 0; turn < (owner === null ? 1 : 2); way = -way, turn++) {
