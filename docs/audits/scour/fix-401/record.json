@@ -1,0 +1,64 @@
+{
+ "run": 401,
+ "areas": [
+  {
+   "area": "core.lanes.pull.columns",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8a9871515e3a1de8791f3a6907b6bca27ab574e6",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/gather.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/layout.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Lane roles ignored a changed lerp on stock numeric channels (scour): fixed e152af32c. The rule: a role on lanes moves between its members by the channel's own lerp, as the general path does. `gatherScalar`, the scalar branch of `gatherInto` and its two `gatherStraight` branches took the `lerpNumber` shortcut without checking `ch.linear`. They now take it only when `ch.linear` is true; otherwise a scalar calls `channel.lerp` and a vector goes through `turnToward`. Two tests in `test/engine/lanes/fill-edges.test.ts` (a scalar with `lerp = u*u`, and a `vec(2)` whose member lerp changed after it was built) gave 4 where they should give 2 before the fix, and now match the general path. I added a CHANGELOG line under Unreleased › Fixed. The other places that make this choice, `keys/fill.ts:466` and `keyrows.ts:91`, already check `linear`.",
+       "sha": "e152af32c"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] An empty column counted as overlapping another column (scour): fixed ebaeba51d. The rule: two columns overlap only when they write a byte in common. `overlaps()` now measures each column by the bytes it actually writes (its view's length, capped at rows × axes × 8), and a column that writes nothing overlaps nothing. The ledger's stated harm no longer happens at this commit: an overlapping batch now has its trail staged row by row, not dropped, so history comes out the same. A test I tried, comparing the trail with the empty column inside the other column's buffer against a separate one, passed without the fix. What the wrong answer still caused is that such a pull left the whole-lane path and staged its trail for no reason. The new unit test of `overlaps` in `test/engine/lanes/pull/history.test.ts` fails before the fix and passes after. There's no CHANGELOG line because no value a user sees changes.",
+       "sha": "ebaeba51d"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour401-core.lanes.pull.columns-b1",
+     "verify": {
+      "ok": true,
+      "files": 5,
+      "testFiles": {
+       "failed": 0,
+       "passed": 435,
+       "total": 435
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8934607999999999,
+     "minutes": 5.739533333333333
+    }
+   ]
+  }
+ ],
+ "commit": "8a9871515e3a1de8791f3a6907b6bca27ab574e6",
+ "on": "main",
+ "started": "2026-12-21T19:38:54.214Z"
+}

@@ -1,7 +1,6 @@
 import type { Channel } from '../../types.js';
-import { overwrite } from '../fold/blank.js';
+import { clearAbsent, overwrite, owned } from '../fold/blank.js';
 import type { Subject } from '../subject/subject.js';
-import { copy } from './debug/clone.js';
 import type { Mixer } from './mixer.js';
 import { eachBall } from './signals/around.js';
 import { reading } from './signals/reading.js';
@@ -63,7 +62,7 @@ export class HeldPoses {
       )
         continue;
       const channel = mix.channels[i] as Channel<unknown>;
-      kept[i] = v === undefined ? undefined : channel.copy ? channel.copy(v) : copy(v);
+      kept[i] = v === undefined ? undefined : owned(channel, v);
     }
     head.heldEpoch = epoch;
   }
@@ -138,19 +137,11 @@ export function copyHeld<I, O>(mix: Mixer<I, O>, kept: unknown[], out: O): O {
         )
       ) {
         const channel = mix.channels[i] as Channel<unknown>;
-        pose[key] = channel.copy ? channel.copy(v) : copy(v);
+        pose[key] = owned(channel, v);
       }
       continue;
     }
-    if (!(key in pose)) continue;
-    if (Object.hasOwn(pose, key)) delete pose[key];
-    if (pose[key] !== undefined)
-      Object.defineProperty(pose, key, {
-        value: undefined,
-        writable: true,
-        configurable: true,
-        enumerable: true,
-      });
+    if (key in pose) clearAbsent(pose, key);
   }
   return out;
 }

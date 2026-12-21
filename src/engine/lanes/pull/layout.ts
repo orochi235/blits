@@ -77,21 +77,28 @@ export function columnsOf<I, O>(mix: Mixer<I, O>, into: Columns<O>): Column[] {
   return columns;
 }
 
-/** Whether row-major and column-major writes would visit the same destination twice. */
+/** The bytes a column writes for `rows` subjects: its view's, up to `rows` of them. */
+function extent(column: Column, rows: number): number {
+  return Math.min(column.out.byteLength, rows * column.axes * Float64Array.BYTES_PER_ELEMENT);
+}
+
+/**
+ * Whether row-major and column-major writes would visit the same destination twice: whether two
+ * columns write a byte in common. A column that writes none overlaps nothing.
+ */
 export function overlaps(columns: readonly Column[], rows: number): boolean {
   for (let i = 0; i < columns.length; i++) {
     const a = columns[i] as Column;
+    const width = extent(a, rows);
+    if (width === 0) continue;
     const start = a.out.byteOffset;
-    const end = start + rows * a.axes * Float64Array.BYTES_PER_ELEMENT;
+    const end = start + width;
     for (let j = 0; j < i; j++) {
       const b = columns[j] as Column;
+      if (b.out.buffer !== a.out.buffer) continue;
       const other = b.out.byteOffset;
-      if (
-        a.out.buffer === b.out.buffer &&
-        start < other + rows * b.axes * Float64Array.BYTES_PER_ELEMENT &&
-        other < end
-      )
-        return true;
+      const span = extent(b, rows);
+      if (span > 0 && start < other + span && other < end) return true;
     }
   }
   return false;

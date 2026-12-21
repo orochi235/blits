@@ -1,0 +1,64 @@
+{
+ "run": 402,
+ "areas": [
+  {
+   "area": "core.lanes.pull.copyout",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f44ac9cc0048fdae38456882a66e1ebce1adfa8b",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/copyout.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/fold.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] Lane copyout skips an array channel's custom rest copier (scour): fixed a8c4f7714. One helper, `owned`, now makes the copy for the general fold, the headless `fold`, held poses and lane copyout. The ruling's `copy?.(ch.start)` would also have called the hook with `[]` on a channel with no rest, which the general path never does, so those still spread. Whether a plain spread will do is decided once, when the lanes are built, so a stock channel's probe adds one boolean read and no scan.",
+       "sha": "a8c4f7714"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] Laned copyout exposes an inherited value for a rest-less channel with no contribution (scour): fixed d8a3515e8. One helper, `clearAbsent`, now clears an absent channel for the general fold, held poses, the generated copier and its loop fallback. The tests load the mix's modules afresh for each case, because the module that builds the copier remembers a refused `Function`. Breaking either copier alone fails only its own case.",
+       "sha": "d8a3515e8"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour402-core.lanes.pull.copyout-b1",
+     "verify": {
+      "ok": true,
+      "files": 9,
+      "testFiles": {
+       "failed": 0,
+       "passed": 435,
+       "total": 435
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.9995612000000001,
+     "minutes": 8.669866666666667
+    }
+   ]
+  }
+ ],
+ "commit": "f44ac9cc0048fdae38456882a66e1ebce1adfa8b",
+ "on": "main",
+ "started": "2026-12-21T19:41:46.275Z"
+}

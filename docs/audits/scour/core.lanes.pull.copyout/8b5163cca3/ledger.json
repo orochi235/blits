@@ -1,0 +1,327 @@
+{
+ "area": "core.lanes.pull.copyout",
+ "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+ "files": [
+  "src/engine/lanes/pull/copyout.ts",
+  "src/engine/lanes/pull/written.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1080946,
+   "minutes": 0.61765,
+   "at": "2026-12-20T01:09:50.868Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1073973,
+   "minutes": 0.6973,
+   "at": "2026-12-20T01:10:33.946Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.15549839999999998,
+   "minutes": 0.8092166666666667,
+   "at": "2026-12-20T01:11:23.498Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Copyout writes two vector channels into the same array when their out values alias",
+   "where": "src/engine/lanes/pull/copyout.ts:23 (filled)",
+   "severity": "medium",
+   "scenario": "Pass a writable out with two laned vec(2, sum()) channels initially pointing to the same [0, 0] array, as can happen when initializing both fields from a shared default. For a subject whose lanes contain [1, 2] and [3, 4], both fields return [3, 4]. The pose should contain each channel's own values.",
+   "fix": [
+    "src/engine/fold/fold.ts"
+   ],
+   "size": "design",
+   "cause": "in-place copies assume exclusive ownership across pose fields",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+    "id": "D1",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.lanes.pull.copyout",
+     "commit": "03fecd5641c95161e45f6739b9206eacaf134df6",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A replacing color with a NaN first component disappears from a laned pose",
+   "where": "src/engine/lanes/pull/copyout.ts:52 (copier), src/engine/lanes/pull/copyout.ts:67 (loop)",
+   "severity": "low",
+   "scenario": "A color(last()) patch returns [NaN, 0, 0, 1] at full weight, for example while a computed lightness is unavailable. The general path returns that four-component winning value. After the voice runs on lanes, both copyout paths treat the first component as the absence marker and return undefined for the channel.",
+   "fix": [
+    "src/engine/lanes/lane.ts",
+    "src/engine/lanes/pull/gather.ts",
+    "src/engine/lanes/pull/columns.ts",
+    "src/values/geometry/turns.ts",
+    "src/engine/lanes/qualify.ts"
+   ],
+   "size": "design",
+   "cause": "contribution presence and the first component share one NaN sentinel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+    "id": "D3",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "core.lanes.pull.copyout",
+     "commit": "03fecd5641c95161e45f6739b9206eacaf134df6",
+     "id": "D3",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Generated copyout silently skips writes to read-only output slots",
+   "where": "src/engine/lanes/pull/written.ts:18 (written)",
+   "severity": "low",
+   "scenario": "Probe a laned scalar into an output object whose x property is read-only and still holds 0 while the lane holds 5. When dynamic compilation is enabled the generated assignment silently leaves x at 0 and probe returns it as if successful. The same write throws in the module fallback under CSP and in the general fold.",
+   "size": "line",
+   "cause": "generated functions run in sloppy mode",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.copyout",
+     "commit": "03fecd5641c95161e45f6739b9206eacaf134df6",
+     "id": "D4",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A laned __proto__ channel writes the output object's prototype.",
+   "where": "src/engine/lanes/pull/copyout.ts:45 (copier)",
+   "severity": "medium",
+   "scenario": "Define a kit with a computed own `['__proto__']` vector channel and probe a subject into a fresh `{}` after the channel is running on lanes. The generated copier and its loop fallback assign through the inherited prototype setter, so the output acquires the sampled array as its prototype and lacks an own channel property. The general fold creates an own property before assigning.",
+   "size": "function",
+   "cause": "inherited setter used for a channel write",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Laned ink copyout can throw when probing writes into a mutable output object",
+   "where": "src/engine/lanes/pull/copyout.ts:29 (filled)",
+   "severity": "low",
+   "scenario": "Cue an ink keys voice over many subjects and probe them across frames so the lane fills. Probe into an output object whose ink property holds a frozen five-number palette entry. The holder is mutable and has the declared output type, for example after calling `Object.freeze(out.ink)` without using its return value. The general path replaces the ink field with a fresh array before folding, but the laned copier attempts to write into the frozen array and throws. This also occurs with a nonfrozen palette entry shared with external code, where the lanes mutate the entry that the general path leaves intact.",
+   "size": "function",
+   "cause": "the laned copier reuses arrays without checking the channel's reuse policy",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+    "id": "D16",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The lane copier writes into an array the output pose inherits, so it overwrites the array that several output poses share",
+   "where": "src/engine/lanes/pull/copyout.ts:51 (copier)",
+   "severity": "low",
+   "scenario": "Use an array-valued kit and two typed output objects that inherit their initial array from the same prototype, for example two `Object.create(mix.pose())` outputs made from one shared prototype. Probe a different subject into each after the lane is filled. Both the generated copier and its loop reuse the inherited array and skip assigning an own field. The second probe consequently changes the first output and the prototype. Each output should receive its own channel array.",
+   "fix": [
+    "src/engine/fold/blank.ts"
+   ],
+   "size": "line",
+   "cause": "array reuse checks other channel names but skips ownership of the output field",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+    "id": "D18",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Laned copyout exposes an inherited value for a rest-less channel with no contribution.",
+   "where": "src/engine/lanes/pull/copyout.ts:58 (copier), src/engine/lanes/pull/copyout.ts:93 (loop)",
+   "severity": "medium",
+   "scenario": "Probe into an output object that inherits a default tint, using the prototype-backed output pattern in test/engine/lanes/pull/copyout.test.ts. Use a laned color(last()) channel and let its only tint voice fall below the replacement band while another channel keeps the subject active. Both laned copiers delete any own tint and leave the inherited tint visible, so the caller reads a color that no voice contributed. The general fold shadows the inherited tint with undefined, as required for a rest-less channel with no contribution.",
+   "size": "function",
+   "cause": "absence handling deletes the own property without shadowing the inherited value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/fold/fold.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Lane copyout skips an array channel's custom rest copier",
+   "where": "src/engine/lanes/pull/copyout.ts:38 (filled)",
+   "severity": "low",
+   "scenario": "Use the documented `Channel.copy` hook on `vec(2, sum())` to register each fresh array in a WeakMap, as in the customized-vector test in `test/engine/fold/channels.test.ts`, and retain the stock fold. Add the channel to a mix and cue eligible vector keys. On the general path the probe array is registered by the hook. On the lane path the channel still qualifies because its stock arithmetic is intact, but copyout replaces the pose array with a spread of the rest, so the returned array is missing its registration.",
+   "size": "function",
+   "cause": "fresh lane output bypasses the channel's rest-copy hook",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.lanes.pull.probes",
+  "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+  "reviewAt": "1fec4684b6cc2c893bd6db188277c8f6c5d121ec",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3547796,
+    "minutes": 2.5276833333333335,
+    "at": "2026-12-08T00:06:31.626Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3426388,
+    "minutes": 2.7155500000000004,
+    "at": "2026-12-08T00:54:50.126Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.37480280000000005,
+    "minutes": 2.19555,
+    "at": "2026-12-08T00:57:02.811Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.6383746,
+    "minutes": 3.3390500000000003,
+    "at": "2026-12-09T02:58:43.892Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.5623374,
+    "minutes": 2.94995,
+    "at": "2026-12-09T03:01:41.548Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.7868162000000001,
+    "minutes": 3.989216666666667,
+    "at": "2026-12-09T03:05:41.540Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   }
+  ],
+  "after": 6,
+  "lines": 800
+ },
+ "lines": 133
+}

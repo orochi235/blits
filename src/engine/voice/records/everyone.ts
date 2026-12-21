@@ -4,6 +4,7 @@ import { detour } from '../../fold/roles/roster.js';
 import { clearBit, hasBit, setBit } from '../../lanes/subjects/bits.js';
 import { grown } from '../../lanes/subjects/grow.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { absent } from '../../subject/numbers.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../voice.js';
 import { slotOf } from './chain.js';
@@ -160,9 +161,11 @@ export function open<I, O>(voice: Voice<I, O>, rec: Subject<unknown>, slot: numb
     : ((voice.deltas as Subject<unknown>['delta'][])[slot] ?? null);
 }
 
-// The records reads have open now, innermost last: callers give back in `finally`, so it is a stack
-// as deep as reads nest. A WeakSet's add and delete cost `swap` a twelfth of its frame.
+// The records reads have open now, innermost last, and beside each the number of the subject it is
+// open on: callers give back in `finally`, so it is a stack as deep as reads nest. A WeakSet's add
+// and delete cost `swap` a twelfth of its frame.
 const borrowed: Subject<unknown>[] = [];
+const borrowedSlots: number[] = [];
 
 /** A reentrant read opens its own record, which it can keep without touching the outer read. */
 export function borrow<I, O>(
@@ -175,6 +178,7 @@ export function borrow<I, O>(
       ? { ...template, delta: null, kept: null }
       : template;
   borrowed.push(held);
+  borrowedSlots.push(slot);
   if (held !== template) {
     delete held.keepSpans;
     voice.everyone = held;
@@ -189,8 +193,13 @@ export function giveBack<I, O>(
   held: Subject<unknown>,
 ): void {
   const at = borrowed.lastIndexOf(held);
-  if (at === borrowed.length - 1) borrowed.pop();
-  else if (at >= 0) borrowed.splice(at, 1);
+  if (at === borrowed.length - 1) {
+    borrowed.pop();
+    borrowedSlots.pop();
+  } else if (at >= 0) {
+    borrowed.splice(at, 1);
+    borrowedSlots.splice(at, 1);
+  }
   if (held !== template && voice.everyone === held) voice.everyone = template;
 }
 
@@ -288,9 +297,18 @@ export function unshare<I, O>(
   if (at >= 0) mix.sharers.splice(at, 1);
   const slot = kept ? slotOf(mix, keeper as I) : -1;
   if (all !== null && kept) {
-    if (slot >= 0) unsight(voice, slot);
-    voice.seen++;
-    voice.subjects.set(keeper as I, all);
+    adopt(voice, keeper as I, all, slot);
+    // A read further out, of another subject, holds a record of its own open: that subject keeps it,
+    // with whatever that read goes on to keep on it.
+    const lanes = mix.lanes;
+    for (let i = borrowed.length - 1; i >= 0; i--) {
+      const rec = borrowed[i] as Subject<unknown>;
+      const at = borrowedSlots[i] as number;
+      if (rec === all || rec.voice !== voice || at < 0 || lanes === null) continue;
+      const subject = lanes.subjectAt(at);
+      if (subject !== absent && voice.subjects.get(subject) === undefined)
+        adopt(voice, subject, rec, at);
+    }
   } else if (voice.holder === all) voice.holder = null;
   mix.lanes?.rerecord(voice.id, (subject, s) => mix.held(voice, subject, s));
   // Every chain links it from here on.
@@ -298,6 +316,13 @@ export function unshare<I, O>(
   mix.unshared = true;
   detour(mix);
   mix.lanes?.refill();
+}
+
+/** A subject takes the record a sharing voice had open on it as its own. */
+function adopt<I, O>(voice: Voice<I, O>, subject: I, rec: Subject<unknown>, slot: number): void {
+  if (slot >= 0) unsight(voice, slot);
+  voice.seen++;
+  voice.subjects.set(subject, rec);
 }
 
 /** Whether the lane has sampled this subject's patch. */
