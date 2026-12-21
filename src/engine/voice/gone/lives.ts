@@ -33,7 +33,7 @@ export type Released<I> = {
 type PagedStretch = Segment & { endingOrd?: number; paused?: true };
 
 /** Whether two subjects are one, as the patch numbers them: 0 and -0 alike. */
-const sameSubject = (x: unknown, y: unknown): boolean => x === y || Object.is(x, y);
+export const sameSubject = (x: unknown, y: unknown): boolean => x === y || Object.is(x, y);
 
 /** A run that shares nothing with the patch's own. */
 const runOf = (r: Run): Run => ({

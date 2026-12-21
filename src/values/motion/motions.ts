@@ -170,7 +170,7 @@ export class Motions<I> {
   older: (Segment[] | undefined)[] | null = null;
   /** By subject number, the change that released the stretch it is playing; null until one has. */
   causes: (Change | undefined)[] | null = null;
-  private prior: (Segment['prior'] | undefined)[] | null = null;
+  prior: (Segment['prior'] | undefined)[] | null = null;
   /**
    * The mix playing the patch and its voice's id, which an untimed change and a `read` with no time
    * ask for the latest frame. Set by the mix that cues the patch, and cleared when its voice retires.
@@ -811,6 +811,38 @@ export class Motions<I> {
     const i = this.base(s) + RunField.FLAGS;
     const flags = this.runs[i] as number;
     this.runs[i] = on ? flags | bit : flags & ~bit;
+  }
+
+  /**
+   * Puts subject `s`'s run back as it stood: its numbers from `from` in `nums`, and what was kept
+   * beside them. The lanes sample it again at their next fill.
+   */
+  restore(
+    s: number,
+    nums: Float64Array,
+    from: number,
+    older: Segment[] | undefined,
+    cause: Change | undefined,
+    prior: Segment['prior'],
+    pending: Change[] | undefined,
+  ): void {
+    this.notifyLanes(s);
+    const b = this.base(s);
+    for (let i = 0; i < this.stride; i++) this.runs[b + i] = nums[from + i] as number;
+    if (this.older !== null) this.older[s] = older;
+    if (this.causes !== null) this.causes[s] = cause;
+    if (this.prior !== null) this.prior[s] = prior;
+    if (this.pending !== null) this.pending[s] = pending;
+    this.listener?.(s);
+    reading.moved++;
+  }
+
+  /** Gives up number `s`, whose first read never came, keeping what its first stretch starts with. */
+  unstart(s: number): void {
+    const subject = this.numbers.subject(s);
+    if (subject === absent) return;
+    this.slots.delete(subject);
+    this.numbers.release(s);
   }
 
   forget(s: number): void {

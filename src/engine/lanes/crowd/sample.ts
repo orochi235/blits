@@ -233,7 +233,8 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
  * where that sample changes nothing: one with a change to stamp, commit or let go of goes to the
  * general path, which samples it if and when a probe asks, as it would with no lanes. Without
  * history, a subject the pull under way reads for certain commits its timed due changes here, as
- * that read would at the same voice time (2026-11-21). A probe this frame already read keeps the
+ * that read would at the same voice time (2026-11-21), noted in `early` for a pull that throws
+ * before it to take back. A probe this frame already read keeps the
  * value it read, as the general path's record would. The subject's voice time, delay and weight
  * are in `Arg`.
  */
@@ -268,35 +269,35 @@ export function move<I, O>(
       const subject = lanes.subjectAt(slot);
       if (subject === absent) return;
       // A probe at weight 0 met the subject without starting the motion: only a read starts it.
-      if (
-        run.known(subject) === undefined &&
-        !(lanes.pulling !== 0 && lanes.readBy[slot] === lanes.pulling)
-      ) {
+      const starts = run.known(subject) === undefined;
+      if (starts && !(lanes.pulling !== 0 && lanes.readBy[slot] === lanes.pulling)) {
         lanes.late.push(slot);
         return;
       }
       ms = run.slot(subject);
+      if (starts) lanes.early.started(run, ms, slot);
       data[o + Row.MSLOT] = ms;
       lane.numbered(p, ms);
     }
     if (lanes.keeps) lanes.host.horizon(voice, delay);
     else reading.horizon = Number.POSITIVE_INFINITY;
-    if (
-      !run.quiet(ms, elapsed) &&
-      !(
+    if (!run.quiet(ms, elapsed)) {
+      if (
         lanes.pulling !== 0 &&
         lanes.readBy[slot] === lanes.pulling &&
         !lanes.keeps &&
         run.settles(ms)
       )
-    ) {
+        lanes.early.keep(run, ms, slot);
       // Only this voice waits for the general path where it can fold there last: the subject's
       // other voices still read the lanes.
-      const own = lanes.byId.get(voice.id);
-      if (own === lane && lanes.filling && !lanes.owes(slot) && owableAlone(lanes, own))
-        lanes.owed.owe(slot, own.alone, 1);
-      else lanes.late.push(slot);
-      return;
+      else {
+        const own = lanes.byId.get(voice.id);
+        if (own === lane && lanes.filling && !lanes.owes(slot) && owableAlone(lanes, own))
+          lanes.owed.owe(slot, own.alone, 1);
+        else lanes.late.push(slot);
+        return;
+      }
     }
     run.sample(ms, elapsed, run.xs, run.vs);
     // Kept as numbers, not a delta: one is built only if a probe this frame asks for it.
