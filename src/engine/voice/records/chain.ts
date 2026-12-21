@@ -63,6 +63,13 @@ export function relink<I, O>(
         ? undefined
         : this.steps.patch(was.voice === null ? null : was, was.version, this, subject, slot);
     if (first === undefined) first = linkAll(this, subject, slot, prior ?? null);
+  } catch (e) {
+    // A callback threw partway: let go of what this link had gathered, as `linkAll` would have.
+    for (let i = top; i < this.linkTop; i++) {
+      this.linkHeld[i] = null;
+      this.linkVoices[i] = null;
+    }
+    throw e;
   } finally {
     linking.pop();
     this.linkTop = top;

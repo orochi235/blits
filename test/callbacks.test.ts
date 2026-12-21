@@ -122,6 +122,18 @@ describe('a callback that throws', () => {
     expect(m.marks(0, 1000).filter((k) => k.mark === 'start')).toHaveLength(1);
   });
 
+  it('out of a `target` partway through linking a subject keeps none of its voices or records', () => {
+    const m = mix<Part, Pose>(K());
+    const [s] = parts(1) as [Part];
+    m.cue({ patch: line(1000), target: () => true });
+    m.cue({ patch: line(1000), target: boom });
+    m.sync(10);
+    expect(() => m.probe(s)).toThrow('boom');
+    const mx = m as unknown as Mixer<Part, Pose>;
+    // The first voice's record was gathered before the second threw; nothing holds it on.
+    expect([...mx.linkHeld, ...mx.linkVoices].every((x) => x == null)).toBe(true);
+  });
+
   it('out of a fit further up, in a cue into a span a span holds, leaves no voice behind', () => {
     let throws = false;
     let asked = 0;
@@ -627,6 +639,37 @@ describe('a callback that reads the mix', () => {
       return out;
     });
   });
+  for (const asked of ['target', 'stagger'] as const) {
+    it(`of a subject inside its own \`${asked}\` meets it once`, () => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes: true });
+      const [first, s] = parts(2) as [Part, Part];
+      const h = hook(1, () => m.probe(s));
+      m.cue({
+        patch: tween('a', { from: 0, to: 1, ms: 100 }),
+        loop: true,
+        ...(asked === 'target'
+          ? {
+              target: () => {
+                h.call();
+                return true;
+              },
+            }
+          : {
+              stagger: () => {
+                h.call();
+                return 0;
+              },
+            }),
+      });
+      m.sync(0);
+      m.probe(first);
+      h.armed = true;
+      m.probe(s);
+      expect(h.ran).toBe(true);
+      // Counted twice, a fade at rest waited for one subject more than there is.
+      expect((m as unknown as Mixer<Part, Pose>).cued[0]?.seen).toBe(2);
+    });
+  }
 });
 
 it('a follower under an owner standing still at its cue keeps its state through `touch`', () => {
@@ -654,27 +697,6 @@ it('a follower under an owner standing still at its cue keeps its state through 
 // Found by the same programs, in code of history's and the records': each fails today. One that
 // starts to pass is fixed: make it an `it`, and take what `fuzz/callbacks.ts` does to avoid it out.
 describe('known and not yet fixed', () => {
-  it.fails('a subject read inside its own `target` is met once', () => {
-    const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes: true });
-    const [first, s] = parts(2) as [Part, Part];
-    const h = hook(1, () => m.probe(s));
-    m.cue({
-      patch: tween('a', { from: 0, to: 1, ms: 100 }),
-      loop: true,
-      target: () => {
-        h.call();
-        return true;
-      },
-    });
-    m.sync(0);
-    m.probe(first);
-    h.armed = true;
-    m.probe(s);
-    // `held` (`voice/records/held.ts`) makes a second record for it, and counts it seen twice, so a
-    // fade at rest waits for one subject more than there is.
-    expect((m as unknown as Mixer<Part, Pose>).cued[0]?.seen).toBe(2);
-  });
-
   it.fails('a cue the tape makes again is not lost where its callback throws', () => {
     let throws = false;
     const m = mix<Part, Pose>(K(), past);
