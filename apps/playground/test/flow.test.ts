@@ -148,7 +148,7 @@ describe('flowOf', () => {
     expect(edges(c).filter(([, to]) => to === 'expr:voice:v:stagger')).toEqual([]);
   });
 
-  it('chains a voice through its stagger, target and weight, in that order', () => {
+  it('chains a voice through its target, stagger and weight, in the order the mix asks them', () => {
     const c = comp([
       voice({
         weight: { code: '(s) => 0.5' },
@@ -157,9 +157,9 @@ describe('flowOf', () => {
       }),
     ]);
     const e = edges(c);
-    expect(e).toContainEqual(['voice:v', 'step:voice:v:stagger', '']);
-    expect(e).toContainEqual(['step:voice:v:stagger', 'step:voice:v:target', '']);
-    expect(e).toContainEqual(['step:voice:v:target', 'step:voice:v:weight', '']);
+    expect(e).toContainEqual(['voice:v', 'step:voice:v:target', '']);
+    expect(e).toContainEqual(['step:voice:v:target', 'step:voice:v:stagger', '']);
+    expect(e).toContainEqual(['step:voice:v:stagger', 'step:voice:v:weight', '']);
     expect(e).toContainEqual(['step:voice:v:weight', 'ch:glow', '']);
     expect(node(c, 'step:voice:v:target')).toMatchObject({ kind: 'step', label: 'target', hue: 0 });
     expect(itemOf(flowOf(c), 'step:voice:v:weight')).toBe('voice:v');

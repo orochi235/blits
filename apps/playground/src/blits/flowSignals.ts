@@ -71,8 +71,8 @@ const GLOBALS = new Set([
   'undefined',
 ]);
 const OPS = new Set(['input', 'gate', 'lag', 'around', 'peak', 'share', 'slew']);
-/** A voice's fields that act on what it plays, in the order they act: when, then who, then how much. */
-export const STEPS = ['stagger', 'target', 'weight'] as const;
+/** A voice's fields that act on what it plays, in the order the mix asks them: who, then when, then how much. */
+export const STEPS = ['target', 'stagger', 'weight'] as const;
 
 const MAX_LABEL = 28;
 
