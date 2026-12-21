@@ -220,6 +220,9 @@ export interface Paced {
  * of single-subject voices, whose positions each belong to a voice of their own.
  */
 export interface Positions<I, O> {
+  /** The subject number at each position. */
+  readonly list: number[];
+  records: (Subject<unknown> | undefined)[];
   /** `STRIDE` numbers per position. */
   data: Float64Array;
   /** Each position's last delta, built from its kept sample only when asked. */
@@ -348,6 +351,12 @@ export class Lane<I, O> implements Positions<I, O> {
     this.byMotion[ms] = p + 1;
   }
 
+  /** Position `p`'s number in its motion patch, if it has one, no longer leads to it. */
+  unnumber(p: number): void {
+    const ms = this.data[p * Row.STRIDE + Row.MSLOT] as number;
+    if (ms >= 0 && this.byMotion[ms] === p + 1) this.byMotion[ms] = 0;
+  }
+
   positionOfMotion(ms: number): number {
     return ms < this.byMotion.length ? (this.byMotion[ms] as number) - 1 : -1;
   }
@@ -450,8 +459,7 @@ export class Lane<I, O> implements Positions<I, O> {
     const p = this.positionOf(slot);
     if (p < 0) return;
     const last = this.list.length - 1;
-    const ms = this.data[p * Row.STRIDE + Row.MSLOT] as number;
-    if (ms >= 0 && this.byMotion[ms] === p + 1) this.byMotion[ms] = 0;
+    this.unnumber(p);
     if (p !== last) {
       const number = this.data[last * Row.STRIDE + Row.MSLOT] as number;
       if (number >= 0 && this.byMotion[number] === last + 1) this.byMotion[number] = p + 1;

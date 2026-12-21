@@ -540,10 +540,14 @@ export class Motions<I> {
     if (watching.length === 0) this.watchers = null;
   }
 
-  private notifyLanes(s: number): void {
+  private notifyLanes(s: number, freed = false): void {
     const watching = this.watchers;
     if (watching === null) return;
-    for (const ref of watching) ref.deref()?.stretchChanged(this, s);
+    for (const ref of watching) {
+      const watcher = ref.deref();
+      if (freed) watcher?.numberFreed(this, s);
+      else watcher?.stretchChanged(this, s);
+    }
     for (let i = watching.length - 1; i >= 0; i--)
       if (watching[i]?.deref() === undefined) watching.splice(i, 1);
   }
@@ -811,6 +815,7 @@ export class Motions<I> {
 
   forget(s: number): void {
     this.freed++;
+    this.notifyLanes(s, true);
     this.listener?.(s);
     if (this.pending !== null) this.pending[s] = undefined;
     if (this.older !== null) this.older[s] = undefined;
