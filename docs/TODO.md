@@ -18,6 +18,34 @@ Owner tags:
 
 ## Engine
 
+- **[agent] Keep the pull trail per subject, as probes are kept** (2026-12-21, scour `core.lanes.pull.trail` D36 D37
+  D38 D40 D42, one cause). Pull keeps its history per batch and by position, holding subjects strongly: an order is
+  stamped on the whole batch as it ends, so an outer pull outranks a read nested in it (`pull.ts` `++mix.sampleOrder`,
+  `trail.ts` move-to-last); a frame grows a `Pulled` per distinct list while `at` stands still, for good at rate 0;
+  `forget` adds the subject to every pull's strong `forgotten` set; and `mix.pulled`, `pulledHeads` and the trail lists
+  keep dropped subjects reachable, `drop.ts` only marking them. Keep a row per subject in one buffer, numbered on the
+  chain head and weak through it with a `FinalizationRegistry`; each row write takes its own order when read, a later
+  read at the same mix time overwrites, and `forget` releases the row. Release pull's position caches on drop, or hold
+  them weakly. `33feb671c` chose marking over scanning for churn speed (0.333 to 0.267 ms a frame), so A/B `churn^` on
+  the fleet, and check the bulk column copy `trail.ts` defends.
+- **[agent] A voice's `met` and `metRead` hold object subjects strongly** (2026-12-21, scour `core.voice.records.held`
+  D13): a subject met inside a stagger and never read or dropped stays reachable until the voice ends
+  (`voice/records/held.ts` `waits`), though `voice.subjects` keys them weakly. Holding them weakly needs an iterable
+  weak set, and a meaning for `landed` and `landsIn` (`rests.ts`), which iterate it: a collected subject counts as not
+  waiting. Covers `rests.ts`, `seek.ts` and `unpage-voice.ts`, and the cost of a `WeakRef` per meeting.
+- **[agent] A trace reads a stretch whose grid is off at one point** (2026-12-21, scour `core.time.owner` D21):
+  `boundariesIn` returns step points only, and `trace.ts` takes any result as "read these points", so a window where the
+  grid turns off is read once and held while the mix samples it continuously. Have `boundariesIn` return stepped and
+  continuous segments, and `trace` read a continuous one as it reads an ungridded mix.
+- **[agent] History drops frames from the middle of a held run without paging them** (2026-12-21, scour
+  `core.history.unpage-voice` D37): `Frames.push` (`history/frames.ts`) splices out frames of a run held at one mix time
+  once they are `heldMs` of host time old, while `pageTransport` (`paging.ts`) pages only the front of the list. Page
+  what the splice drops, or keep the held run's ends, so `reachable()` and the frames prepared for a seek agree with what
+  is kept.
+- **[agent] An owner's `weightOf` reads its last probed frame, not this one** (2026-12-21, scour
+  `apps.playground.blits.stamps` D58, recurs D50): the playground guesses whether an owner was read this frame from its
+  children's weights (`course.ts` weighing), and each patch to that guess misses the next case. Have the engine say
+  whether it read the owner this frame, through `weightOf` or beside it (`src/types/voice.ts`), then delete the guess.
 - **[agent] A follower restored between copies takes too long a step after a seek back** (2026-12-18, measured):
   history copies what `slew`, `lag`, and `gate` keep every `every` ms (200 by default), and a seek back puts the last
   copy back with the time it was made at. If the host changes the input in the first frame after the seek, with no
@@ -77,7 +105,8 @@ Owner tags:
 - **[agent] `originOf` is wrong for about 1 time in 1,200** (2026-12-18, measured), where `test/hardening/crossings.test.ts`
   counts them by what happened in the chain. Two causes are known: an owner's stepped remap crossed at the edge it stood on,
   and a seek on a clock still waiting, which replaces the clock it had.
-- **[maintainer] A child sought back after its end keeps its old `coast`** (2026-12-18, read). A voice with no owner
+- **[agent] A child sought back after its end keeps its old `coast`** (2026-12-18, read; ruled 2026-12-21 in
+  `docs/decisions.md`, scour `core.time.map` D38, so retire this with its fix). A voice with no owner
   reports the `coast` it has yet to reach, and so does a child whose topmost owner was sought; a child sought itself, or
   through an owner in between, reports the one it already reached. `crossing` (`src/engine/time/map.ts`) keeps the difference, which is older than the clock list.
 - **[agent] A rate written on a clock older than the voice's last rebuild keeps that clock's stamp**

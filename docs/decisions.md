@@ -200,6 +200,18 @@ DevTools extension's are in their READMEs.
   agent's call, from weasel's scour ruling on animator's path voices). `mix.velocity` scales each voice by its clock speed
   through its owners, and `replaces` divides the sum by the replacing voice's. One cued at rate 0 takes the sum as at
   rate 1, the speed it carries on at once it moves: its own-time speed has no value while it is paused.
+- **Triage's questions, ruled by the correctness rule** (2026-12-21, the agent's calls under `CLAUDE.md`'s "Correctness
+  comes first", each a scour defect sent to a person):
+  - **A pull that throws partway commits nothing for the rows it never read** (`core.lanes.pull.trail` D41). The
+    2026-11-21 rule above lets a fill commit a subject's due changes only where the pull is certain to read it, and a
+    pull that throws was never certain past the throw, so what it started for those rows is rolled back.
+  - **A child sought back after its end reports the `coast` it has yet to reach** (`core.time.map` D38), as a voice with
+    no owner does: `crossing` cuts history at the newest rebuild along the whole chain, not only the topmost owner's.
+  - **A Bézier whose f32-packed curve strays from its f64 one runs on the CPU** (`core.gpu.wgsl.authored` D42):
+    eligibility samples the packed curve against the exact one at the twin check's tolerances (`src/gpu/twins.ts`,
+    1e-4 relative, 1e-3 absolute) and refuses it past them, rather than run a curve that is not the one asked for.
+  - **A mix forgets the primitive subjects read before its first sync once it first samples** (`core.mix.probe` D36):
+    the set grew for the mix's whole life, and from the first sample the debugger's `knows` reads the chains.
 
 ## Source layout
 
@@ -234,3 +246,10 @@ DevTools extension's are in their READMEs.
 - **The time explainer's twin stays a mix of its own** (2026-11-21), not on a shared `transport()`
   with the main mix: it shows a mix that does not call `rebase()` beside one that does, and a
   shared transport would rebase both.
+- **The frame-loop guide's capped lane keeps a ticker of its own** (2026-12-21, the agent's call, scour
+  `site.src.live.guides.frame-loop-grid` D12), an exception to demos sharing one `transport()`: the guide compares
+  `ticker({ fps })`, which caps syncs in wall time, with `grid`, which rounds mix time, and a transport syncs every mix
+  it holds together. Its raw and grid lanes share one transport.
+- **The sequence example keeps a bounded history** (2026-12-21, the agent's call, scour `site.src.live.examples.sequence`
+  D34): three run lengths, not `Infinity`, so a run held under the panel cannot grow it without end. The slider's range
+  comes from `horizon`, and a wrap whose opening has left the history starts the run again rather than seek to it.
