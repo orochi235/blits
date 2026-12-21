@@ -420,27 +420,34 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   return true;
 }
 
-/** A callable’s user data, apart from the usual properties given to every function. */
+const classSource = /^class\b/;
+
+/**
+ * The data a callable carries for its holder, apart from the usual properties given to every
+ * function. Its `prototype` and accessors are code, as an instance's prototype is, and a class's
+ * statics belong to the class: a state that names it no more holds them than an instance does.
+ */
 function* callableData(fn: object): Generator<[PropertyKey, PropertyDescriptor]> {
+  if (Object.hasOwn(fn, 'prototype') && classSource.test(Function.prototype.toString.call(fn)))
+    return;
   for (const key of Reflect.ownKeys(fn)) {
-    if (key === 'length' || key === 'name' || key === 'arguments' || key === 'caller') continue;
-    const descriptor = Object.getOwnPropertyDescriptor(fn, key) as PropertyDescriptor;
-    if (!('value' in descriptor)) continue;
-    const value: unknown = descriptor.value;
     if (
-      key === 'prototype' &&
-      typeof value === 'object' &&
-      value !== null &&
-      Reflect.ownKeys(value).length === 1 &&
-      Object.getOwnPropertyDescriptor(value, 'constructor')?.value === fn
+      key === 'length' ||
+      key === 'name' ||
+      key === 'arguments' ||
+      key === 'caller' ||
+      key === 'prototype'
     )
       continue;
-    yield [key, descriptor];
+    const descriptor = Object.getOwnPropertyDescriptor(fn, key) as PropertyDescriptor;
+    if ('value' in descriptor) yield [key, descriptor];
   }
 }
 
+/** Whether a callable carries data that can change. A method on it is code, though what the method carries is looked through. */
 function mutableCallable(fn: object): boolean {
-  for (const [, data] of callableData(fn)) if (data.writable || data.configurable) return true;
+  for (const [, data] of callableData(fn))
+    if (typeof data.value !== 'function' && (data.writable || data.configurable)) return true;
   return false;
 }
 

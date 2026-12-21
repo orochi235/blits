@@ -227,6 +227,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   the whole buffer and the array's place in it. Where the state holds that buffer another way too, it still does.
 - `checkPatch` reports a `clone` that shares a `SharedArrayBuffer` a worker is writing to. A write to its first byte during
   the check made the two look separate.
+- `checkPatch` takes a state that names a class, such as `Float32Array`, or a function with methods, such as d3's
+  `easeBackOut`. It reported them as state shared between subjects. Other data on a function still counts as state.
 
 ## 2.0.0
 

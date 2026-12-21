@@ -546,6 +546,35 @@ it('does not report a shared callback without its own mutable data', () => {
   expect(checkPatch(p, { subject: {} })).toEqual([]);
 });
 
+it('takes a state that names a class or a function with methods', () => {
+  class Spring {
+    static readonly rest = { x: 0 };
+    x = 0;
+    step() {
+      this.x++;
+    }
+  }
+  function Legacy() {}
+  Legacy.prototype.step = () => {};
+  const ease = Object.assign((t: number) => t, { overshoot: (s: number) => s });
+  const p = cloning(
+    () => ({ ease, Legacy, Spring, Bytes: Float32Array, List: Array, t: 0 }),
+    (s) => ({ ...s }),
+  );
+  expect(checkPatch(p, { subject: {} })).toEqual([]);
+});
+
+it('sees data shared on a method of a callable', () => {
+  const read = Object.assign(() => 1, { next: Object.assign(() => 2, { count: 0 }) });
+  const p = cloning(
+    () => ({ read }),
+    (s) => ({ ...s }),
+  );
+  expect(checkPatch(p, { subject: {} })).toContain(
+    'state() hands every subject the same state.read.next, so they share state',
+  );
+});
+
 it('checks long state graphs without recursing on every link', () => {
   type Link = { next: Link | null };
   const list = () => {

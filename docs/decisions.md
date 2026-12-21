@@ -142,6 +142,9 @@ DevTools extension's are in their READMEs.
   methods, getters that change their answer or other values as they are read, or properties added to
   arrays and buffers is not owed, though what the code does with them today stays. Nor is a mutation
   `checkPatch` misses in those, in private state, or in weak collections.
+- **`checkPatch` counts a function's own data as state, but not its code** (2026-12-21, the fixing agent's call). A
+  function's methods, accessors and `prototype`, and everything on a class, are code a state may name and share:
+  `Array` has writable methods and a configurable accessor, so counting those refuses a patch for naming it. A value such as a `count` on a callback still counts. A patch that swaps a shared function's method goes unseen.
 - **Numbers are checked where they are given, not each frame** (2026-12-08, the agent's call on the
   owner's ask for stricter input over fuzzer fixes). A constructor or `cue` refuses an option its
   docs put out of range with a `RangeError`, `blits: <constructor> <option> must be <rule>, got
