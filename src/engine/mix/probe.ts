@@ -73,8 +73,9 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     // Read from inside a move, a voice it has yet to reach still stands where the last frame left it.
     else if (this.moving) outdate(this, head);
     if (head === null && Number.isNaN(this.sampled) && !this.projecting) readEarly(this, subject);
-    // Kept where lanes serve it too: a later fill, after an input changed, is not this pose.
-    stampRest(this, subject, pose);
+    // Kept where lanes serve it too: a later fill, after an input changed, is not this pose. An
+    // aside's pose is none the host was given, so `atRest` folds afresh rather than answer from it.
+    if (!this.aside) stampRest(this, subject, pose);
     if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);
     return pose;
   } finally {

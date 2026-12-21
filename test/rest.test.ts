@@ -610,3 +610,39 @@ it('includes named and symbol array fields in rest equality', () => {
   m.sync(1);
   expect(m.atRest(null)).toBe(false);
 });
+
+describe.each([true, false])('atRest after an aside, lanes %s', (lanes) => {
+  it.each(['probe', 'pull'] as const)(
+    "folds afresh rather than answer from a %s inside a patch's read of its own subject",
+    (read) => {
+      let inner = false;
+      let w = 1;
+      let throwing = true;
+      const m = mix<Part, Pose>(PART, { lanes });
+      const p = patch<Part, Pose>(
+        1000,
+        () => {
+          if (inner) return { crawl: 1 };
+          inner = true;
+          try {
+            if (read === 'probe') m.probe(part);
+            else m.pull([part], { gain: new Float64Array(1), crawl: new Float64Array(1) });
+          } finally {
+            inner = false;
+          }
+          if (throwing) throw new Error('outer');
+          return { crawl: 1 };
+        },
+        { writes: ['crawl'] },
+      );
+      m.sync(0);
+      m.atRest(part);
+      m.cue({ patch: p, weight: () => w, subjects: [part] });
+      m.sync(16);
+      expect(() => m.probe(part)).toThrow('outer');
+      w = 0;
+      throwing = false;
+      expect(m.atRest(part)).toBe(true);
+    },
+  );
+});
