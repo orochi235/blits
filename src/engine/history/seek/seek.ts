@@ -25,7 +25,7 @@ import { resetGoneIndex } from '../../voice/gone/gone.js';
 import { unarchiveRuns } from '../../voice/gone/revive.js';
 import { park as parkVoice } from '../../voice/phase.js';
 import { heldAt } from '../../voice/records/chain.js';
-import { origin, rememberKey } from '../../voice/records/held.js';
+import { listEarly, origin, rememberKey } from '../../voice/records/held.js';
 import { isRested } from '../../voice/records/record.js';
 import { clearStrays } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
@@ -245,6 +245,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   voice.restedCount = 0;
   voice.restedRecords = null;
   voice.early = null;
+  voice.earlyUntil = Number.NEGATIVE_INFINITY;
   if (voice.metRead !== null) {
     const unread = voice.metRead.filter((e) => e.seq > seq).map((e) => e.subject);
     if (unread.length > 0) voice.met = new Set([...(voice.met ?? []), ...unread]);
@@ -291,10 +292,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
         h.restedAt = Number.NaN;
         h.restedSeq = Number.POSITIVE_INFINITY;
       }
-      if (!(h.since <= restored.top)) {
-        voice.early ??= new Set();
-        voice.early.add(h);
-      }
+      if (!(h.since <= restored.top)) listEarly(voice, h);
       return h;
     });
     records = restored;

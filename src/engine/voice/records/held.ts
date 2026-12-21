@@ -8,7 +8,7 @@ import { stepOf } from '../../time/clock.js';
 import { originOf } from '../../time/map.js';
 import { startedAt } from '../../time/started.js';
 
-import { schedule } from '../due.js';
+import { refile, schedule } from '../due.js';
 import { delayOf } from '../stagger/delay.js';
 import type { Voice } from '../voice.js';
 import { aimsAt, changed } from './chain.js';
@@ -139,7 +139,7 @@ export function held<I, O>(
   }
   voice.subjects.set(subject, held);
   if (keys !== null) rememberKey(voice, subject, key);
-  waits(voice, subject, held, now);
+  waits(this, voice, subject, held, now);
   voice.made++;
   // Transfer any earlier shared sighting to the real record.
   if (this.share?.hasSample(voice, slot)) this.share.inherit(voice, held, slot);
@@ -356,6 +356,7 @@ const stillEarly = (held: Subject<unknown>, now: number): boolean => !(held.sinc
  * asks after until it is read.
  */
 export function waits<I, O>(
+  mix: Mixer<I, O>,
   voice: Voice<I, O>,
   subject: I,
   held: Subject<unknown>,
@@ -368,19 +369,36 @@ export function waits<I, O>(
   }
   const early = voice.early;
   if (early?.has(held)) return;
-  // Prunes at each doubling, so records whose origin has passed are not kept to the voice's end.
+  // Prunes at each doubling, so a set records keep joining stays as long as those still early.
   if (early !== null && early.size >= 64 && (early.size & (early.size - 1)) === 0)
     unearly(voice, now);
-  voice.early ??= new Set();
-  voice.early.add(held);
+  // The voice is visited once the last origin passes, and lets go of the set then.
+  if (listEarly(voice, held)) refile(mix, voice);
+}
+
+/** Lists a record whose origin is still ahead; true where the voice listed none before. */
+export function listEarly<I, O>(voice: Voice<I, O>, held: Subject<unknown>): boolean {
+  const early = voice.early;
+  if (early === null) {
+    voice.early = new Set([held]);
+    voice.earlyUntil = held.since;
+    return true;
+  }
+  early.add(held);
+  if (held.since > voice.earlyUntil) voice.earlyUntil = held.since;
+  return false;
 }
 
 /** Lets go of the listed records whose origin has passed by `now`. */
 export function unearly<I, O>(voice: Voice<I, O>, now: number): void {
   const early = voice.early;
   if (early === null || voice.state === 'pending') return;
-  for (const h of early) if (!stillEarly(h, now)) early.delete(h);
+  let until = Number.NEGATIVE_INFINITY;
+  for (const h of early)
+    if (!stillEarly(h, now)) early.delete(h);
+    else if (h.since > until) until = h.since;
   if (early.size === 0) voice.early = null;
+  else voice.earlyUntil = until;
 }
 
 /**
@@ -439,11 +457,14 @@ export function reorigin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number
   mix.reorigined?.(voice, now);
   const early = voice.early;
   if (early === null) return;
+  let until = Number.NEGATIVE_INFINITY;
   for (const held of early) {
     origin(mix, voice, held);
     // One waiting to start has reached nothing: a later fit can still move it.
     if (voice.state !== 'pending' && !stillEarly(held, now)) early.delete(held);
+    else if (held.since > until) until = held.since;
   }
   if (early.size === 0) voice.early = null;
+  else voice.earlyUntil = until;
   mix.lanes?.reshown(voice.id);
 }

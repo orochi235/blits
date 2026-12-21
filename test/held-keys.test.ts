@@ -83,3 +83,28 @@ describe('a motion voice paused under history', () => {
     expect(voice.metRead?.length).toBeLessThan(200);
   });
 });
+
+describe('a staggered voice that plays on', () => {
+  it('lets go of the records it listed while their origin was ahead, once all have passed', () => {
+    const m = mix<Dot, P>(kit<P>({ x: sum() }));
+    m.sync(0);
+    m.cue({
+      patch: patch(100, (u, _s, st: { n: number }) => ({ x: u + st.n }), {
+        writes: ['x'],
+        state: () => ({ n: 1 }),
+      }),
+      loop: true,
+      stagger: (d) => Number(d.id) * 5,
+    });
+    const voice = (mixerOf(m) as unknown as { cued: Voice<Dot, P>[] }).cued[0] as Voice<Dot, P>;
+    const dots: Dot[] = Array.from({ length: 100 }, (_, i) => ({ id: String(i + 1) }));
+    m.sync(1);
+    for (const d of dots) m.probe(d);
+    expect(voice.early?.size).toBe(100);
+    for (let t = 20; t <= 700; t += 20) {
+      m.sync(t);
+      for (const d of dots) m.probe(d);
+    }
+    expect(voice.early).toBeNull();
+  });
+});

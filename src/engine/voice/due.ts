@@ -232,6 +232,8 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
   if (Number.isNaN(voice.opened) || voice.owner !== null || voice.holding !== null)
     return Number.NEGATIVE_INFINITY;
   let due = Number.POSITIVE_INFINITY;
+  // Records listed while their origin was ahead are let go of once the last has passed.
+  if (voice.early !== null && voice.state !== 'pending') due = voice.earlyUntil;
   if (voice.parts !== null)
     for (const r of voice.parts.values()) due = Math.min(due, r.at + r.over);
   const back = voice.back;
@@ -272,6 +274,17 @@ export function schedule<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const due = dueOf(mix, voice);
   if (due === Number.POSITIVE_INFINITY) return;
   mix.due.push(Number.isNaN(due) ? Number.NEGATIVE_INFINITY : due, voice, token);
+}
+
+/**
+ * Files a voice again where something it holds has brought its due earlier, touching nothing else
+ * `schedule` does: what it shows has not changed.
+ */
+export function refile<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  if (mix.projecting) return;
+  const due = dueOf(mix, voice);
+  if (due === Number.POSITIVE_INFINITY) return;
+  mix.due.push(Number.isNaN(due) ? Number.NEGATIVE_INFINITY : due, voice, ++voice.dueToken);
 }
 
 /** Takes every current entry due by `now` off the queue, in cue order. */

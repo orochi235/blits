@@ -122,6 +122,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   markDirty: { back: 'derived', copy: 'share', stale: true },
   marksIn: { back: 'derived', copy: 'share', stale: true },
   early: { back: 'derived', copy: 'blank' },
+  earlyUntil: { back: 'derived', copy: 'blank' },
   met: { back: 'logged', copy: 'blank' },
   metRead: { back: 'logged', copy: 'blank' },
   leaps: { back: 'logged', copy: 'blank' },

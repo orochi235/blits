@@ -31,7 +31,7 @@ import { expireGone } from '../voice/gone/gone.js';
 import { releaseLeft } from '../voice/gone/release.js';
 import { pageVoice } from '../voice/gone/revive.js';
 import { changed } from '../voice/records/chain.js';
-import { begin, openWaiting, reorigin, trimMeetings } from '../voice/records/held.js';
+import { begin, openWaiting, reorigin, trimMeetings, unearly } from '../voice/records/held.js';
 import { unplay } from '../voice/stagger/strays.js';
 import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
@@ -386,6 +386,8 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     if (waits ? voice.laned : voice.offLane === 'wait') mix.lanes?.invalidate();
   }
   if (voice.fitting !== null) coasted(mix, voice, now);
+  // Due then by `earlyUntil`: the records listed while their origin was ahead have all passed it.
+  if (voice.early !== null && !(now < voice.earlyUntil)) unearly(voice, now);
   if (!mix.projecting) schedule(mix, voice);
   return false;
 }
