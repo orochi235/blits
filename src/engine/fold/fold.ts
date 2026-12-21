@@ -4,12 +4,12 @@ import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
 import { Per } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
-import { copy as copyValue, first, hasArrayFields } from '../mix/debug/clone.js';
+import { first, hasArrayFields } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
-import { clearAbsent, overwrite } from './blank.js';
+import { clearAbsent, overwrite, owned } from './blank.js';
 import { currentScalar, foldNumber, isVec, numericGeometry } from './channels.js';
 import { foldMean } from './mean.js';
 import { indexed, near } from './rest-equality.js';
@@ -20,7 +20,7 @@ import { restsIn } from './vec/members.js';
 export type Key<O> = keyof O & string;
 
 // V8 reads a local const as a constant, where it reads an import from its module on every call.
-const copy = copyValue;
+const own = owned;
 
 /** A record's band state, made when a rest-less channel first asks. */
 function bandsFor(held: Subject<unknown>, n: number): Uint8Array {
@@ -349,7 +349,7 @@ export function foldWith<I, O>(
         overwrite(held, rest as unknown[], held.length)
       )
     )
-      pose[key] = channel.copy ? channel.copy(rest) : copy(rest);
+      pose[key] = own(channel, rest);
   }
   if (head === null) return pose as O;
   // A subject owing lanes it just met folds those voices here, after the lanes' values.

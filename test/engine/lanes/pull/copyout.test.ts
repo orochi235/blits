@@ -224,3 +224,36 @@ it.each([
     }
   },
 );
+
+it.each([
+  [true, true],
+  [true, false],
+  [false, true],
+])('makes arrays with the channel’s own copy, lanes %s, generated copy %s', async (lanes, made) => {
+  const mix = await freshMix(made);
+  try {
+    type Poses = { p: [number, number] };
+    const channel = vec(2, sum());
+    const known = new WeakSet<Poses['p']>();
+    channel.copy = (v) => {
+      const out = [...v] as Poses['p'];
+      known.add(out);
+      return out;
+    };
+    const m = mix<Part, Poses>(kit<Poses>({ p: channel }), { lanes });
+    m.cue({ patch: keys(1000, [{ at: 0, delta: { p: [3, 4] } }]), loop: true });
+    const parts = Array.from({ length: 16 }, (_, id) => ({ id }));
+    const out = m.pose();
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      for (const s of parts)
+        for (const pose of [m.probe(s), m.probe(s, out)]) {
+          expect(pose.p).toEqual([3, 4]);
+          expect(known.has(pose.p)).toBe(true);
+        }
+    }
+    expect(lanedIn(m)).toEqual(lanes ? ['p'] : []);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

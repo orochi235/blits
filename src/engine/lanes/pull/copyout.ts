@@ -1,4 +1,4 @@
-import { clearAbsent, exclusiveArray, restBinds, restTests } from '../../fold/blank.js';
+import { clearAbsent, exclusiveArray, owned, restBinds, restTests } from '../../fold/blank.js';
 import { reusesHeld } from '../../fold/channels.js';
 import type { Laned } from '../lane.js';
 import type { Lanes } from '../lanes.js';
@@ -35,7 +35,7 @@ export function filled(ch: Laned, slot: number, held: unknown): number[] {
       return held;
     } catch {}
   }
-  const arr = [...start];
+  const arr = ch.spreads ? [...start] : (owned(ch.channel, start) as number[]);
   for (let a = 0; a < axes; a++) arr[a] = ch.values[base + a] as number;
   return arr;
 }

@@ -1,6 +1,9 @@
 import type { Channel } from '../../types.js';
 import { written } from '../lanes/pull/written.js';
-import { copy, copyable } from '../mix/debug/clone.js';
+import { copyable, copy as copyValue, hasArrayFields } from '../mix/debug/clone.js';
+
+// A local const for the reason `fold.ts` gives: `owned` runs on every fold of an array channel.
+const copy = copyValue;
 
 /**
  * A maker of empty poses for one kit: plain objects holding each channel with a rest, in kit order,
@@ -49,6 +52,19 @@ export function checkFold(channel: Channel<unknown>, key: PropertyKey): void {
     throw new TypeError(
       `blits: channel ${String(key)} folds into a copy of its rest, which the mix cannot copy; give the channel a copy`,
     );
+}
+
+/**
+ * A value of a channel's copied for a pose to own, by the channel's `copy` where it has one, as a
+ * channel may keep something by each array it makes.
+ */
+export function owned(channel: Channel<unknown>, value: unknown): unknown {
+  return channel.copy ? channel.copy(value) : copy(value);
+}
+
+/** Whether `[...rest]` is the copy `owned` makes of an array rest of numbers, asked once a channel. */
+export function spreads(channel: Channel<unknown>, rest: readonly number[]): boolean {
+  return channel.copy === undefined && !hasArrayFields(rest);
 }
 
 /**
