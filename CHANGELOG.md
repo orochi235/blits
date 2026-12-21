@@ -104,6 +104,17 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   turn at the plateau's near edge, and moved once the owner turned.
 - `timing` of a child that left gives the rate it left at, and its `pass`, though its owner took up a ramp after. It gave
   the ramp's starting rate and no `pass`.
+- A child that reached its end and is sought back before it, itself or through an owner between it and the topmost,
+  reports the `coast` it has yet to reach, as a voice with no owner does. It kept the one it had already reached.
+- A voice whose clock records are compacted keeps where an owner's ramp turned it around each time an owner above runs
+  it back through the turn, not only the first time. Sought back there, it read straight between the records either side.
+- A subject of a staggered child whose owner runs back past its start leaves where the owner closes, not where the
+  owner would have read it below its start, where the child reads nothing.
+- A voice whose clock, or an owner's, a ramp is turning around has its marks placed where that clock next brings it to
+  them, not at a time already past, as if the clock had run at its first rate before the ramp. A voice on a ramp from
+  rest whose owner has yet to reach where the ramp starts is no longer said to reach a time below it there.
+- A stateful child sought while its owner runs back and speeds up dates its rebuilt state by the way its owner ran, not by
+  its speed at the seek. Under an owner ramping from -1 to -3, a child sought 50 ms in started its state 12.5 ms late.
 - `transport.drop` of a mix already dropped does nothing, where it threw. A mix made on another clock still throws.
 - A mix dropped from its transport reads as it stood at the drop. Its pose, `grid`, `rate`, `ramping`, `marks`, and
   `timing` followed whatever the transport's grid, rate, rebase, or announcements did next.

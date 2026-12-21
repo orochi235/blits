@@ -121,6 +121,44 @@ describe('when a clock reads a time', () => {
     expect(originOf(childOf(m), 50, true)).toBe(50);
   });
 
+  it('meets a time again where its owner’s ramp turns it back, though nothing remaps or marks it', () => {
+    const m = mix<number, Pose>({ x: sum() }, history);
+    m.sync(0);
+    const owner = m.owns({});
+    m.cue({ patch: stepped(1000), owner, loop: false });
+    play(m, 100);
+    owner.ramp(-1, 100);
+    // It peaks at 125 at 150, is back at 100 by 200, and at 50 by 250, not at 50 as a ramp it never ran on.
+    expect(nextReach(childOf(m), 50)).toBeCloseTo(250, 9);
+  });
+
+  it('never reads a time below where a ramp from rest starts, though its owner is behind it', () => {
+    const m = mix<number, Pose>({ x: sum() }, history);
+    m.sync(0);
+    const owner = m.owns({});
+    const h = m.cue({ patch: stepped(1000), owner, start: 200, seek: 400, rate: 0, loop: false });
+    play(m, 50);
+    h.ramp(1, 100);
+    expect(nextReach(childOf(m), 100)).toBe(Number.POSITIVE_INFINITY);
+    expect(nextReach(childOf(m), 450)).toBeGreaterThan(200);
+  });
+
+  for (const sought of ['itself', 'through an owner between'])
+    it(`puts a coast ahead again once a child past its end is sought back, ${sought}`, () => {
+      const m = mix<number, Pose>({ x: sum() }, history);
+      m.sync(0);
+      const top = m.owns({});
+      const mid = m.owns({ owner: top });
+      const h = m.cue({ patch: stepped(100), owner: mid, loop: false, freeze: 'after' });
+      play(m, 150);
+      expect(markOf(m, h.id, 'coast')).toBe(100);
+      if (sought === 'itself') h.seek(50);
+      else mid.seek(50);
+      m.sync(160);
+      // As a voice with no owner, or one whose topmost owner was sought, has it.
+      expect(markOf(m, h.id, 'coast')).toBe(200);
+    });
+
   // It answers 125, as if the owner had always run at 2: docs/TODO.md.
   it.fails('dates a start from before its owner’s clock was last set', () => {
     const m = mix<number, Pose>({ x: sum() }, history);

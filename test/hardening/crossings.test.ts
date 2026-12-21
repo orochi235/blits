@@ -1,7 +1,11 @@
+import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { crossing, endReached, lastRunBack, originOf } from '../../src/engine/time/map.js';
 import { ownerReading } from '../../src/engine/time/owner.js';
 import { inForce } from '../../src/engine/time/stints.js';
+import type { Voice } from '../../src/engine/voice/voice.js';
+import { mixerOf } from '../../src/gpu/engine.js';
+import { kit, mix, patch, sum } from '../../src/index.js';
 import { type Chain, chain, crossings, type Log, leapt, readsAt, TICK } from './fuzz/chains.js';
 import { rng } from './fuzz/rng.js';
 
@@ -30,6 +34,33 @@ describe('the scan', () => {
   });
 });
 
+describe('an owner run back past its start', () => {
+  it('closes what it holds there, and nothing it would read below it counts', () => {
+    const m = mix<object, { x: number }>(kit<{ x: number }>({ x: sum() }), {
+      history: { ms: 1e5, tape: createHistory },
+    });
+    m.sync(0);
+    const outer = m.owns({});
+    const inner = m.owns({ owner: outer, start: 100, remap: { window: [100, 200], length: 100 } });
+    m.cue({
+      owner: inner,
+      start: 0,
+      loop: false,
+      patch: patch<object, { x: number }>(1000, (u) => ({ x: u }), { writes: ['x'] }),
+    });
+    m.sync(1);
+    const child = mixerOf(m).cued.find((v) => v.holding === null) as unknown as Voice<
+      object,
+      { x: number }
+    >;
+    m.sync(150);
+    outer.rate = -1;
+    m.sync(275);
+    // It reads 100 at 200, as its owner closes, and nothing at 250, where its owner would read 50.
+    expect(lastRunBack(child, 50, 150, 275)).toBe(200);
+  });
+});
+
 /** Times to ask about: between what the clock read, so none falls on an edge two answers share. */
 function asked(c: Chain, seed: number): number[] {
   const r = rng(seed * 31 + 5);
@@ -47,8 +78,8 @@ const now = (c: Chain) => (c.log.opened.length - 1) * TICK;
 const last: (way: 1 | -1) => Law = (way) => (c, e) => {
   const got = crossing(c.voice, e, -Infinity, now(c), way, true);
   const want = crossings(c.log, e, way)
-    // Asked only since the topmost clock was rebuilt.
-    .filter((x) => !x.jumped && x.lo >= c.topRebuiltAt)
+    // Asked only since any clock was last rebuilt.
+    .filter((x) => !x.jumped && x.lo >= (c.seeks.filter((s) => s.rebuilt).at(-1)?.at ?? 0))
     .at(-1);
   if (want === undefined)
     return got === -Infinity || readsAt(c.log, e, got) ? null : `${got}, never crossed`;
@@ -159,8 +190,7 @@ const KNOWN: Record<string, { seeds: number[]; chains: Record<string, number> }>
     seeds: [],
     chains: { behind: 6, rebuilt: 5, sought: 3, still: 1 },
   },
-  // A ramp from rest, its owner behind where it began: a time it starts past is given as its anchor.
-  reaches: { seeds: [], chains: { behind: 1 } },
+  reaches: { seeds: [], chains: {} },
 };
 
 /** Every answer the log does not bear out: by law, the seeds of chains with nothing known against them, and a count of the rest by what is. */

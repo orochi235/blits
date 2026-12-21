@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { LIMIT, MOST } from '../../../src/engine/time/limits.js';
-import { originOf } from '../../../src/engine/time/map.js';
+import { originOf, turnsOf } from '../../../src/engine/time/map.js';
 import type { Stint } from '../../../src/engine/time/stints.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, VoiceSpec } from '../../../src/types.js';
@@ -236,4 +236,24 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
       expect(whole.length).toBeGreaterThan(4 * MOST);
       expect(child.stints?.length).toBeLessThan(3 * MOST);
     });
+});
+
+describe('an owner whose ramp turns it, under an owner that runs back', () => {
+  it('turns what it holds each time its own owner takes it through the turn', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 1e5, tape } }) as Mixer<Part, Pose>;
+    m.sync(0);
+    const outer = m.owns({});
+    const inner = m.owns({ owner: outer });
+    m.cue({ patch: ten(), owner: inner });
+    for (let t = FRAME; t <= 600; t += FRAME) m.sync(t);
+    inner.ramp(-1, 200);
+    for (let t = 610; t <= 1000; t += FRAME) m.sync(t);
+    outer.rate = -1;
+    for (let t = 1010; t <= 1400; t += FRAME) m.sync(t);
+    const voice = m.cued.find(
+      (v) => v.holding !== null && v.owner !== null && v.owner.owner === null,
+    );
+    // Its ramp peaks at 700 on its owner's clock: at 700 forward, and at 1300 run back.
+    expect(turnsOf(voice as Voice<Part, Pose>).sort((a, b) => a - b)).toEqual([700, 1300]);
+  });
 });

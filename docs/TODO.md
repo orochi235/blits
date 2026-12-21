@@ -98,10 +98,6 @@ Owner tags:
 - **[agent] `project` steps a child short once its owner runs back past its seek** (2026-12-18, measured, and older
   than the hold ruling): a stateful child sought near its end at 240 plays 400 from 340 on, and `project(360)` reads 300.
   Sought at 260, it plays 364 at 340 and reads 304. An `it.fails` in `test/engine/history/tape/project.test.ts` shows it.
-- **[agent] A clock ramped from rest says it will read a time it starts past** (2026-12-18, measured): `timeWith`
-  (`src/engine/time/clock.ts`) gives the clock's anchor for such a time, meaning already past, but a child whose owner
-  stands behind that anchor takes it for a time ahead. Chain 1393 in `test/hardening/crossings.test.ts` says 100 will
-  be read at 589, on a clock that never reads below 400.
 - **[agent] `originOf` is wrong for about 1 time in 1,200** (2026-12-18, measured), where `test/hardening/crossings.test.ts`
   counts them by what happened in the chain. Two causes are known: an owner's stepped remap crossed at the edge it stood on,
   and a seek on a clock still waiting, which replaces the clock it had.
