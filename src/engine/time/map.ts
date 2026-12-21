@@ -719,18 +719,39 @@ export function ownerZone<I, O>(
   return [2 * low - past(low), past(Math.max(first, last, start))];
 }
 
-/** The mix times a ramp of a voice's clocks first turned it around. */
+/** The mix times a ramp of a voice's clocks turned it around: each its owners took it through the turn, either way. */
 export function turnsOf<I, O>(voice: Voice<I, O>): number[] {
   const { stints, owner } = voice;
   const out: number[] = [];
-  for (const s of stints ?? [voice]) {
+  const all = stints ?? [voice];
+  for (let i = 0; i < all.length; i++) {
+    const s = all[i] as Clock;
     const { ramp, anchorNow } = stints === null ? voice : clockOf(voice, s as Stint);
     if (ramp === null || !(ramp.from * ramp.to < 0)) continue;
     const t = anchorNow + (ramp.over * ramp.from) / (ramp.from - ramp.to);
+    if (owner === null) {
+      out.push(t);
+      continue;
+    }
+    // Until one written later applies from before the turn: one from the turn on turns there too.
     const since = stints === null ? -Infinity : (s as Stint).since;
-    const at =
-      owner === null ? t : search(owner, ownTimeFor(owner, t), 1, since, Infinity, FIRST, Infinity);
-    if (Number.isFinite(at)) out.push(at);
+    let until = Number.POSITIVE_INFINITY;
+    for (let j = i + 1; stints !== null && j < stints.length; j++) {
+      const later = stints[j] as Stint;
+      if (later.from < t) {
+        until = later.since;
+        break;
+      }
+    }
+    for (const way of [1, -1]) {
+      const own = ownTimeFor(owner, t, way < 0);
+      for (let from = since; ; ) {
+        const at = search(owner, own, way, from, until, FIRST, Infinity);
+        if (!(at < until)) break;
+        out.push(at);
+        from = past(at);
+      }
+    }
   }
   return out;
 }

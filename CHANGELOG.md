@@ -78,6 +78,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A voice whose clock records are compacted keeps where an owner's ramp turned it around each time an owner above runs
+  it back through the turn, not only the first time. Sought back there, it read straight between the records either side.
 - A subject of a staggered child whose owner runs back past its start leaves where the owner closes, not where the
   owner would have read it below its start, where the child reads nothing.
 - A voice whose clock, or an owner's, a ramp is turning around has its marks placed where that clock next brings it to
