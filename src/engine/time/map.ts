@@ -142,10 +142,13 @@ interface Sought {
   readonly arrives?: boolean;
   /** Whether a clock written at the last mix time looked at is left out. */
   readonly before?: boolean;
+  /** Whether it dates a clock entered past the time, read on before an owner's start as it would have run. */
+  readonly dates?: boolean;
 }
 const FIRST: Sought = { first: true, jumps: true, shuts: false };
 const LAST: Sought = { first: false, jumps: false, shuts: false };
-const LAST_BEFORE: Sought = { ...LAST, before: true };
+const LAST_DATED: Sought = { ...LAST, dates: true };
+const LAST_BEFORE: Sought = { ...LAST_DATED, before: true };
 /** The last, or where an owner took it past over a seek. */
 const LAST_ARRIVED: Sought = { first: false, jumps: true, shuts: false, arrives: true };
 /** Asked only of a voice running back, which is the way to -Infinity. */
@@ -167,8 +170,8 @@ function search<I, O>(
   const { stints, owner, start } = voice;
   // What an owner holds reads -Infinity from where it runs back past its start, whichever way it ran.
   const shuts = by.shuts && voice.holding !== null;
-  // And before it, so nothing it runs through there is read, first or last. A voice itself plays on once begun.
-  const hides = voice.holding !== null;
+  // And before it, so nothing it runs through there is read, but where a clock is dated. A voice itself plays on once begun.
+  const hides = voice.holding !== null && by.dates !== true;
   let best = got;
   if (stints === null) {
     for (let way = direction, turn = 0; turn < (owner === null ? 1 : 2); way = -way, turn++) {
@@ -520,7 +523,7 @@ function datedOn<I, O>(
     // Its local time came down to here, so it read `elapsed` above, where its owner ran back through.
     const t = crossingWith(clock, elapsed, -1);
     if (!Number.isFinite(t)) return by;
-    const at = search(owner, ownTimeFor(owner, t, true), -1, since, past(by), LAST, -Infinity);
+    const at = search(owner, ownTimeFor(owner, t, true), -1, since, past(by), LAST_DATED, -Infinity);
     if (at > -Infinity) return Math.min(at, by);
     // From before its owner turned back, on as it ran when this was written.
     const speed = under * rateWith(clock, local);
@@ -535,7 +538,7 @@ function datedOn<I, O>(
   const { rebuiltAt } = owner;
   const from = (before ? rebuiltAt < by : rebuiltAt <= by) ? Math.max(since, rebuiltAt) : since;
   // A crossing at `by` itself can round to just past it.
-  const ran = search(owner, own, 1, from, past(by), before ? LAST_BEFORE : LAST, -Infinity);
+  const ran = search(owner, own, 1, from, past(by), before ? LAST_BEFORE : LAST_DATED, -Infinity);
   const jumped = lastJump(owner, own, Math.max(ran, from), by, 1, before);
   if (jumped > Math.max(ran, from)) return datedOn(owner, own, jumped, 'sought', since);
   if (ran > -Infinity) return ran;
