@@ -345,7 +345,7 @@ function readAll<I, O>(
       !(lanes as Lanes<I, O>).owes(slot)
     ) {
       (lanes as Lanes<I, O>).pulls.writeLater(lanes as Lanes<I, O>, slot, columns, n, slots);
-      if (mix.restStamps !== null) {
+      if (mix.restStamps !== null && !inside) {
         if (lanePose === undefined && laneRestNeedsPose(mix)) lanePose = mix.pose() as Values;
         stampLaneRest(mix, lanes as Lanes<I, O>, subject, slot, lanePose);
       }
@@ -360,7 +360,7 @@ function readAll<I, O>(
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;
     if (!inside) mix.keep(subject, pose as O, scratch, head);
     else if (mix.moving) outdate(mix, head);
-    stampRest(mix, subject, pose as O);
+    if (!inside) stampRest(mix, subject, pose as O);
     for (const c of columns) writeValue(c, pose[c.key], n);
     if (staged !== undefined)
       for (let c = 0; c < columns.length; c++) {

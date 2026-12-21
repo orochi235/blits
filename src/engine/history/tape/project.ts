@@ -33,7 +33,8 @@ export function projectStopped<I, O>(mix: Mixer<I, O>, options?: ProbeOptions): 
 /**
  * Every mix on a transport read at mix time `t`, through copies of them on a transport of their
  * own, moved together so an anchor across mixes answers as it would live. Ahead, they stop at each
- * known event on the way, and a subject asked about is read at each before `t`.
+ * known event on the way, and a subject asked about is read at each before `t`. A `live` read at
+ * the transport's own time reads it as it stands, never the frame as it stood before a drop.
  */
 export function projectAll(
   transport: Transport,
@@ -41,6 +42,7 @@ export function projectAll(
   stopped?: Mixer<unknown, unknown>,
   originals?: ReadonlyMap<Mixer<unknown, unknown>, Mixer<unknown, unknown>>,
   options?: ProbeOptions,
+  live = false,
 ): TransportProjection {
   const kept = transport.history !== undefined;
   let t: number;
@@ -51,8 +53,10 @@ export function projectAll(
         `blits: project was given ${at}; it takes a mix time as a finite number`,
       );
     t = at;
-    // The current frame can still be read as it stood before a mix was dropped from it.
+    // The current frame can still be read as it stood before a mix was dropped from it, except by a
+    // live read, which sees what was cued since.
     if (
+      !live &&
       stopped === undefined &&
       kept &&
       t === transport.now &&
