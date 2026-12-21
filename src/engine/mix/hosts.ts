@@ -25,7 +25,7 @@ import {
 } from '../time/owner.js';
 import { localNow } from '../time/resolve.js';
 import { unfit as restoreFitClock } from '../time/span-clock.js';
-import { shifts, undozed } from '../time/stints.js';
+import { shifts, stintCount, undozed } from '../time/stints.js';
 import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes, redated } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
@@ -334,6 +334,8 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     },
     anchored: (voice, at) => {
       if (!dozes(mix)) return;
+      // The first change in a sleep: the stints written from here on are the sleep's.
+      if (Number.isNaN(voice.dozedAt)) voice.dozedStints = stintCount(voice.stints);
       voice.dozedAt = at;
       voice.dozedSeq = mix.transport.seq;
     },

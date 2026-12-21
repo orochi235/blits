@@ -1,10 +1,12 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { markOf } from '../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { LIMIT, MOST } from '../../../src/engine/time/limits.js';
 import { originOf, turnsOf } from '../../../src/engine/time/map.js';
 import type { Stint } from '../../../src/engine/time/stints.js';
+import { trimmed } from '../../../src/engine/time/trim.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, VoiceSpec } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -236,6 +238,96 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
       expect(whole.length).toBeGreaterThan(4 * MOST);
       expect(child.stints?.length).toBeLessThan(3 * MOST);
     });
+  it('dates a child as one that keeps every clock does, its rate written as its owner seeks back', () => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const owner = m.owns({});
+    const h = m.cue({ owner, patch: counted(), start: 0, stagger: (s) => s.delay });
+    const delays = [0, 50, 130, 200, 400, 900];
+    for (const delay of delays) m.probe({ delay });
+    const child = m.cued.find((v) => v.owner !== null) as Voice<Part, Pose>;
+    const whole: Stint[] = [];
+    for (let i = 1; i <= MOST * 6; i++) {
+      m.sync(i * FRAME);
+      if (i % 120 === 0) {
+        // The owner's seek and the child's write share a mix time.
+        owner.seek(((i * FRAME) % 700) / 3, { state: 'keep' });
+        h.rate = 1.25 + (i % 3) / 10;
+      } else if (i % 5 > 0) h.rate = [0.5, 1, 2, 3][(i * 7) % 4] as number;
+      const ran = whole.length - 1;
+      for (const s of child.stints ?? []) if (s.n >= ran) whole[s.n] = s;
+      if (i % 7 > 0) continue;
+      const twin = Object.assign(Object.create(Object.getPrototypeOf(child)), child, {
+        stints: whole,
+      }) as Voice<Part, Pose>;
+      for (const e of delays)
+        expect(originOf(child, e, true), `${e} in at frame ${i}`).toBeCloseTo(
+          originOf(twin, e, true),
+          6,
+        );
+    }
+    expect(child.stints?.length).toBeLessThan(3 * MOST);
+  });
+  it('joins no clock that would read on through one let go of', () => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    m.cue({ patch: ten(), marks: { m: 100 } });
+    const voice = m.cued[0] as Voice<Part, Pose>;
+    const list: Stint[] = [];
+    const write = (since: number, at: number, rate: number) => {
+      const n = list.length;
+      const first = n === 0 ? Number.NEGATIVE_INFINITY : since;
+      list.push({
+        ...{ anchorNow: n === 0 ? 0 : since, anchorElapsed: at, rate, ramp: null, rebuilds: 0 },
+        ...{ skipped: false, rateWritten: false, pendingSeek: false, pendingKeep: false },
+        ...{ from: first, since: first, n, sought: false, soughtBy: Number.NEGATIVE_INFINITY },
+      });
+    };
+    write(0, 0, 1);
+    write(90, 90, 0.8);
+    // Briefly on to 99 and held there, then back to 97, held, and on past the mark at 100.
+    write(100, 98, 0.1);
+    write(110, 99, 0);
+    write(120, 99, -0.02);
+    write(220, 97, 0);
+    write(320, 97, 0.01);
+    write(520, 99, 0.01);
+    let t = 720;
+    for (let i = 0, e = 101; i < 3 * MOST; i++, t += 100, e += 100 * (1 + (i % 2) / 100))
+      write(t, e, 1 + ((i + 1) % 2) / 100);
+    const last = list[list.length - 1] as Stint;
+    const { anchorNow, anchorElapsed, rate } = last;
+    Object.assign(voice, { stints: list, stint: last.n, anchorNow, anchorElapsed, rate });
+    m.sync(t);
+    expect(originOf(voice, 100, false)).toBeCloseTo(620, 6);
+    const count = list.length - MOST / 8;
+    voice.stints = [...trimmed(voice, list, count), ...list.slice(count)];
+    expect(voice.stints.length).toBeLessThanOrEqual(MOST + MOST / 8);
+    expect(originOf(voice, 100, false)).toBeCloseTo(620, 6);
+  });
+  it('keeps the date of a mark a voice cued running back reads where it turned forward', () => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const pass = patch<Part, Pose>(1000, () => ({ x: 10 }), { writes: ['x'] });
+    const h = m.cue({ patch: pass, loop: true, seek: 9500, rate: -1, marks: { m: 500 } });
+    const voice = m.cued[0] as Voice<Part, Pose>;
+    let t = 0;
+    while (voice.elapsedAt(t) > 3200) {
+      t += FRAME;
+      m.sync(t);
+    }
+    // From its low near 3200, the pass that holds the mark is the one from 3000.
+    const dates = new Set<number | undefined>();
+    for (let i = 0; i < 3 * MOST; i++) {
+      t += FRAME;
+      m.sync(t);
+      h.rate = wobble(i) / 2;
+      // Once it has run forward through it.
+      if (voice.elapsedAt(t) > 3600) dates.add(markOf(m, voice, 'm'));
+    }
+    expect(voice.stints?.length).toBeLessThan(3 * MOST);
+    expect([...dates]).toHaveLength(1);
+  });
 });
 
 describe('an owner whose ramp turns it, under an owner that runs back', () => {

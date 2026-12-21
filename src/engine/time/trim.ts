@@ -1,8 +1,10 @@
+import { markElapsed, markStart } from '../marks/marks.js';
 import type { Voice } from '../voice/voice.js';
 import { type Clock, elapsedWith } from './clock.js';
 import { LIMIT, MOST } from './limits.js';
 import { openedAt, ownerZone, turnsOf } from './map.js';
 import { ownerReadingAt } from './origin.js';
+import { startOf } from './place.js';
 import type { Stint } from './stints.js';
 
 /** A stretch of elapsed time, its ends included. */
@@ -66,6 +68,9 @@ export function trimmed<I, O>(
   const { answers, reached } = dating(legs, rebuiltAt);
   const zone = endsOf(voice);
   const ending = endings(legs, zone, rebuiltAt);
+  // A voice that began running back and turned dates its marks where it last ran forward through them.
+  const marked = marksOf(voice);
+  if (marked.last) for (const e of marked.at) ending.push(...endings(legs, [e, e], rebuiltAt));
   const needed = new Array<boolean>(stints.length).fill(false);
   needed[0] = true;
   for (const { on } of answers) needed[on] = true;
@@ -76,11 +81,11 @@ export function trimmed<I, O>(
   const items = thinned(stints, count, legs, needed, reached, rebuiltAt);
   if (items.length <= MOST) return items.map(({ stint }) => stint);
   const pinned = new Set([...ending, ...ahead]);
-  const zones = zonesOf(voice, (stints[0] as Stint).anchorElapsed);
+  const zones = zonesOf(voice);
   const dates = new Set(pinned);
   for (const { on, base, peak } of answers) if (within(zones, base, peak)) dates.add(on);
-  let out = joined(items, MOST, dates);
-  if (out.length > LIMIT) out = joined(out, LIMIT, new Set(ahead));
+  let out = joined(items, MOST, dates, count);
+  if (out.length > LIMIT) out = joined(out, LIMIT, new Set(ahead), count);
   // What an owner took back and forth can't be joined; the oldest of it goes.
   if (out.length > LIMIT) out = [out[0] as Item, ...out.slice(1 - LIMIT)];
   return out.map(({ stint }) => stint);
@@ -105,12 +110,17 @@ function legsOf<I, O>(voice: Voice<I, O>, stints: readonly Stint[], opened: numb
     if (!(to > since)) {
       // One of several writes at one time, read for that moment where it applied there.
       const t = localAt(voice, since, false);
-      if (from <= t) legs.push(legOn(stints, i, i, since, since, t, t, sought));
+      if (from <= t)
+        legs.push(legOn(stints, i, i, since, since, t, t, sought || soughtAt(breaks, next, since)));
       continue;
     }
     let at = Math.max(since, opened);
     let landed = sought && at === since;
-    while (next < breaks.length && (breaks[next] as Break).at <= at) next++;
+    // An owner's seek made as it begins puts it there as well as its own does.
+    while (next < breaks.length && (breaks[next] as Break).at <= at) {
+      const b = breaks[next++] as Break;
+      landed = (b.sought && b.at === at) || landed;
+    }
     for (;;) {
       const cut = breaks[next];
       const until = cut !== undefined && cut.at < to ? cut.at : to;
@@ -124,6 +134,13 @@ function legsOf<I, O>(voice: Voice<I, O>, stints: readonly Stint[], opened: numb
     }
   }
   return legs;
+}
+
+/** Whether an owner's seek, of `breaks` from `next` on, was made at mix time `at`. */
+function soughtAt(breaks: readonly Break[], next: number, at: number): boolean {
+  for (let k = next; k < breaks.length && (breaks[k] as Break).at <= at; k++)
+    if ((breaks[k] as Break).at === at && (breaks[k] as Break).sought) return true;
+  return false;
 }
 
 /** Adds what the first `i + 1` stints read as their owner's clock ran from `a` to `b`. */
@@ -301,8 +318,9 @@ function aheadOf<I, O>(voice: Voice<I, O>, stints: readonly Stint[]): number[] {
 /** A stint as it is kept, and what it was played through as, where its owner's clock only ran on. */
 interface Item {
   readonly stint: Stint;
-  /** Where in the list the first it stands for is. */
+  /** Where in the list the first it stands for is, and the last. */
   readonly first: number;
+  readonly last: number;
   readonly leg: Pick<Leg, 'a' | 'b' | 'first' | 'last' | 'peak'> | null;
   readonly needed: boolean;
 }
@@ -349,12 +367,12 @@ function thinned(
       if (spare) continue;
       const prior = out[out.length - 1];
       if (leg !== null && prior?.leg && !prior.needed && prior.leg.b === leg.a) {
-        out[out.length - 1] = join(prior, { stint, first: i, leg, needed: false }, false);
+        out[out.length - 1] = join(prior, { stint, first: i, last: i, leg, needed: false }, false);
         kept[kept.length - 1] = (out[out.length - 1] as Item).stint;
         continue;
       }
     }
-    out.push({ stint, first: i, leg, needed: needed[i] as boolean });
+    out.push({ stint, first: i, last: i, leg, needed: needed[i] as boolean });
     kept.push(stint);
   }
   return out;
@@ -384,9 +402,11 @@ function replaced(kept: readonly Stint[], { a, b }: Leg): { low: number; peak: n
 /**
  * `items` with neighbors joined, the shortest pairs first, until no more than `most` are left: a
  * joined pair runs straight from where the first began to where the second ended, so an origin on it
- * is off by less than the pair lasted. Those in `fixed`, by where they were in the list, stay as they are.
+ * is off by less than the pair lasted. Only neighbors with no stint let go of between them or after
+ * them are joined, so a joined clock reads only where the two read. Those in `fixed`, by where they were
+ * in the list, stay as they are; `count` were given in all.
  */
-function joined(items: Item[], most: number, fixed: ReadonlySet<number>): Item[] {
+function joined(items: Item[], most: number, fixed: ReadonlySet<number>, count: number): Item[] {
   let all = items;
   while (all.length > most) {
     const lasts: number[] = [];
@@ -400,7 +420,11 @@ function joined(items: Item[], most: number, fixed: ReadonlySet<number>): Item[]
         fixed.has(q.first) ||
         // A seek back starts records afresh.
         (q.stint.sought && q.leg.first < p.leg.last) ||
-        !(q.leg.a >= p.leg.b);
+        // A joined clock runs on to where the next kept applies from, so it would read on through
+        // a stint let go of between them or after them instead of what that one read.
+        q.first !== p.last + 1 ||
+        ((all[i + 2] as Item | undefined)?.first ?? count) !== q.last + 1 ||
+        q.leg.a !== p.leg.b;
       lasts.push(apart ? Infinity : (q.leg as Leg).b - (p.leg as Leg).a);
     }
     let over = all.length - most;
@@ -430,6 +454,7 @@ function join(p: Item, q: Item, peak: boolean): Item {
   const { from: applies, since, n, sought } = p.stint;
   return {
     first: p.first,
+    last: q.last,
     needed: p.needed || q.needed,
     leg: { a: from.a, b: to.b, first: from.first, last, peak: Math.max(from.first, last) },
     stint: {
@@ -460,11 +485,28 @@ function within(zones: readonly Zone[], from: number, to: number): boolean {
 }
 
 /**
+ * The elapsed times a voice's marks are read at, in the pass the mark reader takes them from; `last`
+ * where it reads them where its clock last ran forward through them, not where it first read them.
+ */
+function marksOf<I, O>(voice: Voice<I, O>): { at: number[]; last: boolean } {
+  const marks = voice.spec.marks;
+  const start = marks === undefined ? Number.NaN : startOf(voice, true);
+  if (marks === undefined || !Number.isFinite(start)) return { at: [], last: false };
+  const { from, turnedForward } = markStart(voice, start);
+  const at: number[] = [];
+  for (const mark of Object.values(marks) as number[]) {
+    const e = markElapsed(voice, from, mark);
+    if (e !== undefined) at.push(e);
+  }
+  return { at, last: turnedForward };
+}
+
+/**
  * The elapsed times a voice's records and marks are dated at, which a later read must date the same:
  * its subjects' delays, where they freeze, its marks, and its children's own. In order and apart.
  */
-function zonesOf<I, O>(voice: Voice<I, O>, entered: number): Zone[] {
-  const all = zonesIn(voice, entered).sort((a, b) => a[0] - b[0]);
+function zonesOf<I, O>(voice: Voice<I, O>): Zone[] {
+  const all = zonesIn(voice).sort((a, b) => a[0] - b[0]);
   const out: Zone[] = [];
   for (const z of all) {
     const last = out[out.length - 1];
@@ -474,26 +516,17 @@ function zonesOf<I, O>(voice: Voice<I, O>, entered: number): Zone[] {
   return out;
 }
 
-function zonesIn<I, O>(voice: Voice<I, O>, entered: number): Zone[] {
-  const { soonest, latest, duration, arc } = voice;
+function zonesIn<I, O>(voice: Voice<I, O>): Zone[] {
+  const { soonest, latest, arc } = voice;
   const zones: Zone[] = [[Math.min(0, soonest), latest]];
   const ends = endsOf(voice);
   if (ends !== null) zones.push(ends);
-  const marks = voice.spec.marks;
-  if (marks !== undefined) {
-    // The first pass to hold a mark may be a later one, where the voice was cued with a seek.
-    const passes =
-      duration > 0 && duration < Infinity ? Math.ceil(Math.max(0, entered) / duration) : 0;
-    for (const at of Object.values(marks) as number[])
-      for (let pass = Math.max(0, passes - 1); pass <= passes; pass++)
-        zones.push([pass * duration + at || at, pass * duration + at || at]);
-  }
+  for (const e of marksOf(voice).at) zones.push([e, e]);
   if (arc !== null)
     for (const at of [arc.enter, arc.enter + voice.hold, arc.enter + voice.hold + arc.exit])
       if (Number.isFinite(at)) zones.push([at, at]);
   for (const child of voice.holding?.children ?? []) {
-    const { anchorElapsed } = child.stints?.[0] ?? child;
-    for (const [from, to] of zonesIn(child, anchorElapsed)) {
+    for (const [from, to] of zonesIn(child)) {
       const zone = ownerZone(voice, child, from, to);
       if (zone !== null) zones.push(zone);
     }

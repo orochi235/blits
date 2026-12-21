@@ -202,22 +202,9 @@ function insideOf<I, O>(
   if (marks === undefined || !Object.hasOwn(marks, name)) return undefined;
   // Its clock runs back by its own rate, or by an odd number of owners running back.
   if (voice.backs !== (voice.owner !== null && turnedBack(voice))) return undefined;
-  const at = marks[name] as number;
-  const local = voice.owner === null ? start : ownerReading(voice.owner, start);
-  const first = clockAt(voice, local, start, true);
-  const turnedForward =
-    (first.ramp?.from ?? first.rate) < 0 &&
-    !voice.backs &&
-    (voice.owner === null || !turnedBack(voice));
-  const from = turnedForward ? lowestBeforeForward(voice) : elapsedWith(first, local);
-  const d = voice.duration;
-  let pass = 0;
-  // An endless pass has only the one, which a mark behind where the voice starts is already past.
-  if (d > 0 && d < Number.POSITIVE_INFINITY)
-    pass = Math.max(0, Math.ceil((from - at) / d - REACHED));
-  else if (at < from - REACHED) return undefined;
-  if (pass >= voice.passes) return undefined;
-  const elapsed = pass === 0 ? at : pass * d + at;
+  const { from, turnedForward } = markStart(voice, start);
+  const elapsed = markElapsed(voice, from, marks[name] as number);
+  if (elapsed === undefined) return undefined;
   let t = voice.backs ? voice.reaches(elapsed) : originOf(voice, elapsed, true);
   if (turnedForward) {
     const reached = crossing(voice, elapsed, -Infinity, mix.sampled, 1, true);
@@ -227,6 +214,45 @@ function insideOf<I, O>(
   const end = markOf(mix, voice, 'end');
   if ((end !== undefined && t >= end) || t >= partEnd(mix, voice)) return undefined;
   return Math.max(start, t);
+}
+
+/**
+ * Where a voice that starts at mix time `start` reads its marks from: where its clock stood then, or,
+ * for one that started running back and turned forward, the lowest it read before it did.
+ */
+export function markStart<I, O>(
+  voice: Voice<I, O>,
+  start: number,
+): { from: number; turnedForward: boolean } {
+  const local = voice.owner === null ? start : ownerReading(voice.owner, start);
+  const first = clockAt(voice, local, start, true);
+  const turnedForward =
+    (first.ramp?.from ?? first.rate) < 0 &&
+    !voice.backs &&
+    (voice.owner === null || !turnedBack(voice));
+  return {
+    from: turnedForward ? lowestBeforeForward(voice) : elapsedWith(first, local),
+    turnedForward,
+  };
+}
+
+/**
+ * The elapsed time of the mark `at` into the first pass of a voice to reach it from `from`, where
+ * `markStart` has it read from; undefined where no pass does.
+ */
+export function markElapsed<I, O>(
+  voice: Voice<I, O>,
+  from: number,
+  at: number,
+): number | undefined {
+  const d = voice.duration;
+  let pass = 0;
+  // An endless pass has only the one, which a mark behind where the voice starts is already past.
+  if (d > 0 && d < Number.POSITIVE_INFINITY)
+    pass = Math.max(0, Math.ceil((from - at) / d - REACHED));
+  else if (at < from - REACHED) return undefined;
+  if (pass >= voice.passes) return undefined;
+  return pass === 0 ? at : pass * d + at;
 }
 
 /** The lowest elapsed of the initial backward leg, before later forward rate writes. */

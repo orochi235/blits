@@ -1,7 +1,9 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import { originOf } from '../../../../src/engine/time/map.js';
+import type { Voice } from '../../../../src/engine/voice/voice.js';
 import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys } from '../../../../src/values/motion/patch.js';
 
@@ -367,4 +369,25 @@ it('restores an owned child’s earlier rate when its owner seeks before the wak
   expect(child.rate).toBe(0);
   owner.seek(1500);
   expect(child.rate).toBe(1);
+});
+
+it('leaves a seek made at the mix time a sleep began, before it, where it was made', () => {
+  const m = mix<Part, Pose>(KIT) as Mixer<Part, Pose>;
+  const h = m.cue({ patch: climb(), freeze: 'after' });
+  for (let t = 0; t <= 1200; t += 100) {
+    m.sync(t);
+    m.probe(part);
+  }
+  h.seek(1500);
+  m.sync(1200);
+  m.probe(part);
+  const voice = m.cued[0] as Voice<Part, Pose>;
+  const dated = originOf(voice, 600, true);
+  expect(dated).toBe(300);
+  expect(m.inert).toBe(true);
+  // The sleep's own change waits for the wake; the seek before it does not.
+  h.rate = 2;
+  m.sync(1600);
+  expect(voice.stints?.map((s) => s.since)).toEqual([Number.NEGATIVE_INFINITY, 1200, 1600]);
+  expect(originOf(voice, 600, true)).toBe(dated);
 });

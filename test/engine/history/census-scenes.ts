@@ -69,6 +69,8 @@ function small(name: string, play: Play): Small {
 function sleeper(m: AnyMixer) {
   const s = spring<Part, Pose, number>('y', { from: 0, to: 0 });
   const h = m.cue({ patch: ramp(1000), freeze: 'after', name: 'sleeps' });
+  // Written before the sleep too, so its change is not the first its clock lists.
+  h.rate = 2;
   const arc = m.arc({ active: { patch: ramp(100), loop: false }, hold: 'open', name: 'arc' });
   m.cue({ patch: s, name: 'spring' });
   return () => {

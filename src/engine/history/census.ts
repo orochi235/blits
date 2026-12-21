@@ -161,6 +161,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   releaseOnWake: { back: 'logged', copy: 'share' },
   dozedAt: { back: 'logged', copy: 'share' },
   dozedSeq: { back: 'logged', copy: 'share' },
+  dozedStints: { back: 'logged', copy: 'share' },
   placing: { back: 'clock', copy: 'share' },
   answers: { back: 'logged', copy: 'own' },
   // Each holds the `gone` list it read, which a seek replaces.

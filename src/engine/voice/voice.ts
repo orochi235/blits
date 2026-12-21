@@ -85,8 +85,9 @@ export interface Controls extends Clock {
   rebuilds: number;
   /** An arc's hold. */
   hold: number;
-  /** Made in a sleep: the anchor the wake moves to the next sync. */
+  /** Made in a sleep: the anchor the wake moves to the next sync, and how many stints were given before it. */
   dozedAt?: number;
+  dozedStints?: number;
   /** The frame a sleeping arc was released in. */
   releaseOnWake?: number;
   /** How many stints the voice had been given then, and which it ran on; absent from a store written before it kept them. */
@@ -432,6 +433,8 @@ export class Voice<I, O> {
   dozedAt = Number.NaN;
   /** The frame that change was made in. */
   dozedSeq = 0;
+  /** How many stints it had been given as the first change of that sleep was made: those after are the sleep's. */
+  dozedStints = 0;
   /** Whether its start is still to be fixed by an anchor, so it waits pending. */
   placing = false;
   /** What each member of a join last answered, kept for once its target has left. */
@@ -644,6 +647,7 @@ export class Voice<I, O> {
     this.rebuiltAt = c.rebuiltAt ?? Number.NEGATIVE_INFINITY;
     this.hold = c.hold;
     this.dozedAt = c.dozedAt ?? Number.NaN;
+    this.dozedStints = c.dozedStints ?? 0;
     this.releaseOnWake = c.releaseOnWake;
     if (c.given === undefined) {
       const old = stintsGiven(c, this.owner === null ? this.stints : null);
@@ -1044,7 +1048,9 @@ export class Voice<I, O> {
       rebuilds: this.rebuilds,
       ...(this.rebuiltAt > -Infinity ? { rebuiltAt: this.rebuiltAt } : {}),
       hold: this.hold,
-      ...(Number.isNaN(this.dozedAt) ? {} : { dozedAt: this.dozedAt }),
+      ...(Number.isNaN(this.dozedAt)
+        ? {}
+        : { dozedAt: this.dozedAt, dozedStints: this.dozedStints }),
       ...(this.releaseOnWake === undefined ? {} : { releaseOnWake: this.releaseOnWake }),
       given: stintCount(this.stints),
       stint: this.stint,
