@@ -1,0 +1,80 @@
+{
+ "run": 400,
+ "areas": [
+  {
+   "area": "core.voice.records.chain",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "442efd8216dcd8d85ab9900502f2b745a56cba95",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/fold.ts",
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/hosts.ts",
+        "src/engine/fold/contribution.ts",
+        "src/engine/fold/fold.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/relink.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] A subject's `target` or `stagger` probing that same subject made the voice meet it twice, from scour: fixed 30a41a0b2. All three callbacks `held` asks on first sight (`target`, `stagger`, `state`) now run before one check of the voice's store: if a nested read already met the subject, that meeting stands. The rule is that a voice meets a subject once. The expected-failure test is now a plain test covering both `target` and `stagger`, and the workaround is gone from `test/hardening/fuzz/callbacks.ts`, so the fuzz now probes a callback's own subject too.",
+       "sha": "30a41a0b2"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] A nested read could throw away the state the outer subject had just kept, from scour: fixed ce34fb02b. The `borrowed` stack now records the subject number of each open record. When a voice unshares, every subject with a record open on that voice gets it as its own, where before only the innermost one did. The cost is one extra number pushed and popped per shared read. A test in `test/probes.test.ts` checks that both subjects keep their state into the next frame.",
+       "sha": "ce34fb02b"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] A link that failed partway kept its gathered voices and records in the scratch arrays, from scour: fixed dcd2b0688. A `catch` in `relink` now clears the scratch from `top` to `linkTop` before rethrowing. That covers both writers, `linkAll` and `steps.patch`, and adds nothing to the path that doesn't throw. A test in `test/callbacks.test.ts` covers it.",
+       "sha": "dcd2b0688"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour400-core.voice.records.chain-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 434,
+       "total": 434
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.6195582000000002,
+     "minutes": 16.146516666666667
+    }
+   ]
+  }
+ ],
+ "commit": "442efd8216dcd8d85ab9900502f2b745a56cba95",
+ "on": "main",
+ "started": "2026-12-21T19:37:52.500Z"
+}
