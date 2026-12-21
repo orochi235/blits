@@ -384,3 +384,20 @@ it.each([
     expect(run(true)).toEqual(run(false));
   },
 );
+
+it('holds no more dropped subjects for a pull than it read', () => {
+  const trail = new Trail<Part>();
+  const [a, b] = parts as [Part, Part, Part];
+  trail.record(0, [a], [column('x', [1])]);
+  trail.record(16, [a, b], [column('x', [2, 3])]);
+  for (let id = 10; id < 1010; id++) trail.forget({ id });
+  trail.forget(b);
+  const internals = trail as unknown as {
+    now: { pulls: { forgotten: Set<Part> | null }[] };
+    before: { pulls: { forgotten: Set<Part> | null }[] };
+  };
+  for (const f of [internals.now, internals.before])
+    expect(f.pulls[0]?.forgotten?.size ?? 0).toBeLessThanOrEqual(2);
+  expect(trail.frames(a).map((f) => f.pose.x)).toEqual([2, 1]);
+  expect(trail.frames(b)).toEqual([]);
+});

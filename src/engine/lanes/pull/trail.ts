@@ -179,9 +179,15 @@ export class Trail<I> {
       call.forgotten.set(subject, call.rows);
     }
     // Marked, not searched for: a churning host drops subjects by the hundred against long pulls.
+    // Once the marks outnumber the pull's rows, its index costs no more than they do, and holds
+    // none of the subjects it never read, which a frame kept through a pause would gather.
     for (const f of [this.now, this.before]) {
       for (let k = 0; k < f.count; k++) {
         const p = f.pulls[k] as Pulled<I>;
+        if (p.index === null && p.forgotten !== null && p.forgotten.size >= p.list.length) {
+          p.index = indexOf(p);
+          p.forgotten = null;
+        }
         if (p.index !== null) p.index.delete(subject);
         else if (p.forgotten === null) p.forgotten = new Set([subject]);
         else p.forgotten.add(subject);
