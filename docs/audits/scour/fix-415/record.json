@@ -1,0 +1,147 @@
+{
+ "run": 415,
+ "areas": [
+  {
+   "area": "core.time.map",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "af317d54e57399b9275de6b365fddd831eb292ec",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/remap.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed c3ffa61483 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c3ffa61483"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 26ac3bdf47 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "26ac3bdf47"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 433ba59663 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "433ba59663"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour415-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 9,
+      "testFiles": {
+       "failed": 0,
+       "passed": 438,
+       "total": 438
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 22.970891666666667
+    }
+   ]
+  },
+  {
+   "area": "core.time.trim",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "af317d54e57399b9275de6b365fddd831eb292ec",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/stints.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed bbd4f7d22e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "bbd4f7d22e"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed f9d54a4c90 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f9d54a4c90"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour415-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 9,
+      "testFiles": {
+       "failed": 0,
+       "passed": 438,
+       "total": 438
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 22.970891666666667
+    }
+   ]
+  }
+ ],
+ "commit": "af317d54e57399b9275de6b365fddd831eb292ec",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-21T21:14:42.328Z"
+}
