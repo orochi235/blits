@@ -78,25 +78,30 @@ export function isObjectSubject(subject: unknown): subject is object {
   return (typeof subject === 'object' && subject !== null) || typeof subject === 'function';
 }
 
+/** One life's entry in a frame's row. */
+export interface Life {
+  at: number;
+  data: unknown;
+}
+
+/** Puts a life's entry in a row, in place of the one it has there already. */
+export function putLife(lives: Life[], life: Life): void {
+  const i = lives.findIndex((l) => sameLife(l.data, life.data));
+  if (i < 0) lives.push(life);
+  else lives[i] = life;
+}
+
 /** Keeps distinct subject lives that share a store key. */
 export class PagedLives {
-  private readonly records = new Map<
-    string,
-    { first: Paged; lives: { at: number; data: unknown }[] }
-  >();
+  private readonly records = new Map<string, { first: Paged; lives: Life[] }>();
 
   readonly add = (r: Paged): void => {
     const key = JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]);
-    const rows = (r.data as { lives?: { at: number; data: unknown }[] } | null)?.lives ?? [
-      { at: r.at, data: r.data },
-    ];
+    const rows = livesIn(r) ?? [{ at: r.at, data: r.data }];
     const group = this.records.get(key);
     if (group === undefined) this.records.set(key, { first: r, lives: [...rows] });
     // A send row can already carry a life paged with it here.
-    else
-      for (const row of rows)
-        if (!isOrdered(row.data) || !group.lives.some((l) => sameLife(l.data, row.data)))
-          group.lives.push(row);
+    else for (const row of rows) putLife(group.lives, row);
   };
 
   packed(): Paged[] {
@@ -110,9 +115,14 @@ function sameLife(a: unknown, b: unknown): boolean {
   return isOrdered(a) && isOrdered(b) && a.order === b.order;
 }
 
+/** The lives a packed row holds; undefined for a single life's own. */
+export function livesIn(record: Paged): Life[] | undefined {
+  return (record.data as { lives?: Life[] } | null)?.lives;
+}
+
 /** Expands packed lives while accepting the former single-life record. */
 export function pagedLives(record: Paged): Paged[] {
-  const data = record.data as { lives?: { at: number; data: unknown }[] } | null;
-  if (data?.lives === undefined) return [record];
-  return data.lives.map(({ at, data }) => ({ ...record, at, data }));
+  const lives = livesIn(record);
+  if (lives === undefined) return [record];
+  return lives.map(({ at, data }) => ({ ...record, at, data }));
 }

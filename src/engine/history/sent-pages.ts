@@ -2,24 +2,29 @@ import type { Paged } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
+import { type Life, putLife } from './page-records.js';
 import { page, pageOut } from './paging.js';
-
-/** One life's entry in a frame's row, as `PagedLives` packs it. */
-export interface Life {
-  at: number;
-  data: unknown;
-}
 
 /** A record's send counts, with the rows other lives of its subject paged for frames it still holds. */
 export type LivesLog = number[] & { lives?: Map<number, Life[]> };
 
-/** Updates shared counts only once the archive has accepted the assembled batch. */
+/**
+ * Updates shared counts only once the archive has accepted all that pages with them, so a page
+ * that fails partway is assembled the same when it is tried again.
+ */
 export class SentPages {
   private readonly staged = new Map<LivesLog, Map<number, Life[] | undefined>>();
 
   get(log: LivesLog, seq: number): Life[] | undefined {
     const staged = this.staged.get(log);
     return staged?.has(seq) ? staged.get(seq) : log.lives?.get(seq);
+  }
+
+  /** The lives `log` carries for a frame, with `life` among them once. */
+  with(log: LivesLog, seq: number, life: Life): Life[] {
+    const lives = [...(this.get(log, seq) ?? [])];
+    putLife(lives, life);
+    return lives;
   }
 
   set(log: LivesLog, seq: number, value: Life[] | undefined): void {
@@ -70,14 +75,11 @@ export function pageSent<I, O, E extends { at: number; seq: number }>(
   const out = records.map((r) => {
     const own = { at: r.at, data: r.data };
     for (const other of others)
-      if (holds(other, r.seq)) {
-        const earlier = sent.get(other, r.seq);
-        sent.set(other, r.seq, earlier === undefined ? [own] : [...earlier, own]);
-      }
-    const earlier = sent.get(log, r.seq);
-    if (earlier === undefined) return r;
+      if (holds(other, r.seq)) sent.set(other, r.seq, sent.with(other, r.seq, own));
+    if (sent.get(log, r.seq) === undefined) return r;
+    const lives = sent.with(log, r.seq, own);
     sent.set(log, r.seq, undefined);
-    return { ...r, data: { lives: [...earlier, own] } };
+    return { ...r, data: { lives } };
   });
   if (batch === undefined) {
     page(mix.transport, out, reach);

@@ -10,7 +10,16 @@ import type { Controls, Voice } from '../voice/voice.js';
 import { restoreHostTouch, SUBJECT_HOST } from './host-touches.js';
 import { watchLeavings } from './leave-expiry.js';
 import { type PackedRecord, unpackHeld } from './pack.js';
-import { GONE, type Keys, lifeData, objectPage, pagedLives, pageOrder } from './page-records.js';
+import {
+  GONE,
+  type Keys,
+  type Life,
+  lifeData,
+  livesIn,
+  objectPage,
+  pagedLives,
+  pageOrder,
+} from './page-records.js';
 import { Leavings } from './seek/leavings.js';
 
 type Member = Mixer<unknown, unknown>;
@@ -162,9 +171,17 @@ function unpageVoice(
         held.bandLog ?? [],
       );
   }
+  const shared = new Map<Paged['subject'], Map<number, Life[]>>();
+  for (const r of records) {
+    const rows = r.stream === 'sent' ? livesIn(r) : undefined;
+    if (rows === undefined) continue;
+    const frames = shared.get(r.subject);
+    if (frames === undefined) shared.set(r.subject, new Map([[r.seq, rows]]));
+    else frames.set(r.seq, rows);
+  }
   for (const [key, list] of bySubject(of('sent'))) {
     const subject = keys.subject(key);
-    for (const [held, sent] of lives(voice, subject, list)) unlog(mix, held, sent);
+    for (const [held, sent] of lives(voice, subject, list)) unlog(mix, held, sent, shared.get(key));
   }
   const met = of('met');
   if (met.length > 0) {
@@ -198,9 +215,16 @@ function unpageVoice(
 
 /**
  * A record's step counts by frame a store gave back, into `mix.sends` ahead of the frames memory
- * kept and after its mark of the first frame it sent in. A frame can rebuild and send again.
+ * kept and after its mark of the first frame it sent in. A frame can rebuild and send again. The
+ * rows it shared with other lives come back too, as those lives may not: the row it pages next
+ * takes the place of the one in the store.
  */
-function unlog(mix: Member, held: Subject<unknown>, records: readonly Paged[]): void {
+function unlog(
+  mix: Member,
+  held: Subject<unknown>,
+  records: readonly Paged[],
+  shared?: ReadonlyMap<number, Life[]>,
+): void {
   const log: SendLog = mix.sends?.get(held) ?? [];
   const head = log[0] === -1 ? 3 : 0;
   const first = (log[head] as number | undefined) ?? Number.POSITIVE_INFINITY;
@@ -240,6 +264,13 @@ function unlog(mix: Member, held: Subject<unknown>, records: readonly Paged[]): 
   mix.sends ??= new WeakMap();
   const restored: SendLog = [...log.slice(0, head), ...back, ...log.slice(head)];
   if (log.lives !== undefined) restored.lives = log.lives;
+  if (shared !== undefined)
+    for (const r of records) {
+      const rows = r.seq < first ? shared.get(r.seq) : undefined;
+      if (rows === undefined) continue;
+      restored.lives ??= new Map();
+      restored.lives.set(r.seq, rows);
+    }
   mix.sends.set(held, restored);
 }
 

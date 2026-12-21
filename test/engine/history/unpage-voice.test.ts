@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { rebuildMark } from '../../../src/engine/fold/step-sends.js';
-import { packHeld, unpackHeld } from '../../../src/engine/history/pack.js';
+import { type PackedRecord, packHeld, unpackHeld } from '../../../src/engine/history/pack.js';
 import { lifeData } from '../../../src/engine/history/paging.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
@@ -193,4 +193,185 @@ it('restores a live patch’s keeps by owner when its next sample changes call o
   voice.keepOn = unpackHeld(voice, packed);
   reversed = true;
   expect(voice.patch.at(0.25, 'row', voice.setting).x).toBe(6);
+});
+
+/** A patch that sends once a step, its state packed by `pack`. */
+const sender = (pack: (state: { n: number }) => unknown = (state) => ({ ...state })) =>
+  patch<string, { x: number }, { n: number }>(1000, (_phase, _subject, st) => ({ x: st.state.n }), {
+    writes: ['x'],
+    state: () => ({ n: 0 }),
+    step: (state, _dt, subject, setting) => {
+      state.n += subject === 'b' ? 2 : 1;
+      setting.send(state.n);
+    },
+    pack,
+    unpack: (data) => ({ ...(data as { n: number }) }),
+  });
+
+it('packs each state apart when a patch’s pack hands back one object it reuses', () => {
+  const store = memoryStore();
+  const scratch = { n: 0 };
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store },
+    stepMs: 10,
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({ patch: sender((state) => Object.assign(scratch, state)) });
+  m.sync(50);
+  expect([m.probe('a').x, m.probe('b').x]).toEqual([5, 10]);
+  m.drop('a');
+  m.drop('b');
+  m.sync(150);
+  const left = [...store.held.values()].filter((r) => r.stream === 'left');
+  expect(left.map((r) => [r.subject, (lifeData(r).data as [PackedRecord])[0].state])).toEqual([
+    ['a', { n: 5 }],
+    ['b', { n: 10 }],
+  ]);
+});
+
+it('keeps a bound owner’s value when a partly restored record pages again', () => {
+  const [a, b, inner] = [{}, {}, {}];
+  // Another descriptor's patch each time, so the first pack's owner ids mean nothing to the second.
+  const setup = () => {
+    let read: 'both' | 'a' | 'ba' = 'both';
+    const m = mix<string, { x: number }>(K) as Mixer<string, { x: number }>;
+    m.sync(0);
+    m.cue({
+      patch: patch<string, { x: number }>(
+        100,
+        (_phase, _subject, setting) => {
+          const ofA = () => setting.keep(a, () => ({ n: 1 })).n;
+          const ofB = () =>
+            setting.keep(b, () => ({ n: 20 + setting.keep(inner, () => ({ n: 3 })).n })).n;
+          if (read === 'a') return { x: ofA() };
+          if (read === 'both') return { x: ofA() * 100 + ofB() };
+          return { x: ofB() + ofA() * 100 };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    expect(m.probe('row').x).toBe(123);
+    const voice = m.cued[0];
+    const held = voice?.subjects.get('row');
+    if (voice === undefined || held === undefined) throw new Error('missing record');
+    const sample = (order: typeof read) => {
+      read = order;
+      return voice.patch.at(0.25, 'row', voice.setting).x;
+    };
+    return { voice, held, sample };
+  };
+  const first = setup();
+  const archived = structuredClone(packHeld(first.voice, first.held));
+  const { voice, sample } = setup();
+  const partly = unpackHeld(voice, archived);
+  voice.keepOn = partly;
+  expect(sample('a')).toBe(1);
+  const again = unpackHeld(voice, structuredClone(packHeld(voice, partly)));
+  voice.keepOn = again;
+  expect(sample('ba')).toBe(123);
+  expect(again.unkept).toBeUndefined();
+  expect(again.kept?.get(inner)).toEqual({ n: 3 });
+});
+
+it('retries a whole voice’s page with the send counts of a life that paged before it', () => {
+  const store = memoryStore();
+  let reject = false;
+  const spec = () => ({
+    patch: sender((state) => {
+      if (reject) throw new Error('bad pack');
+      return { ...state };
+    }),
+    as: { kind: 'sender', data: null },
+  });
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store, revive: spec },
+    stepMs: 10,
+  });
+  m.sync(0);
+  const h = m.cue(spec());
+  m.sync(50);
+  m.probe('a');
+  m.drop('a');
+  m.probe('a');
+  const frame = m.seq;
+  const sent = () => [...store.held.values()].find((r) => r.stream === 'sent' && r.seq === frame);
+  m.sync(60);
+  h.fade({ over: 0 });
+  m.sync(70);
+  m.sync(85);
+  expect(sent()).toBeDefined();
+  reject = true;
+  expect(() => m.sync(150)).toThrow('bad pack');
+  reject = false;
+  m.sync(160);
+  expect([...store.held.values()].some((r) => r.stream === 'voice')).toBe(true);
+  expect(sent()?.data).toMatchObject({ lives: [{}, {}] });
+});
+
+it('lists a life once in a frame’s sent row however often a seek has it page again', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store },
+    stepMs: 10,
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({ patch: sender() });
+  m.sync(50);
+  m.probe('a');
+  m.drop('a');
+  m.probe('a');
+  const frame = m.seq;
+  const archived = () => {
+    const live = m.cued[0]?.subjects.get('a');
+    return live === undefined ? undefined : m.sends?.get(live)?.lives?.get(frame);
+  };
+  let now = 50;
+  for (let i = 0; i < 3; i++) {
+    for (const by of [10, 20, 35]) m.sync(now + by);
+    now += 35;
+    expect(archived()).toHaveLength(1);
+    await m.prepare({ frame });
+    m.seek({ frame });
+  }
+  m.sync(now + 10);
+  m.drop('a');
+  m.sync(now + 110);
+  const row = [...store.held.values()].find((r) => r.stream === 'sent' && r.seq === frame);
+  expect(row?.data).toMatchObject({ lives: [{}, {}] });
+});
+
+it('keeps a life’s count in a shared row a store gave back without that life’s leaving', async () => {
+  const disk = memoryStore();
+  const store = {
+    ...disk,
+    // The least a store may load: each key's latest records by `t`, and all after it.
+    async load(t: number) {
+      const rows = await disk.load(t);
+      const key = (r: (typeof rows)[number]) => [r.mix, r.stream, r.voice, r.subject].join('|');
+      const latest = new Map<string, number>();
+      for (const r of rows)
+        if (r.at <= t) latest.set(key(r), Math.max(r.at, latest.get(key(r)) ?? r.at));
+      return rows.filter((r) => r.at > t || r.at === latest.get(key(r)));
+    },
+  };
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store },
+    stepMs: 10,
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({ patch: sender() });
+  m.sync(50);
+  m.probe('a');
+  m.drop('a');
+  m.probe('a');
+  const frame = m.seq;
+  m.sync(60);
+  m.drop('a');
+  m.sync(150);
+  const row = () => [...disk.held.values()].find((r) => r.stream === 'sent' && r.seq === frame);
+  expect(row()?.data).toMatchObject({ lives: [{}, {}] });
+  await m.prepare(60);
+  m.seek(60);
+  m.sync(250);
+  expect(row()?.data).toMatchObject({ lives: [{}, {}] });
 });
