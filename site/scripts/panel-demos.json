@@ -33,7 +33,13 @@
     "of": "guides/frame-loop-grid.ts",
     "mixes": ["grid-raw", "grid-fps", "grid-grid"],
     "slide": "0.5",
-    "watch": ".lane >> nth=0"
+    "watch": ".lane >> nth=0",
+    "rests": {
+      "slide": "0",
+      "part": ".rig > .rig-read",
+      "text": "raw  0   fps  0   grid  0",
+      "within": 1300
+    }
   },
   {
     "page": "guides/in-order",

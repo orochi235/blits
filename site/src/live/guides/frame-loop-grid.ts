@@ -137,6 +137,8 @@ export default demo((d) => {
       .join('   ')}`;
   };
 
+  // At rate 0 frames keep coming until every pose counted is a `WINDOW` old, so the readout ends at 0.
+  const sleep = () => all.every((l) => l.changes.length === 0);
   d.frame(
     all.map((l) => l.mix),
     (now) => {
@@ -148,5 +150,6 @@ export default demo((d) => {
       count(now);
     },
     paint,
+    { sleep },
   );
 });

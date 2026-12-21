@@ -7,8 +7,10 @@
 // Each demo there names its page, its file, the mixes the panel lists, and what to do between the
 // two times sought: `press` an element, or `slide` the first slider to a value. `watch` names the
 // part to compare where the rest counts frames, or belongs to a mix on another clock. `drifts` gives
-// the known reason a seek forward does not restore the picture, and fails once it does. `--shots
-// <dir>` keeps a screenshot of each demo held, after the seek back, and after the seek forward.
+// the known reason a seek forward does not restore the picture, and fails once it does. `rests` is a
+// last step once the clock is free: `slide` the first slider to a value, and the text of `part` has to
+// come to include `text` within `within` ms. `--shots <dir>` keeps a screenshot of each demo held,
+// after the seek back, and after the seek forward.
 import {
   createReadStream,
   existsSync,
@@ -86,7 +88,7 @@ const differing = (page, a, b) =>
   );
 let failed = 0;
 console.log(`onto: plan ${demos.length}`);
-for (const [k, { page: path, of, mixes, press, slide, watch, drifts }] of demos.entries()) {
+for (const [k, { page: path, of, mixes, press, slide, watch, drifts, rests }] of demos.entries()) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -191,6 +193,13 @@ for (const [k, { page: path, of, mixes, press, slide, watch, drifts }] of demos.
     await page.locator('.bp-bar button[title="free the clock"]').dispatchEvent('click');
     await page.locator('.bp-bar button[title="hold the clock"]').waitFor();
     await page.waitForTimeout(300);
+    if (rests !== undefined) {
+      await output.locator('input[type=range]').first().fill(rests.slide);
+      await page.waitForTimeout(rests.within);
+      const text = await output.locator(rests.part).first().textContent();
+      if (!text.includes(rests.text))
+        problems.push(`at rest \`${rests.part}\` reads\n${text}\nnot\n${rests.text}`);
+    }
   } catch (e) {
     problems.push(String(e));
   }

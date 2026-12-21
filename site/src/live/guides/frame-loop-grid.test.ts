@@ -49,6 +49,22 @@ it('caps the frame rate in wall time and the grid in mix time', () => {
   expect(half.grid).toBeLessThanOrEqual(7);
 });
 
+it('counts down to no new poses at rate 0, then sleeps', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(2000);
+  setRate(0);
+  vi.advanceTimersByTime(500);
+  expect(counts().raw).toBeGreaterThan(0);
+  vi.advanceTimersByTime(600);
+  expect(counts()).toEqual({ raw: 0, fps: 0, grid: 0 });
+  const frames = vi.spyOn(window, 'requestAnimationFrame');
+  vi.advanceTimersByTime(500);
+  expect(frames).not.toHaveBeenCalled();
+  setRate(1);
+  vi.advanceTimersByTime(500);
+  expect(counts().raw).toBeGreaterThan(20);
+});
+
 it('moves the lanes and the rate slider where the panel seeks them', () => {
   stop = run(root);
   vi.advanceTimersByTime(1000);
