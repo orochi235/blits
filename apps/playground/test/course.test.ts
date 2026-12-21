@@ -1,11 +1,15 @@
 import { mix, watched } from '@msb235/blits';
+import { hexOf, packedColor } from '@pg/blits/color';
+import { compile } from '@pg/blits/compile';
 import type { Voice } from '@pg/blits/composition';
 import { coursesOf, finish, tracing, tracksOf, weighing } from '@pg/blits/course';
 import { FRAME } from '@pg/blits/frame';
 import { KIT } from '@pg/blits/kit';
+import { Player } from '@pg/blits/player';
+import { hexAt } from '@pg/blits/stages/draw';
 import { area, curve, spread, stops } from '@pg/widgets/ScoreLanes/track';
 import { describe, expect, it, vi } from 'vitest';
-import { comp, group, subjects, voice } from './helpers';
+import { comp, group, play, subjects, voice } from './helpers';
 
 const bob = voice({
   id: 'bob',
@@ -379,6 +383,33 @@ it('composites blend-mode color traces over the supplied stage accent', () => {
   expect(teal).toHaveLength(9);
   expect(red).not.toEqual(teal);
 });
+
+it.each(['average', 'replace', 'multiply'] as const)(
+  'traces a fading voice under %s in the colors its solo paints on the stage',
+  (rule) => {
+    const accent = '#2030fe';
+    const c = {
+      ...comp([
+        held('red', {
+          fade: { in: 1000 },
+          patch: { kind: 'keys', period: 500, stops: [{ at: 0, delta: { color: 0xff2020 } }] },
+        }),
+      ]),
+      rules: { color: { rule, type: 'color' as const } },
+    };
+    const traced = finish(tracing(c, subjects, 0, 5, accent));
+    const p = new Player(() => compile(c, subjects, { solos: true, listed: false }), subjects);
+    const { colorAxes } = p.built;
+    const out = Player.columnsFor(subjects.length, colorAxes);
+    const painted = traced.at.map((at) => {
+      play(p, at);
+      p.solo('red', out);
+      const color = hexAt(out.color, 0, colorAxes, packedColor(accent));
+      return Number.isNaN(color) ? 'transparent' : hexOf(color);
+    });
+    expect(traced.colors.get('red')).toEqual(painted);
+  },
+);
 
 it.each([
   ['rgb(0, 128, 255)', '#0080ff', 128],

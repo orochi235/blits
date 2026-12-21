@@ -1,4 +1,4 @@
-import { css, type Handle, toHex } from '@msb235/blits';
+import { type Handle, toHex } from '@msb235/blits';
 import type { Track } from '@pg/widgets/ScoreLanes';
 import { hexOf, packedColor } from './color';
 import { close, compile } from './compile';
@@ -24,8 +24,8 @@ const NUMBERS: readonly [string, (p: Read) => number | undefined][] = [
   ['glow', (p) => p.glow],
 ];
 
-/** An unwritten color, spelled as `css` spells any color that shows nothing, so the two match. */
-const CLEAR = css([0, 0, 0, 0]);
+/** An unwritten color, which shows nothing. */
+const CLEAR = 'transparent';
 
 /** A replay holds no slider: every level plays as authored and recorded. */
 const HELD: ReadonlyMap<string, number> = new Map();
@@ -183,15 +183,10 @@ export function* tracing(
     };
     const one = subjects[subject] ?? subjects[0];
     if (one === undefined) return out;
-    const colorRule = c.rules?.color?.rule;
-    const hasBlend = colorRule !== undefined && colorRule !== 'replace' && colorRule !== 'average';
     const base = packedColor(backdrop);
-    const colorOf = (color: number[] | undefined) => {
-      if (color === undefined) return CLEAR;
-      if (!hasBlend) return css(color);
-      const blended = toHex(color, base);
-      return blended === base ? CLEAR : hexOf(blended);
-    };
+    // Laid over the accent under every rule, as the stage paints it.
+    const colorOf = (color: number[] | undefined) =>
+      color === undefined || Number.isNaN(color[0]) ? CLEAR : hexOf(toHex(color, base));
     const poses = new Map<string, Read>();
     const angles = c.rules?.turn?.rule === 'angle' ? new Map<string, Rotation>() : null;
     yield* frames(
