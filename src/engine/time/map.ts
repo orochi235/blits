@@ -89,9 +89,12 @@ export function untilFromStart<I, O>(voice: Voice<I, O>, elapsed: number): numbe
   return timeWith({ anchorNow: 0, anchorElapsed, rate, ramp }, elapsed);
 }
 
-/** What an owner's own clock reads where its children's reads `t`, the way it runs now. */
-export function ownerReads<I, O>(owner: Voice<I, O>, t: number): number {
-  return ownTimeFor(owner, t, owner.backs);
+/**
+ * What an owner's own clock reads where its children's reads `t`, run the way `backs` says: where a
+ * remap holds `t` over a stretch, the edge the owner's clock comes to first that way.
+ */
+export function ownerReads<I, O>(owner: Voice<I, O>, t: number, backs: boolean): number {
+  return ownTimeFor(owner, t, backs);
 }
 
 /** What a search is for, the same at every owner. */

@@ -85,6 +85,22 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A shader patch whose helpers declare `table_<name>` for one of its tables is refused where it is made. The body called the table and the helpers called the helper, or the body threw a table's arity error at a helper's call.
 - A shader body's `if(subject).x`, `return(params).g`, or `while(out).v` binds without joining the receiver to the keyword before it, which left the kernel unable to compile.
 - A shader patch that reads `BlitsClock` or `BlitsTake` without declaring it is refused where it is made. It reached the kernel's own timing structs.
+- `timing` of a voice whose `out` or `end` is anchored to another voice's mark places it as the next sync will while a
+  ramp has yet to turn its owner back, as it did for one anchored to a number. It read the out the last sync placed.
+- `timing` with `{ loop }` of a voice whose rate a write turned backward before it started starts it at the end of the
+  passes asked about, as a voice cued with that loop and the same write does. It kept the end of its own passes.
+- `timing`'s `shows` runs to the end of a fade out begun during the passes, as its docs say, where the fade runs on past
+  the last pass. It stopped at the last pass, though the voice showed through the fade.
+- `timing` of a voice that opens past its passes at an edge it freezes at, for its clock to bring back, says when it
+  shows. It said `never`, though its frozen frame shows from its start and its clock takes it back into its passes.
+- `timing` of a child its host wrote to keeps each of its clocks in force from the mix time it was written. A write
+  made on a later lap of its owner was dated to the first, and a write made while its owner ran back put the clock it
+  replaced out of force where it had already run, so `plays` and `shows` began where the child never played.
+- `timing` of a child whose owner's remap holds a stretch of its clock still dates the child's passes by the way each
+  stretch of the owner runs. Asked while an owner a ramp was turning back still ran forward, it put the far side of the
+  turn at the plateau's near edge, and moved once the owner turned.
+- `timing` of a child that left gives the rate it left at, and its `pass`, though its owner took up a ramp after. It gave
+  the ramp's starting rate and no `pass`.
 - `transport.drop` of a mix already dropped does nothing, where it threw. A mix made on another clock still throws.
 - A mix dropped from its transport reads as it stood at the drop. Its pose, `grid`, `rate`, `ramping`, `marks`, and
   `timing` followed whatever the transport's grid, rate, rebase, or announcements did next.
