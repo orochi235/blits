@@ -145,6 +145,23 @@ describe('the scrub bar', () => {
     await act(async () => root.unmount());
   });
 
+  it('reaches only as far as a replacement page has gone', async () => {
+    const { root, emit, scrub } = await mount();
+    const reading = (now: number) =>
+      emit({ kind: 'hold', hold: { ...held(now, 0).hold, frontier: now } });
+    await act(async () => {
+      reading(60_000);
+      await frame();
+    });
+    expect(Number(scrub.max)).toBe(60_000);
+    await act(async () => {
+      reading(2000);
+      await frame();
+    });
+    expect(Number(scrub.max)).toBe(2000);
+    await act(async () => root.unmount());
+  });
+
   it('disables stepping when the held clock cannot advance', async () => {
     const { root, emit, scrub } = await mount();
     await act(async () => {
@@ -153,6 +170,7 @@ describe('the scrub bar', () => {
     });
     const step = document.querySelector<HTMLButtonElement>('[title="step one frame"]');
     expect(step?.disabled).toBe(true);
+    expect(document.querySelector('.bp-note')?.textContent).not.toContain('stepping');
     expect(scrub.disabled).toBe(false);
     await act(async () => root.unmount());
   });

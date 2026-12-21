@@ -41,7 +41,8 @@ gives back any clock it holds.
     `track` with each of its voices a bar on it, and a lane of its own for a voice with none. A
     tick marks each of a voice's marks, and a dashed line each mark the host announced.
   - **◯ circles**, beside the voices: draws each bounded voice's circle (its `within`, or its
-    `around` weight's) on the page, in the voice's hue. A bounded voice is marked ◯ in the list.
+    `around` weight's) on the page, in the voice's hue. A voice whose circle the panel can draw is marked
+    ◯ in the list; one bounded by a finder is not.
 
 Holding a mix holds every mix on the same transport. Nothing the panel does while holding goes on
 the mix's tape, and freeing the hold lets the mix carry on from where the panel left it.

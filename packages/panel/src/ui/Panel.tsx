@@ -8,17 +8,33 @@ import { Side, useOutline } from './Side.js';
 import { initial, reduce } from './state.js';
 import { clockText, gridText } from './time.js';
 
-/** Matches casing variants, including sharp S, Greek sigma and dotted I. */
-const folded = (label: string) =>
-  label
+/**
+ * Unicode's full default case folding, of NFC text. Only a character Unicode says folding changes
+ * is touched, so ı stays apart from i. JavaScript has the property but no fold: it is the lowercase
+ * of the uppercase, or the uppercase itself where that is what the script folds to (Cherokee).
+ */
+const caseFold = (text: string) =>
+  text
     .normalize('NFC')
-    .toUpperCase()
-    .toLowerCase()
-    .replaceAll('ß', 'ss')
-    .replaceAll('ς', 'σ')
-    .replaceAll('i\u0307', 'i');
+    .replace(/\p{Changes_When_Casefolded}/gu, (c) => {
+      const upper = c.toLowerCase().toUpperCase();
+      return /\p{Changes_When_Casefolded}/u.test(upper) ? upper.toLowerCase() : upper;
+    })
+    .normalize('NFC');
 
-const armOwners = new WeakMap<Source, object>();
+/** What the subject filter compares: labels case folded, with İ, which folds to a dotted i, as i. */
+const folded = (label: string) => caseFold(label).replaceAll('i\u0307', 'i');
+
+/** By source: the panel whose arm stands, null once it is disarmed, and the last arm's `seq`. */
+const arms = new WeakMap<Source, { owner: object | null; seq: number }>();
+
+/** Turns picking off where `owner` is the panel that armed it. */
+function disarm(source: Source, owner: object): void {
+  const last = arms.get(source);
+  if (last?.owner !== owner) return;
+  last.owner = null;
+  source.send({ kind: 'arm', on: false });
+}
 
 export interface PanelProps {
   source: Source;
@@ -32,7 +48,7 @@ export interface PanelProps {
 export function Panel({ source, docked = false, bar }: PanelProps) {
   const [s, dispatch] = useReducer(reduce, initial);
   const samples = useRef(new Samples());
-  const { place, move, drag, ref } = usePlace();
+  const { place, style, move, drag, ref } = usePlace();
   const [query, setQuery] = useState('');
   const picker = useRef({});
   const toggle = useRef<HTMLButtonElement>(null);
@@ -42,15 +58,11 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     focusToggle.current = false;
     toggle.current?.focus();
   });
-  const disarm = () => {
-    if (armOwners.get(source) !== picker.current) return;
-    armOwners.delete(source);
-    source.send({ kind: 'arm', on: false });
-  };
   const toggleOpen = (open: boolean, keyboard: boolean) => {
-    if (!open) disarm();
     focusToggle.current = keyboard;
     move(open);
+    // Last: another subscriber can throw from it.
+    if (!open) disarm(source, picker.current);
   };
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
@@ -62,7 +74,9 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     // Samples and the clock come every frame of the mix; both are drawn at most once a frame here.
     let queued = 0;
     let hold: HoldInfo | null = null;
-    // Taken from every reading, not just those drawn: one frame can carry several.
+    // Taken from every reading, not just those drawn: one frame can carry several. The agent's own
+    // furthest time stands alone, since a replaced page starts from less; only an agent too old to
+    // send one has its readings' furthest kept here.
     let frontier = Number.NEGATIVE_INFINITY;
     const draw = () => {
       queued = 0;
@@ -100,45 +114,48 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         hold = e.hold;
         if (hold.state !== 'held') frontier = Number.NEGATIVE_INFINITY;
         else {
+          if (hold.frontier !== undefined) frontier = hold.frontier;
           if (hold.now > frontier) frontier = hold.now;
-          if (hold.frontier !== undefined && hold.frontier > frontier) frontier = hold.frontier;
         }
         // Acknowledgments and releases cannot wait behind the ordinary sample batch.
         if (observe(hold)) dispatch({ kind: 'hold', hold, frontier });
         later();
       } else {
-        if (e.kind === 'arming' && !e.on) armOwners.delete(source);
+        if (e.kind === 'arming' && !e.on) {
+          // One from an earlier arm says nothing of the arm still on its way.
+          const last = arms.get(source);
+          if (last !== undefined && (e.seq === undefined || e.seq >= last.seq)) last.owner = null;
+        }
         dispatch(e);
       }
     });
+    const owner = picker.current;
     return () => {
       off();
-      if (armOwners.get(source) === picker.current) {
-        armOwners.delete(source);
-        source.send({ kind: 'arm', on: false });
-      }
       if (queued !== 0) cancelAnimationFrame(queued);
+      // Last: another subscriber can throw from it.
+      disarm(source, owner);
     };
   }, [source, observe]);
 
   const send = (command: Command) => {
-    if (command.kind === 'arm') {
-      if (command.on) armOwners.set(source, picker.current);
-      else armOwners.delete(source);
+    if (command.kind !== 'arm') return source.send(command);
+    const last = arms.get(source);
+    if (command.on) {
+      const seq = (last?.seq ?? 0) + 1;
+      arms.set(source, { owner: picker.current, seq });
+      source.send({ ...command, seq });
+    } else {
+      if (last !== undefined) last.owner = null;
+      source.send(command);
     }
-    source.send(command);
   };
   const mix = s.mixes.find((m) => m.id === s.mix);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
   if (!docked && !place.open)
     return (
-      <div
-        ref={ref}
-        className="bp-pill"
-        style={{ left: place.x, top: place.y }}
-        onPointerDown={drag}
-      >
+      <div ref={ref} className="bp-pill" style={style} onPointerDown={drag}>
         <span className="bp-name" title={mix?.name}>
           {mix?.name ?? 'blits'}
         </span>
@@ -147,6 +164,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
           ref={toggle}
           type="button"
           title="open"
+          aria-label="open"
           onClick={(e) => toggleOpen(true, e.detail === 0)}
         >
           ⤢
@@ -159,7 +177,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     <div
       ref={docked ? undefined : ref}
       className={docked ? 'bp-window bp-docked' : 'bp-window'}
-      style={docked ? undefined : { left: place.x, top: place.y }}
+      style={docked ? undefined : style}
     >
       <div className="bp-bar" onPointerDown={docked ? undefined : drag}>
         <select
@@ -188,6 +206,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
             ref={toggle}
             type="button"
             title="collapse"
+            aria-label="collapse"
             onClick={(e) => toggleOpen(false, e.detail === 0)}
           >
             ⤡
@@ -216,11 +235,16 @@ function Notes({ mix, hold }: { mix: MixInfo; hold: HoldInfo }) {
   const h = mix.history;
   const duration =
     h === null ? '' : h.ms < 1000 ? `${h.ms} ms` : `${Number((h.ms / 1000).toFixed(2))} s`;
+  // As the step button reads it. An agent that leaves it out is older than the reading.
+  const held =
+    hold.canStep === false
+      ? 'playback available while held'
+      : 'playback and stepping available while held';
   const note =
     h === null
-      ? 'no history · playback and stepping available while held'
+      ? `no history · ${held}`
       : !h.tape
-        ? 'no tape · playback and stepping available while held'
+        ? `no tape · ${held}`
         : h.added
           ? `history: ${duration}, added by the debugger`
           : `history: ${duration}, its own`;

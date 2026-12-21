@@ -83,7 +83,7 @@ describe("the panel's samples", () => {
   });
 });
 
-it('finds final sigma and canonically equivalent accents in subject labels', async () => {
+it('filters subject labels by Unicode case folding, and keeps dotless i apart', async () => {
   const a = source([
     ...picked(5),
     {
@@ -91,6 +91,10 @@ it('finds final sigma and canonically equivalent accents in subject labels', asy
       subjects: [
         { id: 5, label: 'ΚΟΣΜΟΣ' },
         { id: 6, label: 'Cafe\u0301' },
+        { id: 7, label: 'kir' },
+        { id: 8, label: 'kır' },
+        { id: 9, label: 'Straße' },
+        { id: 10, label: 'İzmir' },
       ],
     },
   ]);
@@ -112,6 +116,16 @@ it('finds final sigma and canonically equivalent accents in subject labels', asy
     expect(labels()).toEqual(['ΚΟΣΜΟΣ']);
     await search('Café');
     expect(labels()).toEqual(['Cafe\u0301']);
+    await search('κοσμος');
+    expect(labels()).toEqual(['ΚΟΣΜΟΣ']);
+    await search('KIR');
+    expect(labels()).toEqual(['kir']);
+    await search('kır');
+    expect(labels()).toEqual(['kır']);
+    await search('STRASSE');
+    expect(labels()).toEqual(['Straße']);
+    await search('izmir');
+    expect(labels()).toEqual(['İzmir']);
   } finally {
     await act(async () => root.unmount());
   }

@@ -306,6 +306,23 @@ describe('the agent', () => {
     expect(heard()).toEqual({ kind: 'arming', on: false });
   });
 
+  it('reports each disarm with the seq of the arm it ends', () => {
+    const { a, events } = setup();
+    const cancel = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    events.length = 0;
+    a.send({ kind: 'arm', on: true, seq: 1 });
+    cancel();
+    a.send({ kind: 'arm', on: true, seq: 2 });
+    a.send({ kind: 'arm', on: true, seq: 3 });
+    cancel();
+    expect(events.filter((e) => e.kind === 'arming')).toEqual([
+      { kind: 'arming', on: true, seq: 1 },
+      { kind: 'arming', on: false, seq: 1 },
+      { kind: 'arming', on: true, seq: 2 },
+      { kind: 'arming', on: false, seq: 3 },
+    ]);
+  });
+
   it('picks through the app’s own function for subjects the DOM cannot see', () => {
     const m = mix<unknown, Pose>(K, { name: 'agent-g' });
     const mesh = { name: 'mesh' };

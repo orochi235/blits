@@ -1,5 +1,6 @@
 import {
   type PointerEvent as ReactPointerEvent,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -14,10 +15,17 @@ export interface Place {
   open: boolean;
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
 interface Size {
   w: number;
   h: number;
 }
+
+type View = Point & Size;
 
 /** Where the window was left, kept per viewer; the corner when nothing was kept. */
 function placed(): Place {
@@ -33,28 +41,48 @@ function keep(p: Place) {
   } catch {}
 }
 
-function viewport(): Size {
+/** The part of the page's viewport that shows: all of it, until a pinch zooms in on some. */
+function viewport(): View {
+  const v = globalThis.visualViewport;
+  if (v) return { x: v.offsetLeft, y: v.offsetTop, w: v.width, h: v.height };
   return {
+    x: 0,
+    y: 0,
     w: typeof innerWidth === 'number' ? innerWidth : 1024,
     h: typeof innerHeight === 'number' ? innerHeight : 768,
   };
 }
 
+/** `v` held between two bounds, given in either order. */
+function within(v: number, a: number, b: number): number {
+  return Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b));
+}
+
 /**
- * Where a `size` box at (x, y) goes so all of it is in `view`, or its top left corner where it is
- * larger than the view.
+ * Where a `size` box at (x, y) goes so all of it is in `view`, or so it covers the view where it is
+ * larger, which leaves a zoomed-in reader free to pan across it.
  */
-export function onScreen(x: number, y: number, size: Size, view: Size): { x: number; y: number } {
+export function onScreen(x: number, y: number, size: Size, view: View): Point {
   return {
-    x: Math.min(Math.max(0, x), Math.max(0, view.w - size.w)),
-    y: Math.min(Math.max(0, y), Math.max(0, view.h - size.h)),
+    x: within(x, view.x, view.x + view.w - size.w),
+    y: within(y, view.y, view.y + view.h - size.h),
   };
 }
 
 /**
+ * Where the block that `el`'s `left` and `top` count from sits in the viewport: its corner, unless
+ * an ancestor's transform, filter or containment makes that ancestor the block.
+ */
+function originOf(el: HTMLElement, r: DOMRect): Point {
+  const applied = (v: string) => Number.parseFloat(v) || 0;
+  return { x: r.left - applied(el.style.left), y: r.top - applied(el.style.top) };
+}
+
+/**
  * Where the floating panel sits and whether it is open, kept across reloads: `move` puts it
- * somewhere, `drag` is the pointer-down handler of the surface that moves it, and `ref` goes on
- * the pill or window, whose size keeps all of it on screen as it and the viewport change.
+ * somewhere, `drag` is the pointer-down handler of the surface that moves it, and `ref` and
+ * `style` go on the pill or window, whose size keeps all of it on screen as it and the viewport
+ * change. `place` is in viewport coordinates, and `style` in those of the block it is fixed to.
  */
 export function usePlace() {
   const [kept, setKept] = useState(placed);
@@ -63,29 +91,54 @@ export function usePlace() {
   // Until it is measured, enough of a corner to grab.
   const [size, setSize] = useState<Size>({ w: 120, h: 40 });
   const [view, setView] = useState(viewport);
+  const [origin, setOrigin] = useState<Point>({ x: 0, y: 0 });
+
+  /** Reads where the panel is, and answers its size. */
+  const measure = useCallback((el: HTMLElement): Size => {
+    const r = el.getBoundingClientRect();
+    const now = { w: r.width, h: r.height };
+    setSize((s) => (s.w === now.w && s.h === now.h ? s : now));
+    const o = originOf(el, r);
+    // A box's rounding to device pixels is no move.
+    setOrigin((was) => (Math.abs(was.x - o.x) < 0.5 && Math.abs(was.y - o.y) < 0.5 ? was : o));
+    return now;
+  }, []);
 
   useLayoutEffect(() => {
     if (el === null) return;
-    const measure = () => {
-      const r = el.getBoundingClientRect();
-      setSize((s) => (s.w === r.width && s.h === r.height ? s : { w: r.width, h: r.height }));
+    const again = () => {
+      measure(el);
     };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [el]);
+    again();
+    // The block it is fixed to can scroll, or move as the page is laid out again.
+    addEventListener('resize', again);
+    addEventListener('scroll', again, { capture: true, passive: true });
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again);
+    watch?.observe(el);
+    return () => {
+      removeEventListener('resize', again);
+      removeEventListener('scroll', again, { capture: true });
+      watch?.disconnect();
+    };
+  }, [el, measure]);
 
   useEffect(() => {
     const resized = () => setView(viewport());
+    const visual = globalThis.visualViewport;
     addEventListener('resize', resized);
-    return () => removeEventListener('resize', resized);
+    visual?.addEventListener('resize', resized);
+    visual?.addEventListener('scroll', resized);
+    return () => {
+      removeEventListener('resize', resized);
+      visual?.removeEventListener('resize', resized);
+      visual?.removeEventListener('scroll', resized);
+    };
   }, []);
 
   const place = { ...kept, ...onScreen(kept.x, kept.y, size, view) };
+  const style = { left: place.x - origin.x, top: place.y - origin.y };
 
-  const save = (open: boolean, x: number, y: number, box: Size, view: Size) => {
+  const save = (open: boolean, x: number, y: number, box: Size, view: View) => {
     const next = { ...onScreen(x, y, box, view), open };
     openNow.current = open;
     setKept(next);
@@ -107,21 +160,23 @@ export function usePlace() {
   useLayoutEffect(() => () => dragging.current?.stop(), []);
   const drag = (ev: ReactPointerEvent) => {
     if (ev.button !== 0 || dragging.current !== null) return;
-    if (
-      ev.target instanceof Element &&
-      ev.target.closest(
-        'a[href], button, input, label, select, summary, textarea, [role="button"], [role="link"], [tabindex], [contenteditable]:not([contenteditable="false"])',
-      )
-    )
-      return;
+    const target = ev.currentTarget as HTMLElement;
+    const control =
+      ev.target instanceof Element
+        ? ev.target.closest(
+            'a[href], button, input, label, select, summary, textarea, [role="button"], [role="link"], [tabindex], [contenteditable]:not([contenteditable="false"])',
+          )
+        : null;
+    // Only one inside the surface: what the host wraps the panel in takes no press from it.
+    if (control !== null && control !== target && target.contains(control)) return;
     const id = ev.pointerId;
     const from = { x: ev.clientX - place.x, y: ev.clientY - place.y };
-    const target = ev.currentTarget as HTMLElement;
     target.setPointerCapture?.(id);
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
-      const measured = el?.getBoundingClientRect();
-      const box = measured ? { w: measured.width, h: measured.height } : size;
+      // Letting go of the button that began the drag is a move while another is still down.
+      if ((e.buttons & 1) === 0) return stop();
+      const box = el === null ? size : measure(el);
       save(openNow.current, e.clientX - from.x, e.clientY - from.y, box, viewport());
     };
     const stop = () => {
@@ -142,5 +197,5 @@ export function usePlace() {
     target.addEventListener('lostpointercapture', onUp);
   };
 
-  return { place, move, drag, ref };
+  return { place, style, move, drag, ref };
 }

@@ -74,19 +74,21 @@ export function Clock({
   const held = hold.state === 'held';
   // A mix that has never synced has no time to step or scrub from.
   const timed = held && Number.isFinite(hold.now);
+  const holds =
+    hold.state === 'elsewhere'
+      ? 'held elsewhere: try again'
+      : held
+        ? 'free the clock'
+        : 'hold the clock';
+  const steps = (hold.grid ?? 0) > 0 ? 'step one grid interval' : 'step one frame';
   return (
     <>
       <button
         type="button"
         className={held ? 'bp-on' : ''}
         disabled={!mix}
-        title={
-          hold.state === 'elsewhere'
-            ? 'held elsewhere: try again'
-            : held
-              ? 'free the clock'
-              : 'hold the clock'
-        }
+        title={holds}
+        aria-label={holds}
         onClick={() => send({ kind: 'hold', on: !held })}
       >
         {held ? '▶' : '⏸'}
@@ -94,7 +96,8 @@ export function Clock({
       <button
         type="button"
         disabled={!timed || hold.canStep === false}
-        title={(hold.grid ?? 0) > 0 ? 'step one grid interval' : 'step one frame'}
+        title={steps}
+        aria-label={steps}
         onClick={() => send({ kind: 'step', ms: stepOf(hold) })}
       >
         ⏭
@@ -150,11 +153,11 @@ export function stepOf(hold: HoldInfo): number {
   return grid > 0 ? grid : STEP_MS;
 }
 
-/** The grids the menu offers: the presets, and the mix's own where it is none of them. */
+/** The grids the menu offers: the presets, and the mix's own, in place of one that reads the same. */
 export function gridsWith(grid: number): number[] {
-  return GRIDS.includes(grid) || !Number.isFinite(grid)
-    ? GRIDS
-    : [...GRIDS, grid].sort((a, b) => a - b);
+  if (GRIDS.includes(grid) || !Number.isFinite(grid)) return GRIDS;
+  const others = GRIDS.filter((g) => gridOption(g) !== gridOption(grid));
+  return [...others, grid].sort((a, b) => a - b);
 }
 
 /** The picked mix's grid, beside the rate. */

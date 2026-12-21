@@ -10,12 +10,23 @@ import { onScreen } from '../src/ui/place.js';
 
 // Node's own `localStorage` is undefined without a file to keep it in, and hides the DOM's.
 const stored = new Map<string, string>();
-beforeEach(() =>
+/** The panel's size, and where the block it is fixed to sits in the viewport. */
+let box = { w: 120, h: 40 };
+let origin = { x: 0, y: 0 };
+beforeEach(() => {
+  box = { w: 120, h: 40 };
+  origin = { x: 0, y: 0 };
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const at = (v: string) => Number.parseFloat(v) || 0;
+    return new DOMRect(origin.x + at(this.style.left), origin.y + at(this.style.top), box.w, box.h);
+  });
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => stored.get(k) ?? null,
     setItem: (k: string, v: string) => stored.set(k, v),
-  }),
-);
+  });
+});
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -33,18 +44,18 @@ function viewport(width: number, height: number) {
 }
 
 describe('where the floating panel sits', () => {
-  it('keeps all of the panel on screen, or its top left corner where it is larger', () => {
-    const view = { w: 375, h: 600 };
+  it('keeps all of the panel on screen, or the screen covered where it is larger', () => {
+    const view = { x: 0, y: 0, w: 375, h: 600 };
     expect(onScreen(16, 16, { w: 360, h: 420 }, view)).toEqual({ x: 15, y: 16 });
     expect(onScreen(900, 500, { w: 200, h: 30 }, view)).toEqual({ x: 175, y: 500 });
     expect(onScreen(16, 16, { w: 640, h: 700 }, view)).toEqual({ x: 0, y: 0 });
+    const zoomed = { x: 500, y: 200, w: 300, h: 200 };
+    expect(onScreen(16, 16, { w: 120, h: 40 }, zoomed)).toEqual({ x: 500, y: 200 });
+    expect(onScreen(400, 100, { w: 640, h: 420 }, zoomed)).toEqual({ x: 400, y: 100 });
   });
 
   it('moves back on screen when the viewport narrows under it', async () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      width: 200,
-      height: 30,
-    } as DOMRect);
+    box = { w: 200, h: 30 };
     viewport(1200, 800);
     localStorage.setItem('blits-panel:place', JSON.stringify({ x: 900, y: 16, open: false }));
     const host = document.createElement('div');
@@ -58,16 +69,67 @@ describe('where the floating panel sits', () => {
     await act(async () => root.unmount());
   });
 
-  it('follows only the pointer that started the drag', async () => {
+  it('comes into the part of the page a pinch zooms in on, as it pans', async () => {
+    const visual = Object.assign(new EventTarget(), {
+      offsetLeft: 0,
+      offsetTop: 0,
+      width: 400,
+      height: 800,
+    });
+    vi.stubGlobal('visualViewport', visual);
+    localStorage.setItem('blits-panel:place', JSON.stringify({ x: 270, y: 16, open: false }));
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(Panel, { source: quiet })));
+    const pill = host.querySelector('.bp-pill') as HTMLElement;
+    expect([pill.style.left, pill.style.top]).toEqual(['270px', '16px']);
+    await act(async () => {
+      Object.assign(visual, { width: 200, height: 400 });
+      visual.dispatchEvent(new Event('resize'));
+    });
+    expect([pill.style.left, pill.style.top]).toEqual(['80px', '16px']);
+    await act(async () => {
+      Object.assign(visual, { offsetLeft: 100, offsetTop: 300 });
+      visual.dispatchEvent(new Event('scroll'));
+    });
+    expect([pill.style.left, pill.style.top]).toEqual(['180px', '300px']);
+    await act(async () => root.unmount());
+  });
+
+  it('stays in the viewport inside a transformed host, which its position counts from', async () => {
+    viewport(1200, 800);
+    box = { w: 640, h: 420 };
+    origin = { x: 800, y: 100 };
+    localStorage.setItem('blits-panel:place', JSON.stringify({ x: 900, y: 16, open: true }));
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(Panel, { source: quiet })));
+    const floating = host.querySelector('.bp-window') as HTMLElement;
+    const corner = () => {
+      const r = floating.getBoundingClientRect();
+      return [r.left, r.top];
+    };
+    expect(corner()).toEqual([560, 16]);
+    // The host scrolls away with the page.
+    await act(async () => {
+      origin = { x: 800, y: -300 };
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(corner()).toEqual([560, 16]);
+    await act(async () => root.unmount());
+  });
+
+  it('follows only the pointer that started the drag, inside a focusable host', async () => {
     viewport(1200, 800);
     const host = document.createElement('div');
+    host.tabIndex = 0;
     document.body.append(host);
     const root = createRoot(host);
     await act(async () => root.render(createElement(Panel, { source: quiet })));
     const pill = host.querySelector('.bp-pill') as HTMLElement;
-    const press = (kind: string, pointerId: number, x: number) =>
+    const press = (kind: string, pointerId: number, x: number, buttons = 1) =>
       pill.dispatchEvent(
-        new PointerEvent(kind, { pointerId, clientX: x, clientY: 20, bubbles: true }),
+        new PointerEvent(kind, { pointerId, clientX: x, clientY: 20, buttons, bubbles: true }),
       );
     await act(async () => {
       press('pointerdown', 1, 20);
@@ -79,6 +141,12 @@ describe('where the floating panel sits', () => {
       press('pointermove', 2, 400);
       press('pointerup', 2, 400);
       press('pointermove', 1, 220);
+    });
+    expect(pill.style.left).toBe('216px');
+    // The left button let go with the right one still down.
+    await act(async () => {
+      press('pointermove', 1, 220, 2);
+      press('pointermove', 1, 500, 2);
     });
     expect(pill.style.left).toBe('216px');
     await act(async () => root.unmount());
@@ -112,9 +180,6 @@ it('lets a host link in the floating bar keep its pointer events', async () => {
 
 it('keeps the panel open and uses its new bounds when the viewport changes mid-drag', async () => {
   viewport(300, 400);
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-    new DOMRect(0, 0, 120, 40),
-  );
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
   await act(async () => root.render(createElement(Panel, { source: quiet })));
@@ -131,7 +196,7 @@ it('keeps the panel open and uses its new bounds when the viewport changes mid-d
     });
     await act(async () => {
       pill.dispatchEvent(
-        new PointerEvent('pointermove', { pointerId: 1, clientX: 800, bubbles: true }),
+        new PointerEvent('pointermove', { pointerId: 1, clientX: 800, buttons: 1, bubbles: true }),
       );
     });
     const floating = host.querySelector('.bp-window') as HTMLElement;
@@ -150,7 +215,7 @@ it('can drag again after its previous capture surface was removed', async () => 
   const render = (docked: boolean) =>
     act(async () => root.render(createElement(Panel, { source: quiet, docked })));
   const pointer = (target: Element, kind: string, pointerId: number, clientX: number) =>
-    target.dispatchEvent(new PointerEvent(kind, { pointerId, clientX, bubbles: true }));
+    target.dispatchEvent(new PointerEvent(kind, { pointerId, clientX, buttons: 1, bubbles: true }));
   try {
     await render(false);
     await act(async () => {

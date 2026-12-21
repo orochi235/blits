@@ -254,8 +254,14 @@ export function hold(t: Transport): Hold {
       return t.grid;
     },
     set grid(g: number) {
+      handle.setGrid(g);
+    },
+    setGrid(g, mix) {
       live();
-      hushed(() => t.setGrid(g, null));
+      const m = mix as Any | undefined;
+      if (m !== undefined && !t.members.includes(m))
+        throw new Error('blits: that mix is not on the held clock');
+      hushed(() => t.setGrid(g, m !== undefined && t.shared && t.grid === 0 ? m : null));
     },
     step(ms) {
       live();

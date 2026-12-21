@@ -666,6 +666,7 @@ describe('what a host ended itself', () => {
           h.grid = 10;
         },
         seek: (h) => h.seek(0),
+        setGrid: (h) => h.setGrid(10),
         step: (h) => h.step(10),
       },
       quiet: { free: (h) => h.free() },

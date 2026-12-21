@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
+import { kit, mix, sum } from '@msb235/blits';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { agent } from '../src/agent.js';
 import type { Command, Event, Source } from '../src/protocol.js';
 import { Panel } from '../src/ui/Panel.js';
 
@@ -58,7 +60,10 @@ async function open(docked: boolean) {
     row?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
   });
   expect(sent.at(-1)).toEqual({ kind: 'outline', subject: 7 });
-  return { host, root, sent };
+  const emit = (e: Event) => {
+    for (const fn of [...fns]) fn(e);
+  };
+  return { host, root, sent, emit };
 }
 
 const lastOutline = (sent: Command[]) => sent.filter((c) => c.kind === 'outline').at(-1);
@@ -75,6 +80,17 @@ describe("a hovered subject's outline", () => {
       filter.dispatchEvent(new Event('input', { bubbles: true }));
     });
     expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null });
+    await act(async () => root.unmount());
+  });
+
+  it('stays while another row is tapped', async () => {
+    const { host, root, sent } = await open(true);
+    const box = [...host.querySelectorAll('.bp-item')].find((b) => b.textContent === 'box');
+    await act(async () => {
+      for (const kind of ['pointerover', 'pointerout'])
+        box?.dispatchEvent(new PointerEvent(kind, { bubbles: true, pointerType: 'touch' }));
+    });
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: 7 });
     await act(async () => root.unmount());
   });
 
@@ -143,7 +159,7 @@ it('disarms picking when the floating panel collapses and returns keyboard focus
   const pick = host.querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]');
   const collapse = host.querySelector<HTMLButtonElement>('button[title="collapse"]');
   await act(async () => pick?.click());
-  expect(sent.at(-1)).toEqual({ kind: 'arm', on: true });
+  expect(sent.at(-1)).toEqual({ kind: 'arm', on: true, seq: 1 });
   await act(async () => {
     collapse?.focus();
     collapse?.click();
@@ -153,5 +169,53 @@ it('disarms picking when the floating panel collapses and returns keyboard focus
   expect(document.activeElement).toBe(pill);
   await act(async () => pill?.click());
   expect(document.activeElement).toBe(host.querySelector('button[title="collapse"]'));
+  await act(async () => root.unmount());
+});
+
+it('leaves no draw queued after an unmount whose disarming throws', async () => {
+  const queued = new Map<number, unknown>();
+  let id = 0;
+  vi.stubGlobal('requestAnimationFrame', (fn: unknown) => {
+    queued.set(++id, fn);
+    return id;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (n: number) => queued.delete(n));
+  const m = mix<unknown, { x: number }>(kit({ x: sum() }), { name: 'panel-disarm-throws' });
+  const page = agent();
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(createElement(Panel, { source: page, docked: true })));
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]')?.click();
+    });
+    page.subscribe((e) => {
+      if (e.kind === 'arming' && !e.on) throw new Error('disarm');
+    });
+    expect(queued.size).toBe(1);
+    const unmount = async () => {
+      await act(async () => root.unmount());
+    };
+    await expect(unmount()).rejects.toThrow('disarm');
+    expect(queued.size).toBe(0);
+  } finally {
+    page.dispose();
+    m.close();
+  }
+});
+
+it('still disarms on collapse after a late report that an earlier pick was canceled', async () => {
+  const { host, root, sent, emit } = await open(false);
+  const press = (title: string) =>
+    act(async () => host.querySelector<HTMLButtonElement>(`button[title="${title}"]`)?.click());
+  await press('pick a subject on the page');
+  await press('pick a subject on the page');
+  await act(async () => {
+    emit({ kind: 'arming', on: true, seq: 1 });
+    emit({ kind: 'arming', on: false, seq: 1 });
+    emit({ kind: 'arming', on: true, seq: 2 });
+  });
+  await press('collapse');
+  expect(sent).toContainEqual({ kind: 'arm', on: false });
   await act(async () => root.unmount());
 });

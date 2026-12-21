@@ -6,6 +6,33 @@ This package follows [semver](https://semver.org) and shares the engine's versio
 everything else the patch. The release workflow refuses a `panel-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- The panel's glyph buttons (hold, step, open and collapse) are named by what they do for a screen
+  reader, not by their glyph.
+- The subject filter keeps dotless ı apart from i, so searching for “kir” no longer lists “kır”.
+- Unmounting or collapsing the panel finishes when another subscriber throws as picking is disarmed.
+  A queued draw could still run after the unmount, and the window stayed open.
+- The note over a mix without a tape no longer offers stepping while the step button is disabled.
+- After the page behind a wire is replaced, the scrub bar reaches only as far as the new page's hold
+  has gone.
+- Collapsing the panel disarms its pick on a slow channel too, where a late report that an earlier
+  pick was canceled had made it forget the new one. `arm` and `arming` carry an optional `seq`.
+- Deselecting a mix sends an empty subject list, so a second viewer on the same wire no longer lists
+  the old mix's subjects.
+- The grid menu sets the picked mix's grid while its clock is held, as it does while free. It set the
+  grid of every mix on the transport, or nothing where another mix had a different one.
+- The grid menu no longer lists two options with the same label for a grid close to a preset, such as
+  41.67 ms beside 24/s.
+- Tapping a subject on a touchscreen keeps the outline of the row the mouse is over.
+- The floating panel can be dragged inside a host element that takes focus.
+- Dragging the panel ends when the left button is let go, even with another button still down.
+- The floating panel stays in the viewport when a host element with a transform, filter or containment
+  positions it. It was placed from that element's corner, and could sit out of reach.
+- The floating panel stays in the part of the page a pinch zoom shows.
+
 ## 2.0.0
 
 ### Added

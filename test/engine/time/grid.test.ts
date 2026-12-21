@@ -227,4 +227,27 @@ describe('grid under a debugger', () => {
     h.free();
     expect(m.grid).toBe(50);
   });
+
+  it("a hold sets one mix's grid, the transport's where it has one, and refuses a mix not on it", () => {
+    const t = transport({ history: { ms: 10_000, tape } });
+    const [a, b] = [mix<Dot, Pose>(K, { transport: t }), mix<Dot, Pose>(K, { transport: t })];
+    t.sync(0);
+    t.sync(130);
+    const h = (
+      watched()
+        .entries()
+        .find((x) => x.mix === (a as unknown)) as Watched<Dot, Pose>
+    ).hold();
+    const [heldA] = h.mixes;
+    h.setGrid(50, heldA);
+    expect([a.grid, b.grid, t.grid]).toEqual([50, 0, 0]);
+    h.setGrid(0, heldA);
+    h.setGrid(25);
+    expect([a.grid, b.grid, t.grid]).toEqual([25, 25, 25]);
+    h.setGrid(20, heldA);
+    expect([a.grid, b.grid, t.grid]).toEqual([20, 20, 20]);
+    expect(() => h.setGrid(20, made() as never)).toThrow(/not on the held clock/);
+    h.free();
+    expect(() => h.setGrid(20)).toThrow(/freed/);
+  });
 });
