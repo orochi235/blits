@@ -28,6 +28,7 @@ section here.
   41.67 ms beside 24/s.
 - Tapping a subject on a touchscreen keeps the outline of the row the mouse is over.
 - The floating panel can be dragged inside a host element that takes focus.
+- Dragging the panel ends when the left button is let go, even with another button still down.
 
 ## 2.0.0
 

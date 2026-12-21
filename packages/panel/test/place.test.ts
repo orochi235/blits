@@ -66,9 +66,9 @@ describe('where the floating panel sits', () => {
     const root = createRoot(host);
     await act(async () => root.render(createElement(Panel, { source: quiet })));
     const pill = host.querySelector('.bp-pill') as HTMLElement;
-    const press = (kind: string, pointerId: number, x: number) =>
+    const press = (kind: string, pointerId: number, x: number, buttons = 1) =>
       pill.dispatchEvent(
-        new PointerEvent(kind, { pointerId, clientX: x, clientY: 20, bubbles: true }),
+        new PointerEvent(kind, { pointerId, clientX: x, clientY: 20, buttons, bubbles: true }),
       );
     await act(async () => {
       press('pointerdown', 1, 20);
@@ -80,6 +80,12 @@ describe('where the floating panel sits', () => {
       press('pointermove', 2, 400);
       press('pointerup', 2, 400);
       press('pointermove', 1, 220);
+    });
+    expect(pill.style.left).toBe('216px');
+    // The left button let go with the right one still down.
+    await act(async () => {
+      press('pointermove', 1, 220, 2);
+      press('pointermove', 1, 500, 2);
     });
     expect(pill.style.left).toBe('216px');
     await act(async () => root.unmount());
@@ -132,7 +138,7 @@ it('keeps the panel open and uses its new bounds when the viewport changes mid-d
     });
     await act(async () => {
       pill.dispatchEvent(
-        new PointerEvent('pointermove', { pointerId: 1, clientX: 800, bubbles: true }),
+        new PointerEvent('pointermove', { pointerId: 1, clientX: 800, buttons: 1, bubbles: true }),
       );
     });
     const floating = host.querySelector('.bp-window') as HTMLElement;
@@ -151,7 +157,7 @@ it('can drag again after its previous capture surface was removed', async () => 
   const render = (docked: boolean) =>
     act(async () => root.render(createElement(Panel, { source: quiet, docked })));
   const pointer = (target: Element, kind: string, pointerId: number, clientX: number) =>
-    target.dispatchEvent(new PointerEvent(kind, { pointerId, clientX, bubbles: true }));
+    target.dispatchEvent(new PointerEvent(kind, { pointerId, clientX, buttons: 1, bubbles: true }));
   try {
     await render(false);
     await act(async () => {

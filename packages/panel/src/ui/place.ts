@@ -121,6 +121,8 @@ export function usePlace() {
     target.setPointerCapture?.(id);
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
+      // Letting go of the button that began the drag is a move while another is still down.
+      if ((e.buttons & 1) === 0) return stop();
       const measured = el?.getBoundingClientRect();
       const box = measured ? { w: measured.width, h: measured.height } : size;
       save(openNow.current, e.clientX - from.x, e.clientY - from.y, box, viewport());
