@@ -1,9 +1,10 @@
-import { blurredInF32, type Curve, curveData } from '../values/motion/easing/easing.js';
+import { blurredInF32, CURVES, type Curve, curveData } from '../values/motion/easing/easing.js';
 import type { Motions } from '../values/motion/motions.js';
 import { keysPack } from './runners/keys-pack.js';
 import { motionPack } from './runners/motion.js';
 import { wavePack } from './runners/wave.js';
 import { shaderPack } from './shader-patch.js';
+import { straysInF32 } from './strays.js';
 import type { Authored } from './wgsl/authored.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
@@ -68,6 +69,10 @@ const EASING_FUNCTION = 'its easing is a function, which the GPU cannot run';
 export function gpuCurve(c: Curve | undefined): readonly number[] | { why: string } {
   const data = curveData(c);
   if (data === undefined) return { why: EASING_FUNCTION };
+  if (c !== undefined && data[0] === CURVES.bezier)
+    return straysInF32(c, data)
+      ? { why: 'its bezier easing rounds to a different curve in f32' }
+      : data;
   if (blurredInF32(c))
     return { why: 'its linear easing has distinct inputs that round to the same f32' };
   return data;

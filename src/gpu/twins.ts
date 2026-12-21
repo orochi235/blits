@@ -72,7 +72,8 @@ export function contributes<I>(
   });
 }
 
-function differs(gpu: number, cpu: number): boolean {
+/** Whether a GPU number is past the twin check's tolerances from the CPU's. */
+export function differs(gpu: number, cpu: number): boolean {
   if (Object.is(gpu, cpu)) return false;
   if (!Number.isFinite(gpu) || !Number.isFinite(cpu)) return true;
   return Math.abs(gpu - cpu) > ABSOLUTE + RELATIVE * Math.abs(cpu);

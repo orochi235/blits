@@ -18,6 +18,8 @@ import {
   vec,
   wave,
 } from '../src/index.js';
+import { named } from '../src/values/motion/easing/easing.js';
+import { penner } from '../src/values/motion/easing/penner.js';
 
 type O = { v: number; p: number[]; s: string };
 const v = sum();
@@ -127,6 +129,22 @@ describe('packing a keys patch', () => {
     expect(pack(tweened(blurred))).toEqual({ why });
     expect(pack(eased(doubled))).toHaveProperty('values');
     expect(pack(tweened(doubled))).toHaveProperty('values');
+  });
+  it('leaves a bezier on the CPU where rounding its control points to f32 bends the curve', () => {
+    const why = 'its bezier easing rounds to a different curve in f32';
+    const eased = (ease: Easing) =>
+      keys<unknown, O>(1000, [
+        { at: 0, delta: { v: 0 } },
+        { at: 1, delta: { v: 1 }, ease },
+      ]);
+    const tweened = (ease: Easing) => tween<unknown, O>('v', { from: 0, to: 1, ms: 1000, ease });
+    const bent: Easing = { bezier: [0.99999999, 0, 0, 1] };
+    expect(pack(eased(bent))).toEqual({ why });
+    expect(pack(tweened(bent))).toEqual({ why });
+    // As flat, but f32 holds its control points exactly.
+    expect(pack(tweened({ bezier: [1, 0, 0, 1] }))).toHaveProperty('values');
+    for (const ease of [...Object.keys(named), ...Object.keys(penner)] as Easing[])
+      expect(pack(tweened(ease)), String(ease)).toHaveProperty('values');
   });
   it('packs a first stop eased by a function, since no segment reads its easing', () => {
     const k = keys<unknown, O>(1000, [
