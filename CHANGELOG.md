@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- State a patch keeps with `setting.keep` stays with its owner when a record a history store gave back is paged again before every owner has asked for its state. The second paging forgot which owners had, so a read that asked in another order gave one owner's state to another.
 - A patch whose `pack` hands back one object it reuses keeps each subject's own state in a history store. Records that left memory together were handed over holding that one object, so every subject came back with the state of the last one packed.
 - A probe a mix answers from its lanes makes each new array with the channel's `copy`, where it has one. It spread the rest instead, so a channel whose `copy` registers the arrays it makes, as in a `WeakMap`, was handed back one it had never seen.
 - A probe into an `out` that inherits a value for a channel with no rest reads `undefined` there when no voice contributes to it, whichever path answers. A mix answering from its lanes cleared only the pose's own value, so the inherited one showed through as if a voice had given it.

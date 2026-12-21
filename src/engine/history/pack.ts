@@ -59,7 +59,8 @@ export interface PackedRecord {
   lifeOrder?: number;
   /**
    * What `setting.keep` held, in call-entry order for old packs and patches rebuilt from a descriptor.
-   * A pack from a live patch also records its owners’ identities for restoration in any call order.
+   * A pack from a live patch also records its owners’ identities for restoration in any call order,
+   * 0 for a value no owner has asked for since an earlier restore, which stays in call order.
    */
   kept: unknown[] | null;
   keepSpans?: number[];
@@ -95,7 +96,7 @@ export function packHeld<I, O>(
     rebuilt: h.rebuilt,
     kept: kept.length === 0 ? null : clone(kept),
   };
-  if (h.kept !== null && h.kept.size > 0 && h.unkept === undefined) {
+  if (h.kept !== null && h.kept.size > 0) {
     let owners = keepOwners.get(patch);
     if (owners === undefined) {
       owners = new KeepOwners();
@@ -103,6 +104,7 @@ export function packHeld<I, O>(
     }
     p.keepScope = owners.scope;
     p.keepIds = Array.from(h.kept.keys(), (owner) => owners.idOf(owner));
+    for (let i = p.keepIds.length; i < kept.length; i++) p.keepIds.push(0);
   }
   if (h.keepSpans !== undefined || h.unkeptSpans !== undefined) {
     const spans = [...(h.kept?.keys() ?? [])].map((owner) => h.keepSpans?.get(owner) ?? 0);
@@ -188,6 +190,12 @@ function restoreKeeps(patch: object, h: Subject<unknown>, p: PackedRecord, kept:
     return;
   }
   for (const [i, id] of p.keepIds.entries()) {
+    if (id === 0) {
+      // The values no owner had claimed come last, in call order.
+      h.unkept = kept.slice(i);
+      h.unkeptSpans = p.keepSpans?.slice(i);
+      return;
+    }
     const owner = owners.owners.get(id)?.deref();
     if (owner === undefined) continue;
     h.kept ??= new Map();

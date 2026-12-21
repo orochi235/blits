@@ -228,3 +228,47 @@ it('packs each state apart when a patch’s pack hands back one object it reuses
     ['b', { n: 10 }],
   ]);
 });
+
+it('keeps a bound owner’s value when a partly restored record pages again', () => {
+  const [a, b, inner] = [{}, {}, {}];
+  // Another descriptor's patch each time, so the first pack's owner ids mean nothing to the second.
+  const setup = () => {
+    let read: 'both' | 'a' | 'ba' = 'both';
+    const m = mix<string, { x: number }>(K) as Mixer<string, { x: number }>;
+    m.sync(0);
+    m.cue({
+      patch: patch<string, { x: number }>(
+        100,
+        (_phase, _subject, setting) => {
+          const ofA = () => setting.keep(a, () => ({ n: 1 })).n;
+          const ofB = () =>
+            setting.keep(b, () => ({ n: 20 + setting.keep(inner, () => ({ n: 3 })).n })).n;
+          if (read === 'a') return { x: ofA() };
+          if (read === 'both') return { x: ofA() * 100 + ofB() };
+          return { x: ofB() + ofA() * 100 };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    expect(m.probe('row').x).toBe(123);
+    const voice = m.cued[0];
+    const held = voice?.subjects.get('row');
+    if (voice === undefined || held === undefined) throw new Error('missing record');
+    const sample = (order: typeof read) => {
+      read = order;
+      return voice.patch.at(0.25, 'row', voice.setting).x;
+    };
+    return { voice, held, sample };
+  };
+  const first = setup();
+  const archived = structuredClone(packHeld(first.voice, first.held));
+  const { voice, sample } = setup();
+  const partly = unpackHeld(voice, archived);
+  voice.keepOn = partly;
+  expect(sample('a')).toBe(1);
+  const again = unpackHeld(voice, structuredClone(packHeld(voice, partly)));
+  voice.keepOn = again;
+  expect(sample('ba')).toBe(123);
+  expect(again.unkept).toBeUndefined();
+  expect(again.kept?.get(inner)).toEqual({ n: 3 });
+});
