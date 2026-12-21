@@ -351,6 +351,11 @@ export class Voice<I, O> {
    */
   early: Set<Subject<unknown>> | null = null;
   /**
+   * The latest `since` among `early`'s records, or later: the mix time the voice is next visited to
+   * let go of them, so a set no new record joins is not kept to the voice's end.
+   */
+  earlyUntil = Number.NEGATIVE_INFINITY;
+  /**
    * A motion voice's subjects met inside their stagger and not yet found read since it ran out,
    * which `still` asks after. Unlike `early` it outlives a seek back, whose records come back only
    * as something reads them, their reads forgotten; null while none are.
@@ -693,6 +698,7 @@ export class Voice<I, O> {
     this.startFloor = -Infinity;
     this.dueToken++;
     this.early = null;
+    this.earlyUntil = Number.NEGATIVE_INFINITY;
     this.met = null;
     this.metRead = null;
     this.leaps = null;
@@ -1082,6 +1088,7 @@ export class Voice<I, O> {
     if (v.first !== null) v.first = { ...v.first };
     v.staggers = null;
     v.early = null;
+    v.earlyUntil = Number.NEGATIVE_INFINITY;
     v.restedRecords = null;
     v.met = null;
     v.metRead = null;

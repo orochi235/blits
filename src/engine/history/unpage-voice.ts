@@ -171,9 +171,14 @@ function unpageVoice(
     const read = voice.metRead ?? [];
     const first = read[0]?.seq ?? Number.POSITIVE_INFINITY;
     const present = new Set(read.filter((r) => r.seq === first).map((r) => r.subject));
-    const back = met
-      .map((r) => ({ subject: keys.subject(r.subject), seq: r.seq }))
-      .filter((r) => r.seq < first || (r.seq === first && !present.has(r.subject)));
+    const back: { subject: unknown; seq: number }[] = [];
+    for (const r of met) {
+      // An object subject collected since can never be probed again, so it is not met again.
+      const subject = keys.subject(r.subject, objectPage(r));
+      if (subject === GONE) continue;
+      if (r.seq < first || (r.seq === first && !present.has(subject)))
+        back.push({ subject, seq: r.seq });
+    }
     voice.metRead = [...back, ...read];
   }
   const motion = voice.motion;

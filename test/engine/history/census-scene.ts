@@ -144,6 +144,8 @@ export function scene(ways: Ways): Scene {
       h.keys = m.cue({ patch: ramp(90), loop: true, name: 'keys', tags: ['k'] });
       h.named = m.cue({ patch: ramp(150), loop: true, subjects: [a, b], name: 'named', stagger });
       h.counter = m.cue({ patch: counter, name: 'counter', stagger });
+      // A record still ahead at the frame sought, whose origin has passed by the later one.
+      m.cue({ patch: ramp(100), loop: true, name: 'ahead', stagger: (s) => (s === c ? 250 : 0) });
       h.spring = m.cue({ patch: bounce, name: 'spring', stagger });
       h.lane = m.cue({ patch: rides, loop: true, name: 'lane' });
       parts.forEach((s, i) => {

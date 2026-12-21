@@ -1,0 +1,110 @@
+import { createHistory } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { objectPage } from '../src/engine/history/page-records.js';
+import type { Voice } from '../src/engine/voice/voice.js';
+import { mixerOf } from '../src/gpu/engine.js';
+import { kit, mix, patch, sum } from '../src/index.js';
+import { spring } from '../src/values/motion/motion.js';
+import { memoryStore } from './store.js';
+
+// What a voice holds for a subject under a store, when the host's `keyOf` fails.
+
+interface P {
+  x: number;
+}
+interface Dot {
+  id?: string;
+}
+
+describe('a subject met under a store', () => {
+  it('records nothing for a rejected subject whose key lookup throws, so a retry asks again', () => {
+    let asked = 0;
+    let reaches = false;
+    const m = mix<Dot, P>(kit<P>({ x: sum() }), {
+      history: { ms: 1000, store: memoryStore() },
+      keyOf: (d) => {
+        if (d.id === undefined) throw new Error('not registered yet');
+        return d.id;
+      },
+    });
+    m.cue({
+      patch: patch(100, () => ({ x: 1 }), { writes: ['x'] }),
+      target: () => {
+        asked++;
+        return reaches;
+      },
+    });
+    m.sync(0);
+    const dot: Dot = {};
+    expect(() => m.probe(dot)).toThrow(/not registered/);
+    dot.id = 'a';
+    reaches = true;
+    expect(m.probe(dot).x).toBe(1);
+    expect(asked).toBe(2);
+  });
+
+  it('pages a motion meeting of an object subject marked as one, so a seek back skips it once collected', () => {
+    const store = memoryStore();
+    const m = mix<Dot, P>(kit<P>({ x: sum() }), {
+      name: 'm',
+      history: { ms: 100, store },
+      keyOf: (d) => d.id as string,
+    });
+    m.sync(0);
+    m.cue({ patch: spring<Dot, P, number>('x', { from: 0, to: 10 }), stagger: () => 500 });
+    const dot: Dot = { id: 'a' };
+    m.sync(10);
+    m.probe(dot);
+    m.sync(20);
+    m.drop(dot);
+    for (let t = 40; t <= 400; t += 20) m.sync(t);
+    const met = [...store.held.values()].filter((p) => p.stream === 'met');
+    expect(met).toHaveLength(1);
+    expect(met.map(objectPage)).toEqual([true]);
+  });
+});
+
+describe('a motion voice paused under history', () => {
+  it('keeps a bounded log of a subject it lets go of again and again', () => {
+    const m = mix<string, P>(kit<P>({ x: sum() }), { history: { ms: 50, tape: createHistory } });
+    m.sync(0);
+    m.cue({ patch: spring<string, P, number>('x', { from: 0, to: 10 }), stagger: () => 500 });
+    m.sync(10);
+    m.rate = 0;
+    const voice = (mixerOf(m) as unknown as { cued: Voice<string, P>[] }).cued[0] as Voice<
+      string,
+      P
+    >;
+    for (let i = 0; i < 2000; i++) {
+      m.sync(10 + i);
+      m.probe('a');
+      m.drop('a');
+    }
+    expect(voice.metRead?.length).toBeLessThan(200);
+  });
+});
+
+describe('a staggered voice that plays on', () => {
+  it('lets go of the records it listed while their origin was ahead, once all have passed', () => {
+    const m = mix<Dot, P>(kit<P>({ x: sum() }));
+    m.sync(0);
+    m.cue({
+      patch: patch<Dot, P, { n: number }>(100, (u, _s, st) => ({ x: u + st.state.n }), {
+        writes: ['x'],
+        state: () => ({ n: 1 }),
+      }),
+      loop: true,
+      stagger: (d) => Number(d.id) * 5,
+    });
+    const voice = (mixerOf(m) as unknown as { cued: Voice<Dot, P>[] }).cued[0] as Voice<Dot, P>;
+    const dots: Dot[] = Array.from({ length: 100 }, (_, i) => ({ id: String(i + 1) }));
+    m.sync(1);
+    for (const d of dots) m.probe(d);
+    expect(voice.early?.size).toBe(100);
+    for (let t = 20; t <= 700; t += 20) {
+      m.sync(t);
+      for (const d of dots) m.probe(d);
+    }
+    expect(voice.early).toBeNull();
+  });
+});

@@ -109,7 +109,7 @@ export function contribution<I, O>(
     (held.seeks !== voice.seeks && sentBack(this, voice, held))
   ) {
     rebuild(this, voice, subject, now, held);
-    waits(voice, subject, held, now);
+    waits(this, voice, subject, held, now);
     afresh = true;
   }
 
