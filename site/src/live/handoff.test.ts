@@ -39,6 +39,27 @@ it.each([0, 0.5])('continues outgoing playback at rate %s', (rate) => {
   }
 });
 
+it.each([0, 0.001, 0.5])('keeps the outgoing weight when the mix is at gain %s', (gain) => {
+  const m = mix<string, Pose>(kit({ x: sum() }), { name: 'handoff' });
+  try {
+    m.sync(0);
+    const old = m.cue({ ...scene, subjects: [subject], weight: 0.6 });
+    m.sync(100);
+    m.gain = gain;
+    handoff(m, [subject], [old], () => scene, scene, 200);
+    expect(m.gain).toBe(gain);
+    m.gain = 1;
+    m.probe(subject);
+    const playing = m.voices().filter((h) => h !== old);
+    expect(playing.map((h) => h.weightOf(subject))).toEqual([0.6, 0]);
+    m.sync(200);
+    m.probe(subject);
+    expect(playing[1]?.weightOf(subject)).toBeCloseTo(0.5, 6);
+  } finally {
+    m.close();
+  }
+});
+
 it('drops contributions below one part in 256 on repeated handoffs', () => {
   const m = mix<string, Pose>(kit({ x: sum() }), { name: 'handoff' });
   try {
