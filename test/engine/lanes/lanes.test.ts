@@ -1209,6 +1209,98 @@ describe('lanes give motion voices the pose the general path gives', () => {
         expect(seen[1]).toEqual(seen[0]);
       });
 
+  // The fill commits ahead of the reads, and a pull that throws never reaches the rows past the throw.
+  for (const owner of ['shared', 'each'])
+    for (const older of [false, true])
+      it(`left as they were past a patch that throws mid-pull, ${owner} patch, two due ${older}`, () => {
+        const seen = [false, true].map((lanes) => {
+          const parts: Part[] = [{ id: 0 }, { id: 1 }, { id: 2 }];
+          const [a, b, c] = parts as [Part, Part, Part];
+          const m = mix<Part, Pose>(K, { lanes });
+          const shared = spring<Part, Pose>('crawl', { from: 0, to: 100 });
+          const springs = parts.map((only) => {
+            const s =
+              owner === 'shared' ? shared : spring<Part, Pose>('crawl', { from: 0, to: 100 });
+            if (owner === 'each') m.cue({ patch: s, subjects: [only] });
+            return s;
+          });
+          const h = owner === 'shared' ? m.cue({ patch: shared }) : undefined;
+          let broken = false;
+          // An array a function makes is off the lanes, so it throws at its own row, not in the fill.
+          m.cue({
+            subjects: [b],
+            patch: patch<Part, Pose>(
+              Number.POSITIVE_INFINITY,
+              () => {
+                if (broken) throw new Error('broken');
+                return { position: [0, 0, 1] };
+              },
+              { writes: ['position'] },
+            ),
+          });
+          const out = new Float64Array(3);
+          const reads: unknown[] = [];
+          for (const t of [0, 16, 500, 516]) {
+            m.sync(t);
+            m.pull(parts, { crawl: out });
+            reads.push(...out);
+          }
+          parts.forEach((p, i) => {
+            springs[i]?.to(p, 400 + i, 200);
+            if (older) springs[i]?.to(p, -50, 300);
+          });
+          broken = true;
+          m.sync(600);
+          expect(() => m.pull(parts, { crawl: out })).toThrow('broken');
+          reads.push(springs[0]?.read(a, 60), springs[2]?.read(c, 60));
+          broken = false;
+          // Read again in the frame that threw, or only once the voice is back before the changes.
+          if (older) reads.push(m.probe(c).crawl);
+          h?.seek(40);
+          for (const t of [632, 648, 900]) {
+            m.sync(t);
+            m.pull(parts, { crawl: out });
+            reads.push(...out);
+          }
+          return reads;
+        });
+        expect(seen[1]).toEqual(seen[0]);
+      });
+
+  it('leaves a motion unstarted for a subject past a patch that throws mid-pull', () => {
+    const parts: Part[] = [{ id: 0 }, { id: 1 }];
+    const [a, b] = parts as [Part, Part];
+    const m = mix<Part, Pose>(K);
+    const s = spring<Part, Pose>('crawl', { from: 0, to: 100 });
+    const h = m.cue({ patch: s, weight: 0 });
+    let broken = false;
+    m.cue({
+      subjects: [a],
+      patch: patch<Part, Pose>(
+        Number.POSITIVE_INFINITY,
+        () => {
+          if (broken) throw new Error('broken');
+          return { dark: 1 };
+        },
+        { writes: ['dark'] },
+      ),
+    });
+    const out = new Float64Array(2);
+    for (const t of [0, 16, 32]) {
+      m.sync(t);
+      m.pull(parts, { crawl: out });
+    }
+    h.weight = 1;
+    broken = true;
+    m.sync(48);
+    expect(() => m.pull(parts, { crawl: out })).toThrow('broken');
+    expect(s.read(b)).toBeUndefined();
+    broken = false;
+    m.pull(parts, { crawl: out });
+    expect(s.read(b)).toEqual(s.read(a));
+    expect(out[1]).toBe(out[0]);
+  });
+
   for (const steps of [
     [],
     ['seek'],

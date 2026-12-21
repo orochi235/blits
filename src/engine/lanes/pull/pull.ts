@@ -180,6 +180,7 @@ function pullBatch<I, O>(
       ? mix.pulledRelinks
       : -1;
   if (lanes !== null && current && mix.opts.history === undefined) markRead(mix, lanes, list, size);
+  const probes = lanes === null ? 0 : lanes.probes;
   const readSubjects: I[] | undefined = read === undefined ? undefined : [];
   const keepsTrail = live && !mix.wantsPose && !mix.projecting && !inside;
   if (keepsTrail) mix.pullTrail ??= new Trail();
@@ -192,14 +193,22 @@ function pullBatch<I, O>(
   mix.aside = inside;
   // Raised past the iterator, which is the host's own, read before the pull begins.
   mix.readDepth++;
+  let done = false;
   try {
     try {
       readAll(mix, list, columns, batch, live, current, since, whole, readSubjects, trail, staged);
+      done = true;
     } finally {
       if (lanes !== null) {
+        const pull = lanes.pulling;
         lanes.pulling = 0;
+        const early = lanes.early;
+        if (early.count > 0) {
+          if (!done) early.undo(lanes.numbers, lanes.per, probes, lanes.readBy, pull);
+          early.clear();
+        }
         lanes.pulls.flush(lanes);
-      }
+      } else if (nested) unmark(mix, slots, size);
     }
     if (mix.owners !== null && lanes !== null)
       for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);
@@ -216,6 +225,19 @@ function pullBatch<I, O>(
     mix.pulledRelinks = relinks;
   }
   if (readSubjects !== undefined) read?.(readSubjects, columns);
+}
+
+/**
+ * Unmarks each subject a nested pull read, which stamps no probe, so the pull around it keeps what
+ * its fill changed for one should it throw before its own read.
+ */
+function unmark<I, O>(mix: Mixer<I, O>, slots: Int32Array, size: number): void {
+  const lanes = mix.lanes;
+  if (lanes === null || lanes.early.count === 0) return;
+  for (let n = 0; n < size; n++) {
+    const slot = slots[n] as number;
+    if (slot >= 0) lanes.readBy[slot] = 0;
+  }
 }
 
 /**

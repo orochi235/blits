@@ -45,6 +45,7 @@ import { meet } from './meet.js';
 import { markBounds } from './off.js';
 import { flush, pullRun, writeLater } from './pull/columns.js';
 import { type Copier, copy } from './pull/copyout.js';
+import { Early } from './pull/early.js';
 import { fold, foldDelta, foldInto, foldRun, gate, gather, unplain } from './pull/gather.js';
 import type { Column } from './pull/layout.js';
 import { requalify, retouch } from './qualify.js';
@@ -206,6 +207,8 @@ export class Lanes<I, O> implements Watcher<I> {
   readBy = new Int32Array(0);
   pulling = 0;
   pullCount = 0;
+  /** What the fills of the `pull` under way changed ahead of its reads. */
+  readonly early = new Early<I>();
   now = Number.NaN;
   filledAt = Number.NaN;
   /** `reading.moved` and `reading.inputs` at the last fill: see `current`. */
