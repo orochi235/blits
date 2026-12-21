@@ -542,9 +542,13 @@ function datedOn<I, O>(
   }
   const t = timeWith(clock, elapsed);
   if (!Number.isFinite(t)) return by;
-  // Set while it waited, and taken back before it was to start, the clock is read from there on.
-  if (owner !== null && t > local) return firstPast(owner, ownTimeFor(owner, t), by, 'after');
   if (owner === null) return Math.min(t, by);
+  if (t > local) {
+    // Taken back before its start, it waits for it again, whatever it was set to there. From there on
+    // it was past `elapsed` already, and its clock only comes back to it later.
+    if (!(local < voice.start)) return by;
+    return firstPast(owner, ownTimeFor(owner, Math.max(t, voice.start)), by, 'after');
+  }
   const own = ownTimeFor(owner, t);
   const { rebuiltAt } = owner;
   const from = (before ? rebuiltAt < by : rebuiltAt <= by) ? Math.max(since, rebuiltAt) : since;

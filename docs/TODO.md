@@ -99,8 +99,8 @@ Owner tags:
   than the hold ruling): a stateful child sought near its end at 240 plays 400 from 340 on, and `project(360)` reads 300.
   Sought at 260, it plays 364 at 340 and reads 304. An `it.fails` in `test/engine/history/tape/project.test.ts` shows it.
 - **[agent] `originOf` is wrong for about 1 time in 1,200** (2026-12-18, measured), where `test/hardening/crossings.test.ts`
-  counts them by what happened in the chain. Two causes are known: an owner's stepped remap crossed at the edge it stood on,
-  and a seek on a clock still waiting, which replaces the clock it had.
+  counts them by what happened in the chain. One cause is known: an owner's stepped remap crossed at the edge it stood on.
+  Others it counts are not wrong: a child taken back before its start waits for it again, which the walk's log reads as play.
 - **[agent] A rate written on a clock older than the voice's last rebuild keeps that clock's stamp**
   (2026-12-17, read, not reproduced): `unfit` can put a child back on a clock from before a seek
   rebuilt its records (`clockRebuilds` in `src/engine/voice/voice.ts`). A host `rate` write then

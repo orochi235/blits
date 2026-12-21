@@ -85,4 +85,15 @@ describe('a record is dated by the order of what was written at one mix time', (
     // It reads 100 and half of the 100 its owner was taken ahead.
     expect(began(m, 0)).toBe(-200);
   });
+
+  it('as it was sought past its time, for a child a ramp takes back to it, as with no owner', () => {
+    for (const owned of [false, true]) {
+      const { m, voice } = standing(owned);
+      voice.rate = -1;
+      voice.ramp(1, 1000);
+      voice.seek(300);
+      // The ramp takes its clock back through 250 later, but it was past it from the seek on.
+      expect(began(m, 250)).toBe(100);
+    }
+  });
 });
