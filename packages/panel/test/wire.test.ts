@@ -98,7 +98,10 @@ it('starts every wire subscriber with the current state, then resets samples on 
 
 it('replays no subjects of a deselected mix to a later subscriber', () => {
   const m = mix<unknown, { x: number }>(kit<{ x: number }>({ x: sum() }), { name: 'deselected' });
-  m.cue({ patch: patch<unknown, { x: number }>(100, () => ({ x: 1 }), { writes: ['x'] }), subjects: ['s'] });
+  m.cue({
+    patch: patch<unknown, { x: number }>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: ['s'],
+  });
   const [near, far] = joined();
   const page = agent();
   const stop = serve(page, near);

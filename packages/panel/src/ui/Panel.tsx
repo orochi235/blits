@@ -155,12 +155,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
 
   if (!docked && !place.open)
     return (
-      <div
-        ref={ref}
-        className="bp-pill"
-        style={style}
-        onPointerDown={drag}
-      >
+      <div ref={ref} className="bp-pill" style={style} onPointerDown={drag}>
         <span className="bp-name" title={mix?.name}>
           {mix?.name ?? 'blits'}
         </span>

@@ -308,13 +308,13 @@ describe('the agent', () => {
 
   it('reports each disarm with the seq of the arm it ends', () => {
     const { a, events } = setup();
-    const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    const cancel = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     events.length = 0;
     a.send({ kind: 'arm', on: true, seq: 1 });
-    escape();
+    cancel();
     a.send({ kind: 'arm', on: true, seq: 2 });
     a.send({ kind: 'arm', on: true, seq: 3 });
-    escape();
+    cancel();
     expect(events.filter((e) => e.kind === 'arming')).toEqual([
       { kind: 'arming', on: true, seq: 1 },
       { kind: 'arming', on: false, seq: 1 },
