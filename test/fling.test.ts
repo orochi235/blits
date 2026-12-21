@@ -642,6 +642,21 @@ it('releases a stationary catch beyond a hard edge where it was held', () => {
   expect(pushed).toEqual([0, 0]);
 });
 
+it('keeps a subject caught beyond a hard edge there until the drag brings it back in', () => {
+  const { motion } = stub<number>(120, [0, 100]);
+  const { target, fire } = stage();
+  fling(target, motion, page, { give: 0 });
+  fire('pointerdown', 0, 0);
+  fire('pointermove', 10, 1);
+  expect(motion.value).toBe(120);
+  fire('pointermove', 20, -1);
+  expect(motion.value).toBe(119);
+  fire('pointermove', 30, -30);
+  expect(motion.value).toBe(90);
+  fire('pointermove', 40, 0);
+  expect(motion.value).toBe(100);
+});
+
 it('rejects a home target on a motion with no to method', () => {
   const { motion } = stub<number>(20);
   const { target, fns } = stage();

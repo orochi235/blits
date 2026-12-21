@@ -33,11 +33,8 @@ const resist = (d: number, give: number): number =>
 /** The share of `give` a drag can reach past an edge, short of `resist`'s limit. */
 const REACH = 0.99;
 
-/** The drag past an edge that carries the subject `r` past it, as `resist` maps it. */
-const unresist = (r: number, give: number): number => {
-  const held = Math.min(r, give * REACH);
-  return give > 0 ? (give * held) / (PULL * (give - held)) : 0;
-};
+/** The drag past an edge that carries the subject `r` past it, within `REACH`, as `resist` maps it. */
+const unresist = (r: number, give: number): number => (give * r) / (PULL * (give - r));
 
 interface FlingMotion<I, O, V extends Value>
   extends Pick<Moving<I, O, V>, 'read' | 'set' | 'push'> {
@@ -162,7 +159,7 @@ export function fling<I, O, V extends Value>(
       );
     const edges = bounds();
     const far = here.map((x, k) => {
-      if (edges === undefined || give === 0) return 0;
+      if (edges === undefined) return 0;
       const lo = edges[0][k] as number;
       const hi = edges[1][k] as number;
       return x < lo - give * REACH ? -1 : x > hi + give * REACH ? 1 : 0;

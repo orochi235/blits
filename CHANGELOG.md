@@ -204,6 +204,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   subject's state again, and it came back where the pointer had it.
 - A `fling` torn down by a host its press woke releases the pointer. It kept the capture, and a drag nothing could end.
 - A `fling` whose glide's `bounds` throw at the release still lets go at rest, so a subject past an edge springs back.
+- A `fling` with `give: 0` keeps a subject caught past an edge where it is until the drag brings it in, as any other `give`
+  does. It jumped to the edge at the first pixel.
 
 ## 2.0.0
 
