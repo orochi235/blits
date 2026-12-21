@@ -209,6 +209,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A `fling` whose bounds change under the drag holds the subject where it is. Bounds that widened moved it with the
   pointer still, bounds that went away lost that event's movement, and an edge that shrank past it counted as speed, so
   an outward drag could fling inward. An edge that moves in brings the subject within `give` of it.
+- A `fling` on a target without pointer capture takes a new touch after it missed the last one lifting. Each touch has an
+  id of its own, so it ignored every later one. Pass `isPrimary` on a stand-in's events, as a browser's have it.
 
 ## 2.0.0
 

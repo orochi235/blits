@@ -10,6 +10,8 @@ export interface PointerLike {
   clientY: number;
   timeStamp: number;
   button?: number;
+  /** True for the first contact down of its pointer type: a second finger's is false. */
+  isPrimary?: boolean;
   target?: object | null;
   currentTarget?: object | null;
 }
@@ -65,9 +67,10 @@ interface FlingOptions<V extends Value> {
  * target when supplied, however the drag ends. Past the edge of a glide's `bounds` it follows less
  * and less of the drag, never more than `give` past; one caught farther out stays put until the drag
  * brings it back in. Bounds that change mid-drag leave it where it is, or bring it within `give` of
- * an edge that moved in past it. One pointer at a time; a canceled one lets go at rest. `axis` says
- * how wide the subject is: `'xy'` for two axes, else one. Returns the function that removes its
- * listeners and lets go at rest of a pointer still down.
+ * an edge that moved in past it. One pointer at a time; a canceled one lets go at rest, as does one
+ * whose release a target without pointer capture missed, once it or a new primary pointer presses.
+ * `axis` says how wide the subject is: `'xy'` for two axes, else one. Returns the function that
+ * removes its listeners and lets go at rest of a pointer still down.
  *
  * @category fling
  */
@@ -196,10 +199,12 @@ export function fling<I, O, V extends Value>(
   const down = (e: PointerLike) => {
     if (e.button !== undefined && e.button !== 0) return;
     if (drag !== undefined) {
-      // A nested target may have lost pending capture before the browser could report it.
+      // A nested target may have lost pending capture before the browser could report it. Without
+      // capture, a release can land elsewhere: the same pointer pressing again tells of one, and so
+      // does a new primary pointer, which only goes down once earlier contacts have lifted.
       if (
         target.setPointerCapture === undefined
-          ? e.pointerId !== drag.id
+          ? e.pointerId !== drag.id && e.isPrimary !== true
           : target.hasPointerCapture?.(drag.id) !== false
       )
         return;

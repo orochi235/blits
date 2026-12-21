@@ -113,7 +113,7 @@ function stage() {
     clientY: number,
     clientX = 0,
     pointerId = 1,
-    extra: Pick<PointerLike, 'button' | 'target' | 'currentTarget'> = {},
+    extra: Pick<PointerLike, 'button' | 'isPrimary' | 'target' | 'currentTarget'> = {},
   ) => {
     for (const fn of fns.get(type) ?? []) fn({ pointerId, clientX, clientY, timeStamp, ...extra });
   };
@@ -465,6 +465,22 @@ it('takes a new press after a target without capture missed the release', () => 
   fire('pointermove', 10, 10);
   fire('pointerdown', 20, 20);
   fire('pointermove', 30, 25);
+  expect(motion.value).toBe(15);
+  expect(pushed).toEqual([0, 0, 0]);
+});
+
+it('takes a new primary touch after a target without capture missed the last one lifting', () => {
+  const { motion, pushed } = stub<number>(0);
+  const { target, fire } = stage();
+  delete target.setPointerCapture;
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0, 0, 7, { isPrimary: true });
+  fire('pointermove', 10, 10, 0, 7);
+  fire('pointerdown', 20, 50, 0, 9, { isPrimary: false });
+  fire('pointermove', 25, 90, 0, 9);
+  expect(motion.value).toBe(10);
+  fire('pointerdown', 30, 20, 0, 8, { isPrimary: true });
+  fire('pointermove', 40, 25, 0, 8);
   expect(motion.value).toBe(15);
   expect(pushed).toEqual([0, 0, 0]);
 });
