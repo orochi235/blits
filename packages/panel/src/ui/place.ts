@@ -107,16 +107,17 @@ export function usePlace() {
   useLayoutEffect(() => () => dragging.current?.stop(), []);
   const drag = (ev: ReactPointerEvent) => {
     if (ev.button !== 0 || dragging.current !== null) return;
-    if (
-      ev.target instanceof Element &&
-      ev.target.closest(
-        'a[href], button, input, label, select, summary, textarea, [role="button"], [role="link"], [tabindex], [contenteditable]:not([contenteditable="false"])',
-      )
-    )
-      return;
+    const target = ev.currentTarget as HTMLElement;
+    const control =
+      ev.target instanceof Element
+        ? ev.target.closest(
+            'a[href], button, input, label, select, summary, textarea, [role="button"], [role="link"], [tabindex], [contenteditable]:not([contenteditable="false"])',
+          )
+        : null;
+    // Only one inside the surface: what the host wraps the panel in takes no press from it.
+    if (control !== null && control !== target && target.contains(control)) return;
     const id = ev.pointerId;
     const from = { x: ev.clientX - place.x, y: ev.clientY - place.y };
-    const target = ev.currentTarget as HTMLElement;
     target.setPointerCapture?.(id);
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== id) return;

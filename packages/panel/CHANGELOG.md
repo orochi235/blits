@@ -27,6 +27,7 @@ section here.
 - The grid menu no longer lists two options with the same label for a grid close to a preset, such as
   41.67 ms beside 24/s.
 - Tapping a subject on a touchscreen keeps the outline of the row the mouse is over.
+- The floating panel can be dragged inside a host element that takes focus.
 
 ## 2.0.0
 

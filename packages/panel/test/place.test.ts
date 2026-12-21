@@ -58,9 +58,10 @@ describe('where the floating panel sits', () => {
     await act(async () => root.unmount());
   });
 
-  it('follows only the pointer that started the drag', async () => {
+  it('follows only the pointer that started the drag, inside a focusable host', async () => {
     viewport(1200, 800);
     const host = document.createElement('div');
+    host.tabIndex = 0;
     document.body.append(host);
     const root = createRoot(host);
     await act(async () => root.render(createElement(Panel, { source: quiet })));
