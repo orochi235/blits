@@ -337,13 +337,67 @@ it('keeps a repeated subject read after its earlier rows were forgotten', () => 
   expect(trail.frames(a)[0]?.pose.x).toBe(3);
 });
 
-it('retains a zero-width pulled vector alongside scalar channels', () => {
-  const m = mix<Part, { p: []; x: number }>(kit({ p: vec(0, sum()), x: sum() })) as Mixer<
+it('keeps scalar channels and no zero-width vector in pull history', () => {
+  type Pose = { p?: number[]; x: number };
+  const m = mix<Part, Pose>(kit<Pose>({ p: vec(0, last<number>()), x: sum() })) as Mixer<
     Part,
-    { p: []; x: number }
+    Pose
   >;
   const a = parts[0] as Part;
   m.sync(0);
   m.pull([a], { p: new Float64Array(0), x: new Float64Array(1) });
-  expect(m.pullTrail?.frames(a)[0]?.pose).toMatchObject({ p: [], x: 0 });
+  const pose = m.pullTrail?.frames(a)[0]?.pose;
+  expect(pose).toMatchObject({ x: 0 });
+  expect(pose).not.toHaveProperty('p');
+});
+
+it.each([
+  [false, 1],
+  [true, 1],
+  [false, 0],
+])(
+  'retargets from pulls into aliased columns as from separate ones, lanes %s, rate %s',
+  (lanes, rate) => {
+    type Pose = { x: number; y: number };
+    const a = parts[0] as Part;
+    const run = (aliased: boolean) => {
+      const m = mix<Part, Pose>(kit<Pose>({ x: sum(), y: sum() }), { lanes });
+      m.cue({
+        patch: keys<Part, Pose>(100, [
+          { at: 0, delta: { x: 0, y: 0 } },
+          { at: 1, delta: { x: 100, y: -50 } },
+        ]),
+      });
+      m.sync(0);
+      m.sync(30);
+      m.rate = rate;
+      for (const t of [30, 46]) {
+        m.sync(t);
+        const out = new Float64Array(2);
+        m.pull([a], aliased ? { x: out, y: out } : { x: out, y: out.subarray(1) });
+      }
+      m.cue({ from: 'current', patch: keys<Part, Pose>(100, [{ at: 1, delta: { x: 0, y: 0 } }]) });
+      m.rate = 1;
+      m.sync(70);
+      return m.probe(a);
+    };
+    expect(run(true)).toEqual(run(false));
+  },
+);
+
+it('holds no more dropped subjects for a pull than it read', () => {
+  const trail = new Trail<Part>();
+  const [a, b] = parts as [Part, Part, Part];
+  trail.record(0, [a], [column('x', [1])]);
+  trail.record(16, [a, b], [column('x', [2, 3])]);
+  for (let id = 10; id < 1010; id++) trail.forget({ id });
+  trail.forget(b);
+  const internals = trail as unknown as {
+    now: { pulls: { forgotten: Set<Part> | null }[] };
+    before: { pulls: { forgotten: Set<Part> | null }[] };
+  };
+  for (const f of [internals.now, internals.before])
+    expect(f.pulls[0]?.forgotten?.size ?? 0).toBeLessThanOrEqual(2);
+  expect(trail.frames(a).map((f) => f.pose.x)).toEqual([2, 1]);
+  expect(trail.frames(b)).toEqual([]);
 });

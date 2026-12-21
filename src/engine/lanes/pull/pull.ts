@@ -16,15 +16,15 @@ import { Probes, Trail } from './trail.js';
 const UNREAD: unknown = Symbol('unread');
 const arrayValues = Array.prototype.values;
 
-/** Writes a folded pose's value into subject `n`'s places in a column. */
-function writeValue(c: Column, v: unknown, n: number): void {
+/** Writes a folded pose's value into subject `n`'s places in a column, or in `out` for it. */
+function writeValue(c: Column, v: unknown, n: number, out: Float64Array = c.out): void {
   const at = n * c.axes;
-  if (typeof v === 'number' && c.axes === 1) c.out[at] = v;
+  if (typeof v === 'number' && c.axes === 1) out[at] = v;
   else if (Array.isArray(v) && c.axes === 1 && !c.array)
     throw new TypeError(`blits: pull needs a width for array channel ${c.key}; use vec(n, last())`);
   else if (Array.isArray(v) && v.length === c.axes)
-    for (let a = 0; a < c.axes; a++) c.out[at + a] = v[a] as number;
-  else if (v === undefined) c.out.fill(Number.NaN, at, at + c.axes);
+    for (let a = 0; a < c.axes; a++) out[at + a] = v[a] as number;
+  else if (v === undefined) out.fill(Number.NaN, at, at + c.axes);
   else
     throw new TypeError(
       `blits: pull reads ${c.key} as ${c.axes === 1 ? 'a number' : `${c.axes} numbers`} a subject, and the pose has ${String(v)}`,
@@ -185,6 +185,8 @@ function pullBatch<I, O>(
   if (keepsTrail) mix.pullTrail ??= new Trail();
   const trail = keepsTrail ? mix.pullTrail : null;
   trail?.begin();
+  // Aliased columns keep only the last write: the trail takes each row as it is written.
+  const staged = overlapping ? trail?.stage(columns, size) : undefined;
   const nestedRead = mix.readDepth > 0;
   if (nestedRead) mix.asking.push(mix.sending.subject);
   mix.aside = inside;
@@ -192,7 +194,7 @@ function pullBatch<I, O>(
   mix.readDepth++;
   try {
     try {
-      readAll(mix, list, columns, batch, live, current, since, whole, readSubjects, trail);
+      readAll(mix, list, columns, batch, live, current, since, whole, readSubjects, trail, staged);
     } finally {
       if (lanes !== null) {
         lanes.pulling = 0;
@@ -201,7 +203,7 @@ function pullBatch<I, O>(
     }
     if (mix.owners !== null && lanes !== null)
       for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);
-    if (!mix.wantsPose && !overlapping) trail?.record(now, was, columns, size, ++mix.sampleOrder);
+    if (!mix.wantsPose) trail?.record(now, was, columns, size, ++mix.sampleOrder, staged);
   } finally {
     mix.aside = aside;
     if (nestedRead) leave(mix);
@@ -258,6 +260,7 @@ function readAll<I, O>(
   whole: boolean,
   readSubjects?: I[],
   trail?: Trail<I> | null,
+  staged?: readonly Float64Array[],
 ): void {
   const { was, heads, slots, scratch, size, nested, inside } = batch;
   const lanes = nested ? null : mix.lanes;
@@ -359,6 +362,11 @@ function readAll<I, O>(
     else if (mix.moving) outdate(mix, head);
     stampRest(mix, subject, pose as O);
     for (const c of columns) writeValue(c, pose[c.key], n);
+    if (staged !== undefined)
+      for (let c = 0; c < columns.length; c++) {
+        const col = columns[c] as Column;
+        writeValue(col, pose[col.key], n, staged[c]);
+      }
     trail?.readThrough(n + 1);
     if (!live && !mix.projecting) readEarly(mix, subject);
   }
