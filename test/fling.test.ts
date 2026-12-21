@@ -25,6 +25,13 @@ describe('track', () => {
     expect(t.velocity(57)).toBe(0);
   });
 
+  it('reads only the motion since a pause longer than stop', () => {
+    const t = track({ stop: 40 });
+    for (let ms = 30; ms <= 60; ms += 10) t.add(ms, ms * 2);
+    t.add(130, 121);
+    expect(t.velocity(130)).toBeCloseTo(1000 / 70, 9);
+  });
+
   it('reads zero with fewer than two samples, and after clear', () => {
     const t = track();
     expect(t.velocity()).toBe(0);

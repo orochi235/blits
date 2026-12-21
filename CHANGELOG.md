@@ -191,6 +191,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   and the clock that last ran forward through the mark could be joined, moving the mark.
 - A voice with two problems warns of both. A placement that ends before it starts and a `within` ball that cuts off a
   nonzero weight shared one warning, so whichever came second was never printed.
+- `track`, and a `fling`'s release, no longer count the motion before a pause longer than `stop`. A pointer that sat still
+  and shifted a pixel as it lifted flung at the speed it had before the pause.
 
 ## 2.0.0
 

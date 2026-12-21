@@ -13,8 +13,8 @@ export interface Track<V extends Value = number> {
   add(t: number, x: V): void;
   /**
    * Units per second at `at`, default the latest sample: the least-squares slope of the samples
-   * within `ms` of the latest, or zero once the latest is more than `stop` ms before `at`, or with
-   * fewer than two samples.
+   * within `ms` of the latest, from the start of the last pause longer than `stop` on, or zero once
+   * the latest is more than `stop` ms before `at`, or with fewer than two samples.
    */
   velocity(at?: number): V;
   clear(): void;
@@ -58,9 +58,10 @@ export function track<V extends Value = number>(
         xs[xs.length - 1] = at;
         return;
       }
+      // A pause longer than `stop` ends the path before it: the slope reads on from where it sat.
+      let drop = t - (ts[ts.length - 1] as number) > stop ? ts.length - 1 : 0;
       ts.push(t);
       xs.push(at);
-      let drop = 0;
       while (t - (ts[drop] as number) > span) drop++;
       if (drop > 0) {
         ts.splice(0, drop);
