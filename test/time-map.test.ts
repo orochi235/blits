@@ -143,6 +143,22 @@ describe('when a clock reads a time', () => {
     expect(nextReach(childOf(m), 450)).toBeGreaterThan(200);
   });
 
+  for (const sought of ['itself', 'through an owner between'])
+    it(`puts a coast ahead again once a child past its end is sought back, ${sought}`, () => {
+      const m = mix<number, Pose>({ x: sum() }, history);
+      m.sync(0);
+      const top = m.owns({});
+      const mid = m.owns({ owner: top });
+      const h = m.cue({ patch: stepped(100), owner: mid, loop: false, freeze: 'after' });
+      play(m, 150);
+      expect(markOf(m, h.id, 'coast')).toBe(100);
+      if (sought === 'itself') h.seek(50);
+      else mid.seek(50);
+      m.sync(160);
+      // As a voice with no owner, or one whose topmost owner was sought, has it.
+      expect(markOf(m, h.id, 'coast')).toBe(200);
+    });
+
   // It answers 125, as if the owner had always run at 2: docs/TODO.md.
   it.fails('dates a start from before its owner’s clock was last set', () => {
     const m = mix<number, Pose>({ x: sum() }, history);

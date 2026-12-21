@@ -78,6 +78,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A child that reached its end and is sought back before it, itself or through an owner between it and the topmost,
+  reports the `coast` it has yet to reach, as a voice with no owner does. It kept the one it had already reached.
 - A voice whose clock records are compacted keeps where an owner's ramp turned it around each time an owner above runs
   it back through the turn, not only the first time. Sought back there, it read straight between the records either side.
 - A subject of a staggered child whose owner runs back past its start leaves where the owner closes, not where the

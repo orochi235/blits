@@ -73,9 +73,6 @@ Owner tags:
 - **[agent] `originOf` is wrong for about 1 time in 1,200** (2026-12-18, measured), where `test/hardening/crossings.test.ts`
   counts them by what happened in the chain. Two causes are known: an owner's stepped remap crossed at the edge it stood on,
   and a seek on a clock still waiting, which replaces the clock it had.
-- **[maintainer] A child sought back after its end keeps its old `coast`** (2026-12-18, read). A voice with no owner
-  reports the `coast` it has yet to reach, and so does a child whose topmost owner was sought; a child sought itself, or
-  through an owner in between, reports the one it already reached. `crossing` (`src/engine/time/map.ts`) keeps the difference, which is older than the clock list.
 - **[agent] A rate written on a clock older than the voice's last rebuild keeps that clock's stamp**
   (2026-12-17, read, not reproduced): `unfit` can put a child back on a clock from before a seek
   rebuilt its records (`clockRebuilds` in `src/engine/voice/voice.ts`). A host `rate` write then
