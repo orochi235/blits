@@ -123,7 +123,7 @@ const keepReasons: Record<string, string[]> = {
     'live/guides/scrubbing.ts: latest',
   ],
   'a request, its replies, and the network, which go on while the mix is rewound': [
-    'live/guides/status-lights.ts: changedOnline',
+    'live/guides/status-lights.ts: before',
     'live/guides/status-lights.ts: fails',
   ],
   'where a choice made before the GPU is ready waits for its mix': [

@@ -174,16 +174,24 @@ export default demo((d) => {
     offline.ariaPressed = String(!online);
   };
   showOnline(onlineManager.isOnline());
-  d.stops(onlineManager.subscribe(showOnline));
-  let changedOnline = false;
+  // The setting this demo changed, to put back. Every demo and the browser share the manager, so a
+  // change made elsewhere since is left alone.
+  let before: boolean | undefined;
+  d.stops(
+    onlineManager.subscribe((online) => {
+      before = undefined;
+      showOnline(online);
+    }),
+  );
   d.on(offline, 'click', () => {
-    changedOnline = true;
+    const was = before ?? onlineManager.isOnline();
     onlineManager.setOnline(!onlineManager.isOnline());
+    before = was;
   });
   d.stops(() => {
     client.unmount();
     client.clear();
-    if (changedOnline) onlineManager.setOnline(navigator.onLine);
+    if (before !== undefined) onlineManager.setOnline(before);
   });
 
   const pose = m.pose();
