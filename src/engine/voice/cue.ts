@@ -89,7 +89,6 @@ export function cue<I, O>(
   );
   if (voice.state === 'live' && !startsAtCue(mix, voice, local)) voice.state = 'pending';
   voice.offset = mix.offset;
-  if (voice.named?.ordered != null) mix.delayed?.(voice);
   if (setup?.fitting !== undefined) voice.fitting = setup.fitting;
   if (setup?.part !== undefined) voice.part = setup.part;
   if (patch === ownerPatch && mix.arcing !== null) {
@@ -100,7 +99,6 @@ export function cue<I, O>(
   if (mix.pace !== null && owner === null && spec.start !== undefined && voice.state === 'pending')
     voice.pinned = spec.start - mix.offset;
   confine(mix, voice);
-  motionChannel(mix.kit, patch, true);
   const transport = mix.transport;
   // Placing it reads marks, which ask `reduce`: asked once, before it joins the mix, so one that
   // throws leaves nothing behind.
@@ -111,6 +109,10 @@ export function cue<I, O>(
     const own = voice.fitting === null ? null : trialOwn(mix, voice);
     if (owner?.fitting) trialFit(mix, owner, voice);
     enter(mix, voice);
+    // What the voice sets outside itself, on a motion other mixes may play and on the GPU side, it
+    // sets only once the mix has taken it.
+    motionChannel(mix.kit, patch, true);
+    if (voice.named?.ordered != null) mix.delayed?.(voice);
     if (own !== null) {
       takeTrial(own);
       refit(mix, voice);

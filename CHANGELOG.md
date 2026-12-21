@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A cue its mix refuses, as when the mix's `reduce` throws, no longer changes a motion patch another mix is playing, nor stages a GPU timing buffer for a voice that never joins. An angle mix's refused cue turned the other mix's tween onto the short arc, and each refused staggered GPU cue kept a buffer until the GPU side was cleared.
 - A `replaces` cue that would not start at its cue is refused in every form, as documented: one with an out-only anchor, and one cued while the mix dozes after `inert`, which starts only at the next sync. Each was accepted and took its predecessors out at once, so the subject lost their contribution while the replacement waited.
 - A mix that `pull`s while paused no longer holds on to every subject dropped since. Each subject dropped was kept against the last two frames' pulls, read in them or not, until a pull at a new time replaced them.
 - A retarget from `'current'` takes no empty vector from a `pull` for a zero-width `vec(0, …)` channel no voice had written. The pull's history read every such channel as `[]`, though its output cannot tell an empty vector from none; it now leaves the channel to the fold and its rest.
