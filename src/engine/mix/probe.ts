@@ -17,13 +17,16 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     else if (opts.roleWeights !== undefined)
       throw new Error('blits: a probe takes roleWeights only with the role they are for');
   }
-  if (opts?.role !== undefined && !this.projecting) {
-    const at = this.now;
-    if (Number.isNaN(at) || this.roleVoices === 0)
-      return roleOf(this, subject, out ?? this.pose(), null, opts.role);
+  // A live role probe with a role to read is served by copies; one with none, or before the first
+  // sync, is its rest pose, read below inside the same read frame as every other probe.
+  const copied =
+    opts?.role !== undefined && !this.projecting && !Number.isNaN(this.now) && this.roleVoices > 0;
+  if (copied) {
     const projection = this.dropped
       ? projectStopped(this, opts)
-      : projectAll(this.transport, at, undefined, undefined, opts).of<I, O, unknown>(this);
+      : projectAll(this.transport, this.now, undefined, undefined, opts, true).of<I, O, unknown>(
+          this,
+        );
     return projection.probe(subject, out);
   }
   const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
@@ -45,9 +48,11 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     ((this.clock.grids?.current.grid ?? 0) > 0 || (this.grids?.current.grid ?? 0) > 0);
   this.readDepth++;
   try {
-    const head = this.linked(subject);
-    if (opts?.role !== undefined)
+    if (opts?.role !== undefined) {
+      const head = this.projecting ? this.linked(subject) : null;
       return roleOf(this, subject, out ?? this.pose(), head, opts.role, opts.roleWeights);
+    }
+    const head = this.linked(subject);
     let pose: O;
     if (holds && this.heldPoses === null) this.heldPoses = new HeldPoses();
     // Lanes serve a laned subject's held frame from their last fill already.

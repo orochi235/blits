@@ -836,3 +836,44 @@ describe('where a phase is set', () => {
     expect(setting(/\.clock = this\.transport/)).toEqual(['engine/mix/mixer.ts']);
   });
 });
+
+describe('a role probe', () => {
+  /** A channel whose copy callback writes the mix's gain once armed, which a read refuses. */
+  const writing = () => {
+    const box: { m?: Any; armed: boolean } = { armed: false };
+    const copy = (v: number) => {
+      if (box.armed) box.m.gain = 0.5;
+      return v;
+    };
+    box.m = mix<Part, Pose>(kit<Pose>({ x: { ...sum(), rest: 0, copy } as Any, y: sum() }), {
+      name: 'writing',
+    });
+    return box;
+  };
+
+  it.each([
+    ['before the first sync', (_m: Any) => {}],
+    ['with no role voices', (m: Any) => m.sync(0)],
+  ])('%s reads the rest pose inside a read', (_, start) => {
+    const box = writing();
+    start(box.m);
+    box.armed = true;
+    expect(() => box.m.probe(part, undefined, { role: 'r' })).toThrow('cannot set the gain');
+    expect(box.m.gain).toBe(1);
+  });
+
+  it('sees a member cued since, where a sibling was dropped this frame', () => {
+    const t: Any = transport({ history: { ms: 100_000, tape } });
+    const m = mix<Part, Pose>(KIT, { transport: t, name: 'a' });
+    const sibling = mix<Part, Pose>(KIT, { transport: t, name: 'b' });
+    m.cue({ patch: line(), subjects: [part], role: 'r' });
+    t.sync(0);
+    t.sync(500);
+    m.probe(part);
+    m.cue({ patch: line(), subjects: [part], role: 'r' });
+    t.drop(sibling);
+    const weights = new Map<number, number>();
+    m.probe(part, undefined, { role: 'r', roleWeights: weights });
+    expect(weights.size).toBe(2);
+  });
+});
