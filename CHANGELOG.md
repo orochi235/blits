@@ -96,6 +96,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A child whose rate is written often keeps the dates of its records where an owner above its own was reversed, and took
+  its owner back over a change of rate or a seek. The clock it read furthest on there was let go of, so they moved.
 - A child sought ahead, taken back before that seek by its owner, and turned by an earlier ramp there keeps the dates its
   records had. The turn counted as a new seek, so a staggered subject already met started over.
 - An owner whose rate is written every frame keeps the clocks that date its children's records where it ran back through

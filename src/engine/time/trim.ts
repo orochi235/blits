@@ -2,7 +2,7 @@ import { markElapsed, markStart } from '../marks/marks.js';
 import type { Voice } from '../voice/voice.js';
 import { type Clock, elapsedWith } from './clock.js';
 import { LIMIT, MOST } from './limits.js';
-import { openedAt, ownerZone, turnsOf } from './map.js';
+import { type Change, changesOf, openedAt, ownerZone, past, shortOf } from './map.js';
 import { ownerReadingAt } from './origin.js';
 import { startOf } from './place.js';
 import { type Stint, soughtThen } from './stints.js';
@@ -30,12 +30,6 @@ interface Leg {
   readonly peak: number;
   /** Whether a seek, its own or an owner's, put it where it begins. */
   readonly landed: boolean;
-}
-
-/** A moment an owner's clock may have turned or jumped. */
-interface Break {
-  readonly at: number;
-  readonly sought: boolean;
 }
 
 /** The elapsed times a stint dates: past `base`, up to `peak`. */
@@ -118,29 +112,32 @@ function legsOf<I, O>(voice: Voice<I, O>, stints: readonly Stint[], opened: numb
     let at = Math.max(since, opened);
     let landed = sought && at === since;
     // An owner's seek made as it begins puts it there as well as its own does.
-    while (next < breaks.length && (breaks[next] as Break).at <= at) {
-      const b = breaks[next++] as Break;
-      landed = (b.sought && b.at === at) || landed;
+    while (next < breaks.length && (breaks[next] as Change).at <= at) {
+      const b = breaks[next++] as Change;
+      landed = (b.bySeek && b.at === at) || landed;
     }
+    let a = localAt(voice, at, false);
     for (;;) {
       const cut = breaks[next];
       const until = cut !== undefined && cut.at < to ? cut.at : to;
-      const a = localAt(voice, at, false);
-      across(legs, stints, i, at, until, a, localAt(voice, until, true), landed);
+      // Which of the two an owner's clock reads just as it jumps depends on the way it was taken there.
+      const b = localAt(voice, cut?.jumped && until === cut.at ? shortOf(until) : until, true);
+      across(legs, stints, i, at, until, a, b, landed);
       if (until === to) break;
       at = until;
+      a = localAt(voice, cut?.jumped ? past(at) : at, false);
       landed = false;
-      while (next < breaks.length && (breaks[next] as Break).at <= at)
-        landed = (breaks[next++] as Break).sought || landed;
+      while (next < breaks.length && (breaks[next] as Change).at <= at)
+        landed = (breaks[next++] as Change).bySeek || landed;
     }
   }
   return legs;
 }
 
 /** Whether an owner's seek, of `breaks` from `next` on, was made at mix time `at`. */
-function soughtAt(breaks: readonly Break[], next: number, at: number): boolean {
-  for (let k = next; k < breaks.length && (breaks[k] as Break).at <= at; k++)
-    if ((breaks[k] as Break).at === at && (breaks[k] as Break).sought) return true;
+function soughtAt(breaks: readonly Change[], next: number, at: number): boolean {
+  for (let k = next; k < breaks.length && (breaks[k] as Change).at <= at; k++)
+    if ((breaks[k] as Change).at === at && (breaks[k] as Change).bySeek) return true;
   return false;
 }
 
@@ -219,15 +216,11 @@ function rangeOf(c: Clock, a: number, b: number): Pick<Leg, 'first' | 'last' | '
   return { first, last, low, peak };
 }
 
-/** When a voice's owners' clocks were written or turned, in order. */
-function breaksOf<I, O>(voice: Voice<I, O>): Break[] {
-  const out: Break[] = [];
-  for (let o = voice.owner; o !== null; o = o.owner) {
-    for (const s of o.stints ?? [])
-      if (Number.isFinite(s.since)) out.push({ at: s.since, sought: soughtThen(s) });
-    for (const at of turnsOf(o)) out.push({ at, sought: false });
-  }
-  return out.sort((x, y) => x.at - y.at);
+/** When a voice's owners' clocks changed, in order. */
+function breaksOf<I, O>(voice: Voice<I, O>): Change[] {
+  const out: Change[] = [];
+  for (let o = voice.owner; o !== null; o = o.owner) out.push(...changesOf(o));
+  return out.sort((x, y) => x.at - y.at || Number(y.jumped) - Number(x.jumped));
 }
 
 /** How far a voice had read as each leg began: in all, and since a rebuild or the last seek back. */
@@ -460,11 +453,11 @@ function join(p: Item, q: Item, peak: boolean): Item {
     leg: { a: from.a, b: to.b, first: from.first, last, peak: Math.max(from.first, last) },
     stint: {
       ...rest,
+      ...(again && { again }),
       from: applies,
       since,
       n,
       sought,
-      ...(again && { again }),
       anchorNow: from.a,
       anchorElapsed: over > 0 ? from.first : last,
       rate: over > 0 ? (last - from.first) / over : 0,

@@ -577,9 +577,9 @@ export function openedAt<I, O>(voice: Voice<I, O>): number {
 }
 
 /** A moment past `t`, where what began at `t` has begun whichever way `t` was rounded. */
-const past = (t: number): number => t + 1e-9 * Math.max(1, Math.abs(t));
+export const past = (t: number): number => t + 1e-9 * Math.max(1, Math.abs(t));
 /** A moment short of `t`, as `past` is past it. */
-const shortOf = (t: number): number => t - 1e-9 * Math.max(1, Math.abs(t));
+export const shortOf = (t: number): number => t - 1e-9 * Math.max(1, Math.abs(t));
 
 /** Whether a voice that began to read again at `at` is past `elapsed` there, whichever way it runs from it. */
 function readsPast<I, O>(voice: Voice<I, O>, elapsed: number, at: number): boolean {
@@ -762,17 +762,92 @@ export function turnsOf<I, O>(voice: Voice<I, O>): number[] {
         break;
       }
     }
-    for (const way of [1, -1]) {
-      const own = ownTimeFor(owner, t, way < 0);
-      for (let from = since; ; ) {
-        const at = search(owner, own, way, from, until, FIRST, Infinity);
-        if (!(at < until)) break;
-        out.push(at);
-        from = past(at);
-      }
-    }
+    takenThrough(owner, t, since, until, false, (at) => out.push(at));
   }
   return out;
+}
+
+/**
+ * Calls `each` with every mix time from `from` and before `until` that `owner` takes what it holds
+ * through its local time `t`, either way; with `edge`, where something applies from `t` on.
+ */
+function takenThrough<I, O>(
+  owner: Voice<I, O>,
+  t: number,
+  from: number,
+  until: number,
+  edge: boolean,
+  each: (at: number) => void,
+): void {
+  for (const way of [1, -1]) {
+    // Run back, what applies from `t` on is left at the near edge of a stretch that holds it.
+    const own = ownTimeFor(owner, t, way < 0 && !edge);
+    for (let lo = from; ; ) {
+      const at = search(owner, own, way, lo, until, FIRST, Infinity);
+      if (!(at < until)) break;
+      each(at);
+      lo = past(at);
+    }
+  }
+}
+
+/** A mix time a voice's clock changed. */
+export interface Change {
+  readonly at: number;
+  /** Whether a seek was made then. */
+  readonly bySeek: boolean;
+  /** Whether its owners took it onto another of its clocks there, which reads something else. */
+  readonly jumped: boolean;
+}
+
+/**
+ * Every mix time a voice's clock changes: where one was written, where a ramp turns it, and where its
+ * owners take it back or forward onto another of those it was given. In no order.
+ */
+export function changesOf<I, O>(voice: Voice<I, O>): Change[] {
+  const { stints, owner } = voice;
+  const out: Change[] = turnsOf(voice).map((at) => ({ at, bySeek: false, jumped: false }));
+  if (stints === null) return out;
+  for (const s of stints)
+    if (Number.isFinite(s.since)) out.push({ at: s.since, bySeek: soughtThen(s), jumped: false });
+  if (owner === null) return out;
+  const last = ranOnFrom(owner);
+  for (let i = 1; i < stints.length; i++) {
+    const { from, since } = stints[i] as Stint;
+    // One written once its owners only run on is never left but by a write.
+    if (!Number.isFinite(from) || since > last) continue;
+    let until = Number.POSITIVE_INFINITY;
+    for (let j = i + 1; j < stints.length; j++) {
+      const later = stints[j] as Stint;
+      if (later.from > from) continue;
+      until = later.since;
+      break;
+    }
+    const below = stints[nextBelow(stints, i)];
+    const left = below === undefined ? Number.NaN : elapsedWith(clockOf(voice, below), from);
+    const lands = elapsedWith(clockOf(voice, stints[i] as Stint), from);
+    const jumped = Math.abs(left - lands) > 1e-6 * Math.max(1, Math.abs(lands));
+    takenThrough(owner, from, past(since), until, true, (at) =>
+      out.push({ at, bySeek: false, jumped }),
+    );
+  }
+  return out;
+}
+
+/** A mix time from which a voice's clock, and each above it, only runs on: -Infinity for always, Infinity for none known. */
+function ranOnFrom<I, O>(voice: Voice<I, O>): number {
+  const above = voice.owner === null ? -Infinity : ranOnFrom(voice.owner);
+  const stints = voice.stints;
+  for (let i = (stints?.length ?? 1) - 1; i >= 0; i--) {
+    const s = stints?.[i];
+    const { rate, ramp } = s === undefined ? voice : clockOf(voice, s);
+    const back = ramp === null ? rate < 0 : ramp.from < 0 || ramp.to < 0;
+    if (!back && s?.sought !== true) continue;
+    // Its owners can take it onto this one again.
+    if (above > -Infinity) return Infinity;
+    return back ? (stints?.[i + 1]?.since ?? Infinity) : (s as Stint).since;
+  }
+  return above;
 }
 
 /**

@@ -349,6 +349,49 @@ describe('an owner whose ramp turns it, under an owner that runs back', () => {
     expect(turnsOf(voice as Voice<Part, Pose>).sort((a, b) => a - b)).toEqual([700, 1300]);
   });
 
+  for (const how of ['rate', 'seek'])
+    it(`keeps the clock a child read furthest on as its owner was taken back over a ${how} write`, () => {
+      const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+      m.sync(0);
+      const outer = m.owns({});
+      const inner = m.owns({ owner: outer });
+      const h = m.cue({ owner: inner, patch: ten(), start: 0, stagger: (s) => s.delay });
+      m.probe({ delay: 170 });
+      const child = m.cued.find((v) => v.holding === null) as Voice<Part, Pose>;
+      const at: Record<number, () => void> = {
+        100: () => {
+          if (how === 'seek') inner.seek(160, { state: 'keep' });
+          inner.rate = -1;
+        },
+        // From here `inner` runs on until 260, where `outer` reads 100 again, and back from there.
+        180: () => {
+          outer.rate = -1;
+        },
+        220: () => {
+          h.rate = 3;
+        },
+        300: () => {
+          h.rate = 1;
+        },
+        310: () => {
+          outer.rate = 1;
+        },
+        400: () => {
+          inner.rate = 1;
+        },
+      };
+      let reached = Number.NaN;
+      for (let t = 1; t <= 1000; t++) {
+        m.sync(t);
+        at[t]?.();
+        if (t === 300) reached = originOf(child, 170, true);
+        if (t > 310) h.rate = 0.25 + (t % 2) / 4;
+      }
+      expect(reached).toBeGreaterThan(220);
+      expect(reached).toBeLessThan(260);
+      expect(originOf(child, 170, true)).toBeCloseTo(reached, 6);
+    });
+
   it('takes in every reading of an owner running back that dates a child running back under it', () => {
     const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
     m.sync(0);
