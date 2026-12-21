@@ -312,11 +312,15 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
     const h = m.cue({ patch: pass, loop: true, seek: 9500, rate: -1, marks: { m: 500 } });
     const voice = m.cued[0] as Voice<Part, Pose>;
     let t = 0;
-    while (voice.elapsedAt(t) > 3200) m.sync((t += FRAME));
+    while (voice.elapsedAt(t) > 3200) {
+      t += FRAME;
+      m.sync(t);
+    }
     // From its low near 3200, the pass that holds the mark is the one from 3000.
     const dates = new Set<number | undefined>();
     for (let i = 0; i < 3 * MOST; i++) {
-      m.sync((t += FRAME));
+      t += FRAME;
+      m.sync(t);
       h.rate = wobble(i) / 2;
       // Once it has run forward through it.
       if (voice.elapsedAt(t) > 3600) dates.add(markOf(m, voice, 'm'));
