@@ -96,6 +96,61 @@
    "at": "2026-12-11T19:17:55.008Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.41737860000000004,
+   "minutes": 2.30905,
+   "at": "2026-12-12T00:59:22.174Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.411663,
+   "minutes": 1.7798500000000002,
+   "at": "2026-12-12T01:01:11.174Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.41408160000000005,
+   "minutes": 2.1851666666666665,
+   "at": "2026-12-12T01:03:25.243Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4131496,
+   "minutes": 1.6336833333333334,
+   "at": "2026-12-12T01:05:03.996Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4029124,
+   "minutes": 2.1222666666666665,
+   "at": "2026-12-12T01:07:13.147Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -373,8 +428,14 @@
    "size": "design",
    "cause": "any clock event is treated as acknowledgment of the newest seek",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
    "carried": {
     "area": "panel.ui",
     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
@@ -388,7 +449,11 @@
       2
      ]
     }
-   }
+   },
+   "firstOccasion": 10,
+   "late": [
+    12
+   ]
   },
   {
    "id": "D11",
@@ -590,7 +655,8 @@
    "scenario": "Two panels observing the same agent both last saw seek 0. With message latency, both send seek 1 to different positions before either sees an answer. The first reply makes the other panel abandon its optimistic thumb position and jump to the first panel's request while its own request is still in flight.",
    "fix": [
     "packages/panel/src/protocol.ts",
-    "packages/panel/src/agent.ts"
+    "packages/panel/src/agent.ts",
+    "packages/panel/src/ui/Clock.tsx"
    ],
    "size": "design",
    "cause": "independent panels issue colliding acknowledgement numbers",
@@ -607,7 +673,11 @@
      2,
      3
     ]
-   }
+   },
+   "late": [
+    9,
+    13
+   ]
   },
   {
    "id": "D19",
@@ -1223,7 +1293,7 @@
    "id": "D44",
    "claim": "The case-insensitive subject filter misses Turkish labels with dotted or dotless I (İ/ı), because folding does not account for Turkish casing",
    "where": "packages/panel/src/ui/Panel.tsx:12 (folded)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A subject is labeled “İzmir” and the user types “izmir”. Default lowercasing puts a combining dot after the first i in the label, so the lowercase query fails the substring test even though it spells the same name in Turkish.",
    "fix": [
     "packages/panel/src/ui/Panel.tsx"
@@ -1239,7 +1309,10 @@
     "codex": [
      6
     ]
-   }
+   },
+   "late": [
+    9
+   ]
   },
   {
    "id": "D45",
@@ -1372,6 +1445,379 @@
      6
     ]
    }
+  },
+  {
+   "id": "D51",
+   "claim": "A draw already queued can still run after the panel's subscription is torn down",
+   "where": "packages/panel/src/ui/Panel.tsx:113 (Panel)",
+   "severity": "low",
+   "scenario": "A source delivers samples and queues a draw, then the panel unmounts while it owns page picking. With agent() as the source, another subscriber can throw from the arming-off notification, as covered by packages/panel/test/agent.test.ts. The unsubscribe already ran, but the disarm send throws before cancelAnimationFrame, leaving a callback that later dispatches into the old panel. Teardown should cancel the frame even when disarming throws.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "function",
+   "cause": "frame cancellation follows a throwing disarm",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The grid menu applies to a different scope when the clock is held",
+   "where": "packages/panel/src/ui/Clock.tsx:159 (GridSelect)",
+   "severity": "medium",
+   "scenario": "Put two named mixes on one transport with no shared or per-mix grid. Pick A and choose 12/s while free. Only A changes. Start from the same configuration, hold A, and choose 12/s in the same menu. Both mixes change because the agent writes hold.grid on the transport. A preexisting different grid on B can also make that write fail silently. The menu presents both operations as setting the picked mix's grid.",
+   "fix": [
+    "packages/panel/src/agent.ts",
+    "src/engine/mix/debug/hold.ts",
+    "src/types/watch.ts"
+   ],
+   "size": "design",
+   "cause": "shared-clock setter selected by hold state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The history note offers stepping while the step button is disabled",
+   "where": "packages/panel/src/ui/Panel.tsx:219 (Notes)",
+   "severity": "low",
+   "scenario": "Hold a synced mix without a tape after the app sets the mix's own rate to 0, as in packages/panel/test/agent.test.ts. The agent reports canStep false and Clock disables step, but Notes says stepping is available while held. The note should reflect whether this held mix can step.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "function",
+   "cause": "note ignores stepping capability",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A touch interaction clears the outline of a row the mouse is still hovering",
+   "where": "packages/panel/src/ui/Side.tsx:91 (Side)",
+   "severity": "low",
+   "scenario": "On a touchscreen laptop, keep the mouse over subject A and tap subject B. Touch pointer entry replaces A's outline with B's, and the touch pointer leave clears the outline even though the mouse remains over A. A's outline should persist or be restored when the touch ends.",
+   "fix": [
+    "packages/panel/src/ui/Side.tsx"
+   ],
+   "size": "function",
+   "cause": "row enter and leave share one slot across pointers",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A focusable wrapper element in the host page stops the floating panel from being dragged",
+   "where": "packages/panel/src/ui/place.ts:110 (usePlace)",
+   "severity": "medium",
+   "scenario": "Render the public floating Panel inside a host container with tabIndex={0}. Press on the pill's name or an empty part of its top bar. closest() walks above the drag surface and finds the host's tabindex, so the drag is rejected. Interactive descendants in the drag surface should keep their pointer events while the surface itself remains draggable.",
+   "fix": [
+    "packages/panel/src/ui/place.ts"
+   ],
+   "size": "line",
+   "cause": "interactive-target lookup escapes the drag surface",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Releasing the drag button can leave the panel following the mouse",
+   "where": "packages/panel/src/ui/place.ts:121 (usePlace)",
+   "severity": "low",
+   "scenario": "Start dragging with the left mouse button, press the right button without releasing the left, then release the left while keeping the right down. The mouse pointer stays active and emits no pointerup until its last button is released. Moving with just the right button down still moves the panel because onMove only checks the pointer ID. The drag should end when the initiating button is released.",
+   "fix": [
+    "packages/panel/src/ui/place.ts"
+   ],
+   "size": "function",
+   "cause": "drag tracks the pointer but never checks its initiating button",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "After the panel reconnects to a replacement page, the timeline keeps offering the scrub range from an earlier hold",
+   "where": "packages/panel/src/ui/Panel.tsx:104 (Panel)",
+   "severity": "medium",
+   "scenario": "A documented wire host keeps its Source and calls refresh after the remote page is replaced. Both pages have a single picked mix with ID 1 and report held clocks. The old page reached 60 s and the replacement reports a frontier of 2 s. With no intervening free reading or mix ID change, the panel keeps 60 s as the scrub maximum and offers positions outside the replacement hold's range.",
+   "fix": [
+    "packages/panel/src/wire.ts",
+    "packages/panel/src/protocol.ts"
+   ],
+   "size": "design",
+   "cause": "no session boundary for hold state",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Case folding merges dotted and dotless I, so subject search matches distinct Turkish words that should not match",
+   "where": "packages/panel/src/ui/Panel.tsx:12 (folded)",
+   "severity": "medium",
+   "scenario": "Label two subjects “kir” and “kır” and search for either full word. Both rows appear because uppercasing maps both vowels to I and lowercasing maps both back to i. Turkish case-insensitive search should keep the dotted and dotless letters distinct.",
+   "size": "function",
+   "cause": "locale-independent uppercase round trip erases dotless I",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Clock buttons expose their glyphs as accessible names instead of meaningful labels",
+   "where": "packages/panel/src/ui/Clock.tsx:80 (Clock)",
+   "severity": "medium",
+   "scenario": "A screen-reader user tabs to the clock controls to hold or step a mix. The visible glyph is the button's accessible name, while the action is supplied only as a title. The names should expose the actions, including whether activating the first button holds or frees the clock.",
+   "size": "line",
+   "cause": "action text supplied only as tooltip",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "The panel open/collapse toggle exposes its glyph as its accessible name",
+   "where": "packages/panel/src/ui/Panel.tsx:147 (Panel)",
+   "severity": "medium",
+   "scenario": "A screen-reader user reaches the floating panel's toggle to open it. Its name comes from ⤢, and the replacement control after opening has the same problem with ⤡. The controls should be named for opening and collapsing the panel.",
+   "size": "line",
+   "cause": "action text supplied only as tooltip",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Floating panel placement ignores the visual viewport, so pinch zoom can leave its controls off-screen",
+   "where": "packages/panel/src/ui/place.ts:36 (viewport)",
+   "severity": "medium",
+   "scenario": "Leave the floating panel near the right edge on a phone, then pinch zoom into the left side of the page. The fixed panel is clamped to the layout viewport via innerWidth and innerHeight, so it can be beyond the visible edge. It stays there because usePlace only listens for window resize. The clamp should follow the visual viewport's size and offset as the user zooms and pans.",
+   "size": "function",
+   "cause": "layout viewport used for visible bounds",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "The grid menu can list two rates whose labels look the same",
+   "where": "packages/panel/src/ui/Clock.tsx:179 (GridSelect)",
+   "severity": "low",
+   "scenario": "Create a mix with a 41.67 ms grid, a rounded value for 24 samples per second. gridsWith adds it next to the exact 1000/24 preset because their numbers differ. gridOption rounds both rates to 24/s, so the user sees two 24/s options that send different settings.",
+   "fix": [
+    "packages/panel/src/ui/time.ts"
+   ],
+   "size": "function",
+   "cause": "exact comparison for options paired with rounded display labels",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The sidebar does not show the documented bound indicator for finder-bounded voices",
+   "where": "packages/panel/src/ui/Side.tsx:116 (Side)",
+   "severity": "low",
+   "scenario": "Cue a voice using the custom finder example in site/src/pages/signal.mdx. The agent sends bounded: true and circled: false. The sidebar uses circled for the voice indicator, so the voice looks unbounded despite the panel README saying that bounded voices are marked. The indicator should expose the bound while the overlay control stays limited to drawable circles.",
+   "size": "function",
+   "cause": "the drawable-circle flag also controls the bound indicator",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A delayed disarm report from an earlier pick clears the panel's ownership of a newer armed pick",
+   "where": "packages/panel/src/ui/Panel.tsx:110 (Panel subscription)",
+   "severity": "medium",
+   "scenario": "On a delayed message channel, click pick, cancel it with Escape on the page, then click pick again before the queued arming reports update the button. Both clicks send arm:true and claim ownership. When the queued arming:true, arming:false, arming:true reports arrive, the middle report deletes ownership and the last one does not restore it. Collapsing after the final report leaves picking armed, so the next click on the page is intercepted.",
+   "fix": [
+    "packages/panel/src/protocol.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "design",
+   "cause": "uncorrelated disarm reports clear newer ownership",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A second wire viewer keeps showing subjects after the mix has been deselected",
+   "where": "packages/panel/src/ui/state.ts:65 (reduce)",
+   "severity": "medium",
+   "scenario": "In a panel using `wireSource`, select a mix with subjects, then choose “pick a mix” to deselect it. The agent sends the null pick without sending an empty subjects event. Open a second Panel on the same wire source while the first stays mounted. The wire replays the null pick and the previous mix's cached subjects. The reducer then exposes those rows in the second viewer even though no mix is selected.",
+   "fix": [
+    "packages/panel/src/wire.ts"
+   ],
+   "size": "function",
+   "cause": "cached subjects survive a mix deselection",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A transformed host element can leave the floating window positioned outside the viewport",
+   "where": "packages/panel/src/ui/place.ts:86 (usePlace)",
+   "severity": "medium",
+   "scenario": "Render the public floating Panel inside a host wrapper positioned 800 px from the left of a 1200 px viewport and given `transform: translateZ(0)`. The wrapper becomes the fixed-position containing block. The 640 px window is clamped using viewport coordinates, but its CSS left is applied relative to the wrapper. It extends past the right edge, leaving the native resize handle unreachable even when dragged as far left as the hook allows.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "design",
+   "cause": "viewport calculations assume viewport-relative fixed positioning",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "carried": {
@@ -1381,7 +1827,7 @@
   "after": 0
  },
  "lines": 600,
- "reviewAt": "4a3f316f8932ae8e5576d2d57d361143ab5f9306",
+ "reviewAt": "76e77140c4da62872f2e03cee72b517fe3c4389e",
  "fixMoves": [
   {
    "run": 54,
@@ -1389,6 +1835,24 @@
    "from": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
    "to": "4a3f316f8932ae8e5576d2d57d361143ab5f9306",
    "changed": true
+  },
+  {
+   "run": 385,
+   "after": 8,
+   "from": "4a3f316f8932ae8e5576d2d57d361143ab5f9306",
+   "to": "75baaadb7fb1a600a1130ed2f00f64fc767a1b67",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "75baaadb7fb1a600a1130ed2f00f64fc767a1b67",
+   "to": "76e77140c4da62872f2e03cee72b517fe3c4389e",
+   "changed": false
   }
  ]
 }

@@ -5,7 +5,7 @@ Repeated blind reviews of the area `panel.ui.Panel` (5 files, 600 lines) at the 
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D35 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.13. `skulkr scour report panel.ui.Panel` rewrites this file from the ledger.
+Stopped: D53 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report panel.ui.Panel` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |        5 |   2 |       27 |  14 |   6 |       40.6 |   13.6 |    25.4% | $0.32 |    $0.06 |     2.1 |
 |   7 | codex  |        7 |   2 |       29 |  15 |   4 |       53.1 |   24.1 |    25.5% | $0.37 |    $0.07 |     2.0 |
 |   8 | codex  |        5 |   2 |       31 |  17 |   3 |       73.1 |   42.1 |    27.4% | $0.35 |    $0.08 |     1.7 |
+|   9 | codex  |        8 |   6 |       37 |  23 |   3 |      115.4 |   78.4 |    34.3% | $0.42 |    $0.08 |     2.3 |
+|  10 | codex  |        7 |   2 |       40 |  22 |   7 |       71.1 |   31.1 |    28.5% | $0.41 |    $0.08 |     1.8 |
+|  11 | codex  |        9 |   5 |       45 |  25 |   7 |       85.6 |   40.6 |    29.2% | $0.41 |    $0.08 |     2.2 |
+|  12 | codex  |        6 |   1 |       46 |  25 |   6 |       93.7 |   47.7 |    27.9% | $0.41 |    $0.09 |     1.6 |
+|  13 | codex  |        7 |   2 |       48 |  27 |   5 |      115.3 |   67.3 |    28.5% | $0.40 |    $0.09 |     2.1 |
 
 ## Estimates
 
@@ -31,8 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       15 |       51.0 |   36.0 |    33.8% |       – |
-| all sources | Chao2     |         8 |       31 |        8.0 |   42.1 |    27.4% |       – |
+| codex       | Chao2     |         5 |       17 |       37.0 |   20.0 |    27.5% |       – |
+| all sources | Chao2     |        13 |       48 |       13.0 |   67.3 |    28.5% |       – |
 
 ## Defects
 
@@ -49,7 +54,7 @@ Each source's column counts the occasions that found the defect.
 | D7  | Simultaneous touches fight over the panel's position                                                                                          | packages/panel/src/ui/Panel.tsx:175 (Panel)                     |     – |     0 | low      |
 | D8  | Step is enabled before an unsynced mix can step                                                                                               | packages/panel/src/ui/Panel.tsx:208 (Panel)                     |     – |     0 | medium   |
 | D9  | Dragging the floating panel too far right can hide its open and collapse buttons.                                                             | packages/panel/src/ui/Panel.tsx:93 (onScreen)                   |     – |     0 | medium   |
-| D10 | An older clock update can overwrite the displayed position of a pending scrub.                                                                | packages/panel/src/ui/Panel.tsx:127 (Panel)                     |     – |     0 | medium   |
+| D10 | An older clock update can overwrite the displayed position of a pending scrub.                                                                | packages/panel/src/ui/Panel.tsx:127 (Panel)                     |    10 |     1 | medium   |
 | D11 | When the last mix disappears, the panel no longer lets the user cancel an armed picker.                                                       | packages/panel/src/ui/Panel.tsx:299 (Panel)                     |     – |     0 | low      |
 | D12 | The circles button can block the refresh needed to discover a newly bounded voice.                                                            | packages/panel/src/ui/Panel.tsx:339 (Panel)                     |     – |     0 | low      |
 | D13 | Selecting another subject can briefly plot the previous subject's samples.                                                                    | packages/panel/src/ui/Panel.tsx:143 (Panel)                     |     – |     0 | low      |
@@ -83,10 +88,26 @@ Each source's column counts the occasions that found the defect.
 | D41 | When a seek is lost, the scrubber stays pinned to a time the page never reached                                                               | packages/panel/src/ui/Clock.tsx:34 (useScrub)                   |     5 |     1 | medium   |
 | D42 | History shorter than half a second is shown as zero seconds                                                                                   | packages/panel/src/ui/Panel.tsx:170 (Notes)                     |     5 |     1 | low      |
 | D43 | Case-insensitive subject filtering misses common German labels, such as those with ß, because it does not apply full case folding             | packages/panel/src/ui/Panel.tsx:12 (folded)                     |     5 |     3 | low      |
-| D44 | The case-insensitive subject filter misses Turkish labels with dotted or dotless I (İ/ı), because folding does not account for Turkish casing | packages/panel/src/ui/Panel.tsx:12 (folded)                     |     6 |     1 | low      |
+| D44 | The case-insensitive subject filter misses Turkish labels with dotted or dotless I (İ/ı), because folding does not account for Turkish casing | packages/panel/src/ui/Panel.tsx:12 (folded)                     |     6 |     1 | medium   |
 | D45 | Unmounting the panel while page picking is armed does not disarm the picker, so the page's next click is still intercepted                    | packages/panel/src/ui/Panel.tsx:81 (Panel subscription cleanup) |     6 |     1 | medium   |
 | D46 | The no-history and no-tape notes contradict the held playback rate control                                                                    | packages/panel/src/ui/Panel.tsx:163 (Notes)                     |     7 |     1 | low      |
 | D47 | Keyboard focus leaves the panel when it opens or collapses                                                                                    | packages/panel/src/ui/Panel.tsx:104 (Panel)                     |     7 |     1 | low      |
 | D48 | Collapsing the window hides the armed picker while it still intercepts page clicks                                                            | packages/panel/src/ui/Panel.tsx:138 (Panel)                     |     8 |     1 | medium   |
 | D49 | A hovered row's outline stays at the subject's old position while the subject animates                                                        | packages/panel/src/ui/Side.tsx:81 (Side)                        |     8 |     1 | low      |
 | D50 | Right-to-left hosts reverse plan label anchors without reversing their positions                                                              | packages/panel/src/ui/panel.css:1 (:host)                       |     – |     0 | low      |
+| D51 | A draw already queued can still run after the panel's subscription is torn down                                                               | packages/panel/src/ui/Panel.tsx:113 (Panel)                     |     9 |     2 | low      |
+| D52 | The grid menu applies to a different scope when the clock is held                                                                             | packages/panel/src/ui/Clock.tsx:159 (GridSelect)                |     9 |     3 | medium   |
+| D53 | The history note offers stepping while the step button is disabled                                                                            | packages/panel/src/ui/Panel.tsx:219 (Notes)                     |     9 |     5 | low      |
+| D54 | A touch interaction clears the outline of a row the mouse is still hovering                                                                   | packages/panel/src/ui/Side.tsx:91 (Side)                        |     9 |     4 | low      |
+| D55 | A focusable wrapper element in the host page stops the floating panel from being dragged                                                      | packages/panel/src/ui/place.ts:110 (usePlace)                   |     9 |     4 | medium   |
+| D56 | Releasing the drag button can leave the panel following the mouse                                                                             | packages/panel/src/ui/place.ts:121 (usePlace)                   |     9 |     2 | low      |
+| D57 | After the panel reconnects to a replacement page, the timeline keeps offering the scrub range from an earlier hold                            | packages/panel/src/ui/Panel.tsx:104 (Panel)                     |    10 |     1 | medium   |
+| D58 | Case folding merges dotted and dotless I, so subject search matches distinct Turkish words that should not match                              | packages/panel/src/ui/Panel.tsx:12 (folded)                     |    10 |     3 | medium   |
+| D59 | Clock buttons expose their glyphs as accessible names instead of meaningful labels                                                            | packages/panel/src/ui/Clock.tsx:80 (Clock)                      |    11 |     1 | medium   |
+| D60 | The panel open/collapse toggle exposes its glyph as its accessible name                                                                       | packages/panel/src/ui/Panel.tsx:147 (Panel)                     |    11 |     1 | medium   |
+| D61 | Floating panel placement ignores the visual viewport, so pinch zoom can leave its controls off-screen                                         | packages/panel/src/ui/place.ts:36 (viewport)                    |    11 |     1 | medium   |
+| D62 | The grid menu can list two rates whose labels look the same                                                                                   | packages/panel/src/ui/Clock.tsx:179 (GridSelect)                |    11 |     1 | low      |
+| D63 | The sidebar does not show the documented bound indicator for finder-bounded voices                                                            | packages/panel/src/ui/Side.tsx:116 (Side)                       |    11 |     1 | low      |
+| D64 | A delayed disarm report from an earlier pick clears the panel's ownership of a newer armed pick                                               | packages/panel/src/ui/Panel.tsx:110 (Panel subscription)        |    12 |     1 | medium   |
+| D65 | A second wire viewer keeps showing subjects after the mix has been deselected                                                                 | packages/panel/src/ui/state.ts:65 (reduce)                      |    13 |     1 | medium   |
+| D66 | A transformed host element can leave the floating window positioned outside the viewport                                                      | packages/panel/src/ui/place.ts:86 (usePlace)                    |    13 |     1 | medium   |

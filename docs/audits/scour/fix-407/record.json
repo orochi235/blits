@@ -1,0 +1,250 @@
+{
+ "run": 407,
+ "areas": [
+  {
+   "area": "panel.ui.Panel",
+   "ledgerCommit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "93b2e4c54cf3ffa4c4f1d1d92bf954f31afcdaf6",
+     "defects": [
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Clock.tsx"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts",
+        "src/engine/mix/debug/hold.ts",
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts",
+        "packages/panel/src/protocol.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/protocol.ts",
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/place.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/place.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/place.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Side.tsx"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Side.tsx"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/time.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Clock buttons are named by their glyphs (scour): fixed 4fbdba989. No test added.",
+       "sha": "4fbdba989"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Case folding merges ı with i (scour): fixed 7191bccab. One Unicode full case fold replaces the round trip and its patches. A throwaway check of every code point against Python's `casefold` differed only on 28 characters, which look like additions newer than Python's Unicode 16 tables. \"İzmir\" still matches \"izmir\".",
+       "sha": "7191bccab"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] A queued draw outlives teardown when disarming throws (scour): fixed 013bfd1e6. The same throw could also stop the window collapsing; that is fixed too.",
+       "sha": "013bfd1e6"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] The open/collapse toggle is named by its glyph (scour): fixed 4fbdba989, in the same pass as D59. No test added.",
+       "sha": "4fbdba989"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] The history note offers stepping while step is disabled (scour): fixed 823cf3ccd",
+       "sha": "823cf3ccd"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] A transformed host puts the floating window outside the viewport (scour): fixed 97bb0059b. Question: following a host that scrolls costs one `getBoundingClientRect` per page scroll event while the panel floats; is that acceptable? A host that also scales the panel is still not corrected for.",
+       "sha": "97bb0059b"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] The grid menu's scope changes when the clock is held (scour): fixed 78678f369. This adds `Hold.setGrid(grid, mix?)` to the published engine types, as the ruling directed. When the held mix comes from an older engine release without it, the menu still sets the transport's grid.",
+       "sha": "78678f369"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] The scrub range survives a page replacement (scour): fixed 5ae6cde04",
+       "sha": "5ae6cde04"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] A late disarm report clears a newer pick's ownership (scour): fixed 8377cd870. `arm` and `arming` gain an optional `seq`.",
+       "sha": "8377cd870"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] A second wire viewer shows a deselected mix's subjects (scour): fixed 77af754ef. Voices and marks already sent empty lists, and the new test checks them too.",
+       "sha": "77af754ef"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Placement ignores pinch zoom (scour): fixed d40be408b. Question: this one had no ruling, so I chose that a panel larger than the zoomed view covers it instead of pinning its corner, because a pinned panel's far side could never be panned to. It is recorded in `docs/decisions.md`; is that the behavior you want?",
+       "sha": "d40be408b"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] A focusable host wrapper blocks dragging (scour): fixed fb840042a",
+       "sha": "fb840042a"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] The panel keeps following the mouse after the left button is released (scour): fixed 21a2a10a6. The new assertion passes, but I did not see it fail on the old code, because that test stops earlier there on D55.",
+       "sha": "21a2a10a6"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] A touch clears the outline of the row under the mouse (scour): fixed 83bc7359c. A tap no longer outlines a row.",
+       "sha": "83bc7359c"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] The README says every bounded voice is marked (scour): fixed 05725ee0b, README only, as ruled.",
+       "sha": "05725ee0b"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] The grid menu lists two options with the same label (scour): fixed 2c21bb4ad",
+       "sha": "2c21bb4ad"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour407-panel.ui.Panel-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 439,
+       "total": 439
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.548295,
+     "minutes": 10.72745
+    }
+   ]
+  }
+ ],
+ "commit": "93b2e4c54cf3ffa4c4f1d1d92bf954f31afcdaf6",
+ "on": "main",
+ "started": "2026-12-21T20:04:15.959Z"
+}
