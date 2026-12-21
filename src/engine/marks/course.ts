@@ -1,7 +1,7 @@
-import { childSpeed, childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
+import { childSpeed, childTimeFor } from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Clock, clockBoundary, elapsedWith, rateWith } from '../time/clock.js';
-import { runsThrough } from '../time/map.js';
+import { ownerReads, runsThrough } from '../time/map.js';
 import { nextBelow, type Stint } from '../time/stints.js';
 import type { Voice } from '../voice/voice.js';
 
@@ -108,7 +108,7 @@ export function reachStage<I, O>(s: Stage<I, O>, e: number): number {
  * stretch of the owner's clock, the edge the stage comes to first, by the way it runs.
  */
 function reachChild<I, O>(s: Stage<I, O>, owner: Voice<I, O>, t: number): number {
-  return reachStage(s, ownTimeFor(owner, t, s.turn < 0));
+  return reachStage(s, ownerReads(owner, t, s.turn < 0));
 }
 
 export function stageAt<I, O>(stages: readonly Stage<I, O>[], t: number): Stage<I, O> {
