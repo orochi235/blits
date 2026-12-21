@@ -119,7 +119,7 @@ function compare(
       else if (check.failedAt === undefined) check.failedAt = s.now;
       else {
         check.complete = true;
-        warnOnce(check, message);
+        warnOnce(check, message, 'twin disagrees');
       }
     }
   };

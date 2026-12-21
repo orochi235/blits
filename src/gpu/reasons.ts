@@ -37,7 +37,7 @@ export class Reasons {
       const key = `${r.channels.join(',')}: ${r.why}`;
       if (this.told.has(key)) continue;
       this.told.add(key);
-      warnOnce({}, `${key}, so the gpu engine leaves it on the CPU`);
+      warnOnce({}, `${key}, so the gpu engine leaves it on the CPU`, 'left on the CPU');
     }
   }
 
@@ -51,7 +51,7 @@ export class Reasons {
     this.unavailable(channels, why);
     if (this.told.has(why)) return;
     this.told.add(why);
-    warnOnce({}, why);
+    warnOnce({}, why, 'left on the CPU');
   }
 
   clear(): void {

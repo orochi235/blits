@@ -13,8 +13,8 @@ export function production(): boolean {
 const warned = new WeakMap<object, Set<string>>();
 const errored = new WeakSet<object>();
 
-/** Warns outside production, once for each object and warning kind. */
-export function warnOnce(about: object, message: string, kind = ''): void {
+/** Warns outside production, once for each object and `kind`, which names the problem. */
+export function warnOnce(about: object, message: string, kind: string): void {
   if (production()) return;
   let kinds = warned.get(about);
   if (kinds === undefined) {

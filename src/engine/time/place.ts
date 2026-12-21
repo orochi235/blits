@@ -170,6 +170,7 @@ function settle<I, O>(mix: Mixer<I, O>): void {
                 warnOnce(
                   voice,
                   `${voice.spec.name ?? `voice ${voice.id}`}'s placement ends before it starts, so it plays as an instant`,
+                  'ends before start',
                 );
             }
           }

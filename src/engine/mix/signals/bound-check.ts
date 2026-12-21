@@ -19,6 +19,7 @@ export function vet<I, O>(b: Bound<I, O>, out: Int32Array, count: number, n: num
     warnOnce(
       b.indexWarning,
       `${voice.spec.name ?? `voice ${voice.id}`}'s within finder found index ${i}, which place never handed out: it is skipped`,
+      'unknown index',
     );
     return;
   }
@@ -58,6 +59,7 @@ export function check<I, O>(b: Bound<I, O>, list: Int32Array, n: number): void {
       b.finder === null
         ? `${name}'s weight signal reads ${weight} just outside its within ball (r ${b.r}), which cuts it off there: widen r to where the signal falls to 0`
         : `${name}'s weight signal reads ${weight} for a subject its within finder did not find, which cuts it off there: find every subject the signal is above 0 for`,
+      'weight cut off',
     );
     return;
   }

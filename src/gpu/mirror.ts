@@ -179,7 +179,7 @@ export class Mirror<I> {
     }
     const m = this.motions;
     if (m.listener !== this.listen) {
-      warnOnce(m, SHARED);
+      warnOnce(m, SHARED, 'shared motions');
       this.number();
       this.watch();
     } else this.recheck();

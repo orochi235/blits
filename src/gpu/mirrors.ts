@@ -89,7 +89,7 @@ export class Mirrors {
       }
       for (const [v, other] of this.by)
         if (other.motions === p.motions) {
-          if (v !== voice && this.asked.has(v)) warnOnce(p.motions, SHARED);
+          if (v !== voice && this.asked.has(v)) warnOnce(p.motions, SHARED, 'shared motions');
           other.detach();
           this.by.delete(v);
         }

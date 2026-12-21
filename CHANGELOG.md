@@ -189,6 +189,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A mark of a looping voice cued running back keeps its date once the voice runs forward through it with its rate
   written every frame. Its old clocks were trimmed by a pass of their own choosing, not the one the mark is read in,
   and the clock that last ran forward through the mark could be joined, moving the mark.
+- A voice with two problems warns of both. A placement that ends before it starts and a `within` ball that cuts off a
+  nonzero weight shared one warning, so whichever came second was never printed.
 
 ## 2.0.0
 
