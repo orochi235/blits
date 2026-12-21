@@ -1,0 +1,3097 @@
+{
+ "area": "core.fling",
+ "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+ "files": [
+  "src/fling.ts",
+  "src/fling/track.ts",
+  "src/refuse.ts",
+  "src/testing/deep.ts",
+  "src/warn.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4667397999999999,
+   "minutes": 3.1620500000000002,
+   "at": "2026-12-12T01:00:04.855Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.45281820000000006,
+   "minutes": 2.2910999999999997,
+   "at": "2026-12-12T01:02:25.113Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3886268,
+   "minutes": 2.17905,
+   "at": "2026-12-12T01:04:38.182Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.4822969999999998,
+   "minutes": 2.0523666666666665,
+   "at": "2026-12-18T00:56:08.468Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.27613180000000004,
+   "minutes": 1.7292,
+   "at": "2026-12-18T00:56:14.034Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.3017502,
+   "minutes": 2.3835,
+   "at": "2026-12-18T00:58:46.218Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3772055,
+   "minutes": 2.54555,
+   "at": "2026-12-18T00:58:53.519Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.2686903999999999,
+   "minutes": 2.2782666666666667,
+   "at": "2026-12-18T01:01:11.374Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2983716,
+   "minutes": 1.7675333333333334,
+   "at": "2026-12-18T01:01:17.225Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "snapshot throws for ordinary class instances with an inherited getter",
+   "where": "src/testing/deep.ts:42 (snapshot)",
+   "severity": "medium",
+   "scenario": "A subclass defines an own value field over a getter-only property inherited from its base → the field exists legally on the source, but assigning it to the snapshot invokes the inherited getter-only descriptor and throws before checkPatch can run.",
+   "size": "line",
+   "cause": "assignment invokes inherited property behavior",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D5",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Deep checks miss changes to symbol and nonenumerable state",
+   "where": "src/testing/deep.ts:42 (snapshot), src/testing/deep.ts:79 (equal), src/testing/deep.ts:117 (sharedIn)",
+   "severity": "medium",
+   "scenario": "A subject has a nonenumerable counter or a symbol-keyed status and at changes it → copying and comparison both omit the property, so checkPatch reports no mutation. A clone reusing a symbol-keyed nested object likewise passes ownership checking.",
+   "size": "function",
+   "cause": "own-key walks use Object.keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D6",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Deep equality treats sparse arrays of different lengths as equal",
+   "where": "src/testing/deep.ts:79 (equal)",
+   "severity": "medium",
+   "scenario": "A subject contains [1] and at changes its length to 2 without populating the new index → both arrays still have just the key '0', so checkPatch misses the mutation.",
+   "size": "line",
+   "cause": "array length excluded from comparison",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D7",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Deep equality treats signed zeros as interchangeable",
+   "where": "src/testing/deep.ts:59 (equal)",
+   "severity": "low",
+   "scenario": "at changes a subject field from 0 to -0, or alternates those values in its delta → the checker treats the two readings as equal even though division and Math.atan2 distinguish them.",
+   "size": "line",
+   "cause": "strict equality collapses signed zero",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D8",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Clone check misses shared map keys",
+   "where": "src/testing/deep.ts:108 (sharedIn)",
+   "severity": "medium",
+   "scenario": "clone returns new Map(state) for a state with object keys and primitive values → the checker only walks map values, so mutating a key through the copy still changes the original key without a diagnostic.",
+   "size": "function",
+   "cause": "map traversal omits keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D9",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Clone check misses backing memory shared by distinct views",
+   "where": "src/testing/deep.ts:117 (sharedIn)",
+   "severity": "medium",
+   "scenario": "clone returns state.subarray() for a Uint8Array state → comparison finds equal bytes and the ownership walk only sees primitive index values, so it approves a copy whose writes alter the original.",
+   "size": "function",
+   "cause": "ownership walk omits view buffers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D10",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Clone check approves shared mutable children behind a frozen parent",
+   "where": "src/testing/deep.ts:105 (sharedIn)",
+   "severity": "medium",
+   "scenario": "clone shallow-copies { node: Object.freeze({ values: [] }) } → the shared node ends the walk, even though pushing through clone.node.values mutates both states.",
+   "size": "function",
+   "cause": "shallow freeze treated as deep immutability",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D11",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Clone check misses source objects shared at different paths",
+   "where": "src/testing/deep.ts:102 (sharedIn)",
+   "severity": "medium",
+   "scenario": "State has a and b holding distinct but equal objects and clone returns { a: state.b, b: state.a } → each positional comparison sees different references, so the checker approves two shared objects.",
+   "size": "design",
+   "cause": "lockstep comparison instead of source identity membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D12",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Snapshots of Node Buffers share the bytes they are supposed to preserve",
+   "where": "src/testing/deep.ts:26 (snapshot)",
+   "severity": "medium",
+   "scenario": "A Node caller puts a Buffer in its subject and at increments a byte → Buffer.slice creates a view of the original bytes, so the baseline byte changes too and the checker misses the mutation.",
+   "size": "function",
+   "cause": "view snapshot dispatches to Buffer.slice",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D13",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "checkPatch can approve a clone that breaks aliasing inside state",
+   "where": "src/testing/deep.ts:61 (equal)",
+   "severity": "medium",
+   "scenario": "State has a and b pointing to one counter object, and clone copies that counter independently into a and b → equality accepts each pair and ownership finds no source references, but stepping the cloned state through a no longer changes the counter read through b.",
+   "size": "design",
+   "cause": "equality remembers compared pairs without preserving alias topology",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D14",
+      "sightings": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D11",
+   "claim": "Deep checks treat distinct regular expressions as equal",
+   "where": "src/testing/deep.ts:79 (equal)",
+   "severity": "low",
+   "scenario": "A stateful patch clones a state containing /foo/i using /bar/i instead → both regular expressions have the same prototype and no enumerable own keys, so the checker accepts a clone that matches different input.",
+   "size": "function",
+   "cause": "comparison omits RegExp pattern and flags",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D15",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A no-op patch can be accused of mutating a Map or Set subclass",
+   "where": "src/testing/deep.ts:29 (snapshot)",
+   "severity": "medium",
+   "scenario": "A subject contains an instance of class Selection extends Set {} or class Cache extends Map {} → the snapshot substitutes a base Set or Map, and equal rejects the different prototype even if no callback changes anything.",
+   "size": "function",
+   "cause": "collection snapshots lose subclass prototypes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D16",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "checkPatch misses changes to SharedArrayBuffer contents",
+   "where": "src/testing/deep.ts:28 (shellOf)",
+   "severity": "low",
+   "scenario": "A patch changes a byte of a subject's SharedArrayBuffer via a Uint8Array. The original and snapshot compare equal because the snapshot holds only a prototype shell and equal never compares SharedArrayBuffer bytes. The mutation should be reported.",
+   "size": "function",
+   "cause": "buffer handling recognizes only ArrayBuffer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D52",
+      "sightings": [
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "checkPatch misses private state changes in class instances",
+   "where": "src/testing/deep.ts:114 (equal)",
+   "severity": "medium",
+   "scenario": "A patch state is an instance of a Counter with a private #count, an increment method and a public count getter. A custom clone returns a fresh Counter at zero after step increments the original. checkPatch accepts it because the prototypes and own keys match even though the clone reads a different count.",
+   "fix": [
+    "src/testing.ts"
+   ],
+   "size": "design",
+   "cause": "reflective equality cannot observe private fields and silently treats the comparison as conclusive",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D40",
+    "sightings": [
+     1,
+     2
+    ],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D40",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D53",
+      "sightings": [
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "checkPatch misses changes to a subject's property descriptors",
+   "where": "src/testing/deep.ts:119 (equal)",
+   "severity": "medium",
+   "scenario": "A patch's at freezes a plain subject such as { id: 'a' }. The subject's fields become non-writable and non-configurable, but checkPatch still accepts it because equal ignores descriptor flags and extensibility. The checker should report that the patch changed its subject.",
+   "fix": [
+    "src/testing.ts"
+   ],
+   "size": "function",
+   "cause": "mutation verification uses value equality instead of comparing captured object metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D41",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D41",
+     "sightings": [
+      1,
+      3
+     ],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D54",
+      "sightings": [
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "checkPatch can throw when subject data comes from another browser realm",
+   "where": "src/testing/deep.ts:13 (typedBaseOf)",
+   "severity": "low",
+   "scenario": "A host checks a patch with a subject that carries a Uint8Array created by a same-origin iframe. ArrayBuffer.isView accepts it, but its prototype chain never visits this realm's typed-array prototype. The walk reaches null and Object.getPrototypeOf throws before the checker calls the patch.",
+   "size": "function",
+   "cause": "typed array recognition mixes a cross-realm predicate with a realm-specific prototype sentinel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D62",
+      "sightings": [
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The clone comparison accepts views whose backing buffers no longer alias one another.",
+   "where": "src/testing/deep.ts:115 (equal)",
+   "severity": "medium",
+   "scenario": "A patch state holds two overlapping Uint8Array views on the same buffer and clone copies each with Uint8Array.slice(). The checker accepts the clone because the two view byte ranges still match and neither new view shares memory with the original. On replay, writing one view no longer updates the other.",
+   "size": "design",
+   "cause": "view snapshots and equality omit backing-buffer relationships",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D51",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The checker can miss mutations to a Map from another realm.",
+   "where": "src/testing/deep.ts:45 (shellOf)",
+   "severity": "low",
+   "scenario": "Use the same foreign-realm source as the typed-array test, but pass a Map from that realm, such as a browser iframe's selection map. A patch adds a selection through Map.set. The local instanceof check fails for the foreign Map, so the snapshot has no entries and equality only checks its prototype and own keys. The subject change is missed.",
+   "size": "design",
+   "cause": "realm-local brand checks for built-in contents",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D52",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The clone check accepts distinct shared-buffer wrappers that reference the same memory.",
+   "where": "src/testing/deep.ts:214 (sharedIn)",
+   "severity": "medium",
+   "scenario": "Use the SharedArrayBuffer pattern from testing-deep.test.ts in state and supply structuredClone as the custom clone. The returned buffer is a distinct object with matching bytes, so checkPatch passes it. A write to the cloned buffer by a projected step still changes live state because structuredClone preserves the shared memory.",
+   "size": "design",
+   "cause": "shared storage is tested only by object identity",
+   "confidence": "sure",
+   "fix": [
+    "src/testing.ts",
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D54",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Snapshotting views independently can break aliasing between views of the same backing buffer.",
+   "where": "src/testing/deep.ts:16 (copyView)",
+   "severity": "medium",
+   "scenario": "State has a Uint8Array and a DataView over the same ordinary buffer so a write through one can be read through the other. A custom clone copies each view to its own separate buffer. Equal compares only each view's exposed bytes, and sharedIn finds no alias with the original, so checkPatch accepts a clone whose views no longer communicate.",
+   "size": "design",
+   "cause": "view copies and equality omit the backing buffer graph",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D58",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D58",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Deep checks ignore changes to ordinary own properties on typed arrays.",
+   "where": "src/testing/deep.ts:29 (keysOf)",
+   "severity": "low",
+   "scenario": "A subject holds a typed array with a label attached using Object.assign. Its patch changes that label without touching the elements. The subject check passes because the snapshot and comparison ignore the custom property. A custom state clone dropping such a property can pass for the same reason.",
+   "size": "function",
+   "cause": "view property filtering discards metadata with the numeric indices",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D59",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D59",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Snapshot and equality ignore ordinary own properties attached to backing buffer objects.",
+   "where": "src/testing/deep.ts:28 (keysOf), src/testing/deep.ts:114 (equal)",
+   "severity": "low",
+   "scenario": "A caller uses Object.assign to attach a mutable metadata object to a Uint8Array in its subject. A patch changes the metadata but leaves the bytes intact. The checker misses the subject mutation because it drops custom own properties. The same omission lets separate views in fresh states share an attached metadata object without detection.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "function",
+   "cause": "byte containers bypass own-property traversal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D61",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D61",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Deep comparisons overlook the contents of cross-realm Sets and buffers.",
+   "where": "src/testing/deep.ts:35 (shellOf), src/testing/deep.ts:108 (equal)",
+   "severity": "low",
+   "scenario": "Use the cross-realm subject pattern from test/values/motion/testing-deep.test.ts with a Map created in the other realm. When at updates an entry, neither the snapshot nor equality visits entries because the foreign map fails the local instanceof check. Standalone buffers, dates, sets and regexps from that realm have the same issue for their internal data.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "design",
+   "cause": "built-in detection relies on the current realm's constructors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D63",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D63",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "checkPatch accepts clones that lose a resizable buffer's growth capacity.",
+   "where": "src/testing/deep.ts:160 (shellOf)",
+   "severity": "low",
+   "scenario": "A patch holds a resizable ArrayBuffer for a growable sample cache and its custom clone makes a fixed buffer with the same bytes. checkPatch accepts it. The copy cannot grow when the patch next appends a sample. The engine's default clone has explicit handling for flexible buffers, but the testing snapshot drops that capability and equal compares only current bytes.",
+   "size": "design",
+   "cause": "buffer snapshots and comparisons omit resizing metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D71",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The shared-storage probe writes a transient value into live state",
+   "where": "src/testing/deep.ts:345 (sameStorage)",
+   "severity": "medium",
+   "scenario": "Check the SharedArrayBuffer-backed patch state pattern in testing-deep.test.ts while a worker polls its first byte as a flag. An alias check XORs the live byte with 255 before restoring it. A worker can read that transient byte and act on a flag the application never set, and a concurrent ordinary store between the XORs can itself be XORed by the attempted restoration.",
+   "size": "design",
+   "cause": "buffer alias detection modifies shared memory",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D75",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "checkPatch misses changes to entries in a subject's weak collections",
+   "where": "src/testing/deep.ts:153 (shellOf)",
+   "severity": "low",
+   "scenario": "A subject owns a WeakMap keyed by its child objects, and a patch increments a child's stored counter as it reads the subject. Snapshot replaces the map with a new empty WeakMap. Equality compares only the prototype and own properties, so the checker reports no subject mutation even though later code sees the changed counter.",
+   "size": "design",
+   "cause": "opaque weak collections are treated as empty comparable shells",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D76",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "checkPatch misses mutations to properties on a subject's callback",
+   "where": "src/testing/deep.ts:179 (snapshot)",
+   "severity": "medium",
+   "scenario": "Adapt the supported subject shape with an `onHit` function in testing.test.ts by attaching a numeric counter via `Object.assign(onHit, { count: 0 })`. A patch increments `subject.onHit.count` from `at`. The snapshot retains the same function reference and equality compares function identity only, so the mutated counter appears unchanged to the checker.",
+   "size": "design",
+   "cause": "functions' own properties are excluded from snapshots and equality",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts",
+    "src/testing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D77",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Custom clones can share mutable callable state without a diagnostic",
+   "where": "src/testing/deep.ts:376 (sharedIn)",
+   "severity": "medium",
+   "scenario": "A patch uses a custom clone as documented for function-valued state. Its state has a callable made with Object.assign(() => 1, { count: 0 }), at() reads the count, and step increments it. A shallow clone retains the same callable and checkPatch approves it. Stepping the copied state changes the original's count because sharedIn skips functions even when they have mutable own data.",
+   "size": "function",
+   "cause": "shared reference traversal excludes functions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D82",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The clone check treats frozen class instances with mutable private state as safe to share",
+   "where": "src/testing/deep.ts:331 (inert)",
+   "severity": "medium",
+   "scenario": "Wrap the private Counter pattern from test/values/motion/testing-deep.test.ts in an object, freeze the Counter, and give it a method that increments its private field. A shallow clone of the wrapper shares the Counter. The comparison passes even with a pack hook that reads the private value, because both wrappers have the same value until one increments it, and the alias check treats the frozen instance as inert.",
+   "size": "design",
+   "cause": "frozen own properties are mistaken for immutable instance state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D84",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "viewOf throws on a temporarily out-of-bounds DataView in the subject before the patch is tested",
+   "where": "src/testing/deep.ts:124 (viewOf)",
+   "severity": "low",
+   "scenario": "A subject holds a fixed-length DataView into a resizable ArrayBuffer. Its backing buffer is shrunk below the end of that view between uses, and a patch reading only the subject's ID is checked while the view is out of bounds. DataView's byteOffset and byteLength getters throw in that state. snapshot(subject) calls them outside the callback error handler, so checkPatch throws before calling the patch. The view and buffer are still valid objects and the view becomes usable again after the buffer grows.",
+   "fix": [
+    "src/testing.ts",
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "size": "design",
+   "cause": "view introspection assumes an in-bounds DataView",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    5,
+    9
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5,
+     9
+    ]
+   },
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D90",
+    "sightings": [
+     4,
+     5,
+     6,
+     8,
+     9
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D31",
+   "claim": "Clone checking treats length-tracking and fixed-length views as the same",
+   "where": "src/testing/deep.ts:160 (shellOf), src/testing/deep.ts:283 (equal)",
+   "severity": "medium",
+   "scenario": "A state uses new Uint8Array(buffer) to track the length of a resizable backing buffer. Its custom clone correctly copies the buffer and capacity but constructs new Uint8Array(copiedBuffer, 0, state.length). The fixed-length copy compares equal at the current length and shares no storage. When a supported buffer grows, the original view exposes the new bytes and the clone does not. The checker itself constructs its comparison view with an explicit length.",
+   "size": "design",
+   "cause": "view comparison uses current dimensions alone",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    3,
+    5,
+    9
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5,
+     9
+    ]
+   },
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D91",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D32",
+   "claim": "sameStorage misses distinct wrappers of the same empty growable shared buffer",
+   "where": "src/testing/deep.ts:415 (sameStorage)",
+   "severity": "low",
+   "scenario": "A patch starts a byte queue with a zero-byte growable SharedArrayBuffer and clones its state via structuredClone. That creates an equal wrapper over the same backing storage. The checker skips empty buffers, so the clone passes and later growing or writing through either record changes both queues.",
+   "size": "design",
+   "cause": "byte probe requires allocated storage",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    3,
+    5,
+    9
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5,
+     9
+    ]
+   },
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D92",
+    "sightings": [
+     4,
+     5,
+     6,
+     8,
+     9
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D33",
+   "claim": "Snapshot ignores inherited subject data, so mutations to it escape the mutation check",
+   "where": "src/testing/deep.ts:210 (snapshot)",
+   "severity": "low",
+   "scenario": "A subject inherits a settings object from its prototype. Its patch updates subject.settings.enabled and returns a constant delta. The settings change affects the subject and other instances sharing the prototype, but the checker reports no mutation because the original subject and baseline retain the same prototype and the comparison never inspects its data.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "design",
+   "cause": "prototypes are retained and compared only by identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D96",
+    "sightings": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Deep checks treat boxed primitives holding different values as equal",
+   "where": "src/testing/deep.ts:190 (shellOf), src/testing/deep.ts:267 (equal)",
+   "severity": "low",
+   "scenario": "A patch state includes a Number object holding a gain of 2 and reads it with valueOf(). Its clone constructs a fresh Number holding 0. The wrappers have the same prototype and no own keys, so the checker accepts the clone while the projected gain becomes 0.",
+   "fix": [
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "size": "design",
+   "cause": "boxed primitive internal values are absent from snapshots and equality",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    5,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     7,
+     9
+    ]
+   },
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D100",
+    "sightings": [
+     6,
+     8
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D35",
+   "claim": "The shared-storage check writes into live shared memory",
+   "where": "src/testing/deep.ts:345 (sameStorage)",
+   "severity": "medium",
+   "scenario": "A patch state holds a SharedArrayBuffer used for a worker's counters, and its default clone returns another wrapper over those bytes. While the checker probes for shared storage it flips all bits in byte 0. A worker can read the probe value or atomically store a new counter value before the checker flips the byte back, corrupting that new value. Checking state must leave concurrently used bytes alone.",
+   "size": "design",
+   "cause": "alias detection mutates application memory",
+   "confidence": "sure",
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   },
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D106",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D106",
+     "sightings": [
+      6,
+      8,
+      9,
+      10,
+      11
+     ]
+    }
+   },
+   "firstOccasion": 7,
+   "fix": [
+    "test/values/motion/testing-deep.test.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "Deep equality accepts a clone that turns a resizable buffer into a fixed-length one",
+   "where": "src/testing/deep.ts:247 (equal)",
+   "severity": "low",
+   "scenario": "State uses a resizable ArrayBuffer to grow a sample queue, and a custom clone copies its bytes into a fixed ArrayBuffer. The checker compares bytes and accepts the clone, but the next step that calls resize works on live state and throws on projected state. It should compare the buffers' resizing capabilities as well as their current bytes.",
+   "size": "function",
+   "cause": "snapshots and equality omit native buffer capacity and resize flags",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D107",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D107",
+     "sightings": [
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Clone check overlooks mutable function objects shared between state copies",
+   "where": "src/testing/deep.ts:375 (sharedIn)",
+   "severity": "medium",
+   "scenario": "A patch with a custom clone stores a callable counter in its state, with a mutable count property on the function. Its clone copies the containing object but retains the function. The checker passes the clone, yet advancing the cloned counter changes the original state used by the running mix.",
+   "size": "design",
+   "cause": "reachability traversal excludes callable objects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D110",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D110",
+     "sightings": [
+      7,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Snapshots miss mutations of data attached to function objects in the subject",
+   "where": "src/testing/deep.ts:179 (snapshot)",
+   "severity": "low",
+   "scenario": "Use a subject with a helper created by Object.assign(() => 1, { calls: 0 }), and have a patch increment subject.helper.calls while returning a constant delta. snapshot retains the live helper by reference and equal compares it by identity, so checkPatch misses the subject mutation. The same missing traversal lets a custom clone share a mutable callable field in state.",
+   "size": "design",
+   "cause": "function values are treated as opaque identities",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D115",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D117",
+     "sightings": [
+      9,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Recursive graph walk overflows the call stack on a long linked state structure",
+   "where": "src/testing/deep.ts:367 (sharedIn)",
+   "severity": "low",
+   "scenario": "A state factory builds a linked sequence of thousands of samples for a recorded animation and returns a fresh sequence each time. The initial shared-state check recurses once per link → it can report a spurious state callback exception, and later equality checks can throw outside the callback wrapper. The graph walks should handle long chains iteratively, as the snapshot walk already does.",
+   "size": "function",
+   "cause": "recursive graph traversal grows the JavaScript stack with graph depth",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D121",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D123",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The first pointer movement after bounds disappear is discarded",
+   "where": "src/fling.ts:189 (follow)",
+   "severity": "medium",
+   "scenario": "Catch a subject at 1060 with bounds [0,1000] and pointer Y at 0, remove the bounds, and release at Y=20 without an intervening move. The disappearance branch rebases at Y=20, keeps the subject at 1060, and records the old position as a new sample. The unbounded 20-pixel movement should carry the subject to 1080 and contribute to the release velocity.",
+   "size": "function",
+   "cause": "rebasing against the current event instead of the last processed pointer position",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5,
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "src/fling.ts",
+    "test/fling.test.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "Widening bounds moves a held subject although the pointer has not moved",
+   "where": "src/fling.ts:203 (follow)",
+   "severity": "medium",
+   "scenario": "Catch a subject at 1060 with maximum 1000 and give 120, then resize the viewport so the maximum is 1300. A stationary release places the subject at about 1218 because its old inverse-resistance origin is now inside the bounds. The held value 1060 is valid inside the new bounds and should stay put when the pointer has not moved.",
+   "size": "function",
+   "cause": "reusing the inverse-resistance origin after the edge that defined it moves",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ],
+    "claude": [
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "src/fling.ts",
+    "test/fling.test.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Teardown from a wake listener leaves the pressing pointer captured",
+   "where": "src/fling.ts:179 (down)",
+   "severity": "medium",
+   "scenario": "Attach a fling to a cued, idle glide and register an onWake listener that calls its disposer when the panel is removed. The press captures the pointer and its push wakes the mix synchronously through the motion owner's changed hook. The disposer removes the event listeners while drag is still undefined, then down installs a drag after disposal. Capture stays active until the browser releases it, or indefinitely on a stand-in, instead of being released by teardown.",
+   "size": "function",
+   "cause": "capture is taken before the teardown-visible drag is published",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    7
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An empty tuple tracker returns a scalar despite its declared tuple return type",
+   "where": "src/fling/track.ts:91 (velocity)",
+   "severity": "medium",
+   "scenario": "Create track<[number, number]>() and destructure const [vx, vy] = t.velocity() to initialize a display before the first pointer sample. The call typechecks but returns the number 0, so destructuring throws. The type should account for the missing initial shape or construction should establish the width.",
+   "size": "design",
+   "cause": "the generic return shape is asserted before any sample establishes it",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    9
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     9
+    ]
+   },
+   "fix": [
+    "src/fling/track.ts",
+    "test/fling.test.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Track.velocity is typed as the input's literal type rather than a computed number type",
+   "where": "src/fling/track.ts:19 (Track.velocity)",
+   "severity": "low",
+   "scenario": "Track the active index of a two-item control as track<0 | 1>(), adding index 0 at 0 ms and index 1 at 20 ms. The declared velocity can be used to index a two-item tuple, but the actual value is 50 and the lookup returns undefined. The velocity type should widen the numbers, as motion readings do.",
+   "size": "design",
+   "cause": "the sample type is reused for the result of a numeric calculation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     7
+    ]
+   },
+   "fix": [
+    "src/fling/track.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "Fling writes values outside the supplied motion's declared input type",
+   "where": "src/fling.ts:111 (value)",
+   "severity": "low",
+   "scenario": "Wrap a two-position control in a structural motion whose set accepts 0 | 1 and uses it as an index into its two display positions. Register it via fling<Page, Pose, 0 | 1>, catch it at 0, then drag 20 pixels. The call typechecks, but fling sends 20 to set, so the control reads a missing position. Registration needs to require a motion whose write methods accept the full range that the drag generates.",
+   "size": "design",
+   "cause": "continuous drag output is cast to the motion's potentially narrower input type",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A detached (transferred) buffer still referenced by the subject makes subject checking throw",
+   "where": "src/testing/deep.ts:182 (shellOf)",
+   "severity": "low",
+   "scenario": "A subject retains its old pixel buffer after transferring the buffer to a worker and then runs checkPatch on a patch that reads only other subject fields. The initial snapshot tries to create a Uint8Array of the detached buffer and throws. The checker should be able to compare an unchanged detached buffer, or report the unsupported state through its diagnostics.",
+   "size": "function",
+   "cause": "snapshot assumes that any branded ArrayBuffer can still supply a byte view",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "src/testing/deep.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "A concurrent write during the sameStorage probe can make shared backing storage look unshared, so the alias check passes",
+   "where": "src/testing/deep.ts:423 (sameStorage)",
+   "severity": "low",
+   "scenario": "Check a clone of shared worker state while the worker publishes a status byte at offset zero. If the worker stores 42 between the probe's XOR and its load, the load no longer sees the probe value and the checker treats the two wrappers as independent. The restore logic preserves the worker's write, but checkPatch can now approve shared mutable storage.",
+   "size": "design",
+   "cause": "a single observation of a live probe byte is treated as a conclusive alias test",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A target without pointer capture can stay locked to a touch after it misses that touch's release",
+   "where": "src/fling.ts:142 (fling.down)",
+   "severity": "medium",
+   "scenario": "A stand-in without capture, as supported and tested, forwards element-local pointer events. Touch 7 starts a drag, then lifts outside the forwarded surface. The next touch arrives with ID 8 and is ignored, as are all later touches with fresh IDs. The target needs a way to end the missed drag so a new contact can use the binding.",
+   "size": "design",
+   "cause": "missed releases can only be recovered by reusing the same pointer ID",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     2,
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "test/fling.test.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "Resizing a hard edge during a drag can turn an outward drag into an inward fling",
+   "where": "src/fling.ts:219 (fling.follow)",
+   "severity": "medium",
+   "scenario": "With give 0 and bounds [0, 100], press on a subject at 100 and move outward to pointer position 10 after 10 ms. Shrink the upper bound to 50 and send a stationary move, then release at pointer position 20 at 30 ms. The resize moves the subject to 50 without updating the velocity history. The release then adds 50 after samples at 100, yielding a negative push even though all pointer travel was outward and the subject stayed against the hard edge except for the resize.",
+   "size": "function",
+   "cause": "velocity samples span a bounds-induced position jump",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     7
+    ],
+    "claude": [
+     8
+    ]
+   },
+   "fix": [
+    "src/fling.ts",
+    "test/fling.test.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "The fling overloads type-check a home target on a glide",
+   "where": "src/fling.ts:80 (fling overloads)",
+   "severity": "low",
+   "scenario": "Add { home: 0 } to the README's glide binding. It typechecks against the scalar overload and throws immediately because a Glide has no to method. The overloads can make home available only with a motion that has a required to method.",
+   "size": "design",
+   "cause": "home is independent of the motion's targeting capability",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "src/fling.ts",
+    "test/fling.test.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "The clone check lets clones share callback metadata that can still change through a configurable accessor property",
+   "where": "src/testing/deep.ts:350 (callableData)",
+   "severity": "low",
+   "scenario": "Store a callback in patch state and define a configurable getter for its mode property. A custom clone shares the callback. The checker accepts the shared reference because it skips the accessor descriptor, even though redefining mode on the cloned callback also changes the live callback. The getter can be a pure constant and need never run during the check.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "function",
+   "cause": "treating data descriptors as the only mutable callable properties",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A new vector track returns a scalar before its first sample",
+   "where": "src/fling.ts:78 (track.velocity)",
+   "severity": "medium",
+   "scenario": "Call track<number[]>().velocity() before adding a sample. It returns the number 0, so destructuring the advertised array throws. This also affects tuple tracks.",
+   "size": "design",
+   "cause": "initial shape is hard-coded to scalar",
+   "confidence": "sure",
+   "fix": [
+    "src/fling/track.ts",
+    "test/fling.test.ts",
+    "src/fling.ts"
+   ],
+   "sightings": [
+    4,
+    5,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     4
+    ],
+    "codex": [
+     5,
+     7,
+     9
+    ]
+   },
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D70",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "firstOccasion": 4
+  },
+  {
+   "id": "D53",
+   "claim": "Nested fling targets can leave the inner drag stuck.",
+   "where": "src/fling.ts:132 (down)",
+   "severity": "medium",
+   "scenario": "Press a child element inside a parent when both have fling bindings. The child's pointerdown handler requests capture and records the pointer ID, then the same event bubbles to the parent, which replaces the pending capture. The child never acquired capture, so it receives no lostpointercapture. Subsequent captured moves and the release go to the parent, leaving the child with an active ID that blocks later presses. Both bindings should be able to accept later gestures after the pointer goes up.",
+   "size": "design",
+   "cause": "pending pointer capture treated as acquired",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D71",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D2",
+     "sightings": [
+      1,
+      5,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Pointer stand-ins retain capture after release or cancellation.",
+   "where": "src/fling.ts:183 (up), src/fling.ts:190 (cancel)",
+   "severity": "medium",
+   "scenario": "A stand-in implementing the documented capture hooks routes events to the captured target until releasePointerCapture is called. After pointerup or pointercancel, fling clears its pointer ID without releasing the stand-in's capture. Unbinding afterward also skips the release because the ID is already gone. Capture should end with the gesture.",
+   "size": "function",
+   "cause": "gesture completion relies on implicit DOM capture release",
+   "confidence": "sure",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D72",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A failed press can leave pointer moves using uninitialized drag state.",
+   "where": "src/fling.ts:142 (down)",
+   "severity": "low",
+   "scenario": "A custom motion supplies a bounds callback that throws while its layout is unavailable. Fling has already captured the pointer and recorded its ID when the callback throws, but it has not set the drag origin. A later move with that same pointer still calls place and sends NaN to the motion's set method on the first gesture, or calculates the value from an earlier gesture's state. A failed press should leave no active drag.",
+   "size": "function",
+   "cause": "pointer ownership committed before drag initialization succeeds",
+   "confidence": "sure",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D73",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Computed velocities are typed as the input sample literals even when their values differ.",
+   "where": "src/fling/track.ts:90 (track.velocity)",
+   "severity": "low",
+   "scenario": "Add 0 at 0 ms and 1 at 10 ms to track<0 | 1>(). Both samples satisfy its input type, but velocity() returns 100 while TypeScript types it as 0 | 1. A caller using that union as an exhaustive dispatch key can call a missing handler. The output type should allow general numeric velocities while preserving the scalar or vector shape.",
+   "size": "design",
+   "cause": "computed numeric components cast to the sample's original type",
+   "confidence": "sure",
+   "fix": [
+    "src/fling/track.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D74",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D5",
+     "sightings": [
+      1,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A subject caught beyond drag reach requires thousands of extra pixels of inward drag to return to the edge.",
+   "where": "src/fling.ts:156 (place)",
+   "severity": "medium",
+   "scenario": "Catch a glide at 1200 with bounds [0, 1000], give 120 and scale 1, then drag inward by 200 pixels. The subject should have reached 1000 after following the pointer in, but `Math.max` switches to the resistance curve at about 1119. It takes 21,600 pixels of inward drag to reach 1000.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "function",
+   "cause": "far-out recovery uses the inverse drag position at 99 percent resistance as its origin",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D6",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Dragging outward can move a subject caught beyond drag reach.",
+   "where": "src/fling.ts:163 (place)",
+   "severity": "low",
+   "scenario": "Catch a subject at 1118.81 with upper bound 1000 and give 120. It qualifies as beyond reach because the cutoff is 1118.8. Drag outward by 200 pixels and the resistance curve puts it above 1118.81, overriding the hold even though the pointer has only moved farther out. The subject should stay where it was caught until an inward drag.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "function",
+   "cause": "resistance output can override the far-out hold in the outward direction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D76",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D7",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A nonfinite scale can write NaN on a click without movement.",
+   "where": "src/fling.ts:87 (fling)",
+   "severity": "low",
+   "scenario": "Pass scale Infinity, for example from a units-per-pixel conversion made before an element has a nonzero height. On a press and release at the same pixel, `place` multiplies zero travel by Infinity and passes NaN to `motion.set`. The invalid scale should be rejected before the gesture can corrupt the subject.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "line",
+   "cause": "scale lacks finite-value validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D77",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D8",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "High-resolution epoch timestamps can halve the measured velocity slope.",
+   "where": "src/fling/track.ts:74 (velocity)",
+   "severity": "low",
+   "scenario": "Add position 0 at 1700000000000 ms and position 1 at 1700000000000.000244140625 ms, one representable clock step later. Their mean rounds to the first timestamp, so the time deviations used in the regression are zero and one full step. The result is 2048000 units per second instead of 4096000. Computing differences from a sample time first preserves the measured interval.",
+   "fix": [
+    "src/fling/track.ts"
+   ],
+   "size": "function",
+   "cause": "time centering rounds at the absolute timestamp magnitude",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D9",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Releasing outside a target without pointer capture leaves the drag stuck.",
+   "where": "src/fling.ts:141 (down)",
+   "severity": "medium",
+   "scenario": "Attach to a target such as a ShadowRoot that supplies the listener methods without pointer capture. Press inside it, move outside, and release outside. The release never reaches the target, so the old pointer ID stays active and subsequent presses are ignored. The drag should end when the active pointer is released.",
+   "size": "design",
+   "cause": "target-local release handling without guaranteed capture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D10",
+     "sightings": [
+      3,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Pressing a spring fails to stop its motion.",
+   "where": "src/fling.ts:150 (down)",
+   "severity": "medium",
+   "scenario": "Attach fling to a spring currently moving toward a different target. Press and hold the pointer still while the mix advances. The zero push and set leave the spring's target in place, so it resumes moving toward that target without any pointer movement. The adapter accepts springs and promises to stop the subject where it is on press.",
+   "size": "design",
+   "cause": "zero velocity does not disable a spring's restoring force",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D11",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A NaN timestamp prevents the tracker from evicting samples.",
+   "where": "src/fling/track.ts:47 (add)",
+   "severity": "low",
+   "scenario": "A stream adapter passes a NaN timestamp while its clock initializes, followed by ordinary timestamps. Every subsequent add fails the age comparison against that first timestamp. The arrays keep growing and velocity stays zero because the regression's mean time is NaN.",
+   "size": "line",
+   "cause": "unvalidated timestamp defeats age comparisons",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D12",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "An active drag keeps using stale bounds after a resize.",
+   "where": "src/fling.ts:143 (down)",
+   "severity": "medium",
+   "scenario": "A scroll glide supplies per-subject bounds based on the viewport size. Start dragging with an upper bound of 1000 and give of 0, then enlarge the viewport so the upper bound becomes 600. The same drag can still set the scroll position to 900 because bounds are only read on press. This exceeds the current hard edge.",
+   "size": "design",
+   "cause": "gesture-long snapshot of dynamic bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D82",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D13",
+     "sightings": [
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A change in sample width makes the velocity NaN",
+   "where": "src/fling.ts:70 (track.velocity)",
+   "severity": "low",
+   "scenario": "Add [0] at 0 ms and [1, 2] at 10 ms to a track<number[]>(). The second axis reads undefined from the first sample and returns NaN. The interface only requires chronological samples and accepts both arrays. An incompatible sample should be rejected or start a new window.",
+   "size": "function",
+   "cause": "latest width applied to all prior samples",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D83",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D2",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Identical timestamps can grow the sample buffer indefinitely",
+   "where": "src/fling.ts:51 (track.add)",
+   "severity": "low",
+   "scenario": "A source with rounded timestamps can call add repeatedly within the same tick. A source using a fixed replay timestamp can do this indefinitely. Every call stores another sample because the age stays zero, so neither retained memory nor velocity computation is bounded for these time-ordered inputs.",
+   "size": "function",
+   "cause": "age-only retention",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D84",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D3",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A vector glide gets scalar commands with the default axis",
+   "where": "src/fling.ts:175 (fling)",
+   "severity": "medium",
+   "scenario": "Pass a two-axis glide starting at [10, 20] and omit axis or specify y. The call type-checks, but pointerdown passes scalar 0 to push and scalar 10 to set. Those commands have the wrong axis count for the patch. The option and value shape should agree or be rejected before starting the drag.",
+   "size": "design",
+   "cause": "axis option alone determines command shape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D85",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D4",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Release movement at a hard edge can be mistaken for stillness",
+   "where": "src/fling.ts:211 (fling.up)",
+   "severity": "medium",
+   "scenario": "With give 0, move a bounded subject from 50 to the upper edge at 100 in 20 ms, then release at 30 ms farther beyond that edge. The held value remains 100, so the release contributes no sample and the old 2500 units/s is pushed. The displayed subject moved 0 from the last move to release, so that interval belongs in the velocity fit. This can send a spring-edged glide visibly past the edge.",
+   "size": "function",
+   "cause": "held position used as a proxy for pointer movement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D86",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D5",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Teardown during an overscrolled drag leaves the subject held outside its bounds",
+   "where": "src/fling.ts:229 (fling teardown)",
+   "severity": "medium",
+   "scenario": "Drag a spring-edged glide past its limit and tear down the binding before releasing, for example when disabling a drag interaction. The listeners disappear, but the last set keeps the glide outside indefinitely. Canceling the active drag with a zero push would let it settle.",
+   "size": "function",
+   "cause": "teardown skips active drag cancellation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D87",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D6",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "An infinite give corrupts the held position after crossing an edge",
+   "where": "src/fling.ts:106 (resist)",
+   "severity": "low",
+   "scenario": "Set give to Infinity to allow unlimited overscroll. The validation accepts it, but any finite drag beyond a bound evaluates to Infinity times zero and passes NaN to set. The option should be rejected or yield a finite held position.",
+   "size": "line",
+   "cause": "nonfinite give passes validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D88",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D7",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Grabbing a glide far outside its bounds can snap it on release",
+   "where": "src/fling.ts:111 (unresist)",
+   "severity": "medium",
+   "scenario": "Grab a subject already 200 units beyond an edge with give 120, then release without moving. Down keeps the subject where it was. Up runs place, which maps the capped inverse to 118.8 units past the edge and jumps the subject by 81.2 before starting the return.",
+   "size": "function",
+   "cause": "release reapplies a clamped inverse at zero travel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D89",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D8",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Motion on the unused pointer axis can restart a stale fling",
+   "where": "src/fling.ts:204 (fling.move)",
+   "severity": "medium",
+   "scenario": "With the default y axis and stop 40, move from y=0 to y=60 at 20 ms. At 80 ms move only in x, then release at 85 ms. The y position has been still for 65 ms, but the horizontal move adds a y sample and resets the stop test. The fit over the recent samples still yields positive y velocity, so the subject coasts instead of releasing at rest.",
+   "size": "function",
+   "cause": "every pointermove refreshes the sample time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D90",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D9",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Disposing an active fling leaves pointer capture on the target.",
+   "where": "src/fling.ts:229 (fling disposer)",
+   "severity": "medium",
+   "scenario": "Unmount the gesture handler while its element remains mounted and a pointer is down. The disposer removes the listeners but the element still captures that pointer until release or cancellation, so a replacement interaction on another element misses its pointer events.",
+   "size": "function",
+   "cause": "teardown ignores pointer capture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D91",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D23",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "An infinite tracking window retains every pointer sample.",
+   "where": "src/fling.ts:36 (track)",
+   "severity": "low",
+   "scenario": "Create a long-lived track with ms: Infinity, and feed it a continuous stream of finite event timestamps. The option passes validation, but no sample expires, so storage and each velocity calculation grow for the life of the track.",
+   "size": "function",
+   "cause": "nonfinite window passes positive-duration check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D92",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D27",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A rejected pointer capture locks fling to the failed pointer.",
+   "where": "src/fling.ts:183 (fling.down)",
+   "severity": "medium",
+   "scenario": "Run against a DOM element receiving a synthetic pointerdown for an inactive pointer ID, or a stand-in whose capture fails → setPointerCapture throws after id is assigned, and a later genuine pointerdown is ignored. A failed press should leave the handler ready for the next pointer.",
+   "size": "function",
+   "cause": "active pointer is committed before capture succeeds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D93",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D30",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Reversing a drag can put a caught glide back outside the drag limit",
+   "where": "src/fling.ts:178 (follow)",
+   "severity": "medium",
+   "scenario": "Catch a glide at 1200 with an upper bound of 1000 and give 120. Drag inward by 210 units to 990, then reverse by 190 units without releasing. The glide reaches 1180, 60 units past the drag limit, even though this gesture already brought it back inside the bounds. Once the subject is back in range, outward travel should obey the rubber-band limit.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "function",
+   "cause": "the catch-time far flag stays active for the whole gesture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D94",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D25",
+     "sightings": [
+      4,
+      5,
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A release with no movement can still move a caught glide that has a hard edge",
+   "where": "src/fling.ts:196 (up)",
+   "severity": "medium",
+   "scenario": "With give 0, press a bounded glide while it is springing back from 120 toward its upper bound of 100. Press holds it at 120, but releasing at the same coordinates with unchanged bounds sets it to 100 before applying zero velocity. A stationary release should let the glide settle from the held position.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "function",
+   "cause": "release reapplies the hard clamp without any pointer travel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D95",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D26",
+     "sightings": [
+      4,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "On a target without pointer capture, a second touch takes over the active drag",
+   "where": "src/fling.ts:131 (down)",
+   "severity": "medium",
+   "scenario": "Bind fling to a ShadowRoot, which can listen to pointer events but cannot capture. Start a drag with one finger and then put a second finger down inside the root while the first remains down. The second press calls rest and replaces the active ID, so subsequent moves and release from the first finger are ignored. The active gesture should keep its pointer until it ends.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "design",
+   "cause": "missing capture support serves as evidence that the active pointer ended",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D96",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D27",
+     "sightings": [
+      4,
+      5,
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A glide binding accepts a home target and then silently discards it",
+   "where": "src/fling.ts:201 (up)",
+   "severity": "low",
+   "scenario": "Pass a stock glide and { home: 0 } to fling for a panel intended to return to its origin after dragging. The call typechecks, but the optional to call has no effect and the glide coasts instead. The options type should require a motion with to whenever home is supplied.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "design",
+   "cause": "home is independent of the motion's ability to accept a target",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D97",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D28",
+     "sightings": [
+      4,
+      5,
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A mouse press that opens the context menu interrupts a running glide",
+   "where": "src/fling.ts:128 (down)",
+   "severity": "low",
+   "scenario": "Right-click a moving subject to open the browser context menu. The secondary-button pointerdown enters the same drag path as the primary button, captures the pointer and pushes zero velocity, stopping the subject even though the user only opened the menu. A secondary-button press should leave the running motion alone.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "function",
+   "cause": "pointerdown never checks the initiating button",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D98",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D29",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "When a descendant loses pointer capture, the cancel cancels the ancestor fling that has just acquired capture",
+   "where": "src/fling.ts:204 (cancel)",
+   "severity": "medium",
+   "scenario": "Start a fling on a parent via a press on its child. A later pointerdown listener captures on the child before the parent's pending capture takes effect. Once the child owns capture, transfer it back to the parent. The child's bubbling lostpointercapture reaches the parent with its active pointer id. The parent releases its pending capture, pushes zero, and drops the drag even though the transfer was giving it capture.",
+   "size": "function",
+   "cause": "lostpointercapture is matched only by pointer id",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D99",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D30",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Removing bounds during a drag exposes the hidden elastic offset, so the subject jumps",
+   "where": "src/fling.ts:175 (follow)",
+   "severity": "medium",
+   "scenario": "Catch a bounded subject at 1060 with upper edge 1000 and give 120. The press holds 1060 but stores about 1218 as the drag origin. If the live bounds become undefined before release, even an unchanged pointerup sets the subject to about 1218. Removing the edge while the pointer is stationary should leave the held position where it is.",
+   "size": "design",
+   "cause": "inverse resistance offset outlives its bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D100",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D31",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "The two-axis fling overload accepts motions that can never be dragged",
+   "where": "src/fling.ts:79 (fling overload)",
+   "severity": "medium",
+   "scenario": "Create a glide typed with a three-number tuple for a three-axis vector channel and pass it to fling with axis 'xy'. The call typechecks because the overload accepts any numeric array, even though the first press always throws for that tuple. The overload can refuse known incompatible widths while still allowing arrays whose width is known only at runtime.",
+   "size": "design",
+   "cause": "array overload does not constrain known widths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D101",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D32",
+     "sightings": [
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A canceled drag with `home` strands the spring where the pointer left it",
+   "where": "src/fling.ts:130 (rest)",
+   "severity": "medium",
+   "scenario": "`fling(el, spring, s, { home: 0 })`; press, drag to 150, then the browser fires `pointercancel` (touch scrolling takes over), capture is lost, or the fling is torn down mid-drag. Each move's `hold` retargeted the spring to the held position, and `rest()` only pushes zero velocity, so the spring stays at 150 for good. `home` is \"where a spring heads after release\", and only `up` applies it. The spring should head home from rest, as a bounded glide springs back to its edge on the same path.",
+   "size": "function",
+   "cause": "`home` applied in `up` but not in `rest`",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "src/fling.ts",
+    "test/fling.test.ts"
+   ]
+  },
+  {
+   "id": "D85",
+   "claim": "With `give: 0`, a subject caught past an edge snaps to the edge on the first pixel of movement",
+   "where": "src/fling.ts:161 (down)",
+   "severity": "medium",
+   "scenario": "a glide with the default spring edge, bounds `[0, 100]`, `give: 0`, is caught at 120 while springing back. `far` is forced to 0 when `give === 0`, so a 1px move outward gives `aim` 121 and `resist` 0, and the subject jumps from 120 to 100. A 1px inward move also jumps to 100. The doc says one caught farther out than `give` \"stays put until the drag brings it back in\", which is what happens with any positive `give`.",
+   "size": "function",
+   "cause": "`give === 0` excluded from the far-out case",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
+    ],
+    "codex": [
+     5,
+     7
+    ]
+   },
+   "fix": [
+    "test/fling.test.ts",
+    "src/fling.ts"
+   ]
+  },
+  {
+   "id": "D86",
+   "claim": "Capturing the pointer on press takes clicks away from links and buttons inside the target",
+   "where": "src/fling.ts:174 (down)",
+   "severity": "medium",
+   "scenario": "`fling(list, glide, s)` on a scrolling container holding links or buttons. Every primary press calls `target.setPointerCapture` at once, before any movement, so `pointerup` is retargeted to the container and browsers dispatch the following `click` there too. A plain tap on a child button then never reaches the button. Capture should wait until the pointer has moved as a drag, or the limit should be documented.",
+   "size": "design",
+   "cause": "capture taken on press instead of once a drag starts",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A tiny move at release revives a fling that had stopped for longer than `stop`",
+   "where": "src/fling/track.ts:73 (velocity)",
+   "severity": "low",
+   "scenario": "samples (30, 60), (40, 80), (50, 100), (60, 120), then the pointer sits still for 70 ms and shifts 1px as it lifts: `add(130, 121)`, `velocity(130)`. Stillness is measured only from the latest sample, which is 0 ms old, and the fast samples are still within `ms`, so the slope reads about 495 units/s. With the default `stop` of 40 the pointer had sat still too long to fling; the 1px in 70 ms is about 14 units/s. `fling`'s `up` adds this sample whenever the release position differs.",
+   "size": "function",
+   "cause": "a gap longer than `stop` between samples does not end the earlier path",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "`equal` rejects a typed-array copy with the same contents when the original is a view into a larger buffer",
+   "where": "src/testing/deep.ts:301 (equal)",
+   "severity": "low",
+   "scenario": "a patch's `state` returns `{ vel: pool.subarray(4, 8) }` on a fresh `Float32Array(8)`, and its `clone` returns `{ vel: s.vel.slice() }` (or `unpack` uses `Float32Array.from`). The copy is independent and holds the same values, but `equal` compares `byteOffset` and then the whole backing buffer, so it returns false and `checkPatch` reports \"clone() gives a state unequal to the one it was given\". The function's doc says typed arrays compare \"by contents in order\".",
+   "size": "function",
+   "cause": "view comparison includes the offset and bytes outside the view",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Unrelated warnings about one voice suppress each other",
+   "where": "src/warn.ts:17 (warnOnce)",
+   "severity": "low",
+   "scenario": "a voice whose placement ends before it starts warns from `src/engine/time/place.ts:165`; the same voice's `within` ball later cuts off a nonzero weight signal, which warns from `src/engine/mix/signals/bound-check.ts:56`. Both pass the voice and omit `kind`, so both use `''` and the second, different problem is never printed. The doc promises one warning \"for each object and warning kind\", but the optional `kind` lets callers collide silently.",
+   "fix": [
+    "src/warn.ts",
+    "src/engine/time/place.ts",
+    "src/engine/mix/signals/bound-check.ts"
+   ],
+   "size": "design",
+   "cause": "default `kind` shared by different warnings",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6,
+     8
+    ],
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "The default clone check flags ordinary global regex state as unequal",
+   "where": "src/testing/deep.ts:326 (equal)",
+   "severity": "medium",
+   "scenario": "A patch initializes a global tokenizer regex and uses `exec` to advance its cursor before handing back the state. The default copy resets its nonzero `lastIndex` exactly as structuredClone does. The checker compares the copy to a snapshot that kept the original cursor and reports an unequal state. The default clone check should accept the documented structuredClone behavior while mutation and custom clone checks can still observe the cursor.",
+   "fix": [
+    "src/testing.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "size": "function",
+   "cause": "preservation checks and structured clone checks use the same own-property comparison",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "The default clone check rejects stable getters that structuredClone preserves as values",
+   "where": "src/testing/deep.ts:329 (equal)",
+   "severity": "low",
+   "scenario": "A patch's state includes `{ get speed() { return 12; } }`. The default clone gives it a data property with value 12, as structuredClone does. The snapshot retains the getter and equality rejects the two property kinds even with descriptor comparison disabled. checkPatch asks for a custom clone despite the default honoring its documented contract.",
+   "fix": [
+    "src/testing.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "size": "function",
+   "cause": "default clone validation compares accessor descriptors against materialized values",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A subject caught just inside the reach of `give` barely follows an inward drag, while one caught just past it follows 1:1",
+   "where": "src/fling.ts:37 (unresist), used in down",
+   "severity": "low",
+   "scenario": "bounds `[0, 1000]`, `give` 120, a hard fling caught at 1118 of its overshoot. `unresist(118, 120)` puts the origin about 12,870 px past the edge, so dragging 200 px back inward moves the subject by a few hundredths of a unit, and reaching the edge takes about 12,870 px of drag. Caught at 1119 instead, the `far` branch applies and the same 200 px drag brings it straight to the edge at 1000. Caught at 1110 it still takes 2,400 px. The subject appears stuck under the finger.",
+   "fix": [
+    "src/fling.ts",
+    "test/fling.test.ts"
+   ],
+   "size": "design",
+   "cause": "the inverse of the resistance curve diverges near `give`, and the direct inward path starts only at 0.99 of it",
+   "confidence": "sure",
+   "recurs": "D57",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "The clone check reports state that shares a class or a configurable library function as sharing mutable state",
+   "where": "src/testing/deep.ts:371 (mutableCallable), src/testing/deep.ts:378 (partsOf)",
+   "severity": "low",
+   "scenario": "a patch whose `state` is `() => ({ ease: easeBackOut, t: 0 })`, with d3-ease's function, which carries an `overshoot` method as an own property, or `() => ({ Type: Float32Array })`, or a user's class with any method. The first is refused because an own property of the function is writable. The others are refused because `partsOf` walks into the constructor's `prototype`, which is an ordinary unfrozen object reached from both states. `checkPatch` then reports \"state() hands every subject the same state.ease, so they share state\" (or `state.Type.prototype`), and `clone() shares …` for a correct `clone`. Nothing the patch does changes either. A plain function reference passes, so a correct patch fails its library's `toEqual([])` test only because of which function or class it names.",
+   "fix": [
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "size": "function",
+   "cause": "methods and prototypes on a callable treated as mutable per-record data",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "claude": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A failed release can leave a glide parked outside its bounds",
+   "where": "src/fling.ts:224 (up)",
+   "severity": "medium",
+   "scenario": "Drag a bounded glide beyond its edge, so set temporarily releases that axis from its bounds. On pointerup, its per-subject bounds callback throws because layout is unavailable, as the test stand-in already models for pointerdown. The handler clears the drag and releases capture without pushing at rest. Once layout recovers, delivering a cancel or disposing the binding does nothing, and the glide stays outside the edge until another interaction.",
+   "size": "function",
+   "cause": "release discards the active drag before restoring motion after a failed follow",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Dropping a subject mid-drag, then moving or tearing down the fling, re-creates its motion state",
+   "where": "src/fling.ts:152 (fling, `rest`; also `hold` at line 133)",
+   "severity": "medium",
+   "scenario": "An item is removed while it is being dragged: `mix.drop(subject); off();`, or `bind(...).drop()` before the fling's remover. `drop` forgets the patch's run for the subject. `off()` calls `rest()`, which unconditionally calls `motion.push(subject, zero)`; `Motions.change` calls `slot(subject)`, which numbers the subject again and queues a pending change. The patch then holds the removed subject and its run again, so items removed this way accumulate on a shared patch. A `pointermove` between the two calls also queues a `set`, so if the subject is cued again it starts at the dragged position rather than at `from`. `down` checks `motion.read(subject) === undefined`, but `follow`, `up` and `rest` do not. They should end the drag without writing to a subject the motion no longer knows.",
+   "fix": [
+    "src/fling.ts",
+    "test/fling.test.ts"
+   ],
+   "size": "function",
+   "cause": "only the press checks that the motion still knows the subject",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.index",
+  "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.334124,
+    "minutes": 2.4420333333333337,
+    "at": "2026-12-07T13:52:17.076Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 20
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2647288,
+    "minutes": 2.297216666666667,
+    "at": "2026-12-07T13:54:35.887Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 17
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4652572,
+    "minutes": 3.5143666666666666,
+    "at": "2026-12-07T13:58:07.307Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 22
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.602595,
+    "minutes": 3.47175,
+    "at": "2026-12-09T01:44:00.500Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 15
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.4921654,
+    "minutes": 2.7852,
+    "at": "2026-12-09T01:46:48.598Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 10
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.633009,
+    "minutes": 3.61635,
+    "at": "2026-12-11T18:52:13.523Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.5521938,
+    "minutes": 2.6945166666666664,
+    "at": "2026-12-11T18:54:57.114Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.633591,
+    "minutes": 3.127483333333333,
+    "at": "2026-12-11T18:58:06.935Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.5715622,
+    "minutes": 2.936316666666667,
+    "at": "2026-12-11T19:01:05.151Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.5156534,
+    "minutes": 3.0248833333333334,
+    "at": "2026-12-11T19:04:08.519Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 11
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.6729550000000001,
+    "minutes": 3.9033333333333333,
+    "at": "2026-12-11T19:08:04.738Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   }
+  ],
+  "after": 11,
+  "lines": 876
+ },
+ "lines": 858,
+ "reviewAt": "f0aec40cc000e78a93e988400b3b73874d491be8",
+ "drifts": [
+  {
+   "after": 3,
+   "from": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+   "to": "f0aec40cc000e78a93e988400b3b73874d491be8",
+   "kept": 0.999,
+   "gained": 2,
+   "lost": 1
+  }
+ ]
+}

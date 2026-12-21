@@ -1,0 +1,332 @@
+{
+ "run": 403,
+ "areas": [
+  {
+   "area": "core.fling",
+   "ledgerCommit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c4381ba4d62dec7a07edaf56c108e07c00891831",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts",
+        "test/fling.test.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts",
+        "test/fling.test.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "test/fling.test.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts",
+        "test/fling.test.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "test/fling.test.ts",
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "src/fling.ts",
+        "test/fling.test.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "src/fling.ts",
+        "test/fling.test.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts",
+        "test/fling.test.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/fling/track.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "src/fling/track.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/fling/track.ts",
+        "test/fling.test.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "src/warn.ts",
+        "src/engine/time/place.ts",
+        "src/engine/mix/signals/bound-check.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] A glide with `home` type-checked and threw (scour): fixed fedb18734. `fling` takes `home` only with a motion that has a required `to`. `home` stays optional on that overload, so a spring given `home: number | undefined` still compiles.",
+       "sha": "fedb18734"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] `fling` wrote values outside a motion's declared input type (scour): fixed 533c1bdb3",
+       "sha": "533c1bdb3"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "- [D84] A canceled drag with `home` stranded the spring (scour): fixed 6ab121a68",
+       "sha": "6ab121a68"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] A missed touch release locked a target without pointer capture (scour): fixed a530d9207",
+       "sha": "a530d9207"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "- [D95] Moving or tearing down after a mid-drag `drop` made the subject's state again (scour): fixed 6ab121a68. This costs one extra `motion.read` per pointer move and one per drag end; it is not on the frame path. Question: is that cost acceptable? I found no cheaper way to ask a motion whether it still knows a subject.",
+       "sha": "6ab121a68"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "- [D85] With `give: 0`, a subject caught past an edge snapped to it (scour): fixed 5e327c31b",
+       "sha": "5e327c31b"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] A teardown from a wake listener left the pointer captured (scour): fixed 6ab121a68",
+       "sha": "6ab121a68"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] The first movement after the bounds disappear was discarded (scour): fixed 6441c9767",
+       "sha": "6441c9767"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] Widening the bounds moved a held subject (scour): fixed 6441c9767",
+       "sha": "6441c9767"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] A hard edge resized mid-drag could reverse the fling (scour): fixed 6441c9767. The ruling left open where a subject goes when an edge moves in past its reach. I bring it to the farthest point a drag could hold it, and one caught out past `give` stays put. This is recorded in `docs/decisions.md`.",
+       "sha": "6441c9767"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "- [D94] A failed release left a glide parked outside its bounds (scour): fixed 6ab121a68",
+       "sha": "6ab121a68"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] `Track.velocity` was typed as the input's literal type (scour): fixed 9e829ed13",
+       "sha": "9e829ed13"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "- [D87] A tiny move at release revived a stopped fling (scour): fixed fd717aca7",
+       "sha": "fd717aca7"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] An empty tuple tracker returned a scalar (scour): fixed 40ff83d2e. `axes` is required for array samples and left out for plain numbers. A tuple's `axes` must equal its length.",
+       "sha": "40ff83d2e"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "- [D89] Unrelated warnings about one voice suppressed each other (scour): fixed d07e2bcf5",
+       "sha": "d07e2bcf5"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour403-core.fling-b1",
+     "verify": {
+      "ok": true,
+      "files": 18,
+      "testFiles": {
+       "failed": 0,
+       "passed": 439,
+       "total": 439
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.039266,
+     "minutes": 10.013916666666667
+    },
+    {
+     "n": 2,
+     "on": "1b6da182b869ac7916fe02c413c2c7fadc181669",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/testing/deep.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "src/testing/deep.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/testing/deep.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "src/testing/deep.ts",
+        "test/values/motion/testing-deep.test.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/testing/deep.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] A detached buffer the subject still holds makes `checkPatch` throw (scour): fixed 98a918f73. It also covers views left on such a buffer, including a `DataView`, whose getters throw there or once its buffer shrinks past it.",
+       "sha": "98a918f73"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "- [D88] `equal` rejects a copy of a view into a larger buffer (scour): fixed 45526bd98. As ruled, buffers are still paired where the state reaches them another way. They are also still paired for a snapshot checked against its own source, and where a buffer carries properties of its own.",
+       "sha": "45526bd98"
+      },
+      {
+       "id": "D51",
+       "verdict": "not a defect",
+       "line": "- [D51] Clones may share a callback with a configurable accessor (scour): not a defect (an accessor is code, as a method is). Only redefining the accessor would change the shared callback. Counting configurable accessors as mutable state would refuse any state that names `Array`, `Map` or a class with a static getter, which is the false report D93 describes. The reason is in `docs/decisions.md`.",
+       "sha": null
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "- [D93] State that names a class or a function with methods is reported as shared state (scour): fixed 4481048ee. A function's `prototype` and methods, and everything on a class written with `class`, no longer count as state. Other data on a function, or on one of its methods, still does.",
+       "sha": "4481048ee"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] A concurrent write during the `sameStorage` probe hides shared storage (scour): fixed 8fe6b9a3b. The first-byte comparison before the probe had the same race, so it is gone. Each of up to four probes now flips different bits, so a separate buffer that happens to hold the probe value isn't mistaken for shared.",
+       "sha": "8fe6b9a3b"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour403-core.fling-b2",
+     "verify": {
+      "ok": true,
+      "files": 4,
+      "testFiles": {
+       "failed": 0,
+       "passed": 12,
+       "total": 12
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8459665999999999,
+     "minutes": 5.501966666666666
+    }
+   ]
+  }
+ ],
+ "commit": "c4381ba4d62dec7a07edaf56c108e07c00891831",
+ "on": "main",
+ "started": "2026-12-21T19:45:10.117Z"
+}
