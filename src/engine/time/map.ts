@@ -19,19 +19,13 @@ import { inForce, nextBelow, type Stint, writtenAt, writtenBy } from './stints.j
  * may look at.
  */
 
-/** The mix time an owner's clock reads `t`, by its controls now; Infinity where it never will. */
+/**
+ * The mix time an owner's clock reads `t`, by its controls now; Infinity where it never will. A time
+ * already passed is dated as the clock ran up to its anchor, but `marked` meets a ramp's turn as
+ * `nextReach` does.
+ */
 export function mixTime<I, O>(owner: Voice<I, O>, t: number, marked = false): number {
-  // A time a clock below never reaches stays out of reach, however this clock runs.
-  if (t === Number.POSITIVE_INFINITY) return t;
-  const own = ownTimeFor(owner, t, marked ? owner.backs !== turnedBack(owner) : owner.backs);
-  let up = owner.backs ? backWith(owner, own) : timeWith(owner, own);
-  if (owner.turns && (marked || owner.remap !== null)) {
-    const forward = crossingWith(owner, own, 1);
-    const back = crossingWith(owner, ownTimeFor(owner, t, true), -1);
-    const first = Math.min(forward, back);
-    if (Number.isFinite(first)) up = first;
-  }
-  return owner.owner === null ? up : mixTime(owner.owner, up, marked);
+  return through(owner, t, marked, false);
 }
 
 /**
@@ -39,8 +33,50 @@ export function mixTime<I, O>(owner: Voice<I, O>, t: number, marked = false): nu
  * Infinity where it never will. `back` reads its own clock as one running back.
  */
 export function nextReach<I, O>(voice: Voice<I, O>, elapsed: number, back = false): number {
-  const t = back ? backWith(voice, elapsed) : timeWith(voice, elapsed);
-  return voice.owner === null ? t : mixTime(voice.owner, t);
+  const t = readsAt(voice, elapsed, back, elapsed, true);
+  return voice.owner === null ? t : through(voice.owner, t, false, true);
+}
+
+/** `mixTime`, or with `next`, when each owner next reads what the one below it is to. */
+function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boolean): number {
+  // A time a clock below never reaches stays out of reach, however this clock runs.
+  if (t === Number.POSITIVE_INFINITY) return t;
+  const own = ownTimeFor(owner, t, marked ? owner.backs !== turnedBack(owner) : owner.backs);
+  const turned = ownTimeFor(owner, t, true);
+  const up = next
+    ? readsAt(owner, own, owner.backs, turned, true)
+    : owner.turns && (marked || owner.remap !== null)
+      ? turnAt(owner, own, turned)
+      : owner.backs
+        ? backWith(owner, own)
+        : timeWith(owner, own);
+  return owner.owner === null ? up : through(owner.owner, up, marked, next);
+}
+
+/**
+ * When `clock` next reads `elapsed`, `turned` where a ramp has turned it back, by its controls now:
+ * the sooner of the two ways a ramp that turns runs through it, else a time it ran at the rate it had
+ * before it was anchored. A ramp from rest never reads what lies behind where it starts. Infinity
+ * where it never will.
+ */
+function readsAt(
+  clock: Clock,
+  elapsed: number,
+  back: boolean,
+  turned: number,
+  next: boolean,
+): number {
+  const r = clock.ramp;
+  if (r !== null && r.from * r.to < 0) return turnAt(clock, elapsed, turned);
+  if (next && r !== null && r.from === 0 && (elapsed - clock.anchorElapsed) * (back ? -1 : 1) < 0)
+    return Number.POSITIVE_INFINITY;
+  return back ? backWith(clock, elapsed) : timeWith(clock, elapsed);
+}
+
+/** The sooner of the two ways a clock whose ramp turns runs through `elapsed`, or `turned` back; else as `timeWith` has it. */
+function turnAt(clock: Clock, elapsed: number, turned: number): number {
+  const first = Math.min(crossingWith(clock, elapsed, 1), crossingWith(clock, turned, -1));
+  return Number.isFinite(first) ? first : timeWith(clock, elapsed);
 }
 
 /** The local time `clock` runs through `elapsed` in `direction`, once it was anchored; Infinity where it won't. */

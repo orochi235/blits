@@ -78,6 +78,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A voice whose clock, or an owner's, a ramp is turning around has its marks placed where that clock next brings it to
+  them, not at a time already past, as if the clock had run at its first rate before the ramp. A voice on a ramp from
+  rest whose owner has yet to reach where the ramp starts is no longer said to reach a time below it there.
 - A stateful child sought while its owner runs back and speeds up dates its rebuilt state by the way its owner ran, not by
   its speed at the seek. Under an owner ramping from -1 to -3, a child sought 50 ms in started its state 12.5 ms late.
 - `transport.drop` of a mix already dropped does nothing, where it threw. A mix made on another clock still throws.

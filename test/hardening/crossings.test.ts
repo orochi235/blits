@@ -159,8 +159,7 @@ const KNOWN: Record<string, { seeds: number[]; chains: Record<string, number> }>
     seeds: [],
     chains: { behind: 6, rebuilt: 5, sought: 3, still: 1 },
   },
-  // A ramp from rest, its owner behind where it began: a time it starts past is given as its anchor.
-  reaches: { seeds: [], chains: { behind: 1 } },
+  reaches: { seeds: [], chains: {} },
 };
 
 /** Every answer the log does not bear out: by law, the seeds of chains with nothing known against them, and a count of the rest by what is. */
