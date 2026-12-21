@@ -6,6 +6,13 @@ This package follows [semver](https://semver.org) and shares the engine's versio
 everything else the patch. The release workflow refuses a `panel-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- The panel's glyph buttons (hold, step, open and collapse) are named by what they do for a screen
+  reader, not by their glyph.
+
 ## 2.0.0
 
 ### Added

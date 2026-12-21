@@ -147,6 +147,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
           ref={toggle}
           type="button"
           title="open"
+          aria-label="open"
           onClick={(e) => toggleOpen(true, e.detail === 0)}
         >
           ⤢
@@ -188,6 +189,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
             ref={toggle}
             type="button"
             title="collapse"
+            aria-label="collapse"
             onClick={(e) => toggleOpen(false, e.detail === 0)}
           >
             ⤡
