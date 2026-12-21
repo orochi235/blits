@@ -67,6 +67,19 @@ it('previews pointer-dependent staggers and targets on the actual plotted subjec
   ).toEqual([NaN, 100, NaN]);
 });
 
+it('previews staggers on subjects where the composition opens: its place, its recorded levels', () => {
+  const c = {
+    ...staggerWave,
+    stage: { kind: 'dots' as const, cols: 3, rows: 1 },
+    place: { code: 's => [s.col + level("shift")(s), s.row]' },
+    levels: [
+      { name: 'shift', value: 0, min: 0, max: 2, moves: [{ at: 0, value: 1 }] },
+      { name: 'late', value: 0, min: 0, max: 2, moves: [{ at: 500, value: 1 }] },
+    ],
+  };
+  expect(delaysOf(c, 's => 100 * around(1)(s) + level("late")(s)')?.values).toEqual([100, 0, 0]);
+});
+
 it('replaces the old spread when stamping delays again', () => {
   const flow = stampDelays(flowOf(staggerWave), staggerWave);
   const next = {
