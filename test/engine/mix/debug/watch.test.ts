@@ -854,6 +854,18 @@ it('knows subjects read before the first sync without a watcher', () => {
   m.close();
 });
 
+it('lets go of the subjects read before the first sync once the mix samples', () => {
+  const m = mix<Part | string, Pose>(K);
+  const e = entryOf(m);
+  m.pull(['pulled'], { x: new Float64Array(1) });
+  expect(e.knows?.('pulled')).toBe(true);
+  m.sync(0);
+  expect(e.knows?.('pulled')).toBe(false);
+  m.pull(['pulled'], { x: new Float64Array(1) });
+  expect(e.knows?.('pulled')).toBe(true);
+  m.close();
+});
+
 it('reads the initial pose before syncing without discovering a live subject', () => {
   const m = mix<Part, Pose>(K);
   const e = entryOf(m);

@@ -34,6 +34,7 @@ import { changed } from '../voice/records/chain.js';
 import { begin, openWaiting, reorigin, trimMeetings } from '../voice/records/held.js';
 import { unplay } from '../voice/stagger/strays.js';
 import type { Voice } from '../voice/voice.js';
+import { forgetEarly } from './debug/early-reads.js';
 import type { Mixer } from './mixer.js';
 import { unjoin } from './signals/blend.js';
 import { reading } from './signals/reading.js';
@@ -74,6 +75,8 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
   const now = sampleOf(mix, clock);
   if (Number.isNaN(mix.sampled)) {
     early(mix, now);
+    // The clock is the transport's, so every mix on it samples from here.
+    forgetEarly(mix.transport.members);
     stampAnnounced(mix.transport);
   }
   mix.now = clock;

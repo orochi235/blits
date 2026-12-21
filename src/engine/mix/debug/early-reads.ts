@@ -3,7 +3,10 @@ interface Reads {
   values: Set<unknown>;
 }
 
-/** Reads made before the mix starts linking subjects into its chains. */
+/**
+ * Reads made before the mix starts linking subjects into its chains, kept until it first samples;
+ * from then on `knows` reads the chains.
+ */
 const reads = new WeakMap<object, Reads>();
 
 function reference(subject: unknown): subject is object {
@@ -23,4 +26,9 @@ export function readEarly(mix: object, subject: unknown): void {
 export function wasReadEarly(mix: object, subject: unknown): boolean {
   const r = reads.get(mix);
   return r !== undefined && (reference(subject) ? r.objects.has(subject) : r.values.has(subject));
+}
+
+/** Lets go of the reads every mix on a transport made before its clock first moved. */
+export function forgetEarly(mixes: readonly object[]): void {
+  for (const mix of mixes) reads.delete(mix);
 }
