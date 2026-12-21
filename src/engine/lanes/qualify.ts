@@ -1,6 +1,7 @@
 import type { Channel, OffLane } from '../../types.js';
 import { lerpsCoverage } from '../../values/color/color.js';
 import { blends } from '../../values/color/stacked-modes.js';
+import { spreads } from '../fold/blank.js';
 import {
   foldAtOf,
   hasStockLerp,
@@ -251,6 +252,7 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
       axes: n.axes,
       values: new Float64Array(lanes.cap * n.axes),
       start: typeof rest === 'number' ? [] : rest,
+      spreads: typeof rest === 'number' || spreads(channel, rest),
       index: lanes.laned.length,
     };
     lanes.laned.push(ch);

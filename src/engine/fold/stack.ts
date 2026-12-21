@@ -1,7 +1,7 @@
 import type { Channel, Kit } from '../../types.js';
 import { checkInkReplacement } from '../../values/color/color.js';
 import { copy } from '../mix/debug/clone.js';
-import { checkFold } from './blank.js';
+import { checkFold, owned } from './blank.js';
 import { namesOf, STOCK_BAND } from './channels.js';
 import { bound, merged } from './fold.js';
 import { foldMean, isMean } from './mean.js';
@@ -27,7 +27,7 @@ export function fold<O>(
     const channel = (kit as Record<string, Channel<unknown>>)[key] as Channel<unknown>;
     checkFold(channel, key);
     const rest = channel.rest;
-    if (rest !== undefined) pose[key] = channel.copy ? channel.copy(rest) : copy(rest);
+    if (rest !== undefined) pose[key] = owned(channel, rest);
   }
   for (let i = 0; i < deltas.length; i++) {
     const given = weights?.[i] ?? 1;

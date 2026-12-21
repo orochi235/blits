@@ -40,6 +40,8 @@ export interface Laned {
   values: Float64Array;
   /** An array channel's rest, which a copy starts from as the general path's does. */
   start: readonly number[];
+  /** A copy of `start` is a spread of it: no `copy` of the channel's to call, no fields to keep. */
+  spreads: boolean;
   /** Its place among the laned channels. */
   index: number;
 }
