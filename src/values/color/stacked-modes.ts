@@ -180,15 +180,22 @@ export function stacking(
 
 const WHOLE = [0, 0, 0];
 
-/** A stack laid over `under` as 0xrrggbb, bottom layer first, or undefined for any other pose. */
-export function stackHex(pose: ArrayLike<number>, under: number): number | undefined {
+/**
+ * A stack laid over `under` as 0xrrggbb, bottom layer first, or undefined for any other pose.
+ * With `rgb`, it lies over the linear sRGB there instead, in place and unclipped, and gives 0.
+ */
+export function stackHex(
+  pose: ArrayLike<number>,
+  under: number,
+  rgb?: number[],
+): number | undefined {
   const m = stackOf(pose);
   if (m === undefined) return undefined;
   const end = 2 + 4 * (pose[1] as number);
   if (end === 2) return under;
-  let r = linearByte((under >> 16) & 0xff);
-  let g = linearByte((under >> 8) & 0xff);
-  let b = linearByte(under & 0xff);
+  let r = rgb === undefined ? linearByte((under >> 16) & 0xff) : (rgb[0] as number);
+  let g = rgb === undefined ? linearByte((under >> 8) & 0xff) : (rgb[1] as number);
+  let b = rgb === undefined ? linearByte(under & 0xff) : (rgb[2] as number);
   const axis = m.axis;
   for (let i = 2; i < end; i += 4) {
     const a = pose[i + 3] as number;
@@ -209,7 +216,11 @@ export function stackHex(pose: ArrayLike<number>, under: number): number | undef
       b += ((WHOLE[2] as number) - b) * a;
     }
   }
-  return fromLinear(r, g, b);
+  if (rgb === undefined) return fromLinear(r, g, b);
+  rgb[0] = r;
+  rgb[1] = g;
+  rgb[2] = b;
+  return 0;
 }
 
 /**

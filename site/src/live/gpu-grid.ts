@@ -153,7 +153,6 @@ fn c4_${alias}(i: u32) -> vec4f { return vec4f(c_${alias}(i, 0u), c_${alias}(i, 
 struct Grid { size: vec4u, at: array<vec4u, ${Math.max(1, channels.length)}> }
 @group(0) @binding(0) var<uniform> grid: Grid;
 @group(0) @binding(1) var<storage, read> bases: array<vec4f>;
-fn grid_byte(c: vec3f) -> vec3f { return blits_decode(round(blits_encode(blits_clip(c)) * 255.0) / 255.0); }
 ${decls}
 @vertex fn vs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
   let p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
@@ -305,7 +304,8 @@ const STACK_LOCALS = ['grid_n', 'grid_t', 'grid_k', 'grid_at'];
 
 /**
  * Lays cell `i`'s stack over the WGSL color variable `v`. The channel takes its shader name,
- * `as` when declared or `name` otherwise. Rounds back to 8-bit sRGB to match `toHex`.
+ * `as` when declared or `name` otherwise. The color stays unrounded, as `layHex` keeps
+ * it between poses, so a body can lay the next channel over it; the canvas rounds the last one.
  */
 function layStack(alias: string, v: string, declared: readonly string[]): string {
   if (STACK_LOCALS.includes(v))
@@ -315,11 +315,10 @@ function layStack(alias: string, v: string, declared: readonly string[]): string
   return `{
     let grid_n = u32(c_${shader}(i, 1u));
     let grid_t = c_${shader}(i, 0u);
-    ${v} = grid_byte(${v});
     for (var grid_k = 0u; grid_k < grid_n; grid_k++) {
       let grid_at = 2u + 4u * grid_k;
       ${v} = blits_lay(grid_t, ${v}, vec4f(c_${shader}(i, grid_at), c_${shader}(i, grid_at + 1u), c_${shader}(i, grid_at + 2u), c_${shader}(i, grid_at + 3u)));
     }
-    ${v} = grid_byte(${v});
+    ${v} = blits_clip(${v});
   }`;
 }

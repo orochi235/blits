@@ -13,7 +13,7 @@ import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 import { blendCss, blendHex, blending, modeOf } from './blend-modes.js';
 import { CANCEL, HUES, lchPair, shortWay } from './lch.js';
-import { fromLab, LAB, lab } from './oklab.js';
+import { clip, fromLab, fromLinear, LAB, lab, labOf, linearByte, linearOf } from './oklab.js';
 import { blends } from './stacked-modes.js';
 
 /**
@@ -342,7 +342,7 @@ function shows(pose: ArrayLike<number>): number {
 /**
  * A `color` or `ink` pose as 0xrrggbb, laid over `under`. Its color is divided out of its
  * coverage, the coverage capped at 1 and laid over `under` in OKLab, then clipped to sRGB per
- * channel. No coverage gives `under`.
+ * channel. No coverage gives `under`. To lay several poses, use `layHex`, which rounds once.
  *
  * @category channel
  */
@@ -361,6 +361,39 @@ export function toHex(pose: ArrayLike<number>, under = 0x000000): number {
     lerpNumber(LAB[1] as number, A, w),
     lerpNumber(LAB[2] as number, B, w),
   );
+}
+
+/** `toHex` over the linear sRGB in `rgb`, in place and unclipped. */
+function layOver(pose: ArrayLike<number>, rgb: number[]): void {
+  if (blendHex(pose, 0, rgb) !== undefined) return;
+  const w = shows(pose);
+  if (!(w > 0)) return;
+  if (w < 1) {
+    labOf(rgb[0] as number, rgb[1] as number, rgb[2] as number);
+    for (let a = 0; a < 3; a++) SHOWN[a] = lerpNumber(LAB[a] as number, SHOWN[a] as number, w);
+  }
+  const laid = linearOf(SHOWN[0] as number, SHOWN[1] as number, SHOWN[2] as number);
+  for (let a = 0; a < 3; a++) rgb[a] = laid[a] as number;
+}
+
+/** What `layHex` has laid so far, linear sRGB. */
+const LAID = [0, 0, 0];
+
+/**
+ * Several `color` or `ink` poses as one 0xrrggbb, laid over `under` in order, the first at the
+ * bottom. Each is laid as `toHex` lays one and clipped to sRGB, but only the last color is rounded
+ * to bytes. So a pose that undoes another, as `divide()` does `multiply()`, gives `under` back,
+ * where `toHex` over a `toHex` can miss it by a byte.
+ *
+ * @category channel
+ */
+export function layHex(poses: readonly ArrayLike<number>[], under = 0x000000): number {
+  for (let a = 0; a < 3; a++) LAID[a] = linearByte((under >> (16 - 8 * a)) & 0xff);
+  for (let i = 0; i < poses.length; i++) {
+    layOver(poses[i] as ArrayLike<number>, LAID);
+    for (let a = 0; a < 3; a++) LAID[a] = clip(LAID[a] as number);
+  }
+  return fromLinear(LAID[0] as number, LAID[1] as number, LAID[2] as number);
 }
 
 /**

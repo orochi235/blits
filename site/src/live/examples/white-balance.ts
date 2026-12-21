@@ -7,6 +7,7 @@ import {
   type Handle,
   keys,
   kit,
+  layHex,
   mix,
   multiply,
   oklab,
@@ -177,11 +178,18 @@ export default gpuDemo((d, ready) => {
         : a,
     );
     const pose: Balance = {};
+    // Both layers over the scene, rounded to a hex color once, so a full correction gives back the
+    // color the light fell on.
+    const layers = [NONE, NONE];
+    const balanced = (c: Cell) => {
+      layers[0] = pose.cast ?? NONE;
+      layers[1] = pose.fix ?? NONE;
+      return layHex(layers, c.base);
+    };
     const readouts = () => {
       m.probe(card, pose);
-      const under = toHex(pose.cast ?? NONE, card.base);
-      lightOnly.read.textContent = reading(under);
-      corrected.read.textContent = reading(toHex(pose.fix ?? NONE, under));
+      lightOnly.read.textContent = reading(toHex(pose.cast ?? NONE, card.base));
+      corrected.read.textContent = reading(balanced(card));
     };
     let draw: () => void;
     let free = () => {};
@@ -225,9 +233,8 @@ export default gpuDemo((d, ready) => {
       draw = () => {
         CELLS.forEach((c, i) => {
           m.probe(c, pose);
-          const under = toHex(pose.cast ?? NONE, c.base);
-          put(a.image, i, under);
-          put(b.image, i, toHex(pose.fix ?? NONE, under));
+          put(a.image, i, toHex(pose.cast ?? NONE, c.base));
+          put(b.image, i, balanced(c));
         });
         a.ctx.putImageData(a.image, 0, 0);
         b.ctx.putImageData(b.image, 0, 0);

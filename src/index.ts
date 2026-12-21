@@ -161,7 +161,7 @@ export type {
 } from './types.js';
 export type { BlendMode } from './values/color/blend-modes.js';
 export { add, blendMode, darken, lighten, multiply, screen } from './values/color/blend-modes.js';
-export { color, css, ink, mixHex, oklab, toHex } from './values/color/color.js';
+export { color, css, ink, layHex, mixHex, oklab, toHex } from './values/color/color.js';
 export type { NormOptions } from './values/color/extremes.js';
 export { min, norm } from './values/color/extremes.js';
 export {

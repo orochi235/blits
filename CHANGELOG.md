@@ -85,6 +85,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **Types only: `fling` takes `home` only with a motion that has `to`, as a spring does.** A glide with `home` passed the
   types and threw. Leave `home` off, or drag a spring.
 
+### Added
+
+- **`layHex(poses, under)` lays several color poses over a base and rounds once.** A `toHex` laid over another's result
+  starts from bytes, so a `divide()` pose over a `multiply()` one of the same color missed the base by a byte here and
+  there.
+
 ### Fixed
 
 - A seek that brings back a subject's later life from a history store no longer costs an earlier life its step count in a frame both sent in, where the store loads only what `load` asks for. The later life paged again wrote that frame's row without the earlier one.

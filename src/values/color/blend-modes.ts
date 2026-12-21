@@ -286,9 +286,8 @@ export function blendRuleOf(channel: Channel<unknown>): BlendRule | undefined {
   return sameArithmetic(channel, rule?.arithmetic) ? rule : undefined;
 }
 
-/** The linear value of byte `shift` of `under`, laid under the pose's layer on that axis. */
-function axis(m: Mode, p: number, under: number, shift: number): number {
-  const u = linearByte((under >> shift) & 0xff);
+/** The linear value `u` with the pose's layer laid over it on one axis, `p` the pose's number there. */
+function onAxis(m: Mode, p: number, u: number): number {
   const l = m.invert ? 1 - p : p;
   if (m.op === 'sum') return u + l;
   if (m === MODES.multiply) return u * l;
@@ -297,10 +296,25 @@ function axis(m: Mode, p: number, under: number, shift: number): number {
   return u < l ? u : l;
 }
 
-/** A blend pose laid over `under` as 0xrrggbb, or undefined for any other pose. */
-export function blendHex(pose: ArrayLike<number>, under: number): number | undefined {
+/** `onAxis` over byte `shift` of `under`. */
+const axis = (m: Mode, p: number, under: number, shift: number): number =>
+  onAxis(m, p, linearByte((under >> shift) & 0xff));
+
+/**
+ * A blend pose laid over `under` as 0xrrggbb, or undefined for any other pose. With `rgb`, it lies
+ * over the linear sRGB there instead, in place and unclipped, and gives 0.
+ */
+export function blendHex(
+  pose: ArrayLike<number>,
+  under: number,
+  rgb?: number[],
+): number | undefined {
   const m = tagged(pose);
-  if (m === undefined) return stackHex(pose, under);
+  if (m === undefined) return stackHex(pose, under, rgb);
+  if (rgb !== undefined) {
+    for (let a = 0; a < 3; a++) rgb[a] = onAxis(m, pose[a] as number, rgb[a] as number);
+    return 0;
+  }
   return fromLinear(
     axis(m, pose[0] as number, under, 16),
     axis(m, pose[1] as number, under, 8),

@@ -7,6 +7,7 @@ import {
   gpuOf,
   keys,
   kit,
+  layHex,
   mix,
   multiply,
   oklab,
@@ -242,12 +243,14 @@ export default gpuDemo((d, ready) => {
       const ctx = el.getContext('2d') as CanvasRenderingContext2D;
       const image = ctx.createImageData(COLS, ROWS);
       const pose: Light = {};
+      const layers = [NONE, NONE, NONE];
       draw = () => {
         CELLS.forEach((c, i) => {
           m.probe(c, pose);
-          const gelled = toHex(pose.gel ?? NONE, c.base);
-          const lit = toHex(pose.spots ?? NONE, gelled);
-          const hex = toHex(pose.master ?? NONE, lit);
+          layers[0] = pose.gel ?? NONE;
+          layers[1] = pose.spots ?? NONE;
+          layers[2] = pose.master ?? NONE;
+          const hex = layHex(layers, c.base);
           image.data.set([hex >> 16, (hex >> 8) & 0xff, hex & 0xff, 255], i * 4);
         });
         ctx.putImageData(image, 0, 0);
