@@ -5,6 +5,7 @@ import { rotationsOf } from '../fold/vec/members.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Cued } from '../time/anchor.js';
 import { nowFor } from '../time/now.js';
+import { clockSpeed } from '../time/owner.js';
 import { beginFade, fadeSubject, part, retire } from './fade.js';
 import type { Voice } from './voice.js';
 
@@ -35,7 +36,7 @@ export function checkReplaces<I, O>(spec: Cued<I, O>, starts: boolean): void {
 /**
  * Takes each subject `voice` names out of every earlier voice tagged with its `replaces`, and starts
  * `voice`'s patch on that subject at the velocity `velocityUnder` sums for those voices on its
- * channel at the latest frame. A replaced voice left reaching none of its subjects leaves whole. Run
+ * channel at the latest frame, in `voice`'s own time. A replaced voice left reaching none of its subjects leaves whole. Run
  * as the voice enters the mix, so a seek replaying its cue takes the same voices out again.
  */
 export function replace<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): (() => void) | undefined {
@@ -46,9 +47,13 @@ export function replace<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): (() => void
   const channel = voice.patch.writes[0] as keyof O;
   const subjects = named.list;
   const lent = new Map<I, number[]>();
+  // The sum is per second of mix time and the patch starts in its own: a clock at rate 0 takes it
+  // as it would at 1, the speed it carries on at once it moves.
+  const speed = clockSpeed(voice, nowFor(mix, voice));
   for (const s of subjects) {
     const under = velocityUnder(mix, s, tag, channel, voice.id);
-    if (under !== undefined) lent.set(s, under.sum);
+    if (under === undefined) continue;
+    lent.set(s, speed === 0 || speed === 1 ? under.sum : under.sum.map((x) => x / speed));
   }
   // A rotation's angular velocities are summed; the patch turns them into a rate where it starts.
   const rotations = rotationsOf(mix.kit[channel] as Channel<unknown>);

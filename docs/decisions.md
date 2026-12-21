@@ -193,6 +193,11 @@ DevTools extension's are in their READMEs.
   unplaced subjects would appear at the origin. **blits keeps copying more than plain data** (2026-12-18): cutting it would
   let a fold write into a channel's rest. Both had been parked for a major, and were dropped.
 
+- **A velocity a mix gives out is per second of mix time; a handle's `read` stays in its voice's own** (2026-12-21, the
+  agent's call, from weasel's scour ruling on animator's path voices). `mix.velocity` scales each voice by its clock speed
+  through its owners, and `replaces` divides the sum by the replacing voice's. One cued at rate 0 takes the sum as at
+  rate 1, the speed it carries on at once it moves: its own-time speed has no value while it is paused.
+
 ## Source layout
 
 - **`src/` has two levels** (Mike, 2026-12-06): `engine/` and `values/`, split into topical folders

@@ -3,6 +3,7 @@ import { clone, isolateShared } from '../../../engine/mix/debug/clone.js';
 import type { Mixer } from '../../../engine/mix/mixer.js';
 import { phaseOf } from '../../../engine/time/clock.js';
 import { nowFor } from '../../../engine/time/now.js';
+import { clockSpeed } from '../../../engine/time/owner.js';
 import { slotOf } from '../../../engine/voice/records/chain.js';
 import { weightAt } from '../../../engine/voice/records/everyone.js';
 import { keepIn, SampleSetting, unsent } from '../../../engine/voice/sample-setting.js';
@@ -166,8 +167,9 @@ const isValue = (v: unknown): v is Value =>
  * latest frame, summed axis by axis, or undefined where none lends any. A rotation the channel
  * holds (a `quat`, or a `vec`'s quaternion member) sums as angular velocity instead: `sum` holds
  * `[ωx, ωy, ωz, 0]` at each of `rotations`, and `first` is the first reading's value, where
- * `rateOf` turns it back into a rate. Each counts as its handle's `read` gives it, unscaled by its
- * weight or fade; a voice done, held by an owner, aiming elsewhere, writing another channel,
+ * `rateOf` turns it back into a rate. Each counts as its handle's `read` gives it, per second of
+ * mix time by how fast its clock runs through its rate and its owners', unscaled by its weight or
+ * fade; a voice done, held by an owner, aiming elsewhere, writing another channel,
  * playing a patch with no velocity, or not yet reaching the subject lends nothing. `scalar` says
  * whether every reading was a number.
  */
@@ -193,6 +195,9 @@ export function velocityUnder<I, O>(
     scalar &&= typeof read.velocity === 'number';
     if (typeof read.value !== 'number')
       for (const o of rotations) if (o + 4 <= vel.length) angularAt(read.value, vel, o, vel);
+    // A read is per second of the voice's own time; the subject moves per second of the mix's.
+    const speed = clockSpeed(v, nowFor(mix, v));
+    for (let i = 0; i < vel.length; i++) vel[i] = (vel[i] as number) * speed;
     if (sum === undefined) {
       sum = vel;
       if (rotations.length > 0 && typeof read.value !== 'number') first = [...read.value];

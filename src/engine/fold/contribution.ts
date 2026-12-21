@@ -1,13 +1,7 @@
 import type { Channel, Patch, Signal } from '../../types.js';
 import { nearly } from '../../values/geometry/nearly.js';
 import { shortWay } from '../../values/geometry/turns.js';
-import {
-  childSpeed,
-  ownTime,
-  remapSlope,
-  sourceOf,
-  sourcePhase,
-} from '../../values/motion/easing/remap.js';
+import { ownTime, remapSlope, sourceOf, sourcePhase } from '../../values/motion/easing/remap.js';
 import { type Built, readKeys } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
 import { apart, copyState, recordHost, recordInput, remember } from '../history/history.js';
@@ -21,8 +15,7 @@ import { reading } from '../mix/signals/reading.js';
 import type { Subject } from '../subject/subject.js';
 import { passAt, phaseOf, silent, stepOf } from '../time/clock.js';
 import { endReached } from '../time/map.js';
-
-import { ownerReading } from '../time/origin.js';
+import { clockSpeed } from '../time/owner.js';
 import { slotOf } from '../voice/records/chain.js';
 import { originate, patchKeeps, voiceKeeps, waits } from '../voice/records/held.js';
 import { isRested } from '../voice/records/record.js';
@@ -669,16 +662,6 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I): Sample[] {
     one.push({ at, pose, whole });
   }
   return one.sort((a, b) => b.at - a.at);
-}
-
-/** How many ms a voice's clock runs in a mix ms at mix time `now`, through its owners' clocks. */
-function clockSpeed<I, O>(voice: Voice<I, O>, now: number): number {
-  const owner = voice.owner;
-  if (owner === null) return voice.rateAt(now);
-  const r = owner.remap;
-  const ownSpeed = clockSpeed(owner, now);
-  const speed = r === null ? ownSpeed : childSpeed(r, owner.elapsedAt(now)) * ownSpeed;
-  return voice.rateAt(ownerReading(owner, now)) * speed;
 }
 
 /** Whether a value read in two frames stayed put, to within rounding. */

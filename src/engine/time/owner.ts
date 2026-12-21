@@ -67,6 +67,16 @@ export class Holding<V> {
   }
 }
 
+/** How many ms a voice's clock runs in a mix ms at mix time `now`, through its owners' clocks. */
+export function clockSpeed<I, O>(voice: Voice<I, O>, now: number): number {
+  const owner = voice.owner;
+  if (owner === null) return voice.rateAt(now);
+  const r = owner.remap;
+  const ownSpeed = clockSpeed(owner, now);
+  const speed = r === null ? ownSpeed : childSpeed(r, owner.elapsedAt(now)) * ownSpeed;
+  return voice.rateAt(ownerReading(owner, now)) * speed;
+}
+
 /** What a voice an owner holds reads at mix time `now`: -Infinity before the owner starts. */
 export function ownedElapsed<I, O>(voice: Voice<I, O>, owner: Voice<I, O>, now: number): number {
   const t = ownerReading(owner, now);

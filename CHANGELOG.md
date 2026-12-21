@@ -69,6 +69,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   `values`, `table`, `frame`, or a `blits_` function, and does not declare it. It compiled, and read the engine's
   buffers or worked only beside some channels. Declare the name in `helpers`, or pass the value in `params`,
   `fields`, or `tables`. To call a `blits_` function, include `OVER_WGSL` in `helpers`.
+- **`mix.velocity` answers how fast the subject moves in mix time, and `replaces` hands that on in the new voice's time.**
+  Each voice counted at its handle's `read`, per second of its own time, so one paused, sped up, run back, or under an owner
+  at another rate still lent its forward 1× speed, and a voice replacing it started at that speed whatever its own rate.
+  Each voice is now scaled by how fast its clock runs through its rate and its owners', and the replacing voice takes the
+  sum divided by its own (a replacing voice cued at rate 0 takes it as at 1). `Handle.read` still answers in the voice's
+  own time.
 
 ### Fixed
 

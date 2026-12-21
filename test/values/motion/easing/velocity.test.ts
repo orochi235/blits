@@ -133,6 +133,43 @@ describe('mix.velocity', () => {
     expect(m.velocity(a, { tag: 'kept' })).toBe(0);
     expect(kept.read(a)?.value).toBe(100);
   });
+
+  it('reads each voice at the speed its clock runs in mix time: its rate, and its owners', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    const c = { id: 'c' };
+    const d = { id: 'd' };
+    m.cue({ patch: ramp(1000), subjects: [a], tags: ['k'], rate: 2 });
+    m.cue({ patch: ramp(1000), subjects: [b], tags: ['k'], rate: -1 });
+    const paused = m.cue({ patch: ramp(1000), subjects: [c], tags: ['k'] });
+    const o = m.owns({ rate: 2 });
+    m.cue({ patch: ramp(1000), subjects: [d], tags: ['k'], rate: 1.5, owner: o });
+    frame(m, 0, a, b, c, d);
+    frame(m, 100, a, b, c, d);
+    paused.rate = 0;
+    frame(m, 200, a, b, c, d);
+    expect(m.velocity(a, { tag: 'k' })).toBeCloseTo(200, 9);
+    expect(m.velocity(b, { tag: 'k' })).toBeCloseTo(-100, 9);
+    expect(m.velocity(c, { tag: 'k' })).toBe(0);
+    expect(m.velocity(d, { tag: 'k' })).toBeCloseTo(300, 9);
+  });
+
+  it('hands a replacing voice the speed in its own time, by the rate its clock runs at', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    m.cue({ patch: ramp(1000), subjects: [a], tags: ['k'], rate: 2 });
+    frame(m, 0, a);
+    frame(m, 100, a);
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      replaces: 'k',
+      rate: 4,
+    });
+    frame(m, 116, a);
+    expect(next.read(a, 0)?.velocity).toBeCloseTo(50, 9);
+  });
 });
 
 describe('a function patch with a velocity', () => {
