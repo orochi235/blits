@@ -63,7 +63,7 @@ it('keeps the reading of authored WGSL in one module', () => {
     (path) =>
       path.endsWith('.ts') &&
       !path.endsWith('wgsl/source.ts') &&
-      /\b(?:wgslTokens|declaredAt|memberReceiver|templateClose|callOf)\b/.test(
+      /\b(?:wgslTokens|declaredAt|memberReceiver|templateLists|callOf)\b/.test(
         readFileSync(new URL(path, src), 'utf8'),
       ),
   );
@@ -76,4 +76,20 @@ it('binds a grouped member without joining it to the keyword before it', () => {
   expect(body('return(params).g;')).toContain('return(params_g);');
   expect(body('while(out).v < 1.0 { out.v += 1.0; }')).toContain('while(out.o_v) < 1.0');
   expect(body('out.v = ((subject)).x;')).toContain('out.o_v = ((subject.s_x));');
+});
+
+it('pairs angles as WGSL does, so a comparison never hides a grouped binding', () => {
+  const body = (wgsl: string) => authored(wgsl, '', ['threshold'], []).scoped('').body;
+  expect(
+    body('let array = 0.0; if array < phase && phase > (params).threshold { out.x = 1.0; }'),
+  ).toContain('phase > (params_threshold)');
+  expect(
+    body('let array = 0.0; if array < phase || phase > (params).threshold { out.x = 1.0; }'),
+  ).toContain('phase > (params_threshold)');
+  expect(body('let a = 0.0; if a < phase && phase > (subject).x { out.x = 1.0; }')).toContain(
+    'phase > (subject.s_x)',
+  );
+  // A type's arguments end where the compiler ends them, so its call's member is no binding.
+  expect(body('out.x = array<f32, 1>(subject).x;')).toContain('array<f32, 1>(subject).x');
+  expect(body('out.x = vec2<f32>(phase, phase >= 1.0).x;')).toContain('vec2<f32>(phase');
 });

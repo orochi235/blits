@@ -46,32 +46,55 @@ export function withoutComments(src: string): string {
   return result + src.slice(from);
 }
 
-const template =
-  /^(array|atomic|binding_array|bitcast|ptr|vec[234]|mat[234]x[234]|texture_(?:1d|2d|2d_array|3d|cube|cube_array|multisampled_2d|storage_1d|storage_2d|storage_2d_array|storage_3d|depth_2d|depth_2d_array|depth_cube|depth_cube_array|depth_multisampled_2d|external))$/;
-
-/** The closing angle of a type template, ignoring operators in grouped arguments. */
-export function templateClose(words: readonly string[], open: number): number {
-  if (words[open] !== '<' || !template.test(words[open - 1] ?? '')) return -1;
-  const groups: string[] = [];
-  let depth = 1;
-  for (let i = open + 1; i < words.length; i++) {
+/**
+ * The angles of `words` that open and close a template list, each mapped to the other: WGSL's
+ * template-list discovery, so a `<` and a `>` pair exactly where the compiler pairs them. A `<`
+ * straight after an identifier may open one, and the `>` that closes it is the first at the same
+ * depth of parentheses and brackets; a `)` or `]` that leaves that depth, an `&&` or `||` at it, or
+ * an assignment, `;`, `:`, `{`, or `}` ends it unclosed. `words` are single characters but for
+ * names and numbers, so `<=`, `>=`, `==`, `!=`, `->`, `<<`, and `>>` are two of them.
+ */
+export function templateLists(words: readonly string[]): Map<number, number> {
+  const lists = new Map<number, number>();
+  const pending: { at: number; depth: number }[] = [];
+  let depth = 0;
+  const end = (from: number) => {
+    while ((pending.at(-1)?.depth ?? -1) >= from) pending.pop();
+  };
+  for (let i = 0; i < words.length; i++) {
     const word = words[i];
-    if (word === '(') groups.push(')');
-    else if (word === '[') groups.push(']');
-    else if (word === groups.at(-1)) groups.pop();
-    else if (groups.length === 0) {
-      if (word === ')' || word === ']' || word === ';' || word === '{' || word === '}') break;
-      if (word === '<' && template.test(words[i - 1] ?? '')) depth++;
-      else if (word === '>' && --depth === 0) return i;
+    const next = words[i + 1];
+    if (word === '<') {
+      if (next === '<' || next === '=') i++;
+      else if (IDENTIFIER.test(words[i - 1] ?? '')) pending.push({ at: i, depth });
+    } else if (word === '>') {
+      const top = pending.at(-1);
+      if (top !== undefined && top.depth === depth) {
+        lists.set(top.at, i).set(i, top.at);
+        pending.pop();
+      } else if (next === '=' || next === '>') i++;
+    } else if (word === '(' || word === '[') depth++;
+    else if (word === ')' || word === ']') {
+      end(depth);
+      depth = Math.max(0, depth - 1);
+    } else if ((word === '&' && next === '&') || (word === '|' && next === '|')) {
+      end(depth);
+      i++;
+    } else if ((word === '!' || word === '=') && next === '=') i++;
+    else if (word === '-' && next === '>') i++;
+    else if (word === '=' || word === ';' || word === ':' || word === '{' || word === '}') {
+      depth = 0;
+      pending.length = 0;
     }
   }
-  return -1;
+  return lists;
 }
 
 /** The top-level commas of the call whose `(` is token `open`, and the token that closes it. */
 export function callOf(
   words: readonly string[],
   open: number,
+  lists: ReadonlyMap<number, number>,
 ): { commas: number[]; close: number } {
   const commas: number[] = [];
   const closes = [')'];
@@ -79,10 +102,8 @@ export function callOf(
     const word = words[i];
     if (word === '(') closes.push(')');
     else if (word === '[') closes.push(']');
-    else if (word === '<') {
-      const end = templateClose(words, i);
-      if (end >= 0 && words[end + 1] === '(') i = end;
-    } else if (word === closes.at(-1)) {
+    else if (word === '<' && lists.has(i)) i = lists.get(i) as number;
+    else if (word === closes.at(-1)) {
       closes.pop();
       if (closes.length === 0) return { commas, close: i };
     } else if (word === ',' && closes.length === 1) commas.push(i);
@@ -124,22 +145,17 @@ export function declaredAt(words: readonly string[], at: number): number | undef
   return candidate !== undefined && IDENTIFIER.test(candidate) ? name : undefined;
 }
 
-/** Whether a closing angle ends a constructor's type arguments instead of a greater-than. */
-function constructorEnd(words: readonly string[], at: number): boolean {
-  let depth = 1;
-  for (let i = at - 1; i >= 0; i--) {
-    const word = words[i];
-    if (word === '>') depth++;
-    else if (word === '<' && --depth === 0) return template.test(words[i - 1] ?? '');
-    else if (word === ';' || word === '{' || word === '}') return false;
-  }
-  return false;
-}
-
 const control = new Set(['if', 'while', 'switch', 'return', 'case']);
 
-/** Finds a bare member receiver, optionally wrapped in matching parentheses, ending before `dot`. */
-export function memberReceiver(words: readonly string[], dot: number) {
+/**
+ * Finds a bare member receiver, optionally wrapped in matching parentheses, ending before `dot`.
+ * `lists` are `words`' template lists, by which a `>` before the parentheses ends a call's type.
+ */
+export function memberReceiver(
+  words: readonly string[],
+  dot: number,
+  lists: ReadonlyMap<number, number>,
+) {
   if (words[dot] !== '.') return undefined;
   let last = dot - 1;
   while (words[last] === ')') last--;
@@ -154,7 +170,7 @@ export function memberReceiver(words: readonly string[], dot: number) {
     before !== undefined &&
     (before === ')' ||
       before === ']' ||
-      (before === '>' && constructorEnd(words, start - 1)) ||
+      (before === '>' && lists.has(start - 1)) ||
       (IDENTIFIER.test(before) && !control.has(before)))
   )
     return undefined;

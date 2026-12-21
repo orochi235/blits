@@ -5,7 +5,7 @@ import {
   declaredAt,
   IDENTIFIER,
   memberReceiver,
-  templateClose,
+  templateLists,
   wgslTokens,
 } from './source.js';
 import { CLOCK_WGSL, FADE_WGSL, TAKE_WGSL } from './timing.js';
@@ -169,12 +169,12 @@ interface Bindings {
 }
 
 /** The indices of the tokens that stand where WGSL takes a type. */
-function typePlaces(words: readonly string[]): Set<number> {
+function typePlaces(words: readonly string[], lists: ReadonlyMap<number, number>): Set<number> {
   const types = new Set<number>();
   for (const [i, word] of words.entries()) {
     if (words[i - 1] === ':') types.add(i);
     if (word !== '<') continue;
-    const close = templateClose(words, i);
+    const close = lists.get(i) ?? -1;
     const typed = words[i - 2] === ':' || words[i - 2] === '>' || types.has(i);
     if (close >= 0 && (typed || words[close + 1] === '('))
       for (let t = i + 1; t < close; t++) types.add(t);
@@ -187,11 +187,12 @@ function boundMembers(
   tokens: readonly RegExpMatchArray[],
   words: readonly string[],
   params: string,
+  lists: ReadonlyMap<number, number>,
 ): { edits: Edit[]; receivers: Set<number> } {
   const edits: Edit[] = [];
   const receivers = new Set<number>();
   for (const i of words.keys()) {
-    const receiver = memberReceiver(words, i);
+    const receiver = memberReceiver(words, i, lists);
     const field = words[i + 1];
     if (receiver === undefined || field === undefined || !IDENTIFIER.test(field)) continue;
     const { owner, start, nameAt } = receiver;
@@ -219,15 +220,16 @@ function boundBody(
   const start = (i: number) => tokens[i]?.index as number;
   const end = (i: number) => start(i) + (words[i] as string).length;
   const named = meanings(words, module, true);
-  const types = typePlaces(words);
-  const { edits, receivers } = boundMembers(tokens, words, params);
+  const lists = templateLists(words);
+  const types = typePlaces(words, lists);
+  const { edits, receivers } = boundMembers(tokens, words, params, lists);
   for (const [i, word] of words.entries()) {
     const meaning = named[i];
     if (meaning === undefined || meaning === 'local' || receivers.has(i)) continue;
     const called = words[i + 1] === '(';
     const table = called ? tables.get(word) : undefined;
     if (table !== undefined) {
-      const { commas, close } = callOf(words, i + 1);
+      const { commas, close } = callOf(words, i + 1, lists);
       // A trailing comma leaves the last argument empty.
       if (commas.at(-1) === close - 1) commas.pop();
       const [comma = close] = commas;
@@ -252,7 +254,7 @@ function boundBody(
 export const prefixed = (wgsl: string): string => {
   const tokens = wgslTokens(wgsl);
   const words = tokens.map(([word]) => word);
-  return edited(wgsl, boundMembers(tokens, words, 'params_').edits);
+  return edited(wgsl, boundMembers(tokens, words, 'params_', templateLists(words)).edits);
 };
 
 const tableHelper = (name: string) => `fn ${name}(at: u32, w: u32, h: u32, x: f32, y: f32) -> f32 {
