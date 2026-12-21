@@ -142,6 +142,9 @@ DevTools extension's are in their READMEs.
   methods, getters that change their answer or other values as they are read, or properties added to
   arrays and buffers is not owed, though what the code does with them today stays. Nor is a mutation
   `checkPatch` misses in those, in private state, or in weak collections.
+- **`checkPatch` counts a function's own data as state, but not its code** (2026-12-21, the fixing agent's call). A
+  function's methods, accessors and `prototype`, and everything on a class, are code a state may name and share:
+  `Array` has writable methods and a configurable accessor, so counting those refuses a patch for naming it. A value such as a `count` on a callback still counts. A patch that swaps a shared function's method goes unseen.
 - **Numbers are checked where they are given, not each frame** (2026-12-08, the agent's call on the
   owner's ask for stricter input over fuzzer fixes). A constructor or `cue` refuses an option its
   docs put out of range with a `RangeError`, `blits: <constructor> <option> must be <rule>, got
@@ -212,6 +215,10 @@ DevTools extension's are in their READMEs.
     1e-4 relative, 1e-3 absolute) and refuses it past them, rather than run a curve that is not the one asked for.
   - **A mix forgets the primitive subjects read before its first sync once it first samples** (`core.mix.probe` D36):
     the set grew for the mix's whole life, and from the first sample the debugger's `knows` reads the chains.
+- **Bounds that change under a fling's drag leave the subject where it is held** (2026-12-21, the agent's call, scour
+  `core.fling` D40, D41, D49). The drag starts over from there, at the pointer's last place. An edge that moves in past
+  the subject brings it to the farthest a drag could hold it, not to where a drag of the same length would have put it,
+  so it moves as little as `give` allows; the fling's speed leaves that jump out. One caught out past `give` stays put.
 
 ## Source layout
 

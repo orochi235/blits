@@ -63,6 +63,7 @@ export function stackOverflow(rule: object, layers: number): void {
   warnOnce(
     rule,
     `a stack of ${layers} layers left one off; give the rule more, as overlay({ layers })`,
+    'stack overflow',
   );
 }
 
@@ -250,6 +251,7 @@ export function stackMode(pose: ArrayLike<number>): string | undefined {
     warnOnce(
       s,
       `CSS has no mix-blend-mode for ${name}(), so blendMode gives normal and a browser will not lay it as toHex does; draw it with toHex`,
+      'no CSS mode',
     );
   }
   return s?.css;

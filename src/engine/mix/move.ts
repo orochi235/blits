@@ -690,6 +690,7 @@ function early<I, O>(mix: Mixer<I, O>, now: number): void {
     warnOnce(
       mix,
       `${mix.name ?? 'a mix'}: ${v.spec.name ?? `voice ${v.id}`} was cued before the first sync, so it started at 0 and sync(${now}) finds it already past its end; cue it after the first sync, or give it a start`,
+      'cued early',
     );
     return;
   }

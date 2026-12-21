@@ -142,6 +142,23 @@ it('detects subject buffer bytes changed through another view', () => {
   expect(checkPatch(p, { subject })).toContain(changed);
 });
 
+it('compares a buffer the subject transferred away, and the views left on it', () => {
+  const holding = () => {
+    const buffer = new ArrayBuffer(4);
+    return { buffer, bytes: new Uint8Array(buffer, 1), data: new DataView(buffer, 1) };
+  };
+  const transfer = ({ buffer }: { buffer: ArrayBuffer }) =>
+    structuredClone(buffer, { transfer: [buffer] });
+  const subject = holding();
+  transfer(subject);
+  expect(checkPatch(touching(), { subject })).toEqual([]);
+  const live = holding();
+  const p = touching<typeof live>((s) => {
+    if (s.buffer.byteLength > 0) transfer(s);
+  });
+  expect(checkPatch(p, { subject: live })).toEqual([changed]);
+});
+
 it('checks view bytes from another realm', () => {
   const bytes = runInNewContext('new Uint8Array([0, 1])') as Uint8Array;
   expect(checkPatch(touching(), { subject: { bytes } })).toEqual([]);
@@ -221,6 +238,36 @@ it('keeps overlapping typed and DataView regions on one backing buffer', () => {
   }));
   expect(checkPatch(preserved, { subject: {} })).toEqual([]);
   expect(checkPatch(split, { subject: {} })).toEqual([
+    'clone() gives a state unequal to the one it was given',
+  ]);
+});
+
+it('takes a copy of a view without the rest of its buffer', () => {
+  const state = () => {
+    const pool = Float32Array.of(9, 9, 1, 2);
+    return { vel: pool.subarray(2), data: new DataView(new ArrayBuffer(8), 4) };
+  };
+  const copying = (change: number) =>
+    cloning(state, ({ vel, data }) => {
+      const copy = { vel: vel.slice(), data: new DataView(data.buffer.slice(4)) };
+      copy.vel[1] = (copy.vel[1] as number) + change;
+      return copy;
+    });
+  expect(checkPatch(copying(0), { subject: {} })).toEqual([]);
+  expect(checkPatch(copying(1), { subject: {} })).toEqual([
+    'clone() gives a state unequal to the one it was given',
+  ]);
+});
+
+it('refuses a copied view cut off from the buffer the state also holds', () => {
+  const p = cloning(
+    () => {
+      const pool = new Float32Array(4);
+      return { pool: pool.buffer, vel: pool.subarray(2) };
+    },
+    ({ pool, vel }) => ({ pool: pool.slice(0), vel: vel.slice() }),
+  );
+  expect(checkPatch(p, { subject: {} })).toEqual([
     'clone() gives a state unequal to the one it was given',
   ]);
 });
@@ -445,6 +492,39 @@ it('preserves a concurrent store when restoring an alias probe byte', () => {
   }
 });
 
+it.each([1, Number.POSITIVE_INFINITY])(
+  'finds shared storage another thread writes during %s of its probes',
+  (writes) => {
+    const source = new SharedArrayBuffer(1);
+    const alias = structuredClone(source);
+    const original = Atomics.xor;
+    let left = writes;
+    const probe = vi.spyOn(Atomics, 'xor').mockImplementation(((
+      array: Uint8Array,
+      i: number,
+      value: number,
+    ) => {
+      const was = original(array, i, value);
+      if (left-- > 0) Atomics.store(new Uint8Array(source), 0, 42);
+      return was;
+    }) as typeof Atomics.xor);
+    try {
+      expect(sharedIn(alias, source, 'state')).toBe('state');
+      expect(Atomics.load(new Uint8Array(source), 0)).toBe(42);
+    } finally {
+      probe.mockRestore();
+    }
+  },
+);
+
+it('tells apart shared buffers whose first bytes are each other’s complement', () => {
+  const source = new SharedArrayBuffer(1);
+  const copy = new SharedArrayBuffer(1);
+  new Uint8Array(source)[0] = 255;
+  expect(sharedIn(copy, source, 'state')).toBeUndefined();
+  expect(new Uint8Array(copy)[0]).toBe(0);
+});
+
 it('diagnoses a clone sharing a callable’s writable property', () => {
   const p = cloning(
     () => ({ counter: Object.assign(() => 1, { count: 0 }) }),
@@ -464,6 +544,35 @@ it('does not report a shared callback without its own mutable data', () => {
     (s) => ({ ...s }),
   );
   expect(checkPatch(p, { subject: {} })).toEqual([]);
+});
+
+it('takes a state that names a class or a function with methods', () => {
+  class Spring {
+    static readonly rest = { x: 0 };
+    x = 0;
+    step() {
+      this.x++;
+    }
+  }
+  function Legacy() {}
+  Legacy.prototype.step = () => {};
+  const ease = Object.assign((t: number) => t, { overshoot: (s: number) => s });
+  const p = cloning(
+    () => ({ ease, Legacy, Spring, Bytes: Float32Array, List: Array, t: 0 }),
+    (s) => ({ ...s }),
+  );
+  expect(checkPatch(p, { subject: {} })).toEqual([]);
+});
+
+it('sees data shared on a method of a callable', () => {
+  const read = Object.assign(() => 1, { next: Object.assign(() => 2, { count: 0 }) });
+  const p = cloning(
+    () => ({ read }),
+    (s) => ({ ...s }),
+  );
+  expect(checkPatch(p, { subject: {} })).toContain(
+    'state() hands every subject the same state.read.next, so they share state',
+  );
 });
 
 it('checks long state graphs without recursing on every link', () => {

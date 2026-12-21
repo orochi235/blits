@@ -1,5 +1,5 @@
 // Every runtime blits targets has it; the package's lib setting names no environment.
-declare function structuredClone<T>(value: T): T;
+declare function structuredClone<T>(value: T, options?: { transfer: ArrayBuffer[] }): T;
 
 /** `v` through `structuredClone`, as a history store keeps what `pack` gives. */
 export const roundTrip = <T>(v: T): T => structuredClone(v);
@@ -17,6 +17,7 @@ const typedName = getter(typedArrayProto, Symbol.toStringTag);
 const typedBuffer = getter(typedArrayProto, 'buffer');
 const typedOffset = getter(typedArrayProto, 'byteOffset');
 const typedLength = getter(typedArrayProto, 'length');
+const typedBytes = getter(typedArrayProto, 'byteLength');
 const dataBuffer = getter(DataView.prototype, 'buffer');
 const dataOffset = getter(DataView.prototype, 'byteOffset');
 const dataLength = getter(DataView.prototype, 'byteLength');
@@ -35,6 +36,20 @@ const maxSharedLength =
   typeof SharedArrayBuffer === 'undefined'
     ? undefined
     : getter(SharedArrayBuffer.prototype, 'maxByteLength');
+
+const detachedFlag = getter(ArrayBuffer.prototype, 'detached');
+
+/** Whether a buffer was transferred away, which leaves it no bytes to view. */
+function detached(buffer: object): boolean {
+  if (brand(buffer) !== '[object ArrayBuffer]') return false;
+  if (detachedFlag !== undefined) return detachedFlag.call(buffer) === true;
+  try {
+    new Uint8Array(buffer as ArrayBuffer, 0, 0);
+    return false;
+  } catch {
+    return true;
+  }
+}
 
 type BufferOf = new (size: number, options?: { maxByteLength: number }) => ArrayBufferLike;
 
@@ -121,14 +136,17 @@ function regexFlags(x: object): string {
   return regexpOptions.map((option, i) => (option?.call(x) ? regexpFlags[i] : '')).join('');
 }
 
+/** A view's type, buffer and place in it; 0 long at 0 once its buffer is detached or shrinks past it. */
 function viewOf(view: ArrayBufferView) {
   const name = typedName.call(view) as string | undefined;
+  // A typed array answers 0 there itself, where a DataView throws.
+  const lost = name === undefined && !hasBrand(view, dataLength);
   return name === undefined
     ? {
         name,
         buffer: dataBuffer.call(view) as ArrayBufferLike,
-        offset: dataOffset.call(view) as number,
-        length: dataLength.call(view) as number,
+        offset: lost ? 0 : (dataOffset.call(view) as number),
+        length: lost ? 0 : (dataLength.call(view) as number),
       }
     : {
         name,
@@ -156,6 +174,7 @@ function keysOf(x: object): PropertyKey[] {
   return keys;
 }
 
+/** An empty `x` to fill in. A detached buffer's is attached, so that views can be made on it first. */
 function shellOf(x: object, kind: string, copy: (value: unknown) => unknown): object {
   if (ArrayBuffer.isView(x)) {
     const { name, buffer, offset, length } = viewOf(x);
@@ -179,7 +198,7 @@ function shellOf(x: object, kind: string, copy: (value: unknown) => unknown): ob
       return new WeakSet();
     case '[object ArrayBuffer]':
     case '[object SharedArrayBuffer]': {
-      const bytes = new Uint8Array(x as ArrayBufferLike);
+      const bytes = detached(x) ? new Uint8Array(0) : new Uint8Array(x as ArrayBufferLike);
       const shared = kind === '[object SharedArrayBuffer]';
       const { flexible, max } = capacity(x, shared);
       const BufferType = (shared ? SharedArrayBuffer : ArrayBuffer) as BufferOf;
@@ -236,13 +255,18 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
       );
     if (!Object.isExtensible(source)) Object.preventExtensions(out);
   }
+  for (const { source, out } of pending)
+    if (detached(source)) structuredClone(out, { transfer: [out as ArrayBuffer] });
   return result as T;
 }
 
 /**
  * Whether `a` and `b` hold the same data: values compare as `Object.is` does, dates, patterns,
  * maps, sets and typed arrays by contents in order, other objects by prototype and every own
- * property, and where one holds an object in two places the other must too.
+ * property, and where one holds an object in two places the other must too. A view compares by the
+ * bytes it views, wherever they lie in its buffer, unless the buffer is held some other way too or
+ * carries properties of its own: then the buffers and the view's place in them must match. With
+ * `origins`, `b` is a snapshot taken of `a`, and buffers always must.
  */
 export function equal(
   a: unknown,
@@ -253,7 +277,31 @@ export function equal(
   const ab = new Map<object, object>();
   const ba = new Map<object, object>();
   const pending: [unknown, unknown][] = [[a, b]];
-  while (pending.length > 0) {
+  const views: [ArrayBufferView, ArrayBufferView][] = [];
+  const viewed = new Map<object, number>();
+  const count = (buffer: object) => viewed.set(buffer, (viewed.get(buffer) ?? 0) + 1);
+  while (pending.length > 0 || views.length > 0) {
+    if (pending.length === 0) {
+      // Every object has been reached, so what else holds each view's buffer is known.
+      for (const [v, w] of views.splice(0)) {
+        const a = viewOf(v);
+        const b = viewOf(w);
+        if (
+          ab.has(a.buffer) ||
+          ba.has(b.buffer) ||
+          (viewed.get(a.buffer) as number) > 1 ||
+          (viewed.get(b.buffer) as number) > 1
+        ) {
+          if (a.offset !== b.offset) return false;
+          pending.push([a.buffer, b.buffer]);
+        } else {
+          const gone = detached(a.buffer);
+          if (gone !== detached(b.buffer) || (!gone && !sameBytes(bytesOf(v), bytesOf(w))))
+            return false;
+        }
+      }
+      continue;
+    }
     const [x, y] = pending.pop() as [unknown, unknown];
     if (!reference(x) || !reference(y)) {
       if (!Object.is(x, y)) return false;
@@ -292,14 +340,30 @@ export function equal(
       const a = capacity(x, shared);
       const b = capacity(y, shared);
       if (a.flexible !== b.flexible || a.max !== b.max) return false;
-      if (!sameBytes(new Uint8Array(x as ArrayBufferLike), new Uint8Array(y as ArrayBufferLike)))
+      const gone = detached(x);
+      if (gone !== detached(y)) return false;
+      if (
+        !gone &&
+        !sameBytes(new Uint8Array(x as ArrayBufferLike), new Uint8Array(y as ArrayBufferLike))
+      )
         return false;
     } else if (ArrayBuffer.isView(x)) {
       if (!ArrayBuffer.isView(y)) return false;
       const a = viewOf(x);
       const b = viewOf(y);
-      if (a.name !== b.name || a.offset !== b.offset || a.length !== b.length) return false;
-      pending.push([a.buffer, b.buffer]);
+      if (a.name !== b.name || a.length !== b.length) return false;
+      if (
+        origins !== undefined ||
+        Reflect.ownKeys(a.buffer).length > 0 ||
+        Reflect.ownKeys(b.buffer).length > 0
+      ) {
+        if (a.offset !== b.offset) return false;
+        pending.push([a.buffer, b.buffer]);
+      } else {
+        count(a.buffer);
+        count(b.buffer);
+        views.push([x, y]);
+      }
     } else if (ArrayBuffer.isView(y)) return false;
     if (kind === '[object Map]' || kind === '[object Set]') {
       const size = kind === '[object Map]' ? mapSize : setSize;
@@ -340,33 +404,50 @@ export function equal(
   return true;
 }
 
+/** The bytes a view views, its buffer being attached. */
+function bytesOf(view: ArrayBufferView): Uint8Array {
+  const { name, buffer, offset, length } = viewOf(view);
+  return new Uint8Array(
+    buffer,
+    offset,
+    name === undefined ? length : (typedBytes.call(view) as number),
+  );
+}
+
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
   return true;
 }
 
-/** A callable’s user data, apart from the usual properties given to every function. */
+const classSource = /^class\b/;
+
+/**
+ * The data a callable carries for its holder, apart from the usual properties given to every
+ * function. Its `prototype` and accessors are code, as an instance's prototype is, and a class's
+ * statics belong to the class: a state that names it no more holds them than an instance does.
+ */
 function* callableData(fn: object): Generator<[PropertyKey, PropertyDescriptor]> {
+  if (Object.hasOwn(fn, 'prototype') && classSource.test(Function.prototype.toString.call(fn)))
+    return;
   for (const key of Reflect.ownKeys(fn)) {
-    if (key === 'length' || key === 'name' || key === 'arguments' || key === 'caller') continue;
-    const descriptor = Object.getOwnPropertyDescriptor(fn, key) as PropertyDescriptor;
-    if (!('value' in descriptor)) continue;
-    const value: unknown = descriptor.value;
     if (
-      key === 'prototype' &&
-      typeof value === 'object' &&
-      value !== null &&
-      Reflect.ownKeys(value).length === 1 &&
-      Object.getOwnPropertyDescriptor(value, 'constructor')?.value === fn
+      key === 'length' ||
+      key === 'name' ||
+      key === 'arguments' ||
+      key === 'caller' ||
+      key === 'prototype'
     )
       continue;
-    yield [key, descriptor];
+    const descriptor = Object.getOwnPropertyDescriptor(fn, key) as PropertyDescriptor;
+    if ('value' in descriptor) yield [key, descriptor];
   }
 }
 
+/** Whether a callable carries data that can change. A method on it is code, though what the method carries is looked through. */
 function mutableCallable(fn: object): boolean {
-  for (const [, data] of callableData(fn)) if (data.writable || data.configurable) return true;
+  for (const [, data] of callableData(fn))
+    if (typeof data.value !== 'function' && (data.writable || data.configurable)) return true;
   return false;
 }
 
@@ -412,19 +493,27 @@ const inert = (x: object): boolean =>
     '[object SharedArrayBuffer]',
   ].includes(brand(x));
 
-/** Different SharedArrayBuffer wrappers can address the same bytes. Restore the probe byte. */
+/**
+ * Different SharedArrayBuffer wrappers can address the same bytes, so a byte changed through one is
+ * looked for through the other, then restored. Another thread can write that byte meanwhile, so only
+ * an undisturbed probe tells them apart; one disturbed every time is taken as shared. Each probe
+ * flips other bits, so a source that happens to hold one probe's value does not hold the next.
+ */
 function sameStorage(a: object, b: object): boolean {
   const source = new Uint8Array(a as SharedArrayBuffer);
   const copy = new Uint8Array(b as SharedArrayBuffer);
   if (source.length === 0 || source.length !== copy.length) return false;
-  const first = Atomics.load(source, 0);
-  if (first !== Atomics.load(copy, 0)) return false;
-  const original = Atomics.xor(copy, 0, 255);
-  try {
-    return Atomics.load(source, 0) === (original ^ 255);
-  } finally {
-    Atomics.compareExchange(copy, 0, original ^ 255, original);
+  for (const mask of [255, 1, 2, 4]) {
+    const before = Atomics.load(source, 0);
+    const original = Atomics.xor(copy, 0, mask);
+    const probe = original ^ mask;
+    const seen = Atomics.load(source, 0);
+    const undisturbed = Atomics.load(copy, 0) === probe;
+    Atomics.compareExchange(copy, 0, probe, original);
+    if (seen === probe && before !== probe) return true;
+    if (seen !== probe && undisturbed) return false;
   }
+  return true;
 }
 
 /**

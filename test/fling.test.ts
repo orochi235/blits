@@ -25,6 +25,13 @@ describe('track', () => {
     expect(t.velocity(57)).toBe(0);
   });
 
+  it('reads only the motion since a pause longer than stop', () => {
+    const t = track({ stop: 40 });
+    for (let ms = 30; ms <= 60; ms += 10) t.add(ms, ms * 2);
+    t.add(130, 121);
+    expect(t.velocity(130)).toBeCloseTo(1000 / 70, 9);
+  });
+
   it('reads zero with fewer than two samples, and after clear', () => {
     const t = track();
     expect(t.velocity()).toBe(0);
@@ -35,8 +42,17 @@ describe('track', () => {
     expect(t.velocity()).toBe(0);
   });
 
+  it('types a velocity as any number, whatever literals it samples', () => {
+    const t = track<0 | 1>();
+    t.add(0, 0);
+    t.add(20, 1);
+    // @ts-expect-error: a slope between two indices is no index.
+    const index: 0 | 1 = t.velocity();
+    expect(index).toBeCloseTo(50, 9);
+  });
+
   it('reads each axis of an array on its own', () => {
-    const t = track<number[]>();
+    const t = track<number[]>({ axes: 2 });
     t.add(0, [0, 0]);
     t.add(10, [1, -2]);
     const [x, y] = t.velocity();
@@ -44,14 +60,18 @@ describe('track', () => {
     expect(y).toBeCloseTo(-200, 9);
   });
 
-  it('reads a zero on every axis of an array after clear', () => {
-    const t = track<number[]>();
+  it('reads a zero on every axis of an array before a sample and after clear', () => {
+    const t = track<[number, number]>({ axes: 2 });
+    const [vx, vy] = t.velocity();
+    expect([vx, vy]).toEqual([0, 0]);
     t.add(0, [0, 0]);
     t.add(10, [1, 2]);
     t.clear();
     expect(t.velocity()).toEqual([0, 0]);
-    t.add(20, [3, 4]);
-    expect(t.velocity()).toEqual([0, 0]);
+    // @ts-expect-error: a track of arrays says how many axes they have.
+    track<[number, number]>();
+    // @ts-expect-error: and as many as its tuple has.
+    track<[number, number]>({ axes: 3 });
   });
 
   it('keeps the latest of samples at one time, so a burst within a tick stays one sample', () => {
@@ -62,11 +82,9 @@ describe('track', () => {
     expect(t.velocity()).toBeCloseTo(1000, 9);
   });
 
-  it('refuses a sample of another width until cleared', () => {
-    const t = track<number[]>();
-    t.add(0, [0]);
-    expect(() => t.add(10, [1, 2])).toThrow(RangeError);
-    t.clear();
+  it('refuses a sample of another width than its axes', () => {
+    const t = track<number[]>({ axes: 2 });
+    expect(() => t.add(0, [0])).toThrow(RangeError);
     t.add(20, [1, 2]);
     t.add(30, [2, 4]);
     expect(t.velocity()).toEqual([100, 200]);
@@ -95,7 +113,7 @@ function stage() {
     clientY: number,
     clientX = 0,
     pointerId = 1,
-    extra: Pick<PointerLike, 'button' | 'target' | 'currentTarget'> = {},
+    extra: Pick<PointerLike, 'button' | 'isPrimary' | 'target' | 'currentTarget'> = {},
   ) => {
     for (const fn of fns.get(type) ?? []) fn({ pointerId, clientX, clientY, timeStamp, ...extra });
   };
@@ -451,6 +469,22 @@ it('takes a new press after a target without capture missed the release', () => 
   expect(pushed).toEqual([0, 0, 0]);
 });
 
+it('takes a new primary touch after a target without capture missed the last one lifting', () => {
+  const { motion, pushed } = stub<number>(0);
+  const { target, fire } = stage();
+  delete target.setPointerCapture;
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0, 0, 7, { isPrimary: true });
+  fire('pointermove', 10, 10, 0, 7);
+  fire('pointerdown', 20, 50, 0, 9, { isPrimary: false });
+  fire('pointermove', 25, 90, 0, 9);
+  expect(motion.value).toBe(10);
+  fire('pointerdown', 30, 20, 0, 8, { isPrimary: true });
+  fire('pointermove', 40, 25, 0, 8);
+  expect(motion.value).toBe(15);
+  expect(pushed).toEqual([0, 0, 0]);
+});
+
 it('leaves no pointer captured if reading the press bounds throws', () => {
   const { motion, pushed } = stub<number>(0, [0, 100]);
   const { target, fire, captured } = stage();
@@ -602,6 +636,19 @@ it('keeps the held position when elastic bounds disappear without pointer travel
   expect(motion.value).toBe(1080);
 });
 
+it('counts the travel of a release that finds the bounds gone', () => {
+  const { motion, pushed } = stub<number>(1060);
+  const { target, fire } = stage();
+  let edges: readonly [number, number] | undefined = [0, 1000];
+  motion.bounds = () => edges;
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0);
+  edges = undefined;
+  fire('pointerup', 20, 20);
+  expect(motion.value).toBe(1080);
+  expect(pushed.at(-1)).toBeCloseTo(1000, 9);
+});
+
 it('resumes elastic limits after an outlying catch returns inside the bounds', () => {
   const { motion } = stub<number>(1200, [0, 1000]);
   const { target, fire } = stage();
@@ -624,11 +671,55 @@ it('releases a stationary catch beyond a hard edge where it was held', () => {
   expect(pushed).toEqual([0, 0]);
 });
 
+it('keeps a subject caught beyond a hard edge there until the drag brings it back in', () => {
+  const { motion } = stub<number>(120, [0, 100]);
+  const { target, fire } = stage();
+  fling(target, motion, page, { give: 0 });
+  fire('pointerdown', 0, 0);
+  fire('pointermove', 10, 1);
+  expect(motion.value).toBe(120);
+  fire('pointermove', 20, -1);
+  expect(motion.value).toBe(119);
+  fire('pointermove', 30, -30);
+  expect(motion.value).toBe(90);
+  fire('pointermove', 40, 0);
+  expect(motion.value).toBe(100);
+});
+
 it('rejects a home target on a motion with no to method', () => {
   const { motion } = stub<number>(20);
   const { target, fns } = stage();
+  // @ts-expect-error: only a motion with a target takes home.
   expect(() => fling(target, motion, page, { home: 0 })).toThrow(RangeError);
+  const scroll = glide<typeof page, Pose>('y', { from: 0 });
+  // @ts-expect-error: a glide has none.
+  expect(() => fling(target, scroll, page, { scale: -1, home: 0 })).toThrow(RangeError);
+  const pan = glide<typeof page, Pose, number[]>('p', { from: [0, 0] });
+  // @ts-expect-error: nor on two axes.
+  expect(() => fling(target, pan, page, { axis: 'xy', home: [0, 0] })).toThrow(RangeError);
   expect(fns.size).toBe(0);
+});
+
+it('types a motion as one that takes any value a drag gives', () => {
+  const { target } = stage();
+  const any = {
+    read: (_: typeof page) => ({ value: 0, velocity: 0 }),
+    set: (_: typeof page, _y: number) => {},
+    push: (_: typeof page, _v: number) => {},
+  };
+  fling<typeof page, Pose, 0 | 1>(target, any, page)();
+  const picker = { ...any, set: (_: typeof page, _i: 0 | 1) => {} };
+  // @ts-expect-error: a drag sets positions between and past the two this motion takes.
+  fling<typeof page, Pose, 0 | 1>(target, picker, page)();
+  // @ts-expect-error: and so where its type is inferred.
+  fling(target, picker, page)();
+  const triple = spring<typeof page, Pose, [number, number, number]>('p', { to: [0, 0, 0] });
+  // @ts-expect-error: axis xy still takes no motion of three.
+  fling(target, triple, page, { axis: 'xy' })();
+  const pair = spring<typeof page, Pose, [number, number]>('p', { to: [0, 0] });
+  fling(target, pair, page, { axis: 'xy', home: [0, 0] })();
+  const pairs = spring<typeof page, Pose, readonly number[]>('p', { to: [0, 0] });
+  fling(target, pairs, page, { axis: 'xy', home: [0, 0] })();
 });
 
 it('ignores a descendant’s bubbling lost capture on a parent fling', () => {

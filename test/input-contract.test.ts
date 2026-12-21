@@ -250,6 +250,7 @@ const rows: [string, () => unknown, string][] = [
     () => track({ ms: 0 }),
     'a track takes a positive, finite ms and a stop of 0 or more',
   ],
+  ['track axes', () => track({ axes: 0 }), 'a track takes a whole number of axes, 1 or more'],
 ];
 
 function thrown(make: () => unknown): unknown {

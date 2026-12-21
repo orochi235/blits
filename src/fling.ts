@@ -1,5 +1,5 @@
 import { track } from './fling/track.js';
-import type { Moving, Value } from './values/motion/motion.js';
+import type { Moving, Value, Widen } from './values/motion/motion.js';
 
 export { type Track, track } from './fling/track.js';
 
@@ -10,6 +10,8 @@ export interface PointerLike {
   clientY: number;
   timeStamp: number;
   button?: number;
+  /** True for the first contact down of its pointer type: a second finger's is false. */
+  isPrimary?: boolean;
   target?: object | null;
   currentTarget?: object | null;
 }
@@ -33,17 +35,33 @@ const resist = (d: number, give: number): number =>
 /** The share of `give` a drag can reach past an edge, short of `resist`'s limit. */
 const REACH = 0.99;
 
-/** The drag past an edge that carries the subject `r` past it, as `resist` maps it. */
-const unresist = (r: number, give: number): number => {
-  const held = Math.min(r, give * REACH);
-  return give > 0 ? (give * held) / (PULL * (give - held)) : 0;
-};
+/** The drag past an edge that carries the subject `r` past it, within `REACH`, as `resist` maps it. */
+const unresist = (r: number, give: number): number => (give * r) / (PULL * (give - r));
 
-interface FlingMotion<I, O, V extends Value>
-  extends Pick<Moving<I, O, V>, 'read' | 'set' | 'push'> {
+/**
+ * Any value a drag gives, however narrow `V` is. Naming `V` itself only lets it be inferred. Each
+ * write is a property, not a method, so a motion that takes only some numbers does not fit.
+ */
+type Dragged<V extends Value> = V | Widen<V>;
+
+interface FlingMotion<I, O, V extends Value> extends Pick<Moving<I, O, V>, 'read'> {
+  set: (subject: I, value: Dragged<V>) => void;
+  push: (subject: I, velocity: Dragged<V>) => void;
   bounds?(subject: I): readonly [min: V, max: V] | undefined;
-  to?(subject: I, target: V): void;
+  to?: (subject: I, target: Dragged<V>) => void;
 }
+
+/** A motion with a target to send home, as a spring has and a glide does not. */
+interface TargetedMotion<I, O, V extends Value> extends FlingMotion<I, O, V> {
+  to: (subject: I, target: Dragged<V>) => void;
+}
+
+/** Refuses a tuple known to be of another width than two. */
+type TwoWide<V extends readonly number[]> = number extends V['length']
+  ? unknown
+  : [V['length']] extends [2]
+    ? unknown
+    : never;
 
 interface FlingOptions<V extends Value> {
   /** Which pointer axes it follows: `'xy'` moves a subject on two axes. Default `'y'`. */
@@ -55,7 +73,7 @@ interface FlingOptions<V extends Value> {
    * holds it at the edge. Default 120.
    */
   give?: number;
-  /** Where a spring heads after release. Defaults to the release position. */
+  /** Where a spring heads after the drag. Defaults to where it is let go; a glide takes none. */
   home?: V;
   ms?: number;
   stop?: number;
@@ -65,29 +83,39 @@ interface FlingOptions<V extends Value> {
  * Drags `subject` of a motion patch, usually a `glide`, by pointer on `target`, and flings it on
  * release at the pointer's velocity: a press stops it where it is, each move `set`s it under the
  * pointer, and letting go `push`es it. A spring targets the held position and takes `home` as its
- * target on release when supplied. Past the edge of a glide's `bounds` it follows less and less
- * of the drag, never more than `give` past; one caught farther out stays put until the drag brings
- * it back in. One pointer at a time; a canceled one lets go at rest. `axis` says how wide the
- * subject is: `'xy'` for two axes, else one. Returns the function that removes its listeners and
- * lets go at rest of a pointer still down.
+ * target when supplied, however the drag ends. Past the edge of a glide's `bounds` it follows less
+ * and less of the drag, never more than `give` past; one caught farther out stays put until the drag
+ * brings it back in. Bounds that change mid-drag leave it where it is, or bring it within `give` of
+ * an edge that moved in past it. One pointer at a time; a canceled one lets go at rest, as does one
+ * whose release a target without pointer capture missed, once it or a new primary pointer presses.
+ * `axis` says how wide the subject is: `'xy'` for two axes, else one. Returns the function that
+ * removes its listeners and lets go at rest of a pointer still down.
  *
  * @category fling
  */
 export function fling<I, O, V extends number = number>(
   target: PointerTarget,
-  motion: FlingMotion<I, O, V>,
+  motion: TargetedMotion<I, O, V>,
   subject: I,
   opts?: FlingOptions<V> & { axis?: 'x' | 'y' },
+): () => void;
+export function fling<I, O, V extends number = number>(
+  target: PointerTarget,
+  motion: FlingMotion<I, O, V>,
+  subject: I,
+  opts?: FlingOptions<V> & { axis?: 'x' | 'y'; home?: undefined },
+): () => void;
+export function fling<I, O, V extends readonly number[]>(
+  target: PointerTarget,
+  motion: TargetedMotion<I, O, V>,
+  subject: I,
+  opts: FlingOptions<NoInfer<V>> & { axis: 'xy' } & TwoWide<V>,
 ): () => void;
 export function fling<I, O, V extends readonly number[]>(
   target: PointerTarget,
   motion: FlingMotion<I, O, V>,
   subject: I,
-  opts: FlingOptions<NoInfer<V>> & { axis: 'xy' } & (number extends V['length']
-      ? unknown
-      : [V['length']] extends [2]
-        ? unknown
-        : never),
+  opts: FlingOptions<NoInfer<V>> & { axis: 'xy'; home?: undefined } & TwoWide<V>,
 ): () => void;
 export function fling<I, O, V extends Value>(
   target: PointerTarget,
@@ -103,22 +131,24 @@ export function fling<I, O, V extends Value>(
     throw new RangeError('blits: a fling takes a finite give of 0 or more');
   if (opts.home !== undefined && typeof motion.to !== 'function')
     throw new RangeError('blits: a fling with home needs a motion that takes a target');
+  const most = give * REACH;
   const width = axis === 'xy' ? 2 : 1;
-  const path = track<number[]>(opts);
+  const path = track<number[]>({ ms: opts.ms, stop: opts.stop, axes: width });
   let drag: Drag | undefined;
   const at = (e: PointerLike): number[] =>
     axis === 'x' ? [e.clientX] : axis === 'y' ? [e.clientY] : [e.clientX, e.clientY];
-  const value = (x: number[]): V => (axis === 'xy' ? x : x[0]) as V;
+  const value = (x: number[]) => (axis === 'xy' ? x : x[0]) as Widen<V>;
   const flat = (v: Value): number[] => (typeof v === 'number' ? [v] : [...v]);
   const zero = value(new Array<number>(width).fill(0));
-  const bounds = () => {
+  const bounds = (): Edges => {
     const edges = motion.bounds?.(subject);
-    return edges === undefined ? undefined : ([flat(edges[0]), flat(edges[1])] as const);
+    return edges === undefined ? undefined : [flat(edges[0]), flat(edges[1])];
   };
-  const hold = (x: number[]) => {
+  // A call to the motion can wake a host that tears this down, so each checks the drag is still on.
+  const hold = (x: number[], current: Drag) => {
     const target = value(x);
-    motion.set(subject, target);
-    motion.to?.(subject, target);
+    if (drag === current) motion.set(subject, target);
+    if (drag === current) motion.to?.(subject, target);
   };
   const release = (id: number) => {
     try {
@@ -127,20 +157,81 @@ export function fling<I, O, V extends Value>(
       // A pointer already gone holds no capture to release.
     }
   };
-  const rest = () => {
-    if (drag === undefined) return;
-    const id = drag.id;
+  /** The one end of a drag, however it ends: does nothing for one already over. */
+  const letGo = (ended: Drag, velocity: Widen<V>) => {
+    if (drag !== ended) return;
     drag = undefined;
-    release(id);
-    motion.push(subject, zero);
+    release(ended.id);
+    // A write to a subject the motion let go of would make its state again.
+    if (motion.read(subject) === undefined) return;
+    if (opts.home !== undefined) motion.to?.(subject, opts.home);
+    motion.push(subject, velocity);
+  };
+  const rest = () => {
+    if (drag !== undefined) letGo(drag, zero);
+  };
+  const least = (edges: Edges, k: number): number => edges?.[0][k] ?? Number.NEGATIVE_INFINITY;
+  const greatest = (edges: Edges, k: number): number => edges?.[1][k] ?? Number.POSITIVE_INFINITY;
+  /** Where on axis `k` a drag inside `edges` can hold a subject, nearest `x`. */
+  const reachable = (edges: Edges, k: number, x: number): number =>
+    Math.max(least(edges, k) - most, Math.min(greatest(edges, k) + most, x));
+  /** Starts the drag of axis `k` over from where the subject is held and the pointer last was. */
+  const grip = (current: Drag, k: number) => {
+    const x = current.held[k] as number;
+    const lo = least(current.edges, k);
+    const hi = greatest(current.edges, k);
+    const far = x <= lo - most ? -1 : x >= hi + most ? 1 : 0;
+    current.p0[k] = current.pointed[k] as number;
+    current.far[k] = far;
+    if (far !== 0) current.from[k] = x;
+    else if (x < lo) current.from[k] = lo - unresist(lo - x, give);
+    else if (x > hi) current.from[k] = hi + unresist(x - hi, give);
+    else current.from[k] = x;
+  };
+  /** Where the drag puts the subject with the pointer at `p`. */
+  const carry = (current: Drag, p: number[]): number[] =>
+    current.from.map((from, k) => {
+      const aim = from + ((p[k] as number) - (current.p0[k] as number)) * scale;
+      const lo = least(current.edges, k);
+      const hi = greatest(current.edges, k);
+      if (current.far[k] === 1 && from > hi && aim > hi) return Math.min(from, aim);
+      if (current.far[k] === -1 && from < lo && aim < lo) return Math.max(from, aim);
+      current.far[k] = 0;
+      return aim < lo ? lo - resist(lo - aim, give) : aim > hi ? hi + resist(aim - hi, give) : aim;
+    });
+  /**
+   * Holds the subject against edges that changed under the drag. It stays where it is, unless an
+   * edge moved in and left it out of reach, and that jump goes to `shift`, not to its velocity.
+   */
+  const resize = (current: Drag, edges: Edges) => {
+    current.edges = edges;
+    const put = carry(current, current.pointed);
+    // The motion may keep the array it was last set to.
+    const held = [...current.held];
+    current.held = held;
+    for (let k = 0; k < width; k++) {
+      const x = held[k] as number;
+      const kept = reachable(edges, k, x);
+      const allowed = current.far[k] === 0 || current.caught[k] === true || kept === x;
+      if (put[k] === x && allowed) continue;
+      if (kept !== x) {
+        current.shift ??= held.map(() => 0);
+        current.shift[k] = (current.shift[k] as number) + kept - x;
+        held[k] = kept;
+      }
+      current.caught[k] = false;
+      grip(current, k);
+    }
   };
   const down = (e: PointerLike) => {
     if (e.button !== undefined && e.button !== 0) return;
     if (drag !== undefined) {
-      // A nested target may have lost pending capture before the browser could report it.
+      // A nested target may have lost pending capture before the browser could report it. Without
+      // capture, a release can land elsewhere: the same pointer pressing again tells of one, and so
+      // does a new primary pointer, which only goes down once earlier contacts have lifted.
       if (
         target.setPointerCapture === undefined
-          ? e.pointerId !== drag.id
+          ? e.pointerId !== drag.id && e.isPrimary !== true
           : target.hasPointerCapture?.(drag.id) !== false
       )
         return;
@@ -154,67 +245,52 @@ export function fling<I, O, V extends Value>(
         `blits: a fling on axis ${axis} drags a subject ${width} wide, not ${here.length}`,
       );
     const edges = bounds();
-    const far = here.map((x, k) => {
-      if (edges === undefined || give === 0) return 0;
-      const lo = edges[0][k] as number;
-      const hi = edges[1][k] as number;
-      return x < lo - give * REACH ? -1 : x > hi + give * REACH ? 1 : 0;
-    });
-    const from = here.map((x, k) => {
-      if (edges === undefined || far[k] !== 0) return x;
-      const lo = edges[0][k] as number;
-      const hi = edges[1][k] as number;
-      return x < lo ? lo - unresist(lo - x, give) : x > hi ? hi + unresist(x - hi, give) : x;
-    });
     const p0 = at(e);
+    const current: Drag = {
+      id: e.pointerId,
+      from: [...here],
+      far: here.map(() => 0),
+      caught: here.map((x, k) => reachable(edges, k, x) !== x),
+      p0: [...p0],
+      pointed: p0,
+      held: here,
+      edges,
+      shift: undefined,
+    };
+    for (let k = 0; k < width; k++) grip(current, k);
     path.clear();
     path.add(e.timeStamp, here);
-    target.setPointerCapture?.(e.pointerId);
+    // Set before the calls below, so a teardown one of them sets off finds a drag to end.
+    drag = current;
     try {
+      target.setPointerCapture?.(e.pointerId);
+      if (drag !== current) {
+        release(e.pointerId);
+        return;
+      }
       motion.push(subject, zero);
-      hold(here);
+      hold(here, current);
     } catch (error) {
-      release(e.pointerId);
+      letGo(current, zero);
       throw error;
     }
-    drag = { id: e.pointerId, from, far, p0, pointed: p0, held: here, edges };
   };
   /** Places the held subject and samples it where the followed axes moved. */
   const follow = (e: PointerLike, current: Drag) => {
+    if (motion.read(subject) === undefined) return;
     const p = at(e);
     const edges = bounds();
     const moved = p.some((pk, k) => pk !== current.pointed[k]);
-    const before = current.edges;
-    current.edges = edges;
-    if (before !== undefined && edges === undefined) {
-      // Without the old edges, the inverse-resistance offset is no longer a drag origin.
-      current.from = current.held;
-      current.far.fill(0);
-      current.p0 = p;
-      current.pointed = p;
-      if (moved) path.add(e.timeStamp, current.held);
-      return;
-    }
-    const unchanged =
-      before === undefined || edges === undefined
-        ? before === edges
-        : edges.every((edge, i) => edge.every((x, k) => x === before[i]?.[k]));
-    if (!moved && unchanged) return;
-    const x = current.from.map((from, k) => {
-      const travel = ((p[k] as number) - (current.p0[k] as number)) * scale;
-      const aim = from + travel;
-      if (edges === undefined) return aim;
-      const lo = edges[0][k] as number;
-      const hi = edges[1][k] as number;
-      if (current.far[k] === 1 && from > hi && aim > hi) return Math.min(from, aim);
-      if (current.far[k] === -1 && from < lo && aim < lo) return Math.max(from, aim);
-      current.far[k] = 0;
-      return aim < lo ? lo - resist(lo - aim, give) : aim > hi ? hi + resist(aim - hi, give) : aim;
-    });
-    hold(x);
+    const resized = !same(current.edges, edges);
+    if (resized) resize(current, edges);
+    else if (!moved) return;
+    const x = moved ? carry(current, p) : current.held;
+    hold(x, current);
+    if (drag !== current) return;
     current.held = x;
     if (moved) {
-      path.add(e.timeStamp, x);
+      const shift = current.shift;
+      path.add(e.timeStamp, shift === undefined ? x : x.map((v, k) => v - (shift[k] as number)));
       current.pointed = p;
     }
   };
@@ -224,15 +300,14 @@ export function fling<I, O, V extends Value>(
   const up = (e: PointerLike) => {
     if (e.pointerId !== drag?.id) return;
     const current = drag;
+    let velocity = zero;
     try {
       // An unchanged pointer adds no sample, preserving the stillness measured by `stop`.
       follow(e, current);
+      velocity = value(path.velocity(e.timeStamp));
     } finally {
-      drag = undefined;
-      release(current.id);
+      letGo(current, velocity);
     }
-    if (opts.home !== undefined) motion.to?.(subject, opts.home);
-    motion.push(subject, value(path.velocity(e.timeStamp)));
   };
   const cancel = (e: PointerLike) => {
     if (e.pointerId === drag?.id) rest();
@@ -257,12 +332,26 @@ export function fling<I, O, V extends Value>(
   };
 }
 
+type Edges = readonly [min: number[], max: number[]] | undefined;
+
+const same = (a: Edges, b: Edges): boolean =>
+  a === undefined || b === undefined
+    ? a === b
+    : a.every((edge, i) => edge.every((x, k) => x === b[i]?.[k]));
+
 interface Drag {
   id: number;
+  /** Where the drag aims with the pointer at `p0`, before an edge resists it. */
   from: number[];
+  /** Which edge each axis is held out past reach of, 1 the greatest and -1 the least, else 0. */
   far: number[];
+  /** Whether the press caught each axis out past reach, where it stays as the edges change. */
+  caught: boolean[];
   p0: number[];
+  /** Where the pointer last was. */
   pointed: number[];
   held: number[];
-  edges: readonly [number[], number[]] | undefined;
+  edges: Edges;
+  /** How far changes of the edges have moved the subject, which no pointer did. */
+  shift: number[] | undefined;
 }

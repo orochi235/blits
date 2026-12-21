@@ -7,9 +7,10 @@ import { mix } from '../src/engine/mix/mixer.js';
 import { ticker } from '../src/engine/time/transport/ticker.js';
 import { transport } from '../src/engine/time/transport/transport.js';
 import { bind } from '../src/engine/voice/bind.js';
+import { fling, type PointerLike, type PointerTarget } from '../src/fling.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { angle } from '../src/values/geometry/rotation.js';
-import { tween } from '../src/values/motion/motion.js';
+import { glide, spring, tween } from '../src/values/motion/motion.js';
 import { keys } from '../src/values/motion/patch.js';
 import { type Ended, holdsEnded, membersOf } from './ended.js';
 import { fakeDevice } from './gpu-device.js';
@@ -875,5 +876,182 @@ describe('a role probe', () => {
     const weights = new Map<number, number>();
     m.probe(part, undefined, { role: 'r', roleWeights: weights });
     expect(weights.size).toBe(2);
+  });
+});
+
+describe('a drag', () => {
+  /** An element that holds one capture, and fires the events a test gives it. */
+  const element = () => {
+    const fns = new Map<string, (e: PointerLike) => void>();
+    const box = { captured: undefined as number | undefined };
+    const target: PointerTarget = {
+      addEventListener: (type, fn) => fns.set(type, fn),
+      removeEventListener: (type) => fns.delete(type),
+      setPointerCapture: (id) => {
+        box.captured = id;
+      },
+      hasPointerCapture: (id) => box.captured === id,
+      releasePointerCapture: () => {
+        box.captured = undefined;
+      },
+    };
+    const fire = (type: string, timeStamp: number, clientY: number) =>
+      fns.get(type)?.({ pointerId: 1, clientX: 0, clientY, timeStamp });
+    return { target, fire, box };
+  };
+  const playing = <P>(patch: P) => {
+    const m = mix<Part, Pose>(KIT);
+    m.cue({ patch: patch as Any });
+    m.sync(0);
+    m.probe(part);
+    return { m, patch, ...element() };
+  };
+
+  const ends: Record<
+    string,
+    (fire: (type: string, t: number, y: number) => void, off: () => void) => void
+  > = {
+    'a release': (fire) => fire('pointerup', 100, 150),
+    'a cancel': (fire) => fire('pointercancel', 100, 150),
+    'a lost capture': (fire) => fire('lostpointercapture', 100, 150),
+    'a teardown': (_, off) => off(),
+  };
+
+  it.each(Object.entries(ends))('heads a spring home after %s', (_, end) => {
+    const { m, patch, target, fire, box } = playing(spring<Part, Pose>('y', { to: 0 }));
+    const off = fling(target, patch, part, { home: 0 });
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 16, 150);
+    m.sync(100);
+    expect(m.probe(part).y).toBe(150);
+    end(fire, off);
+    expect(box.captured).toBeUndefined();
+    m.sync(10_000);
+    expect(m.probe(part).y).toBeCloseTo(0, 6);
+  });
+
+  it.each(Object.entries(ends))('leaves a subject dropped before %s forgotten', (_, end) => {
+    const { m, patch, target, fire, box } = playing(glide<Part, Pose>('y', { from: 5 }));
+    const off = fling(target, patch, part);
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 16, 40);
+    m.sync(20);
+    m.drop(part);
+    fire('pointermove', 50, 150);
+    end(fire, off);
+    expect(box.captured).toBeUndefined();
+    m.sync(200);
+    expect(m.probe(part).y).toBe(5);
+  });
+
+  it('ends where its press wakes a host that tears it down', () => {
+    const { m, patch, target, fire, box } = playing(glide<Part, Pose>('y', { from: 0 }));
+    const off = fling(target, patch, part);
+    expect(m.inert).toBe(true);
+    let woken = 0;
+    m.onWake(() => {
+      woken++;
+      off();
+    });
+    fire('pointerdown', 0, 0);
+    expect(woken).toBe(1);
+    expect(box.captured).toBeUndefined();
+  });
+
+  it('springs back from past an edge where reading the bounds throws at the release', () => {
+    let ready = true;
+    const bounds = (): [number, number] => {
+      if (!ready) throw new Error('layout unavailable');
+      return [0, 100];
+    };
+    const { m, patch, target, fire, box } = playing(glide<Part, Pose>('y', { from: 50, bounds }));
+    fling(target, patch, part);
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 16, 200);
+    m.sync(20);
+    expect(m.probe(part).y).toBeGreaterThan(100);
+    ready = false;
+    expect(() => fire('pointerup', 30, 200)).toThrow('layout unavailable');
+    ready = true;
+    expect(box.captured).toBeUndefined();
+    m.sync(10_000);
+    expect(m.probe(part).y).toBeCloseTo(100, 6);
+  });
+
+  /** A glide caught at `from` in `bounds`, whose edges a test moves while the pointer is held. */
+  const resizable = (from: number, edges: [number, number], give?: number) => {
+    const box: { edges: [number, number] | undefined } = { edges };
+    const p = playing(
+      glide<Part, Pose>('y', { from, bounds: () => box.edges as [number, number], settle: 0 }),
+    );
+    fling(p.target, p.patch, part, { give });
+    const y = (t: number) => {
+      p.m.sync(t);
+      return p.m.probe(part).y;
+    };
+    return { ...p, y, resize: (to: [number, number] | undefined) => (box.edges = to) };
+  };
+
+  it.each<[string, [number, number]]>([
+    ['widen past the subject', [0, 1300]],
+    ['widen short of it', [0, 1030]],
+    ['shrink within its reach', [0, 980]],
+  ])('stays where it is held as the edges %s', (_, to) => {
+    const { fire, y, resize } = resizable(1060, [0, 1000]);
+    fire('pointerdown', 0, 0);
+    resize(to);
+    fire('pointermove', 16, 0);
+    expect(y(20)).toBe(1060);
+    fire('pointermove', 32, 1);
+    expect(y(40)).toBeGreaterThan(1060);
+    expect(y(40)).toBeLessThanOrEqual(1061);
+  });
+
+  it('comes within reach of an edge that shrinks past it, and follows the drag in from there', () => {
+    const { fire, y, resize } = resizable(1000, [0, 1000]);
+    fire('pointerdown', 0, 0);
+    resize([0, 600]);
+    fire('pointermove', 16, 0);
+    const held = y(20);
+    expect(held).toBeGreaterThan(700);
+    expect(held).toBeLessThan(720);
+    resize([0, 500]);
+    fire('pointermove', 32, 0);
+    expect(y(40)).toBeCloseTo(held - 100, 9);
+    fire('pointermove', 48, -10);
+    expect(y(60)).toBeCloseTo(held - 110, 9);
+  });
+
+  it('flings at the speed of the pointer, not of an edge that shrank', () => {
+    const { m, patch, fire, resize } = resizable(100, [0, 100], 0);
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 10, 10);
+    resize([0, 50]);
+    fire('pointermove', 20, 10);
+    fire('pointerup', 30, 20);
+    m.sync(30);
+    expect(m.probe(part).y).toBe(50);
+    expect(patch.read(part)?.velocity).toBe(0);
+  });
+
+  it('keeps a drag past one hard edge as the other moves', () => {
+    const { fire, y, resize } = resizable(0, [0, 100], 0);
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 16, -50);
+    resize([0, 200]);
+    fire('pointermove', 32, -20);
+    expect(y(40)).toBe(0);
+    fire('pointermove', 48, 5);
+    expect(y(60)).toBe(5);
+  });
+
+  it('keeps a subject caught out past reach there as the edge moves in', () => {
+    const { fire, y, resize } = resizable(1200, [0, 1000]);
+    fire('pointerdown', 0, 0);
+    resize([0, 990]);
+    fire('pointermove', 16, 0);
+    expect(y(20)).toBe(1200);
+    fire('pointermove', 32, -250);
+    expect(y(40)).toBe(950);
   });
 });

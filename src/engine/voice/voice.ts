@@ -1147,5 +1147,6 @@ export function checkWrites<I, O>(voice: Voice<I, O>, delta: object | null): voi
       warnOnce(
         voice.patch,
         `${voice.spec.name ?? `voice ${voice.id}`}'s patch returns ${key} from at(), which is not in its writes, so the mix drops it`,
+        'unlisted write',
       );
 }

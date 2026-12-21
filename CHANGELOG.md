@@ -75,6 +75,15 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   Each voice is now scaled by how fast its clock runs through its rate and its owners', and the replacing voice takes the
   sum divided by its own (a replacing voice cued at rate 0 takes it as at 1). `Handle.read` still answers in the voice's
   own time.
+- **Types only: `Track.velocity` gives `number`s, not the samples' literal types.** A `track<0 | 1>()` typed its slope
+  `0 | 1`, so 50 units a second could index a pair. Take the velocity as a `number`.
+- **`track` takes `axes` for samples that are arrays,** as `track<[number, number]>({ axes: 2 })`. Before its first sample
+  such a track read the number `0` under a tuple's type, so destructuring it threw; it now reads a zero on each axis. A
+  sample of another width throws, after `clear` too. A track of plain numbers needs no change.
+- **Types only: `fling` refuses a motion that takes only some numbers.** One whose `set`, `push`, or `to` took `0 | 1` passed,
+  and was then set to wherever the pointer was. Have them take any `number`, and round there.
+- **Types only: `fling` takes `home` only with a motion that has `to`, as a spring does.** A glide with `home` passed the
+  types and threw. Leave `home` off, or drag a spring.
 
 ### Fixed
 
@@ -195,6 +204,31 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A mark of a looping voice cued running back keeps its date once the voice runs forward through it with its rate
   written every frame. Its old clocks were trimmed by a pass of their own choosing, not the one the mark is read in,
   and the clock that last ran forward through the mark could be joined, moving the mark.
+- A voice with two problems warns of both. A placement that ends before it starts and a `within` ball that cuts off a
+  nonzero weight shared one warning, so whichever came second was never printed.
+- `track`, and a `fling`'s release, no longer count the motion before a pause longer than `stop`. A pointer that sat still
+  and shifted a pixel as it lifted flung at the speed it had before the pause.
+- A `fling` with `home` sends its spring there however the drag ends. A cancel, a lost capture, or a teardown mid-drag left
+  the spring at the last held position.
+- A `fling` no longer writes to a subject its motion let go of mid-drag. A move, release, or teardown after `drop` made the
+  subject's state again, and it came back where the pointer had it.
+- A `fling` torn down by a host its press woke releases the pointer. It kept the capture, and a drag nothing could end.
+- A `fling` whose glide's `bounds` throw at the release still lets go at rest, so a subject past an edge springs back.
+- A `fling` with `give: 0` keeps a subject caught past an edge where it is until the drag brings it in, as any other `give`
+  does. It jumped to the edge at the first pixel.
+- A `fling` whose bounds change under the drag holds the subject where it is. Bounds that widened moved it with the
+  pointer still, bounds that went away lost that event's movement, and an edge that shrank past it counted as speed, so
+  an outward drag could fling inward. An edge that moves in brings the subject within `give` of it.
+- A `fling` on a target without pointer capture takes a new touch after it missed the last one lifting. Each touch has an
+  id of its own, so it ignored every later one. Pass `isPrimary` on a stand-in's events, as a browser's have it.
+- `checkPatch` takes a subject or state that still holds a buffer it transferred away, and reports a patch that transfers
+  one of the subject's. It threw on such a buffer and on a `DataView` of it.
+- `checkPatch` takes a `clone` or `unpack` that copies a typed array out of a larger buffer, as `slice()` does. It compared
+  the whole buffer and the array's place in it. Where the state holds that buffer another way too, it still does.
+- `checkPatch` reports a `clone` that shares a `SharedArrayBuffer` a worker is writing to. A write to its first byte during
+  the check made the two look separate.
+- `checkPatch` takes a state that names a class, such as `Float32Array`, or a function with methods, such as d3's
+  `easeBackOut`. It reported them as state shared between subjects. Other data on a function still counts as state.
 
 ## 2.0.0
 
