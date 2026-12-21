@@ -142,6 +142,23 @@ it('detects subject buffer bytes changed through another view', () => {
   expect(checkPatch(p, { subject })).toContain(changed);
 });
 
+it('compares a buffer the subject transferred away, and the views left on it', () => {
+  const holding = () => {
+    const buffer = new ArrayBuffer(4);
+    return { buffer, bytes: new Uint8Array(buffer, 1), data: new DataView(buffer, 1) };
+  };
+  const transfer = ({ buffer }: { buffer: ArrayBuffer }) =>
+    structuredClone(buffer, { transfer: [buffer] });
+  const subject = holding();
+  transfer(subject);
+  expect(checkPatch(touching(), { subject })).toEqual([]);
+  const live = holding();
+  const p = touching<typeof live>((s) => {
+    if (s.buffer.byteLength > 0) transfer(s);
+  });
+  expect(checkPatch(p, { subject: live })).toEqual([changed]);
+});
+
 it('checks view bytes from another realm', () => {
   const bytes = runInNewContext('new Uint8Array([0, 1])') as Uint8Array;
   expect(checkPatch(touching(), { subject: { bytes } })).toEqual([]);

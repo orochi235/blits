@@ -1,5 +1,5 @@
 // Every runtime blits targets has it; the package's lib setting names no environment.
-declare function structuredClone<T>(value: T): T;
+declare function structuredClone<T>(value: T, options?: { transfer: ArrayBuffer[] }): T;
 
 /** `v` through `structuredClone`, as a history store keeps what `pack` gives. */
 export const roundTrip = <T>(v: T): T => structuredClone(v);
@@ -35,6 +35,20 @@ const maxSharedLength =
   typeof SharedArrayBuffer === 'undefined'
     ? undefined
     : getter(SharedArrayBuffer.prototype, 'maxByteLength');
+
+const detachedFlag = getter(ArrayBuffer.prototype, 'detached');
+
+/** Whether a buffer was transferred away, which leaves it no bytes to view. */
+function detached(buffer: object): boolean {
+  if (brand(buffer) !== '[object ArrayBuffer]') return false;
+  if (detachedFlag !== undefined) return detachedFlag.call(buffer) === true;
+  try {
+    new Uint8Array(buffer as ArrayBuffer, 0, 0);
+    return false;
+  } catch {
+    return true;
+  }
+}
 
 type BufferOf = new (size: number, options?: { maxByteLength: number }) => ArrayBufferLike;
 
@@ -121,14 +135,17 @@ function regexFlags(x: object): string {
   return regexpOptions.map((option, i) => (option?.call(x) ? regexpFlags[i] : '')).join('');
 }
 
+/** A view's type, buffer and place in it; 0 long at 0 once its buffer is detached or shrinks past it. */
 function viewOf(view: ArrayBufferView) {
   const name = typedName.call(view) as string | undefined;
+  // A typed array answers 0 there itself, where a DataView throws.
+  const lost = name === undefined && !hasBrand(view, dataLength);
   return name === undefined
     ? {
         name,
         buffer: dataBuffer.call(view) as ArrayBufferLike,
-        offset: dataOffset.call(view) as number,
-        length: dataLength.call(view) as number,
+        offset: lost ? 0 : (dataOffset.call(view) as number),
+        length: lost ? 0 : (dataLength.call(view) as number),
       }
     : {
         name,
@@ -156,6 +173,7 @@ function keysOf(x: object): PropertyKey[] {
   return keys;
 }
 
+/** An empty `x` to fill in. A detached buffer's is attached, so that views can be made on it first. */
 function shellOf(x: object, kind: string, copy: (value: unknown) => unknown): object {
   if (ArrayBuffer.isView(x)) {
     const { name, buffer, offset, length } = viewOf(x);
@@ -179,7 +197,7 @@ function shellOf(x: object, kind: string, copy: (value: unknown) => unknown): ob
       return new WeakSet();
     case '[object ArrayBuffer]':
     case '[object SharedArrayBuffer]': {
-      const bytes = new Uint8Array(x as ArrayBufferLike);
+      const bytes = detached(x) ? new Uint8Array(0) : new Uint8Array(x as ArrayBufferLike);
       const shared = kind === '[object SharedArrayBuffer]';
       const { flexible, max } = capacity(x, shared);
       const BufferType = (shared ? SharedArrayBuffer : ArrayBuffer) as BufferOf;
@@ -236,6 +254,8 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
       );
     if (!Object.isExtensible(source)) Object.preventExtensions(out);
   }
+  for (const { source, out } of pending)
+    if (detached(source)) structuredClone(out, { transfer: [out as ArrayBuffer] });
   return result as T;
 }
 
@@ -292,7 +312,12 @@ export function equal(
       const a = capacity(x, shared);
       const b = capacity(y, shared);
       if (a.flexible !== b.flexible || a.max !== b.max) return false;
-      if (!sameBytes(new Uint8Array(x as ArrayBufferLike), new Uint8Array(y as ArrayBufferLike)))
+      const gone = detached(x);
+      if (gone !== detached(y)) return false;
+      if (
+        !gone &&
+        !sameBytes(new Uint8Array(x as ArrayBufferLike), new Uint8Array(y as ArrayBufferLike))
+      )
         return false;
     } else if (ArrayBuffer.isView(x)) {
       if (!ArrayBuffer.isView(y)) return false;

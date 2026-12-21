@@ -221,6 +221,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   an outward drag could fling inward. An edge that moves in brings the subject within `give` of it.
 - A `fling` on a target without pointer capture takes a new touch after it missed the last one lifting. Each touch has an
   id of its own, so it ignored every later one. Pass `isPrimary` on a stand-in's events, as a browser's have it.
+- `checkPatch` takes a subject or state that still holds a buffer it transferred away, and reports a patch that transfers
+  one of the subject's. It threw on such a buffer and on a `DataView` of it.
 
 ## 2.0.0
 
