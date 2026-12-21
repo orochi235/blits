@@ -107,13 +107,14 @@ function meetRole<I, O>(lanes: Lanes<I, O>, g: Role<I, O>, slot: number): void {
 /**
  * `gatherInto` for a plain scalar channel and the number at `Arg.VALUE`, which as an argument
  * would be boxed, 16 bytes a channel a member a subject (`role`, bench/allocs.mjs, 2026-10-25).
+ * A channel whose lerp is not `lerpNumber` travels by its own lerp, in `gatherInto`.
  */
 function gatherScalar<I, O>(lanes: Lanes<I, O>, g: Role<I, O>, ch: Laned, slot: number): void {
   const arg = lanes.arg;
   const value = arg[Arg.VALUE] as number;
   const values = g.values[ch.index];
   const takenAt = g.taken[ch.index];
-  if (values === undefined || takenAt === undefined) {
+  if (values === undefined || takenAt === undefined || !ch.linear) {
     gatherInto(lanes, g, ch, slot, value);
     return;
   }
@@ -153,7 +154,7 @@ function gatherInto<I, O>(
   if (ch.turn > 0) gatherTurn(g, k, lanes.cap, slot, lanes.intoMember, value as number, w);
   else if (ch.turns !== null) {
     gatherTurns(g, ch, lanes.cap, slot, lanes.intoMember, value, w);
-    if (ch.op === 'own') turnToward(ch, values, slot * ch.axes, value, taken, u);
+    if (ch.op === 'own' || !ch.linear) turnToward(ch, values, slot * ch.axes, value, taken, u);
     else gatherStraight(ch, values, slot, value, taken, u);
   } else if (ch.rawStack) {
     g.raw[k] ??= [];
@@ -168,11 +169,16 @@ function gatherInto<I, O>(
         raws[slot] = undefined;
       }
     }
-  } else if (!ch.plain || !ch.straight) turnToward(ch, values, slot * ch.axes, value, taken, u);
-  else if (ch.scalar) {
-    values[slot] =
-      taken === 0 ? (value as number) : lerpNumber(values[slot] as number, value as number, u);
-  } else gatherStraight(ch, values, slot, value, taken, u);
+  } else if (ch.scalar && ch.plain && ch.straight) {
+    // Travel as the general path's `foldRole` does: by the channel's lerp, `lerpNumber` or not.
+    const was = values[slot] as number;
+    const v = value as number;
+    if (taken === 0) values[slot] = v;
+    else if (ch.linear) values[slot] = lerpNumber(was, v, u);
+    else values[slot] = (ch.channel.lerp as (a: number, b: number, u: number) => number)(was, v, u);
+  } else if (!ch.plain || !ch.straight || !ch.linear)
+    turnToward(ch, values, slot * ch.axes, value, taken, u);
+  else gatherStraight(ch, values, slot, value, taken, u);
   takenAt[slot] = total;
 }
 

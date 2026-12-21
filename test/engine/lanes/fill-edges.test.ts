@@ -4,6 +4,7 @@ import { Row } from '../../../src/engine/lanes/lane.js';
 import { Owed } from '../../../src/engine/lanes/subjects/owed.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
+import type { Channel } from '../../../src/types.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -905,4 +906,52 @@ it('initializes new slots by their own named off-lane reach', () => {
   expect(lanes?.whole).toBe(false);
   expect(lanes?.alone(m.chain(a).slot)).toBe(false);
   expect(lanes?.alone(m.chain(b).slot)).toBe(true);
+});
+
+/** A role of two looping members at 0 and 8, half weight each, pulled over a crowd of subjects. */
+function rolePull(
+  lanes: boolean,
+  p: Channel<number> | Channel<[number, number]>,
+  at: (v: number) => number | [number, number],
+): number[] {
+  const parts = Array.from({ length: 8 }, (_, id) => ({ id }));
+  const m = mix<Part, { p: number | [number, number] }>(kit({ p } as never), { lanes });
+  for (const v of [0, 8])
+    m.cue({
+      patch: keys(100, [{ at: 0, delta: { p: at(v) } }]),
+      loop: true,
+      role: 'r',
+      weight: 0.5,
+    });
+  const out = new Float64Array(parts.length * 2);
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.pull(parts, { p: out });
+  }
+  return [...out];
+}
+
+it('travels a lane role by the changed interpolation of a scalar channel', () => {
+  const make = () => {
+    const x = sum();
+    const lerp = x.lerp;
+    x.lerp = (a, b, u) => lerp(a, b, u * u);
+    return x;
+  };
+  const general = rolePull(false, make(), (v) => v);
+  expect(general.slice(0, 8)).toEqual(new Array(8).fill(2));
+  expect(rolePull(true, make(), (v) => v)).toEqual(general);
+});
+
+it('travels a lane role by the interpolation of a vector member changed after it was built', () => {
+  const make = () => {
+    const axis = sum();
+    const p = vec(2, axis);
+    axis.lerp = (a, b, u) => a + (b - a) * u * u;
+    return p;
+  };
+  const at = (v: number): [number, number] => [v, v];
+  const general = rolePull(false, make(), at);
+  expect(general).toEqual(new Array(16).fill(2));
+  expect(rolePull(true, make(), at)).toEqual(general);
 });
