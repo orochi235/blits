@@ -8,6 +8,8 @@ import { ticker } from '../src/engine/time/transport/ticker.js';
 import { transport } from '../src/engine/time/transport/transport.js';
 import { bind } from '../src/engine/voice/bind.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
+import { angle } from '../src/values/geometry/rotation.js';
+import { tween } from '../src/values/motion/motion.js';
 import { keys } from '../src/values/motion/patch.js';
 import { type Ended, holdsEnded, membersOf } from './ended.js';
 import { fakeDevice } from './gpu-device.js';
@@ -777,6 +779,43 @@ describe('the voices a transport holds parked', () => {
     expect(s.t.parked.voices.size).toBe(0);
     expect(s.h.state).toBe('done');
     expect(await s.h.played).toBe(false);
+  });
+});
+
+describe('a voice cued paused past its end', () => {
+  it('completes at the next sync', async () => {
+    const m = mix<Part, Pose>(KIT);
+    m.sync(0);
+    const h = m.cue({ patch: line(), subjects: [part], rate: 0, seek: 1500 });
+    m.sync(16);
+    expect(h.state).not.toBe('live');
+    expect(await h.played).toBe(true);
+  });
+});
+
+describe('a cue its mix refuses', () => {
+  it("leaves another mix's motion and the gpu side as they were", () => {
+    const patch = tween<Part, Pose>('x', { from: 350, to: 10, ms: 100, ease: 'linear' });
+    const plays = mix<Part, Pose>(KIT);
+    plays.cue({ patch, subjects: [part] });
+    let fail = false;
+    const refuses: Any = mix<Part, Pose>(kit<Pose>({ x: angle(), y: sum() }), {
+      reduce: () => {
+        if (fail) throw new Error('reduce failed');
+        return false;
+      },
+    });
+    const staged: unknown[] = [];
+    refuses.delayed = (v: unknown) => staged.push(v);
+    refuses.sync(0);
+    fail = true;
+    expect(() => refuses.cue({ patch, subjects: [part], stagger: () => 10 })).toThrow(
+      'reduce failed',
+    );
+    expect(staged).toEqual([]);
+    plays.sync(0);
+    plays.sync(50);
+    expect(plays.probe(part).x).toBeCloseTo(180, 9);
   });
 });
 

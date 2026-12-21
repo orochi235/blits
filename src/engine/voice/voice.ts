@@ -827,16 +827,22 @@ export class Voice<I, O> {
    */
   endsAt(): number {
     if (this.turns) return Number.POSITIVE_INFINITY;
-    const backs = this.backs;
+    const backward = this.backs !== (this.owner !== null && turnedBack(this));
     let to: number;
-    if (backs !== (this.owner !== null && turnedBack(this))) {
+    if (backward) {
       if (this.beginless) return Number.POSITIVE_INFINITY;
       to = this.soonest;
     } else {
       if (!Number.isFinite(this.span)) return Number.POSITIVE_INFINITY;
       to = this.span + this.latest;
     }
-    if (this.rate === 0 && this.ramp === null && this.anchorElapsed !== to) return Infinity;
+    // A stopped clock is due where it stopped once it stands at or past the edge, and never short
+    // of it, whichever way it last ran.
+    if (this.rate === 0 && this.ramp === null) {
+      const e = this.anchorElapsed;
+      if (backward ? e > to : e < to) return Number.POSITIVE_INFINITY;
+      return nextReach(this, to, backward);
+    }
     return this.reaches(to);
   }
 

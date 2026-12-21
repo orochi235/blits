@@ -9,6 +9,7 @@ import { enlist } from '../fold/roles/roster.js';
 import { turnsOf } from '../fold/vec/axes.js';
 import { beforeRead, noteBegun, noteCue } from '../history/seek/cut.js';
 import { insertById } from '../history/sorted.js';
+import { ownCopy } from '../history/tape/copy.js';
 import { record, taping, unplayable } from '../history/tape/tape.js';
 import { calls } from '../lanes/qualify.js';
 import { checkMarks } from '../marks/marks.js';
@@ -63,13 +64,14 @@ export function cue<I, O>(
   // A voice an owner holds is placed on the owner's clock: ms from when it starts.
   const local = owner === null ? mix.sampled : ownerReading(owner, mix.sampled);
   const start = cueStart(mix, spec, owner, local, anchored);
+  // Asks where the cue put it, not what its spec gives: any anchor, a span's fit, a start ahead and
+  // a mix dozing until its next sync all leave it short of its cue.
   if (spec.replaces !== undefined)
     checkReplaces(
       spec,
-      !anchored &&
-        !owner?.fitting &&
-        ((spec.start === undefined && owner === null) ||
-          startsOn(owner, start, Number.isNaN(local) && owner === null ? 0 : local, mix.sampled)),
+      anchor === undefined &&
+        Number.isFinite(start) &&
+        startsOn(owner, start, Number.isNaN(local) && owner === null ? 0 : local, mix.sampled),
     );
   const voice = new Voice<I, O>(
     mix.transport.takeId(),
@@ -88,7 +90,6 @@ export function cue<I, O>(
   );
   if (voice.state === 'live' && !startsAtCue(mix, voice, local)) voice.state = 'pending';
   voice.offset = mix.offset;
-  if (voice.named?.ordered != null) mix.delayed?.(voice);
   if (setup?.fitting !== undefined) voice.fitting = setup.fitting;
   if (setup?.part !== undefined) voice.part = setup.part;
   if (patch === ownerPatch && mix.arcing !== null) {
@@ -99,7 +100,6 @@ export function cue<I, O>(
   if (mix.pace !== null && owner === null && spec.start !== undefined && voice.state === 'pending')
     voice.pinned = spec.start - mix.offset;
   confine(mix, voice);
-  motionChannel(mix.kit, patch, true);
   const transport = mix.transport;
   // Placing it reads marks, which ask `reduce`: asked once, before it joins the mix, so one that
   // throws leaves nothing behind.
@@ -110,6 +110,10 @@ export function cue<I, O>(
     const own = voice.fitting === null ? null : trialOwn(mix, voice);
     if (owner?.fitting) trialFit(mix, owner, voice);
     enter(mix, voice);
+    // What the voice sets outside itself, on a motion other mixes may play and on the GPU side, it
+    // sets only once the mix has taken it.
+    motionChannel(mix.kit, patch, true);
+    if (voice.named?.ordered != null) mix.delayed?.(voice);
     if (own !== null) {
       takeTrial(own);
       refit(mix, voice);
@@ -345,6 +349,8 @@ const blends = new WeakMap<object, Map<Blend<unknown, unknown>, Blend<unknown, u
 /** A read ahead's copy of a voice a seek parked, as its cue left it, for the copy `to` to cue. */
 function aheadOf<I, O>(to: Mixer<I, O>, parked: Voice<I, O>): Voice<I, O> {
   const copy = parked.copy(() => undefined);
+  // No live frame has sampled its bound: the cue is yet to play again there.
+  ownCopy(to, parked, copy, false);
   if (parked.owner !== null) {
     const owner = cuedById(to, parked.owner.id);
     if (owner === undefined || owner.holding === null)
