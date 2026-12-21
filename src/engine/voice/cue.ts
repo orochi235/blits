@@ -63,13 +63,14 @@ export function cue<I, O>(
   // A voice an owner holds is placed on the owner's clock: ms from when it starts.
   const local = owner === null ? mix.sampled : ownerReading(owner, mix.sampled);
   const start = cueStart(mix, spec, owner, local, anchored);
+  // Asks where the cue put it, not what its spec gives: any anchor, a span's fit, a start ahead and
+  // a mix dozing until its next sync all leave it short of its cue.
   if (spec.replaces !== undefined)
     checkReplaces(
       spec,
-      !anchored &&
-        !owner?.fitting &&
-        ((spec.start === undefined && owner === null) ||
-          startsOn(owner, start, Number.isNaN(local) && owner === null ? 0 : local, mix.sampled)),
+      anchor === undefined &&
+        Number.isFinite(start) &&
+        startsOn(owner, start, Number.isNaN(local) && owner === null ? 0 : local, mix.sampled),
     );
   const voice = new Voice<I, O>(
     mix.transport.takeId(),

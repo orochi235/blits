@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `replaces` cue that would not start at its cue is refused in every form, as documented: one with an out-only anchor, and one cued while the mix dozes after `inert`, which starts only at the next sync. Each was accepted and took its predecessors out at once, so the subject lost their contribution while the replacement waited.
 - A mix that `pull`s while paused no longer holds on to every subject dropped since. Each subject dropped was kept against the last two frames' pulls, read in them or not, until a pull at a new time replaced them.
 - A retarget from `'current'` takes no empty vector from a `pull` for a zero-width `vec(0, …)` channel no voice had written. The pull's history read every such channel as `[]`, though its output cannot tell an empty vector from none; it now leaves the channel to the fold and its rest.
 - A retarget from `'current'` leaves at the speed two `pull`s measured when they wrote several channels into one array. Such a pull was left out of what the mix remembers, since by its end a later channel had written over an earlier one, so the retarget started from rest.

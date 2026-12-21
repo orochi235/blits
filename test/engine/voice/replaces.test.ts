@@ -523,3 +523,25 @@ it('applies replayed retargets after the replacement borrows its velocity', () =
   m.seek(0);
   expect(m.project(100).probe(a).x).toBeCloseTo(want, 10);
 });
+
+it('refuses a replacement cued while the mix dozes, which starts only at the wake', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const old = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+  for (let t = 0; !m.inert; t += 16) frame(m, t, a);
+  expect(() =>
+    m.cue({ patch: spring<Part, Pose>('x', { from: 0, to: 5 }), subjects: [a], replaces: 'k' }),
+  ).toThrow(/starts at its cue/);
+  expect(old.state).not.toBe('done');
+});
+
+it('refuses a replacement with an out-only anchor', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const old = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+  frame(m, 0, a);
+  expect(() =>
+    m.cue({ patch: flung(0), subjects: [a], replaces: 'k', anchor: { out: 500 } }),
+  ).toThrow(/starts at its cue/);
+  expect(old.state).not.toBe('done');
+});
