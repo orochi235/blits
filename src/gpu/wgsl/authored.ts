@@ -18,16 +18,17 @@ import { CLOCK_WGSL, FADE_WGSL, TAKE_WGSL } from './timing.js';
 type Meaning = 'local' | 'module' | 'free' | undefined;
 
 const MODULE = new Set(['fn', 'const', 'struct', 'alias', 'override', 'var']);
+const VARIABLE = new Set(['var']);
 const KEYWORD_ARGS = new Set(['builtin', 'diagnostic', 'interpolate']);
 
-/** The names `words` declares at module scope. */
-export function moduleNames(words: readonly string[]): Set<string> {
+/** The names `words` declares at module scope, of the declarations `kinds` names. */
+export function moduleNames(words: readonly string[], kinds = MODULE): Set<string> {
   const names = new Set<string>();
   let depth = 0;
   for (const [i, word] of words.entries()) {
     if (word === '{') depth++;
     else if (word === '}') depth--;
-    if (depth !== 0 || !MODULE.has(word)) continue;
+    if (depth !== 0 || !kinds.has(word)) continue;
     const name = words[declaredAt(words, i) ?? i + 1];
     if (name !== undefined && IDENTIFIER.test(name)) names.add(name);
   }
@@ -293,8 +294,10 @@ function scopedHelpers(
 /** A shader an author wrote, read once and bound to the kernel under whatever scope it gives. */
 export interface Authored {
   readonly directives: readonly (string | Diagnostic)[];
-  /** The helpers without their directives, which patches with the same ones share. */
+  /** The helpers without their directives, which patches with the same ones share unless `stateful`. */
   readonly helpers: string;
+  /** Whether the helpers declare a module-scope `var`, which each patch has to have its own of. */
+  readonly stateful: boolean;
   /** Everything the author wrote, which a generated name must not be in. */
   readonly source: string;
   /** The table lookup the body calls, empty where it has no tables. */
@@ -310,7 +313,8 @@ export function authored(
   placed: readonly PlacedTable[],
 ): Authored {
   const { directives, declarations } = shaderDirectives(helpers);
-  const module = moduleNames(wgslTokens(declarations).map(([word]) => word));
+  const declared = wgslTokens(declarations).map(([word]) => word);
+  const module = moduleNames(declared);
   const words = wgslTokens(body).map(([word]) => word);
   const locals = words.flatMap((_, i) => words[declaredAt(words, i) ?? -1] ?? []);
   for (const name of BOUND)
@@ -346,6 +350,7 @@ export function authored(
   return {
     directives,
     helpers: declarations,
+    stateful: moduleNames(declared, VARIABLE).size > 0,
     source: `${body}\n${declarations}`,
     lookup: placed.length === 0 ? '' : tableHelper(bindings.lookup),
     scoped,

@@ -110,8 +110,12 @@ export function kernel(
   const codes = [...channels.values()];
   const directives = new Map<string, string | Diagnostic>();
   const sources = runners.flatMap((r) => r.authored?.source ?? []);
-  /** Each set of authored helpers once, under the scope every patch sharing it calls them by. */
-  const scopes = new Map<string, { scope: string; helpers: string }>();
+  /**
+   * Each set of authored helpers once, under the scope every patch sharing it calls them by. Helpers
+   * with a module-scope `var` are each patch's own, keyed by its runner, so no other patch's body
+   * reads or writes that variable.
+   */
+  const scopes = new Map<string | Runner, { scope: string; helpers: string }>();
   const bodies = runners.map((r) => {
     if (r.authored === undefined) return prefixed(r.wgsl);
     for (const directive of r.authored.directives) {
@@ -127,10 +131,11 @@ export function kernel(
       )
         directives.set(key, directive);
     }
-    const shared = scopes.get(r.authored.helpers);
+    const key = r.authored.stateful ? r : r.authored.helpers;
+    const shared = scopes.get(key);
     const scope = shared?.scope ?? unused(`blits_${r.key.replace(':', '_')}_`, sources);
     const { helpers, body } = r.authored.scoped(scope);
-    if (shared === undefined) scopes.set(r.authored.helpers, { scope, helpers });
+    if (shared === undefined) scopes.set(key, { scope, helpers });
     return body;
   });
   lines.unshift(
