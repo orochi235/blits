@@ -648,8 +648,18 @@ describe('a callback that reads the mix', () => {
         patch: tween('a', { from: 0, to: 1, ms: 100 }),
         loop: true,
         ...(asked === 'target'
-          ? { target: () => (h.call(), true) }
-          : { stagger: () => (h.call(), 0) }),
+          ? {
+              target: () => {
+                h.call();
+                return true;
+              },
+            }
+          : {
+              stagger: () => {
+                h.call();
+                return 0;
+              },
+            }),
       });
       m.sync(0);
       m.probe(first);
