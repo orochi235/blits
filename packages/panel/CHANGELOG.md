@@ -16,6 +16,8 @@ section here.
 - Unmounting or collapsing the panel finishes when another subscriber throws as picking is disarmed.
   A queued draw could still run after the unmount, and the window stayed open.
 - The note over a mix without a tape no longer offers stepping while the step button is disabled.
+- After the page behind a wire is replaced, the scrub bar reaches only as far as the new page's hold
+  has gone.
 
 ## 2.0.0
 

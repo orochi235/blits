@@ -72,7 +72,9 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     // Samples and the clock come every frame of the mix; both are drawn at most once a frame here.
     let queued = 0;
     let hold: HoldInfo | null = null;
-    // Taken from every reading, not just those drawn: one frame can carry several.
+    // Taken from every reading, not just those drawn: one frame can carry several. The agent's own
+    // furthest time stands alone, since a replaced page starts from less; only an agent too old to
+    // send one has its readings' furthest kept here.
     let frontier = Number.NEGATIVE_INFINITY;
     const draw = () => {
       queued = 0;
@@ -110,8 +112,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         hold = e.hold;
         if (hold.state !== 'held') frontier = Number.NEGATIVE_INFINITY;
         else {
+          if (hold.frontier !== undefined) frontier = hold.frontier;
           if (hold.now > frontier) frontier = hold.now;
-          if (hold.frontier !== undefined && hold.frontier > frontier) frontier = hold.frontier;
         }
         // Acknowledgments and releases cannot wait behind the ordinary sample batch.
         if (observe(hold)) dispatch({ kind: 'hold', hold, frontier });
