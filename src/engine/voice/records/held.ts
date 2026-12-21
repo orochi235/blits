@@ -175,6 +175,32 @@ export function metLeft<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I):
   voice.metRead ??= [];
   const read = voice.metRead;
   read.push({ subject, seq: mix.transport.seq });
+  // While the clock holds, frames leave from the middle and the oldest stays, so `trimMeetings`
+  // never reaches these: a sweep at each doubling keeps them bounded by the frames a seek can land on.
+  if (read.length >= (nextMetSweep.get(read) ?? 64)) sweepMeetings(mix, read);
+}
+
+/** The length at which a voice's `metRead` is next swept, by the array, so a new one starts over. */
+const nextMetSweep = new WeakMap<object, number>();
+
+/**
+ * Lets go of a subject's leaving from `met` that a later one of the same subject stands for: no frame
+ * a seek can land on lies between them, so a seek puts back both or neither.
+ */
+function sweepMeetings<I, O>(mix: Mixer<I, O>, read: { subject: I; seq: number }[]): void {
+  const frames = mix.transport.frames;
+  const later = new Map<I, number>();
+  let kept = read.length;
+  for (let i = read.length - 1; i >= 0; i--) {
+    const e = read[i] as (typeof read)[number];
+    const next = later.get(e.subject);
+    if (next !== undefined && !frames.landsBetween(e.seq, next)) continue;
+    later.set(e.subject, e.seq);
+    read[--kept] = e;
+  }
+  // The newest leaving of each subject stays, so some always do.
+  read.splice(0, kept);
+  nextMetSweep.set(read, Math.max(64, read.length * 2));
 }
 
 /** Forgets expired meetings after their page has been accepted by the store. */

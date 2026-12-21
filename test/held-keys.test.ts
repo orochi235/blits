@@ -1,5 +1,8 @@
+import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { objectPage } from '../src/engine/history/page-records.js';
+import type { Voice } from '../src/engine/voice/voice.js';
+import { mixerOf } from '../src/gpu/engine.js';
 import { kit, mix, patch, sum } from '../src/index.js';
 import { spring } from '../src/values/motion/motion.js';
 import { memoryStore } from './store.js';
@@ -58,5 +61,25 @@ describe('a subject met under a store', () => {
     const met = [...store.held.values()].filter((p) => p.stream === 'met');
     expect(met).toHaveLength(1);
     expect(met.map(objectPage)).toEqual([true]);
+  });
+});
+
+describe('a motion voice paused under history', () => {
+  it('keeps a bounded log of a subject it lets go of again and again', () => {
+    const m = mix<string, P>(kit<P>({ x: sum() }), { history: { ms: 50, tape: createHistory } });
+    m.sync(0);
+    m.cue({ patch: spring<string, P, number>('x', { from: 0, to: 10 }), stagger: () => 500 });
+    m.sync(10);
+    m.rate = 0;
+    const voice = (mixerOf(m) as unknown as { cued: Voice<string, P>[] }).cued[0] as Voice<
+      string,
+      P
+    >;
+    for (let i = 0; i < 2000; i++) {
+      m.sync(10 + i);
+      m.probe('a');
+      m.drop('a');
+    }
+    expect(voice.metRead?.length).toBeLessThan(200);
   });
 });

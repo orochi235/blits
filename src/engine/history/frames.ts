@@ -103,6 +103,23 @@ export class Frames {
     return undefined;
   }
 
+  /**
+   * Whether a seek could land on a frame numbered from `from` up to, not including, `to`: one memory
+   * holds, or any before the oldest it holds, which a store may keep.
+   */
+  landsBetween(from: number, to: number): boolean {
+    const list = this.list;
+    let lo = this.head;
+    if (lo >= list.length || from < (list[lo] as Frame).seq) return true;
+    let hi = list.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((list[mid] as Frame).seq < from) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo < list.length && (list[lo] as Frame).seq < to;
+  }
+
   /** Whether memory has passed a numbered frame it no longer holds, even inside a paused run. */
   passed(seq: number): boolean {
     const last = this.list[this.list.length - 1];
