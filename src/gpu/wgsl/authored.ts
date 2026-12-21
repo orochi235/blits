@@ -1,4 +1,5 @@
 import { type Diagnostic, shaderDirectives } from './directives.js';
+import { EASING_WGSL } from './easing.js';
 import {
   callOf,
   declaredAt,
@@ -7,6 +8,7 @@ import {
   templateClose,
   wgslTokens,
 } from './source.js';
+import { CLOCK_WGSL, FADE_WGSL, TAKE_WGSL } from './timing.js';
 
 /**
  * What a token of authored WGSL names: a `local` of the function it is in, a `module` declaration,
@@ -19,7 +21,7 @@ const MODULE = new Set(['fn', 'const', 'struct', 'alias', 'override', 'var']);
 const KEYWORD_ARGS = new Set(['builtin', 'diagnostic', 'interpolate']);
 
 /** The names `words` declares at module scope. */
-function moduleNames(words: readonly string[]): Set<string> {
+export function moduleNames(words: readonly string[]): Set<string> {
   const names = new Set<string>();
   let depth = 0;
   for (const [i, word] of words.entries()) {
@@ -95,9 +97,20 @@ export function meanings(
   return out;
 }
 
-/** Names the kernel declares around a shader, none of them the author's to read. */
-const ENGINE =
+/** What every kernel declares from fixed source, read from that source so no name falls behind. */
+const KERNEL = moduleNames(
+  wgslTokens([EASING_WGSL, CLOCK_WGSL, FADE_WGSL, TAKE_WGSL].join('\n')).map(([word]) => word),
+);
+
+/**
+ * The names a kernel generates per build: its bindings, its per-runner structs and functions, and
+ * the helpers of whichever channels and runners it takes, which are all `blits_` or `BLITS_`.
+ */
+const GENERATED =
   /^(?:blits_.*|BLITS_.*|subjects|table|values|frame|outv|persub|Subject|main|(?:Out|run|fold)_\d+)$/;
+
+/** Whether the kernel declares `name` around a shader, so it is not the author's to read. */
+const engine = (name: string) => KERNEL.has(name) || GENERATED.test(name);
 
 const INPUTS = new Set(['out', 'subject', 'phase', 'pass_index', 'lag']);
 const BOUND = new Set(['out', 'subject', 'params']);
@@ -227,7 +240,7 @@ function boundBody(
       // An input is a value, so where a function or a type goes its name is the helpers' own.
     } else if (INPUTS.has(word) && !called && !types.has(i)) continue;
     else if (meaning === 'module') edits.push({ from: start(i), to: start(i), text: scope });
-    else if (ENGINE.test(word)) engines(word);
+    else if (engine(word)) engines(word);
   }
   return edited(src, edits);
 }
@@ -269,7 +282,7 @@ function scopedHelpers(
         if (words[dot] === '.' && field !== undefined && params.includes(field))
           outside(`params.${field}`);
       }
-      if (ENGINE.test(word)) engines(word);
+      if (engine(word)) engines(word);
     }
   }
   return edited(src, edits);

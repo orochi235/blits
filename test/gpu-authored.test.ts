@@ -1,20 +1,20 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { NAMES } from './gpu/names.gpu.js';
+import { moduleNames } from '../src/gpu/wgsl/authored.js';
+import { wgslTokens } from '../src/gpu/wgsl/source.js';
+import { NAMES, sample } from './gpu/names.gpu.js';
 
 const make = (wgsl: string, helpers = '') =>
   shaderPatch<unknown, { v: number }>(1, { wgsl, helpers, at: () => ({ v: 0 }), writes: ['v'] });
 
-/** The kernel's names an author's own reading of WGSL would never give a meaning. */
-const internal = NAMES.filter(
-  (name) =>
-    /^(?:blits_|BLITS_|(?:Out|run|fold)_\d)/.test(name) ||
-    ['subjects', 'table', 'values', 'frame', 'outv', 'persub', 'Subject', 'main'].includes(name),
-);
+/** Every name a kernel the engine made declares at module scope, which a shader could reach undeclared. */
+const internal = [...moduleNames(wgslTokens(sample).map(([word]) => word))];
 
 it('refuses a body or a helper that reads a name of the kernel it does not declare', () => {
   expect(internal.length).toBeGreaterThan(20);
+  expect(internal).toEqual(expect.arrayContaining(['BlitsClock', 'BlitsTake']));
+  expect(NAMES).toEqual(expect.arrayContaining(internal));
   for (const name of internal) {
     expect(() => make(`out.v = f32(${name});`), name).toThrow(`a shader reads ${name}`);
     expect(() => make('out.v = f();', `fn f() -> f32 { return ${name}[0]; }`), name).toThrow(
