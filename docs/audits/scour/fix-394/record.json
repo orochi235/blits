@@ -1,0 +1,143 @@
+{
+ "run": 394,
+ "areas": [
+  {
+   "area": "core.marks.timing",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "555fd6b6538bbb9160fe33de4dfdf4c3cf853655",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/course.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/course.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/course.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/course.ts",
+        "src/engine/time/transport/pace.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Owner remap inverted by the owner's current direction, not the stage's (scour): fixed 75b040317 (with ec87be0c5, which moves the inversion back into the time map: `ownerReads` there now takes the direction, because a structural test in `test/owners.test.ts` keeps remap inversion there). Question: before and after the turn, timing now gives the same answer (shows.from 100; it was 315 after the turn). But both end `shows` at 404.7, while probes show the child until 619. `exitOf` counts a voice as out where its clock first reads its edge. On a remap plateau the engine keeps it until the clock leaves that edge. Should timing's exit test be \"leaves the edge\" (strict) rather than \"reaches it\"? That changes `exitOf`, `spentAt` and stages standing exactly at an edge, so I left it.",
+       "sha": "75b040317"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] A replaced child clock was erased over the stretch it had already run (scour): fixed a1ce717d8. The two \"hold where its owner runs back\" rows in `test/timing.test.ts` had pinned this bug, applying the new clock before it was written: `plays.from` was 200 instead of 500, and −1000..−600 where nothing plays. I updated both to what the engine actually did.",
+       "sha": "a1ce717d8"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] A child's clock write was dated to an earlier lap of its owner (scour): fixed a1ce717d8.",
+       "sha": "a1ce717d8"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] `paceAt` used a later owner ramp for a finished child (scour): fixed 75b040317.",
+       "sha": "75b040317"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] `shows` stopped at the last pass for a fade running past it (scour): fixed 3ea61b542. The `Timing.shows` doc said \"part of `plays`\", so I reworded it to say the fade counts past the last pass.",
+       "sha": "3ea61b542"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] The loop override kept the old starting elapsed for a voice a pending write turned backward (scour): fixed 0b7b2460c. The same fix covers a voice cued backward whose rate was rewritten while pending: it gave 200..250 where 200..300 is right.",
+       "sha": "0b7b2460c"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] A voice frozen at opening was reported spent (scour): fixed af0efc9e6. `spentAt` now asks `exitOf`.",
+       "sha": "af0efc9e6"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] A sibling-anchored out was missed while the owner's ramp turns it back (scour): fixed 9133cb1da. The `it.fails` is now an `it` and the TODO entry is gone. `place` and `outOf` now share `outTarget`. `resolve` takes `keep = false`, so a timing read doesn't store a join's answers or log to history.",
+       "sha": "9133cb1da"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour394-core.marks.timing-b1",
+     "verify": {
+      "ok": true,
+      "files": 9,
+      "testFiles": {
+       "failed": 0,
+       "passed": 434,
+       "total": 434
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.7163863999999998,
+     "minutes": 18.653683333333333
+    }
+   ]
+  }
+ ],
+ "commit": "555fd6b6538bbb9160fe33de4dfdf4c3cf853655",
+ "on": "main",
+ "started": "2026-12-21T18:31:50.621Z"
+}

@@ -1,0 +1,227 @@
+{
+ "area": "core.marks.timing",
+ "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+ "files": [
+  "src/engine/marks/course.ts",
+  "src/engine/marks/timing.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.22013529999999998,
+   "minutes": 1.7393333333333334,
+   "at": "2026-12-20T01:13:11.518Z",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1801382,
+   "minutes": 1.3635833333333334,
+   "at": "2026-12-20T01:14:34.148Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2399534,
+   "minutes": 1.8068833333333334,
+   "at": "2026-12-20T01:16:23.511Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Timing can date a child's clock write to an earlier lap of its owner",
+   "where": "src/engine/marks/course.ts:178 (courseOf)",
+   "severity": "medium",
+   "scenario": "Run an owner past local 400 ms, seek it back to 200 ms, then write its child's rate on the second visit to 400 ms. Advance a frame and ask for the child's timing. The course selects the first visit as the write time, so intervals on the first lap can use a rate the child only received on the second lap.",
+   "size": "function",
+   "cause": "inferred write time ignores the recorded mix timestamp in Stint.since",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/marks/course.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Replacing a child clock can erase the replaced clock's historical intervals",
+   "where": "src/engine/marks/course.ts:165 (courseOf)",
+   "severity": "medium",
+   "scenario": "Cue a long-running child at the start of its owner, play forward for 400 ms, reverse the owner, and change the child's rate while the owner runs backward. That write applies locally from -Infinity. The prior stint also begins at -Infinity, so nextBelow skips it and the single-clock path applies the new rate to the earlier forward stretch.",
+   "size": "design",
+   "cause": "selecting the surviving local stints discards clocks that were in force before a later write",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/marks/course.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A stepped owner remap uses its current direction to date both sides of a turn",
+   "where": "src/engine/marks/course.ts:108 (reachChild)",
+   "severity": "medium",
+   "scenario": "Give an owner the remap plateau from test/time-map.test.ts, which holds child time 100 over owner times 100–300, and ramp its rate from positive to negative so it turns above the plateau. While the owner still runs forward, a child's projected backward boundary at child time 100 uses owner time 100. On the backward stage it reaches that value at owner time 300.",
+   "size": "function",
+   "cause": "remap inversion uses owner.backs instead of the direction of the stage being inverted",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/marks/course.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Timing truncates a fade that runs past the last pass",
+   "where": "src/engine/marks/timing.ts:180 (work)",
+   "severity": "medium",
+   "scenario": "Start a 400 ms voice, fade it at 350 ms over 200 ms, and ask for timing. The fade starts during the passes and keeps the last frame visible until 550 ms. The fade cutoff is computed as 550 ms, but the shown interval is intersected with the pass interval, so shows.to is 400 ms.",
+   "size": "function",
+   "cause": "visibility is accumulated only inside pass intervals",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Timing treats a voice frozen at opening as permanently spent",
+   "where": "src/engine/marks/timing.ts:320 (spentAt)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms voice with seek 500 and freeze 'after', and before it starts ramp its rate from 1 to -1 over 400 ms. It starts frozen, turns, and reenters its passes at 500 ms after opening. Timing while pending reports 'never' because the initial elapsed exceeds the span, even though the freeze keeps the voice available to play backward.",
+   "size": "function",
+   "cause": "opening exhaustion ignores the freeze on the edge it tests",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Timing substitutes a later owner ramp for the rate a finished child left at",
+   "where": "src/engine/marks/course.ts:402 (paceAt)",
+   "severity": "medium",
+   "scenario": "Let a child finish under an owner running at rate 1, with a longer sibling keeping the owner alive. After the child finishes, set the owner to rate 2 and then ramp it to 3. Ask timing for the finished child while its record is available. Timing selects the correct earlier straight stage but evaluates the later ramp at the child's departure, returning the ramp's starting rate 2 instead of 1 and treating that earlier stage as bent.",
+   "size": "function",
+   "cause": "falls back from the historical stage to the live clock's ramp",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/marks/course.ts",
+    "src/engine/time/transport/pace.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A loop override keeps the old starting elapsed for a pending voice turned backward",
+   "where": "src/engine/marks/timing.ts:296 (clockFor)",
+   "severity": "medium",
+   "scenario": "On a running mix cue a 100 ms patch to start at host time 200, with no seek and the default forward rate. Before it starts, set its handle's rate to -1 and ask for timing with `{ loop: 2 }`. The pending rate flip puts its actual clock at elapsed 100. Timing keeps that anchor because the cue rate was forward and the handle was written, so the requested two-pass playback still reaches zero at host time 300. A matching cue with two passes and the same pending rate flip starts at elapsed 200 and runs to host time 400.",
+   "size": "function",
+   "cause": "treats a pending rate flip's implicit end anchor as an explicit clock placement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Timing omits a sibling-relative fade while its owner is ramping toward reverse.",
+   "where": "src/engine/marks/timing.ts:431 (outOf)",
+   "severity": "medium",
+   "scenario": "Cue a child with an out anchored to a later named sibling, advance the owner, and ramp it to reverse before it reaches the sibling's start. Timing misses the turn-dependent fade endpoint. The sibling-relative expected-failure case in test/timing.test.ts compares the projected endpoint with the last visible frame.",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "size": "function",
+   "cause": "turn fallback only handles numeric anchor targets",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 909
+}
