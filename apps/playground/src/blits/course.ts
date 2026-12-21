@@ -10,10 +10,13 @@ import type { Subject } from './stage';
 import { DEFAULT_PALETTE } from './stages/draw';
 import { drawnWeight } from './weight';
 
+/** A pose as a mix gives it: a channel whose rule has no rest is absent until something writes it. */
+type Read = Partial<Mixed>;
+
 /** The channels a track can draw as a line, each read as one number off a pose. */
-const NUMBERS: readonly [string, (p: Mixed) => number][] = [
-  ['offset x', (p) => p.offset[0] ?? 0],
-  ['offset y', (p) => p.offset[1] ?? 0],
+const NUMBERS: readonly [string, (p: Read) => number | undefined][] = [
+  ['offset x', (p) => p.offset?.[0]],
+  ['offset y', (p) => p.offset?.[1]],
   ['turn', (p) => p.turn],
   ['scale', (p) => p.scale],
   ['opacity', (p) => p.opacity],
@@ -180,7 +183,7 @@ export function* tracing(
       const blended = toHex(color, base);
       return blended === base ? CLEAR : hexOf(blended);
     };
-    const poses = new Map<string, Mixed>();
+    const poses = new Map<string, Read>();
     const angles = c.rules?.turn?.rule === 'angle' ? new Map<string, Rotation>() : null;
     yield* frames(
       c,
@@ -210,7 +213,7 @@ export function* tracing(
           const pose = poses.get(id);
           const rows = out.values.get(id);
           NUMBERS.forEach(([name, read], j) => {
-            // A `last` channel nothing writes yet reads undefined: a gap, as a blank sample is.
+            // A `last` or `mean` channel nothing writes yet reads undefined: a gap, as a blank sample is.
             const v =
               name === 'turn' && angles !== null ? angles.get(id)?.unwrapped : pose && read(pose);
             rows?.[j]?.push(v !== undefined && Number.isFinite(v) ? v : Number.NaN);

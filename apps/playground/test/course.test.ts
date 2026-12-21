@@ -425,6 +425,21 @@ it('unwraps full turns between plotted samples using the intermediate frames', (
   expect(track?.values?.map(Math.round)).toEqual([0, 360, 720, 1080]);
 });
 
+it('leaves a gap for a mean offset nothing writes while the voice’s scale still traces', () => {
+  const patch = {
+    kind: 'keys' as const,
+    period: 1000,
+    stops: [
+      { at: 0, delta: { scale: 1 } },
+      { at: 1, delta: { scale: 2 } },
+    ],
+  };
+  const c = { ...comp([held('grow', { patch })]), rules: { offset: { rule: 'mean' as const } } };
+  const rows = finish(tracing(c, subjects, 0, 5)).values.get('grow');
+  expect(rows?.[0]).toEqual([NaN, NaN, NaN, NaN, NaN]);
+  expect(coursesOf(c, subjects, 0, 5).get('grow')?.channel).toBe('scale');
+});
+
 it('keeps the owner weight at the opening of its child’s fade', () => {
   const c = {
     ...comp([held('kid', { owner: 'g', fade: { in: 100 } })], [group({ id: 'g', weight: 0.75 })]),
