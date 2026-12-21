@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A probe a `target` or `state` callback throws out of partway through linking a subject no longer keeps the voices and records it had gathered alive. They stayed in the mix's scratch until a later link wrote over them, so a subject dropped and voices cancelled after the error were held on.
 - A voice paused at `rate: 0` with its clock already past its last pass, as one cued with `rate: 0` and a `seek` beyond its length, completes at the next sync. It stayed live, and its `played` pending, until something else visited it.
 - A cue its mix refuses, as when the mix's `reduce` throws, no longer changes a motion patch another mix is playing, nor stages a GPU timing buffer for a voice that never joins. An angle mix's refused cue turned the other mix's tween onto the short arc, and each refused staggered GPU cue kept a buffer until the GPU side was cleared.
 - A `replaces` cue that would not start at its cue is refused in every form, as documented: one with an out-only anchor, and one cued while the mix dozes after `inert`, which starts only at the next sync. Each was accepted and took its predecessors out at once, so the subject lost their contribution while the replacement waited.

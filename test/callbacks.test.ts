@@ -122,6 +122,18 @@ describe('a callback that throws', () => {
     expect(m.marks(0, 1000).filter((k) => k.mark === 'start')).toHaveLength(1);
   });
 
+  it('out of a `target` partway through linking a subject keeps none of its voices or records', () => {
+    const m = mix<Part, Pose>(K());
+    const [s] = parts(1) as [Part];
+    m.cue({ patch: line(1000), target: () => true });
+    m.cue({ patch: line(1000), target: boom });
+    m.sync(10);
+    expect(() => m.probe(s)).toThrow('boom');
+    const mx = m as unknown as Mixer<Part, Pose>;
+    // The first voice's record was gathered before the second threw; nothing holds it on.
+    expect([...mx.linkHeld, ...mx.linkVoices].every((x) => x == null)).toBe(true);
+  });
+
   it('out of a fit further up, in a cue into a span a span holds, leaves no voice behind', () => {
     let throws = false;
     let asked = 0;
