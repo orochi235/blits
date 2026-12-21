@@ -1,8 +1,10 @@
+import { markElapsed, markStart } from '../marks/marks.js';
 import type { Voice } from '../voice/voice.js';
 import { type Clock, elapsedWith } from './clock.js';
 import { LIMIT, MOST } from './limits.js';
 import { openedAt, ownerZone, turnsOf } from './map.js';
 import { ownerReadingAt } from './origin.js';
+import { startOf } from './place.js';
 import type { Stint } from './stints.js';
 
 /** A stretch of elapsed time, its ends included. */
@@ -66,6 +68,9 @@ export function trimmed<I, O>(
   const { answers, reached } = dating(legs, rebuiltAt);
   const zone = endsOf(voice);
   const ending = endings(legs, zone, rebuiltAt);
+  // A voice that began running back and turned dates its marks where it last ran forward through them.
+  const marked = marksOf(voice);
+  if (marked.last) for (const e of marked.at) ending.push(...endings(legs, [e, e], rebuiltAt));
   const needed = new Array<boolean>(stints.length).fill(false);
   needed[0] = true;
   for (const { on } of answers) needed[on] = true;
@@ -76,7 +81,7 @@ export function trimmed<I, O>(
   const items = thinned(stints, count, legs, needed, reached, rebuiltAt);
   if (items.length <= MOST) return items.map(({ stint }) => stint);
   const pinned = new Set([...ending, ...ahead]);
-  const zones = zonesOf(voice, (stints[0] as Stint).anchorElapsed);
+  const zones = zonesOf(voice);
   const dates = new Set(pinned);
   for (const { on, base, peak } of answers) if (within(zones, base, peak)) dates.add(on);
   let out = joined(items, MOST, dates, count);
@@ -480,11 +485,28 @@ function within(zones: readonly Zone[], from: number, to: number): boolean {
 }
 
 /**
+ * The elapsed times a voice's marks are read at, in the pass the mark reader takes them from; `last`
+ * where it reads them where its clock last ran forward through them, not where it first read them.
+ */
+function marksOf<I, O>(voice: Voice<I, O>): { at: number[]; last: boolean } {
+  const marks = voice.spec.marks;
+  const start = marks === undefined ? Number.NaN : startOf(voice, true);
+  if (marks === undefined || !Number.isFinite(start)) return { at: [], last: false };
+  const { from, turnedForward } = markStart(voice, start);
+  const at: number[] = [];
+  for (const mark of Object.values(marks) as number[]) {
+    const e = markElapsed(voice, from, mark);
+    if (e !== undefined) at.push(e);
+  }
+  return { at, last: turnedForward };
+}
+
+/**
  * The elapsed times a voice's records and marks are dated at, which a later read must date the same:
  * its subjects' delays, where they freeze, its marks, and its children's own. In order and apart.
  */
-function zonesOf<I, O>(voice: Voice<I, O>, entered: number): Zone[] {
-  const all = zonesIn(voice, entered).sort((a, b) => a[0] - b[0]);
+function zonesOf<I, O>(voice: Voice<I, O>): Zone[] {
+  const all = zonesIn(voice).sort((a, b) => a[0] - b[0]);
   const out: Zone[] = [];
   for (const z of all) {
     const last = out[out.length - 1];
@@ -494,26 +516,17 @@ function zonesOf<I, O>(voice: Voice<I, O>, entered: number): Zone[] {
   return out;
 }
 
-function zonesIn<I, O>(voice: Voice<I, O>, entered: number): Zone[] {
-  const { soonest, latest, duration, arc } = voice;
+function zonesIn<I, O>(voice: Voice<I, O>): Zone[] {
+  const { soonest, latest, arc } = voice;
   const zones: Zone[] = [[Math.min(0, soonest), latest]];
   const ends = endsOf(voice);
   if (ends !== null) zones.push(ends);
-  const marks = voice.spec.marks;
-  if (marks !== undefined) {
-    // The first pass to hold a mark may be a later one, where the voice was cued with a seek.
-    const passes =
-      duration > 0 && duration < Infinity ? Math.ceil(Math.max(0, entered) / duration) : 0;
-    for (const at of Object.values(marks) as number[])
-      for (let pass = Math.max(0, passes - 1); pass <= passes; pass++)
-        zones.push([pass * duration + at || at, pass * duration + at || at]);
-  }
+  for (const e of marksOf(voice).at) zones.push([e, e]);
   if (arc !== null)
     for (const at of [arc.enter, arc.enter + voice.hold, arc.enter + voice.hold + arc.exit])
       if (Number.isFinite(at)) zones.push([at, at]);
   for (const child of voice.holding?.children ?? []) {
-    const { anchorElapsed } = child.stints?.[0] ?? child;
-    for (const [from, to] of zonesIn(child, anchorElapsed)) {
+    for (const [from, to] of zonesIn(child)) {
       const zone = ownerZone(voice, child, from, to);
       if (zone !== null) zones.push(zone);
     }

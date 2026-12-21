@@ -1,6 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { markOf } from '../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { LIMIT, MOST } from '../../../src/engine/time/limits.js';
 import { originOf } from '../../../src/engine/time/map.js';
@@ -303,5 +304,24 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
     voice.stints = [...trimmed(voice, list, count), ...list.slice(count)];
     expect(voice.stints.length).toBeLessThanOrEqual(MOST + MOST / 8);
     expect(originOf(voice, 100, false)).toBeCloseTo(620, 6);
+  });
+  it('keeps the date of a mark a voice cued running back reads where it turned forward', () => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const pass = patch<Part, Pose>(1000, () => ({ x: 10 }), { writes: ['x'] });
+    const h = m.cue({ patch: pass, loop: true, seek: 9500, rate: -1, marks: { m: 500 } });
+    const voice = m.cued[0] as Voice<Part, Pose>;
+    let t = 0;
+    while (voice.elapsedAt(t) > 3200) m.sync((t += FRAME));
+    // From its low near 3200, the pass that holds the mark is the one from 3000.
+    const dates = new Set<number | undefined>();
+    for (let i = 0; i < 3 * MOST; i++) {
+      m.sync((t += FRAME));
+      h.rate = wobble(i) / 2;
+      // Once it has run forward through it.
+      if (voice.elapsedAt(t) > 3600) dates.add(markOf(m, voice, 'm'));
+    }
+    expect(voice.stints?.length).toBeLessThan(3 * MOST);
+    expect([...dates]).toHaveLength(1);
   });
 });

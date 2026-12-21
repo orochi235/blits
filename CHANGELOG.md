@@ -162,6 +162,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A seek or rate write made at the mix time a mix went to sleep, before it slept, stays at that time when a later
   change in the sleep is moved to the wake. Waking moved every clock written at that mix time, so the earlier seek
   read as made at the wake, in a seek back, a projection, and the dates of what it started.
+- A mark of a looping voice cued running back keeps its date once the voice runs forward through it with its rate
+  written every frame. Its old clocks were trimmed by a pass of their own choosing, not the one the mark is read in,
+  and the clock that last ran forward through the mark could be joined, moving the mark.
 
 ## 2.0.0
 
