@@ -8,15 +8,22 @@ import { Side, useOutline } from './Side.js';
 import { initial, reduce } from './state.js';
 import { clockText, gridText } from './time.js';
 
-/** Matches casing variants, including sharp S, Greek sigma and dotted I. */
-const folded = (label: string) =>
-  label
+/**
+ * Unicode's full default case folding, of NFC text. Only a character Unicode says folding changes
+ * is touched, so ı stays apart from i. JavaScript has the property but no fold: it is the lowercase
+ * of the uppercase, or the uppercase itself where that is what the script folds to (Cherokee).
+ */
+const caseFold = (text: string) =>
+  text
     .normalize('NFC')
-    .toUpperCase()
-    .toLowerCase()
-    .replaceAll('ß', 'ss')
-    .replaceAll('ς', 'σ')
-    .replaceAll('i\u0307', 'i');
+    .replace(/\p{Changes_When_Casefolded}/gu, (c) => {
+      const upper = c.toLowerCase().toUpperCase();
+      return /\p{Changes_When_Casefolded}/u.test(upper) ? upper.toLowerCase() : upper;
+    })
+    .normalize('NFC');
+
+/** What the subject filter compares: labels case folded, with İ, which folds to a dotted i, as i. */
+const folded = (label: string) => caseFold(label).replaceAll('i\u0307', 'i');
 
 const armOwners = new WeakMap<Source, object>();
 
