@@ -85,6 +85,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **Types only: `fling` takes `home` only with a motion that has `to`, as a spring does.** A glide with `home` passed the
   types and threw. Leave `home` off, or drag a spring.
 
+### Added
+
+- `Hold.setGrid(grid, mix)` sets one mix's grid at once while a debugger holds its clock. Writing `Hold.grid` sets the
+  transport's, and threw where another mix on it had a different grid. With no `mix`, or on a transport with a grid of
+  its own, it sets the transport's too.
+
 ### Fixed
 
 - A probe a mix answers from its lanes makes each new array with the channel's `copy`, where it has one. It spread the rest instead, so a channel whose `copy` registers the arrays it makes, as in a `WeakMap`, was handed back one it had never seen.

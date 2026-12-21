@@ -369,11 +369,11 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         return;
       case 'grid':
         try {
-          if (hold !== null) hold.grid = c.grid;
-          else {
-            const m = current()?.mix as { grid?: number } | undefined;
-            if (m !== undefined && 'grid' in m) m.grid = c.grid;
-          }
+          const m = current()?.mix;
+          // A mix from a release before `setGrid` holds with the transport's grid alone.
+          if (hold !== null && 'setGrid' in hold) hold.setGrid(c.grid, m);
+          else if (hold !== null) (hold as Hold).grid = c.grid;
+          else if (m !== undefined && 'grid' in m) m.grid = c.grid;
         } catch {}
         sendHold();
         return;

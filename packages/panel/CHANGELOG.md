@@ -22,6 +22,8 @@ section here.
   pick was canceled had made it forget the new one. `arm` and `arming` carry an optional `seq`.
 - Deselecting a mix sends an empty subject list, so a second viewer on the same wire no longer lists
   the old mix's subjects.
+- The grid menu sets the picked mix's grid while its clock is held, as it does while free. It set the
+  grid of every mix on the transport, or nothing where another mix had a different one.
 
 ## 2.0.0
 

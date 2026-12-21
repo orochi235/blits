@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { kit, mix, patch, sum } from '@msb235/blits';
+import { kit, mix, patch, sum, transport } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it } from 'vitest';
 import { agent } from '../src/agent.js';
@@ -60,6 +60,22 @@ describe('the panel over a gridded mix', () => {
     a.send({ kind: 'step', ms: 50 });
     // The grid of 50 was set at 160, so its cells count from there.
     expect(last('hold')?.hold.shown).toBe(210);
+    a.send({ kind: 'hold', on: false });
+  });
+
+  it("sets only the picked mix's grid, held or free", () => {
+    const t = transport();
+    const picked = mix<unknown, Pose>(K, { name: 'grid-picked', transport: t });
+    const other = mix<unknown, Pose>(K, { name: 'grid-other', transport: t, grid: 40 });
+    t.sync(0);
+    const { a, last } = setup();
+    const id = last('mixes')?.mixes.find((x) => x.name === 'grid-picked')?.id as number;
+    a.send({ kind: 'mix', id });
+    a.send({ kind: 'grid', grid: 100 });
+    expect([picked.grid, other.grid]).toEqual([100, 40]);
+    a.send({ kind: 'hold', on: true });
+    a.send({ kind: 'grid', grid: 50 });
+    expect([picked.grid, other.grid]).toEqual([50, 40]);
     a.send({ kind: 'hold', on: false });
   });
 });
