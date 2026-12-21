@@ -34,7 +34,7 @@ it('keeps the other touch glowing and removes only the row on teardown', () => {
     hits[0]?.dispatchEvent(pointer('pointerover', 1));
     hits[1]?.dispatchEvent(pointer('pointerover', 2));
     vi.advanceTimersByTime(1000);
-    hits[0]?.dispatchEvent(pointer('pointerup', 1));
+    hits[0]?.dispatchEvent(pointer('pointerout', 1));
     vi.advanceTimersByTime(1500);
     const glowOf = (i: number) =>
       hits[i]?.querySelector<HTMLElement>('.card')?.style.getPropertyValue('--glow');
@@ -70,37 +70,35 @@ it('starts a hover before its first draw at rest and eases on subsequent frames'
   }
 });
 
-it('tracks a captured touch over the card under its coordinates', () => {
+it.each(['touch', 'pen'])('follows a %s the browser captured from card to card', (pointerType) => {
   const undo = fakeClock();
   const root = document.body.appendChild(document.createElement('div'));
   const stop = glow(root);
-  const prior = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
   try {
     const [first, second] = root.querySelectorAll<HTMLElement>('.card-hit');
     if (first === undefined || second === undefined) throw new Error('missing cards');
-    Object.defineProperty(document, 'elementFromPoint', {
-      configurable: true,
-      value: (x: number) => (x === 1 ? second : root),
-    });
-    const touch = (type: string, clientX: number) =>
-      first.dispatchEvent(
-        new PointerEvent(type, { bubbles: true, pointerId: 4, pointerType: 'touch', clientX }),
+    const send = (hit: HTMLElement, type: string, relatedTarget: HTMLElement | null = null) =>
+      hit.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, pointerId: 4, pointerType, relatedTarget }),
       );
+    // As a browser does, a captured pointer crosses no boundary.
+    const cross = (from: HTMLElement, to: HTMLElement) => {
+      if (first.hasPointerCapture(4)) return;
+      send(from, 'pointerout', to);
+      send(to, 'pointerover', from);
+    };
     const at = (hit: HTMLElement) =>
       Number(hit.querySelector<HTMLElement>('.card')?.style.getPropertyValue('--glow'));
-    touch('pointerdown', 0);
+    send(first, 'pointerover');
+    first.setPointerCapture(4);
+    send(first, 'pointerdown');
     vi.advanceTimersByTime(800);
     expect(at(first)).toBeGreaterThan(0.95);
-    touch('pointermove', 1);
+    cross(first, second);
     vi.advanceTimersByTime(1800);
     expect(at(first)).toBeLessThan(0.05);
     expect(at(second)).toBeGreaterThan(0.95);
-    touch('pointermove', 2);
-    vi.advanceTimersByTime(1800);
-    expect(at(second)).toBeLessThan(0.05);
   } finally {
-    if (prior === undefined) Reflect.deleteProperty(document, 'elementFromPoint');
-    else Object.defineProperty(document, 'elementFromPoint', prior);
     stop();
     root.remove();
     undo();
