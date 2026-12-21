@@ -337,15 +337,18 @@ it('keeps a repeated subject read after its earlier rows were forgotten', () => 
   expect(trail.frames(a)[0]?.pose.x).toBe(3);
 });
 
-it('retains a zero-width pulled vector alongside scalar channels', () => {
-  const m = mix<Part, { p: []; x: number }>(kit({ p: vec(0, sum()), x: sum() })) as Mixer<
+it('keeps scalar channels and no zero-width vector in pull history', () => {
+  type Pose = { p?: number[]; x: number };
+  const m = mix<Part, Pose>(kit<Pose>({ p: vec(0, last<number>()), x: sum() })) as Mixer<
     Part,
-    { p: []; x: number }
+    Pose
   >;
   const a = parts[0] as Part;
   m.sync(0);
   m.pull([a], { p: new Float64Array(0), x: new Float64Array(1) });
-  expect(m.pullTrail?.frames(a)[0]?.pose).toMatchObject({ p: [], x: 0 });
+  const pose = m.pullTrail?.frames(a)[0]?.pose;
+  expect(pose).toMatchObject({ x: 0 });
+  expect(pose).not.toHaveProperty('p');
 });
 
 it.each([

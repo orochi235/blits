@@ -254,11 +254,13 @@ function poseIn<I>(
     pose ??= Object.create(null) as Record<string, unknown>;
     seen ??= new Set();
     for (let c = 0; c < p.keys.length; c++) {
+      const axes = p.axes[c] as number;
+      // A zero-width column holds no numbers to say whether the pose had the vector at all.
+      if (axes === 0) continue;
       const key = p.keys[c] as string;
       if (seen.has(key)) continue;
       seen.add(key);
       orders?.set(key, p.order);
-      const axes = p.axes[c] as number;
       const data = p.data[c] as Float64Array;
       const v = valueAt(data, i * axes, axes, p.arrays[c]);
       if (v !== undefined || orders !== undefined) pose[key] = v;
