@@ -19,7 +19,8 @@ export interface Demo {
   history(ms?: number): NonNullable<MixOptions['history']>;
   /**
    * Takes input: calls `fn` on each event until the demo stops, and then paints what it changed, so
-   * a paused demo shows it too. Every press, key, and slider of a demo comes in here.
+   * a paused demo shows it too. Every press, key, and slider of a demo comes in here. A scroll is
+   * heard from any element inside `target`, though scrolls don't bubble.
    */
   on<K extends keyof HTMLElementEventMap>(
     target: HTMLElement | Window,
@@ -92,10 +93,11 @@ export function demo(
         const take = (e: Event) => {
           const act = () => fn(e as HTMLElementEventMap[typeof type]);
           if (stage.loop === undefined) act();
-          else stage.loop.act(act, type === 'pointermove');
+          else stage.loop.act(act, type === 'pointermove' || type === 'scroll');
         };
-        target.addEventListener(type, take);
-        register(() => target.removeEventListener(type, take));
+        const capture = type === 'scroll';
+        target.addEventListener(type, take, { capture });
+        register(() => target.removeEventListener(type, take, { capture }));
       },
       frame: (clock, sync, paint, opts) => {
         if (stopped) return;
