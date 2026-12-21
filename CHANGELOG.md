@@ -78,6 +78,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A stateful child sought while its owner runs back and speeds up dates its rebuilt state by the way its owner ran, not by
+  its speed at the seek. Under an owner ramping from -1 to -3, a child sought 50 ms in started its state 12.5 ms late.
 - `transport.drop` of a mix already dropped does nothing, where it threw. A mix made on another clock still throws.
 - A mix dropped from its transport reads as it stood at the drop. Its pose, `grid`, `rate`, `ramping`, `marks`, and
   `timing` followed whatever the transport's grid, rate, rebase, or announcements did next.

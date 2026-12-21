@@ -480,12 +480,16 @@ function datedOn<I, O>(
   const local = owner === null ? by : ownerReadingAt(owner, by, before);
   const stint = stintThen(voice, local, by, writes, elapsed);
   const clock = stint === null ? voice : clockOf(voice, stint);
-  if (owner !== null && stint?.since === by) {
-    const under = speedUnder(owner, by);
-    if (under < 0) {
-      const speed = under * rateWith(clock, local);
-      return speed > 0 ? by - Math.max(0, elapsedWith(clock, local) - elapsed) / speed : by;
-    }
+  const under = owner !== null && stint?.since === by ? speedUnder(owner, by) : 1;
+  if (owner !== null && under < 0) {
+    // Its local time came down to here, so it read `elapsed` above, where its owner ran back through.
+    const t = crossingWith(clock, elapsed, -1);
+    if (!Number.isFinite(t)) return by;
+    const at = search(owner, ownTimeFor(owner, t, true), -1, since, past(by), LAST, -Infinity);
+    if (at > -Infinity) return Math.min(at, by);
+    // From before its owner turned back, on as it ran when this was written.
+    const speed = under * rateWith(clock, local);
+    return speed > 0 ? by - Math.max(0, elapsedWith(clock, local) - elapsed) / speed : by;
   }
   const t = timeWith(clock, elapsed);
   if (!Number.isFinite(t)) return by;

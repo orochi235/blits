@@ -1,5 +1,8 @@
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import { originOf } from '../src/engine/time/map.js';
+import type { Voice } from '../src/engine/voice/voice.js';
+import { mixerOf } from '../src/gpu/engine.js';
 import { type Handle, kit, mix, type OwnerHandle, patch, sum } from '../src/index.js';
 
 // What a child's `seek` or `rate` does when it is written while its owner runs back: it holds.
@@ -143,4 +146,36 @@ describe('a child sought while its owner runs back steps as a voice on that cloc
             expect(x).toBeCloseTo(plain[i] as number, 6);
           });
         });
+});
+
+describe('a child sought while its owner speeds up running back', () => {
+  it('is dated along the way its owner ran, not by its speed at the seek', () => {
+    const m = mix<string, P>(kit<P>({ x: sum() }));
+    m.sync(0);
+    const owner = m.owns({});
+    const v = m.cue({
+      owner,
+      loop: false,
+      freeze: 'both',
+      stagger: () => 50,
+      patch: patch<string, P, { n: number }>(300, (_p, _s, { state }) => ({ x: state.n }), {
+        writes: ['x'],
+        state: () => ({ n: 0 }),
+        step: (s, dt) => {
+          s.n += dt;
+        },
+      }),
+    });
+    m.sync(200);
+    owner.rate = -1;
+    owner.ramp(-3, 100);
+    v.rate = -1;
+    m.sync(250);
+    v.seek(75);
+    const voice = mixerOf(m).cued.find((c) => c.holding === null) as unknown as Voice<string, P>;
+    // Its owner ran back 75 ms of its own from 200 to 250, so the child read 0 at 200.
+    expect(originOf(voice, 0, true)).toBeCloseTo(200, 9);
+    // And 30 where its owner had run back 30: s + s² / 100 = 30.
+    expect(originOf(voice, 30, true)).toBeCloseTo(200 + (Math.sqrt(22000) - 100) / 2, 9);
+  });
 });
