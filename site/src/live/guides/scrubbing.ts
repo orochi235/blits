@@ -84,7 +84,7 @@ export default demo((d) => {
     scrubber.min = String(m.horizon);
     scrubber.max = String(latest);
     scrubber.value = String(m.now);
-    scrubber.disabled = m.horizon >= latest;
+    scrubber.disabled = slider.locked() || m.horizon >= latest;
     const ahead = m.project(m.now + AHEAD);
     for (const dot of dots) {
       m.probe(dot.subject, pose);

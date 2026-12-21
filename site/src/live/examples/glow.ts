@@ -48,21 +48,13 @@ export default demo((d) => {
   d.on(row, 'pointerover', (e) => point(e.pointerId, cardAt(e.target)));
   d.on(row, 'pointerout', (e) => point(e.pointerId, cardAt(e.relatedTarget)));
   d.on(row, 'pointerleave', (e) => point(e.pointerId));
+  // A browser captures a touch, and some pens, for the card pressed, which would then hear every move
+  // as its own. Let go, the pointer enters and leaves cards as a mouse does.
   d.on(row, 'pointerdown', (e) => {
-    if (e.pointerType === 'touch') point(e.pointerId, cardAt(e.target));
-  });
-  d.on(row, 'pointermove', (e) => {
-    // A captured touch still reports to its original hit element.
-    if (e.pointerType === 'touch')
-      point(e.pointerId, cardAt(document.elementFromPoint(e.clientX, e.clientY)));
+    const pressed = e.target as Element;
+    if (pressed.hasPointerCapture(e.pointerId)) pressed.releasePointerCapture(e.pointerId);
   });
   d.on(row, 'pointercancel', (e) => point(e.pointerId));
-  d.on(row, 'lostpointercapture', (e) => {
-    if (e.pointerType === 'touch') point(e.pointerId);
-  });
-  d.on(row, 'pointerup', (e) => {
-    if (e.pointerType === 'touch') point(e.pointerId);
-  });
 
   // Quick to rise, slow to settle: lag eases each card's weight toward the pointer's 0 or 1.
   // `floor` ends the settle within a hundredth; below that, a card left at a sub-pixel offset

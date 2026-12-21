@@ -180,3 +180,22 @@ it('repaints paused dots, ghosts, and controls after an external seek', () => {
     finish();
   }
 });
+
+it('turns the slider off while a debugger holds the mix', () => {
+  const { slider, mix, finish } = guide();
+  try {
+    vi.advanceTimersByTime(500);
+    expect(slider.disabled).toBe(false);
+    const hold = watched()
+      .entries()
+      .find((entry) => Object.is(entry.mix, mix))
+      ?.hold();
+    vi.advanceTimersByTime(32);
+    expect(slider.disabled).toBe(true);
+    hold?.free();
+    vi.advanceTimersByTime(32);
+    expect(slider.disabled).toBe(false);
+  } finally {
+    finish();
+  }
+});
