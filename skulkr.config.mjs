@@ -25,6 +25,9 @@ export default {
         .replace(/\//g, '.'),
   },
 
+  // A landing moves local `main` only: Mike pushes (2026-12-21, after a drain pushed fifteen landings unasked).
+  git: { push: false },
+
   // How a batch of fixes is tested before main moves: the whole suite, on the fleet.
   gate: { name: 'test', command: ['onto', 'test'] },
 
