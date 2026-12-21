@@ -52,6 +52,22 @@ export function checkFold(channel: Channel<unknown>, key: PropertyKey): void {
 }
 
 /**
+ * Clears a channel no voice contributed to from a pose that has it, its own or inherited: its own
+ * is deleted, and one still inherited is covered by an undefined of the pose's own. The caller asks
+ * `key in pose` first: a miss is one inline-cached load, where a call here is one on every probe.
+ */
+export function clearAbsent(pose: Record<string, unknown>, key: string): void {
+  if (Object.hasOwn(pose, key)) delete pose[key];
+  if (pose[key] !== undefined)
+    Object.defineProperty(pose, key, {
+      value: undefined,
+      writable: true,
+      configurable: true,
+      enumerable: true,
+    });
+}
+
+/**
  * Whether a pose field can reuse its array without changing another channel's value. A frozen one
  * passes: the caller writes it with `overwrite`, whose first store throws before any is changed.
  */

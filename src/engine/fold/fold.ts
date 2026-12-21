@@ -9,7 +9,7 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
-import { overwrite } from './blank.js';
+import { clearAbsent, overwrite } from './blank.js';
 import { currentScalar, foldNumber, isVec, numericGeometry } from './channels.js';
 import { foldMean } from './mean.js';
 import { indexed, near } from './rest-equality.js';
@@ -336,16 +336,7 @@ export function foldWith<I, O>(
     const rest = channel.rest;
     const key = this.names[i] as string;
     if (rest === undefined) {
-      // `in` first: a miss is one inline-cached load, where `hasOwn` is a call on every probe.
-      if (!(key in pose)) continue;
-      if (Object.hasOwn(pose, key)) delete pose[key];
-      if (pose[key] !== undefined)
-        Object.defineProperty(pose, key, {
-          value: undefined,
-          writable: true,
-          configurable: true,
-          enumerable: true,
-        });
+      if (key in pose) clearAbsent(pose, key);
       continue;
     }
     // A stock array channel never keeps the pose's array, so one a last fold left in `out` is ours.

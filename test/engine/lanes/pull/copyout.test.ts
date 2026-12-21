@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { kit, last, mul, sum, vec } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
-import { ink, oklab } from '../../../../src/values/color/color.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import { color, ink, oklab } from '../../../../src/values/color/color.js';
 import { keys } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -169,3 +169,58 @@ it.each([false, true])('refuses a folded ink pose in ink replacement, lanes %s',
     m.probe(parts[0] as Part);
   }).toThrow(/four-number color contributions/);
 });
+
+/** The names of the channels a mix holds on lanes. */
+const lanedIn = (m: unknown): string[] =>
+  (m as Mixer<unknown, unknown>).lanes?.laned.map((ch) => ch.name) ?? [];
+
+/** A mix whose modules are loaded anew, as `written` keeps each source it made and any refusal. */
+const freshMix = async (generated: boolean): Promise<typeof mix> => {
+  vi.resetModules();
+  if (!generated)
+    vi.stubGlobal('Function', function refuse() {
+      throw new EvalError('refused');
+    });
+  return (await import('../../../../src/engine/mix/mixer.js')).mix;
+};
+
+it.each([
+  [true, true],
+  [true, false],
+  [false, true],
+])(
+  'covers an inherited value no voice contributes, lanes %s, generated copy %s',
+  async (lanes, made) => {
+    const mix = await freshMix(made);
+    try {
+      type Poses = { x: number; tint?: number[] };
+      const m = mix<Part, Poses>(kit<Poses>({ x: sum(), tint: color(last()) }), { lanes });
+      m.cue({ patch: keys(1000, [{ at: 0, delta: { x: 3 } }]), loop: true });
+      const tint = m.cue({
+        patch: keys(1000, [{ at: 0, delta: { tint: oklab(0x707070) } }]),
+        loop: true,
+      });
+      const parts = Array.from({ length: 16 }, (_, id) => ({ id }));
+      const out = Object.create({ tint: [9, 9, 9, 1] }) as Poses;
+      const frame = (t: number) => {
+        m.sync(t);
+        for (const s of parts) m.probe(s, out);
+      };
+      for (const t of [0, 10, 20]) frame(t);
+      expect(out.tint).toEqual([...oklab(0x707070)]);
+      tint.weight = 0;
+      for (const t of [30, 40]) {
+        frame(t);
+        expect(lanedIn(m)).toEqual(lanes ? ['x', 'tint'] : []);
+        expect(out.x).toBe(3);
+        expect(out.tint).toBeUndefined();
+        expect(Object.keys(out).sort()).toEqual(['tint', 'x']);
+      }
+      tint.weight = 1;
+      frame(50);
+      expect(out.tint).toEqual([...oklab(0x707070)]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);

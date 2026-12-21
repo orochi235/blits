@@ -1,5 +1,5 @@
 import type { Channel } from '../../types.js';
-import { overwrite } from '../fold/blank.js';
+import { clearAbsent, overwrite } from '../fold/blank.js';
 import type { Subject } from '../subject/subject.js';
 import { copy } from './debug/clone.js';
 import type { Mixer } from './mixer.js';
@@ -142,15 +142,7 @@ export function copyHeld<I, O>(mix: Mixer<I, O>, kept: unknown[], out: O): O {
       }
       continue;
     }
-    if (!(key in pose)) continue;
-    if (Object.hasOwn(pose, key)) delete pose[key];
-    if (pose[key] !== undefined)
-      Object.defineProperty(pose, key, {
-        value: undefined,
-        writable: true,
-        configurable: true,
-        enumerable: true,
-      });
+    if (key in pose) clearAbsent(pose, key);
   }
   return out;
 }
