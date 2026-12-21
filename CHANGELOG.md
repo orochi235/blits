@@ -223,6 +223,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   id of its own, so it ignored every later one. Pass `isPrimary` on a stand-in's events, as a browser's have it.
 - `checkPatch` takes a subject or state that still holds a buffer it transferred away, and reports a patch that transfers
   one of the subject's. It threw on such a buffer and on a `DataView` of it.
+- `checkPatch` takes a `clone` or `unpack` that copies a typed array out of a larger buffer, as `slice()` does. It compared
+  the whole buffer and the array's place in it. Where the state holds that buffer another way too, it still does.
 
 ## 2.0.0
 

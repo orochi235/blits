@@ -242,6 +242,36 @@ it('keeps overlapping typed and DataView regions on one backing buffer', () => {
   ]);
 });
 
+it('takes a copy of a view without the rest of its buffer', () => {
+  const state = () => {
+    const pool = Float32Array.of(9, 9, 1, 2);
+    return { vel: pool.subarray(2), data: new DataView(new ArrayBuffer(8), 4) };
+  };
+  const copying = (change: number) =>
+    cloning(state, ({ vel, data }) => {
+      const copy = { vel: vel.slice(), data: new DataView(data.buffer.slice(4)) };
+      copy.vel[1] = (copy.vel[1] as number) + change;
+      return copy;
+    });
+  expect(checkPatch(copying(0), { subject: {} })).toEqual([]);
+  expect(checkPatch(copying(1), { subject: {} })).toEqual([
+    'clone() gives a state unequal to the one it was given',
+  ]);
+});
+
+it('refuses a copied view cut off from the buffer the state also holds', () => {
+  const p = cloning(
+    () => {
+      const pool = new Float32Array(4);
+      return { pool: pool.buffer, vel: pool.subarray(2) };
+    },
+    ({ pool, vel }) => ({ pool: pool.slice(0), vel: vel.slice() }),
+  );
+  expect(checkPatch(p, { subject: {} })).toEqual([
+    'clone() gives a state unequal to the one it was given',
+  ]);
+});
+
 it('checks buffer and typed view metadata and preserves their cycles', () => {
   const tag = Symbol('tag');
   const buffer = Object.assign(new ArrayBuffer(4), { note: { count: 1 } });

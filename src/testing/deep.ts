@@ -17,6 +17,7 @@ const typedName = getter(typedArrayProto, Symbol.toStringTag);
 const typedBuffer = getter(typedArrayProto, 'buffer');
 const typedOffset = getter(typedArrayProto, 'byteOffset');
 const typedLength = getter(typedArrayProto, 'length');
+const typedBytes = getter(typedArrayProto, 'byteLength');
 const dataBuffer = getter(DataView.prototype, 'buffer');
 const dataOffset = getter(DataView.prototype, 'byteOffset');
 const dataLength = getter(DataView.prototype, 'byteLength');
@@ -262,7 +263,10 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
 /**
  * Whether `a` and `b` hold the same data: values compare as `Object.is` does, dates, patterns,
  * maps, sets and typed arrays by contents in order, other objects by prototype and every own
- * property, and where one holds an object in two places the other must too.
+ * property, and where one holds an object in two places the other must too. A view compares by the
+ * bytes it views, wherever they lie in its buffer, unless the buffer is held some other way too or
+ * carries properties of its own: then the buffers and the view's place in them must match. With
+ * `origins`, `b` is a snapshot taken of `a`, and buffers always must.
  */
 export function equal(
   a: unknown,
@@ -273,7 +277,31 @@ export function equal(
   const ab = new Map<object, object>();
   const ba = new Map<object, object>();
   const pending: [unknown, unknown][] = [[a, b]];
-  while (pending.length > 0) {
+  const views: [ArrayBufferView, ArrayBufferView][] = [];
+  const viewed = new Map<object, number>();
+  const count = (buffer: object) => viewed.set(buffer, (viewed.get(buffer) ?? 0) + 1);
+  while (pending.length > 0 || views.length > 0) {
+    if (pending.length === 0) {
+      // Every object has been reached, so what else holds each view's buffer is known.
+      for (const [v, w] of views.splice(0)) {
+        const a = viewOf(v);
+        const b = viewOf(w);
+        if (
+          ab.has(a.buffer) ||
+          ba.has(b.buffer) ||
+          (viewed.get(a.buffer) as number) > 1 ||
+          (viewed.get(b.buffer) as number) > 1
+        ) {
+          if (a.offset !== b.offset) return false;
+          pending.push([a.buffer, b.buffer]);
+        } else {
+          const gone = detached(a.buffer);
+          if (gone !== detached(b.buffer) || (!gone && !sameBytes(bytesOf(v), bytesOf(w))))
+            return false;
+        }
+      }
+      continue;
+    }
     const [x, y] = pending.pop() as [unknown, unknown];
     if (!reference(x) || !reference(y)) {
       if (!Object.is(x, y)) return false;
@@ -323,8 +351,19 @@ export function equal(
       if (!ArrayBuffer.isView(y)) return false;
       const a = viewOf(x);
       const b = viewOf(y);
-      if (a.name !== b.name || a.offset !== b.offset || a.length !== b.length) return false;
-      pending.push([a.buffer, b.buffer]);
+      if (a.name !== b.name || a.length !== b.length) return false;
+      if (
+        origins !== undefined ||
+        Reflect.ownKeys(a.buffer).length > 0 ||
+        Reflect.ownKeys(b.buffer).length > 0
+      ) {
+        if (a.offset !== b.offset) return false;
+        pending.push([a.buffer, b.buffer]);
+      } else {
+        count(a.buffer);
+        count(b.buffer);
+        views.push([x, y]);
+      }
     } else if (ArrayBuffer.isView(y)) return false;
     if (kind === '[object Map]' || kind === '[object Set]') {
       const size = kind === '[object Map]' ? mapSize : setSize;
@@ -363,6 +402,16 @@ export function equal(
     }
   }
   return true;
+}
+
+/** The bytes a view views, its buffer being attached. */
+function bytesOf(view: ArrayBufferView): Uint8Array {
+  const { name, buffer, offset, length } = viewOf(view);
+  return new Uint8Array(
+    buffer,
+    offset,
+    name === undefined ? length : (typedBytes.call(view) as number),
+  );
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
