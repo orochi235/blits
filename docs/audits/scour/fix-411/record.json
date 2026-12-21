@@ -1,0 +1,77 @@
+{
+ "run": 411,
+ "areas": [
+  {
+   "area": "site.src.live.examples.number-rules",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eac02b22e372eb8c1283bd79a734f73de803af8a",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "site/src/live/handoff.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/preview-picks.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "site/src/live/gpu-grid.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] `handoff` treats the gain-scaled weight as the new base weight (scour): fixed 3a2759e8d. It now reads the outgoing weights at full gain, then restores the gain, so it also works at gain 0. This covers crossfade and both retheme handlers.",
+       "sha": "3a2759e8d"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Every pick made while paused keeps its replaced preview mix (scour): fixed 872bde18e. `previewPicks.keep` now closes a pick at once when it is replaced at the same mix time it was made.",
+       "sha": "872bde18e"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] Full white-balance correction can tint the gray card (scour): fixed 7305f1988.",
+       "sha": "7305f1988"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour411-site.src.live.examples.number-rules-b1",
+     "verify": {
+      "ok": true,
+      "files": 16,
+      "testFiles": {
+       "failed": 0,
+       "passed": 436,
+       "total": 436
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.0971487999999994,
+     "minutes": 12.87495
+    }
+   ]
+  }
+ ],
+ "commit": "eac02b22e372eb8c1283bd79a734f73de803af8a",
+ "on": "main",
+ "started": "2026-12-21T20:15:16.329Z"
+}
