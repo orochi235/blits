@@ -1,0 +1,53 @@
+{
+ "run": 406,
+ "areas": [
+  {
+   "area": "core.lanes.lane",
+   "ledgerCommit": "ae10090855db827c024e1890fd51911fc5cced91",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d9620bfefc006de45c32671c6b11ed0276816040",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/lane.ts",
+        "src/engine/lanes/crowd/sample.ts",
+        "src/values/motion/motions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] A lane keeps a motion patch's number for a subject after the patch has given it up, so it plays another subject's motion (scour): fixed 053b714df",
+       "sha": "053b714df"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour406-core.lanes.lane-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 437,
+       "total": 437
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.4694425999999998,
+     "minutes": 6.5018666666666665
+    }
+   ]
+  }
+ ],
+ "commit": "d9620bfefc006de45c32671c6b11ed0276816040",
+ "on": "main",
+ "started": "2026-12-21T20:00:56.532Z"
+}
