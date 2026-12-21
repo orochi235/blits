@@ -578,6 +578,8 @@ export function openedAt<I, O>(voice: Voice<I, O>): number {
 
 /** A moment past `t`, where what began at `t` has begun whichever way `t` was rounded. */
 const past = (t: number): number => t + 1e-9 * Math.max(1, Math.abs(t));
+/** A moment short of `t`, as `past` is past it. */
+const shortOf = (t: number): number => t - 1e-9 * Math.max(1, Math.abs(t));
 
 /** Whether a voice that began to read again at `at` is past `elapsed` there, whichever way it runs from it. */
 function readsPast<I, O>(voice: Voice<I, O>, elapsed: number, at: number): boolean {
@@ -732,8 +734,7 @@ export function ownerZone<I, O>(
   // A child standing still short of it dates nothing more until its clock moves.
   const last = b === Infinity ? ownTimeFor(owner, child.anchorNow) : elapsedAt(owner, b);
   // Through mix time and back, each can round to the far side of the write it was made at.
-  const low = Math.min(first, start);
-  return [2 * low - past(low), past(Math.max(first, last, start))];
+  return [shortOf(Math.min(first, last, start)), past(Math.max(first, last, start))];
 }
 
 /** The mix times a ramp of a voice's clocks turned it around: each its owners took it through the turn, either way. */

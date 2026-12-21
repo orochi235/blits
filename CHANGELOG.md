@@ -96,6 +96,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An owner whose rate is written every frame keeps the clocks that date its children's records where it ran back through
+  them, and where a child was sought past what its owner had read. Those could be joined, which moved the dates a little.
 - A record of a child sought past its time, whose clock a ramp or its owner then runs back to it, dates from the seek, as
   one of a voice with no owner does. It waited for the clock to come back to it, so a staggered subject showed nothing.
 - A seek that brings back a subject's later life from a history store no longer costs an earlier life its step count in a frame both sent in, where the store loads only what `load` asks for. The later life paged again wrote that frame's row without the earlier one.

@@ -4,7 +4,7 @@ import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { markOf } from '../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { LIMIT, MOST } from '../../../src/engine/time/limits.js';
-import { originOf, turnsOf } from '../../../src/engine/time/map.js';
+import { originOf, ownerZone, turnsOf } from '../../../src/engine/time/map.js';
 import type { Stint } from '../../../src/engine/time/stints.js';
 import { trimmed } from '../../../src/engine/time/trim.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
@@ -347,5 +347,30 @@ describe('an owner whose ramp turns it, under an owner that runs back', () => {
     );
     // Its ramp peaks at 700 on its owner's clock: at 700 forward, and at 1300 run back.
     expect(turnsOf(voice as Voice<Part, Pose>).sort((a, b) => a - b)).toEqual([700, 1300]);
+  });
+
+  it('takes in every reading of an owner running back that dates a child running back under it', () => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const owner = m.owns({ rate: -1, seek: 100 });
+    m.cue({ owner, patch: ten(), rate: -1, seek: 0, start: 80 });
+    for (let i = 1; i <= 9; i++) m.sync(i * FRAME);
+    const child = m.cued.find((v) => v.owner !== null) as Voice<Part, Pose>;
+    const zone = ownerZone(child.owner as Voice<Part, Pose>, child, 0, 40);
+    expect([child.elapsedAt(20), child.elapsedAt(60)]).toEqual([0, 40]);
+    expect(zone?.[0]).toBeCloseTo(40, 6);
+    expect(zone?.[1]).toBeCloseTo(80, 6);
+  });
+  it('takes in all an owner read before one above it started, for a child sought past that', () => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const outer = m.owns({ start: 50 });
+    const owner = m.owns({ owner: outer });
+    m.cue({ owner, patch: ten(), seek: 500 });
+    for (let i = 1; i <= 9; i++) m.sync(i * FRAME);
+    const child = m.cued.find((v) => v.holding === null) as Voice<Part, Pose>;
+    const zone = ownerZone(child.owner as Voice<Part, Pose>, child, 0, 40);
+    expect(zone?.[0]).toBe(Number.NEGATIVE_INFINITY);
+    expect(zone?.[1]).toBeCloseTo(0, 6);
   });
 });
