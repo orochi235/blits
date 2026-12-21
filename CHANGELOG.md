@@ -153,6 +153,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A mix lets go at once of a voice that left for good, where its marks or its lanes held it until enough others had
   left. The subjects of the last pulls are no longer held once a cue takes `from: 'current'`, nor the voices of a
   future a seek back replaced.
+- A child whose rate is written in the frame its owner seeks back, keeping state, dates its stagger and records from
+  that seek once it has had many clock writes. Trimming its old clocks missed the owner's seek, and could let go of
+  the clock that read a delay again, moving the date of what that delay dates.
 
 ## 2.0.0
 

@@ -105,12 +105,17 @@ function legsOf<I, O>(voice: Voice<I, O>, stints: readonly Stint[], opened: numb
     if (!(to > since)) {
       // One of several writes at one time, read for that moment where it applied there.
       const t = localAt(voice, since, false);
-      if (from <= t) legs.push(legOn(stints, i, i, since, since, t, t, sought));
+      if (from <= t)
+        legs.push(legOn(stints, i, i, since, since, t, t, sought || soughtAt(breaks, next, since)));
       continue;
     }
     let at = Math.max(since, opened);
     let landed = sought && at === since;
-    while (next < breaks.length && (breaks[next] as Break).at <= at) next++;
+    // An owner's seek made as it begins puts it there as well as its own does.
+    while (next < breaks.length && (breaks[next] as Break).at <= at) {
+      const b = breaks[next++] as Break;
+      landed = (b.sought && b.at === at) || landed;
+    }
     for (;;) {
       const cut = breaks[next];
       const until = cut !== undefined && cut.at < to ? cut.at : to;
@@ -124,6 +129,13 @@ function legsOf<I, O>(voice: Voice<I, O>, stints: readonly Stint[], opened: numb
     }
   }
   return legs;
+}
+
+/** Whether an owner's seek, of `breaks` from `next` on, was made at mix time `at`. */
+function soughtAt(breaks: readonly Break[], next: number, at: number): boolean {
+  for (let k = next; k < breaks.length && (breaks[k] as Break).at <= at; k++)
+    if ((breaks[k] as Break).at === at && (breaks[k] as Break).sought) return true;
+  return false;
 }
 
 /** Adds what the first `i + 1` stints read as their owner's clock ran from `a` to `b`. */

@@ -236,4 +236,34 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
       expect(whole.length).toBeGreaterThan(4 * MOST);
       expect(child.stints?.length).toBeLessThan(3 * MOST);
     });
+  it('dates a child as one that keeps every clock does, its rate written as its owner seeks back', () => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const owner = m.owns({});
+    const h = m.cue({ owner, patch: counted(), start: 0, stagger: (s) => s.delay });
+    const delays = [0, 50, 130, 200, 400, 900];
+    for (const delay of delays) m.probe({ delay });
+    const child = m.cued.find((v) => v.owner !== null) as Voice<Part, Pose>;
+    const whole: Stint[] = [];
+    for (let i = 1; i <= MOST * 6; i++) {
+      m.sync(i * FRAME);
+      if (i % 120 === 0) {
+        // The owner's seek and the child's write share a mix time.
+        owner.seek(((i * FRAME) % 700) / 3, { state: 'keep' });
+        h.rate = 1.25 + (i % 3) / 10;
+      } else if (i % 5 > 0) h.rate = [0.5, 1, 2, 3][(i * 7) % 4] as number;
+      const ran = whole.length - 1;
+      for (const s of child.stints ?? []) if (s.n >= ran) whole[s.n] = s;
+      if (i % 7 > 0) continue;
+      const twin = Object.assign(Object.create(Object.getPrototypeOf(child)), child, {
+        stints: whole,
+      }) as Voice<Part, Pose>;
+      for (const e of delays)
+        expect(originOf(child, e, true), `${e} in at frame ${i}`).toBeCloseTo(
+          originOf(twin, e, true),
+          6,
+        );
+    }
+    expect(child.stints?.length).toBeLessThan(3 * MOST);
+  });
 });
