@@ -17,6 +17,32 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
+## Skulkr triage and fix runs, 2026-12-21 — current work
+
+**Mike asked** (2026-12-21): "let's do a skulkr triage pass", then "queue the fixes", then, on 22 triage asks ("all 22
+need my input? that seems like a really high hit rate"), agreed to rule what blits' correctness rule settles and file
+the redesigns, and then "add them to the decision artifact".
+
+**Done:** the triage stage ran over all 21 areas that had something to triage (`skulkr scour triage ls --tenant blits`
+now lists none). It ruled 106 defects itself; of its 22 asks, 8 were ruled under the correctness rule (recorded in
+`docs/decisions.md`, Behavior and Site, 2026-12-21) and 5 filed as `[agent]` entries under Engine in `docs/TODO.md`.
+The other 9 are cards q80–q88 on the "Scour rulings to make" artifact (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd),
+whose answers save to its `answers` collection (`db_list`). Record each answer with `skulkr scour rule <area> <ids> fix
+--why "<his choice as the fixer's direction>" --tenant blits` (skill `skulkr-rule`), then drop the card from `OPEN` in
+the page.
+
+**Running:** the fix drain over every triaged area, two fix runs at a time on the fleet; each lands through blits' gate
+and fast-forwards local `main`. `skulkr scour fix ls --tenant blits` shows where it stands; areas above the cut are
+still to run. Report what landed, what failed its gate, and the spend (`<state>/scour/usage.jsonl`, state is
+`~/.local/state/skulkr/blits`). Never push what it lands without Mike's say.
+
+**In skulkr** (`~/src/skulkr`, committed on `main`, unpushed): `da9e95c` makes `scour lanes --triage N` stick (the flag
+was parsed and dropped), and `4d3e410` makes the triage brief rule by a rule in the project's `CLAUDE.md` before asking a
+person. Three of 21 triage jobs first failed on "D… appears twice" in the model's reply; rerun, they recorded.
+
+**Before releasing 3.0.0:** what the drain lands goes in Unreleased too, so let it finish (or ask Mike) before
+`npm run release -- 3.0.0`.
+
 ## Getting ready to release 3.0.0 — current work
 
 **Mike asked** (2026-12-18, about 20:00): "keep going. i want to get ready to release". Before that, on the scour list:
