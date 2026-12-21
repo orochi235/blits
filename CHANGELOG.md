@@ -96,6 +96,17 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A child stepped to its start or its end by an owner taking it back over a seek steps to when that happened: where its
+  rate was written at the seek too, where a remap higher up held it there, and where its owner stood still at the seek and
+  then moved on. It was dated from another time, or not at all.
+- A child whose rate is written often keeps the dates of its records where an owner above its own was reversed, and took
+  its owner back over a change of rate or a seek. The clock it read furthest on there was let go of, so they moved.
+- A child sought ahead, taken back before that seek by its owner, and turned by an earlier ramp there keeps the dates its
+  records had. The turn counted as a new seek, so a staggered subject already met started over.
+- An owner whose rate is written every frame keeps the clocks that date its children's records where it ran back through
+  them, and where a child was sought past what its owner had read. Those could be joined, which moved the dates a little.
+- A record of a child sought past its time, whose clock a ramp or its owner then runs back to it, dates from the seek, as
+  one of a voice with no owner does. It waited for the clock to come back to it, so a staggered subject showed nothing.
 - A seek that brings back a subject's later life from a history store no longer costs an earlier life its step count in a frame both sent in, where the store loads only what `load` asks for. The later life paged again wrote that frame's row without the earlier one.
 - A frame two lives of one subject sent steps in keeps each life's count once in a history store. A voice whose paging failed partway, as when its patch's `pack` threw, lost the earlier life's count on the retry, so a rewind to that life could send its steps again; and each seek back that had a life page again listed it once more.
 - State a patch keeps with `setting.keep` stays with its owner when a record a history store gave back is paged again before every owner has asked for its state. The second paging forgot which owners had, so a read that asked in another order gave one owner's state to another.

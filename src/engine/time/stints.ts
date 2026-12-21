@@ -29,12 +29,22 @@ export interface Stint extends Standing {
   readonly since: number;
   /** How many were written before it, those let go of included. */
   readonly n: number;
-  /** Whether a seek put the voice on it. */
+  /** Whether a seek put the voice on it, or will where its owner's clock reaches it. */
   readonly sought: boolean;
+  /**
+   * For one that jumps where an earlier seek had it jump: listed again as a ramp turned the voice
+   * short of it, or written where that seek applies from and in its place. See `soughtThen`.
+   */
+  readonly again?: true;
   /** The mix time of the last one a seek made, of it and those before it, or later; -Infinity for none. */
   readonly soughtBy: number;
   /** For one written in a sleep, as it was before the sync that ended it. */
   readonly asleep?: Stint;
+}
+
+/** Whether a seek was made at a stint's `since`, and not before it: `sought` says only that it jumps there. */
+export function soughtThen(stint: Stint): boolean {
+  return stint.sought && stint.again !== true;
 }
 
 /** What a voice's controls say of its clock, with what one written before it was kept leaves out. */
@@ -232,13 +242,15 @@ function add<I, O>(
   const since = now > last.since ? now : last.since;
   // Written where the clock it left began, under an owner, it takes that one's place before there too.
   const replaces = voice.owner !== null && clockBoundary(was) === from;
-  const { from: left } = stints[running(voice, stints)] as Stint;
+  const left = stints[running(voice, stints)] as Stint;
+  const jumps = replaces && left.sought && !sought;
   const stint: Stint = {
     ...standing(voice),
-    from: replaces ? left : from,
+    from: replaces ? left.from : from,
     since,
     n,
-    sought,
+    sought: sought || jumps,
+    ...(jumps && { again: true }),
     soughtBy: sought ? since : last.soughtBy,
   };
   stints.push(stint);
@@ -271,12 +283,9 @@ export function turned<I, O>(voice: Voice<I, O>, was: Standing, from: number, no
   }
   add(voice, was, from, now, false);
   const list = voice.stints as Stint[];
-  let { since, soughtBy } = list[list.length - 1] as Stint;
-  for (let i = ahead.length - 1; i >= 0; i--) {
-    const again = ahead[i] as Stint;
-    if (again.sought) soughtBy = since;
-    list.push({ ...again, since, n: stintCount(list), soughtBy });
-  }
+  const { since, soughtBy } = list[list.length - 1] as Stint;
+  for (let i = ahead.length - 1; i >= 0; i--)
+    list.push({ ...(ahead[i] as Stint), since, n: stintCount(list), again: true, soughtBy });
   trim(voice, before);
 }
 

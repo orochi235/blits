@@ -91,20 +91,16 @@ Owner tags:
   always run at 2. `startOf` (`src/engine/time/place.ts`) asks `mixTime`, which knows only the
   owner's clock now; a `rate` on the child itself keeps 50. `startedAt` has the right time. An
   `it.fails` in `test/time-map.test.ts` shows it.
-- **[agent] `lastRunBack` misses a crossing in about 1 of 4,000 chains** (2026-12-18, measured):
-  `test/hardening/crossings.test.ts` checks it against what each clock read. Of 12,000 random chains, 725, 3040, and
-  9671 are wrong, two of them where an owner stood at, or stepped to, the edge of its remap as it was sought.
-  `BLITS_CHAIN_SEEDS=2001-12000` sweeps past the 2,000 the suite runs.
 - **[agent] `project` steps a child short once its owner runs back past its seek** (2026-12-18, measured, and older
   than the hold ruling): a stateful child sought near its end at 240 plays 400 from 340 on, and `project(360)` reads 300.
   Sought at 260, it plays 364 at 340 and reads 304. An `it.fails` in `test/engine/history/tape/project.test.ts` shows it.
-- **[agent] `originOf` is wrong for about 1 time in 1,200** (2026-12-18, measured), where `test/hardening/crossings.test.ts`
-  counts them by what happened in the chain. Two causes are known: an owner's stepped remap crossed at the edge it stood on,
-  and a seek on a clock still waiting, which replaces the clock it had.
-- **[agent] A child sought back after its end keeps its old `coast`** (2026-12-18, read; ruled 2026-12-21 in
-  `docs/decisions.md`, scour `core.time.map` D38, so retire this with its fix). A voice with no owner
-  reports the `coast` it has yet to reach, and so does a child whose topmost owner was sought; a child sought itself, or
-  through an owner in between, reports the one it already reached. `crossing` (`src/engine/time/map.ts`) keeps the difference, which is older than the clock list.
+- **[agent] `originOf` answers unlike the log for about 1 chain in 260** (2026-12-21, measured), where
+  `test/hardening/crossings.test.ts` counts them by what happened in the chain; `BLITS_CHAIN_SEEDS=2001-12000` sweeps
+  past the 2,000 the suite runs. Some are not wrong: a child taken back before its start waits for it again, which the
+  walk's log reads as play. The rest are not traced.
+- **[agent] `crossing` and `endReached` count a time a step passes over but never lands past** (2026-12-21, measured):
+  seed 7102 of `BLITS_CHAIN_SEEDS=2001-12000`. Its owner's stepped remap goes from 475 to 550 at once, where one clock would
+  read the time in between and another, sought at 550, takes over short of it.
 - **[agent] A rate written on a clock older than the voice's last rebuild keeps that clock's stamp**
   (2026-12-17, read, not reproduced): `unfit` can put a child back on a clock from before a seek
   rebuilt its records (`clockRebuilds` in `src/engine/voice/voice.ts`). A host `rate` write then

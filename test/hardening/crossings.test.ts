@@ -179,16 +179,15 @@ const LAWS: Record<string, Law> = {
 const KNOWN: Record<string, { seeds: number[]; chains: Record<string, number> }> = {
   'crossing, forward': { seeds: [], chains: {} },
   'crossing, backward': { seeds: [], chains: {} },
-  // Its owner stood at a plateau's edge where it was sought, which rounds to the far side.
-  lastRunBack: { seeds: [], chains: { behind: 1, rebuilt: 2, still: 2 } },
+  lastRunBack: { seeds: [], chains: {} },
   'crossing, since a rebuild': { seeds: [], chains: {} },
-  endReached: { seeds: [], chains: { rebuilt: 1, still: 1 } },
-  // A stepped remap passed at its very edge, a clock sought while it waited, whose first is lost, or
-  // one set while it waited and taken back before its anchor, which the log reads as if it ran.
-  originOf: { seeds: [], chains: { behind: 1, rebuilt: 6, sought: 2, still: 3 } },
+  endReached: { seeds: [], chains: {} },
+  // Some are a child taken back before its start, which waits for it again, though the log reads its
+  // clock as if it ran.
+  originOf: { seeds: [], chains: { rebuilt: 4, sought: 1, still: 1 } },
   'originOf, whatever was rebuilt': {
     seeds: [],
-    chains: { behind: 6, rebuilt: 5, sought: 3, still: 1 },
+    chains: { behind: 5, rebuilt: 4, sought: 2 },
   },
   reaches: { seeds: [], chains: {} },
 };
