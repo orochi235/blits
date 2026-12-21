@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A voice sharing one record across subjects keeps the state each of two nested calls keeps, where its patch, called for one subject, reads another whose call keeps state first. Only the inner subject took its record, so what the outer call kept was lost and its subject started over at the next frame.
 - A voice meets a subject once when its own `target`, `stagger` or `state` reads that subject. The read inside met it too, so the voice made two records for it and counted it twice, and a fade at rest waited for one subject more than there was.
 - A probe a `target` or `state` callback throws out of partway through linking a subject no longer keeps the voices and records it had gathered alive. They stayed in the mix's scratch until a later link wrote over them, so a subject dropped and voices cancelled after the error were held on.
 - A voice paused at `rate: 0` with its clock already past its last pass, as one cued with `rate: 0` and a `seek` beyond its length, completes at the next sync. It stayed live, and its `played` pending, until something else visited it.

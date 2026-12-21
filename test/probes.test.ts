@@ -192,6 +192,34 @@ it('does not give a nested keeper the outer subject’s borrowed record', () => 
   expect(nested).toBe(1);
 });
 
+it('keeps what an outer and a nested call each keep on a voice that shared one record', () => {
+  type Pose = { x: number };
+  const channel: Channel<number> = { ...sum() };
+  const m = mix<string, Pose>(kit({ x: channel }), { lanes: true });
+  const key = {};
+  let nests = true;
+  m.cue({
+    patch: patch(
+      1000,
+      (_phase, subject, setting) => {
+        if (subject === 'a' && nests) {
+          nests = false;
+          m.probe('b');
+        }
+        const count = setting.keep(key, () => ({ n: 0 }));
+        count.n++;
+        return { x: count.n };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  expect(m.probe('a').x).toBe(1);
+  m.sync(10);
+  expect([m.probe('a').x, m.probe('b').x]).toEqual([2, 2]);
+  expect((m as Mixer<string, Pose>).cued[0]?.seen).toBe(2);
+});
+
 it('keeps the outer lane decision when copying a pose makes a nested probe', () => {
   type Pose = { x: number; extra: { id: number } };
   let m: Mixer<string, Pose>;
