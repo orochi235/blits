@@ -198,6 +198,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   nonzero weight shared one warning, so whichever came second was never printed.
 - `track`, and a `fling`'s release, no longer count the motion before a pause longer than `stop`. A pointer that sat still
   and shifted a pixel as it lifted flung at the speed it had before the pause.
+- A `fling` with `home` sends its spring there however the drag ends. A cancel, a lost capture, or a teardown mid-drag left
+  the spring at the last held position.
+- A `fling` no longer writes to a subject its motion let go of mid-drag. A move, release, or teardown after `drop` made the
+  subject's state again, and it came back where the pointer had it.
+- A `fling` torn down by a host its press woke releases the pointer. It kept the capture, and a drag nothing could end.
+- A `fling` whose glide's `bounds` throw at the release still lets go at rest, so a subject past an edge springs back.
 
 ## 2.0.0
 

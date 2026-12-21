@@ -65,7 +65,7 @@ interface FlingOptions<V extends Value> {
  * Drags `subject` of a motion patch, usually a `glide`, by pointer on `target`, and flings it on
  * release at the pointer's velocity: a press stops it where it is, each move `set`s it under the
  * pointer, and letting go `push`es it. A spring targets the held position and takes `home` as its
- * target on release when supplied. Past the edge of a glide's `bounds` it follows less and less
+ * target when supplied, however the drag ends. Past the edge of a glide's `bounds` it follows less and less
  * of the drag, never more than `give` past; one caught farther out stays put until the drag brings
  * it back in. One pointer at a time; a canceled one lets go at rest. `axis` says how wide the
  * subject is: `'xy'` for two axes, else one. Returns the function that removes its listeners and
@@ -115,10 +115,11 @@ export function fling<I, O, V extends Value>(
     const edges = motion.bounds?.(subject);
     return edges === undefined ? undefined : ([flat(edges[0]), flat(edges[1])] as const);
   };
-  const hold = (x: number[]) => {
+  // A call to the motion can wake a host that tears this down, so each checks the drag is still on.
+  const hold = (x: number[], current: Drag) => {
     const target = value(x);
-    motion.set(subject, target);
-    motion.to?.(subject, target);
+    if (drag === current) motion.set(subject, target);
+    if (drag === current) motion.to?.(subject, target);
   };
   const release = (id: number) => {
     try {
@@ -127,12 +128,18 @@ export function fling<I, O, V extends Value>(
       // A pointer already gone holds no capture to release.
     }
   };
-  const rest = () => {
-    if (drag === undefined) return;
-    const id = drag.id;
+  /** The one end of a drag, however it ends: does nothing for one already over. */
+  const letGo = (ended: Drag, velocity: V) => {
+    if (drag !== ended) return;
     drag = undefined;
-    release(id);
-    motion.push(subject, zero);
+    release(ended.id);
+    // A write to a subject the motion let go of would make its state again.
+    if (motion.read(subject) === undefined) return;
+    if (opts.home !== undefined) motion.to?.(subject, opts.home);
+    motion.push(subject, velocity);
+  };
+  const rest = () => {
+    if (drag !== undefined) letGo(drag, zero);
   };
   const down = (e: PointerLike) => {
     if (e.button !== undefined && e.button !== 0) return;
@@ -169,18 +176,25 @@ export function fling<I, O, V extends Value>(
     const p0 = at(e);
     path.clear();
     path.add(e.timeStamp, here);
-    target.setPointerCapture?.(e.pointerId);
+    const current: Drag = { id: e.pointerId, from, far, p0, pointed: p0, held: here, edges };
+    // Set before the calls below, so a teardown one of them sets off finds a drag to end.
+    drag = current;
     try {
+      target.setPointerCapture?.(e.pointerId);
+      if (drag !== current) {
+        release(e.pointerId);
+        return;
+      }
       motion.push(subject, zero);
-      hold(here);
+      hold(here, current);
     } catch (error) {
-      release(e.pointerId);
+      letGo(current, zero);
       throw error;
     }
-    drag = { id: e.pointerId, from, far, p0, pointed: p0, held: here, edges };
   };
   /** Places the held subject and samples it where the followed axes moved. */
   const follow = (e: PointerLike, current: Drag) => {
+    if (motion.read(subject) === undefined) return;
     const p = at(e);
     const edges = bounds();
     const moved = p.some((pk, k) => pk !== current.pointed[k]);
@@ -211,7 +225,8 @@ export function fling<I, O, V extends Value>(
       current.far[k] = 0;
       return aim < lo ? lo - resist(lo - aim, give) : aim > hi ? hi + resist(aim - hi, give) : aim;
     });
-    hold(x);
+    hold(x, current);
+    if (drag !== current) return;
     current.held = x;
     if (moved) {
       path.add(e.timeStamp, x);
@@ -224,15 +239,14 @@ export function fling<I, O, V extends Value>(
   const up = (e: PointerLike) => {
     if (e.pointerId !== drag?.id) return;
     const current = drag;
+    let velocity = zero;
     try {
       // An unchanged pointer adds no sample, preserving the stillness measured by `stop`.
       follow(e, current);
+      velocity = value(path.velocity(e.timeStamp));
     } finally {
-      drag = undefined;
-      release(current.id);
+      letGo(current, velocity);
     }
-    if (opts.home !== undefined) motion.to?.(subject, opts.home);
-    motion.push(subject, value(path.velocity(e.timeStamp)));
   };
   const cancel = (e: PointerLike) => {
     if (e.pointerId === drag?.id) rest();
