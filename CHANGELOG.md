@@ -80,6 +80,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **`track` takes `axes` for samples that are arrays,** as `track<[number, number]>({ axes: 2 })`. Before its first sample
   such a track read the number `0` under a tuple's type, so destructuring it threw; it now reads a zero on each axis. A
   sample of another width throws, after `clear` too. A track of plain numbers needs no change.
+- **Types only: `fling` refuses a motion that takes only some numbers.** One whose `set`, `push`, or `to` took `0 | 1` passed,
+  and was then set to wherever the pointer was. Have them take any `number`, and round there.
 
 ### Fixed
 

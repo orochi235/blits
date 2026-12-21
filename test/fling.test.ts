@@ -693,6 +693,28 @@ it('rejects a home target on a motion with no to method', () => {
   expect(fns.size).toBe(0);
 });
 
+it('types a motion as one that takes any value a drag gives', () => {
+  const { target } = stage();
+  const any = {
+    read: (_: typeof page) => ({ value: 0, velocity: 0 }),
+    set: (_: typeof page, _y: number) => {},
+    push: (_: typeof page, _v: number) => {},
+  };
+  fling<typeof page, Pose, 0 | 1>(target, any, page)();
+  const picker = { ...any, set: (_: typeof page, _i: 0 | 1) => {} };
+  // @ts-expect-error: a drag sets positions between and past the two this motion takes.
+  fling<typeof page, Pose, 0 | 1>(target, picker, page)();
+  // @ts-expect-error: and so where its type is inferred.
+  fling(target, picker, page)();
+  const triple = spring<typeof page, Pose, [number, number, number]>('p', { to: [0, 0, 0] });
+  // @ts-expect-error: axis xy still takes no motion of three.
+  fling(target, triple, page, { axis: 'xy' })();
+  const pair = spring<typeof page, Pose, [number, number]>('p', { to: [0, 0] });
+  fling(target, pair, page, { axis: 'xy', home: [0, 0] })();
+  const pairs = spring<typeof page, Pose, readonly number[]>('p', { to: [0, 0] });
+  fling(target, pairs, page, { axis: 'xy', home: [0, 0] })();
+});
+
 it('ignores a descendant’s bubbling lost capture on a parent fling', () => {
   const { motion } = stub<number>(0);
   const { target, fire } = stage();

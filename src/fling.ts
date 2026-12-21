@@ -1,5 +1,5 @@
 import { track } from './fling/track.js';
-import type { Moving, Value } from './values/motion/motion.js';
+import type { Moving, Value, Widen } from './values/motion/motion.js';
 
 export { type Track, track } from './fling/track.js';
 
@@ -38,10 +38,17 @@ const REACH = 0.99;
 /** The drag past an edge that carries the subject `r` past it, within `REACH`, as `resist` maps it. */
 const unresist = (r: number, give: number): number => (give * r) / (PULL * (give - r));
 
-interface FlingMotion<I, O, V extends Value>
-  extends Pick<Moving<I, O, V>, 'read' | 'set' | 'push'> {
+/**
+ * Any value a drag gives, however narrow `V` is. Naming `V` itself only lets it be inferred. Each
+ * write is a property, not a method, so a motion that takes only some numbers does not fit.
+ */
+type Dragged<V extends Value> = V | Widen<V>;
+
+interface FlingMotion<I, O, V extends Value> extends Pick<Moving<I, O, V>, 'read'> {
+  set: (subject: I, value: Dragged<V>) => void;
+  push: (subject: I, velocity: Dragged<V>) => void;
   bounds?(subject: I): readonly [min: V, max: V] | undefined;
-  to?(subject: I, target: V): void;
+  to?: (subject: I, target: Dragged<V>) => void;
 }
 
 interface FlingOptions<V extends Value> {
@@ -110,7 +117,7 @@ export function fling<I, O, V extends Value>(
   let drag: Drag | undefined;
   const at = (e: PointerLike): number[] =>
     axis === 'x' ? [e.clientX] : axis === 'y' ? [e.clientY] : [e.clientX, e.clientY];
-  const value = (x: number[]): V => (axis === 'xy' ? x : x[0]) as V;
+  const value = (x: number[]) => (axis === 'xy' ? x : x[0]) as Widen<V>;
   const flat = (v: Value): number[] => (typeof v === 'number' ? [v] : [...v]);
   const zero = value(new Array<number>(width).fill(0));
   const bounds = (): Edges => {
@@ -131,7 +138,7 @@ export function fling<I, O, V extends Value>(
     }
   };
   /** The one end of a drag, however it ends: does nothing for one already over. */
-  const letGo = (ended: Drag, velocity: V) => {
+  const letGo = (ended: Drag, velocity: Widen<V>) => {
     if (drag !== ended) return;
     drag = undefined;
     release(ended.id);
