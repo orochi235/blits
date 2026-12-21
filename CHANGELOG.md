@@ -206,6 +206,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A `fling` whose glide's `bounds` throw at the release still lets go at rest, so a subject past an edge springs back.
 - A `fling` with `give: 0` keeps a subject caught past an edge where it is until the drag brings it in, as any other `give`
   does. It jumped to the edge at the first pixel.
+- A `fling` whose bounds change under the drag holds the subject where it is. Bounds that widened moved it with the
+  pointer still, bounds that went away lost that event's movement, and an edge that shrank past it counted as speed, so
+  an outward drag could fling inward. An edge that moves in brings the subject within `give` of it.
 
 ## 2.0.0
 

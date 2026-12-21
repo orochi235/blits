@@ -620,6 +620,19 @@ it('keeps the held position when elastic bounds disappear without pointer travel
   expect(motion.value).toBe(1080);
 });
 
+it('counts the travel of a release that finds the bounds gone', () => {
+  const { motion, pushed } = stub<number>(1060);
+  const { target, fire } = stage();
+  let edges: readonly [number, number] | undefined = [0, 1000];
+  motion.bounds = () => edges;
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0);
+  edges = undefined;
+  fire('pointerup', 20, 20);
+  expect(motion.value).toBe(1080);
+  expect(pushed.at(-1)).toBeCloseTo(1000, 9);
+});
+
 it('resumes elastic limits after an outlying catch returns inside the bounds', () => {
   const { motion } = stub<number>(1200, [0, 1000]);
   const { target, fire } = stage();

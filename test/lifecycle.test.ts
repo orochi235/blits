@@ -977,4 +977,81 @@ describe('a drag', () => {
     m.sync(10_000);
     expect(m.probe(part).y).toBeCloseTo(100, 6);
   });
+
+  /** A glide caught at `from` in `bounds`, whose edges a test moves while the pointer is held. */
+  const resizable = (from: number, edges: [number, number], give?: number) => {
+    const box: { edges: [number, number] | undefined } = { edges };
+    const p = playing(
+      glide<Part, Pose>('y', { from, bounds: () => box.edges as [number, number], settle: 0 }),
+    );
+    fling(p.target, p.patch, part, { give });
+    const y = (t: number) => {
+      p.m.sync(t);
+      return p.m.probe(part).y;
+    };
+    return { ...p, y, resize: (to: [number, number] | undefined) => (box.edges = to) };
+  };
+
+  it.each<[string, [number, number]]>([
+    ['widen past the subject', [0, 1300]],
+    ['widen short of it', [0, 1030]],
+    ['shrink within its reach', [0, 980]],
+  ])('stays where it is held as the edges %s', (_, to) => {
+    const { fire, y, resize } = resizable(1060, [0, 1000]);
+    fire('pointerdown', 0, 0);
+    resize(to);
+    fire('pointermove', 16, 0);
+    expect(y(20)).toBe(1060);
+    fire('pointermove', 32, 1);
+    expect(y(40)).toBeGreaterThan(1060);
+    expect(y(40)).toBeLessThanOrEqual(1061);
+  });
+
+  it('comes within reach of an edge that shrinks past it, and follows the drag in from there', () => {
+    const { fire, y, resize } = resizable(1000, [0, 1000]);
+    fire('pointerdown', 0, 0);
+    resize([0, 600]);
+    fire('pointermove', 16, 0);
+    const held = y(20);
+    expect(held).toBeGreaterThan(700);
+    expect(held).toBeLessThan(720);
+    resize([0, 500]);
+    fire('pointermove', 32, 0);
+    expect(y(40)).toBeCloseTo(held - 100, 9);
+    fire('pointermove', 48, -10);
+    expect(y(60)).toBeCloseTo(held - 110, 9);
+  });
+
+  it('flings at the speed of the pointer, not of an edge that shrank', () => {
+    const { m, patch, fire, resize } = resizable(100, [0, 100], 0);
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 10, 10);
+    resize([0, 50]);
+    fire('pointermove', 20, 10);
+    fire('pointerup', 30, 20);
+    m.sync(30);
+    expect(m.probe(part).y).toBe(50);
+    expect(patch.read(part)?.velocity).toBe(0);
+  });
+
+  it('keeps a drag past one hard edge as the other moves', () => {
+    const { fire, y, resize } = resizable(0, [0, 100], 0);
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 16, -50);
+    resize([0, 200]);
+    fire('pointermove', 32, -20);
+    expect(y(40)).toBe(0);
+    fire('pointermove', 48, 5);
+    expect(y(60)).toBe(5);
+  });
+
+  it('keeps a subject caught out past reach there as the edge moves in', () => {
+    const { fire, y, resize } = resizable(1200, [0, 1000]);
+    fire('pointerdown', 0, 0);
+    resize([0, 990]);
+    fire('pointermove', 16, 0);
+    expect(y(20)).toBe(1200);
+    fire('pointermove', 32, -250);
+    expect(y(40)).toBe(950);
+  });
 });

@@ -62,11 +62,12 @@ interface FlingOptions<V extends Value> {
  * Drags `subject` of a motion patch, usually a `glide`, by pointer on `target`, and flings it on
  * release at the pointer's velocity: a press stops it where it is, each move `set`s it under the
  * pointer, and letting go `push`es it. A spring targets the held position and takes `home` as its
- * target when supplied, however the drag ends. Past the edge of a glide's `bounds` it follows less and less
- * of the drag, never more than `give` past; one caught farther out stays put until the drag brings
- * it back in. One pointer at a time; a canceled one lets go at rest. `axis` says how wide the
- * subject is: `'xy'` for two axes, else one. Returns the function that removes its listeners and
- * lets go at rest of a pointer still down.
+ * target when supplied, however the drag ends. Past the edge of a glide's `bounds` it follows less
+ * and less of the drag, never more than `give` past; one caught farther out stays put until the drag
+ * brings it back in. Bounds that change mid-drag leave it where it is, or bring it within `give` of
+ * an edge that moved in past it. One pointer at a time; a canceled one lets go at rest. `axis` says
+ * how wide the subject is: `'xy'` for two axes, else one. Returns the function that removes its
+ * listeners and lets go at rest of a pointer still down.
  *
  * @category fling
  */
@@ -100,6 +101,7 @@ export function fling<I, O, V extends Value>(
     throw new RangeError('blits: a fling takes a finite give of 0 or more');
   if (opts.home !== undefined && typeof motion.to !== 'function')
     throw new RangeError('blits: a fling with home needs a motion that takes a target');
+  const most = give * REACH;
   const width = axis === 'xy' ? 2 : 1;
   const path = track<number[]>({ ms: opts.ms, stop: opts.stop, axes: width });
   let drag: Drag | undefined;
@@ -108,9 +110,9 @@ export function fling<I, O, V extends Value>(
   const value = (x: number[]): V => (axis === 'xy' ? x : x[0]) as V;
   const flat = (v: Value): number[] => (typeof v === 'number' ? [v] : [...v]);
   const zero = value(new Array<number>(width).fill(0));
-  const bounds = () => {
+  const bounds = (): Edges => {
     const edges = motion.bounds?.(subject);
-    return edges === undefined ? undefined : ([flat(edges[0]), flat(edges[1])] as const);
+    return edges === undefined ? undefined : [flat(edges[0]), flat(edges[1])];
   };
   // A call to the motion can wake a host that tears this down, so each checks the drag is still on.
   const hold = (x: number[], current: Drag) => {
@@ -138,6 +140,59 @@ export function fling<I, O, V extends Value>(
   const rest = () => {
     if (drag !== undefined) letGo(drag, zero);
   };
+  const least = (edges: Edges, k: number): number => edges?.[0][k] ?? Number.NEGATIVE_INFINITY;
+  const greatest = (edges: Edges, k: number): number => edges?.[1][k] ?? Number.POSITIVE_INFINITY;
+  /** Where on axis `k` a drag inside `edges` can hold a subject, nearest `x`. */
+  const reachable = (edges: Edges, k: number, x: number): number =>
+    Math.max(least(edges, k) - most, Math.min(greatest(edges, k) + most, x));
+  /** Starts the drag of axis `k` over from where the subject is held and the pointer last was. */
+  const grip = (current: Drag, k: number) => {
+    const x = current.held[k] as number;
+    const lo = least(current.edges, k);
+    const hi = greatest(current.edges, k);
+    const far = x <= lo - most ? -1 : x >= hi + most ? 1 : 0;
+    current.p0[k] = current.pointed[k] as number;
+    current.far[k] = far;
+    if (far !== 0) current.from[k] = x;
+    else if (x < lo) current.from[k] = lo - unresist(lo - x, give);
+    else if (x > hi) current.from[k] = hi + unresist(x - hi, give);
+    else current.from[k] = x;
+  };
+  /** Where the drag puts the subject with the pointer at `p`. */
+  const carry = (current: Drag, p: number[]): number[] =>
+    current.from.map((from, k) => {
+      const aim = from + ((p[k] as number) - (current.p0[k] as number)) * scale;
+      const lo = least(current.edges, k);
+      const hi = greatest(current.edges, k);
+      if (current.far[k] === 1 && from > hi && aim > hi) return Math.min(from, aim);
+      if (current.far[k] === -1 && from < lo && aim < lo) return Math.max(from, aim);
+      current.far[k] = 0;
+      return aim < lo ? lo - resist(lo - aim, give) : aim > hi ? hi + resist(aim - hi, give) : aim;
+    });
+  /**
+   * Holds the subject against edges that changed under the drag. It stays where it is, unless an
+   * edge moved in and left it out of reach, and that jump goes to `shift`, not to its velocity.
+   */
+  const resize = (current: Drag, edges: Edges) => {
+    current.edges = edges;
+    const put = carry(current, current.pointed);
+    // The motion may keep the array it was last set to.
+    const held = [...current.held];
+    current.held = held;
+    for (let k = 0; k < width; k++) {
+      const x = held[k] as number;
+      const kept = reachable(edges, k, x);
+      const allowed = current.far[k] === 0 || current.caught[k] === true || kept === x;
+      if (put[k] === x && allowed) continue;
+      if (kept !== x) {
+        current.shift ??= held.map(() => 0);
+        current.shift[k] = (current.shift[k] as number) + kept - x;
+        held[k] = kept;
+      }
+      current.caught[k] = false;
+      grip(current, k);
+    }
+  };
   const down = (e: PointerLike) => {
     if (e.button !== undefined && e.button !== 0) return;
     if (drag !== undefined) {
@@ -158,22 +213,21 @@ export function fling<I, O, V extends Value>(
         `blits: a fling on axis ${axis} drags a subject ${width} wide, not ${here.length}`,
       );
     const edges = bounds();
-    const far = here.map((x, k) => {
-      if (edges === undefined) return 0;
-      const lo = edges[0][k] as number;
-      const hi = edges[1][k] as number;
-      return x < lo - give * REACH ? -1 : x > hi + give * REACH ? 1 : 0;
-    });
-    const from = here.map((x, k) => {
-      if (edges === undefined || far[k] !== 0) return x;
-      const lo = edges[0][k] as number;
-      const hi = edges[1][k] as number;
-      return x < lo ? lo - unresist(lo - x, give) : x > hi ? hi + unresist(x - hi, give) : x;
-    });
     const p0 = at(e);
+    const current: Drag = {
+      id: e.pointerId,
+      from: [...here],
+      far: here.map(() => 0),
+      caught: here.map((x, k) => reachable(edges, k, x) !== x),
+      p0: [...p0],
+      pointed: p0,
+      held: here,
+      edges,
+      shift: undefined,
+    };
+    for (let k = 0; k < width; k++) grip(current, k);
     path.clear();
     path.add(e.timeStamp, here);
-    const current: Drag = { id: e.pointerId, from, far, p0, pointed: p0, held: here, edges };
     // Set before the calls below, so a teardown one of them sets off finds a drag to end.
     drag = current;
     try {
@@ -195,38 +249,16 @@ export function fling<I, O, V extends Value>(
     const p = at(e);
     const edges = bounds();
     const moved = p.some((pk, k) => pk !== current.pointed[k]);
-    const before = current.edges;
-    current.edges = edges;
-    if (before !== undefined && edges === undefined) {
-      // Without the old edges, the inverse-resistance offset is no longer a drag origin.
-      current.from = current.held;
-      current.far.fill(0);
-      current.p0 = p;
-      current.pointed = p;
-      if (moved) path.add(e.timeStamp, current.held);
-      return;
-    }
-    const unchanged =
-      before === undefined || edges === undefined
-        ? before === edges
-        : edges.every((edge, i) => edge.every((x, k) => x === before[i]?.[k]));
-    if (!moved && unchanged) return;
-    const x = current.from.map((from, k) => {
-      const travel = ((p[k] as number) - (current.p0[k] as number)) * scale;
-      const aim = from + travel;
-      if (edges === undefined) return aim;
-      const lo = edges[0][k] as number;
-      const hi = edges[1][k] as number;
-      if (current.far[k] === 1 && from > hi && aim > hi) return Math.min(from, aim);
-      if (current.far[k] === -1 && from < lo && aim < lo) return Math.max(from, aim);
-      current.far[k] = 0;
-      return aim < lo ? lo - resist(lo - aim, give) : aim > hi ? hi + resist(aim - hi, give) : aim;
-    });
+    const resized = !same(current.edges, edges);
+    if (resized) resize(current, edges);
+    else if (!moved) return;
+    const x = moved ? carry(current, p) : current.held;
     hold(x, current);
     if (drag !== current) return;
     current.held = x;
     if (moved) {
-      path.add(e.timeStamp, x);
+      const shift = current.shift;
+      path.add(e.timeStamp, shift === undefined ? x : x.map((v, k) => v - (shift[k] as number)));
       current.pointed = p;
     }
   };
@@ -268,12 +300,26 @@ export function fling<I, O, V extends Value>(
   };
 }
 
+type Edges = readonly [min: number[], max: number[]] | undefined;
+
+const same = (a: Edges, b: Edges): boolean =>
+  a === undefined || b === undefined
+    ? a === b
+    : a.every((edge, i) => edge.every((x, k) => x === b[i]?.[k]));
+
 interface Drag {
   id: number;
+  /** Where the drag aims with the pointer at `p0`, before an edge resists it. */
   from: number[];
+  /** Which edge each axis is held out past reach of, 1 the greatest and -1 the least, else 0. */
   far: number[];
+  /** Whether the press caught each axis out past reach, where it stays as the edges change. */
+  caught: boolean[];
   p0: number[];
+  /** Where the pointer last was. */
   pointed: number[];
   held: number[];
-  edges: readonly [number[], number[]] | undefined;
+  edges: Edges;
+  /** How far changes of the edges have moved the subject, which no pointer did. */
+  shift: number[] | undefined;
 }
