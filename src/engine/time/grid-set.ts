@@ -96,8 +96,9 @@ export function setGrid(t: Transport, grid: number, mix: Any | null, origin?: nu
 }
 
 /**
- * The host timestamp from `timestamp` on at which `mix` next samples a new time: the next boundary
- * on its grid, `timestamp` itself with no grid, and Infinity where its clock never gets there.
+ * The host timestamp from `timestamp` on at which `mix` next samples a new time: where its clock
+ * reaches the next boundary on its grid, running either way. `timestamp` itself with no grid, and
+ * Infinity where its clock never gets there, as one standing still doesn't.
  */
 export function nextFrameAt(mix: Any, timestamp: number): number {
   // No frame reaches a dropped mix.
@@ -105,9 +106,9 @@ export function nextFrameAt(mix: Any, timestamp: number): number {
   if (mix.grids === null && mix.clock.grids === null) return timestamp;
   const t = mix.time(timestamp);
   if (Number.isNaN(t)) return timestamp;
-  const b = nextBoundary(mix, t);
-  if (b === t) return timestamp;
-  const at = mix.when(b);
+  const top = nextBoundary(mix, t, 1);
+  if (top === t) return timestamp;
+  const at = mix.transport.leaves(timestamp, top, nextBoundary(mix, t, -1));
   return at < timestamp ? timestamp : at;
 }
 

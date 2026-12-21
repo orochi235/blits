@@ -107,6 +107,19 @@ export class GridLine {
     else this.marks.push(mark);
   }
 
+  /** The mix time of the first setting in force after `t`; Infinity for none. */
+  after(t: number): number {
+    const over = this.over;
+    if (over !== null && t >= over.at) return Number.POSITIVE_INFINITY;
+    let next = over === null ? Number.POSITIVE_INFINITY : over.at;
+    for (let i = this.marks.length - 1; i >= 0; i--) {
+      const { at } = this.marks[i] as GridMark;
+      if (!(at > t)) break;
+      if (at < next) next = at;
+    }
+    return next;
+  }
+
   /** Lets go of the settings made after frame `seq`, which a seek back to it takes back. */
   cut(seq: number): void {
     let n = this.marks.length;
@@ -126,13 +139,6 @@ export class GridLine {
   /** A copy that a projection reads by, which later settings on this one leave alone. */
   copy(): GridLine {
     return new GridLine(0, [...this.marks], this.over);
-  }
-
-  /** Every setting in force somewhere, oldest first: the host's ends the tape's at its time. */
-  all(): readonly GridMark[] {
-    const over = this.over;
-    if (over === null) return this.marks;
-    return [...this.marks.filter((m) => m.at < over.at), over];
   }
 }
 
@@ -171,13 +177,23 @@ export function gridOf<I, O>(mix: Mixer<I, O>): number {
 }
 
 /**
- * The mix time after `t` where `mix`'s sampling time next moves: the next boundary on its grid,
- * or `t` itself where it has no grid then, so every frame moves it.
+ * The mix time where `mix`'s sampling time next moves as its clock runs from `t`, forward for `way`
+ * 1 and back for -1: the edge of the cell it is in or, where that is nearer, where a setting was
+ * made. Running back, `t` itself on such an edge, since any time before it samples another. `t` too
+ * where it has no grid then, so every frame moves it.
  */
-export function nextBoundary<I, O>(mix: Mixer<I, O>, t: number): number {
+export function nextBoundary<I, O>(mix: Mixer<I, O>, t: number, way: 1 | -1): number {
   const mark = gridMarkOf(mix, t);
   if (mark === undefined || mark.grid === 0) return t;
-  return snap(t, mark) + mark.grid;
+  const cell = snap(t, mark);
+  if (way > 0) return Math.min(cell + mark.grid, nextSettingAfter(mix, t));
+  // A time an ulp short of an edge samples from it, as if it were past it.
+  return Math.min(t, Math.max(cell, settingAt(mix.clock.grids, t), settingAt(mix.grids, t)));
+}
+
+/** The mix time `line`'s setting in force at `t` was made; -Infinity for no line. */
+function settingAt(line: GridLine | null, t: number): number {
+  return line === null ? Number.NEGATIVE_INFINITY : line.at(t).at;
 }
 
 /**
@@ -194,8 +210,8 @@ export function boundariesIn<I, O>(
   const out: number[] = [];
   let t = from;
   while (t < to) {
-    const mark = gridMarkOf(mix, t);
-    if (mark === undefined || mark.grid === 0) {
+    const b = nextBoundary(mix, t, 1);
+    if (b === t) {
       // Off here: on again only where a later setting starts, which the next lookup finds.
       const next = nextSettingAfter(mix, t);
       if (!(next < to)) break;
@@ -204,9 +220,6 @@ export function boundariesIn<I, O>(
       continue;
     }
     on = true;
-    let b = snap(t, mark) + mark.grid;
-    const next = nextSettingAfter(mix, t);
-    if (next < b) b = next;
     if (!(b < to)) break;
     out.push(b);
     if (out.length > most)
@@ -218,13 +231,7 @@ export function boundariesIn<I, O>(
 
 /** The mix time of the first grid setting after `t` on either of `mix`'s lines; Infinity for none. */
 function nextSettingAfter<I, O>(mix: Mixer<I, O>, t: number): number {
-  let next = Number.POSITIVE_INFINITY;
-  for (const line of [mix.clock.grids, mix.grids])
-    if (line !== null)
-      for (const m of line.all())
-        if (m.at > t && m.at < next) {
-          next = m.at;
-          break;
-        }
-  return next;
+  const shared = mix.clock.grids?.after(t) ?? Number.POSITIVE_INFINITY;
+  const own = mix.grids?.after(t) ?? Number.POSITIVE_INFINITY;
+  return Math.min(shared, own);
 }

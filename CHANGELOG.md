@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `next` answers for the way the mix's clock runs. Run back, a mix on a `grid` gave `Infinity`, so a `ticker` slept while it should have kept moving; it now gives when the clock comes back to the start of its cell. It also counts a grid set or turned off before the next boundary, which it ran past.
 - A `grid` set after a seek back keeps the cells it counted once the mix plays past its recorded calls, where the last grid recorded has the same size. It moved to the recorded one's cells. A recorded grid played again under one of its size is kept too, so a seek on past it lands on that grid, not the one before.
 - A seek back on a mix with a `grid` leaves `now` at the time sought. It read the time rounded down onto the grid until the next sync, and a grid set there counted its cells from the rounded time.
 - An owner whose `remap` holds its children's clock at a child's start while it runs back stays for that child, which can start there. Where a sibling finished in the same frame, the owner left and the child never played.
