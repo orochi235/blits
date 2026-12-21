@@ -1,12 +1,14 @@
 import { type Diagnostic, shaderDirectives } from './directives.js';
+import { EASING_WGSL } from './easing.js';
 import {
   callOf,
   declaredAt,
   IDENTIFIER,
   memberReceiver,
-  templateClose,
+  templateLists,
   wgslTokens,
 } from './source.js';
+import { CLOCK_WGSL, FADE_WGSL, TAKE_WGSL } from './timing.js';
 
 /**
  * What a token of authored WGSL names: a `local` of the function it is in, a `module` declaration,
@@ -16,16 +18,17 @@ import {
 type Meaning = 'local' | 'module' | 'free' | undefined;
 
 const MODULE = new Set(['fn', 'const', 'struct', 'alias', 'override', 'var']);
+const VARIABLE = new Set(['var']);
 const KEYWORD_ARGS = new Set(['builtin', 'diagnostic', 'interpolate']);
 
-/** The names `words` declares at module scope. */
-function moduleNames(words: readonly string[]): Set<string> {
+/** The names `words` declares at module scope, of the declarations `kinds` names. */
+export function moduleNames(words: readonly string[], kinds = MODULE): Set<string> {
   const names = new Set<string>();
   let depth = 0;
   for (const [i, word] of words.entries()) {
     if (word === '{') depth++;
     else if (word === '}') depth--;
-    if (depth !== 0 || !MODULE.has(word)) continue;
+    if (depth !== 0 || !kinds.has(word)) continue;
     const name = words[declaredAt(words, i) ?? i + 1];
     if (name !== undefined && IDENTIFIER.test(name)) names.add(name);
   }
@@ -95,9 +98,20 @@ export function meanings(
   return out;
 }
 
-/** Names the kernel declares around a shader, none of them the author's to read. */
-const ENGINE =
+/** What every kernel declares from fixed source, read from that source so no name falls behind. */
+const KERNEL = moduleNames(
+  wgslTokens([EASING_WGSL, CLOCK_WGSL, FADE_WGSL, TAKE_WGSL].join('\n')).map(([word]) => word),
+);
+
+/**
+ * The names a kernel generates per build: its bindings, its per-runner structs and functions, and
+ * the helpers of whichever channels and runners it takes, which are all `blits_` or `BLITS_`.
+ */
+const GENERATED =
   /^(?:blits_.*|BLITS_.*|subjects|table|values|frame|outv|persub|Subject|main|(?:Out|run|fold)_\d+)$/;
+
+/** Whether the kernel declares `name` around a shader, so it is not the author's to read. */
+const engine = (name: string) => KERNEL.has(name) || GENERATED.test(name);
 
 const INPUTS = new Set(['out', 'subject', 'phase', 'pass_index', 'lag']);
 const BOUND = new Set(['out', 'subject', 'params']);
@@ -155,12 +169,12 @@ interface Bindings {
 }
 
 /** The indices of the tokens that stand where WGSL takes a type. */
-function typePlaces(words: readonly string[]): Set<number> {
+function typePlaces(words: readonly string[], lists: ReadonlyMap<number, number>): Set<number> {
   const types = new Set<number>();
   for (const [i, word] of words.entries()) {
     if (words[i - 1] === ':') types.add(i);
     if (word !== '<') continue;
-    const close = templateClose(words, i);
+    const close = lists.get(i) ?? -1;
     const typed = words[i - 2] === ':' || words[i - 2] === '>' || types.has(i);
     if (close >= 0 && (typed || words[close + 1] === '('))
       for (let t = i + 1; t < close; t++) types.add(t);
@@ -173,11 +187,12 @@ function boundMembers(
   tokens: readonly RegExpMatchArray[],
   words: readonly string[],
   params: string,
+  lists: ReadonlyMap<number, number>,
 ): { edits: Edit[]; receivers: Set<number> } {
   const edits: Edit[] = [];
   const receivers = new Set<number>();
   for (const i of words.keys()) {
-    const receiver = memberReceiver(words, i);
+    const receiver = memberReceiver(words, i, lists);
     const field = words[i + 1];
     if (receiver === undefined || field === undefined || !IDENTIFIER.test(field)) continue;
     const { owner, start, nameAt } = receiver;
@@ -186,7 +201,9 @@ function boundMembers(
     const into = owner === 'out' ? 'out.o_' : owner === 'subject' ? 'subject.s_' : params;
     const from = tokens[start]?.index as number;
     const to = (tokens[i + 1]?.index as number) + field.length;
-    edits.push({ from, to, text: into + field });
+    // Its parentheses stay, so the receiver never runs into the token before it, as `if(subject).x`.
+    const groups = nameAt - start;
+    edits.push({ from, to, text: `${'('.repeat(groups)}${into}${field}${')'.repeat(groups)}` });
   }
   return { edits, receivers };
 }
@@ -203,15 +220,16 @@ function boundBody(
   const start = (i: number) => tokens[i]?.index as number;
   const end = (i: number) => start(i) + (words[i] as string).length;
   const named = meanings(words, module, true);
-  const types = typePlaces(words);
-  const { edits, receivers } = boundMembers(tokens, words, params);
+  const lists = templateLists(words);
+  const types = typePlaces(words, lists);
+  const { edits, receivers } = boundMembers(tokens, words, params, lists);
   for (const [i, word] of words.entries()) {
     const meaning = named[i];
     if (meaning === undefined || meaning === 'local' || receivers.has(i)) continue;
     const called = words[i + 1] === '(';
     const table = called ? tables.get(word) : undefined;
     if (table !== undefined) {
-      const { commas, close } = callOf(words, i + 1);
+      const { commas, close } = callOf(words, i + 1, lists);
       // A trailing comma leaves the last argument empty.
       if (commas.at(-1) === close - 1) commas.pop();
       const [comma = close] = commas;
@@ -227,7 +245,7 @@ function boundBody(
       // An input is a value, so where a function or a type goes its name is the helpers' own.
     } else if (INPUTS.has(word) && !called && !types.has(i)) continue;
     else if (meaning === 'module') edits.push({ from: start(i), to: start(i), text: scope });
-    else if (ENGINE.test(word)) engines(word);
+    else if (engine(word)) engines(word);
   }
   return edited(src, edits);
 }
@@ -236,7 +254,7 @@ function boundBody(
 export const prefixed = (wgsl: string): string => {
   const tokens = wgslTokens(wgsl);
   const words = tokens.map(([word]) => word);
-  return edited(wgsl, boundMembers(tokens, words, 'params_').edits);
+  return edited(wgsl, boundMembers(tokens, words, 'params_', templateLists(words)).edits);
 };
 
 const tableHelper = (name: string) => `fn ${name}(at: u32, w: u32, h: u32, x: f32, y: f32) -> f32 {
@@ -269,7 +287,7 @@ function scopedHelpers(
         if (words[dot] === '.' && field !== undefined && params.includes(field))
           outside(`params.${field}`);
       }
-      if (ENGINE.test(word)) engines(word);
+      if (engine(word)) engines(word);
     }
   }
   return edited(src, edits);
@@ -278,8 +296,10 @@ function scopedHelpers(
 /** A shader an author wrote, read once and bound to the kernel under whatever scope it gives. */
 export interface Authored {
   readonly directives: readonly (string | Diagnostic)[];
-  /** The helpers without their directives, which patches with the same ones share. */
+  /** The helpers without their directives, which patches with the same ones share unless `stateful`. */
   readonly helpers: string;
+  /** Whether the helpers declare a module-scope `var`, which each patch has to have its own of. */
+  readonly stateful: boolean;
   /** Everything the author wrote, which a generated name must not be in. */
   readonly source: string;
   /** The table lookup the body calls, empty where it has no tables. */
@@ -295,7 +315,8 @@ export function authored(
   placed: readonly PlacedTable[],
 ): Authored {
   const { directives, declarations } = shaderDirectives(helpers);
-  const module = moduleNames(wgslTokens(declarations).map(([word]) => word));
+  const declared = wgslTokens(declarations).map(([word]) => word);
+  const module = moduleNames(declared);
   const words = wgslTokens(body).map(([word]) => word);
   const locals = words.flatMap((_, i) => words[declaredAt(words, i) ?? -1] ?? []);
   for (const name of BOUND)
@@ -305,6 +326,11 @@ export function authored(
       );
   const sources = [body, declarations];
   const tables = new Map(placed.map((table) => [`table_${table.name}`, table]));
+  for (const name of tables.keys())
+    if (module.has(name))
+      throw new Error(
+        `blits: a shader's helpers declare ${name}, which its table ${name.slice(6)} takes; rename the helper or the table`,
+      );
   const bindings: Bindings = {
     params: unused('params_', sources),
     tables,
@@ -326,6 +352,7 @@ export function authored(
   return {
     directives,
     helpers: declarations,
+    stateful: moduleNames(declared, VARIABLE).size > 0,
     source: `${body}\n${declarations}`,
     lookup: placed.length === 0 ? '' : tableHelper(bindings.lookup),
     scoped,

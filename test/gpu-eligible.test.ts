@@ -144,7 +144,7 @@ describe('gpu eligibility', () => {
     expect(elig(m).reasons.map((r) => r.why)).toEqual([
       'its fade in stalled where a fade out turned back, and its subjects start at different times',
       'its stagger is asked as subjects are met and gives some a negative delay, so where it ends running back depends on which were read',
-      'its fade in eases by a function, which the GPU cannot run',
+      'its easing is a function, which the GPU cannot run',
     ]);
   });
 
@@ -204,7 +204,7 @@ describe('gpu eligibility', () => {
     m.cue({ patch: wave, subjects: cells, fade: { in: 400, ease: (u) => u * u } });
     m.sync(0);
     expect(elig(m).reasons.map((r) => r.why)).toEqual([
-      'its fade in eases by a function, which the GPU cannot run',
+      'its easing is a function, which the GPU cannot run',
     ]);
   });
 

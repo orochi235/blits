@@ -1,16 +1,9 @@
-import { curveData } from '../../values/motion/easing/easing.js';
 import { BOUND, COAST, EASED, OVER, SPEED } from '../../values/motion/laws/closed.js';
 import type { Form } from '../../values/motion/laws/forms.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { SECOND, SECOND_TIME } from '../anchors.js';
 import { BOUND_AXES, runWidth } from '../run-row.js';
-import {
-  type ChannelLookup,
-  cachedRunner,
-  EASING_FUNCTION,
-  type Packed,
-  type Runner,
-} from '../runner.js';
+import { type ChannelLookup, cachedRunner, gpuCurve, type Packed, type Runner } from '../runner.js';
 import { lawOf } from '../wgsl/closed.js';
 import { widthOf } from './keys.js';
 
@@ -75,8 +68,8 @@ export function motionPack(patch: object, channels: ChannelLookup): Packed | und
     return { why: 'its overdamped roots round to the same f32' };
   let curve: readonly number[] = [];
   if (form === EASED) {
-    const data = curveData(motions.ease);
-    if (data === undefined) return { why: EASING_FUNCTION };
+    const data = gpuCurve(motions.ease);
+    if ('why' in data) return data;
     curve = data;
   }
   const values = Float32Array.from([0, ...Array.from(law).slice(1), 0, ...curve]);

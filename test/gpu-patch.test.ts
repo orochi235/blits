@@ -325,7 +325,7 @@ it('refuses to mutate CPU shader bindings', () => {
 it('binds WGSL whitespace, table arguments, and helper types without renaming inputs', () => {
   const p = shaderPatch<C, P, Record<string, number>, 'grid'>(0, {
     helpers:
-      '\u200eenable\u200ff16; alias table_grid = vec2f; struct subject { x: f32, } fn point() -> vec2f { return table_grid(0.0, 0.0); }',
+      '\u200eenable\u200ff16; alias pair = vec2f; struct subject { x: f32, } fn point() -> vec2f { return pair(0.0, 0.0); }',
     wgsl: 'let vec2 = phase; let p = array<subject, 1>(subject(2.0)); out.y = p[0].x + table_grid\u200e(vec2 < 0.5, point().y,\u200e);',
     tables: { grid: { width: 1, height: 1 } },
     at: () => ({ y: 2 }),
@@ -334,6 +334,6 @@ it('binds WGSL whitespace, table arguments, and helper types without renaming in
   const code = wgslOf(p);
   expect(code).toMatch(/^\s*enable f16;/);
   expect(code).toMatch(/array<blits_shader_\d+_subject, 1>\(/);
-  expect(code).toMatch(/return blits_shader_\d+_table_grid\(0\.0, 0\.0\)/);
+  expect(code).toMatch(/return blits_shader_\d+_pair\(0\.0, 0\.0\)/);
   expect(code).toContain('f32(vec2 < 0.5)');
 });

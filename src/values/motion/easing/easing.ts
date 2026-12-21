@@ -118,6 +118,14 @@ export function stepsOf(c: Curve): number | undefined {
 
 const piecewise = shared<Curve, readonly number[]>('curve-points@1');
 
+/** Linear easings two of whose distinct inputs are one f32, so their pack has a jump they lack. */
+const blurred = shared<Curve, true>('curve-blurred@1');
+
+/** Whether `c` packs as a different curve in f32: two of its distinct inputs round to one. */
+export function blurredInF32(c: Curve | undefined): boolean {
+  return c !== undefined && blurred.has(c);
+}
+
 /** Input breakpoints of a CSS linear easing. */
 export function pointsOf(c: Curve): readonly number[] | undefined {
   return piecewise.get(c);
@@ -243,6 +251,11 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
   for (let i = 0; i < n; i++) points.push(xs[i] as number, ys[i] as number);
   packed.set(made, [CURVES.points, CURVE_WIDTH, n, 0, 0, ...points]);
   piecewise.set(made, xs);
+  for (let i = 1; i < n; i++) {
+    const a = xs[i - 1] as number;
+    const b = xs[i] as number;
+    if (a !== b && Math.fround(a) === Math.fround(b)) blurred.set(made, true);
+  }
   const initial = made(0);
   if (initial !== 0) starts.set(made, Math.sign(initial) * Number.POSITIVE_INFINITY);
   else {

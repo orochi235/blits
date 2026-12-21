@@ -78,6 +78,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A shader body pairs `<` and `>` as WGSL does, so `if array < phase && phase > (params).threshold` binds `params`. The comparison's `<` was taken to open a template the `>` closed, which left the kernel unable to compile.
+- A voice eased by a `linear` easing two of whose distinct inputs round to the same f32 stays on the CPU, with a reason saying so. Packed for the GPU, the curve jumped where it ramps. A fade in that a stagger eases by a function now gives the same reason as any other function easing.
+- An overdamped spring on the GPU keeps its position to f32 precision when its roots are close. Just above the old series cutoff, `(1 - exp(-z)) / z` lost about 10 bits, which put it as far as 0.00073 from the CPU's position.
+- Two shader patches with the same helpers each keep their own module-scope `var`. They shared one, so a helper that counted in a `var<private>` gave the second voice on a subject the first one's count too.
+- A shader patch whose helpers declare `table_<name>` for one of its tables is refused where it is made. The body called the table and the helpers called the helper, or the body threw a table's arity error at a helper's call.
+- A shader body's `if(subject).x`, `return(params).g`, or `while(out).v` binds without joining the receiver to the keyword before it, which left the kernel unable to compile.
+- A shader patch that reads `BlitsClock` or `BlitsTake` without declaring it is refused where it is made. It reached the kernel's own timing structs.
 - `transport.drop` of a mix already dropped does nothing, where it threw. A mix made on another clock still throws.
 - A mix dropped from its transport reads as it stood at the drop. Its pose, `grid`, `rate`, `ramping`, `marks`, and
   `timing` followed whatever the transport's grid, rate, rebase, or announcements did next.

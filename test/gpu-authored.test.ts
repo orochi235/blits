@@ -1,20 +1,20 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { NAMES } from './gpu/names.gpu.js';
+import { authored, moduleNames } from '../src/gpu/wgsl/authored.js';
+import { wgslTokens } from '../src/gpu/wgsl/source.js';
+import { NAMES, sample } from './gpu/names.gpu.js';
 
 const make = (wgsl: string, helpers = '') =>
   shaderPatch<unknown, { v: number }>(1, { wgsl, helpers, at: () => ({ v: 0 }), writes: ['v'] });
 
-/** The kernel's names an author's own reading of WGSL would never give a meaning. */
-const internal = NAMES.filter(
-  (name) =>
-    /^(?:blits_|BLITS_|(?:Out|run|fold)_\d)/.test(name) ||
-    ['subjects', 'table', 'values', 'frame', 'outv', 'persub', 'Subject', 'main'].includes(name),
-);
+/** Every name a kernel the engine made declares at module scope, which a shader could reach undeclared. */
+const internal = [...moduleNames(wgslTokens(sample).map(([word]) => word))];
 
 it('refuses a body or a helper that reads a name of the kernel it does not declare', () => {
   expect(internal.length).toBeGreaterThan(20);
+  expect(internal).toEqual(expect.arrayContaining(['BlitsClock', 'BlitsTake']));
+  expect(NAMES).toEqual(expect.arrayContaining(internal));
   for (const name of internal) {
     expect(() => make(`out.v = f32(${name});`), name).toThrow(`a shader reads ${name}`);
     expect(() => make('out.v = f();', `fn f() -> f32 { return ${name}[0]; }`), name).toThrow(
@@ -63,9 +63,33 @@ it('keeps the reading of authored WGSL in one module', () => {
     (path) =>
       path.endsWith('.ts') &&
       !path.endsWith('wgsl/source.ts') &&
-      /\b(?:wgslTokens|declaredAt|memberReceiver|templateClose|callOf)\b/.test(
+      /\b(?:wgslTokens|declaredAt|memberReceiver|templateLists|callOf)\b/.test(
         readFileSync(new URL(path, src), 'utf8'),
       ),
   );
   expect(readers).toEqual(['gpu/wgsl/authored.ts']);
+});
+
+it('binds a grouped member without joining it to the keyword before it', () => {
+  const body = (wgsl: string) => authored(wgsl, '', ['g'], []).scoped('').body;
+  expect(body('if(subject).x > 0.0 { out.v = 1.0; }')).toContain('if(subject.s_x) > 0.0');
+  expect(body('return(params).g;')).toContain('return(params_g);');
+  expect(body('while(out).v < 1.0 { out.v += 1.0; }')).toContain('while(out.o_v) < 1.0');
+  expect(body('out.v = ((subject)).x;')).toContain('out.o_v = ((subject.s_x));');
+});
+
+it('pairs angles as WGSL does, so a comparison never hides a grouped binding', () => {
+  const body = (wgsl: string) => authored(wgsl, '', ['threshold'], []).scoped('').body;
+  expect(
+    body('let array = 0.0; if array < phase && phase > (params).threshold { out.x = 1.0; }'),
+  ).toContain('phase > (params_threshold)');
+  expect(
+    body('let array = 0.0; if array < phase || phase > (params).threshold { out.x = 1.0; }'),
+  ).toContain('phase > (params_threshold)');
+  expect(body('let a = 0.0; if a < phase && phase > (subject).x { out.x = 1.0; }')).toContain(
+    'phase > (subject.s_x)',
+  );
+  // A type's arguments end where the compiler ends them, so its call's member is no binding.
+  expect(body('out.x = array<f32, 1>(subject).x;')).toContain('array<f32, 1>(subject).x');
+  expect(body('out.x = vec2<f32>(phase, phase >= 1.0).x;')).toContain('vec2<f32>(phase');
 });

@@ -1,3 +1,4 @@
+import { blurredInF32, type Curve, curveData } from '../values/motion/easing/easing.js';
 import type { Motions } from '../values/motion/motions.js';
 import { keysPack } from './runners/keys-pack.js';
 import { motionPack } from './runners/motion.js';
@@ -61,7 +62,16 @@ export function cachedRunner(
 }
 
 /** Why a patch stays on the CPU whose easing is a function. */
-export const EASING_FUNCTION = 'its easing is a function, which the GPU cannot run';
+const EASING_FUNCTION = 'its easing is a function, which the GPU cannot run';
+
+/** An easing's pack for the GPU, or why the GPU cannot run it as the CPU does. */
+export function gpuCurve(c: Curve | undefined): readonly number[] | { why: string } {
+  const data = curveData(c);
+  if (data === undefined) return { why: EASING_FUNCTION };
+  if (blurredInF32(c))
+    return { why: 'its linear easing has distinct inputs that round to the same f32' };
+  return data;
+}
 
 /** What a voice reads per subject from the `persub` buffer: each subject's motion run. */
 export interface PerSubject {

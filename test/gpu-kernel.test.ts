@@ -231,6 +231,18 @@ describe('kernel', () => {
     expect(mixed).toMatch(/var<private> blits_shader_\d+_saved/);
   });
 
+  it('gives each patch its own copy of helpers that keep state', () => {
+    const counting = () =>
+      shaderPatch<unknown, O>(1, {
+        wgsl: 'out.y = count();',
+        helpers: 'var<private> n: f32; fn count() -> f32 { n += 1.0; return n; }',
+        at: () => ({ y: 1 }),
+        writes: ['y'],
+      });
+    const code = kernel([runnerOf(counting()), runnerOf(counting())], channels).code;
+    expect(new Set(code.match(/var<private> blits_shader_\d+_n\b/g)).size).toBe(2);
+    expect(new Set(code.match(/blits_shader_\d+_count\(\)/g)).size).toBe(2);
+  });
   it('includes a shared helper once', () => {
     const declarations = k.code.match(/fn blits_shader_\d+_twice\(/g);
     expect(declarations).toHaveLength(1);
@@ -314,7 +326,7 @@ describe('WGSL literals', () => {
 it('rewrites grouped runner bindings without rewriting a call result or nested member', () => {
   expect(
     prefixed('((out)).x = (subject).x + f(subject).x + (sample.subject).x + (params).gain;'),
-  ).toBe('out.o_x = subject.s_x + f(subject).x + (sample.subject).x + params_gain;');
+  ).toBe('((out.o_x)) = (subject.s_x) + f(subject).x + (sample.subject).x + (params_gain);');
 });
 
 it('preserves WGSL line breaks when blanking line and block comments', () => {
