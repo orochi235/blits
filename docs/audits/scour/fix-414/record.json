@@ -1,0 +1,52 @@
+{
+ "run": 414,
+ "areas": [
+  {
+   "area": "core.gpu.wgsl.authored",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cbb948e906c338ba2c16b135fc10e8c9712ea2bb",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runners/motion.ts",
+        "src/gpu/runners/keys.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] Packing a nearly flat Bézier for the GPU can erase its midpoint offset (scour): fixed f8e8c6fb2. `gpuCurve` now refuses a Bézier when its f32-packed curve goes past the twin check's tolerances from the exact one.",
+       "sha": "f8e8c6fb2"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour414-core.gpu.wgsl.authored-b1",
+     "verify": {
+      "ok": true,
+      "files": 5,
+      "testFiles": {
+       "failed": 0,
+       "passed": 36,
+       "total": 36
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.786086,
+     "minutes": 4.45
+    }
+   ]
+  }
+ ],
+ "commit": "cbb948e906c338ba2c16b135fc10e8c9712ea2bb",
+ "on": "main",
+ "started": "2026-12-21T20:23:59.323Z"
+}
