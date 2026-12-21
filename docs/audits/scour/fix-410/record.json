@@ -1,0 +1,90 @@
+{
+ "run": 410,
+ "areas": [
+  {
+   "area": "site.src.live.guides.frame-loop-grid",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eac02b22e372eb8c1283bd79a734f73de803af8a",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop-grid.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop-grid.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/scrubbing.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/scrubbing.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] the frame comparison runs three independent clocks (scour): fixed cf29e0516. The raw and grid lanes share one `transport()`. The capped lane stays alone on its ticker, as `docs/decisions.md` rules. All three mixes are passed as `settle`, and the panel still lists all three.",
+       "sha": "cf29e0516"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] the pose-rate readout stays above zero at rate zero (scour): fixed 2fa665f23. `sleep` now keeps frames coming until each lane's counts have aged out. `panel-check.mjs` has a new optional `rests` step, and this demo uses it to check that the readout reaches 0 within 1.3 s.",
+       "sha": "2fa665f23"
+      },
+      {
+       "id": "D15",
+       "verdict": "not a defect",
+       "line": "[D15] clicking a dot during a panel hold hides history before the cue runs (scour): not a defect (the cue is not queued). A throwaway test held the mix, sought back to 1000 with no calls ahead, and clicked. The tape went from 1 to 2 entries at once, and seeking to 1200 under the same hold showed the hop. So the click does replace the run after it, and shortening the slider there is right. With calls still ahead, the hold keeps the cue off the tape, `hasFuture` stays true, and the slider keeps its range.",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] releasing the scrubber while paused hides the recorded future (scour): fixed 5ad5bde66. Letting go no longer resets `latest`, whether the stage is paused or playing. `timeline`'s `released` option had no other user, so I removed it. While playing on from a drag back, the label now reads \"s back\" until the mix catches up with where it had got to.",
+       "sha": "5ad5bde66"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour410-site.src.live.guides.frame-loop-grid-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 8,
+       "total": 8
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.1532258,
+     "minutes": 4.519383333333334
+    }
+   ]
+  }
+ ],
+ "commit": "eac02b22e372eb8c1283bd79a734f73de803af8a",
+ "on": "main",
+ "started": "2026-12-21T20:15:10.957Z"
+}

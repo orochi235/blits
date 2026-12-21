@@ -1,0 +1,723 @@
+{
+ "area": "site.src.live.guides.frame-loop-grid",
+ "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+ "files": [
+  "site/src/live/guides/frame-loop-grid.ts",
+  "site/src/live/guides/scrubbing.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.11125009999999999,
+   "minutes": 0.8924666666666666,
+   "at": "2026-12-20T01:24:49.089Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1349453,
+   "minutes": 0.9118333333333333,
+   "at": "2026-12-20T01:25:44.709Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.17014919999999997,
+   "minutes": 1.2466,
+   "at": "2026-12-20T01:27:00.354Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Scrubbing back exposes expired history on the next drag",
+   "where": "site/src/live/guides/scrubbing.ts:88 (frame callback)",
+   "severity": "high",
+   "scenario": "Drag the slider all the way left shortly after loading. It offers 0, but the mix was born at its first animation frame's positive timestamp, so seek throws. After playing for over ten seconds, a backward seek and release can also move the left edge below the transport's already advanced history floor. The slider should start at the oldest retained time.",
+   "size": "function",
+   "cause": "lower bound is computed from the rewound playhead instead of the retained history floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.react-stage",
+      "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+      "id": "D37",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.scrubbing",
+       "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+       "id": "D1",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D4",
+        "sightings": [
+         1,
+         2
+        ],
+        "from": {
+         "area": "site.src.live.guides.patch-library",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D4",
+         "sightings": [
+          1,
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The scrubber offers times before the mix was created.",
+   "where": "site/src/live/guides/scrubbing.ts:88 (demo frame callback)",
+   "severity": "high",
+   "scenario": "Load the guide or click Run again after the page has been open for 30 seconds, then drag left → the slider offers about ten seconds of timestamps although the mix was born on the first new frame. Selecting an earlier timestamp makes seek throw and the input handler has already set held, suspending sync until change.",
+   "size": "function",
+   "cause": "slider minimum ignores the mix history horizon",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.react-stage",
+      "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+      "id": "D38",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.scrubbing",
+       "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+       "id": "D2",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D19",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Keyboard scrubbing snaps back to the live edge between keystrokes",
+   "where": "site/src/live/guides/scrubbing.ts:80 (seek and release handlers)",
+   "severity": "medium",
+   "scenario": "Focus the range after several seconds of playback and press Left twice, with a frame between presses. Each keyboard adjustment emits input and change, so the next frame resets the thumb to the maximum. The second press starts at the live edge again instead of moving farther back from the first target. Holding Left likewise repeatedly seeks near the edge instead of traversing the range.",
+   "size": "function",
+   "cause": "Every range change resumes playback and the next frame resets the keyboard's starting value.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.react-stage",
+      "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+      "id": "D39",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.scrubbing",
+       "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+       "id": "D3",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Scrubbing a paused demo moves the mix without updating the dots",
+   "where": "site/src/live/guides/scrubbing.ts:85 (frame callback)",
+   "severity": "medium",
+   "scenario": "Let the demo build history, click the stage Pause button, then move the still-enabled scrubber to a time when a dot was hopping. The input handler seeks the mix, but the dots, ghosts, and readout stay at the old frame until Play. A seek should display the selected pose even while the stage is paused.",
+   "size": "function",
+   "cause": "Drawing runs exclusively in the stage loop, which stops on Pause.",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/redraw.ts",
+    "site/src/live/guides/scrubbing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D4",
+     "sightings": [
+      1,
+      2
+     ],
+     "from": {
+      "area": "site.src.live.guides.react-stage",
+      "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+      "id": "D40",
+      "sightings": [
+       1,
+       2,
+       3
+      ],
+      "from": {
+       "area": "site.src.live.guides.scrubbing",
+       "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+       "id": "D4",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Stopping the demo leaves its controls on a reused root",
+   "where": "site/src/live/guides/scrubbing.ts:57 (demo setup)",
+   "severity": "low",
+   "scenario": "Call the exported runner on a root, call its returned stop function, then run it again on the same root. The original seven dot buttons and slider remain visible but inert next to the new controls. The runner's teardown contract says it clears what it built. The site's Live wrapper clears its own root and masks the problem there.",
+   "size": "line",
+   "cause": "The appended wrapper has no registered teardown.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.react-stage",
+      "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+      "id": "D41",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.scrubbing",
+       "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+       "id": "D5",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A hop clicked before the first frame can expire before it appears",
+   "where": "site/src/live/guides/scrubbing.ts:64 (dot click handler)",
+   "severity": "low",
+   "scenario": "Mount the demo more than 600 ms after navigation and activate a dot before its first animation frame, for example when a client activates the button immediately after mounting. The mix cues the 600 ms hop at time zero. The first sync uses the current frame timestamp, already past the hop's end, so the click produces no visible hop.",
+   "size": "line",
+   "cause": "Dot controls can cue a one-shot voice before the initial sync.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.react-stage",
+      "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+      "id": "D42",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.scrubbing",
+       "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+       "id": "D6",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An interrupted drag can leave playback held after focus returns",
+   "where": "site/src/live/guides/scrubbing.ts:82 (scrubber release listeners)",
+   "severity": "low",
+   "scenario": "Start dragging the slider and switch to another application before releasing the button. If the browser loses the gesture without delivering a change or pointercancel to the input, returning to the page restarts the frame loop but leaves held true. The mix stays at the selected time until another scrub is committed. Losing focus should end the interrupted interaction so playback can resume when the page regains focus.",
+   "size": "line",
+   "cause": "Focus loss has no release handler for an outstanding scrub.",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.react-stage",
+      "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+      "id": "D43",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.scrubbing",
+       "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+       "id": "D7",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Releasing the scrubber at its starting value can leave playback held.",
+   "where": "site/src/live/guides/scrubbing.ts:80 (scrubber listener registration)",
+   "severity": "medium",
+   "scenario": "Drag the thumb left from the live endpoint, drag it all the way back, then release normally → a range control that commits only when the final value differs from its starting value sends input during the drag but no change on release. A normal release sends no pointercancel, so held remains true and the mix stops syncing until another interaction clears it. Playback should resume at the endpoint.",
+   "size": "function",
+   "cause": "the drag lifecycle relies on a committed value change to detect normal release",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.react-stage",
+      "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+      "id": "D44",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.scrubbing",
+       "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+       "id": "D8",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Keyboard scrubbing cannot advance through recorded hops.",
+   "where": "site/src/live/guides/scrubbing.ts:88 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Focus the range, press Home or ArrowLeft to seek back, wait a frame, then press ArrowRight or End to move forward through the recorded hops → the first keystroke commits immediately and the next frame replaces both the range value and its maximum with the rewound playhead. The thumb is back at its maximum, so the forward key cannot seek into the recorded interval a pointer user can traverse in one drag.",
+   "size": "function",
+   "cause": "each keyboard commit ends the scrub and collapses the forward range on the next frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.react-stage",
+      "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+      "id": "D45",
+      "sightings": [
+       2
+      ],
+      "from": {
+       "area": "site.src.live.guides.scrubbing",
+       "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+       "id": "D9",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The recorded window keeps moving while the scrubber thumb is held.",
+   "where": "site/src/live/guides/scrubbing.ts:100 (scrubber pointerdown handler)",
+   "severity": "low",
+   "scenario": "Grab the thumb at the live edge and hold it motionless before dragging back. Grabbing the thumb at its current value does not fire input, so the mix continues syncing and the ten-second window slides forward until the first movement. Holding long enough can drop the hop visible when the thumb was grabbed. The guide says syncing stops while the thumb is held.",
+   "size": "function",
+   "cause": "pause waits for a value change instead of pointerdown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D19",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A paused debug-panel seek leaves the scrubbing guide's dots and controls stale.",
+   "where": "site/src/live/guides/scrubbing.ts:116 (demo frame registration)",
+   "severity": "medium",
+   "scenario": "Click the stage's Pause button and seek with the debug panel after making a dot hop. The frame loop is stopped and the only immediate redraw path handles the guide's own slider input, leaving the dots, ghosts, slider and time label at the previous frame. They should show the new mix time and pose as soon as the panel seeks.",
+   "size": "function",
+   "cause": "external seeks have no redraw listener",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D20",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The frame comparison runs three independent playback clocks",
+   "where": "site/src/live/guides/frame-loop-grid.ts:55 (demo setup)",
+   "severity": "medium",
+   "scenario": "Start the comparison or resume after pausing at rate zero. The raw and grid lanes sync on the first display frame, while the capped lane can wait for the ticker's next slot and establish its rebased host time there. The sweeps can therefore compare different elapsed times as well as different sampling policies. The repository requires multiple mixes in a demo to share a transport.",
+   "size": "design",
+   "cause": "independent transports for the comparison lanes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The pose-rate readout can stay above zero indefinitely at rate zero",
+   "where": "site/src/live/guides/frame-loop-grid.ts:122 (count)",
+   "severity": "medium",
+   "scenario": "Let all three lanes run, then move Rate to zero and leave the page focused. Once all mixes are inert, the demo loop stops calling count, so the readout can keep showing the last nonzero counts even after a full second with no pose changes.",
+   "size": "function",
+   "cause": "wall-time expiry only runs on playback frames",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Releasing the scrubber while the demo is paused hides the recorded future",
+   "where": "site/src/live/guides/scrubbing.ts:77 (timeline released callback)",
+   "severity": "medium",
+   "scenario": "Click a dot, let its hop finish, then pause the demo with the stage control. Drag the scrubber to before the hop and release. The release assigns the sought time to latest and the next paint makes that time the slider maximum and labels it live. The stage remains paused and the tape still contains the hop, but a second drag cannot reach it.",
+   "size": "function",
+   "cause": "resetting the recorded high-water mark on release",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Clicking a dot during a panel hold can hide history before the cue runs",
+   "where": "site/src/live/guides/scrubbing.ts:73 (dot click handler)",
+   "severity": "low",
+   "scenario": "Let the guide play past its initial bob cue without clicking a dot, then use the debug panel to hold and rewind to an earlier pose after that cue. Click a dot in the guide. The panel queues the new cue until it frees the hold. There are no future tape calls at the rewound position, so the click handler immediately resets latest and removes the recorded interval from the slider even though the pending cue has not changed it.",
+   "size": "function",
+   "cause": "using absence of future calls as proof of a completed branch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The pose counter samples during sync and can misreport the poses the guide actually draws.",
+   "where": "site/src/live/guides/frame-loop-grid.ts:116 (count)",
+   "severity": "low",
+   "scenario": "Pause the demo and seek a lane in the panel. The loop calls paint, which draws the sought pose without updating the counter's last-drawn baseline. That pose never enters the readout when drawn, and the next sync can credit a pose change that already appeared during the seek. CLAUDE.md also requires probes to live on the drawing side of the frame boundary.",
+   "fix": [
+    "site/src/live/loop.ts",
+    "site/src/live/demo.ts"
+   ],
+   "size": "design",
+   "cause": "separate sampling path bypasses paint-only frames",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.guides.redraw",
+  "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+  "reviewAt": "bea7c9da1caf3c7814ccc89537d02d20410f885e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3350708,
+    "minutes": 3.3156666666666665,
+    "at": "2026-12-10T02:59:49.641Z",
+    "findings": 5
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3491292,
+    "minutes": 3.599333333333333,
+    "at": "2026-12-10T03:03:26.579Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.24632120000000002,
+    "minutes": 2.7414,
+    "at": "2026-12-10T03:06:11.876Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.4967162,
+    "minutes": 2.808666666666667,
+    "at": "2026-12-11T17:56:53.720Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.4216614,
+    "minutes": 2.3098,
+    "at": "2026-12-11T17:59:14.120Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.4697584,
+    "minutes": 2.7737,
+    "at": "2026-12-11T18:02:02.858Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.4888534,
+    "minutes": 8.2913,
+    "at": "2026-12-11T18:10:22.295Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.42928940000000004,
+    "minutes": 2.0724666666666667,
+    "at": "2026-12-11T18:12:28.717Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.5166034,
+    "minutes": 2.9247833333333335,
+    "at": "2026-12-11T18:15:25.652Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.4958114,
+    "minutes": 3.4481166666666665,
+    "at": "2026-12-11T18:18:54.602Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.5320734,
+    "minutes": 3.3058166666666664,
+    "at": "2026-12-11T18:22:13.637Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   }
+  ],
+  "after": 11,
+  "lines": 881
+ },
+ "lines": 259
+}
