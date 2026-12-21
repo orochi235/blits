@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
+import { kit, mix, sum } from '@msb235/blits';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { agent } from '../src/agent.js';
 import type { Command, Event, Source } from '../src/protocol.js';
 import { Panel } from '../src/ui/Panel.js';
 
@@ -154,4 +156,36 @@ it('disarms picking when the floating panel collapses and returns keyboard focus
   await act(async () => pill?.click());
   expect(document.activeElement).toBe(host.querySelector('button[title="collapse"]'));
   await act(async () => root.unmount());
+});
+
+it('leaves no draw queued after an unmount whose disarming throws', async () => {
+  const queued = new Map<number, unknown>();
+  let id = 0;
+  vi.stubGlobal('requestAnimationFrame', (fn: unknown) => {
+    queued.set(++id, fn);
+    return id;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (n: number) => queued.delete(n));
+  const m = mix<unknown, { x: number }>(kit({ x: sum() }), { name: 'panel-disarm-throws' });
+  const page = agent();
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(createElement(Panel, { source: page, docked: true })));
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]')?.click();
+    });
+    page.subscribe((e) => {
+      if (e.kind === 'arming' && !e.on) throw new Error('disarm');
+    });
+    expect(queued.size).toBe(1);
+    const unmount = async () => {
+      await act(async () => root.unmount());
+    };
+    await expect(unmount()).rejects.toThrow('disarm');
+    expect(queued.size).toBe(0);
+  } finally {
+    page.dispose();
+    m.close();
+  }
 });

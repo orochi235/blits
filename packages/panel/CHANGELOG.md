@@ -13,6 +13,8 @@ section here.
 - The panel's glyph buttons (hold, step, open and collapse) are named by what they do for a screen
   reader, not by their glyph.
 - The subject filter keeps dotless ı apart from i, so searching for “kir” no longer lists “kır”.
+- Unmounting or collapsing the panel finishes when another subscriber throws as picking is disarmed.
+  A queued draw could still run after the unmount, and the window stayed open.
 
 ## 2.0.0
 

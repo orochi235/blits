@@ -27,6 +27,13 @@ const folded = (label: string) => caseFold(label).replaceAll('i\u0307', 'i');
 
 const armOwners = new WeakMap<Source, object>();
 
+/** Turns picking off where `owner` is the panel that armed it. */
+function disarm(source: Source, owner: object): void {
+  if (armOwners.get(source) !== owner) return;
+  armOwners.delete(source);
+  source.send({ kind: 'arm', on: false });
+}
+
 export interface PanelProps {
   source: Source;
   /** Fills its container, with no pill and no dragging: for a host such as a DevTools tab. */
@@ -49,15 +56,11 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     focusToggle.current = false;
     toggle.current?.focus();
   });
-  const disarm = () => {
-    if (armOwners.get(source) !== picker.current) return;
-    armOwners.delete(source);
-    source.send({ kind: 'arm', on: false });
-  };
   const toggleOpen = (open: boolean, keyboard: boolean) => {
-    if (!open) disarm();
     focusToggle.current = keyboard;
     move(open);
+    // Last: another subscriber can throw from it.
+    if (!open) disarm(source, picker.current);
   };
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
@@ -118,13 +121,12 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         dispatch(e);
       }
     });
+    const owner = picker.current;
     return () => {
       off();
-      if (armOwners.get(source) === picker.current) {
-        armOwners.delete(source);
-        source.send({ kind: 'arm', on: false });
-      }
       if (queued !== 0) cancelAnimationFrame(queued);
+      // Last: another subscriber can throw from it.
+      disarm(source, owner);
     };
   }, [source, observe]);
 
