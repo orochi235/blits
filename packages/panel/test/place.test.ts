@@ -10,12 +10,23 @@ import { onScreen } from '../src/ui/place.js';
 
 // Node's own `localStorage` is undefined without a file to keep it in, and hides the DOM's.
 const stored = new Map<string, string>();
-beforeEach(() =>
+/** The panel's size, and where the block it is fixed to sits in the viewport. */
+let box = { w: 120, h: 40 };
+let origin = { x: 0, y: 0 };
+beforeEach(() => {
+  box = { w: 120, h: 40 };
+  origin = { x: 0, y: 0 };
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const at = (v: string) => Number.parseFloat(v) || 0;
+    return new DOMRect(origin.x + at(this.style.left), origin.y + at(this.style.top), box.w, box.h);
+  });
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => stored.get(k) ?? null,
     setItem: (k: string, v: string) => stored.set(k, v),
-  }),
-);
+  });
+});
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -41,10 +52,7 @@ describe('where the floating panel sits', () => {
   });
 
   it('moves back on screen when the viewport narrows under it', async () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      width: 200,
-      height: 30,
-    } as DOMRect);
+    box = { w: 200, h: 30 };
     viewport(1200, 800);
     localStorage.setItem('blits-panel:place', JSON.stringify({ x: 900, y: 16, open: false }));
     const host = document.createElement('div');
@@ -55,6 +63,29 @@ describe('where the floating panel sits', () => {
     expect(pill.style.left).toBe('900px');
     await act(async () => viewport(800, 800));
     expect(pill.style.left).toBe('600px');
+    await act(async () => root.unmount());
+  });
+
+  it('stays in the viewport inside a transformed host, which its position counts from', async () => {
+    viewport(1200, 800);
+    box = { w: 640, h: 420 };
+    origin = { x: 800, y: 100 };
+    localStorage.setItem('blits-panel:place', JSON.stringify({ x: 900, y: 16, open: true }));
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(Panel, { source: quiet })));
+    const floating = host.querySelector('.bp-window') as HTMLElement;
+    const corner = () => {
+      const r = floating.getBoundingClientRect();
+      return [r.left, r.top];
+    };
+    expect(corner()).toEqual([560, 16]);
+    // The host scrolls away with the page.
+    await act(async () => {
+      origin = { x: 800, y: -300 };
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(corner()).toEqual([560, 16]);
     await act(async () => root.unmount());
   });
 
@@ -119,9 +150,6 @@ it('lets a host link in the floating bar keep its pointer events', async () => {
 
 it('keeps the panel open and uses its new bounds when the viewport changes mid-drag', async () => {
   viewport(300, 400);
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-    new DOMRect(0, 0, 120, 40),
-  );
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
   await act(async () => root.render(createElement(Panel, { source: quiet })));

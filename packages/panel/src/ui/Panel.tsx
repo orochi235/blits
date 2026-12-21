@@ -48,7 +48,7 @@ export interface PanelProps {
 export function Panel({ source, docked = false, bar }: PanelProps) {
   const [s, dispatch] = useReducer(reduce, initial);
   const samples = useRef(new Samples());
-  const { place, move, drag, ref } = usePlace();
+  const { place, style, move, drag, ref } = usePlace();
   const [query, setQuery] = useState('');
   const picker = useRef({});
   const toggle = useRef<HTMLButtonElement>(null);
@@ -158,7 +158,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       <div
         ref={ref}
         className="bp-pill"
-        style={{ left: place.x, top: place.y }}
+        style={style}
         onPointerDown={drag}
       >
         <span className="bp-name" title={mix?.name}>
@@ -182,7 +182,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     <div
       ref={docked ? undefined : ref}
       className={docked ? 'bp-window bp-docked' : 'bp-window'}
-      style={docked ? undefined : { left: place.x, top: place.y }}
+      style={docked ? undefined : style}
     >
       <div className="bp-bar" onPointerDown={docked ? undefined : drag}>
         <select
