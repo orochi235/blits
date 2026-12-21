@@ -1,0 +1,119 @@
+{
+ "run": 396,
+ "areas": [
+  {
+   "area": "core.time.trim",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6b91c6b52adba414c5c4994b25e936fed51b20fe",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts",
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/stints.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/hosts.ts",
+        "src/engine/time/transport/doze.ts",
+        "src/engine/time/stints.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 4bda53d6b3 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4bda53d6b3"
+      },
+      {
+       "id": "D6",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 341a2cebbb (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "341a2cebbb"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 69b9617dbf (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "69b9617dbf"
+      },
+      {
+       "id": "D3",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 4e39af0b0c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4e39af0b0c"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour396-core.time.trim-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 434,
+       "total": 434
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 45.95451666666666
+    }
+   ]
+  }
+ ],
+ "commit": "6b91c6b52adba414c5c4994b25e936fed51b20fe",
+ "on": "main",
+ "started": "2026-12-21T18:55:34.967Z"
+}
