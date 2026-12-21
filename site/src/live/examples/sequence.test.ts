@@ -168,3 +168,46 @@ it('settles its current mix when focus leaves the window', () => {
   expect(bars[0]?.style.left).not.toBe(before);
   expect(bars[0]?.style.left).toContain('calc(0 *');
 });
+
+it.each([1, 2])(
+  'runs again at rate %s once a debugger plays its opening out of history',
+  (rate) => {
+    const { slider, bars } = start();
+    vi.advanceTimersByTime(400);
+    const entry = watched()
+      .entries()
+      .find((e) => e.name === 'sequence');
+    if (!entry) throw new Error('missing sequence');
+    const m = entry.mix;
+    m.rate = rate;
+    const at = () => bars.map((bar) => Number(/calc\(([-\d.e]+)/.exec(bar.style.left)?.[1]));
+    const hold = entry.hold();
+    hold.rate = 1;
+    vi.advanceTimersByTime(20_000);
+    expect(m.now - m.horizon).toBeLessThanOrEqual(3 * 3200);
+    const ended = m.now;
+    expect(at()).toEqual([1, 1, 1]);
+    hold.free();
+    vi.advanceTimersByTime(48);
+    expect(Number(slider.value)).toBeLessThan(200);
+    expect(at()).toEqual([0, 0, 0]);
+    const again = () => {
+      vi.advanceTimersByTime(720 / rate);
+      const [first, second, third] = at() as [number, number, number];
+      expect(first).toBeGreaterThan(0.5);
+      expect([second, third]).toEqual([0, 0]);
+      vi.advanceTimersByTime(1600 / rate);
+      expect(at()).toEqual([1, 1, 1]);
+    };
+    again();
+    // The next lap seeks back to where this run began.
+    while (Number(slider.value) > 200) vi.advanceTimersByTime(16);
+    expect(m.now).toBeLessThan(ended + 400);
+    expect(m.rate).toBe(rate);
+    again();
+    // A seek back into the run before shows that run.
+    m.seek(ended - 1000);
+    expect(at()).toEqual([1, 1, 1]);
+    expect(slider.value).toBe('3200');
+  },
+);

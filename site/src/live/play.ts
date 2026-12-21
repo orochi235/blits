@@ -81,7 +81,7 @@ export function scrubbed(
 
 /**
  * A slider over `mix`'s own time, until demo `d` stops: moving it seeks the mix to its value past
- * `from`, no earlier than history reaches. While it is `held` the demo's sync leaves the mix alone, so nothing
+ * `from`, or what `from` answers then, no earlier than history reaches. While it is `held` the demo's sync leaves the mix alone, so nothing
  * is recorded over what lies ahead; letting go rebases, and calls `released`. A pointer holds it
  * from its press to its release, and a key until the slider loses focus, or, with `keys`, until the
  * key is up.
@@ -94,7 +94,7 @@ export function timeline(
     from = 0,
     keys = false,
     released,
-  }: { from?: number; keys?: boolean; released?: () => void } = {},
+  }: { from?: number | (() => number); keys?: boolean; released?: () => void } = {},
 ): { readonly held: boolean } {
   const hand = { held: false, pointer: undefined as number | undefined, keys: new Set<string>() };
   const release = () => {
@@ -113,7 +113,8 @@ export function timeline(
   });
   d.on(slider, 'input', () => {
     hand.held = true;
-    mix.seek(Math.max(from + Number(slider.value), mix.horizon));
+    const start = typeof from === 'function' ? from() : from;
+    mix.seek(Math.max(start + Number(slider.value), mix.horizon));
   });
   const lift = (e: PointerEvent) => {
     if (e.pointerId !== hand.pointer) return;
