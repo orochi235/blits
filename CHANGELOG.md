@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An overdamped spring on the GPU keeps its position to f32 precision when its roots are close. Just above the old series cutoff, `(1 - exp(-z)) / z` lost about 10 bits, which put it as far as 0.00073 from the CPU's position.
 - Two shader patches with the same helpers each keep their own module-scope `var`. They shared one, so a helper that counted in a `var<private>` gave the second voice on a subject the first one's count too.
 - A shader patch whose helpers declare `table_<name>` for one of its tables is refused where it is made. The body called the table and the helpers called the helper, or the body threw a table's arity error at a helper's call.
 - A shader body's `if(subject).x`, `return(params).g`, or `while(out).v` binds without joining the receiver to the keyword before it, which left the kernel unable to compile.

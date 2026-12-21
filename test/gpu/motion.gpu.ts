@@ -530,6 +530,24 @@ test('motion: distinct near-critical overdamped roots stay stable from release',
     [0, 1, 10, 90],
   ));
 
+// Roots -1 and -1.0087890625, so at 125 ms the roots' spread times t is just over 0.001, where
+// (1 - exp(-z)) / z cancels most of its bits; the target puts the position near zero.
+test('motion: an overdamped spring with close roots keeps its position near zero', (d) =>
+  agree(
+    d,
+    'x',
+    () =>
+      spring<C, P>('x', {
+        from: -11.025,
+        to: -11.025,
+        velocity: 100,
+        stiffness: 1.0087890625,
+        damping: 2.0087890625,
+        mass: 1,
+      }),
+    [0, 100, 125, 150, 400, 1000, 3000],
+  ));
+
 for (const [bounded, from, velocity, ms, at] of [
   [false, 100_000, 0.12, 100, 25],
   [true, 10, 0.1, 200, 0],

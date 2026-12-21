@@ -44,9 +44,13 @@ fn blits_closed_over(k: u32, y0: f32, v0: f32, t: f32) -> vec2f {
   let r1 = values[k + 2u];
   let r2 = values[k + 3u];
   let z = (r1 - r2) * t;
+  // (1 - exp(-z)) / z, by its series below 1, where the subtraction cancels the exponential's bits:
+  // through z^9 / 10!, the first term left out is under 3e-8.
   var phi = 1.0;
-  if (z < 0.001) {
-    phi = 1.0 - z * (0.5 - z / 6.0);
+  if (z < 1.0) {
+    for (var k = 10.0; k > 1.5; k -= 1.0) {
+      phi = 1.0 - z / k * phi;
+    }
   } else {
     phi = (1.0 - exp(-z)) / z;
   }
