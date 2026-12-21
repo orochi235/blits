@@ -1,0 +1,51 @@
+{
+ "run": 413,
+ "areas": [
+  {
+   "area": "core.lanes.pull.trail",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7e3344b67bc8f260451b840fb2f9a4bfd7edee17",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/crowd/sample.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A pull can commit motion updates for rows it never reaches (scour): fixed 9708da671. The fill now keeps each motion as it stood before changing it, and a pull that throws puts back those whose subject it never read. This also undoes a motion the fill had started for a row whose first read never came. Motions already read, including by a nested pull, stay applied. New tests in `test/engine/lanes/lanes.test.ts` fail without the rollback. Four compare lanes on against lanes off after a mid-pull throw, for one shared patch or one patch per subject, and one or two due changes. The fifth covers the motion the fill started.",
+       "sha": "9708da671"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour413-core.lanes.pull.trail-b1",
+     "verify": {
+      "ok": true,
+      "files": 10,
+      "testFiles": {
+       "failed": 0,
+       "passed": 440,
+       "total": 440
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.9890202,
+     "minutes": 11.274333333333333
+    }
+   ]
+  }
+ ],
+ "commit": "7e3344b67bc8f260451b840fb2f9a4bfd7edee17",
+ "on": "main",
+ "started": "2026-12-21T20:20:07.810Z"
+}
