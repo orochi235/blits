@@ -1,0 +1,80 @@
+{
+ "run": 395,
+ "areas": [
+  {
+   "area": "core.lanes.pull.trail",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0515116f3bcb2b0a203dc5a3cbe553d1dc1d01c4",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/trail.ts",
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts",
+        "src/engine/lanes/pull/trail.ts",
+        "src/engine/lanes/pull/sample.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/trail.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] scour, retarget from aliased output columns started from rest: fixed 640751216. A pull whose columns alias now writes each folded row into per-call scratch columns that the trail keeps, as well as into the output. The trail records from that copy, so the `!overlapping` skip is gone. Pulls whose columns don't overlap still use the bulk copy. The new test in `history.test.ts` covers lanes off and on, and a mix paused at rate 0. I put the paused case there and not in `test/lifecycle.test.ts`: that file has tables of members for objects that have ended, and no table for a paused mix.",
+       "sha": "640751216"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] scour, pull history read an absent zero-width vector as `[]`: fixed 8c73f3c32. `poseIn` now leaves zero-width columns out, so a retarget takes that channel from the fold or its rest. `valueAt` returns undefined for 0 axes. The existing test that expected `p: []` in the trail now expects no `p`.",
+       "sha": "8c73f3c32"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] scour, the forgotten set grew without bound while paused: fixed c16898a9e. Once a pull's forgotten set is as large as its row list, `forget` builds the weak index and deletes from that instead. Each set now holds at most as many subjects as the pull read, and the extra cost is a one-time O(rows) build, which the forgets that reach it pay for.",
+       "sha": "c16898a9e"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour395-core.lanes.pull.trail-b1",
+     "verify": {
+      "ok": true,
+      "files": 5,
+      "testFiles": {
+       "failed": 0,
+       "passed": 434,
+       "total": 434
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7349326000000002,
+     "minutes": 4.498333333333333
+    }
+   ]
+  }
+ ],
+ "commit": "0515116f3bcb2b0a203dc5a3cbe553d1dc1d01c4",
+ "on": "main",
+ "started": "2026-12-21T18:50:36.363Z"
+}
