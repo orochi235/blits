@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
+import { onlineManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
@@ -61,4 +62,41 @@ it('cancels the older live request when a new branch discards its reply', async 
   await advance(20);
   expect(state('builds')).toBe('success, idle');
   expect(state('inbox')).toContain('fetching');
+});
+
+it('puts the text back with the light on a seek back, and forward again', async () => {
+  await advance(1000);
+  expect(state('jobs')).toBe('pending, fetching');
+  const m = mix();
+  const during = m.now;
+  await advance(2000);
+  expect(state('jobs')).toBe('success, idle');
+  setHeld(root, true);
+  m.seek(during);
+  expect(state('jobs')).toBe('pending, fetching');
+  setHeld(root, false);
+  await advance(1200);
+  expect(state('jobs')).toBe('success, idle');
+});
+
+it('puts back only the online setting it was the last to change', () => {
+  const other = document.createElement('div');
+  const stopOther = run(other);
+  const toggle = (at: HTMLElement) =>
+    [...at.querySelectorAll('button')].find((b) => b.textContent === 'Offline')?.click();
+  try {
+    toggle(root);
+    toggle(other);
+    toggle(other);
+    expect(onlineManager.isOnline()).toBe(false);
+    stop();
+    expect(onlineManager.isOnline()).toBe(false);
+    onlineManager.setOnline(true);
+    toggle(other);
+    stopOther();
+    expect(onlineManager.isOnline()).toBe(true);
+  } finally {
+    stopOther();
+    onlineManager.setOnline(true);
+  }
 });

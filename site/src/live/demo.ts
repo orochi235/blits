@@ -19,7 +19,8 @@ export interface Demo {
   history(ms?: number): NonNullable<MixOptions['history']>;
   /**
    * Takes input: calls `fn` on each event until the demo stops, and then paints what it changed, so
-   * a paused demo shows it too. Every press, key, and slider of a demo comes in here.
+   * a paused demo shows it too. Every press, key, and slider of a demo comes in here. A scroll is
+   * heard from any element inside `target`, though scrolls don't bubble.
    */
   on<K extends keyof HTMLElementEventMap>(
     target: HTMLElement | Window,
@@ -50,7 +51,10 @@ export interface Stage {
   loop?: Loop;
 }
 
-/** A live demo: `setup` builds it in `root`, and the function returned stops it and undoes it all. */
+/**
+ * A live demo: `setup` builds it in `root`, and the function returned stops it and undoes it all,
+ * taking out of `root` whatever was added since it started.
+ */
 export function demo(
   setup: (d: Demo) => void | PromiseLike<void>,
   report = failDemo,
@@ -89,10 +93,11 @@ export function demo(
         const take = (e: Event) => {
           const act = () => fn(e as HTMLElementEventMap[typeof type]);
           if (stage.loop === undefined) act();
-          else stage.loop.act(act, type === 'pointermove');
+          else stage.loop.act(act, type === 'pointermove' || type === 'scroll');
         };
-        target.addEventListener(type, take);
-        register(() => target.removeEventListener(type, take));
+        const capture = type === 'scroll';
+        target.addEventListener(type, take, { capture });
+        register(() => target.removeEventListener(type, take, { capture }));
       },
       frame: (clock, sync, paint, opts) => {
         if (stopped) return;
@@ -128,19 +133,17 @@ export function demo(
       },
       stops: register,
     };
-    // One undo that throws is reported, and the rest still run.
+    // One undo that throws is reported, and the rest still run. What the demo added to `root` goes last.
     const stop = () => {
       if (stopped) return;
       stopped = true;
       for (const fn of undo.splice(0).reverse()) dispose(fn);
+      for (const child of [...root.childNodes]) if (!existing.has(child)) child.remove();
     };
     const fail = (err: unknown, phase: 'startup' | 'running' = 'startup') => {
       if (stopped) return;
       stop();
       console.error(err);
-      for (const child of [...root.childNodes]) {
-        if (!existing.has(child)) child.remove();
-      }
       clearFailure = report(root, err, phase);
     };
     try {

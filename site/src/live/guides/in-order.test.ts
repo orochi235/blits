@@ -190,3 +190,17 @@ it('keeps the dragged thumb while a panel hold defers the seek', () => {
   vi.advanceTimersByTime(32);
   expect(Number(scrub().value)).toBeCloseTo(entry.mix.now);
 });
+
+it('offers Data loaded only while the panel leaves the mix free to take it', () => {
+  vi.advanceTimersByTime(1000);
+  const entry = watched()
+    .entries()
+    .find((item) => item.name === 'in-order');
+  if (entry === undefined) throw new Error('missing mix');
+  const hold = entry.hold();
+  vi.advanceTimersByTime(32);
+  expect(load().disabled).toBe(true);
+  hold.free();
+  vi.advanceTimersByTime(32);
+  expect(load().disabled).toBe(false);
+});

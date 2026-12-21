@@ -138,8 +138,16 @@ export default demo((d) => {
     .find((entry) => Object.is(entry.mix, m));
   // How far it has played, which the slider still reaches after a seek back.
   let far = start;
+  // Read from the mix, so a seek to before the announcement offers it again. While the panel holds
+  // the mix, an announcement would wait for it to be freed.
+  const canLoad = () =>
+    !debug?.held &&
+    shone.state === 'pending' &&
+    !m
+      .marks(-Infinity, m.timestamp)
+      .some((mark) => mark.mark === undefined && mark.name === 'loaded');
   const onLoad = () => {
-    if (load.disabled || debug?.held) return;
+    if (!canLoad()) return;
     m.announce('loaded');
     if (!hasFuture(m)) far = m.now;
   };
@@ -165,12 +173,7 @@ export default demo((d) => {
     if (pose.reveal > 0) badge.removeAttribute('aria-hidden');
     else badge.setAttribute('aria-hidden', 'true');
     badge.style.setProperty('--glow', String(pose.glow));
-    // Read from the mix, so a seek to before the announcement offers it again.
-    load.disabled =
-      shone.state !== 'pending' ||
-      m
-        .marks(-Infinity, m.timestamp)
-        .some((mark) => mark.mark === undefined && mark.name === 'loaded');
+    load.disabled = !canLoad();
     const r = intro.result;
     read.textContent = `budget ${pad(r.budget)} ms  length ${pad(r.length)} ms  over ${pad(r.over)} ms  skipped ${r.skipped}`;
   };

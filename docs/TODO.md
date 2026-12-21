@@ -213,8 +213,7 @@ Owner tags:
   set at 40. Seeks or syncs a frame at a time are exact. The tape keeps the host's calls, not what its signals read,
   so nothing says when the input changed. To fix it, a forward seek would play recorded input again (the rapier entry
   under Companions waits on the same), and the call to make is whether recorded input beats what the host's signal
-  reads now. In the physics demo the boxes stand visibly straighter after the panel seeks; once fixed, drop `drifts`
-  from `site/scripts/panel-demos.json`.
+  reads now.
 
 ## Scour optimizations from the defect read of 2026-12-17
 

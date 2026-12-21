@@ -51,6 +51,8 @@ function flicker(faults: ReadonlySet<Fault>) {
 
 const COUNT = 5;
 const FAR = -10_000;
+/** Whether two offsets are one place, less the rounding a scroll leaves in them, px. */
+const same = (a: number, b: number) => Math.abs(a - b) < 0.01;
 /** Lines the checkPatch readout holds room for. */
 const LINES = 6;
 
@@ -90,7 +92,7 @@ export default demo((d) => {
   root.append(wrap);
 
   // The host's own kit, the library's channels spread into it, and the host object patches read.
-  const host: GlowHost = { pointer: { x: FAR, y: 0 } };
+  const host: { pointer: NonNullable<GlowHost['pointer']> } = { pointer: { x: FAR, y: 0 } };
   const m = mix<Bulb, GlowPose, GlowHost>(
     kit<GlowPose>({ ...glowChannels }),
     d.options('patch-library: lamps', {
@@ -107,26 +109,38 @@ export default demo((d) => {
 
   let pointer: { x: number; y: number } | null = null;
   // Keep client coordinates so a layout change can update the distance without a pointer move.
+  // Touches the mix only for a change, since a touch after a seek back cuts off what was ahead.
   const measure = () => {
+    let changed = false;
     const box = stage.getBoundingClientRect();
     const cx = box.left + box.width / 2;
     const cy = box.top + box.height / 2;
     for (const b of bulbs) {
       const r = b.el.getBoundingClientRect();
-      b.x = r.left + r.width / 2 - cx;
-      b.y = r.top + r.height / 2 - cy;
+      const x = r.left + r.width / 2 - cx;
+      const y = r.top + r.height / 2 - cy;
+      if (same(b.x, x) && same(b.y, y)) continue;
+      b.x = x;
+      b.y = y;
+      changed = true;
     }
     const at = pointer;
     const inside =
       at !== null && at.x >= box.left && at.x <= box.right && at.y >= box.top && at.y <= box.bottom;
-    host.pointer = inside ? { x: at.x - cx, y: at.y - cy } : { x: FAR, y: 0 };
-    m.touch();
+    const x = inside ? at.x - cx : FAR;
+    const y = inside ? at.y - cy : 0;
+    if (!same(host.pointer.x, x) || !same(host.pointer.y, y)) {
+      host.pointer = { x, y };
+      changed = true;
+    }
+    if (changed) m.touch();
   };
   const resize = new ResizeObserver(measure);
   resize.observe(stage);
   for (const b of bulbs) resize.observe(b.el);
   d.stops(() => resize.disconnect());
   d.on(window, 'resize', measure);
+  d.on(window, 'scroll', measure);
   measure();
   d.on(stage, 'pointermove', (e) => {
     pointer = { x: e.clientX, y: e.clientY };
@@ -178,7 +192,7 @@ export default demo((d) => {
 
   const clashKit = kit<GlowPose>({ glow: mul(), tint: color() });
   d.on(clashButton, 'click', () => {
-    const other = mix<Bulb, GlowPose>(clashKit, { name: 'patch-library: mul host' });
+    const other = mix<Bulb, GlowPose>(clashKit, d.options('patch-library: mul host'));
     try {
       other.cue({ patch: pulse, loop: true });
       refused.textContent = 'cue took it';
