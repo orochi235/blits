@@ -1,4 +1,4 @@
-import { record } from '../history/tape/tape.js';
+import { muteHeldTape, record } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { refuseInAnyRead } from '../mix/refuse.js';
 import { checkGrid, GridLine, nextBoundary } from './grid.js';
@@ -43,7 +43,14 @@ export function joinGrid(mix: Any, grid: number | undefined): void {
  * every mix it reaches is stirred, and the tape keeps it. Made while recorded calls lie ahead, as a
  * rate write is, it stands over them untaped instead of cutting them: see `GridLine.hold`.
  */
-export function setGrid(t: Transport, grid: number, mix: Any | null, origin?: number): void {
+export function setGrid(
+  t: Transport,
+  grid: number,
+  mix: Any | null,
+  origin?: number,
+  debuggerWrite = false,
+  committing = false,
+): void {
   refuseInAnyRead(t.members, 'set the grid');
   checkGrid(grid);
   const at = t.now;
@@ -69,20 +76,25 @@ export function setGrid(t: Transport, grid: number, mix: Any | null, origin?: nu
     line = mix.grids;
     reached = [mix];
   }
-  if (line.current.grid === grid) return;
+  const current = line.current;
+  if (!committing && current.grid === grid) {
+    if (debuggerWrite || !current.debuggerWrite) return;
+    origin ??= current.origin;
+  }
   if (!t.replaying && (t.callsAhead || t.drive !== null)) {
-    line.hold(grid, at, t.seq);
+    line.hold(grid, at, t.seq, origin ?? at, debuggerWrite);
     t.gridsHeld = true;
     for (const m of reached) m.stir();
     t.woke();
     return;
   }
-  line.set(grid, at, t.seq, origin);
+  line.set(grid, at, t.seq, origin, debuggerWrite);
   t.hushed++;
   try {
     for (const m of reached) m.stir();
-    if (mix === null) record(t, 'grid', (stage) => stage.transport(t).setGrid(grid, null, origin));
-    else
+    if (!debuggerWrite && mix === null)
+      record(t, 'grid', (stage) => stage.transport(t).setGrid(grid, null, origin));
+    else if (!debuggerWrite && mix !== null)
       record(mix, 'grid', (stage) => {
         const on = stage.mix(mix);
         on?.transport.setGrid(grid, on, origin);
@@ -136,8 +148,13 @@ export function commitGrids(t: Transport): void {
   if (t.replaying || t.callsAhead || t.drive !== null) return;
   t.gridsHeld = false;
   for (const [line, mix] of heldLines(t)) {
-    const over = line.release() as NonNullable<GridLine['held']>;
-    setGrid(t, over.grid, mix, over.origin);
+    const over = line.held as NonNullable<GridLine['held']>;
+    if (!over.debuggerWrite && muteHeldTape.get(t)?.()) {
+      t.gridsHeld = true;
+      continue;
+    }
+    line.release();
+    setGrid(t, over.grid, mix, over.origin, over.debuggerWrite, true);
   }
 }
 

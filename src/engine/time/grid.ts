@@ -9,6 +9,7 @@ export interface GridMark {
   readonly at: number;
   readonly grid: number;
   readonly origin: number;
+  readonly debuggerWrite?: boolean;
 }
 
 /** Counts every change to any grid line, so a cached sampling time knows when it went stale. */
@@ -64,9 +65,9 @@ export class GridLine {
   }
 
   /** Sets `grid` from mix time `at` over the tape's settings, without one of its own. */
-  hold(grid: number, at: number, seq: number): void {
+  hold(grid: number, at: number, seq: number, origin: number, debuggerWrite: boolean): void {
     revision++;
-    this.over = { seq, at, grid, origin: at };
+    this.over = { seq, at, grid, origin, debuggerWrite };
   }
 
   /** Takes back the setting made over the tape's, answering it. */
@@ -91,9 +92,21 @@ export class GridLine {
   }
 
   /** Sets `grid` from mix time `at` in frame `seq`, counting its cells from `origin`. */
-  set(grid: number, at: number, seq: number, origin = Number.isNaN(at) ? 0 : at): void {
+  set(
+    grid: number,
+    at: number,
+    seq: number,
+    origin = Number.isNaN(at) ? 0 : at,
+    debuggerWrite = false,
+  ): void {
     revision++;
-    const mark = { seq, at: Number.isNaN(at) ? Number.NEGATIVE_INFINITY : at, grid, origin };
+    const mark = {
+      seq,
+      at: Number.isNaN(at) ? Number.NEGATIVE_INFINITY : at,
+      grid,
+      origin,
+      debuggerWrite,
+    };
     const last = this.current;
     // A second write in the same frame at the same time replaces the first.
     if (this.marks.length > 1 && last.seq === seq && last.at === mark.at)

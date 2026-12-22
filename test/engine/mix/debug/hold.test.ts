@@ -543,3 +543,29 @@ it('wakes a remaining unlisted member once when the first wake closes the held m
   expect(wakes).toBe(1);
   other.close();
 });
+
+it.each(['debugger', 'host', 'equal host'] as const)(
+  'keeps the %s grid write’s tape ownership across a hold',
+  (owner) => {
+    const t = transport({ history: { ms: 2000, tape } });
+    const m = mix<object, Pose>(K, { transport: t });
+    t.sync(0);
+    t.sync(50);
+    t.sync(100);
+    m.cue({ patch: clock, start: 100 });
+    const depth = t.tape?.undoDepth() ?? 0;
+    t.seek(50);
+    expect(t.tape?.undoDepth()).toBeLessThan(depth);
+    if (owner === 'host') t.grid = 10;
+    const h = entryOf(m).hold();
+    if (owner !== 'host') h.setGrid(10);
+    if (owner !== 'debugger') h.step(100);
+    if (owner === 'equal host') t.grid = 10;
+    h.free();
+    t.sync(300);
+    t.sync(500);
+    expect(t.grid).toBe(10);
+    expect(t.tape?.undoDepth()).toBe(depth + (owner === 'debugger' ? 0 : 1));
+    m.close();
+  },
+);

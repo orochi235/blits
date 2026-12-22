@@ -5,6 +5,7 @@ import { deferHeldCall, hostAhead, muteHeldTape, nextStamp } from '../../history
 import { seekable, seekableFrame } from '../../history/unpage.js';
 import { checkHostTime } from '../../time/clock.js';
 import { checkGrid } from '../../time/grid.js';
+import { commitGrids, setGrid as writeGrid } from '../../time/grid-set.js';
 import { above, jumpFrom } from '../../time/transport/stamps.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
@@ -278,7 +279,9 @@ export function hold(t: Transport): Hold {
       const m = mix as Any | undefined;
       if (m !== undefined && !t.members.includes(m))
         throw new Error('blits: that mix is not on the held clock');
-      hushed(() => t.setGrid(g, m !== undefined && t.shared && t.grid === 0 ? m : null));
+      hushed(() =>
+        writeGrid(t, g, m !== undefined && t.shared && t.grid === 0 ? m : null, undefined, true),
+      );
     },
     step(ms) {
       live();
@@ -306,6 +309,7 @@ export function hold(t: Transport): Hold {
       t.heldStill = false;
       try {
         rebase.call(t);
+        if (t.gridsHeld) commitGrids(t);
         // Still behind the guard on the tape, so a call made behind its last one cuts nothing.
         // One that throws now leaves the rest to run, and `free` to finish, as a ticker does.
         for (const fn of queue)

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Grid changes made over recorded calls keep their original tape ownership when playback catches up during a debugger hold.
+
 - Watched subjects expire after two host frames during paused holds and across seeks.
 
 - Debug watches and holds refuse prohibited clock changes before delivering frames, changing state, or queueing host calls.
