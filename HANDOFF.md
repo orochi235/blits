@@ -45,6 +45,12 @@ only the ones that don't have obvious answers should be kept".
   (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd, answers in its `answers` collection), and fix 404 on
   `core.time.owner` waiting to land (`skulkr scour land core.time.owner`, once Mike says).
 
+**Fix queue drain started** (2026-12-22, evening, "let's drain the skulkr fix queue"): `fix drain` alone did nothing,
+since the cut sat at the top (`fix-run.json` empty) and every area was below it. `skulkr scour fix run <13 areas>` put
+them all above the cut, and the drain started on two lanes (log `~/.local/state/skulkr/blits/scour/fix-drain.log`).
+core.fling stays below the cut: it has no batches, only asks for Mike. Ruled `filed` against TODO entries: core.history.census D1,
+apps.playground.blits.load D178. **Next:** watch `skulkr scour fix ls`, and land finished runs once Mike says.
+
 **Done since:** the `fns` first-frame regression is fixed (`da1cff3bd`, 409 → 22 ms; `markSubject` looks off-lane
 voices up by subject). skulkr (`~/src/skulkr`, commits `38ff201`..`c6d1787`, unpushed) now triages every area with
 something awaiting a ruling by default, starting the drain when a fix run or delve ends; triage may rule `filed`
