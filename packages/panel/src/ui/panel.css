@@ -38,9 +38,9 @@
   width: 640px;
   height: 420px;
   min-width: min(360px, 100vw);
-  min-height: min(200px, 100vh);
+  min-height: min(200px, 100dvh);
   max-width: 100vw;
-  max-height: 100vh;
+  max-height: 100dvh;
   box-sizing: border-box;
   border-radius: 8px;
   overflow: hidden;

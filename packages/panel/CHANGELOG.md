@@ -6,6 +6,12 @@ This package follows [semver](https://semver.org) and shares the engine's versio
 everything else the patch. The release workflow refuses a `panel-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- The floating window fits the available height when mobile browser bars are visible.
+
 ## 3.0.0
 
 ### Fixed
