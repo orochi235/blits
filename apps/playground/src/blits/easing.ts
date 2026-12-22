@@ -1,4 +1,4 @@
-import { curve, type Easing, type PennerName, penner } from '@msb235/blits';
+import { curve, type Easing, type PennerName } from '@msb235/blits';
 import type { EasingSpec } from '@weasel-js/core';
 import { easingBezier } from '@weasel-js/geom';
 
@@ -17,39 +17,28 @@ export type Ease = Exclude<Easing, (u: number) => number>;
 
 const isCss = (s: string): s is CssName => Object.hasOwn(CSS, s);
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const unit = (v: unknown) => finite(v) && v >= 0 && v <= 1;
 const JUMPS: readonly unknown[] = ['start', 'end', 'none', 'both'];
 
-/** How many inputs a `linear` point holds blits to: two for one held over a range, else one. */
-const inputsOf = (p: unknown): number =>
-  finite(p) ? 1 : Array.isArray(p) && p.every(finite) && p.length >= 2 ? p.length - 1 : 0;
-
-/**
- * Whether `v` is an ease blits builds a curve from as data: `linear`, a CSS or Penner name, a
- * `bezier` with x1 and x2 from 0 to 1, `steps` with any jump, or two or more `linear` points.
- */
+/** An easing that can be serialized and built by blits. */
 export function isEase(v: unknown): boolean {
-  if (typeof v === 'string') return v === 'linear' || isCss(v) || Object.hasOwn(penner, v);
-  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
-  const e = v as Record<string, unknown>;
-  if (['bezier', 'linear', 'steps'].filter((k) => e[k] !== undefined).length !== 1) return false;
-  if (e.jump !== undefined && e.steps === undefined) return false;
-  if (e.bezier !== undefined) {
-    const b = e.bezier;
-    return Array.isArray(b) && b.length === 4 && b.every(finite) && unit(b[0]) && unit(b[2]);
+  if (typeof v !== 'string') {
+    if (typeof v !== 'object' || v === null || Object.getPrototypeOf(v) !== Object.prototype)
+      return false;
+    const e = v as Record<string, unknown>;
+    if (
+      e.bezier !== undefined &&
+      (!Array.isArray(e.bezier) || e.bezier.length !== 4 || !e.bezier.every(finite))
+    )
+      return false;
+    if (e.linear !== undefined && !Array.isArray(e.linear)) return false;
+    if (e.jump !== undefined && !JUMPS.includes(e.jump)) return false;
   }
-  if (e.linear !== undefined) {
-    const ps = e.linear;
-    if (!Array.isArray(ps)) return false;
-    const inputs = ps.map(inputsOf);
-    return !inputs.includes(0) && inputs.reduce((a, b) => a + b, 0) >= 2;
+  try {
+    curve(v as Ease);
+    return true;
+  } catch {
+    return false;
   }
-  const jump = e.jump ?? 'end';
-  return (
-    JUMPS.includes(jump) &&
-    Number.isInteger(e.steps) &&
-    (e.steps as number) >= (jump === 'none' ? 2 : 1)
-  );
 }
 const same = (a: readonly number[], b: readonly number[]) => a.every((x, i) => x === b[i]);
 const nameOf = (b: readonly number[]) =>

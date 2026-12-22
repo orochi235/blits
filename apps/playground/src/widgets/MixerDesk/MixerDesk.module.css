@@ -46,8 +46,8 @@
   stroke-width: 1;
 }
 
-.strip,
-.bracket {
+.strip[role="button"],
+.bracket[role="button"] {
   cursor: pointer;
   outline: none;
 }
@@ -56,8 +56,8 @@
   fill: transparent;
 }
 
-.strip:hover .hit,
-.bracket:hover .hit {
+.strip:where([role="button"]):hover .hit,
+.bracket:where([role="button"]):hover .hit {
   fill: var(--wzl-surface-raised);
 }
 

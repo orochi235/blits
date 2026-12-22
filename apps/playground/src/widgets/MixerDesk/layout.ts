@@ -78,3 +78,15 @@ export function clipped(text: string, max: number): string {
   const parts = characters(text);
   return parts.length > max ? `${parts.slice(0, Math.max(0, max - 1)).join('')}…` : text;
 }
+
+/** Keep a name cue and the level even on the narrowest bracket. */
+export function bracketText(label: string, level: number | undefined, width: number): string {
+  const room = Math.max(2, Math.floor(width / 6.2));
+  if (level === undefined) return clipped(label, room);
+  const full = level.toFixed(2);
+  const compact = full.replace(/\.?0+$/, '').replace(/^(-?)0\./, '$1.');
+  const shown = room < full.length + 2 ? compact : full;
+  const nameRoom = room - shown.length - 1;
+  const name = nameRoom > 1 ? clipped(label, nameRoom) : (characters(label)[0] ?? '');
+  return name ? `${name} ${shown}` : shown;
+}

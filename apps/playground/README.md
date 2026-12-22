@@ -532,6 +532,12 @@ the typecheck, the tests and the smoke run.
 
 ## Chosen while building
 
+The keys timeline samples authored offset curves through the engine’s path sampler, including easing overshoot.
+
+Pointer position and authored places use the same dot pitch on a line. Moving above or below it changes the row that pointer circles read.
+
+A zero-duration keys patch is a constant pose and can be reopened from a score file or link.
+
 Calls made while building, each the owner's to overturn, with how to reverse it.
 
 - **The diagrams sit beside the stage and the panels' tabs in the full-height right column**

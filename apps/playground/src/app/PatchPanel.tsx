@@ -159,8 +159,8 @@ function schemaOf() {
         .enum<Kind>('keys', KINDS)
         .label('kind')
         .describe('Switching starts a blank patch of that kind.'),
-      period: period(1).showIf({ not: { path: 'kind', in: [...MOTIONS, 'fn'] } }),
-      fnPeriod: period(0).showIf(isKind('fn')),
+      period: period(1).showIf(isKind('wave')),
+      fnPeriod: period(0).showIf({ path: 'kind', in: ['fn', 'keys'] }),
       channel: f.enum<ChannelName>('offset', CHANNELS).label('channel').showIf(MOTION),
       keys: f
         .group({
@@ -243,7 +243,7 @@ export function PatchPanel({
   const config = {
     kind: p.kind,
     period: isMotion(p) ? 1000 : p.period,
-    fnPeriod: p.kind === 'fn' ? p.period : 1000,
+    fnPeriod: p.kind === 'fn' || p.kind === 'keys' ? p.period : 1000,
     channel: isMotion(p) ? p.channel : 'offset',
     fn: {
       writes: Object.fromEntries(
@@ -257,7 +257,7 @@ export function PatchPanel({
     const [head, ...rest] = path.split('.');
     if (path === 'kind') return set(blank(value as Kind));
     if ((path === 'period' || path === 'fnPeriod') && !isMotion(p)) {
-      const min = p.kind === 'fn' ? 0 : 1;
+      const min = p.kind === 'wave' ? 1 : 0;
       if (Number.isFinite(value) && (value as number) >= min)
         set({ ...p, period: value as number });
       return;
@@ -321,7 +321,7 @@ export function PatchPanel({
       >
         <Timeline
           tracks={tracks}
-          duration={p.period}
+          duration={p.period || 1}
           playhead={phase}
           mode={mode}
           onModeChange={setMode}
