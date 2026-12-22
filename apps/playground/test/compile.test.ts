@@ -700,8 +700,10 @@ it('reuses equal pointer easings and bounds the number of distinct circles', () 
   const read = pointer.aroundIn(mix(KIT));
   const stepped = read(3, { ease: { steps: 3, jump: 'start' } });
   expect(read(3, { ease: { jump: 'start', steps: 3 } })).toBe(stepped);
-  for (let i = 1; i < 128; i++) read(3, { ease: (u) => u });
-  expect(() => read(4)).toThrow(/fixed radius and ease/);
+  for (let i = 0; i < 300; i++) read(3, { ease: (u) => u * u });
+  expect(pointer.circles).toHaveLength(1);
+  for (let i = 4; i <= 130; i++) read(i);
+  expect(() => read(131)).toThrow(/fixed radius and ease/);
   expect(pointer.circles).toHaveLength(128);
   expect(read(3, { ease: { steps: 3, jump: 'start' } })).toBe(stepped);
 });
