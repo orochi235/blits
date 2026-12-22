@@ -25,7 +25,7 @@ import { endsKept, numericGeometry } from './channels.js';
 import { type Key, restsAt } from './fold.js';
 import { logSend, rebuildMark } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
-import { frameGap, Primed } from './weigh.js';
+import { placeSetting, Primed } from './weigh.js';
 
 /**
  * A record after a seek that rebuilds: fresh state, stepped again from where the voice's clock now
@@ -153,9 +153,8 @@ export function contribution<I, O>(
   primed[Primed.NOW] = now;
   primed[Primed.ELAPSED] = source;
   primed[Primed.PASS] = pass;
-  this.prime(voice, held);
+  this.prime(voice, held, subject);
   const setting = voice.setting;
-  if (this.hostFor !== null) setting.host = this.hostFor(subject);
   // Outside its bound nothing weighs it, which is where a send learns whose it is otherwise.
   this.sending.voice = voice;
   this.sending.subject = subject;
@@ -174,7 +173,7 @@ export function contribution<I, O>(
     held.probed === now &&
     held.delta &&
     held.seeks === voice.seeks &&
-    (voice.built !== null || voice.motion !== undefined || held.deltaWeight === weight)
+    sameDeltaWeight(voice, held, weight)
   ) {
     // Read by its own weight signal, it came to rest there.
     if (voice.out?.rest && isRested(held)) {
@@ -291,8 +290,7 @@ export function contribution<I, O>(
       remap === null
         ? phaseOf(elapsed, duration, voice.passes)
         : sourcePhase(source, voice.patch.duration);
-    delta = voice.patch.at(phase, subject, setting as never) as Record<string, unknown>;
-    if (voice.unchecked) checkWrites(voice, delta);
+    delta = functionDelta(voice, subject, phase);
     held.deltaWeight = weight;
   }
   if (!provisional) {
@@ -811,6 +809,24 @@ function outsideBound<I, O>(
   return voice.bound !== null && held.replay === undefined && !inBound(mix, voice.bound, subject);
 }
 
+function sameDeltaWeight<I, O>(
+  voice: Voice<I, O>,
+  held: Subject<unknown>,
+  weight: number,
+): boolean {
+  return voice.built !== null || voice.motion !== undefined || held.deltaWeight === weight;
+}
+
+function functionDelta<I, O>(
+  voice: Voice<I, O>,
+  subject: I,
+  phase: number,
+): Record<string, unknown> {
+  const delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
+  if (voice.unchecked) checkWrites(voice, delta);
+  return delta;
+}
+
 /** `contribution`, or for a dry fold a subject already probed this frame, without advancing it. */
 export function read<I, O>(
   this: Mixer<I, O>,
@@ -823,18 +839,36 @@ export function read<I, O>(
   if (dry) {
     if (voice.out?.rest && isRested(held)) return null;
     if (held.reaches && held.probed === now && held.delta && held.seeks === voice.seeks) {
-      const setting = voice.setting;
       // Reading rest does not publish a new weight for the already probed subject.
       const raw = voice.rawAt(now, held.delay);
-      setting.timestamp = now;
-      setting.dt = this.capped(frameGap(held, now));
-      setting.placeAt(voice.shownTime(raw, voice.before(raw, now), now));
-      setting.weight = 0;
-      setting.state = held.state;
-      setting.mark = 0;
-      voice.keepOn = held;
-      this.w = outsideBound(this, voice, subject, held) ? 0 : this.weigh(voice, subject, now, held);
-      if (voice.bound !== null && !Object.is(this.w, 0)) noteRead(this, voice, subject, held);
+      const elapsed = voice.shownTime(raw, voice.before(raw, now), now);
+      const phase = phaseOf(elapsed, voice.duration, voice.passes);
+      const source = voice.remap === null ? elapsed : sourceOf(voice.remap, phase);
+      const primed = this.primed;
+      primed[Primed.NOW] = now;
+      primed[Primed.ELAPSED] = source;
+      primed[Primed.PASS] = passAt(elapsed, voice.duration, voice.passes);
+      placeSetting(this, voice, held, subject);
+      const weight = outsideBound(this, voice, subject, held)
+        ? 0
+        : this.weigh(voice, subject, now, held);
+      this.w = weight;
+      if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject, held);
+      if (!sameDeltaWeight(voice, held, weight)) {
+        if (silent(voice, weight)) return voice.spec.role === undefined ? null : NOTHING;
+        voice.setting.weight = weight;
+        this.sending.voice = voice;
+        this.sending.subject = subject;
+        const keptBefore = reading.kept;
+        const delta = functionDelta(
+          voice,
+          subject,
+          voice.remap === null ? phase : sourcePhase(source, voice.patch.duration),
+        );
+        if (reading.kept !== keptBefore) stateful(this, voice, subject);
+        this.w = weight;
+        return delta;
+      }
       if (voice.holder !== held && voice.scratch.length > 0) this.keyed(voice, subject, held);
       return held.delta;
     }

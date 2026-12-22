@@ -48,12 +48,13 @@ function countHeld<I, O>(voice: Voice<I, O>, held: Subject<unknown>, now: number
 }
 
 /** Fills a voice's setting for a call to its patch, the weight aside, from `primed`. */
-export function prime<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unknown>): void {
+export function prime<I, O>(
+  this: Mixer<I, O>,
+  voice: Voice<I, O>,
+  held: Subject<unknown>,
+  subject: I,
+): void {
   const now = this.primed[Primed.NOW] as number;
-  const elapsed = this.primed[Primed.ELAPSED] as number;
-  const pass = this.primed[Primed.PASS] as number;
-  const setting = voice.setting;
-  setting.timestamp = now;
   // With no step to move it, `stepped` follows the call before this frame's.
   if (voice.patch.step === undefined) {
     if (held.probed < now) held.stepped = held.probed;
@@ -62,12 +63,26 @@ export function prime<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, held: Subject
     if (held.stepped > now) countHeld(voice, held, now);
     held.steppedFrom = held.stepped;
   }
-  setting.dt = this.capped(frameGap(held, now));
-  setting.setTimes(elapsed, pass);
+  placeSetting(this, voice, held, subject);
+}
+
+/** Fill a patch setting from the prepared clock without moving the record’s clock. */
+export function placeSetting<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  held: Subject<unknown>,
+  subject: I,
+): void {
+  const now = mix.primed[Primed.NOW] as number;
+  const setting = voice.setting;
+  setting.timestamp = now;
+  setting.dt = mix.capped(frameGap(held, now));
+  setting.setTimes(mix.primed[Primed.ELAPSED] as number, mix.primed[Primed.PASS] as number);
   setting.weight = 0;
   setting.state = held.state;
   setting.mark = 0;
   voice.keepOn = held;
+  if (mix.hostFor !== null) setting.host = mix.hostFor(subject);
 }
 
 /**
@@ -200,12 +215,11 @@ export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: 
   primed[Primed.NOW] = now;
   primed[Primed.ELAPSED] = owner.elapsedAt(now);
   primed[Primed.PASS] = 0;
-  this.prime(owner, held);
+  this.prime(owner, held, subject);
   const seq = this.transport.seq;
   if (ownerFrames.get(held) === seq && held.stepped === now)
     owner.setting.dt = this.capped(now - (held.steppedFrom ?? now));
   else held.steppedFrom = held.stepped;
-  if (this.hostFor !== null) owner.setting.host = this.hostFor(subject);
   let base: number;
   try {
     base = this.base(owner, subject, now, held);
