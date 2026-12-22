@@ -270,9 +270,10 @@ it('samples authored offset handles with the engine’s eased parameter and dela
     expect(stopsOf(tracks, 100, { offset: 20 })).toEqual(stops);
     for (const t of [40, 60, 80]) {
       const expected = patch.at(t / 100, undefined, setting()).offset;
-      const sampled = sampleTrack(track, t) as number[];
-      expect(sampled[0]).toBeCloseTo(expected?.[0] ?? NaN);
-      expect(sampled[1]).toBeCloseTo(expected?.[1] ?? NaN);
+      const sampled = sampleTrack(track, t);
+      if (!Array.isArray(sampled) || !Array.isArray(expected)) throw new Error('missing offset');
+      expect(sampled[0]).toBeCloseTo(expected[0]);
+      expect(sampled[1]).toBeCloseTo(expected[1]);
     }
   }
 });
