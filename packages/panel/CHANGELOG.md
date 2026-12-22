@@ -10,6 +10,7 @@ section here.
 
 ### Fixed
 
+- Short docked panels scroll to expose wrapped controls, history notes, and both content panes.
 - Long voice names wrap so voice state and weight remain visible.
 - The selected subject keeps its accent background and border.
 - The subject filter wraps below the pick button when the sidebar is too narrow to show both.

@@ -227,6 +227,11 @@
   border-radius: 0;
   box-shadow: none;
   resize: none;
+  overflow: auto;
+}
+
+.bp-docked .bp-body {
+  min-height: 6em;
 }
 
 .bp-docked .bp-bar {
