@@ -148,8 +148,8 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
     ) => void;
     const drain = p.drain as Any['drain'];
     const puts = [
-      swap(mix, 'probe', (subject: unknown, out?: unknown) => {
-        const pose = probe.call(mix, subject, out);
+      swap(mix, 'probe', (subject: unknown, out?: unknown, opts?: Parameters<Any['probe']>[2]) => {
+        const pose = probe.call(mix, subject, out, opts);
         recordFrame(mix, (frame) => frame.probed.push({ subject, pose: copyPose(pose) }), [
           subject,
         ]);

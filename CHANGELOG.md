@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Watched probes honor the requested role and fill its role weights.
+
 - Rate writes from wake listeners during a held clock change wait until release.
 
 - A hold freed by a wake listener no longer wakes the remaining members twice.
