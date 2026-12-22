@@ -38,6 +38,9 @@ function rebuild<I, O>(
   now: number,
   held: Subject<unknown>,
 ): void {
+  const patch = voice.patch;
+  const keeps = patchKeeps(patch) || held.kept !== null;
+  const state = keeps ? patch.state?.(subject) : undefined;
   held.rebuilt = voice.rebuilds;
   // Stepped afresh, it sends what it sends again: nothing of it was sent the first time. Put back
   // from a copy kept before play's own rebuild by the moment sought, its steps up to play's count
@@ -46,9 +49,8 @@ function rebuild<I, O>(
   if (redone !== undefined) (mix.redone as WeakMap<Subject<unknown>, number>).delete(held);
   const again = redone === voice.jumps;
   if (!again) mix.resent?.delete(held);
-  const patch = voice.patch;
-  if (!patchKeeps(patch) && held.kept === null) return;
-  held.state = patch.state ? (patch.state(subject) as unknown) : undefined;
+  if (!keeps) return;
+  held.state = state;
   held.kept = null;
   held.unkept = undefined;
   held.keepSpans = undefined;

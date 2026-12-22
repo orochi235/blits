@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A probe retried after a state initializer throws during a seek rebuild initializes fresh state.
+
 - **A frame that numbers many subjects no longer asks every voice about each one.** Since 1.11.0, each subject a mix
   met for the first time was checked against every voice off lanes, so cueing 10,000 one-subject `fn` voices made the
   first frame take about 430 ms. It is back to about 22 ms: the voices off lanes that name subjects are looked up by subject.

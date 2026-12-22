@@ -18,6 +18,30 @@ const counter = (ms: number) =>
   });
 
 describe('a rebuild is dated when the clock it was for began', () => {
+  it('retries a failed rebuild at the same mix time', () => {
+    const m = mix<object, Pose>(kit<Pose>({ y: sum() }));
+    let count = 0;
+    let fail = false;
+    m.sync(0);
+    const h = m.cue({
+      patch: patch<object, Pose, number>(100, (_u, _s, { state }) => ({ y: state }), {
+        writes: ['y'],
+        state: () => {
+          if (fail) throw new Error('initialization failed');
+          return ++count;
+        },
+      }),
+    });
+    m.probe(subject);
+    h.seek(20);
+    expect(m.probe(subject).y).toBe(2);
+    h.seek(20);
+    fail = true;
+    expect(() => m.probe(subject)).toThrow('initialization failed');
+    fail = false;
+    expect(m.probe(subject).y).toBe(3);
+  });
+
   for (const frames of [
     [160, 176, 192, 208, 224, 240],
     [160, 192, 224, 240],
