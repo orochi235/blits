@@ -3,6 +3,7 @@ import type { Motions } from '../../values/motion/motions.js';
 import { isVec, numericOf } from '../fold/channels.js';
 import { axesRest, nearRest } from '../fold/fold.js';
 import { restsIn } from '../fold/vec/members.js';
+import type { Store } from '../history/seek/store.js';
 import { ballsStand, type SpatialInput } from '../mix/signals/around.js';
 import { reading } from '../mix/signals/reading.js';
 import { type absent, Numbers } from '../subject/numbers.js';
@@ -141,6 +142,15 @@ export class Lanes<I, O> implements Watcher<I> {
   offWide = true;
   off = new Uint8Array(0);
   offBounds: Voice<I, O>[] = [];
+  /** The voices off lanes that name their subjects, as `markReach` last met them. */
+  offNamed: Voice<I, O>[] = [];
+  /**
+   * Each subject `offNamed` names, to the voices naming it, built by the first `markSubject` after
+   * `offNamed` changes and dropped when it does: asking every voice of each subject numbered cost a
+   * frame numbering N subjects among N voices N² reads (`fns` first frame 15 → 430 ms at 10,000,
+   * 2026-12-22).
+   */
+  offIndex: Store<I, Voice<I, O>[]> | null = null;
   boundsAt = Number.NaN;
   markingBounds = false;
   boundSlots: number[] = [];

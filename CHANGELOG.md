@@ -4,6 +4,14 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Fixed
+
+- **A frame that numbers many subjects no longer asks every voice about each one.** Since 1.11.0, each subject a mix
+  met for the first time was checked against every voice off lanes, so cueing 10,000 one-subject `fn` voices made the
+  first frame take about 430 ms. It is back to about 22 ms: the voices off lanes that name subjects are looked up by subject.
+
 ## 3.0.0
 
 ### Breaking

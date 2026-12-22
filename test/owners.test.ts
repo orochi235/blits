@@ -195,6 +195,8 @@ const tables: Record<string, string[]> = {
     'engine/voice/due.ts: every',
     'engine/voice/due.ts: spare',
     'engine/lanes/lanes.ts: offBounds',
+    'engine/lanes/lanes.ts: offIndex',
+    'engine/lanes/lanes.ts: offNamed',
     'engine/lanes/lanes.ts: touched',
   ],
   'the next pull, or `settle` once none is recorded': [

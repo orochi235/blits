@@ -1,4 +1,5 @@
 import type { Places } from '../history/seek/places.js';
+import { Store } from '../history/seek/store.js';
 import { type Bound, findIn } from '../mix/signals/bound.js';
 import { absent } from '../subject/numbers.js';
 import type { Voice } from '../voice/voice.js';
@@ -16,6 +17,8 @@ export function markOff<I, O>(lanes: Lanes<I, O>): void {
   lanes.offWide = false;
   lanes.offAll = false;
   lanes.offBounds.length = 0;
+  lanes.offNamed.length = 0;
+  lanes.offIndex = null;
   lanes.boundSlots.length = 0;
   lanes.boundsAt = Number.NaN;
   if (lanes.whole) return;
@@ -38,32 +41,48 @@ export function markReach<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): void {
     }
     return;
   }
+  lanes.offNamed.push(v);
+  lanes.offIndex = null;
   for (const subject of v.named.list) {
     const slot = lanes.host.slotOf(subject);
     if (slot >= 0 && slot < lanes.cap) lanes.off[slot] = (lanes.off[slot] as number) | 1;
   }
 }
 
-/** Marks a newly linked subject from its own named off-lane reach. */
+/**
+ * Marks a newly linked subject from its own named off-lane reach: asks the voices `markReach` met
+ * naming it, as every subject numbered before was marked from them, each as it stands now.
+ */
 export function markSubject<I, O>(lanes: Lanes<I, O>, slot: number, subject: I): void {
   let off = 0;
-  if (!lanes.whole) {
-    // A loop, not `some`: a closure over `subject` for every subject a seek relinks.
-    const voices = lanes.host.voices;
+  if (!lanes.whole && lanes.offNamed.length > 0 && lanes.offIndex === null)
+    lanes.offIndex = indexNamed(lanes.offNamed);
+  const voices = lanes.whole ? undefined : lanes.offIndex?.get(subject);
+  if (voices !== undefined) {
     for (let i = 0; i < voices.length; i++) {
       const v = voices[i] as Voice<I, O>;
-      if (
-        v.state !== 'done' &&
-        v.holding === null &&
-        v.offLane !== undefined &&
-        v.named?.has(subject) === true
-      ) {
+      if (v.state !== 'done' && v.holding === null && v.offLane !== undefined) {
         off = 1;
         break;
       }
     }
   }
   lanes.off[slot] = off;
+}
+
+/** Each subject the voices name, to the voices naming it. */
+function indexNamed<I, O>(voices: readonly Voice<I, O>[]): Store<I, Voice<I, O>[]> {
+  const index = new Store<I, Voice<I, O>[]>();
+  for (const v of voices) {
+    const list = v.named?.list;
+    if (list === undefined) continue;
+    for (const subject of list) {
+      const naming = index.get(subject);
+      if (naming === undefined) index.set(subject, [v]);
+      else if (naming.at(-1) !== v) naming.push(v);
+    }
+  }
+  return index;
 }
 
 /**
