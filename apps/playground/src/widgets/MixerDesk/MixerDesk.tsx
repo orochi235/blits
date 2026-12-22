@@ -99,6 +99,7 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
         return (
           <g key={b.id} data-bus={b.id}>
             <text className={s.busLabel} x={BUS_LABEL - 6} y={y + 4}>
+              <title>{b.label}</title>
               {clipped(b.label, 8)}
             </text>
             <line
