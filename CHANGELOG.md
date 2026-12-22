@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Active fixed-step subjects age out send history even after their last event.
+
 - Rest checks use the function patch’s current weight and the subject’s historical host.
 
 - A bounded role member waiting for its stagger no longer changes the order of the blend.

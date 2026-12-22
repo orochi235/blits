@@ -17,7 +17,7 @@ export const rebuildMark = (rebuilds: number): number => -1 - rebuilds;
 export const isRebuild = (n: number | undefined): boolean => n !== undefined && n <= 0;
 
 /** Count triples with the last rebuild before their retained entries. */
-export type SendLog = LivesLog & { priorRebuild?: Rebuild };
+export type SendLog = LivesLog & { priorRebuild?: Rebuild; heldThrough?: number };
 
 /** Archived counts carry their rebuild even when the store returns only this frame. */
 export interface SentCount {
@@ -67,13 +67,26 @@ export function logSend<I, O>(
     return;
   }
   log.push(seq, mix.sampled, n);
-  trimHeldFrames(log, mix);
+  trimSendLog(mix, voice, subject, held, log);
+}
+
+/** Keeps the active record’s send history within the same reach as the transport. */
+export function trimSendLog<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  log: SendLog,
+): void {
+  const head = log[0] === -1 ? 3 : 0;
+  if (log.length - head <= 3) return;
+  if (log[log.length - 2] === mix.sampled) trimHeldFrames(log, mix, head);
   // The latest frame before memory's reach stays, for a seek to a frame between it and the next;
   // those before it give way to a mark, frame -1 and then the first frame it sent in, before which
   // it had sent nothing, and between which and the frames kept its count is not known but to a
   // store, which `prepare` loads back.
   const reach = mix.transport.memoryFrom();
-  const head = log[0] === -1 ? 3 : 0;
+  if ((log[head + 4] as number) >= reach) return;
   let cut = head;
   while (log.length - cut > 3 && (log[cut + 4] as number) < reach) cut += 3;
   while (cut > head && log[cut - 3] === log[cut]) cut -= 3;
@@ -88,10 +101,10 @@ export function logSend<I, O>(
 }
 
 /** Keeps the final seed before the surviving frames at a time the mix was paused. */
-function trimHeldFrames<I, O>(log: number[], mix: Mixer<I, O>): void {
+function trimHeldFrames<I, O>(log: SendLog, mix: Mixer<I, O>, head: number): void {
   const first = mix.transport.frames.firstAt(mix.sampled);
-  if (first === undefined) return;
-  const head = log[0] === -1 ? 3 : 0;
+  if (first === undefined || log.heldThrough === first.seq) return;
+  log.heldThrough = first.seq;
   let i = log.length - 3;
   while (i >= head && log[i + 1] === mix.sampled && (log[i] as number) >= first.seq) i -= 3;
   if (i < head || log[i + 1] !== mix.sampled) return;

@@ -83,6 +83,7 @@ export class Frames {
 
   /** The earliest retained frame at an exact mix time. */
   firstAt(t: number): Frame | undefined {
+    if (this.list.at(-1)?.at === t) return this.list[Math.max(this.head, this.run)];
     const i = lastIndex(this.list, t, false, this.head);
     const f = this.list[Math.max(this.head, i + 1)];
     return f?.at === t ? f : undefined;

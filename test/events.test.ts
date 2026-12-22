@@ -1,6 +1,7 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
-import { mix } from '../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import { patch } from '../src/values/motion/patch.js';
 
 interface Pose {
@@ -48,6 +49,34 @@ describe('events', () => {
       m.sync(10);
       m.probe(a);
     });
+
+  it('ages out a fixed-step send burst while the subject keeps playing quietly', () => {
+    const part = { id: 'a' };
+    const m = mix<Part, Pose>(PART, {
+      lanes: false,
+      stepMs: 5,
+      history: { ms: 25, tape },
+    }) as Mixer<Part, Pose>;
+    m.sync(0);
+    m.cue({
+      patch: patch<Part, Pose, object>(0, () => ({}), {
+        writes: [],
+        state: () => ({}),
+        step: (_state, _dt, _subject, setting) => {
+          if (setting.timestamp <= 20) setting.send('burst');
+        },
+      }),
+    });
+    for (let t = 0; t <= 60; t += 5) {
+      m.sync(t);
+      m.probe(part);
+      m.drain();
+    }
+    const held = m.cued[0]?.subjects.get(part);
+    const log = held && m.sends?.get(held);
+    expect(log).toHaveLength(6);
+    expect(log?.slice(-2)).toEqual([20, 4]);
+  });
 
   it('drains what step sent, earliest first, with its subject and voice, and only once', () => {
     const a = { id: 'a' };

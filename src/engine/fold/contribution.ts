@@ -23,7 +23,7 @@ import { checkWrites, type Voice } from '../voice/voice.js';
 
 import { endsKept, numericGeometry } from './channels.js';
 import { type Key, restsAt } from './fold.js';
-import { logSend, rebuildMark } from './step-sends.js';
+import { logSend, rebuildMark, trimSendLog } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
 import { Primed, placeSetting } from './weigh.js';
 
@@ -553,6 +553,8 @@ export function tick<I, O>(
       from = end;
     }
     if (counted && held.ticks > sent) this.resent?.delete(held);
+    const log = logs ? this.sends?.get(held) : undefined;
+    if (log !== undefined) trimSendLog(this, voice, subject, held, log);
   } finally {
     held.stepped = held.since + held.ticks * tick;
     setting.timestamp = now;
