@@ -104,3 +104,21 @@ it.each(['touch', 'pen'])('follows a %s the browser captured from card to card',
     undo();
   }
 });
+
+it.each(['touch', 'pen'])('releases %s capture from outside the card row', (pointerType) => {
+  const undo = fakeClock();
+  const root = document.body.appendChild(document.createElement('div'));
+  const stop = glow(root);
+  try {
+    root.setPointerCapture(4);
+    root.dispatchEvent(
+      new PointerEvent('gotpointercapture', { bubbles: true, pointerId: 4, pointerType }),
+    );
+    expect(root.hasPointerCapture(4)).toBe(false);
+    expect(root.hasAttribute('data-clicks')).toBe(false);
+  } finally {
+    stop();
+    root.remove();
+    undo();
+  }
+});
