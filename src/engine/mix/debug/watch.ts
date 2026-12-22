@@ -149,7 +149,8 @@ export function register(mix: Any): void {
         : { ms: h.ms, tape: transport.tape !== undefined, added: added.has(transport) };
     },
     get reach() {
-      return mix.dropped && transport.history === undefined ? mix.now : reachOf(transport, false);
+      const reach = reachOf(transport, false);
+      return mix.dropped ? Math.min(mix.now, reach) : reach;
     },
     get sampled() {
       return mix.sampled;

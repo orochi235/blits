@@ -278,7 +278,7 @@ function recordFrame(
 ): void {
   const t = taps.get(mix);
   if (t === undefined) return;
-  const seq = mix.transport.seq;
+  const seq = mix.seq;
   if (t.delivery.delivering(seq)) return;
   const previous = t.frame;
   if (previous === null || previous.seq !== seq) {

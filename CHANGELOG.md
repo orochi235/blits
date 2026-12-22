@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Dropped mixes report their stopped frame number and cap their watched history reach at the stopped time.
+
 - Watched events retain the tags present when the host drained them.
 
 - Watched frames omit probes and pulls made from inside another read.
