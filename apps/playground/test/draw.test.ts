@@ -75,6 +75,8 @@ describe('stage draw math', () => {
     const stage = { kind: 'dots', cols: 2, rows: 1 } as const;
     const subjects = subjectsOf(stage);
     const columns = Player.columnsFor(2);
+    columns.opacity.fill(1);
+    columns.scale.fill(1);
     const places = Float64Array.of(0, 0, 0, 0);
     const { x, y, size } = dotsLayout(stage, 200, 100, 0);
     const pick = (px: number) => pickAt(stage, subjects, px, y, 200, 100, places, columns);
