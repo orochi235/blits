@@ -28,18 +28,23 @@ export function handoff<I, O>(
   } finally {
     mix.gain = gain;
   }
-  const continued = leaving.flatMap((h, i) => {
+  const outgoing = leaving.flatMap((h, i) => {
     const scene = sceneOf(h);
-    const weight = weights[i] as number;
-    return scene && weight >= MIN_WEIGHT ? [{ scene, weight, seek: h.elapsed, rate: h.rate }] : [];
+    if (scene === undefined) return [];
+    return [{ scene, weight: weights[i] as number, seek: h.elapsed, rate: h.rate }];
   });
+  const continued = outgoing.filter(({ weight }) => weight >= MIN_WEIGHT);
   for (const h of leaving) {
-    // An already fading voice has to leave via its own fade; give it no remaining contribution.
+    // Cancel an existing fade so the replacement can retire this handle immediately.
     h.weight = 0;
+    h.rise({ over: 0 });
     h.fade({ over: 0 });
   }
+  // Redistribute discarded coverage across the surviving scenes in proportion to their weights.
+  const coverage = (scenes: typeof outgoing) => scenes.reduce((sum, { weight }) => sum + weight, 0);
+  const scale = continued.length > 0 ? coverage(outgoing) / coverage(continued) : 1;
   for (const { scene, weight, seek, rate } of continued) {
-    const h = mix.cue({ ...scene, subjects, weight, seek, rate });
+    const h = mix.cue({ ...scene, subjects, weight: weight * scale, seek, rate });
     h.fade({ over });
   }
   mix.cue({ ...entering, subjects, fade: { in: continued.length > 0 ? over : 0, out: over } });

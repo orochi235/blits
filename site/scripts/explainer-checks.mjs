@@ -267,9 +267,36 @@ export async function explainerChecks(browser, base) {
     assert.notEqual(...lampColors);
 
     await visit('examples/');
+    const glow = demoAfter('Hover glow');
+    const hit = glow.locator('.card-hit').first();
+    await hit.scrollIntoViewIfNeeded();
+    const cardBounds = await hit.boundingBox();
+    const cardX = cardBounds.x + cardBounds.width / 2;
+    const face = hit.locator('.card');
+    const waitForGlow = async () =>
+      page.waitForFunction(
+        (el) => Number(el.style.getPropertyValue('--glow')) > 0.95,
+        await face.elementHandle(),
+      );
+    await page.mouse.move(cardX, cardBounds.y + cardBounds.height - 2);
+    await waitForGlow();
+    assert.equal(await hit.evaluate((el) => el.matches(':hover')), true);
+    await page.mouse.move(cardX, cardBounds.y - 3);
+    assert.equal(await face.evaluate((el) => el.matches(':hover')), true);
+    await waitForGlow();
+
     const crossfade = demoAfter('Crossfade between loops');
     await crossfade.scrollIntoViewIfNeeded();
-    assert.equal(await style(crossfade.locator('.dot').first(), 'border-top-style'), 'solid');
+    const dot = crossfade.locator('.dot').first();
+    assert.equal(await style(dot, 'border-top-style'), 'solid');
+    const dotHandle = await dot.elementHandle();
+    await page.waitForFunction((el) => el.style.backgroundColor !== '', dotHandle);
+    const waveColor = await style(dot, 'background-color');
+    await crossfade.getByRole('button', { name: 'Switch to pulse' }).click();
+    await page.waitForFunction(
+      ({ el, before }) => getComputedStyle(el).backgroundColor !== before,
+      { el: dotHandle, before: waveColor },
+    );
     assert.ok(
       await crossfade.locator('.dots').evaluate((row) => {
         const stage = row.closest('.live-stage').getBoundingClientRect();
