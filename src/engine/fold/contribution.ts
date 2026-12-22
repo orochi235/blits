@@ -25,7 +25,7 @@ import { endsKept, numericGeometry } from './channels.js';
 import { type Key, restsAt } from './fold.js';
 import { logSend, rebuildMark } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
-import { placeSetting, Primed } from './weigh.js';
+import { Primed, placeSetting } from './weigh.js';
 
 /**
  * A record after a seek that rebuilds: fresh state, stepped again from where the voice's clock now
