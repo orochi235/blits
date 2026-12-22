@@ -6,6 +6,17 @@ This package follows [semver](https://semver.org) and shares the engine's versio
 everything else the patch. The release workflow refuses a `panel-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- Short docked panels scroll to expose wrapped controls, history notes, and both content panes.
+- Long voice names wrap so voice state and weight remain visible.
+- The selected subject keeps its accent background and border.
+- The subject filter wraps below the pick button when the sidebar is too narrow to show both.
+- The floating panel and its collapsed pill fit beside classic scrollbars.
+- The floating window fits the available height when mobile browser bars are visible.
+
 ## 3.0.0
 
 ### Fixed
