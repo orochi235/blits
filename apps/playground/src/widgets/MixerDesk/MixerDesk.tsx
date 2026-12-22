@@ -1,6 +1,6 @@
 import { hueColor } from '@msb235/blits-panel';
 import { type ComponentProps, type KeyboardEvent, useLayoutEffect, useRef } from 'react';
-import { BUS_LABEL, characters, clipped, layoutOf, METER, RULE_BOX, STRIP_LABEL } from './layout';
+import { BUS_LABEL, bracketText, clipped, layoutOf, METER, RULE_BOX, STRIP_LABEL } from './layout';
 import s from './MixerDesk.module.css';
 import type { Desk } from './types';
 
@@ -157,10 +157,8 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
         const k = at.brackets.get(g.id);
         if (!k) return null;
         const level = g.level === undefined ? '' : ` ${g.level.toFixed(2)}`;
-        const room = Math.max(2, Math.floor((k.x1 - k.x0) / 6.2));
         const title = `${g.label}${level}`;
-        const nameRoom = room - characters(level).length;
-        const text = nameRoom > 0 ? `${clipped(g.label, nameRoom)}${level}` : level.trim();
+        const text = bracketText(g.label, g.level, k.x1 - k.x0);
         return (
           <g
             key={g.id}

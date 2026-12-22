@@ -10,6 +10,7 @@ import ownerFade from '@pg/blits/presets/owner-fade';
 import { writesOf } from '@pg/blits/writes';
 import { clipped, layoutOf, MIN_PITCH } from '@pg/widgets/MixerDesk/layout';
 import { describe, expect, it } from 'vitest';
+import { bracketText } from '../src/widgets/MixerDesk/layout';
 import { comp, group, voice } from './helpers';
 
 const deskFor = (c: Parameters<typeof flowOf>[0], faulted?: Set<string>) =>
@@ -132,4 +133,11 @@ describe('layoutOf', () => {
 it('truncates desk labels between displayed characters', () => {
   expect(clipped('Level 🎚️ Live', 8)).toBe('Level 🎚️…');
   expect(clipped('e\u0301', 1)).toBe('e\u0301');
+});
+
+it('keeps a name cue and a live level on a 20 px bracket', () => {
+  expect(bracketText('Solo', undefined, 20)).toBe('So…');
+  expect(bracketText('Solo', 0, 20)).toBe('S 0');
+  expect(bracketText('Solo', 0.85, 20)).toBe('S .85');
+  expect(bracketText('Solo', 1, 20)).toBe('S 1');
 });
