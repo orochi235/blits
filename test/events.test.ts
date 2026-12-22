@@ -78,6 +78,66 @@ describe('events', () => {
     expect(log?.slice(-2)).toEqual([20, 4]);
   });
 
+  for (const stepMs of [undefined, 5])
+    it(`discards only the failed step’s sends (stepMs ${stepMs})`, () => {
+      const a = { id: 'a' };
+      const b = { id: 'b' };
+      const m = mix<Part, Pose>(PART, { lanes: false, stepMs });
+      let fail = true;
+      m.cue({
+        patch: patch<Part, Pose, object>(0, () => ({}), {
+          writes: [],
+          state: () => ({}),
+          step: (_state, _dt, subject, setting) => {
+            setting.send(subject.id);
+            if (subject !== a || !fail) return;
+            m.probe(b);
+            setting.send('failed');
+            fail = false;
+            throw new Error('step failed');
+          },
+        }),
+      });
+      m.sync(0);
+      m.probe(a);
+      m.probe(b);
+      m.sync(5);
+      expect(() => m.probe(a)).toThrow('step failed');
+      m.probe(a);
+      expect(m.drain().map((send) => send.event)).toEqual(['b', 'a']);
+    });
+
+  it('attributes nested fixed-step sends only to the step that sends them', () => {
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    const m = mix<Part, Pose>(PART, {
+      lanes: false,
+      stepMs: 5,
+      history: { ms: 25, tape },
+    }) as Mixer<Part, Pose>;
+    m.sync(0);
+    m.cue({
+      patch: patch<Part, Pose, object>(0, () => ({}), {
+        writes: [],
+        state: () => ({}),
+        step: (_state, _dt, subject, setting) => {
+          if (subject === a) m.probe(b);
+          else setting.send('nested');
+        },
+      }),
+    });
+    m.probe(a);
+    m.probe(b);
+    m.sync(5);
+    m.probe(a);
+    const voice = m.cued[0];
+    const outer = voice?.subjects.get(a);
+    const inner = voice?.subjects.get(b);
+    expect(outer && m.sends?.get(outer)).toBeUndefined();
+    expect(inner && m.sends?.get(inner)?.at(-1)).toBe(1);
+    expect(m.drain().map((send) => send.event)).toEqual(['nested']);
+  });
+
   it('drains what step sent, earliest first, with its subject and voice, and only once', () => {
     const a = { id: 'a' };
     const b = { id: 'b' };

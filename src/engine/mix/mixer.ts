@@ -487,17 +487,49 @@ export class Mixer<I, O> implements Mix<I, O> {
     voice: null,
     subject: undefined as I,
   };
+  /** Positive inside a step, negative once that step sent, and zero outside a step. */
+  stepScope = 0;
+  private nextStepScope = 0;
+  private stepSends: WeakMap<Sent<I, unknown>, number> | null = null;
+
+  runStep(voice: Voice<I, O>, subject: I, held: Subject<unknown>, dt: number): boolean {
+    const outer = this.stepScope;
+    const scope = ++this.nextStepScope;
+    this.stepScope = scope;
+    const patch = voice.patch;
+    const step = patch.step as NonNullable<Patch<I, O, unknown>['step']>;
+    try {
+      step.call(patch, held.state, dt, subject, voice.setting as never);
+      return this.stepScope < 0;
+    } catch (error) {
+      if (this.stepScope < 0) {
+        const scopes = this.stepSends;
+        sift(this.sent, this.sentIn, (event) => scopes?.get(event) !== scope);
+      }
+      throw error;
+    } finally {
+      this.stepScope = outer;
+    }
+  }
+
   readonly send = (event: unknown): void => {
     const { voice, subject } = this.sending;
     if (voice === null || this.projecting || voice.setting.timestamp <= this.heldTo) return;
     noteSent(this.sentIn, this.sent.length, this.resends);
-    this.sent.push({
+    const sent = {
       timestamp: voice.setting.timestamp,
       subject,
       voice: voice.id,
       tags: voice.spec.tags ?? none,
       event,
-    });
+    };
+    this.sent.push(sent);
+    if (this.stepScope !== 0) {
+      const scope = Math.abs(this.stepScope);
+      this.stepSends ??= new WeakMap();
+      this.stepSends.set(sent, scope);
+      this.stepScope = -scope;
+    }
   };
   /**
    * For each of `sent`, the frame it was sent in where playing that frame again after a seek back

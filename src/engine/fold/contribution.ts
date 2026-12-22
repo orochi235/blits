@@ -1,4 +1,4 @@
-import type { Channel, Patch, Signal } from '../../types.js';
+import type { Channel, Signal } from '../../types.js';
 import { nearly } from '../../values/geometry/nearly.js';
 import { shortWay } from '../../values/geometry/turns.js';
 import { ownTime, remapSlope, sourceOf, sourcePhase } from '../../values/motion/easing/remap.js';
@@ -237,7 +237,7 @@ export function contribution<I, O>(
         const outer = this.resends;
         this.resends = afresh || held.metSeq === seq ? seq : 0;
         try {
-          voice.patch.step(held.state as never, setting.dt, subject, setting as never);
+          this.runStep(voice, subject, held, setting.dt);
         } finally {
           this.heldTo = outerHeldTo;
           this.resends = outer;
@@ -452,10 +452,9 @@ function ahead<I, O>(
   const last = usable ? got.at : from.at;
   if (!(at < to) || at - last < apart(mix.opts.history as { every?: number })) return;
   own(voice, held);
-  const sends = mix.sent.length;
-  mix.tick(voice, subject, held, tick, at);
+  const sentDuring = mix.tick(voice, subject, held, tick, at);
   got.state = copyState(voice, held.state);
-  got.sentTicks = mix.sent.length !== sends ? held.ticks : usable ? got.sentTicks : 0;
+  got.sentTicks = sentDuring || (usable ? got.sentTicks : 0);
   got.ticks = held.ticks;
   got.at = at;
 }
@@ -485,7 +484,7 @@ export function tick<I, O>(
   held: Subject<unknown>,
   tick: number,
   to: number,
-): void {
+): number {
   const now = this.sampled;
   const setting = voice.setting;
   const frameDt = setting.dt;
@@ -521,8 +520,6 @@ export function tick<I, O>(
       if (end > (ends[ends.length - 1] ?? uncappedTo)) ends.push(end);
     }
   }
-  const patch = voice.patch;
-  const step = patch.step as NonNullable<Patch<I, O, unknown>['step']>;
   setting.dt = tick;
   // Put back by a seek, its steps up to the count play had sent from were sent the first time,
   // whatever they stamp: a clock turned back or a start moved since can stamp a later one earlier.
@@ -534,6 +531,7 @@ export function tick<I, O>(
   const logs = this.opts.history !== undefined && !this.projecting;
   const outer = this.resends;
   this.resends = this.transport.seq;
+  let sentDuring = 0;
   // Counted step by step, so a step that throws leaves those before it taken.
   try {
     let from = held.ticks;
@@ -545,10 +543,12 @@ export function tick<I, O>(
         setting.timestamp = at;
         setting.defer(at, held.delay);
         if (counted) this.heldTo = n <= sent ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
-        const before = this.sent.length;
-        step.call(patch, held.state as never, tick, subject, setting as never);
+        const sentNow = this.runStep(voice, subject, held, tick);
         held.ticks = n;
-        if (logs && this.sent.length !== before) logSend(this, voice, subject, held, n);
+        if (sentNow) {
+          sentDuring = n;
+          if (logs) logSend(this, voice, subject, held, n);
+        }
       }
       from = end;
     }
@@ -563,6 +563,7 @@ export function tick<I, O>(
     this.heldTo = outerHeldTo;
     this.resends = outer;
   }
+  return sentDuring;
 }
 
 /**
