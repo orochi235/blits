@@ -121,7 +121,7 @@ export function Stage({
       onPointerMove={point}
       onPointerDown={(e) => {
         const { x, y, w, h } = point(e);
-        onPick(pickAt(stage, subjects, x, y, w, h, places));
+        onPick(pickAt(stage, subjects, x, y, w, h, places, columns));
       }}
     />
   );

@@ -1,0 +1,325 @@
+{
+ "run": 425,
+ "areas": [
+  {
+   "area": "apps.playground.widgets.MixerDesk",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cc8d7162b7ee828569dca6b1d25decf7de3d2fa9",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Stale font measurements (scour) | fixed 7cfad733e",
+       "sha": "7cfad733e"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Clipped bus names lack a full label (scour) | fixed eb7f5b7bd",
+       "sha": "eb7f5b7bd"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Narrow brackets lose live group names (scour) | fixed 491dcaab4",
+       "sha": "491dcaab4"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Read-only desks expose inactive buttons (scour) | fixed 86b701c53",
+       "sha": "86b701c53"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour425-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 62,
+       "total": 62
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.22491234285714284,
+     "minutes": 4.428228571428572
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.expr",
+   "ledgerCommit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cc8d7162b7ee828569dca6b1d25decf7de3d2fa9",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/pointer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Inline easings exhaust the pointer circle limit (scour) | fixed b9413a8e0",
+       "sha": "b9413a8e0"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour425-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 62,
+       "total": 62
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.05622808571428571,
+     "minutes": 1.107057142857143
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.load",
+   "ledgerCommit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cc8d7162b7ee828569dca6b1d25decf7de3d2fa9",
+     "defects": [
+      {
+       "id": "D179",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/keys.ts"
+       ]
+      },
+      {
+       "id": "D176",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/keys.ts"
+       ]
+      },
+      {
+       "id": "D182",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/load.ts"
+       ]
+      },
+      {
+       "id": "D180",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/load.ts",
+        "apps/playground/src/app/PatchPanel.tsx"
+       ]
+      },
+      {
+       "id": "D178",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/course.ts"
+       ]
+      },
+      {
+       "id": "D181",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/easing.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D179",
+       "verdict": "fixed",
+       "line": "[D179] Timeline previews curved offsets as straight lines (scour) | fixed 8d1b5d32c",
+       "sha": "8d1b5d32c"
+      },
+      {
+       "id": "D176",
+       "verdict": "fixed",
+       "line": "[D176] Timeline edits discard curve handles (scour) | fixed 8d1b5d32c",
+       "sha": "8d1b5d32c"
+      },
+      {
+       "id": "D182",
+       "verdict": "fixed",
+       "line": "[D182] Loader accepts malformed handles (scour) | fixed 60ac0eabf",
+       "sha": "60ac0eabf"
+      },
+      {
+       "id": "D180",
+       "verdict": "fixed",
+       "line": "[D180] Zero-duration keys patches fail to reopen (scour) | fixed 3f4f8794f",
+       "sha": "3f4f8794f"
+      },
+      {
+       "id": "D178",
+       "verdict": "question",
+       "line": "[D178] Opening fade revives another subject’s stale owner weight (scour) | question (Can the engine expose which subjects it read at the opening sample?) The temporary reproduction returned 1 instead of 0.25. The voice-wide start mark and `weightOf` cannot distinguish a fresh zero-weight read from a stale record.",
+       "sha": null
+      },
+      {
+       "id": "D181",
+       "verdict": "fixed",
+       "line": "[D181] Loader accepts linear easing points the engine rejects (scour) | fixed 729c02aa8",
+       "sha": "729c02aa8"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour425-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 62,
+       "total": 62
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.28114042857142857,
+     "minutes": 5.535285714285714
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.stages",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cc8d7162b7ee828569dca6b1d25decf7de3d2fa9",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/stages/draw.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/stages/draw.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stages/draw.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stages/Stage.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Singleton dot axes ignore placement (scour) | fixed a48658c13",
+       "sha": "a48658c13"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Letter-stage pointer circles ignore vertical motion (scour) | fixed a48658c13",
+       "sha": "a48658c13"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Coincident dots pick the covered subject (scour) | fixed 615defe4f",
+       "sha": "615defe4f"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Scaled dots have unpickable edges (scour) | fixed 615defe4f",
+       "sha": "615defe4f"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour425-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 62,
+       "total": 62
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.22491234285714284,
+     "minutes": 4.428228571428572
+    }
+   ]
+  }
+ ],
+ "commit": "cc8d7162b7ee828569dca6b1d25decf7de3d2fa9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T22:49:18.405Z"
+}

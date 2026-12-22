@@ -52,7 +52,10 @@ const delta = (v: unknown) =>
   Object.entries(v).every(
     ([k, x]) => channel(k) && (k === 'offset' ? pair(x) : k === 'color' ? isPackedRgb(x) : num(x)),
   );
-const stop = (v: unknown) => obj(v) && num(v.at) && delta(v.delta) && opt(v.ease, isEase);
+const handleVector = (v: unknown) => Array.isArray(v) && v.every(num);
+const handles = byChannel((v) => obj(v) && opt(v.in, handleVector) && opt(v.out, handleVector));
+const stop = (v: unknown) =>
+  obj(v) && num(v.at) && delta(v.delta) && opt(v.ease, isEase) && opt(v.handles, handles);
 const vector = (v: unknown) => Array.isArray(v) && v.every(num);
 const option = (v: unknown) => num(v) || vector(v) || expr(v);
 const glideBounds = (v: unknown) =>
@@ -63,7 +66,8 @@ function patch(p: unknown): boolean {
   switch (p.kind) {
     case 'keys':
       return (
-        positive(p.period) &&
+        num(p.period) &&
+        p.period >= 0 &&
         Array.isArray(p.stops) &&
         p.stops.every(stop) &&
         opt(p.ease, isEase) &&

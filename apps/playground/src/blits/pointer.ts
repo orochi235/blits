@@ -5,11 +5,11 @@ import { type Around, bare } from './expr';
 import type { Mixed } from './kit';
 import { lettersIn, type Subject } from './stage';
 
-/** A mix can use many fixed circles, but the set of live circles must stay bounded. */
+/** A mix can use many fixed circles, but the set of retained circles and curves must stay bounded. */
 const MAX_CIRCLES = 128;
 
-type EaseKey = string | ((u: number) => number) | undefined;
-const easeKey = (e: Easing | undefined): EaseKey => {
+type EaseKey = string | undefined;
+const easeKey = (e: Exclude<Easing, (u: number) => number> | undefined): EaseKey => {
   if (typeof e !== 'object' || e === null) return e;
   // Only the curve fields matter, in a stable order independent of property order.
   if (e.bezier !== undefined) return JSON.stringify({ bezier: e.bezier });
@@ -45,29 +45,47 @@ export class Pointer {
   }
 
   /**
-   * The scope's `around` for mix `m`: its signal over a circle of `r` dots on the pointer. One
-   * radius and ease give the one signal however often code asks, so a weight calling it on every
-   * read adds no circle.
+   * The scope's `around` for mix `m`: its signal over a circle of `r` dots on the pointer. Signals
+   * of the same radius share its circle. Function curves are cached weakly by identity.
    */
   aroundIn(m: Mix<Subject, Mixed>): Around {
-    const made = new Map<number, Map<EaseKey, Signal<Subject>>>();
-    let count = 0;
+    const made = new Map<
+      number,
+      {
+        circle: Circle;
+        values: Map<EaseKey, Signal<Subject>>;
+        functions: WeakMap<(u: number) => number, Signal<Subject>>;
+      }
+    >();
+    let retained = 0;
     const around: Around = (r, opts = {}) => {
       if (!(r > 0)) throw new RangeError(`around takes a radius above 0, not ${r}`);
-      const byEase = made.get(r) ?? new Map<EaseKey, Signal<Subject>>();
+      const entry = made.get(r);
       const ease = opts.ease;
-      const key = easeKey(ease);
-      const known = byEase.get(key);
+      const key = typeof ease === 'function' ? undefined : easeKey(ease);
+      const known =
+        typeof ease === 'function' ? entry?.functions.get(ease) : entry?.values.get(key);
       if (known) return known;
-      if (count >= MAX_CIRCLES)
-        throw new RangeError('around uses too many pointer circles; use a fixed radius and ease');
-      const circle = { x: this.x, y: this.y, r };
+      if (
+        (typeof ease !== 'function' && retained >= MAX_CIRCLES) ||
+        (entry === undefined && made.size >= MAX_CIRCLES)
+      )
+        throw new RangeError(
+          'around uses too many pointer circles or curves; use a fixed radius and ease',
+        );
+      const circle = entry?.circle ?? { x: this.x, y: this.y, r };
       const signal = input(m.around(circle, ease === undefined ? {} : { ease }), [this.changes]);
-      if (typeof ease !== 'function') bare.add(signal);
-      this.circles.push(circle);
-      byEase.set(key, signal);
-      count++;
-      made.set(r, byEase);
+      const cached = entry ?? { circle, values: new Map(), functions: new WeakMap() };
+      if (entry === undefined) {
+        this.circles.push(circle);
+        made.set(r, cached);
+      }
+      if (typeof ease === 'function') cached.functions.set(ease, signal);
+      else {
+        bare.add(signal);
+        cached.values.set(key, signal);
+        retained++;
+      }
       return signal;
     };
     around.watch = () => this.changes;

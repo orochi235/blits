@@ -10,6 +10,7 @@ import {
   MAX_TEXT,
   MAX_VOICES,
 } from '@pg/blits/composition';
+import { fromFile, toFile } from '@pg/blits/file';
 import { fromHash, load, toHash } from '@pg/blits/load';
 import { DEFAULT } from '@pg/blits/presets';
 import { describe, expect, it } from 'vitest';
@@ -290,14 +291,40 @@ describe('load', () => {
     for (const c of bad) expect(load(c), JSON.stringify(c).slice(0, 200)).toBeNull();
   });
 
-  it('refuses negative periods and zero on keys or waves', () => {
+  it('round-trips a constant zero-duration keys patch', () => {
+    const patch = { kind: 'keys', period: 0, stops: [{ at: 0, delta: { glow: 1 } }] };
+    const score = load(withVoice({ patch }));
+    expect(score?.voices[0]?.patch).toEqual(patch);
+    if (!score) throw new Error('score failed to load');
+    expect(fromFile(toFile(score))?.voices[0]?.patch).toEqual(patch);
+    expect(fromHash(toHash(score))?.voices[0]?.patch).toEqual(patch);
+  });
+
+  it('rejects malformed imported keyframe handles', () => {
+    const patch = (out: unknown) => ({
+      kind: 'keys',
+      period: 100,
+      stops: [{ at: 0, delta: { offset: [0, 0] }, handles: { offset: { out } } }],
+    });
+    expect(load(withVoice({ patch: patch(null) }))).toBeNull();
+    expect(load(withVoice({ patch: patch([0, 10]) }))).not.toBeNull();
+  });
+
+  it('matches the engine’s linear easing point forms', () => {
+    const score = (linear: unknown[]) =>
+      withVoice({ patch: { kind: 'keys', period: 100, stops: [], ease: { linear } } });
+    expect(load(score([[0, 0, 0.25, 0.5], 1]))).toBeNull();
+    expect(load(score([[0.5], 1]))).not.toBeNull();
+  });
+
+  it('refuses negative periods and zero on waves', () => {
     const patches = [
       { kind: 'fn', writes: ['glow'], at: '(p) => ({ glow: p })' },
       { kind: 'keys', stops: [] },
       { kind: 'wave', shape: 'sine', cycles: 1, phase: 0, depth: { glow: 1 } },
     ];
     for (const p of patches)
-      for (const period of p.kind === 'fn' ? [-100] : [0, -100])
+      for (const period of p.kind === 'wave' ? [0, -100] : [-100])
         expect(load(withVoice({ patch: { ...p, period } })), `${p.kind} ${period}`).toBeNull();
   });
 });

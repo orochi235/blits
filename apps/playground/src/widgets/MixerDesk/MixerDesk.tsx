@@ -1,6 +1,6 @@
 import { hueColor } from '@msb235/blits-panel';
 import { type ComponentProps, type KeyboardEvent, useLayoutEffect, useRef } from 'react';
-import { BUS_LABEL, characters, clipped, layoutOf, METER, RULE_BOX, STRIP_LABEL } from './layout';
+import { BUS_LABEL, bracketText, clipped, layoutOf, METER, RULE_BOX, STRIP_LABEL } from './layout';
 import s from './MixerDesk.module.css';
 import type { Desk } from './types';
 
@@ -28,10 +28,15 @@ function FittedText({
   useLayoutEffect(() => {
     const label = ref.current;
     if (!label?.getComputedTextLength) return;
-    label.removeAttribute('textLength');
-    if (text.length === 0) return;
-
-    if (label.getComputedTextLength() > room) label.setAttribute('textLength', String(room));
+    const fit = () => {
+      label.removeAttribute('textLength');
+      if (text.length > 0 && label.getComputedTextLength() > room)
+        label.setAttribute('textLength', String(room));
+    };
+    fit();
+    const fonts = document.fonts;
+    fonts?.addEventListener('loadingdone', fit);
+    return () => fonts?.removeEventListener('loadingdone', fit);
   }, [text, room]);
   return (
     <text {...props} ref={ref} lengthAdjust="spacingAndGlyphs">
@@ -44,18 +49,21 @@ function FittedText({
 export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
   const at = layoutOf(desk, width);
   const pick = (id: string | null) => onSelect?.(id);
-  const button = (id: string, label: string) => ({
-    role: 'button',
-    tabIndex: 0,
-    'aria-label': label,
-    'aria-pressed': selected === id,
-    onClick: () => pick(id),
-    onKeyDown: (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
-      e.preventDefault();
-      pick(e.key === 'Escape' ? null : id);
-    },
-  });
+  const button = (id: string, label: string) =>
+    onSelect
+      ? {
+          role: 'button',
+          tabIndex: 0,
+          'aria-label': label,
+          'aria-pressed': selected === id,
+          onClick: () => pick(id),
+          onKeyDown: (e: KeyboardEvent) => {
+            if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
+            e.preventDefault();
+            pick(e.key === 'Escape' ? null : id);
+          },
+        }
+      : { 'aria-label': label };
   const meterTop = at.busBottom + 2;
   const meterHeight = METER - 6;
   const ruleLeft = at.ruleX + 6;
@@ -66,7 +74,7 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
       width={at.width}
       height={at.height}
       aria-label="mixer desk"
-      onClick={(e) => e.target === e.currentTarget && pick(null)}
+      onClick={onSelect && ((e) => e.target === e.currentTarget && pick(null))}
     >
       {desk.strips.map((st) => {
         const x = at.x.get(st.id) ?? 0;
@@ -94,6 +102,7 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
         return (
           <g key={b.id} data-bus={b.id}>
             <text className={s.busLabel} x={BUS_LABEL - 6} y={y + 4}>
+              <title>{b.label}</title>
               {clipped(b.label, 8)}
             </text>
             <line
@@ -148,10 +157,8 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
         const k = at.brackets.get(g.id);
         if (!k) return null;
         const level = g.level === undefined ? '' : ` ${g.level.toFixed(2)}`;
-        const room = Math.max(2, Math.floor((k.x1 - k.x0) / 6.2));
         const title = `${g.label}${level}`;
-        const nameRoom = room - characters(level).length;
-        const text = nameRoom > 0 ? `${clipped(g.label, nameRoom)}${level}` : level.trim();
+        const text = bracketText(g.label, g.level, k.x1 - k.x0);
         return (
           <g
             key={g.id}
