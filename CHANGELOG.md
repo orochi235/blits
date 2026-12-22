@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Nested reads preserve the calling step’s subject state, timing and replay send cutoff.
+
 - A probe retried after a state initializer throws during a seek rebuild initializes fresh state.
 
 - **A frame that numbers many subjects no longer asks every voice about each one.** Since 1.11.0, each subject a mix

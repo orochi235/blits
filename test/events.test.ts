@@ -27,6 +27,28 @@ const charger = (rate: number) =>
   });
 
 describe('events', () => {
+  for (const stepMs of [undefined, 5])
+    it(`rest reads preserve the calling step's state (stepMs ${stepMs})`, () => {
+      const a = { id: 'a' };
+      const b = { id: 'b' };
+      const m = mix<Part, Pose>(PART, { lanes: false, stepMs });
+      m.cue({
+        patch: patch<Part, Pose, object>(0, () => ({}), {
+          writes: [],
+          state: () => ({}),
+          step: (state, _dt, subject, setting) => {
+            if (subject !== a) return;
+            m.atRest(b);
+            expect(setting.state).toBe(state);
+          },
+        }),
+      });
+      m.sync(0);
+      m.probe(a);
+      m.sync(10);
+      m.probe(a);
+    });
+
   it('drains what step sent, earliest first, with its subject and voice, and only once', () => {
     const a = { id: 'a' };
     const b = { id: 'b' };

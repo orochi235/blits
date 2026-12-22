@@ -228,6 +228,7 @@ export function contribution<I, O>(
       if (tick !== undefined) this.tick(voice, subject, held, tick, to);
       else if (still === 0 ? now !== held.stepped : to > held.stepped) {
         if (still !== 0) setting.dt = this.capped(to - held.stepped);
+        const outerHeldTo = this.heldTo;
         this.heldTo = heldToFor(this, held);
         // Met or begun afresh in this frame, it steps again when the frame is played again.
         const { seq } = this.transport;
@@ -236,7 +237,7 @@ export function contribution<I, O>(
         try {
           voice.patch.step(held.state as never, setting.dt, subject, setting as never);
         } finally {
-          this.heldTo = this.sentTo;
+          this.heldTo = outerHeldTo;
           this.resends = outer;
         }
         held.stepped = to;
@@ -527,6 +528,7 @@ export function tick<I, O>(
   // Where history no longer knows the count, those stamped up to the moment sought were.
   const sent = this.resent?.get(held) ?? Number.NaN;
   const counted = !Number.isNaN(sent);
+  const outerHeldTo = this.heldTo;
   this.heldTo = counted ? Number.NEGATIVE_INFINITY : heldToFor(this, held);
   const logs = this.opts.history !== undefined && !this.projecting;
   const outer = this.resends;
@@ -555,7 +557,7 @@ export function tick<I, O>(
     setting.timestamp = now;
     setting.dt = frameDt;
     setting.setTimes(frameElapsed, framePass);
-    this.heldTo = this.sentTo;
+    this.heldTo = outerHeldTo;
     this.resends = outer;
   }
 }

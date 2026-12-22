@@ -370,7 +370,10 @@ describe('seek', () => {
           state: () => ({ n: 0 }),
           step: (st, dt, _s, setting) => {
             st.n += dt;
-            if (st.n >= 50 && st.n - dt < 50) setting.send('half');
+            if (st.n >= 50 && st.n - dt < 50) {
+              m.probe(b);
+              setting.send('half');
+            }
           },
         });
         const m = mix<Part, Pose>(K, { history: { ms: 1e6, every: 50, tape }, stepMs: 4, lanes });
@@ -382,6 +385,15 @@ describe('seek', () => {
             m.probe(a);
             return m.drain().map((e) => e.timestamp);
           }
+          if (t === 0)
+            m.cue({
+              patch: patch<Part, Pose, object>(0, () => ({}), {
+                writes: [],
+                state: () => ({}),
+                step: () => {},
+              }),
+              subjects: [b],
+            });
           if (t === 0 && how === 'handle') h = m.cue({ patch: sender, subjects: [a] });
           if (t === 48) {
             if (how === 'seek') m.cue({ patch: sender, seek: 100, subjects: [a] });
@@ -389,6 +401,7 @@ describe('seek', () => {
             if (how === 'handle') h?.seek(100);
           }
           m.probe(a);
+          m.probe(b);
           return m.drain().map((e) => e.timestamp);
         };
         const sent = [0, 16, 32, 48, 64].map((t) => frame(t, t));
