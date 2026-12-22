@@ -179,8 +179,8 @@ Owner tags:
   rapier's `Body.drop`/`Body.drive` against quarks' and tone's; the panel's `Source` and `wire`
   colliding with quarks'.
 - **[waiting] Drop the root `overrides` on `@msb235/blits`** (2026-12-17): `@weasel-js/animator` 2.1.0 peers on blits
-  `^1.11.0`, so npm refuses weasel beside 2.0. The override is dev-only; the published panel bundles weasel. Closes
-  when a weasel whose peers take `^2.0.0` is installed here, and the override and its lines in
+  `^1.11.0` (still so on 2.1.0, 2026-12-22), so npm refuses weasel beside 3.0. The override is dev-only; the published
+  panel bundles weasel. Closes when a weasel whose peers take `^3.0.0` is installed here, and the override and its lines in
   `scripts/release.mjs` are gone. weasel's side is its own TODO entry on the animator's `face`.
 - **[agent] Let the host make a mix forget a primitive subject key** (`core.history.paging` D34): with a `store`, a
   subject that is a symbol, bigint, or boolean stays in `Keys.primitives` (`src/engine/history/page-records.ts`) for the
@@ -222,8 +222,15 @@ structure that keeps producing them.
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
 
-- **[agent] The `spans` row of `bench/frame.mjs` throws** (2026-12-17, measured, on `main` too): "cue start
-  must be a time in ms, got NaN", from `nextSpan` in its `churn`.
+- **[agent] The `spans` row costs 13.5 ms a frame at 1,000 subjects** (studio, 2026-12-22, `FRAMES` 100, 300 and
+  1500 all 13.5–14.2, so nothing piles up): about 1,100 one-subject clips under 110 staggered spans of one owner, near
+  60× `named`'s cost a voice. Never profiled. Closes when a `cpuprof.sh spans` run names what leads and it is cut, or
+  a README bullet says why a span's clip costs that.
+- **[agent] `start.mjs`'s `fns` first frame went from 13 to about 340 ms** between 2026-11-22 (12.1–13.7 ms, msb-uai,
+  `runs/2026-11-22-numbers-token-check.txt`) and v1.11.0 (338 ms on teitou, `runs/2026-12-16-v1.11.0-vs-short-sampled.txt`;
+  462–514 on keiei, `runs/2026-12-18-scour-landing-keiei.txt`). `bench/start.mjs` has not changed since 2026-11-12,
+  and no run, README bullet or entry noticed. Closes when `bench/bisect.sh`-style search on `start.mjs 10000 7 fns`
+  names the commit and the first frame is back under 20 ms, or a README bullet says why it costs that.
 - **[agent] What is still slower than v1.11.0** (2026-12-16, `bench/README.md`, "Regressions since v1.11.0"):
   `signal` 10,000×3 at about 1.07, its rounds overlapping; `spring` 10,000×1 at 1.06 to 1.07 in two solo runs, never
   bisected; and `fns`'s second frame after cueing, 2.0 to 2.4 ms against 2.8 to 3.1, never bisected. Closes
@@ -271,8 +278,8 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   plain voices is the signal (`by`, `signalled`, `base`), which the host writes. Running inline past
   a member yet to start was backed out (bench/README.md), and clearing `taken` once and dropping
   `meetRole` from the inline route had been (2026-10-26).
-- **[agent] Starting 10k one-subject tweens** takes a 28–31 ms first frame against 12–12.5 for fn
-  voices (msb-uai, 2026-11-21, three processes of `node bench/start.mjs 10000 9 tweens fns`,
+- **[agent] Starting 10k one-subject tweens** takes a 28–31 ms first frame (31–37 on teitou, 2026-12-16), where fn
+  voices took 12–12.5 before their own regression above (msb-uai, 2026-11-21, three processes of `node bench/start.mjs 10000 9 tweens fns`,
   `bench/runs/2026-11-21-row-alloc-start.txt`), and no one cost leads. The first frame allocates
   34 MB against 17. What tweens spend that fns don't, in a round's profile (teitou, 2026-11-21,
   `runs/2026-11-21-row-alloc-start-tree.txt`): rebuilding the crowd (`regroup` 3.1 ms, of it
@@ -358,8 +365,11 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   number cannot fix it, which needs numbers swapped between live subjects. Under history, roles or
   a bound `src/engine/subject/renumber.ts` still declines; extending it there needs tests proving each store it
   would carry.
-- **[agent] A probe pays for every channel in the kit, written or not**; skipping unwritten ones
-  needs the pose to stop promising rest in every channel.
+- **[maintainer] Should a pose stop promising rest in every channel?** A probe writes the rest of every channel no voice
+  wrote, as `position` and `color` in `named`: `foldWith` is 13–16% of that row
+  (`runs/2026-12-21-named-prof-v2.0.0-vs-37c_b14.txt`). While the pose promises it, nothing cheaper is safe: the host
+  owns the pose and may edit it between probes, and comparing a rest costs what writing it does (2026-12-22). Closes
+  with a ruling in `docs/decisions.md`.
 - **[agent] Work nobody will see**: astv's `typing` shape (2% probed) spends 55% in the general
   path's fold; lanes do nothing for it, since astv's text runs write `last` over row objects.
 
@@ -371,27 +381,21 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   each subject's time worked out on the CPU, and `at` sees no `lag`.
 - **[agent] Lifting "it is parting from subjects"** needs the kernel told which subjects a voice
   faded out of, apart from `Answer.reach`.
-- **[agent] Unconfirmed gpu suspicions from the 2026-11-24 review pass** (read, not reproduced):
-  a subject listed twice in `subjects()` is indexed by its first place in `Answers` and its last in
-  `numbering.ts`, so the earlier copy's motion row may go stale; a kernel that fails to compile
-  gets no stand-in even where an older kernel could fold the frame; offsets and level codes are
-  stored as raw bits in f32 buffers, so small ones are subnormal and a GPU that flushes subnormals
-  on load would read 0 (teitou does not).
+- **[agent] gpu offsets and level codes ride as raw bits in f32 buffers** (from the 2026-11-24 review pass, read,
+  not reproduced): `table.ts` and `levels.ts` write u32 bits into `array<f32>` (`kernel.ts`), read back with
+  `bitcast<u32>` (`wgsl/timing.ts`), so a small one is subnormal and a GPU that flushes subnormals on load would read
+  0 (teitou does not). The pass's other two suspicions were fixed: repeated subjects (`dbe9733c2`, `5c6e2a48d`) and
+  a failed kernel's stand-in (`2aca01a48`). Closes when those buffers are bound as `array<u32>`.
 
 ## Playground
+
+The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
+built and what is deliberately not offered.
 
 - **[maintainer] The Both view says a group's timing twice** (2026-12-14). A group's flow node
   lists `start` and `end` among its parameters, and the timing view's summary under them repeats
   them ("owner · at 300 ms · gone by 2800 ms"), boxed or not (the "owner fade" preset shows it).
   Closes when one of the two descriptions gives way in `both.ts`, by a call on which reads better.
-- **[maintainer] Scour questions on the playground and the engine, waiting on names** (raised
-  2026-12-06; rule each with `skulkr scour rule <area> <id> fix|dismiss --why "…"`):
-  - `site.src.live.examples.blend-modes` D7 (decided 2026-12-08: add it; name to choose): the CPU
-    white-balance path rounds to 8 bits before dividing, so a channel can differ from WebGPU by one
-    step. Add an engine function that lays a color over an unrounded one; it needs a name.
-The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
-built and what is deliberately not offered.
-
 - **[agent] Split the playground's `Player`** (2026-12-11): `apps/playground/src/blits/player.ts`
   runs past 600 lines, holding the op log and replay, the seek paths, the live acts, and the
   picked subject's plots. The op log and replay (`apply`, `remember`, `replay`, `seekBack`) are

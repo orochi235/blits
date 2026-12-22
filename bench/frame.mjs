@@ -510,7 +510,8 @@ for (const [i, [form, n, voices]] of chosen.entries()) {
     if (glow) aim();
     for (let j = 0; j < clocks.length; j++)
       clocks[j].rate = 1 + 0.5 * Math.sin(turn++ / 20) + (turn % 2) / 100;
-    if (reel !== null && turn++ % 4 === 0) nextSpan(m.now + 2000);
+    // `t`, not `m.now`: the first warm frame churns before its first sync, when `now` is NaN.
+    if (reel !== null && turn++ % 4 === 0) nextSpan(t + 2000);
     if (shared !== null) {
       shared.fade({ over: 0 });
       shared = m.cue({ patch: swapped(turn++ % 3), loop: true });
