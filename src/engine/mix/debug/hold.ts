@@ -64,10 +64,10 @@ export function hold(t: Transport): Hold {
     }
   };
   /** The hold's own seek: hushed, but for its `onSeek` listeners, whose host calls wait as any do. */
-  const seekHeld = (to: number | { readonly frame: number }) => {
+  const seekHeld = (to: number | { readonly frame: number }, beginsFrame = true) => {
     let tell = () => {};
     hushed(() => {
-      tell = seekUntold(t, to);
+      tell = seekUntold(t, to, beginsFrame);
     });
     tell();
   };
@@ -187,7 +187,7 @@ export function hold(t: Transport): Hold {
       // Even a driver call can change the rate, so stop at its stamp before inverting the clock again.
       if (next !== undefined && boundary <= u && t.drive === null) {
         if (next.at > target) {
-          seekHeld(target);
+          seekHeld(target, false);
           break;
         }
         const depth = tape?.undoDepth();
@@ -195,7 +195,7 @@ export function hold(t: Transport): Hold {
         at();
         if (freed || t.now === target) break;
         if (t.now > target || tape?.undoDepth() === depth) {
-          seekHeld(target);
+          seekHeld(target, false);
           break;
         }
         continue;
@@ -204,7 +204,7 @@ export function hold(t: Transport): Hold {
         line = Math.max(line, u + t.offset);
         at();
       } else if (tape !== undefined) {
-        seekHeld(target);
+        seekHeld(target, false);
       } else {
         throw new RangeError("blits: the mix's own rate is 0, so it never moves");
       }
@@ -265,7 +265,6 @@ export function hold(t: Transport): Hold {
       flushEach(t);
       if (freed) return;
       seekHeld(to);
-      ageEach(t);
     },
     get grid() {
       return t.grid;

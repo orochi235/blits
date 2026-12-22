@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Watched subjects expire after two host frames during paused holds and across seeks.
+
 - Debug watches and holds refuse prohibited clock changes before delivering frames, changing state, or queueing host calls.
 
 - Watching a mix no longer keeps pre-sync subjects known after the first sync.

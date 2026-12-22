@@ -1,6 +1,6 @@
 import type { Sought } from '../../../types/mix.js';
 import { refuseInAnyRead } from '../../mix/refuse.js';
-import { cutReads, flushEach } from '../../mix/debug/tap.js';
+import { ageEach, cutReads, flushEach } from '../../mix/debug/tap.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { told } from '../tape/onseek.js';
 import { calling } from '../tape/tape.js';
@@ -43,6 +43,7 @@ export function validateSeek(transport: Transport, to: number | { readonly frame
 export function seekUntold(
   transport: Transport,
   to: number | { readonly frame: number },
+  beginsFrame = true,
 ): () => void {
   transport.hushed++;
   let sought: Sought;
@@ -52,6 +53,7 @@ export function seekUntold(
     sought = seekTo(transport, to);
     transport.replayRebaseGap = 0;
     if (sought.back) cutReads(transport, sought.frame);
+    if (beginsFrame) ageEach(transport);
     n = ++transport.seeks;
   } finally {
     transport.unhush();
