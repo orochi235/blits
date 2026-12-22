@@ -60,6 +60,61 @@
    "at": "2026-12-07T02:06:20.259Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.14393060000000002,
+   "minutes": 0.8160999999999999,
+   "at": "2026-12-22T01:06:53.880Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.162211,
+   "minutes": 0.7156166666666667,
+   "at": "2026-12-22T01:07:37.743Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.14123010000000003,
+   "minutes": 0.7291166666666666,
+   "at": "2026-12-22T01:08:22.340Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.14950239999999998,
+   "minutes": 0.85315,
+   "at": "2026-12-22T01:09:14.499Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1608082,
+   "minutes": 0.9680833333333333,
+   "at": "2026-12-22T01:10:13.591Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -276,7 +331,161 @@
      5
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "Letter-stage pointer circles cannot follow the pointer vertically",
+   "where": "apps/playground/src/blits/stages/draw.ts:73 (dotsAt)",
+   "severity": "medium",
+   "scenario": "Set a letter composition's place to `(s, t) => [s.col, 2]` and give a voice weight `around(1)`. Hover directly over the moved letter. The renderer puts it two dot steps below center and the mix plots it at row 2, but the pointer reports row 0 everywhere, so the voice stays outside the circle even at the glyph's center.",
+   "fix": [
+    "apps/playground/src/blits/stages/draw.ts"
+   ],
+   "size": "function",
+   "cause": "letter pointer conversion hardcodes row zero",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A one-row or one-column dot stage ignores placement on that axis",
+   "where": "apps/playground/src/blits/stages/draw.ts:36 (axis)",
+   "severity": "medium",
+   "scenario": "Set a dot stage to four columns and one row, then set place to `(s, t) => [s.col, s.index % 2]`. The mix gets distinct rows, but all dots remain vertically centered and picking uses those collapsed positions. The documented place expression should move odd-indexed dots down by one dot step, with pointer conversion using that same spacing.",
+   "fix": [
+    "apps/playground/src/blits/stages/draw.ts"
+   ],
+   "size": "function",
+   "cause": "singleton axes have zero coordinate scale",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Growing a dot can make its visible edge unpickable",
+   "where": "apps/playground/src/blits/stages/draw.ts:219 (pickAt)",
+   "severity": "medium",
+   "scenario": "Preview the bounded-glow preset with a dot at its authored scale of 1.6 and click on the filled left edge 1.55 base radii from its center → the click misses because the hit radius stays at 1.5 base radii. The visible dot should pick there even when its offset is zero.",
+   "fix": [
+    "apps/playground/src/blits/stages/Stage.tsx"
+   ],
+   "size": "function",
+   "cause": "the hit radius ignores the rendered scale",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Coincident places select the subject underneath the one drawn on top",
+   "where": "apps/playground/src/blits/stages/draw.ts:219 (pickAt)",
+   "severity": "low",
+   "scenario": "Use a place expression that moves two opaque, differently colored dots to the same place, then click their center → the lower index wins the distance tie, although the higher index was painted last and is the visible dot at that point.",
+   "size": "line",
+   "cause": "distance ties use the opposite priority from paint order",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Right-to-left text is laid out in reverse reading order",
+   "where": "apps/playground/src/blits/stages/draw.ts:91 (lettersLayout)",
+   "severity": "medium",
+   "scenario": "Enter the Hebrew word שלום in the letters stage → the first letter, ש, appears at the left edge, and reading from right to left yields םולש. The visual order should follow the text's direction while each cell retains its original subject identity for selection and animation.",
+   "fix": [
+    "apps/playground/src/blits/stages/Stage.tsx"
+   ],
+   "size": "design",
+   "cause": "logical grapheme indices are used directly as left-to-right positions",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
- "lines": 309
+ "lines": 309,
+ "reviewAt": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+ "fixMoves": [
+  {
+   "run": 169,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "d747b171abd357a9eb8a96f8422aea7dc76ebb37",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d747b171abd357a9eb8a96f8422aea7dc76ebb37",
+   "to": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
+   "to": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "kept": 0.862
+  }
+ ]
 }

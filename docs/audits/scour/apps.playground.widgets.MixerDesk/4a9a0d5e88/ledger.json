@@ -63,6 +63,61 @@
    "at": "2026-12-07T02:23:45.192Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.15072960000000002,
+   "minutes": 0.9757333333333333,
+   "at": "2026-12-22T01:11:17.885Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1310021,
+   "minutes": 0.6371333333333333,
+   "at": "2026-12-22T01:11:56.951Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1394646,
+   "minutes": 0.8137666666666667,
+   "at": "2026-12-22T01:12:46.672Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.19620520000000002,
+   "minutes": 1.15205,
+   "at": "2026-12-22T01:13:56.622Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1622007,
+   "minutes": 0.9192333333333333,
+   "at": "2026-12-22T01:14:52.577Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -300,7 +355,173 @@
      5
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "Narrow live groups lose their entire visible label",
+   "where": "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx:153 (MixerDesk)",
+   "severity": "medium",
+   "scenario": "In the playground, put one voice in a group named Solo, pick a stage subject to light the desk, and narrow the panel until the strip reaches the 24 px minimum pitch. A group at level 1 shows only “1.00”. The same bracket shows part of its name when unlit, and a live bracket should retain a visible cue to its identity. The available 20 px yields a three-character budget, while the padded level consumes five before the widget attempts to fit any text.",
+   "size": "function",
+   "cause": "The numeric readout consumes the full character budget before text fitting.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Read-only desks expose buttons that do nothing",
+   "where": "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx:47 (MixerDesk)",
+   "severity": "low",
+   "scenario": "Render a desk as a static diagram with its required desk and width props and omit onSelect. Every strip and group still enters the tab order and is announced as a toggle button. Space and Enter are cancelled but do nothing. The static diagram should expose its labels without presenting unavailable actions.",
+   "fix": [
+    "apps/playground/src/widgets/MixerDesk/MixerDesk.module.css"
+   ],
+   "size": "function",
+   "cause": "Interactive semantics and styling are assigned without checking for a selection handler.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Bus names with a common prefix become indistinguishable",
+   "where": "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx:97 (MixerDesk)",
+   "severity": "low",
+   "scenario": "Supply buses named “Position X” and “Position Y” with the same rule, and tap them from different strips. Both rows are rendered as “Positio…” and neither exposes the full bus name in a tooltip or accessible label. The viewer should be able to tell which channel each strip feeds.",
+   "size": "line",
+   "cause": "The bus label is discarded after clipping, with no full-text fallback.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Fitted text keeps its initial measurement after font metrics change",
+   "where": "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx:28 (FittedText)",
+   "severity": "low",
+   "scenario": "Open a desk while the theme's Oswald webfont is still loading. A voice label that exceeds 78 px in the fallback font is assigned a fixed `textLength`. If the condensed face makes the same label narrower than 78 px, it is still forced to span 78 px, stretching the glyphs. In the reverse case a label that initially fit can overflow. It should be measured against the font that is actually displayed.",
+   "size": "function",
+   "cause": "text fitting depends on string and room but omits changes in font metrics",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
   }
  ],
- "lines": 522
+ "lines": 522,
+ "reviewAt": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+ "fixMoves": [
+  {
+   "run": 170,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "a9269d8a98e42a962f19f4c03f591d0a7c7c55c4",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a9269d8a98e42a962f19f4c03f591d0a7c7c55c4",
+   "to": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
+   "to": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
+   "to": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
+   "to": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
+   "to": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
+   "to": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "kept": 1
+  }
+ ]
 }

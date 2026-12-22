@@ -1,11 +1,11 @@
 # apps.playground.blits.load: saturation
 
-Repeated blind reviews of the area `apps.playground.blits.load` (5 files, 617 lines) at the frozen commit
+Repeated blind reviews of the area `apps.playground.blits.load` (7 files, 617 lines) at the frozen commit
 `fdef09c2b0`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D107 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.25. `skulkr scour report apps.playground.blits.load` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
+Stopped: D176 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.81. `skulkr scour report apps.playground.blits.load` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,11 +18,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        7 |   7 |        7 |   7 |   0 |          – |      – |        – | $0.30 |    $0.04 |     2.1 |
 |   2 | codex  |        8 |   4 |       11 |   7 |   4 |       14.1 |    3.1 |    21.8% | $0.32 |    $0.06 |     2.3 |
 |   3 | codex  |        9 |   4 |       15 |   9 |   3 |       24.0 |    9.0 |    28.1% | $0.36 |    $0.07 |     2.0 |
-|   4 | codex  |        4 |   3 |       18 |  12 |   3 |       36.0 |   18.0 |    36.7% | $0.47 |    $0.08 |     2.3 |
-|   5 | codex  |        3 |   1 |       19 |  11 |   5 |       28.7 |    9.7 |    28.9% | $0.57 |    $0.11 |     3.3 |
-|   6 | codex  |        5 |   2 |       21 |  12 |   4 |       36.0 |   15.0 |    29.4% | $0.59 |    $0.12 |     2.9 |
-|   7 | codex  |        3 |   1 |       22 |  13 |   4 |       40.1 |   18.1 |    30.2% | $0.60 |    $0.15 |     2.7 |
-|   8 | codex  |        3 |   0 |       22 |  13 |   3 |       46.6 |   24.6 |    29.0% | $0.47 |    $0.17 |     1.8 |
+|   4 | codex  |        4 |   3 |       18 |  12 |   3 |       36.0 |   18.0 |    38.1% | $0.47 |    $0.08 |     2.3 |
+|   5 | codex  |        3 |   1 |       19 |  11 |   5 |       28.7 |    9.7 |    29.9% | $0.57 |    $0.11 |     3.3 |
+|   6 | codex  |        5 |   2 |       21 |  12 |   4 |       36.0 |   15.0 |    30.3% | $0.59 |    $0.12 |     2.9 |
+|   7 | codex  |        3 |   1 |       22 |  13 |   4 |       40.1 |   18.1 |    31.0% | $0.60 |    $0.15 |     2.7 |
+|   8 | codex  |        3 |   0 |       22 |  13 |   3 |       46.6 |   24.6 |    29.7% | $0.47 |    $0.17 |     1.8 |
+|   9 | codex  |        5 |   5 |       27 |  18 |   3 |       75.0 |   48.0 |    37.6% | $0.44 |    $0.15 |     2.1 |
+|  10 | codex  |        6 |   2 |       30 |  18 |   6 |       54.3 |   24.3 |    32.2% | $0.38 |    $0.15 |     1.8 |
+|  11 | codex  |        3 |   0 |       30 |  17 |   5 |       56.3 |   26.3 |    29.2% | $0.33 |    $0.16 |     1.5 |
+|  12 | codex  |        5 |   0 |       30 |  16 |   4 |       59.3 |   29.3 |    25.5% | $0.38 |    $0.17 |     2.0 |
+|  13 | codex  |        4 |   0 |       31 |  17 |   4 |       64.3 |   33.3 |    25.6% | $0.47 |    $0.18 |     2.4 |
 
 ## Estimates
 
@@ -31,8 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |        8 |       16.0 |    8.0 |    24.7% |       – |
-| all sources | Chao2     |         8 |       22 |        8.0 |   24.6 |    29.0% |       – |
+| codex       | Chao2     |         5 |        9 |       11.4 |    2.4 |    15.5% |       – |
+| all sources | Chao2     |        13 |       31 |       13.0 |   33.3 |    25.6% |       – |
 
 ## Defects
 
@@ -41,7 +46,7 @@ Each source's column counts the occasions that found the defect.
 | id   | defect                                                                                                            | where                                                                                                        | first | codex | severity |
 |------|-------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------|------:|------:|----------|
 | D1   | Exported filenames can exceed the filesystem's filename limit                                                     | apps/playground/src/blits/file.ts:5 (fileName)                                                               |     1 |     1 | low      |
-| D2   | Files with valid vector glide bounds cannot be reimported                                                         | apps/playground/src/blits/load.ts:47 (option)                                                                |     1 |     4 | medium   |
+| D2   | Files with valid vector glide bounds cannot be reimported                                                         | apps/playground/src/blits/load.ts:47 (option)                                                                |     1 |     3 | medium   |
 | D3   | Sparse voice or group arrays make load throw                                                                      | apps/playground/src/blits/load.ts:260 (load)                                                                 |     1 |     3 | low      |
 | D4   | Moving a backward voice into a span leaves it unplayable                                                          | apps/playground/src/blits/groupEdits.ts:12 (placedUnder)                                                     |     1 |     2 | medium   |
 | D5   | Imported groups with empty IDs cannot be selected as owners                                                       | apps/playground/src/blits/load.ts:173 (group)                                                                |     1 |     1 | low      |
@@ -179,3 +184,46 @@ Each source's column counts the occasions that found the defect.
 | D137 | When a blend member fails to prepare, it reserves its name even though the blend is never cued                    | apps/playground/src/blits/cueGroups.ts:214 (cueMembers)                                                      |     – |     0 | low      |
 | D138 | When the mixer rejects one blend member, the other blend members are left out of the cue but carry no error mark. | apps/playground/src/blits/cueGroups.ts:257 (cueAll)                                                          |     – |     0 | medium   |
 | D139 | An invalid wave phase crashes the playground's cue pass                                                           | apps/playground/src/blits/cueGroups.ts:185 (cueAll / ready)                                                  |     – |     0 | medium   |
+| D140 | Group weight tracks keep a subject's strength after the last child contributing to it leaves                      | apps/playground/src/blits/course.ts:105 (weighing)                                                           |     – |     0 | medium   |
+| D141 | The course erases a pending owner's weight even when a frozen child uses it                                       | apps/playground/src/blits/course.ts:105 (weighing)                                                           |     – |     0 | medium   |
+| D142 | A group weight track drops a recorded positive weight when its only child sits at zero weight                     | apps/playground/src/blits/course.ts:117 (weighing)                                                           |     – |     0 | medium   |
+| D143 | Color tracks parse valid CSS backdrop colors as the wrong underlay                                                | apps/playground/src/blits/course.ts:154 (tracing)                                                            |     – |     0 | medium   |
+| D144 | Score traces skip stateful playback on frames between samples                                                     | apps/playground/src/blits/course.ts:126 (tracing)                                                            |     – |     0 | medium   |
+| D145 | The score can sample the wrong frame when the composition ends between frames                                     | apps/playground/src/blits/course.ts:54 (frames)                                                              |     – |     0 | low      |
+| D146 | Score weights can reuse a previous frame's readings after a failed pull                                           | apps/playground/src/blits/course.ts:85 (weighing)                                                            |     – |     0 | medium   |
+| D147 | A fully transparent multiply voice can show an opaque color track                                                 | apps/playground/src/blits/course.ts:143 (tracing)                                                            |     – |     0 | medium   |
+| D148 | Solo traces skip the frame reads that drive stateful signals                                                      | apps/playground/src/blits/course.ts:124 (tracing)                                                            |     – |     0 | medium   |
+| D149 | Custom score sampling counts can make track construction throw                                                    | apps/playground/src/blits/course.ts:167 (tracksOf)                                                           |     – |     0 | low      |
+| D150 | Nearest-frame sampling shifts earlier samples when the last frame is short                                        | apps/playground/src/blits/course.ts:54 (frames)                                                              |     – |     0 | low      |
+| D151 | A transparent multiply layer produces an opaque color on the score                                                | apps/playground/src/blits/course.ts:143 (tracing)                                                            |     – |     0 | medium   |
+| D152 | Solo tracks omit numeric channels set to Last.                                                                    | apps/playground/src/blits/course.ts:78 (coursesOf)                                                           |     – |     0 | medium   |
+| D153 | Recomputing tracks can block the editor on supported large compositions.                                          | apps/playground/src/blits/course.ts:49 (coursesOf)                                                           |     – |     0 | medium   |
+| D154 | Course sampling leaves the final partial frame unrepresented.                                                     | apps/playground/src/blits/course.ts:41 (coursesOf)                                                           |     – |     0 | medium   |
+| D155 | Bare groups can show full course weight before starting.                                                          | apps/playground/src/blits/course.ts:54 (coursesOf)                                                           |     – |     0 | medium   |
+| D156 | A failed solo pull can throw out of track generation.                                                             | apps/playground/src/blits/course.ts:59 (coursesOf)                                                           |     – |     0 | medium   |
+| D157 | An unwritten color can appear as a changing color track                                                           | apps/playground/src/blits/course.ts:64 (coursesOf)                                                           |     – |     0 | low      |
+| D158 | The score sampler creates unnamed mixes                                                                           | apps/playground/src/blits/course.ts:32 (coursesOf)                                                           |     – |     0 | low      |
+| D159 | Course sampling skips a composition endpoint just past a 60 Hz frame                                              | apps/playground/src/blits/course.ts:56 (frames)                                                              |     – |     0 | low      |
+| D160 | Blend modes in score tracks use the default blue even when the stage uses the theme accent                        | apps/playground/src/blits/course.ts:135 (tracing)                                                            |     – |     0 | medium   |
+| D161 | Score weights and color traces can be joined to a different sampling grid.                                        | apps/playground/src/blits/course.ts:184 (tracksOf)                                                           |     – |     0 | low      |
+| D162 | The score turns a short rotation into a large reverse jump.                                                       | apps/playground/src/blits/course.ts:194 (tracksOf)                                                           |     – |     0 | medium   |
+| D163 | One failed bulk pull erases every voice and group weight at that sample.                                          | apps/playground/src/blits/course.ts:103 (weighing)                                                           |     – |     0 | medium   |
+| D164 | Angle tracks can erase whole turns between score samples.                                                         | apps/playground/src/blits/course.ts:215 (tracksOf)                                                           |     – |     0 | medium   |
+| D165 | Weight tracks hide a voice that freezes before its cue.                                                           | apps/playground/src/blits/course.ts:105 (weighing)                                                           |     – |     0 | medium   |
+| D166 | Group weight tracks keep a subject's strength after the last child contributing to it leaves                      | apps/playground/src/blits/course.ts:105 (weighing)                                                           |     – |     0 | medium   |
+| D167 | The course erases a pending owner's weight even when a frozen child uses it                                       | apps/playground/src/blits/course.ts:105 (weighing)                                                           |     – |     0 | medium   |
+| D168 | A group weight track drops a recorded positive weight when its only child sits at zero weight                     | apps/playground/src/blits/course.ts:117 (weighing)                                                           |     – |     0 | medium   |
+| D169 | Color tracks parse valid CSS backdrop colors as the wrong underlay                                                | apps/playground/src/blits/course.ts:154 (tracing)                                                            |     – |     0 | medium   |
+| D170 | Score playback previews ignore authored subject placement.                                                        | apps/playground/src/blits/course.ts:114 (weighing), apps/playground/src/blits/course.ts:190 (tracing)        |     – |     0 | medium   |
+| D171 | An unwritten mean offset aborts all score traces.                                                                 | apps/playground/src/blits/course.ts:15 (tracing)                                                             |     – |     0 | medium   |
+| D172 | Score tracks omit recorded level changes.                                                                         | apps/playground/src/blits/course.ts:114 (weighing), apps/playground/src/blits/course.ts:190 (tracing)        |     – |     0 | medium   |
+| D173 | A zero-weight child makes the score hide a live owner's weight.                                                   | apps/playground/src/blits/course.ts:139 (weighing)                                                           |    13 |     1 | medium   |
+| D174 | Fast forward turns unwrap as backward turns in score traces.                                                      | apps/playground/src/blits/course.ts:234 (advanceTurn)                                                        |    10 |     2 | medium   |
+| D175 | Average-color tracks use a different underlay from the stage.                                                     | apps/playground/src/blits/course.ts:179 (tracing)                                                            |     – |     0 | low      |
+| D176 | Editing a keys timeline discards authored curve handles                                                           | apps/playground/src/blits/keys.ts:122 (stopsOf)                                                              |     9 |     5 | medium   |
+| D177 | A delay that spans the key patch collapses intermediate keys onto the last key                                    | apps/playground/src/blits/keys.ts:26 (timeOf)                                                                |     9 |     5 | medium   |
+| D178 | A child's opening fade can bring back stale group weight for another subject                                      | apps/playground/src/blits/course.ts:149 (weighing)                                                           |     9 |     1 | medium   |
+| D179 | The keys timeline previews curved offset paths as straight lines                                                  | apps/playground/src/blits/keys.ts:9 (interpolateOf)                                                          |     9 |     4 | medium   |
+| D180 | A zero-duration keys patch plays but cannot be reopened from a file or link                                       | apps/playground/src/blits/load.ts:66 (patch)                                                                 |     9 |     1 | low      |
+| D181 | File loading accepts linear easing points that the engine refuses                                                 | apps/playground/src/blits/easing.ts:26 (inputsOf)                                                            |    10 |     3 | medium   |
+| D182 | The loader admits malformed vector handles that disable the voice                                                 | apps/playground/src/blits/load.ts:55 (stop)                                                                  |    10 |     1 | medium   |
