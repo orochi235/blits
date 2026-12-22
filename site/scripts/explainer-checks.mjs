@@ -269,7 +269,16 @@ export async function explainerChecks(browser, base) {
     await visit('examples/');
     const crossfade = demoAfter('Crossfade between loops');
     await crossfade.scrollIntoViewIfNeeded();
-    assert.equal(await style(crossfade.locator('.dot').first(), 'border-top-style'), 'solid');
+    const dot = crossfade.locator('.dot').first();
+    assert.equal(await style(dot, 'border-top-style'), 'solid');
+    const dotHandle = await dot.elementHandle();
+    await page.waitForFunction((el) => el.style.backgroundColor !== '', dotHandle);
+    const waveColor = await style(dot, 'background-color');
+    await crossfade.getByRole('button', { name: 'Switch to pulse' }).click();
+    await page.waitForFunction(
+      ({ el, before }) => getComputedStyle(el).backgroundColor !== before,
+      { el: dotHandle, before: waveColor },
+    );
     assert.ok(
       await crossfade.locator('.dots').evaluate((row) => {
         const stage = row.closest('.live-stage').getBoundingClientRect();

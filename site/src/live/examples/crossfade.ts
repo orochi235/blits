@@ -38,7 +38,7 @@ const pulse = patch<Dot, DotPose>(
 export default demo((d) => {
   const { root } = d;
   const row = document.createElement('div');
-  row.className = 'dots';
+  row.className = 'dots crossfade-dots';
   root.append(row);
   const dots: Dot[] = Array.from({ length: 7 }, (_, index) => {
     const el = document.createElement('div');
