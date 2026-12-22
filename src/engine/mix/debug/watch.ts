@@ -6,6 +6,7 @@ import { inspectPage } from '../../history/tape/inspect-page.js';
 import { projectStopped } from '../../history/tape/project.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
+import { refuseInAnyRead } from '../refuse.js';
 import { wasReadEarly } from './early-reads.js';
 import { hold, reachOf } from './hold.js';
 import { ctlOf, recentReads, tap, untap } from './tap.js';
@@ -209,13 +210,15 @@ export function unregister(mix: Any): void {
   const r = registry();
   const entry = r.entries_.get(mix);
   if (entry === undefined || !r.refs.has(entry.id)) return;
+  const t = mix.transport;
+  const held = ctlOf(t).held;
+  const listed = (m: object) => m !== mix && r.refs.has(r.entries_.get(m)?.id ?? -1);
+  const releaseHold = held !== null && !t.members.some(listed);
+  if (releaseHold) refuseInAnyRead(t.members, 'free the hold');
   r.refs.delete(entry.id);
   r.gone.unregister(mix);
   untap(mix);
-  const t = mix.transport;
-  const held = ctlOf(t).held;
-  const listed = (m: object) => r.refs.has(r.entries_.get(m)?.id ?? -1);
-  if (held !== null && !t.members.some(listed)) held.free();
+  if (releaseHold) held.free();
   tell(r, { kind: 'gone', id: entry.id });
 }
 

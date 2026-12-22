@@ -1,6 +1,5 @@
 import type { Handle, Sent, WatchedFrame } from '../../../types.js';
 import type { PullRead } from '../../lanes/pull/pull.js';
-import { checkHostTime } from '../../time/clock.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { reading } from '../signals/reading.js';
 import type { Mixer } from '../mixer.js';
@@ -41,17 +40,16 @@ export function fit(t: Transport): void {
   const c = ctlOf(t);
   const wants = c.tapped > 0 || c.held !== null;
   if (wants && c.unsync === null) {
-    const sync = proto(t).sync as (ts: number) => void;
     c.unsync = swap(t, 'sync', (ts: number) => {
       // Refused before the frame is handed over, which a sync that throws does not end.
-      checkHostTime(ts);
+      t.validateSync(ts);
       flushEach(t);
       const previous = c.hostTimestamp;
       c.hostTimestamp = ts;
       const held = c.held;
       const seq = t.seq;
       try {
-        if (!held?.active) sync.call(t, ts);
+        if (!held?.active) t.syncChecked(ts);
         else held.sync(ts);
       } catch (error) {
         if (t.seq === seq) {

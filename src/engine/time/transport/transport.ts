@@ -290,7 +290,6 @@ export class Transport implements TransportApi {
   }
 
   seek(to: number | { readonly frame: number }): void {
-    refuseInAnyRead(this.members, 'seek');
     seek(this, to);
     // With no mix on it to stir, the transport itself was changed.
     if (this.members.length === 0) this.woke();
@@ -396,9 +395,19 @@ export class Transport implements TransportApi {
     }
   }
 
-  sync(timestamp: number): void {
+  validateSync(timestamp: number): void {
     refuseInAnyRead(this.members, 'sync');
     if (calling.has(this)) throw new Error('blits: cannot sync a transport inside Mix.call');
+    checkHostTime(timestamp);
+  }
+
+  sync(timestamp: number): void {
+    this.validateSync(timestamp);
+    this.syncChecked(timestamp);
+  }
+
+  /** Advances after the sync entry has accepted the host time and caller. */
+  syncChecked(timestamp: number): void {
     const members = [...this.members];
     for (const m of members) m.syncing = true;
     this.syncing = true;
@@ -499,7 +508,6 @@ export class Transport implements TransportApi {
   }
 
   private syncAt(timestamp: number): void {
-    checkHostTime(timestamp);
     // A host clock that went back counts no time, as a rebase does, and reads on from there.
     if (timestamp < this.last) this.rebasing = true;
     const drive = this.drive;
