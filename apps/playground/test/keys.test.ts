@@ -1,4 +1,4 @@
-import { curve, type Kit, oklab, toHex } from '@msb235/blits';
+import { curve, type Kit, keys, oklab, toHex } from '@msb235/blits';
 import type { Stop } from '@pg/blits/composition';
 import { toBlits, toWeasel } from '@pg/blits/easing';
 import { seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
@@ -6,6 +6,7 @@ import { kitOf, type Mixed } from '@pg/blits/kit';
 import { resolveKeyEasing, sampleTrack } from '@weasel-js/animator';
 import { resolveEasing } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
+import { setting } from '../../../src/testing';
 
 const stops = [
   { at: 0, delta: { scale: 1, offset: [0, 0] } },
@@ -254,4 +255,24 @@ it('seeds newly keyed lanes with the kit rest when the timeline inserts zero', (
   expect(stopsOf(seedEmptyTracks(edited, before, kit), 1000)).toEqual([
     { at: 0.5, delta: { offset: [0, 0], scale: 1 } },
   ]);
+});
+
+it('samples authored offset handles with the engine’s eased parameter and delay', () => {
+  for (const ease of ['linear', 'easeOutBack'] as const) {
+    const stops: Stop[] = [
+      { at: 0, delta: { offset: [0, 0] }, handles: { offset: { out: [0, 10] } } },
+      { at: 1, delta: { offset: [10, 0], glow: 1 }, ease },
+    ];
+    const patch = keys(100, stops, { delayBy: (channel) => (channel === 'offset' ? 20 : 0) });
+    const tracks = tracksOf(stops, 100, { delayBy: { offset: 20 } });
+    const track = tracks.find((track) => track.label === 'offset');
+    if (!track) throw new Error('missing offset track');
+    expect(stopsOf(tracks, 100, { offset: 20 })).toEqual(stops);
+    for (const t of [40, 60, 80]) {
+      const expected = patch.at(t / 100, undefined, setting()).offset;
+      const sampled = sampleTrack(track, t) as number[];
+      expect(sampled[0]).toBeCloseTo(expected?.[0] ?? NaN);
+      expect(sampled[1]).toBeCloseTo(expected?.[1] ?? NaN);
+    }
+  }
 });

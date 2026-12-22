@@ -1,5 +1,6 @@
 import { curve, type Kit, mixHex, oklab, toHex } from '@msb235/blits';
 import type { KeyEasing, SampledTrack } from '@weasel-js/animator';
+import { alongSpan, pathOf } from '../../../../src/values/motion/key-path';
 import type { Stop } from './composition';
 import type { Ease } from './easing';
 import { CHANNELS, type ChannelName, KIT, type Mixed } from './kit';
@@ -7,8 +8,6 @@ import { CHANNELS, type ChannelName, KIT, type Mixed } from './kit';
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 /** How a channel's track samples between keys: a color as `kit`'s color channel travels. */
 function interpolateOf(ch: ChannelName, kit: Kit<Mixed> | undefined) {
-  if (ch === 'offset')
-    return (a: number[], b: number[], u: number) => a.map((x, i) => lerp(x, b[i] ?? x, u));
   if (ch === 'turn') return kit?.turn.lerp;
   if (ch !== 'color') return undefined;
   const travel = kit?.color.lerp;
@@ -53,18 +52,62 @@ export function tracksOf(
   );
   const lanes = [...ordered, ...CHANNELS.filter((ch) => !keyed.includes(ch))];
   return lanes.map((ch) => {
-    const interpolate = interpolateOf(ch, cx.kit);
+    const offset = new WeakMap<number[], Stop>();
+    const segments = new WeakMap<
+      number[],
+      {
+        left: number[];
+        path: NonNullable<ReturnType<typeof pathOf>>;
+      }
+    >();
     const delay = cx.delayBy?.[ch] ?? 0;
+    const keys = stops.flatMap((stop, index) => {
+      const authored = stop.delta[ch];
+      if (authored === undefined) return [];
+      const read = curve(stop.ease ?? cx.easeBy?.[ch] ?? cx.ease ?? 'linear');
+      const easing = (u: number) => read(u);
+      sources.set(easing, { stop, index });
+      const value = ch === 'offset' && Array.isArray(authored) ? [...authored] : authored;
+      if (Array.isArray(value)) offset.set(value, stop);
+      return [{ t: timeOf(stop.at, period, delay), value, easing }];
+    });
+    if (ch === 'offset') {
+      const ordered = [...keys].sort((a, b) => a.t - b.t);
+      let left: number[] | undefined;
+      for (const { value } of ordered) {
+        if (!Array.isArray(value)) continue;
+        if (left !== undefined) {
+          const out = offset.get(left)?.handles?.offset?.out;
+          const inn = offset.get(value)?.handles?.offset?.in;
+          if (out !== undefined || inn !== undefined) {
+            const path = pathOf(
+              [left, value],
+              [
+                out === undefined ? undefined : { out },
+                inn === undefined ? undefined : { in: inn },
+              ],
+              undefined,
+              undefined,
+            );
+            if (path !== null) segments.set(value, { left, path });
+          }
+        }
+        left = value;
+      }
+    }
+    const interpolate =
+      ch === 'offset'
+        ? (a: number[], b: number[], u: number) => {
+            const segment = segments.get(b);
+            return segment?.left === a
+              ? alongSpan(segment.path, 1, a, b, u)
+              : a.map((x, i) => lerp(x, b[i] ?? x, u));
+          }
+        : interpolateOf(ch, cx.kit);
     return {
       kind: 'sampled',
       label: ch,
-      keys: stops.flatMap((stop, index) => {
-        if (stop.delta[ch] === undefined) return [];
-        const read = curve(stop.ease ?? cx.easeBy?.[ch] ?? cx.ease ?? 'linear');
-        const easing = (u: number) => read(u);
-        sources.set(easing, { stop, index });
-        return [{ t: timeOf(stop.at, period, delay), value: stop.delta[ch], easing }];
-      }),
+      keys,
       ...(interpolate ? { interpolate: interpolate as never } : {}),
       onTick: () => {},
     };
@@ -126,7 +169,8 @@ export function stopsOf(
       }
       (entry.stop.delta as Record<string, unknown>)[ch] = key.value;
       const handles = prior?.handles?.[ch];
-      if (handles !== undefined) entry.stop.handles = { ...entry.stop.handles, [ch]: handles };
+      if (handles !== undefined)
+        entry.stop = { ...entry.stop, handles: { ...entry.stop.handles, [ch]: handles } };
     }
   }
   return [...byAt.entries()]
