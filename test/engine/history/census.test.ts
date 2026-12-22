@@ -183,6 +183,7 @@ async function soughtSmall(small: Small) {
   const { seq } = s.t;
   s.on();
   const later = takeAll(s);
+  if (small.name === 'cued and pulled later') s.reduce();
   s.m.seek({ frame: seq });
   return { s, seq, was, later, back: takeAll(s) };
 }
@@ -385,19 +386,25 @@ describe('a seek back does to each field what the census says', () => {
       });
 
       it('clock: no longer as the later frame had it', async () => {
-        expect(
-          await wrong('clock', (r, k) =>
-            r.fields === mixFields && k === 'waking'
-              ? true
-              : k in outright
-                ? at(r.back, k).value === outright[k]
-                : at(r.was, k).says === at(r.later, k).says ||
-                  at(r.back, k).says !== at(r.later, k).says,
-          ),
-        ).toEqual([]);
         const { s, seq } = await run;
-        if (s.m.dozed !== null || s.m.cued.some((v) => v.dozed || v.waking))
-          expect(s.m.waking).toBe(true);
+        expect(
+          await wrong('clock', (r, k) => {
+            if (r.fields === mixFields) {
+              const m = r.name === 'mix' ? s.m : (s as Scene).other;
+              if (k === 'waking')
+                return (
+                  m === undefined ||
+                  (m.dozed === null && !m.cued.some((v) => v.dozed || v.waking)) ||
+                  at(r.back, k).value === true
+                );
+              if (k === 'reducedNow') return at(r.back, k).value === m?.reduced;
+            }
+            return k in outright
+              ? at(r.back, k).value === outright[k]
+              : at(r.was, k).says === at(r.later, k).says ||
+                  at(r.back, k).says !== at(r.later, k).says;
+          }),
+        ).toEqual([]);
         const t = s.t.frames.numbered(seq)?.at;
         expect([s.t.now, s.m.sentTo, s.m.heldTo]).toEqual([t, t, t]);
       });
@@ -409,7 +416,9 @@ describe('a seek back does to each field what the census says', () => {
         const blank = take(blankVoice(s.m));
         expect(now.get('parked')?.value).toBe(true);
         for (const k of [...holds(voiceFields, 'fixed'), ...holds(voiceFields, 'host')])
-          expect(now.get(k)?.value, k).toBe(k === 'laneDecision' ? blank[k] : was.get(k)?.value);
+          expect(now.get(k)?.value, k).toBe(
+            k === 'laneDecision' ? blank.get(k)?.value : was.get(k)?.value,
+          );
         for (const k of [...holds(voiceFields, 'derived'), ...holds(voiceFields, 'scratch')])
           if (!apart.has(k)) expect(now.get(k)?.says, k).toBe(blank.get(k)?.says);
       });

@@ -15,6 +15,7 @@ export interface Small {
   voices: Map<string, AnyVoice>;
   first(): void;
   on(): void;
+  reduce(): void;
 }
 
 const [a, b] = parts as [Part, Part];
@@ -23,21 +24,20 @@ const ramp = (ms: number) =>
     { at: 0, delta: { x: 0 } },
     { at: 1, delta: { x: 10 } },
   ]);
-/** The small mixes whose host asks for reduced motion now. */
-const reduced = new Set<string>();
 const still = patch<Part, Pose>(0, () => ({ y: 1 }), { writes: ['y'] });
 
 type Play = (
   m: AnyMixer,
   to: (time: number, read?: boolean) => void,
-) => Omit<Small, 'name' | 'm' | 'voices'>;
+) => Omit<Small, 'name' | 'm' | 'voices' | 'reduce'>;
 
 function small(name: string, play: Play): Small {
   const K = kit({ x: sum(), y: sum(), g: last() } as never) as unknown as Kit<Pose>;
+  let reduced = false;
   const m = mix<Part, Pose>(K, {
     name,
     history: { ms: 1e6, every: 40, tape },
-    reduce: () => reduced.has(name),
+    reduce: () => reduced,
   }) as AnyMixer;
   const voices = new Map<string, AnyVoice>();
   const note = () => {
@@ -54,6 +54,9 @@ function small(name: string, play: Play): Small {
     name,
     m,
     voices,
+    reduce: () => {
+      reduced = true;
+    },
     first: () => {
       first();
       note();
@@ -223,7 +226,6 @@ export const smalls: (() => Small)[] = [
         },
         on: () => {
           to(50);
-          reduced.add('cued and pulled later');
           m.cue({ patch: still, score: 'new', name: 'scored' });
           m.cue({ patch: still, role: 'stride', name: 'role' });
           m.announce('cue', { at: m.timestamp + 10 });

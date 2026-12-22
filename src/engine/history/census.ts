@@ -269,8 +269,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   poseHost: { back: 'fixed', copy: 'share' },
   relinks: { back: 'count', copy: 'blank' },
   // The host's answer as last asked, which is not recorded.
-  // A seek asks the host again, so it holds the host's answer now and not the frame's.
-  reducedNow: { back: 'host', copy: 'share' },
+  // A seek or read back asks again. A read ahead takes the last answer.
+  reducedNow: { back: 'clock', copy: { ahead: 'share', back: 'resample' } },
   stirred: { back: 'clock', copy: 'blank' },
   gained: { back: 'host', copy: 'share' },
   reorigined: { back: 'host', copy: 'blank' },
