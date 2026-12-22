@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { toHex } from '@msb235/blits';
 import { hexOf } from '@pg/blits/color';
 import type { PatchSource } from '@pg/blits/composition';
@@ -8,9 +9,12 @@ import { PRESETS } from '@pg/blits/presets';
 import crossfade from '@pg/blits/presets/crossfade';
 import ownerFade from '@pg/blits/presets/owner-fade';
 import { writesOf } from '@pg/blits/writes';
-import { clipped, layoutOf, MIN_PITCH } from '@pg/widgets/MixerDesk/layout';
+import { bracketText, clipped, layoutOf, MIN_PITCH } from '@pg/widgets/MixerDesk/layout';
+import { MixerDesk } from '@pg/widgets/MixerDesk/MixerDesk';
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
-import { bracketText } from '../src/widgets/MixerDesk/layout';
+
 import { comp, group, voice } from './helpers';
 
 const deskFor = (c: Parameters<typeof flowOf>[0], faulted?: Set<string>) =>
@@ -140,4 +144,43 @@ it('keeps a name cue and a live level on a 20 px bracket', () => {
   expect(bracketText('Solo', 0, 20)).toBe('S 0');
   expect(bracketText('Solo', 0.85, 20)).toBe('S .85');
   expect(bracketText('Solo', 1, 20)).toBe('S 1');
+});
+
+it('refits a label in both directions when fonts finish loading', async () => {
+  const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  const previous = env.IS_REACT_ACT_ENVIRONMENT;
+  const fontDescriptor = Object.getOwnPropertyDescriptor(document, 'fonts');
+  const textPrototype = SVGElement.prototype;
+  const fitDescriptor = Object.getOwnPropertyDescriptor(textPrototype, 'getComputedTextLength');
+  const fonts = new EventTarget();
+  let measured = 200;
+  const measure = () => measured;
+  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+  Object.defineProperty(textPrototype, 'getComputedTextLength', {
+    configurable: true,
+    value: measure,
+  });
+  env.IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(createElement(MixerDesk, { desk: deskFor(crossfade), width: 480 })),
+    );
+    const label = container.querySelector('text[transform]');
+    expect(label?.hasAttribute('textLength')).toBe(true);
+    measured = 10;
+    fonts.dispatchEvent(new Event('loadingdone'));
+    expect(label?.hasAttribute('textLength')).toBe(false);
+    measured = 200;
+    fonts.dispatchEvent(new Event('loadingdone'));
+    expect(label?.hasAttribute('textLength')).toBe(true);
+  } finally {
+    await act(async () => root.unmount());
+    env.IS_REACT_ACT_ENVIRONMENT = previous;
+    if (fontDescriptor) Object.defineProperty(document, 'fonts', fontDescriptor);
+    else Reflect.deleteProperty(document, 'fonts');
+    if (fitDescriptor) Object.defineProperty(textPrototype, 'getComputedTextLength', fitDescriptor);
+    else Reflect.deleteProperty(textPrototype, 'getComputedTextLength');
+  }
 });

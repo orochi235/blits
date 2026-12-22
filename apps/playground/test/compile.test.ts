@@ -853,7 +853,7 @@ it('invalidates the same frame when an inline pointer radius moves with lanes en
   const c = comp([
     voice({
       id: 'glow',
-      weight: { code: '(s, set) => around(1)(s, set) * 0.5' },
+      weight: { code: '(s, set) => around(1, { ease: u => u * u })(s, set) * 0.5' },
       patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
     }),
   ]);
@@ -873,6 +873,14 @@ it('invalidates the same frame when an inline pointer radius moves with lanes en
     expect(read()).toBe(0);
     built.pointer.move(s.col, s.row);
     expect(read()).toBeCloseTo(0.5);
+    for (let t = 1; t <= 300; t++) {
+      built.transport.sync(t);
+      expect(read()).toBeCloseTo(0.5);
+    }
+    built.transport.seek(100);
+    expect(read()).toBeCloseTo(0.5);
+    expect(built.pointer.circles).toHaveLength(1);
+    expect(built.faults.get('glow')?.count ?? 0).toBe(0);
   } finally {
     close(built);
   }
