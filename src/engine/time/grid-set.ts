@@ -17,6 +17,29 @@ function sharedGrid(t: Transport): number {
   return t.grids?.at(t.now).grid ?? 0;
 }
 
+/** The grid in the timeline a write is changing. */
+function gridForWrite(line: GridLine | null, at: number, recorded: boolean): number {
+  return (recorded ? line?.recordedAt(at) : line?.at(at))?.grid ?? 0;
+}
+
+/** The first incompatible grid at the other level, if any. */
+function gridConflict(
+  t: Transport,
+  grid: number,
+  mix: Any | null,
+  shared: number,
+  recorded: boolean,
+): Error | undefined {
+  if (mix !== null) {
+    if (shared > 0 && shared !== grid) return conflict(mix, grid, shared);
+  } else if (grid > 0) {
+    for (const member of t.members) {
+      const own = gridForWrite(member.grids, t.now, recorded);
+      if (own > 0 && own !== grid) return conflict(member, own, grid);
+    }
+  }
+}
+
 /**
  * Takes the `grid` a mix was made with: onto its own transport for a mix made alone, else as the
  * mix's own where its transport has none. Throws for one that differs from the transport's.
@@ -44,27 +67,36 @@ export function joinGrid(mix: Any, grid: number | undefined): void {
  * rate write is, it stands over them untaped instead of cutting them: see `GridLine.hold`.
  */
 export function setGrid(t: Transport, grid: number, mix: Any | null, origin?: number): void {
+  writeGrid(t, grid, mix, origin, false);
+}
+
+function writeGrid(
+  t: Transport,
+  grid: number,
+  mix: Any | null,
+  origin: number | undefined,
+  promoting: boolean,
+): void {
   refuseInAnyRead(t.members, 'set the grid');
   checkGrid(grid);
   const at = t.now;
+  mix?.attached();
+  const recorded = t.replaying || promoting;
+  const shared = mix === null ? 0 : gridForWrite(t.grids, at, recorded);
+  const incompatible = gridConflict(t, grid, mix, shared, recorded);
+  if (incompatible) {
+    if (!promoting) throw incompatible;
+    for (const m of mix === null ? t.members : [mix]) m.stir();
+    return;
+  }
   let line: GridLine;
   let reached: readonly Any[];
   if (mix === null) {
-    if (grid > 0)
-      for (const m of t.members) {
-        const own = m.grids?.at(at).grid ?? 0;
-        if (own > 0 && own !== grid) throw conflict(m, own, grid);
-      }
     t.grids ??= new GridLine(0);
     line = t.grids;
     reached = t.members;
   } else {
-    mix.attached();
-    const shared = sharedGrid(t);
-    if (shared > 0) {
-      if (grid !== shared) throw conflict(mix, grid, shared);
-      return;
-    }
+    if (shared > 0) return;
     mix.grids ??= new GridLine(0);
     line = mix.grids;
     reached = [mix];
@@ -133,14 +165,14 @@ function heldLines(t: Transport): [GridLine, Any | null][] {
 
 /**
  * Once no recorded call lies ahead, makes the grids the host set over the tape's for real, on the
- * cells they were counting, so the tape keeps them from here.
+ * cells they were counting. A grid that conflicts with the tape is dropped.
  */
 export function commitGrids(t: Transport): void {
   if (t.replaying || t.callsAhead || t.drive !== null) return;
   t.gridsHeld = false;
   for (const [line, mix] of heldLines(t)) {
     const over = line.release() as NonNullable<GridLine['held']>;
-    setGrid(t, over.grid, mix, over.origin);
+    writeGrid(t, over.grid, mix, over.origin, true);
   }
 }
 

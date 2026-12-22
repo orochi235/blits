@@ -88,6 +88,11 @@ export class GridLine {
   at(t: number): GridMark {
     const over = this.over;
     if (over !== null && (Number.isNaN(t) || t >= over.at)) return over;
+    return this.recordedAt(t);
+  }
+
+  /** The setting recorded at mix time `t`, beneath any held setting. */
+  recordedAt(t: number): GridMark {
     const marks = this.marks;
     let i = marks.length - 1;
     if (Number.isNaN(t)) return marks[i] as GridMark;

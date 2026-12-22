@@ -245,6 +245,28 @@ describe('grid errors and transports', () => {
     }).toThrow(/grid/);
   });
 
+  it.each(['transport', 'member'] as const)(
+    'keeps a recorded %s grid when a held grid at the other level conflicts',
+    (level) => {
+      const t = transport({ history: { ms: 10_000, tape } });
+      const m = mix<Dot, Pose>(K, { transport: t });
+      const [recorded, held] = level === 'transport' ? [t, m] : [m, t];
+      m.cue({ patch: clock });
+      t.sync(0);
+      t.sync(500);
+      recorded.grid = 40;
+      t.sync(600);
+      t.seek(200);
+      t.sync(625);
+      held.grid = 20;
+      expect(m.grid).toBe(20);
+      t.sync(1000);
+      expect(t.grid).toBe(level === 'transport' ? 40 : 0);
+      expect(m.grid).toBe(40);
+      expect(m.probe(dot).x).toBe(580);
+    },
+  );
+
   it('next answers the host time of the next boundary', () => {
     const m = made();
     m.sync(30);
