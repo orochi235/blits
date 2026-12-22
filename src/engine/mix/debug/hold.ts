@@ -307,6 +307,7 @@ export function hold(t: Transport): Hold {
         // A handle kept after its free keeps none of the calls it made.
         queue.length = 0;
         for (const put of puts.reverse()) put();
+        puts.length = 0;
         c.held = null;
         fit(t);
         t.woke();
@@ -326,6 +327,7 @@ export function hold(t: Transport): Hold {
         freed = true;
         queue.length = 0;
         for (const put of puts.reverse()) put();
+        puts.length = 0;
         c.held = null;
         t.heldStill = false;
         t.restoreDozedRamp(pending);

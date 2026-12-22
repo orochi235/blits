@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A freed hold releases the restoration closures for former transport members.
+
 - Queued numbered seeks fall back to reachable time when their retained anchor expires.
 
 - **A frame that numbers many subjects no longer asks every voice about each one.** Since 1.11.0, each subject a mix
