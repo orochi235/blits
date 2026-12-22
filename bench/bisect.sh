@@ -9,12 +9,17 @@
 # BISECT_ON=kB splits on kB allocated a frame instead of ms, for a row whose time is too noisy to split.
 # BISECT_EDIT=<script> runs `bash <script>` in each build's directory before it compiles, to put a fix already
 # found into every build, so the bisect finds what else slowed the row.
+# BISECT_BENCH=start.mjs runs that script of bench/ in place of frame.mjs, the row split on spaces into its
+# arguments, and splits on its `first frame` ms (BISECT_FIELD=cue or second for another of its figures):
+#   BISECT_BENCH=start.mjs bench/bisect.sh <good> <bad> '10000 7 fns' 3
 set -euo pipefail
-usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; }
 case "${1:-}" in -h | --help) usage; exit 0 ;; esac
 if (($# < 3)); then usage >&2; exit 2; fi
 good="$1"; bad="$2"; row="$3"; rounds="${4:-3}"
 unit=ms; [[ "${BISECT_ON:-ms}" == kB ]] && unit=kB
+bench="${BISECT_BENCH:-frame.mjs}"
+field="${BISECT_FIELD:-first frame}"
 root="$(git rev-parse --show-toplevel)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -31,12 +36,17 @@ timeOf() {
     mkdir -p "$dir"
     git -C "$root" archive "$rev" | tar -x -C "$dir"
     ln -s "$root/node_modules" "$dir/node_modules"
-    cp "$root/bench/frame.mjs" "$dir/bench/frame.mjs"
+    cp "$root/bench/$bench" "$dir/bench/$bench"
     if [[ -n "${BISECT_EDIT:-}" ]]; then (cd "$dir" && bash "$root/$BISECT_EDIT") >&2; fi
     (cd "$dir" && npx tsc -b) >&2
   fi
   for ((r = 0; r < rounds; r++)); do
-    ms+=("$(cd "$dir" && node bench/frame.mjs "$row" | awk '/\/frame/ { for (i = 1; i < NF; i++) if ($(i + 1) == u "/frame") print $i }' u="$unit")")
+    if [[ "$bench" == frame.mjs ]]; then
+      ms+=("$(cd "$dir" && node bench/frame.mjs "$row" | awk '/\/frame/ { for (i = 1; i < NF; i++) if ($(i + 1) == u "/frame") print $i }' u="$unit")")
+    else
+      # shellcheck disable=SC2086
+      ms+=("$(cd "$dir" && node "bench/$bench" $row | awk -v f="$field" '{ i = index($0, f " "); if (i) { split(substr($0, i + length(f) + 1), w, " "); print w[1] } }' | head -1)")
+    fi
   done
   rm -rf "$dir"
   printf '%s\n' "${ms[@]}" | sort -g | awk '{ v[NR] = $1 } END { print v[int((NR + 1) / 2)] }'
