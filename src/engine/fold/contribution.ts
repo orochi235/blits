@@ -96,13 +96,9 @@ export function contribution<I, O>(
   const recorded =
     outside && (voice.spec.weight as Signal<I>).input === true && !!this.opts.history?.inputs;
   if (voice.out?.rest && isRested(held)) return null;
-  if (outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current') {
-    // Not from inside its own finder, which has yet to say whether the subject is within.
-    if (voice.out?.rest && !this.stop && !voice.bound?.finding)
-      return settleAtRest(voice, held, now, this.seq);
-    this.w = 0;
-    return voice.spec.role === undefined ? null : NOTHING;
-  }
+  const skip =
+    outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current';
+  if (skip && voice.spec.role === undefined && !voice.out?.rest) return null;
   let afresh = false;
   // A seek rebuilt it, or sent it back before its start: it starts afresh, whatever state it kept,
   // and waits for its start where that is still ahead.
@@ -123,6 +119,13 @@ export function contribution<I, O>(
     if (held.snaps === undefined && this.opts.history !== undefined)
       remember(this, voice, subject, held);
     return null;
+  }
+  if (skip) {
+    // Not from inside its own finder, which has yet to say whether the subject is within.
+    if (voice.out?.rest && !this.stop && !voice.bound?.finding)
+      return settleAtRest(voice, held, now, this.seq);
+    this.w = 0;
+    return voice.spec.role === undefined ? null : NOTHING;
   }
   // A frozen subject's clock stands still at the edge it freezes at: -1 before, 1 after, 0 playing.
   const still = early ? -1 : voice.freezesAfter && raw > voice.span ? 1 : 0;

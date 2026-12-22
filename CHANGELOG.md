@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A bounded role member waiting for its stagger no longer changes the order of the blend.
+
 - Repeated GPU subject drops keep one snapshot for drops that a seek can only cross together.
 
 - GPU reads preserve newer timing after a seek and recalculate future stagger timing when the voice clock changes.
