@@ -17,74 +17,45 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## Skulkr triage and fix runs, 2026-12-21 — current work
+## 2026-12-22 — current work
 
-**Mike asked** (2026-12-21): "let's do a skulkr triage pass", then "queue the fixes", then, on 22 triage asks ("all 22
-need my input? that seems like a really high hit rate"), agreed to rule what blits' correctness rule settles and file
-the redesigns, and then "add them to the decision artifact".
+**3.0.0 is released** (2026-12-21, evening): engine and panel 3.0.0, quarks 0.19.0, tone 0.14.0, rapier 0.9.0. Before it, a
+v2.0.0-against-HEAD A/B read HEAD 1.01–1.05× on six rows, all inside shared-node noise
+(`bench/runs/2026-12-21-v2.0.0-vs-37c_b14-confirm.txt`); Mike chose to release over a solo bisect of that 2%.
+Speeding up `named` was tried and dropped: its profile has no safe cut (TODO, "Should a pose stop promising rest in
+every channel?", now [maintainer]).
 
-**Done:** the triage stage ran over all 21 areas that had something to triage (`skulkr scour triage ls --tenant blits`
-now lists none). It ruled 106 defects itself; of its 22 asks, 8 were ruled under the correctness rule (recorded in
-`docs/decisions.md`, Behavior and Site, 2026-12-21) and 5 filed as `[agent]` entries under Engine in `docs/TODO.md`.
-The other 9 are cards q80–q88 on the "Scour rulings to make" artifact (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd),
-whose answers save to its `answers` collection (`db_list`). Record each answer with `skulkr scour rule <area> <ids> fix
---why "<his choice as the fixer's direction>" --tenant blits` (skill `skulkr-rule`), then drop the card from `OPEN` in
-the page.
+**Mike asked** (2026-12-22): "have the questions in the queue been triaged? all questions should go through triage and
+only the ones that don't have obvious answers should be kept".
 
-**Drain finished** (2026-12-21): 17 areas landed, fixes 396–403 and 405–414, about $35.50 in fix runs on top of $8.08
-for triage. skulkr pushed every landing to `origin` (its `git.push` defaults to true); `skulkr.config.mjs` now sets
-`git: { push: false }`, so later landings move local `main` only. Left over:
-- Fix 404 on `core.time.owner` (D18–D20, D22, and D23) passed verification on `scour404-core.time.owner-b1`, but its merge
-  conflicted in `test/lifecycle.test.ts` and skulkr's repair died on a stale `rebase-apply` directory (a skulkr bug).
-  Land it with `skulkr scour land core.time.owner` or by hand, once Mike says.
-- Still open: `core.time.trim` D3 and D6 (the fixer gave no verdict), 2 in `core.fling` (likely D40 and D41), 2 in
-  `apps.playground.blits.stamps`, 1 each in `core.lanes.lane` and `core.time.owner`, and 4 in `core.time.map`.
+- Ran `skulkr scour triage run` over the nine untriaged areas; it started a drain (`skulkr scour triage ls` shows
+  progress; areas above the cut line are still to go). **Next:** once it finishes, read its new asks
+  (`skulkr scour triage ls`, "triage asks a person") and rule every one a CLAUDE.md rule settles (correctness first; the
+  demo rules) or a `docs/TODO.md` entry already covers (`filed --in`), with `skulkr-rule`. Keep only genuine calls of his.
+- Already ruled by hand this session: `filed` core.lanes.pull.trail D36 D37 D38 D40 D42, core.voice.records.held D13,
+  core.time.owner D21, core.history.unpage-voice D37 (each against its TODO entry); `fix` core.time.map D38,
+  core.time.owner D17, core.lanes.pull.trail D41, core.lanes.lane D9, site.src.live.guides.physics D28 (the `--why` of
+  each, in `docs/audits/scour/rulings.jsonl`, is the fixer's direction).
+- **Kept for Mike** (no rule settles them): core.gpu.wgsl.authored D42 (a tolerance for f32-packed Béziers),
+  core.mix.probe D36 (what the panel lists for early primitive reads), core.fling D86 (pointer capture vs clicks),
+  core.fling D92 (drag feel near `give`), core.fling D51 D93 (whether `checkPatch` walks a callable's data, reversing
+  `b2fadb22c`). The ask list still prints the ones ruled by hand; `skulkr scour rule <area>` is what tells whether
+  anything still awaits.
+- From 2026-12-21, maybe still open: cards q80–q88 on the "Scour rulings to make" artifact
+  (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd, answers in its `answers` collection), and fix 404 on
+  `core.time.owner` waiting to land (`skulkr scour land core.time.owner`, once Mike says).
 
-**In skulkr** (`~/src/skulkr`, committed on `main`, unpushed): `da9e95c` makes `scour lanes --triage N` stick (the flag
-was parsed and dropped), and `4d3e410` makes the triage brief rule by a rule in the project's `CLAUDE.md` before asking a
-person. Three of 21 triage jobs first failed on "D… appears twice" in the model's reply; rerun, they recorded.
+**Then:** fix the `fns` first-frame regression. Bisected to `56d4b5dff` (scour 289): `markSubject` in
+`src/engine/lanes/off.ts` scans every voice for every newly numbered subject, 15 → 430 ms at 10,000. The TODO entry
+"Numbering a subject scans every voice in the mix" has the plan and close condition.
 
-**Before releasing 3.0.0:** what the drain lands goes in Unreleased too, which it has, so it is ready for
-`npm run release -- 3.0.0`.
+**TODO triage** (2026-12-22, "let's do a triage pass"): four agents checked every entry against the code; none was
+quietly done. About 60 entries still have no `Closes when` line, and nine need a test or fleet run to settle; neither
+was done.
 
-## Getting ready to release 3.0.0 — current work
-
-**Mike asked** (2026-12-18, about 20:00): "keep going. i want to get ready to release". Before that, on the scour list:
-"do whatever is more correct", and "in general, for engine projects, that should be the primary consideration", now in
-`CLAUDE.md`. He had it pushed on 2026-12-19. Don't tag or release until he says "release".
-
-**The version is 3.0.0**, since Unreleased has breaking changes. `package.json` and `src/shared.ts` say so already; the
-changelog stays Unreleased, and the companions stay on 2.0.0, until the release script stamps them.
-`node scripts/release.mjs 3.0.0 --dry` prints the rest of the plan. The quarks and tone peer ranges take 3.x now, and the script's range check reads `||`.
-
-**Done**, on top of every `[scour]` entry:
-the lifecycle table covers every public object, the companions' too; `blend` refuses the spec fields it used to drop;
-the changelogs say what broke. The `lag` entry turned out to be two things, both in `docs/TODO.md` under Engine:
-
-- Not a wrong restore: a forward seek in one jump steps a follower once. Fixing it means replaying recorded input, a
-  feature, so it was left out of the release (the agent's call).
-- A real, older bug: a follower restored between copies steps too far in the first frame after a seek back. Left out
-  too (the agent's call), since the short fix breaks a seek into the middle of a change. `every: 0` is exact.
-
-**Gated and pushed.** Every stage passed: lint, typecheck, imports, the suite with lanes on and off,
-hardening, bundles, the site build, the demo panel check, and WebGPU.
-
-**The last breaking changes are in too** (Mike approved them 2026-12-18; `2026-12-18-breaking-types-design.md` in
-`docs/superpowers/specs/`): kits refuse narrow channels, `cue` refuses a patch for other subjects, `setting()` asks for
-what it promises, and `keys` refuses `handles` under `lerpBy`. Lint, typecheck, imports, bundles, the site build, the suite
-with lanes on and off, and hardening passed again on it. The demo panel check and WebGPU were not rerun: only types and the
-`keys` refusal changed, and the release runs WebGPU itself. Nothing else is parked for a major. Not tried: his apps
-against the stricter types.
-
-**Next:** his "release": `npm run release -- 3.0.0`.
-
-**Worktrees:** `clock-list` is merged, and kept for its ledger and scripts in
-`.superpowers/sdd/2026-12-17-one-clock-list/`: every ruling made is in `progress.md`.
-
-**Landing:** work in a worktree, merge `main` in, gate that commit, and fast-forward. Several sessions commit to this
-checkout, so ask them to hold while the gate runs. The gate can run as two fleet jobs at once, static stages and tests,
-if both keep the `build` stage. A local hook refuses `tsc` and more than one test file a command, and refuses the whole
-command, edits in it included.
+**Bench tooling this session:** `bench/rev.sh` and four scripts copy the tree with one `tar -T` (xargs split it at 5,000
+files and broke every A/B naming `.`); `bench/bisect.sh` takes `BISECT_BENCH=start.mjs`. Write a run's log outside the
+tree (the scratchpad) while `onto do` syncs, or the upload hashes a file that is still growing and fails.
 
 ## The 2026-12-16 batch
 
