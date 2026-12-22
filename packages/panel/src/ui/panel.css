@@ -161,11 +161,14 @@
   display: block;
   width: 100%;
   text-align: start;
-  border-color: transparent;
-  background: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.bp-root .bp-item:where(:not(.bp-on)) {
+  border-color: transparent;
+  background: none;
 }
 
 .bp-head {
