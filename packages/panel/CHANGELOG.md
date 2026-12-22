@@ -10,6 +10,7 @@ section here.
 
 ### Fixed
 
+- The floating panel and its collapsed pill fit beside classic scrollbars.
 - The floating window fits the available height when mobile browser bars are visible.
 
 ## 3.0.0

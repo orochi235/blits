@@ -53,6 +53,11 @@ function viewport(): View {
   };
 }
 
+/** The layout viewport excludes classic scrollbars and stays full-size under pinch zoom. */
+function viewportWidth(): number {
+  return globalThis.document?.documentElement.clientWidth || viewport().w;
+}
+
 /** `v` held between two bounds, given in either order. */
 function within(v: number, a: number, b: number): number {
   return Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b));
@@ -91,6 +96,7 @@ export function usePlace() {
   // Until it is measured, enough of a corner to grab.
   const [size, setSize] = useState<Size>({ w: 120, h: 40 });
   const [view, setView] = useState(viewport);
+  const [width, setWidth] = useState(viewportWidth);
   const [origin, setOrigin] = useState<Point>({ x: 0, y: 0 });
 
   /** Reads where the panel is, and answers its size. */
@@ -123,7 +129,10 @@ export function usePlace() {
   }, [el, measure]);
 
   useEffect(() => {
-    const resized = () => setView(viewport());
+    const resized = () => {
+      setView(viewport());
+      setWidth(viewportWidth());
+    };
     const visual = globalThis.visualViewport;
     addEventListener('resize', resized);
     visual?.addEventListener('resize', resized);
@@ -136,7 +145,11 @@ export function usePlace() {
   }, []);
 
   const place = { ...kept, ...onScreen(kept.x, kept.y, size, view) };
-  const style = { left: place.x - origin.x, top: place.y - origin.y };
+  const style = {
+    left: place.x - origin.x,
+    top: place.y - origin.y,
+    '--bp-viewport-width': `${width}px`,
+  };
 
   const save = (open: boolean, x: number, y: number, box: Size, view: View) => {
     const next = { ...onScreen(x, y, box, view), open };
