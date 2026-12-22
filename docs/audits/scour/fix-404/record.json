@@ -1,0 +1,107 @@
+{
+ "run": 404,
+ "areas": [
+  {
+   "area": "core.time.owner",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fb55086d0c7fcf4673c51865520072f7c22fd785",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts",
+        "src/engine/time/transport/transport.ts",
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/span-clock.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] Committing a held grid can discard its cell origin (scour): `fixed 76c15c381`. A write that passes an origin now returns early only if the origin matches too. At this commit the reported scenario itself passed, because replay skipped any recorded grid the same size as the held one. That skip was a second fault: a later seek on past the recorded grid landed on the grid before it. Replayed grids now compare with the tape's own last setting, and the origin check is what keeps the held cells after that.",
+       "sha": "76c15c381"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] The next-frame query looks toward larger mix times during reverse playback (scour): `fixed ace490054`. `nextBoundary` takes a direction, and `next` answers whichever edge the clock reaches first, through ramps that turn, pauses, and the history floor.",
+       "sha": "ace490054"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] Next-frame scheduling misses grid changes before the next cell (scour): `fixed ace490054`, in the same commit as D20. `boundariesIn` now uses `nextBoundary` too, so one place decides.",
+       "sha": "ace490054"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] Pending children can be counted as unreachable on a remap plateau where they can start (scour): `fixed afe473a66`. This differs from the ruling's literal `heading(owner, now, true) < 0`. That test would also keep an owner waiting on the plateau for a child whose start is still ahead, which it can never reach. `plays` and `leftUnstarted` instead ask `startsOn`, the start check itself, so all three agree.",
+       "sha": "afe473a66"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] A historical span refit can read a child clock written after the refit time (scour): `fixed 8f0af3f88`. It is the same omission as D10. The mix time is now the cutoff at every level of the owner walk, and both the nested backward-owner case and the D10 case are tested. I kept `readingAt` rather than rebuilding it on `origin.ts`, because its pending-start handling differs.",
+       "sha": "8f0af3f88"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour404-core.time.owner-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 435,
+       "total": 435
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.6573041999999987,
+     "minutes": 17.31885
+    }
+   ]
+  }
+ ],
+ "commit": "fb55086d0c7fcf4673c51865520072f7c22fd785",
+ "on": "main",
+ "started": "2026-12-21T19:50:53.088Z",
+ "landing": "left out: scour404-core.time.owner-b1 is not in main; main fast-forwarded to eac02b22e3 and pushed to origin",
+ "finished": "2026-12-21T20:12:30.013Z"
+}
