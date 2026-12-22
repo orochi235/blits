@@ -80,7 +80,10 @@ it('drops contributions below one part in 256 on repeated handoffs', () => {
 });
 
 it('retires replaced voices during paused switches and restores their blend on seek', () => {
-  const m = mix<string, Pose>(kit({ x: sum() }), { name: 'handoff', history: { ms: 10_000, tape: createHistory } });
+  const m = mix<string, Pose>(kit({ x: sum() }), {
+    name: 'handoff',
+    history: { ms: 10_000, tape: createHistory },
+  });
   try {
     m.sync(0);
     const old = m.cue({ ...scene, subjects: [subject], seek: 250 });
