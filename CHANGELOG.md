@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Repeated GPU subject drops keep one snapshot for drops that a seek can only cross together.
+
 - GPU reads preserve newer timing after a seek and recalculate future stagger timing when the voice clock changes.
 
 - Nested reads preserve the calling step’s subject state, timing and replay send cutoff.

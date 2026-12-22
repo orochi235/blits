@@ -27,6 +27,20 @@ interface Drop extends TimeSample {
   seq: number;
 }
 
+const nextDropSweep = new WeakMap<Drop[], number>();
+
+/** Keep the earliest snapshot of drops that a seek can only cross together. */
+function sweepDrops(history: Drop[], transport: Mixer<unknown, unknown>['transport']): void {
+  let kept = 1;
+  for (let i = 1; i < history.length; i++) {
+    const drop = history[i] as Drop;
+    const prior = history[kept - 1] as Drop;
+    if (transport.frames.landsBetween(prior.seq, drop.seq)) history[kept++] = drop;
+  }
+  history.length = kept;
+  nextDropSweep.set(history, Math.max(64, kept * 2));
+}
+
 interface Held {
   values: Float32Array;
   precise: Float64Array;
@@ -204,15 +218,22 @@ export class Reads<I> {
     for (const [voice, held] of this.held) {
       const sample = this.sample(voice, row);
       const transport = mix?.transport;
-      if (mix !== undefined && transport?.history !== undefined && sample !== undefined) {
+      if (transport?.history !== undefined && sample !== undefined) {
         let drops = this.drops.get(voice);
         if (drops === undefined) {
           drops = new Map();
           this.drops.set(voice, drops);
         }
-        const history = drops.get(subject) ?? [];
-        history.push({ ...sample, seq: mix.seq });
-        drops.set(subject, history);
+        let history = drops.get(subject);
+        if (history === undefined) {
+          history = [];
+          drops.set(subject, history);
+        }
+        const seq = transport.seq;
+        if (history.at(-1)?.seq !== seq) {
+          history.push({ ...sample, seq });
+          if (history.length >= (nextDropSweep.get(history) ?? 64)) sweepDrops(history, transport);
+        }
       }
       this.time(held, row, { stepped: Number.NaN, probed: Number.NaN });
     }
