@@ -1,0 +1,234 @@
+{
+ "run": 430,
+ "areas": [
+  {
+   "area": "core.history.census",
+   "ledgerCommit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "test/engine/history/census.test.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "test/engine/history/census.test.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "test/engine/history/census.test.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "test/engine/history/census.test.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "test/engine/history/census.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Last lane decision after rewind (scour) — fixed 63ebcc8fa",
+       "sha": "63ebcc8fa"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Pose-store ownership by projection direction (scour) — fixed d526d0ebb",
+       "sha": "d526d0ebb"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Reduced-motion preference resampled on seek (scour) — fixed 17b484798",
+       "sha": "17b484798"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Wake scheduled by a seek into sleep (scour) — fixed 63ebcc8fa",
+       "sha": "63ebcc8fa"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Placement-index sharing in read-ahead projections (scour) — fixed d526d0ebb",
+       "sha": "d526d0ebb"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour430-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 3,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.2730925,
+     "minutes": 5.162458333333333
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.lane",
+   "ledgerCommit": "ae10090855db827c024e1890fd51911fc5cced91",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/crowd/sample.ts",
+        "src/engine/lanes/crowd/bare.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "not a defect",
+       "line": "[D9] Same-frame bare tween refill (scour) — not a defect (no longer applies). The easing contract requires equal progress to produce equal values, and the existing regression passes for stretch changes during a bare fill.",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour430-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 3,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.0546185,
+     "minutes": 1.0324916666666666
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.pull.trail",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/crowd/sample.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "[D41] Motion committed for unread rows (scour) — not a defect (no longer applies). The pull rolls back speculative motion changes for unread rows when a patch throws, and the existing regression passes.",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour430-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 3,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.0546185,
+     "minutes": 1.0324916666666666
+    }
+   ]
+  },
+  {
+   "area": "core.time.map",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "[D38] Old coast after an owned seek (scour) — not a defect (no longer applies). The crossing search uses rebuild boundaries along the full owner chain. A temporary regression passed for seeks on the child, intermediate owner, and root owner.",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour430-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 3,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.0546185,
+     "minutes": 1.0324916666666666
+    }
+   ]
+  }
+ ],
+ "commit": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T23:22:30.994Z"
+}
