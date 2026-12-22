@@ -26,11 +26,11 @@ export type Fate =
  * What a projection's copy starts with: the same value or reference, one of its own, or what a new
  * mix, voice or transport has.
  */
-export type Copy = 'share' | 'own' | 'blank';
+export type Copy = 'share' | 'own' | 'blank' | 'view' | 'resample';
 
 export interface Field {
   readonly back: Fate;
-  readonly copy: Copy;
+  readonly copy: Copy | { readonly ahead: Copy; readonly back: Copy };
   /** A seek leaves what a later frame wrote, which nothing reads before it is written again. */
   readonly stale?: true;
 }
@@ -240,7 +240,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   hostThen: { back: 'fixed', copy: 'own' },
   sampleOrder: { back: 'count', copy: 'share' },
   // Shared by a read back, masked by a read ahead.
-  lastPoses: { back: 'derived', copy: 'share' },
+  lastPoses: { back: 'derived', copy: { ahead: 'own', back: 'share' } },
   transport: { back: 'fixed', copy: 'own' },
   slot: { back: 'fixed', copy: 'share' },
   // Its transport, or a copy stopped at a drop, which a seek back to before the drop lets go of.
@@ -248,7 +248,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   name: { back: 'fixed', copy: 'share' },
   frame: { back: 'count', copy: 'own' },
   // Filled again from each pending voice's `pinned`.
-  pins: { back: 'derived', copy: 'blank' },
+  pins: { back: 'derived', copy: { ahead: 'own', back: 'blank' } },
   wantsPose: { back: 'host', copy: 'share' },
   retargets: { back: 'fixed', copy: 'blank' },
   scratch: { back: 'scratch', copy: 'blank' },
@@ -308,7 +308,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   version: { back: 'count', copy: 'own' },
   // `back` undoes `place` and `drop`; what `plot` gave always reads as it is now. A read ahead
   // shares them.
-  places: { back: 'logged', copy: 'own' },
+  places: { back: 'logged', copy: { ahead: 'share', back: 'view' } },
   placeRevision: { back: 'count', copy: 'blank' },
   primed: { back: 'scratch', copy: 'blank' },
   steps: { back: 'derived', copy: 'own' },
@@ -376,9 +376,9 @@ export const mixFields: Readonly<Record<string, Field>> = {
   grids: { back: 'logged', copy: 'own' },
   // With `sampledIs` and `sampledRev`, kept for one clock time and grid revision, which a cut grid
   // moves.
-  sampledFor: { back: 'derived', copy: 'blank', stale: true },
-  sampledIs: { back: 'derived', copy: 'blank', stale: true },
-  sampledRev: { back: 'derived', copy: 'blank', stale: true },
+  sampledFor: { back: 'derived', copy: { ahead: 'share', back: 'blank' }, stale: true },
+  sampledIs: { back: 'derived', copy: { ahead: 'share', back: 'blank' }, stale: true },
+  sampledRev: { back: 'derived', copy: { ahead: 'share', back: 'blank' }, stale: true },
   readDepth: { back: 'scratch', copy: 'blank' },
   aside: { back: 'scratch', copy: 'blank' },
   apart: { back: 'scratch', copy: 'blank' },

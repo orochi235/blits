@@ -491,6 +491,7 @@ describe('a projection’s copy takes of each field what the census says', () =>
         s.until(LATER);
         const copy = vi.spyOn(Voice.prototype, 'copy');
         const join = vi.spyOn(Transport.prototype, 'join');
+        const places = s.m.places === null ? undefined : vi.spyOn(s.m.places, 'backTo');
         const before = takeAll(s);
         const p = s.t.project(back ? BACK : s.t.now).of(s.m as Mix<Part, Pose>);
         const copies = copy.mock.contexts.map((v, i) => [v, copy.mock.results[i]?.value]) as [
@@ -501,15 +502,20 @@ describe('a projection’s copy takes of each field what the census says', () =>
         const mixed = join.mock.calls[j]?.[0] as unknown as AnyMixer;
         const wrong: string[] = [];
         const check = (fields: Fields, live: object, of: object, blank: State, name: string) => {
-          for (const [k, { copy: how }] of Object.entries(fields)) {
+          for (const [k, { copy: rule }] of Object.entries(fields)) {
+            const how = typeof rule === 'string' ? rule : back ? rule.back : rule.ahead;
             const a = state(live)[k];
             const b = state(of)[k];
             const ok =
-              how === 'share'
-                ? Object.is(a, b)
-                : how === 'blank'
-                  ? digest(b) === digest(blank[k])
-                  : typeof a !== 'object' || a === null || a !== b;
+              how === 'view'
+                ? b === (places?.mock.results[0]?.value ?? a)
+                : how === 'resample'
+                  ? b === s.m.reduced
+                  : how === 'share'
+                    ? Object.is(a, b)
+                    : how === 'blank'
+                      ? digest(b) === digest(blank[k])
+                      : typeof a !== 'object' || a === null || a !== b;
             if (!ok)
               wrong.push(`${name}.${k} is not ${how}: ${digest(a)} → ${digest(b)}`.slice(0, 400));
           }
@@ -519,10 +525,9 @@ describe('a projection’s copy takes of each field what the census says', () =>
           expect(copies.length).toBeGreaterThan(20);
           for (const [live, of] of copies)
             check(voiceFields, live, of, blankVoice(s.m), (live as AnyVoice).spec.name ?? '');
-        } else {
-          check(mixFields, s.m, mixed, blankMix(s.m), 'mix');
-          check(transportFields, s.t, mixed.transport, blankTransport(), 'transport');
         }
+        check(mixFields, s.m, mixed, blankMix(s.m), 'mix');
+        check(transportFields, s.t, mixed.transport, blankTransport(), 'transport');
         expect(wrong).toEqual([]);
 
         // Reading through the copies writes to them alone.
