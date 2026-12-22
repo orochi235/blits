@@ -10,6 +10,7 @@ section here.
 
 ### Fixed
 
+- Long voice names wrap so voice state and weight remain visible.
 - The selected subject keeps its accent background and border.
 - The subject filter wraps below the pick button when the sidebar is too narrow to show both.
 - The floating panel and its collapsed pill fit beside classic scrollbars.
