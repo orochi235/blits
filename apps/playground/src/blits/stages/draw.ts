@@ -100,6 +100,8 @@ export function lettersLayout(
   return placed(frameOf(null, n, w, h), Infinity, i, places);
 }
 
+const radiusOf = (size: number, scale: number | undefined) => Math.max(0, size * (scale ?? 1));
+
 function paint(
   ctx: CanvasRenderingContext2D,
   p: Placed,
@@ -113,7 +115,7 @@ function paint(
 ) {
   const x = p.x + (cols.offset[i * 2] ?? 0);
   const y = p.y + (cols.offset[i * 2 + 1] ?? 0);
-  const r = Math.max(0, p.size * (cols.scale[i] ?? 1));
+  const r = radiusOf(p.size, cols.scale[i]);
   const glow = cols.glow[i] ?? 0;
   const color = cssColor(hexAt(cols.color, i, axes, base), palette.base);
   ctx.save();
@@ -218,15 +220,17 @@ export function pickAt(
   w: number,
   h: number,
   places: Float64Array | null = null,
+  columns?: Columns,
 ): number | null {
+  const grid = stage.kind === 'dots' ? stage : null;
+  const frame = frameOf(grid, subjects.length, w, h);
   let best: number | null = null;
   let bestD = Number.POSITIVE_INFINITY;
-  for (let i = 0; i < subjects.length; i++) {
-    const p =
-      stage.kind === 'dots'
-        ? dotsLayout(stage, w, h, i, places)
-        : lettersLayout(subjects.length, w, h, i, places);
+  for (let i = subjects.length - 1; i >= 0; i--) {
+    const p = placed(frame, grid?.cols ?? Infinity, i, places);
     const d = Math.hypot(p.x - x, p.y - y);
+    const radius = radiusOf(p.size, columns?.scale[i]);
+    if (radius > 0 && d <= radius && (columns?.opacity[i] ?? 1) > 0) return i;
     if (d < bestD && d < p.size * 1.5) {
       bestD = d;
       best = i;

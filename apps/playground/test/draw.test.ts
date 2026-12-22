@@ -71,6 +71,25 @@ describe('stage draw math', () => {
     expect(pickAt(letters, ls, b.x + 3, b.y, 480, 200)).toBe(1);
   });
 
+  it('picks the topmost scaled footprint before using the center fallback', () => {
+    const stage = { kind: 'dots', cols: 2, rows: 1 } as const;
+    const subjects = subjectsOf(stage);
+    const columns = Player.columnsFor(2);
+    const places = Float64Array.of(0, 0, 0, 0);
+    const { x, y, size } = dotsLayout(stage, 200, 100, 0);
+    const pick = (px: number) => pickAt(stage, subjects, px, y, 200, 100, places, columns);
+    expect(pick(x)).toBe(1);
+    columns.scale[1] = 1.6;
+    expect(pick(x - size * 1.55)).toBe(1);
+    places[2] = size / (2 * 120);
+    expect(pick(x)).toBe(1);
+    columns.opacity[1] = 0;
+    expect(pick(x)).toBe(0);
+    columns.scale.fill(-1);
+    expect(pick(x)).toBe(0);
+    expect(pick(x - size * 1.55)).toBeNull();
+  });
+
   it('draws a negative scale as nothing instead of throwing', () => {
     // Stands in for a canvas: arc throws on a negative radius as the real one does.
     const radii: number[] = [];
