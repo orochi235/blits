@@ -117,7 +117,15 @@ export function hold(t: Transport): Hold {
         } catch {}
         return timeKept(at);
       };
-    return () => (t.frames.numbered(f.seq) === f ? frame : timeKept(f.at));
+    return () => {
+      if (t.frames.numbered(f.seq) === f) {
+        try {
+          seekableFrame(t, f.seq);
+          return frame;
+        } catch {}
+      }
+      return timeKept(f.at);
+    };
   };
 
   deferHeldCall.set(t, defer);
