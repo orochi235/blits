@@ -267,6 +267,24 @@ export async function explainerChecks(browser, base) {
     assert.notEqual(...lampColors);
 
     await visit('examples/');
+    const glow = demoAfter('Hover glow');
+    const hit = glow.locator('.card-hit').first();
+    await hit.scrollIntoViewIfNeeded();
+    const bounds = await hit.boundingBox();
+    const x = bounds.x + bounds.width / 2;
+    const face = hit.locator('.card');
+    const waitForGlow = async () =>
+      page.waitForFunction(
+        (el) => Number(el.style.getPropertyValue('--glow')) > 0.95,
+        await face.elementHandle(),
+      );
+    await page.mouse.move(x, bounds.y + bounds.height - 2);
+    await waitForGlow();
+    assert.equal(await hit.evaluate((el) => el.matches(':hover')), true);
+    await page.mouse.move(x, bounds.y - 3);
+    assert.equal(await face.evaluate((el) => el.matches(':hover')), true);
+    await waitForGlow();
+
     const crossfade = demoAfter('Crossfade between loops');
     await crossfade.scrollIntoViewIfNeeded();
     const dot = crossfade.locator('.dot').first();
