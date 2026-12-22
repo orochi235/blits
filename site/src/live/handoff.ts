@@ -34,8 +34,9 @@ export function handoff<I, O>(
     return scene && weight >= MIN_WEIGHT ? [{ scene, weight, seek: h.elapsed, rate: h.rate }] : [];
   });
   for (const h of leaving) {
-    // An already fading voice has to leave via its own fade; give it no remaining contribution.
+    // Cancel an existing fade so the replacement can retire this handle immediately.
     h.weight = 0;
+    h.rise({ over: 0 });
     h.fade({ over: 0 });
   }
   for (const { scene, weight, seek, rate } of continued) {

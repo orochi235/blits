@@ -1,4 +1,5 @@
 import { kit, mix, patch, sum } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { handoff } from './handoff';
 
@@ -73,6 +74,30 @@ it('drops contributions below one part in 256 on repeated handoffs', () => {
     }
     expect(m.voices('first')).toEqual([]);
     expect(m.voices().filter((h) => h.weight > 0).length).toBeLessThan(100);
+  } finally {
+    m.close();
+  }
+});
+
+it('retires replaced voices during paused switches and restores their blend on seek', () => {
+  const m = mix<string, Pose>(kit({ x: sum() }), { name: 'handoff', history: { ms: 10_000, tape: createHistory } });
+  try {
+    m.sync(0);
+    const old = m.cue({ ...scene, subjects: [subject], seek: 250 });
+    m.sync(100);
+    handoff(m, [subject], [old], () => scene, scene, 200);
+    m.sync(200);
+    const blend = m.probe(subject).x;
+    m.sync(225);
+    for (let i = 0; i < 20; i++) {
+      const leaving = m.voices();
+      handoff(m, [subject], leaving, () => scene, scene, 200);
+      const live = m.voices();
+      expect(live.length).toBeLessThanOrEqual(3);
+      expect(leaving.some((voice) => live.includes(voice))).toBe(false);
+    }
+    m.seek(200);
+    expect(m.probe(subject).x).toBeCloseTo(blend);
   } finally {
     m.close();
   }
