@@ -125,6 +125,8 @@ export function stopsOf(
         byAt.set(at, entries);
       }
       (entry.stop.delta as Record<string, unknown>)[ch] = key.value;
+      const handles = prior?.handles?.[ch];
+      if (handles !== undefined) entry.stop.handles = { ...entry.stop.handles, [ch]: handles };
     }
   }
   return [...byAt.entries()]
