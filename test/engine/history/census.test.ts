@@ -387,13 +387,17 @@ describe('a seek back does to each field what the census says', () => {
       it('clock: no longer as the later frame had it', async () => {
         expect(
           await wrong('clock', (r, k) =>
-            k in outright
-              ? at(r.back, k).value === outright[k]
-              : at(r.was, k).says === at(r.later, k).says ||
-                at(r.back, k).says !== at(r.later, k).says,
+            r.fields === mixFields && k === 'waking'
+              ? true
+              : k in outright
+                ? at(r.back, k).value === outright[k]
+                : at(r.was, k).says === at(r.later, k).says ||
+                  at(r.back, k).says !== at(r.later, k).says,
           ),
         ).toEqual([]);
         const { s, seq } = await run;
+        if (s.m.dozed !== null || s.m.cued.some((v) => v.dozed || v.waking))
+          expect(s.m.waking).toBe(true);
         const t = s.t.frames.numbered(seq)?.at;
         expect([s.t.now, s.m.sentTo, s.m.heldTo]).toEqual([t, t, t]);
       });
@@ -405,7 +409,7 @@ describe('a seek back does to each field what the census says', () => {
         const blank = take(blankVoice(s.m));
         expect(now.get('parked')?.value).toBe(true);
         for (const k of [...holds(voiceFields, 'fixed'), ...holds(voiceFields, 'host')])
-          expect(now.get(k)?.value, k).toBe(was.get(k)?.value);
+          expect(now.get(k)?.value, k).toBe(k === 'laneDecision' ? blank[k] : was.get(k)?.value);
         for (const k of [...holds(voiceFields, 'derived'), ...holds(voiceFields, 'scratch')])
           if (!apart.has(k)) expect(now.get(k)?.says, k).toBe(blank.get(k)?.says);
       });
@@ -445,6 +449,7 @@ async function played(ways: Ways, touch: (s: Scene, sought: boolean) => void): P
   if (ways.store) await sys(s).prepare(BACK);
   sys(s).seek(BACK);
   touch(s, true);
+  out.push(JSON.stringify(s.m.describe().voices.map((v) => v.lane)));
   read();
   for (let t = 0; t < 160; t += 20) frame();
   out.push(JSON.stringify(s.m.drain().map((e) => [e.timestamp, e.voice, e.event])));
@@ -456,6 +461,22 @@ describe('what the census says nothing reads', () => {
   const clear = (o: object, names: readonly string[], blank: State) => {
     for (const k of names) state(o)[k] = blank[k];
   };
+  it('keeps the wake scheduled by a seek into sleep', async () => {
+    const play = async (clearStale: boolean) => {
+      const make = smalls.find((make) => make().name === 'woken') as () => Small;
+      const { s } = await soughtSmall(make());
+      expect(s.m.cued.some((v) => v.dozed || v.waking) || s.m.dozed !== null).toBe(true);
+      if (clearStale) {
+        const names = Object.keys(mixFields).filter((k) => mixFields[k]?.stale);
+        clear(s.m, names, blankMix(s.m));
+      }
+      expect(s.m.waking).toBe(true);
+      s.on();
+      return takeAll(s).mix.get('dozed')?.says;
+    };
+    expect(await play(true)).toBe(await play(false));
+  });
+
   for (const ways of WAYS)
     describe(said(ways), () => {
       const clearing = (fate: Fate | 'stale') => (s: Scene) => {

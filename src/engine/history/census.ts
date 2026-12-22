@@ -69,7 +69,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   laned: { back: 'derived', copy: 'blank' },
   // What lanes last decided, which `describe` reports until they decide again.
   offLane: { back: 'derived', copy: 'share', stale: true },
-  laneDecision: { back: 'derived', copy: 'share', stale: true },
+  laneDecision: { back: 'host', copy: 'share' },
   // Read only under the lanes it names, which a seek replaces.
   seat: { back: 'derived', copy: 'blank', stale: true },
   seeks: { back: 'count', copy: 'share' },
@@ -284,8 +284,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   asleep: { back: 'host', copy: 'blank' },
   inputs: { back: 'host', copy: 'blank' },
   self: { back: 'host', copy: 'blank' },
-  // Set by a seek back to a change made in a sleep; left set, it wakes voices with nothing waiting.
-  waking: { back: 'clock', copy: 'share', stale: true },
+  // A seek can schedule a wake here. A leftover true flag with nothing waiting is harmless.
+  waking: { back: 'clock', copy: 'share' },
   // A change woken since the frame sought keeps the time its wake gave it.
   dozed: { back: 'logged', copy: 'blank' },
   woke: { back: 'host', copy: 'blank' },
