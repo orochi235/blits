@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A hold freed by a wake listener no longer wakes the remaining members twice.
+
 - A freed hold releases the restoration closures for former transport members.
 
 - Queued numbered seeks fall back to reachable time when their retained anchor expires.

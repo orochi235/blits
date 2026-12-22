@@ -340,6 +340,6 @@ export function hold(t: Transport): Hold {
   fit(t);
   t.woke();
   // Each mix's own listeners too, as the hold's rate does; none where a woken host freed it.
-  if (!freed) for (const m of [...t.members]) m.wake();
+  for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();
   return handle;
 }
