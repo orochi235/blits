@@ -313,7 +313,7 @@ test('a fractional-duration stagger starts on the first key at its exact seam', 
   m.close();
 });
 
-test('a fractional stagger preserves the pass at the exact seam', async (device) => {
+test('a fractional stagger preserves the pass around the seam', async (device) => {
   type Cell = { delay: number };
   type Pose = { v: number };
   const cells = [{ delay: 0 }, { delay: 1500.3 }];
@@ -334,7 +334,7 @@ test('a fractional stagger preserves the pass at the exact seam', async (device)
   side.subjects(cells, () => ({}));
   side.channel('v');
   await side.ready;
-  for (const t of [2500.29, 2500.3, 2500.31]) {
+  for (const t of [2500.29, 2500.29999, 2500.3, 2500.30001, 2500.31]) {
     g.sync(t);
     cpu.sync(t);
     const ch = side.channel('v');

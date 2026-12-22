@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A fractional stagger on the GPU stays in its current pass until the subject reaches the seam.
+
 - Seeking back restores capped fixed steps from the frames that actually read each subject.
 
 - Fixed-step history attributes sends to their own step, and failed steps discard their own queued events.

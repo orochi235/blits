@@ -271,6 +271,12 @@ DevTools extension's are in their READMEs.
   panel would follow every pan, and its far side could never be panned to.
 
 
+## GPU stagger clock edges
+
+The GPU keeps the staggered subject clock in two parts when it classifies a start, pass seam or
+end. The residual breaks a tie at a rounded edge, preserving the CPU's pass until the subject
+actually reaches the seam.
+
 ## Capped fixed steps on seek
 
 A seek reconstructs each subject from the capped step batches taken when that subject was read.

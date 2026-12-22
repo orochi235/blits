@@ -129,7 +129,7 @@ test('blits_clock matches before, shownTime, phaseAt, passAt and phaseBefore', a
     buf,
     IN,
     4,
-    `let c = blits_clock(ins[b], bitcast<u32>(ins[b + 1u]), ins[b + 2u], ins[b + 3u], ins[b + 4u], bitcast<i32>(ins[b + 5u]), bitcast<i32>(ins[b + 6u]));
+    `let c = blits_clock(ins[b], 0.0, bitcast<u32>(ins[b + 1u]), ins[b + 2u], ins[b + 3u], ins[b + 4u], bitcast<i32>(ins[b + 5u]), bitcast<i32>(ins[b + 6u]));
   outs[o] = select(0.0, 1.0, c.shows);
   outs[o + 1u] = c.elapsed;
   outs[o + 2u] = c.phase;
@@ -186,7 +186,7 @@ test('blits_clock saturates the pass after applying a subject offset', async (de
     input,
     2,
     2,
-    `let c = blits_clock(ins[b + 1u], ${Flag.BEGINLESS}u, 0.0, 0.0, 1.0, bitcast<i32>(ins[b]), 0i);
+    `let c = blits_clock(ins[b + 1u], 0.0, ${Flag.BEGINLESS}u, 0.0, 0.0, 1.0, bitcast<i32>(ins[b]), 0i);
   let bits = bitcast<u32>(c.pass_index);
   outs[o] = f32(bits & 0xffffu);
   outs[o + 1u] = f32(bits >> 16u);`,
@@ -205,7 +205,7 @@ test('a rounded remainder does not carry a staggered subject over the seam', asy
     Float32Array.of(-0.000001, 0).buffer,
     1,
     2,
-    `let c = blits_clock(ins[b], 0u, -100.0, 0.0, 100.0, 1i, 0i);
+    `let c = blits_clock(ins[b], 0.0, 0u, -100.0, 0.0, 100.0, 1i, 0i);
       outs[o] = c.phase; outs[o + 1u] = f32(c.pass_index);`,
     new Float32Array(2),
     CLOCK_WGSL,
@@ -214,6 +214,42 @@ test('a rounded remainder does not carry a staggered subject over the seam', asy
   close(got[1] as number, 0, 'pass immediately before the seam');
   close(got[2] as number, 0, 'phase exactly at the seam');
   close(got[3] as number, 1, 'pass exactly at the seam');
+});
+
+test('clock residuals distinguish either side of a start, pass seam and span', async (device) => {
+  const samples = [];
+  for (const base of [0, 2_000_000])
+    for (const edge of [0, 1000, 3000])
+      for (const residual of [-0.00001, 0, 0.00001]) samples.push([edge - base, residual, base]);
+  const got = await run(
+    device,
+    Float32Array.from(samples.flat()).buffer,
+    3,
+    3,
+    `let base = ins[b + 2u];
+      let c = blits_clock(ins[b], ins[b + 1u], ${Flag.FINITE | Flag.HIDES_PAST}u, -base, 3000.0 - base, 1000.0, i32(base / 1000.0), 2i);
+      outs[o] = select(0.0, 1.0, c.shows);
+      outs[o + 1u] = f32(c.pass_index);
+      outs[o + 2u] = c.phase;`,
+    new Float32Array(3),
+    CLOCK_WGSL,
+  );
+  for (let i = 0; i < samples.length; i++) {
+    const [shows, pass, phase] = [
+      [0, 0, 0],
+      [1, 0, 0],
+      [1, 0, 0],
+      [1, 0, 1],
+      [1, 1, 0],
+      [1, 1, 0],
+      [1, 2, 1],
+      [1, 2, 1],
+      [0, 0, 0],
+    ][i % 9] as [number, number, number];
+    close(got[i * 3] as number, shows, `visibility at sample ${i}`);
+    close(got[i * 3 + 1] as number, pass, `pass at sample ${i}`);
+    close(got[i * 3 + 2] as number, phase, `phase at sample ${i}`);
+  }
 });
 
 test('an indefinitely long staggered shader stays in its only pass', async (device) => {
