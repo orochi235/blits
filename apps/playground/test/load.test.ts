@@ -298,6 +298,13 @@ describe('load', () => {
     expect(fromHash(toHash(score))?.voices[0]?.patch).toEqual(patch);
   });
 
+  it('matches the engine’s linear easing point forms', () => {
+    const score = (linear: unknown[]) =>
+      withVoice({ patch: { kind: 'keys', period: 100, stops: [], ease: { linear } } });
+    expect(load(score([[0, 0, 0.25, 0.5], 1]))).toBeNull();
+    expect(load(score([[0.5], 1]))).not.toBeNull();
+  });
+
   it('refuses negative periods and zero on waves', () => {
     const patches = [
       { kind: 'fn', writes: ['glow'], at: '(p) => ({ glow: p })' },
