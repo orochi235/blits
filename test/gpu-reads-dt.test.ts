@@ -280,6 +280,27 @@ it('restores pre-drop timing when seeking back across a registered subject drop'
   expect(frame(true, false)?.gpu[0]).toBe(25);
 });
 
+it('keeps a more recent GPU clock across a seek back', () => {
+  const { m, frame } = both({ lanes: false, history: { ms: 500, tape } });
+  m.sync(20);
+  frame();
+  for (const t of [60, 100]) {
+    m.sync(t);
+    frame(true, false);
+  }
+  m.seek(75);
+  expect(frame(true, false)?.gpu).toEqual([15, 15, 15, 15]);
+});
+
+it('recounts a future stagger when the voice turns backward in the same frame', () => {
+  const { m, h, voice, frame } = both({ lanes: false }, { stagger: (c: C) => c.x * 20 });
+  m.sync(10);
+  voice.out = { from: 1, at: 10, over: 100, rest: false, back: true };
+  expect(frame(true, false)?.gpu).toEqual([10, -10, -30, -50]);
+  h.rate = -1;
+  expect(frame(true, false)?.gpu).toEqual([10, 0, 0, 0]);
+});
+
 it('imports the CPU clock of a subject added to an active GPU voice', () => {
   const { m, frame, relist } = both({});
   const [a, b] = FOUR as [C, C];

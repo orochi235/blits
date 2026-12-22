@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU reads preserve newer timing after a seek and recalculate future stagger timing when the voice clock changes.
+
 - Nested reads preserve the calling step’s subject state, timing and replay send cutoff.
 
 - A probe retried after a state initializer throws during a seek rebuild initializes fresh state.

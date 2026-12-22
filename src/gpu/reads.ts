@@ -45,18 +45,41 @@ const heldOf = (n: number): Held => ({
   probes: null,
 });
 
-/** Where a read at `now` counts `dt` from, as `prime` has it: a read in an earlier frame, if any. */
-export const fromOf = (stepped: number, probed: number, now: number): number =>
-  probed < now ? probed : stepped;
+/** A seek invalidates a probe without erasing where the record counts from. */
+function cpuClock(
+  cpu: (TimeSample & { reaches: boolean }) | undefined,
+  stepped: number,
+  probed: number,
+): TimeSample | undefined {
+  if (!cpu?.reaches || Number.isNaN(cpu.stepped)) return undefined;
+  if (Number.isNaN(stepped)) return cpu;
+  const latest = Number.isNaN(probed) ? stepped : probed;
+  const cpuLatest = Number.isNaN(cpu.probed) ? cpu.stepped : cpu.probed;
+  return cpuLatest > latest ? cpu : undefined;
+}
 
-/**
- * Where a subject first read at `now` counts from, as `meet` has it: its start, or now for one shown
- * frozen before it, or holding its first frame as `heldBack` says.
- */
-export const metAt = <I>(voice: Voice<I, unknown>, since: number, now: number): number =>
-  since < now || (since > now && !voice.freezesBefore && !heldBack(voice, since, now))
+/** The origin of a read's dt, shared by GPU weight and hosted patch reads. */
+export function stepFrom<I>(
+  mix: Mixer<I, unknown>,
+  voice: Voice<I, unknown>,
+  delay: number,
+  now: number,
+  stepped: number,
+  probed: number,
+  cpu?: TimeSample & { reaches: boolean },
+): number {
+  const newer = cpuClock(cpu, stepped, probed);
+  if (newer !== undefined) {
+    stepped = newer.stepped;
+    probed = newer.probed;
+  }
+  if (probed < now) return probed;
+  if (stepped <= now) return stepped;
+  const since = mix.sinceOf(voice, delay);
+  return since < now || (since > now && !voice.freezesBefore && !heldBack(voice, since, now))
     ? since
     : now;
+}
 
 const REFUSED = Symbol('gpu weight signal refused');
 
@@ -292,10 +315,12 @@ export class Reads<I> {
   private resume(voice: Voice<I, unknown>, held: Held, list: readonly I[]): void {
     let { steps, probes } = held;
     for (let row = 0; row < list.length; row++) {
-      const cpu = voice.subjects.get(list[row] as I);
-      if (cpu === undefined || !cpu.reaches) continue;
-      const prior = probes === null ? held.probed : (probes[row] as number);
-      if (!(cpu.probed > prior || Number.isNaN(prior))) continue;
+      const cpu = cpuClock(
+        voice.subjects.get(list[row] as I),
+        steps === null ? held.stepped : (steps[row] as number),
+        probes === null ? held.probed : (probes[row] as number),
+      );
+      if (cpu === undefined) continue;
       steps ??= new Float64Array(list.length).fill(held.stepped);
       probes ??= new Float64Array(list.length).fill(held.probed);
       steps[row] = cpu.stepped;
@@ -321,8 +346,7 @@ export class Reads<I> {
       precise.fill(0);
       return;
     }
-    if (Number.isNaN(held.stepped)) held.stepped = metAt(voice, mix.sinceOf(voice, 0), now);
-    held.stepped = fromOf(held.stepped, held.probed, now);
+    held.stepped = stepFrom(mix, voice, 0, now, held.stepped, held.probed);
     held.probed = now;
     const s = this.setting;
     s.timestamp = now;
@@ -380,9 +404,7 @@ export class Reads<I> {
         alike = false;
         continue;
       }
-      let stepped = steps[i] as number;
-      if (Number.isNaN(stepped)) stepped = metAt(voice, mix.sinceOf(voice, delay), now);
-      stepped = fromOf(stepped, probes[i] as number, now);
+      const stepped = stepFrom(mix, voice, delay, now, steps[i] as number, probes[i] as number);
       steps[i] = stepped;
       probes[i] = now;
       if (alike && stepped !== common) {
