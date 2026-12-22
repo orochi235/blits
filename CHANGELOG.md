@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Watched events retain the tags present when the host drained them.
+
 - Watched frames omit probes and pulls made from inside another read.
 
 - Watched probes honor the requested role and fill its role weights.

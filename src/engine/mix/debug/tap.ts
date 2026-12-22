@@ -4,7 +4,7 @@ import { checkHostTime } from '../../time/clock.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { reading } from '../signals/reading.js';
 import type { Mixer } from '../mixer.js';
-import { copyPose, FrameDelivery } from './frame.js';
+import { copyPose, copySent, FrameDelivery } from './frame.js';
 
 type Any = Mixer<unknown, unknown>;
 type Frame = WatchedFrame<unknown, unknown>;
@@ -175,7 +175,7 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
         const out = drain.call(mix, tag);
         if (out.length > 0)
           recordFrame(mix, (frame) => {
-            for (const e of out) frame.sent.push({ ...(e as Sent<unknown, unknown>) });
+            for (const e of out) frame.sent.push(copySent(e as Sent<unknown, unknown>));
           });
         return out;
       }),
