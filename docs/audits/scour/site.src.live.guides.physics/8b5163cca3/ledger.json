@@ -2,7 +2,7 @@
  "area": "site.src.live.guides.physics",
  "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
  "files": [
-  "site/src/live/guides/debugging.ts",
+  "site/src/live/guides/frame-loop-grid.ts",
   "site/src/live/guides/in-order.ts",
   "site/src/live/guides/patch-library.ts",
   "site/src/live/guides/physics-spots.ts",
@@ -1037,6 +1037,893 @@
      3
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "The frame comparison runs three independent playback clocks",
+   "where": "site/src/live/guides/frame-loop-grid.ts:55 (demo setup)",
+   "severity": "medium",
+   "scenario": "Start the comparison or resume after pausing at rate zero. The raw and grid lanes sync on the first display frame, while the capped lane can wait for the ticker's next slot and establish its rebased host time there. The sweeps can therefore compare different elapsed times as well as different sampling policies. The repository requires multiple mixes in a demo to share a transport.",
+   "size": "design",
+   "cause": "independent transports for the comparison lanes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.frame-loop-grid",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D12",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The pose-rate readout can stay above zero indefinitely at rate zero",
+   "where": "site/src/live/guides/frame-loop-grid.ts:122 (count)",
+   "severity": "medium",
+   "scenario": "Let all three lanes run, then move Rate to zero and leave the page focused. Once all mixes are inert, the demo loop stops calling count, so the readout can keep showing the last nonzero counts even after a full second with no pose changes.",
+   "size": "function",
+   "cause": "wall-time expiry only runs on playback frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.frame-loop-grid",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D13",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The pose counter samples during sync and can misreport the poses the guide actually draws.",
+   "where": "site/src/live/guides/frame-loop-grid.ts:116 (count)",
+   "severity": "low",
+   "scenario": "Pause the demo and seek a lane in the panel. The loop calls paint, which draws the sought pose without updating the counter's last-drawn baseline. That pose never enters the readout when drawn, and the next sync can credit a pose change that already appeared during the seek. CLAUDE.md also requires probes to live on the drawing side of the frame boundary.",
+   "fix": [
+    "site/src/live/loop.ts",
+    "site/src/live/demo.ts"
+   ],
+   "size": "design",
+   "cause": "separate sampling path bypasses paint-only frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.frame-loop-grid",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Seeking past a pending reply leaves the query fetching indefinitely",
+   "where": "site/src/live/guides/status-lights.ts:72 (fetchIt)",
+   "severity": "medium",
+   "scenario": "Click Fetch for builds, then seek the mix forward past the reply before it lands → the booker skips hits crossed by a seek, leaving the query promise pending even after playback resumes. Clicking Fetch again for the same row joins that unfinished fetch instead of starting a new one.",
+   "size": "design",
+   "cause": "pending requests depend on hits that a seek can skip",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/status-lights.ts",
+    "site/src/live/guides/status-lights.test.ts"
+   ],
+   "late": [
+    5
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D1",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Branching after a rewind can discard the only reply to a live request",
+   "where": "site/src/live/guides/status-lights.ts:75 (fetchIt)",
+   "severity": "medium",
+   "scenario": "After the initial requests finish, fetch builds, seek back to before that click, and click Fetch for inbox while the mix is still behind the builds request → the new cue truncates the recorded future containing the builds reply, while the QueryClient still owns the pending builds promise. Builds should finish or be canceled so it can be fetched again.",
+   "size": "design",
+   "cause": "reply cues are rewindable while their pending requests are not",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/status-lights.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Rewinding the lights leaves the row text showing a later query state",
+   "where": "site/src/live/guides/status-lights.ts:113 (query cache subscriber in demo setup)",
+   "severity": "medium",
+   "scenario": "Let inbox finish, then seek back to the initial busy pulse → the light returns to the pending animation but its adjacent text still says success, idle. The displayed state and light should agree at the selected time.",
+   "size": "design",
+   "cause": "status text updates only on live cache notifications",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/status-lights.ts",
+    "site/src/live/guides/status-lights.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The Offline button changes connectivity for unrelated query clients",
+   "where": "site/src/live/guides/status-lights.ts:131 (Offline click handler in demo setup)",
+   "severity": "medium",
+   "scenario": "Mount two copies of the demo and toggle Offline in one → Fetch in the other also pauses. Stopping the first can take the second back online and resume its fetches. The pretend server's connectivity control should affect its own demo.",
+   "size": "design",
+   "cause": "simulation writes to the shared TanStack online manager",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/status-lights.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D4",
+    "sightings": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Teardown overwrites connectivity changes made after the demo's last toggle",
+   "where": "site/src/live/guides/status-lights.ts:135 (client teardown in demo setup)",
+   "severity": "low",
+   "scenario": "Use Offline once, then let another consumer set the shared online manager to offline while the browser is online → stopping this demo forces the manager online and can resume that consumer's paused fetches. Teardown should leave the later connectivity decision in effect.",
+   "size": "design",
+   "cause": "sticky override flag with unconditional browser-state reset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D5",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The guide keeps redrawing after all lights have settled",
+   "where": "site/src/live/guides/status-lights.ts:154 (frame registration in demo setup)",
+   "severity": "low",
+   "scenario": "Open the guide and let all three fetches and their flashes finish → every focused animation frame still probes all three lights and writes their CSS variables, although the guide describes a loop that sleeps while nothing changes.",
+   "size": "line",
+   "cause": "frame sleeping explicitly disabled",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/status-lights.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The query's Fetch buttons have indistinguishable accessible names",
+   "where": "site/src/live/guides/status-lights.ts:97 (query row setup)",
+   "severity": "low",
+   "scenario": "Open a screen reader's list of buttons → jobs, inbox, and builds all appear as Fetch, with no programmatic association between each button and its adjacent query label. A user should be able to choose which query to fetch from the control's name.",
+   "size": "line",
+   "cause": "query label is separate from the button's accessible name",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D7",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Losing focus after a backward seek settles the demo, which branches off the recorded tape and discards the playback ahead",
+   "where": "site/src/live/guides/status-lights.ts:182 (demo setup)",
+   "severity": "medium",
+   "scenario": "Seek back to a point with active voices, resume playback, then switch tabs before playback reaches the later recorded calls. The default loop settles the mix by calling fade on live handles, which writes to the tape and branches away from those later calls. The repository's loop contract calls for settle: false on a demo that seeks back, so it can resume the recorded playback.",
+   "size": "line",
+   "cause": "default blur settling mutates a replaying mix",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/status-lights.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D8",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Discarding a reply from the tape fabricates a server result instead of leaving the request unanswered",
+   "where": "site/src/live/guides/status-lights.ts:68 (settleReplies)",
+   "severity": "medium",
+   "scenario": "Start a Builds fetch, seek back to before its reply cue, and fetch Inbox to branch the tape. The discarded Builds handle reports done, so the demo writes a successful Builds result and flashes its light immediately (or reports a server error if Replies fail is pressed). The discarded request should be canceled without recording a server outcome.",
+   "fix": [
+    "site/src/live/guides/status-lights.test.ts"
+   ],
+   "size": "design",
+   "cause": "discarded and completed replies share the same settlement path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D9",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The status demo restores an outdated global online state",
+   "where": "site/src/live/guides/status-lights.ts:124 (demo cleanup)",
+   "severity": "medium",
+   "scenario": "Mount while online, then let the browser go offline without using the demo's Offline button. Scroll out of view to stop the demo. Cleanup sets TanStack Query's global manager back online even though the browser is still offline, so a remounted demo can start fetching when it should wait.",
+   "size": "design",
+   "cause": "cleanup always writes the mount-time snapshot to a shared manager",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D5",
+      "sightings": [
+       1,
+       3
+      ],
+      "from": {
+       "area": "site.src.live.guides.patch-library",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D5",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The Offline button can disagree with whether queries can start",
+   "where": "site/src/live/guides/status-lights.ts:43 (demo setup)",
+   "severity": "medium",
+   "scenario": "Open the guide while TanStack Query's manager already reports offline. Queries wait, but the Offline toggle starts with aria-pressed=false. Likewise a browser connectivity change while the demo is mounted updates the manager without updating the toggle. The toggle should reflect the same state that gates queries.",
+   "size": "function",
+   "cause": "the button only updates after its own click handler runs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D6",
+      "sightings": [
+       3
+      ],
+      "from": {
+       "area": "site.src.live.guides.patch-library",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D6",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Seeking the status lights rewinds the animation without rewinding the query state",
+   "where": "site/src/live/guides/status-lights.ts:51 (demo setup)",
+   "severity": "medium",
+   "scenario": "Let a query finish, then use the debug panel to seek back to where it was fetching. The mix restores its busy voice, but the row still says success, idle and the pending reply has already been removed. A fresh fetch at that point can cue a second busy voice because the query adapter already removed the original handle from its live map.",
+   "fix": [
+    "site/src/snippets/guides/status-lights/lights.ts"
+   ],
+   "size": "design",
+   "cause": "the mix tape and the query client keep different timelines",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D7",
+      "sightings": [
+       1,
+       2,
+       3
+      ],
+      "from": {
+       "area": "site.src.live.guides.patch-library",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D7",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Server replies are delivered by the status-light animation frame callback.",
+   "where": "site/src/live/guides/status-lights.ts:132 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Fetch jobs → when the due time comes, the drawing loop resolves or rejects the query promise, which drives query status and cues more motion. CLAUDE.md requires the frame loop to sync, probe, and draw only.",
+   "size": "design",
+   "cause": "reply scheduling lives in the drawing callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D48",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D8",
+      "sightings": [
+       1
+      ],
+      "from": {
+       "area": "site.src.live.guides.patch-library",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D8",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The Offline switch changes connectivity for unrelated query clients.",
+   "where": "site/src/live/guides/status-lights.ts:118 (demo)",
+   "severity": "medium",
+   "scenario": "Use Offline in the demo while another mounted QueryClient is fetching on the page → the process-wide online state changes for both. If the second client or browser changes connectivity before the demo is reset, teardown writes the demo's old snapshot over the newer state. A demo mounted while the browser is already offline also starts with an unpressed Offline button despite paused requests.",
+   "size": "design",
+   "cause": "demo owns a snapshot of shared network state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D57",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D17",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A panel seek can stop the frame loop while a reply is pending.",
+   "where": "site/src/live/guides/status-lights.ts:130 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Let the opening fetches finish, click Fetch, and seek back to a quiet frame before the new fetch → the pending reply stays queued with its original due time, but the restored mix has no busy pulse. The default loop can sleep with the reply still outstanding and no advancing mix time to reach it.",
+   "size": "line",
+   "cause": "frame sleep ignores pending query work",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.status-lights",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D58",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D18",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Changing a flicker fault rewrites the behavior of previously cued voices",
+   "where": "site/src/live/guides/patch-library.ts:132 (recue)",
+   "severity": "medium",
+   "scenario": "Turn on Change the subject while the clean flicker is playing. Its outgoing voice starts mutating the lamps during its fade, too. Seek back to before the toggle and the old voice still reads the current toggle, so the tape no longer reproduces which patch ran at that point.",
+   "size": "function",
+   "cause": "every patch captures the same mutable fault set",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "site.src.live.guides.patch-library",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Resizing the lamp stage can leave the wrong lamp glowing",
+   "where": "site/src/live/guides/patch-library.ts:119 (pointermove handler)",
+   "severity": "low",
+   "scenario": "Hold the pointer over a lamp and resize the viewport with the pointer still over the stage, such as by using browser zoom. The flex layout moves the lamps, but the near patch uses the old lamp and pointer coordinates until another pointermove. Brightness should follow the lamps' current positions relative to the pointer.",
+   "size": "function",
+   "cause": "geometry is refreshed only on pointer motion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+     "id": "D3",
+     "sightings": [
+      3
+     ],
+     "from": {
+      "area": "site.src.live.guides.patch-library",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D3",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Scrubbing the glow lamps loses the recorded pointer interaction",
+   "where": "site/src/live/guides/patch-library.ts:98 (demo mix options)",
+   "severity": "medium",
+   "scenario": "Hover over a lamp to brighten it, move the pointer out, then use the debug panel to inspect the earlier hover. The mix has a tape but does not record host inputs. Each pointer handler mutates the same live host and calls touch, so the historical near contribution uses the pointer's current position instead of its position at the time being inspected.",
+   "size": "function",
+   "cause": "pointer input bypasses history",
+   "confidence": "sure",
+   "fix": [
+    "site/src/snippets/guides/patch-library/glow.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+     "id": "D9",
+     "sightings": [
+      1
+     ],
+     "from": {
+      "area": "site.src.live.guides.patch-library",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D9",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "The fault checker advances the shared state before the live flicker starts.",
+   "where": "site/src/live/guides/patch-library.ts:133 (recue)",
+   "severity": "low",
+   "scenario": "Enable Share one state. The checker steps the shared phase on its test subject, then the exact same patch supplies that already-stepped object to the running lamps. The fault should demonstrate sharing among the live subjects without importing the diagnostic run's state.",
+   "size": "line",
+   "cause": "diagnostic and live playback use one stateful patch instance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D60",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+     "id": "D21",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The typing effect exposes partial words to assistive technology",
+   "where": "site/src/live/guides/in-order.ts:43 (typed)",
+   "severity": "low",
+   "scenario": "Read the report with a screen reader while the title or a line is typing. The accessible text is the currently drawn prefix because the rest has visibility: hidden. A heading can be read as “Quar”, and completing the heading does not announce the missing text. The visual reveal should leave a complete accessible heading and paragraph.",
+   "size": "function",
+   "cause": "the animated text doubles as the accessible text",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D133",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D3",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "The report scrubber snaps back while the debug panel holds its mix",
+   "where": "site/src/live/guides/in-order.ts:185 (onInput)",
+   "severity": "medium",
+   "scenario": "Pause the report's mix in the debug panel, then drag the report's Time slider earlier. The panel's hold defers the host seek, so refresh immediately writes the old playhead back into the thumb. Releasing the panel hold then applies the queued seek. The slider should seek immediately when available or reflect that seeking is unavailable while the panel controls the mix.",
+   "size": "design",
+   "cause": "assuming a seek runs synchronously under a debugger hold",
+   "confidence": "sure",
+   "late": [
+    9
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D136",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D8",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Data loaded cuts off the scrub range even when the debug panel's hold keeps the recorded future",
+   "where": "site/src/live/guides/in-order.ts:145 (onLoad)",
+   "severity": "medium",
+   "scenario": "Press Data loaded and let the badge shine, then hold the mix in the debug panel and seek before the announcement. Press Data loaded again. The direct announcement happens under the hold's tape guard, which suppresses its record while a future exists, but onLoad resets the slider maximum to the rewound time as if the old announcement and future had been replaced. The slider can no longer reach the retained future, and the new announcement can disappear on a subsequent seek because it was never recorded.",
+   "size": "function",
+   "cause": "the host edit bypasses the debug hold queue but the UI assumes it committed a branch",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D139",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D32",
+     "sightings": [
+      4,
+      5,
+      6,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Data loaded can change a rewound mix held by the panel without recording the change",
+   "where": "site/src/live/guides/in-order.ts:144 (onLoad)",
+   "severity": "medium",
+   "scenario": "Let the badge shine, then hold and scrub the mix in the debug panel to before the original Data loaded click. Click Data loaded on the demo while the panel still holds the mix. `announce` adds a mark immediately, but the hold suppresses tape writes behind the live edge, leaving the old announcement in the recorded future. The handler still shrinks the local scrub range and disables the button as though it had created a new branch. A new announcement should be applied and recorded consistently with the scrub range, or wait for the hold to end.",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "size": "function",
+   "cause": "announcement bypasses deferred hold handling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D143",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D40",
+     "sightings": [
+      7,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Copying the report can duplicate its revealed text",
+   "where": "site/src/live/guides/in-order.ts:53 (typed)",
+   "severity": "low",
+   "scenario": "After the report has typed in, select across its heading and paragraphs and copy. Both the visible spans and the clipped full-text spans are present in the selection. `aria-hidden` only affects accessibility exposure and the clipping only affects paint, so the accessible copy can duplicate each complete line in the clipboard. The report should copy each line once.",
+   "fix": [
+    "site/src/styles/guide-in-order.css"
+   ],
+   "size": "line",
+   "cause": "duplicate selectable text",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D144",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D41",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Losing pointer capture can leave the in-order scrubber holding playback",
+   "where": "site/src/live/guides/in-order.ts:217 (end)",
+   "severity": "low",
+   "scenario": "Drag the range on a touch browser that uses implicit pointer capture and loses that capture during the gesture. A lostpointercapture event on the slider leaves pointer and held set because only window pointerup and pointercancel and blur are registered. If the pointer finishes outside the browsing context, playback keeps skipping sync until another release or blur reaches the demo. Capture loss on the active slider pointer should release the scrub, as the scrubbing guide does.",
+   "size": "line",
+   "cause": "missing lostpointercapture handler",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D145",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D42",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Each keyboard edit of the in-order range resumes playback instead of keeping the scrub held",
+   "where": "site/src/live/guides/in-order.ts:214 (range change handler)",
+   "severity": "medium",
+   "scenario": "Focus the slider during playback and use Home or the arrow keys to inspect an earlier part of the report → the native change event immediately releases the hold, so the next frames advance the report and pull the thumb forward while the slider still has focus. Keyboard and assistive-technology users should be able to inspect the chosen point and make a subsequent adjustment from it, as in the other scrubbing guide.",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "size": "line",
+   "cause": "keyboard change treated as scrub release",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D147",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D45",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Grabbing the in-order scrubber thumb does not hold playback until the first input event arrives",
+   "where": "site/src/live/guides/in-order.ts:204 (pointerdown handler)",
+   "severity": "low",
+   "scenario": "While the report is typing, press and hold the slider thumb without moving it. The pointer is registered but held stays false, so the report keeps typing and the thumb moves under the stationary pointer. The drag should hold the position from the initial grab, as the scrubbing guide's slider does.",
+   "size": "line",
+   "cause": "pointer ownership and the sync hold start in different handlers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D148",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D46",
+     "sightings": [
+      11
+     ]
+    }
+   }
   }
  ],
  "carried": {
@@ -1168,5 +2055,15 @@
   "after": 11,
   "lines": 881
  },
- "lines": 959
+ "lines": 959,
+ "reviewAt": "032c6c8377512480b930acc03ffb31e6ab87f3c0",
+ "fixMoves": [
+  {
+   "run": 412,
+   "after": 3,
+   "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "to": "032c6c8377512480b930acc03ffb31e6ab87f3c0",
+   "changed": true
+  }
+ ]
 }

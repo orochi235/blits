@@ -1,0 +1,1248 @@
+{
+ "area": "site.src.live.examples.crossfade",
+ "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+ "files": [
+  "site/src/live/examples/crossfade.ts",
+  "site/src/live/examples/glow.ts",
+  "site/src/live/examples/inks.ts",
+  "site/src/live/examples/reveal.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2382592,
+   "minutes": 1.2778333333333334,
+   "at": "2026-12-22T00:52:46.273Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2742897,
+   "minutes": 1.6234166666666667,
+   "at": "2026-12-22T00:54:24.665Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2177865,
+   "minutes": 1.20475,
+   "at": "2026-12-22T00:55:38.259Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.20904070000000002,
+   "minutes": 1.0887666666666667,
+   "at": "2026-12-22T00:56:44.857Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.20341900000000002,
+   "minutes": 1.16825,
+   "at": "2026-12-22T00:57:56.227Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2133204,
+   "minutes": 1.1607833333333333,
+   "at": "2026-12-22T00:59:06.906Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1720062,
+   "minutes": 0.7313333333333333,
+   "at": "2026-12-22T00:59:51.826Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1965939,
+   "minutes": 1.0766499999999999,
+   "at": "2026-12-22T01:00:57.380Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A hovering card moves its own hit target away from the pointer",
+   "where": "site/src/live/examples/glow.ts:53 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Move the pointer just inside a card's bottom edge and leave it there. The card translates upward until it leaves the pointer. The resulting boundary event targets the row, clearing the hover and lowering the card back into the pointer. The card can repeatedly lift and settle under a stationary pointer.",
+   "size": "function",
+   "cause": "animated element doubles as its own hover target",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D33",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D4",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.reveal",
+        "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+        "id": "D1",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.examples.threshold-wipe",
+         "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+         "id": "D4",
+         "sightings": [
+          1,
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Stopping the glow demo leaves its card row in the supplied root",
+   "where": "site/src/live/examples/glow.ts:22 (demo setup)",
+   "severity": "low",
+   "scenario": "Mount glow directly in an existing root, call the returned stop function, and mount it again in the same root → the old cards stay visible in their last pose next to the new cards. The stop function should remove the row it added. The gallery's Live component masks this by clearing the stage itself.",
+   "fix": [
+    "site/src/live/examples/glow.ts"
+   ],
+   "size": "line",
+   "cause": "appended row has no teardown callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D52",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D34",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D9",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.reveal",
+        "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+        "id": "D6",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Glow's seek history omits the pointer input that drives the animation",
+   "where": "site/src/live/examples/glow.ts:48 (demo setup)",
+   "severity": "medium",
+   "scenario": "Hover Channel, move to Patch, then use the debug panel to scrub back through Channel's rise → the tape has no record of which card the input selected at those times, so replay between saved states can hold the input instead of reproducing the recorded rise. The mix needs input recording for historical poses to follow the historical pointer changes.",
+   "fix": [
+    "site/src/live/examples/glow.ts"
+   ],
+   "size": "line",
+   "cause": "mix history leaves input recording disabled",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D53",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D35",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D12",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.reveal",
+        "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+        "id": "D9",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Ending one touch clears the glow for a second touch still on a card",
+   "where": "site/src/live/examples/glow.ts:40 (demo setup pointerleave handler)",
+   "severity": "low",
+   "scenario": "On a touchscreen, put one finger on Channel and a second finger on Patch, then lift the first finger while keeping the second still. The first pointer's leave clears the shared hovered card and Patch fades despite the second pointer remaining on it.",
+   "size": "function",
+   "cause": "hover state is shared across pointer IDs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D54",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D36",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D14",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.reveal",
+        "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+        "id": "D11",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A pointer entering a card before the first draw makes the card snap to full lift instead of easing up",
+   "where": "site/src/live/examples/glow.ts:64 (demo setup)",
+   "severity": "low",
+   "scenario": "Enter a card between mount and the first animation frame, as the glow test does by dispatching pointerover immediately after mount → the first probe sees a target of 1 and lag initializes directly at 1. The card jumps to full lift and glow without the documented rise from rest.",
+   "size": "line",
+   "cause": "lag initializes at the first input value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D55",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D37",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D21",
+       "sightings": [
+        4
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Dragging a touch from one glow card to another leaves the first card highlighted",
+   "where": "site/src/live/examples/glow.ts:48 (demo pointer handlers)",
+   "severity": "low",
+   "scenario": "Press the Channel card on a touchscreen, drag the same finger onto Patch, and hold it there → implicit pointer capture sends the drag to the original hit element and suppresses the boundary events that would move the glow. Channel stays raised until release. The documented pointer-over effect should follow the current hit area and should settle when the finger leaves the row.",
+   "size": "function",
+   "cause": "tracking relies on boundary events suppressed by touch capture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D56",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D38",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D22",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Hover glow's debug history replays the current pointer input instead of the pointer input recorded at that time",
+   "where": "site/src/live/examples/glow.ts:48 (demo setup)",
+   "severity": "medium",
+   "scenario": "Hover one card until it rises, move to another, then seek in the panel to before the move. The mix has a tape but it does not record reads of the hover signal. On a read back, the lag can use the card currently in hovered instead of the input from the sought frame, so the panel cannot reliably recover the old pose.",
+   "size": "line",
+   "cause": "input recording is disabled for the mix's external hover signal",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D57",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D39",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D45",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The reveal stops repeating when a pass is retired before coast",
+   "where": "site/src/live/examples/reveal.ts:59 (play)",
+   "severity": "medium",
+   "scenario": "Blur early in a pass and miss the last frame before the focus-settle fade expires, for example during a main-thread stall. If the next tick retires the voice before its last letter completes, played resolves false. The callback still creates a successor anchored to the retired voice's coast, a mark that can no longer resolve, so the reveal stays blank.",
+   "size": "design",
+   "cause": "an interrupted pass is treated as a completed pass",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D58",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D49",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D5",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.reveal",
+        "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+        "id": "D2",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.examples.threshold-wipe",
+         "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+         "id": "D5",
+         "sightings": [
+          1,
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The reveal does not rearm a replayed pass after a seek",
+   "where": "site/src/live/examples/reveal.ts:59 (play)",
+   "severity": "medium",
+   "scenario": "Let the second pass start, seek back to the middle of the first, release the debugger hold, then blur before the first pass coasts again. The blur fade branches the tape and removes the recorded second cue. The first voice's original played promise has already resolved, and its replacement has no subscriber to schedule another pass.",
+   "size": "design",
+   "cause": "pass scheduling subscribes only to the initial completion promise",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D59",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D50",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D6",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.reveal",
+        "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+        "id": "D3",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.examples.threshold-wipe",
+         "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+         "id": "D6",
+         "sightings": [
+          1,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The reveal can finish before a delayed first frame observes its letters",
+   "where": "site/src/live/examples/reveal.ts:48 (play)",
+   "severity": "low",
+   "scenario": "Delay the first animation frame more than 600 ms after setup. The voice has no explicit subjects, so sync can settle played before probing has discovered any letter's stagger. The first pass finishes at the unstaggered end instead of accounting for all of the letters' delays.",
+   "size": "line",
+   "cause": "stagger membership is inferred lazily for a finite pass",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D60",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D51",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D7",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.reveal",
+        "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+        "id": "D4",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.examples.threshold-wipe",
+         "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+         "id": "D7",
+         "sightings": [
+          1
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The reveal stays visible when focus is lost during its frozen hold.",
+   "where": "site/src/live/examples/reveal.ts:65 (demo frame registration)",
+   "severity": "medium",
+   "scenario": "Blur the window just after all letters have landed. The reveal voice is frozen and its successor is pending, so the default focus settle, which fades live voices, skips both. The loop stops with the letters still visible instead of settling the demo to rest.",
+   "fix": [
+    "site/src/live/loop.ts"
+   ],
+   "size": "function",
+   "cause": "default focus settle overlooks frozen voices that still contribute to the pose",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D61",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D52",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D8",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.reveal",
+        "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+        "id": "D5",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.examples.threshold-wipe",
+         "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+         "id": "D19",
+         "sightings": [
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Stopping the reveal demo leaves its text in the supplied root",
+   "where": "site/src/live/examples/reveal.ts:38 (demo setup)",
+   "severity": "low",
+   "scenario": "Mount reveal directly in an existing root, stop it during the hold, and mount it again in the same root → the old phrase stays frozen above the new animation. The stop function should remove the paragraph it added. The gallery's Live component masks this by clearing the stage itself.",
+   "fix": [
+    "site/src/live/examples/reveal.ts"
+   ],
+   "size": "line",
+   "cause": "appended paragraph has no teardown callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D62",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D53",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D10",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.reveal",
+        "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+        "id": "D7",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The reveal can wrap in the middle of a word",
+   "where": "site/src/live/examples/reveal.ts:39 (demo setup)",
+   "severity": "low",
+   "scenario": "Open the demo in a narrow viewport or zoom until the line needs to wrap → each character is a separate inline-block, so the browser can break a word such as “Concurrent” wherever the next letter stops fitting. Ordinary wrapping should keep words together while their letters animate individually.",
+   "fix": [
+    "site/src/live/examples/reveal.ts",
+    "site/src/styles/examples.css"
+   ],
+   "size": "function",
+   "cause": "per-character inline blocks lack word grouping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D63",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D54",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D11",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.reveal",
+        "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+        "id": "D8",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Reveal can show the full phrase before the first animation frame.",
+   "where": "site/src/live/examples/reveal.ts:41 (demo setup)",
+   "severity": "low",
+   "scenario": "The gallery starts the demo after loading its module and the browser paints before the queued animation-frame callback runs → every new span is fully opaque for that paint, then later letters disappear when the first probe applies their delayed poses. The spans should start transparent so the phrase only appears in stagger order.",
+   "size": "line",
+   "cause": "initial opacity is deferred to the frame callback",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D64",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D55",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D13",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.reveal",
+        "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+        "id": "D10",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "On narrow stages the reveal text can break in the middle of a word",
+   "where": "site/src/live/examples/reveal.ts:39 (demo setup)",
+   "severity": "low",
+   "scenario": "Open the examples in a narrow viewport or zoom in until the sentence must wrap. Every character is its own inline-block, so the browser can wrap after a letter inside Concurrent or effects instead of wrapping between the words. Letters should retain their stagger while wrapping as readable words.",
+   "fix": [
+    "site/src/styles/examples.css"
+   ],
+   "size": "function",
+   "cause": "per-letter layout boxes have no nonbreaking word grouping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D65",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D56",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D24",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.threshold-wipe",
+        "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+        "id": "D43",
+        "sightings": [
+         4
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A captured pen keeps highlighting the card where it first touched down",
+   "where": "site/src/live/examples/glow.ts:54 (demo setup)",
+   "severity": "low",
+   "scenario": "On a touchscreen that implicitly captures a direct-manipulation pen, press on the Channel card and drag the pen to Patch. Capture suppresses the boundary events and sends moves to the original hit element. The handler only hit-tests touch moves, so Channel remains raised instead of Patch.",
+   "size": "function",
+   "cause": "capture handling gated on touch pointer type",
+   "confidence": "sure",
+   "recurs": "D23",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.sequence",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D33",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Stopping the inks demo leaves its swatch grid mounted in the root",
+   "where": "site/src/live/examples/inks.ts:37 (demo setup)",
+   "severity": "medium",
+   "scenario": "Call the demo's returned stop function while retaining its root → the animation and mix stop, but the old grid stays visible. Mounting into that root again adds a second grid. Stopping should remove the grid owned by the demo.",
+   "size": "line",
+   "cause": "missing grid teardown",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/inks.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D57",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D31",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D46",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D15",
+       "sightings": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Inks begins its swatch animation partway through, at an offset set by how long the page has been open",
+   "where": "site/src/live/examples/inks.ts:61 (demo setup)",
+   "severity": "low",
+   "scenario": "Start the live example about two seconds after navigation → the first frame is near the midpoint of the four-second loop, with the travel swatch blue and blue fully present in the overlap swatch. The first pass should begin with both swatches red, as their phase-zero keyframes specify. Cueing before the first sync anchors both voices at timestamp zero, so reopening the demo can also start at an unrelated position.",
+   "fix": [
+    "site/src/live/examples/inks.ts"
+   ],
+   "size": "line",
+   "cause": "looping cues precede the first clock sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D58",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D32",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D47",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D18",
+       "sightings": [
+        2,
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The ink comparison begins partway through its loop when the demo is opened late, because it starts from page uptime",
+   "where": "site/src/live/examples/inks.ts:61 (demo setup)",
+   "severity": "low",
+   "scenario": "Open the demo 2 seconds after the document timeline began. Its two 4-second looping voices are cued before the first sync, so their origin is 0 and the first draw lands near their blue peak instead of the opening red swatches. Opening the same demo at a different page age changes its starting pose.",
+   "size": "line",
+   "cause": "the voices are cued before the mix has a current frame time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D59",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D48",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.retheme",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D25",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.examples.threshold-wipe",
+        "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+        "id": "D46",
+        "sightings": [
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Rapid loop switches fade the dots toward transparent",
+   "where": "site/src/live/examples/crossfade.ts:78 (switch click handler)",
+   "severity": "medium",
+   "scenario": "Switch to pulse, then switch back before the 1.2 s handoff completes → the first wave keeps its existing fade, the still-rising pulse fades from its partial weight, and the replacement wave starts a full-length fade from zero. The role weights sum below one during the handoff, so the dot backgrounds lose opacity instead of staying fully colored through the crossfade.",
+   "size": "function",
+   "cause": "independent envelopes lose total role weight on interruption",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.threshold-wipe",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D65",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.light-board",
+      "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+      "id": "D32",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D12",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Stopping the crossfade demo leaves its dots and switch button mounted",
+   "where": "site/src/live/examples/crossfade.ts:52 (demo setup)",
+   "severity": "medium",
+   "scenario": "Stop the demo while keeping its root. Its dots retain their last pose and its switch button remains visible after its listener is removed. Mounting again in that root adds a second row and switch.",
+   "size": "line",
+   "cause": "row and button removal never registered with demo teardown",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/crossfade.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.threshold-wipe",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D70",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.retheme",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D28",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D52",
+       "sightings": [
+        6,
+        7,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A debugger seek on a paused stage leaves the crossfade dots and switch label stale",
+   "where": "site/src/live/examples/crossfade.ts:94 (demo frame)",
+   "severity": "medium",
+   "scenario": "Switch to Pulse, let it play, pause the stage, and seek in the debug panel to before the switch. The dots and the button still show Pulse's state because both updates happen only in the stopped frame loop. The click handler already uses the restored Wave state, so the stale label can advertise the opposite of the action a click takes.",
+   "size": "function",
+   "cause": "no paint or label listener on mix seeks",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/crossfade.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.threshold-wipe",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D71",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.retheme",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D29",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D54",
+       "sightings": [
+        6,
+        7,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Hover glow turns off while the pointer is still over the raised card",
+   "where": "site/src/live/examples/glow.ts:38 (cardAt)",
+   "severity": "low",
+   "scenario": "Hover a card until it rises 8 px, then move the mouse upward into the top few pixels of its visible face → those pixels sit outside the stationary hit wrapper and the translated face has pointer events disabled, so the pointer is treated as having left and the card drops. The glow should stay on while the pointer is over the visible face.",
+   "fix": [
+    "site/src/styles/examples.css"
+   ],
+   "size": "line",
+   "cause": "the fixed hit box excludes the raised face's top edge",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Switching loops while paused accumulates silent voices",
+   "where": "site/src/live/examples/crossfade.ts:85 (Switch button click handler)",
+   "severity": "medium",
+   "scenario": "Pause or hold the demo, then repeatedly press Switch without advancing mix time. Each press replaces the contributing loop with a new fading copy. The previous fading copy gets weight zero, but its second fade request is ignored, so it stays live until the clock reaches the original fade deadline. The live voice list grows with every press and each subsequent click scans the accumulating list.",
+   "fix": [
+    "site/src/live/handoff.ts"
+   ],
+   "size": "function",
+   "cause": "fading handles are silenced without being retired",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Switching loops near the end of a crossfade briefly reduces the dots' opacity",
+   "where": "site/src/live/examples/crossfade.ts:85 (switch click handler)",
+   "severity": "low",
+   "scenario": "Switch to pulse, then switch back on a frame where the outgoing wave still has weight 0.003 and pulse has weight 0.997. The handoff discards the wave contribution below 1/256, then starts the incoming wave at zero. Total coverage jumps from 1 to 0.997 and stays below 1 during the new transition. Switching should preserve the currently displayed blend and keep the dots opaque.",
+   "fix": [
+    "site/src/live/handoff.ts"
+   ],
+   "size": "line",
+   "cause": "cutoff drops coverage before the incoming fade starts",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Forced colors hide the crossfade's color transition",
+   "where": "site/src/live/examples/crossfade.ts:101 (paint)",
+   "severity": "medium",
+   "scenario": "Open the gallery with Windows High Contrast or browser forced-colors emulation and switch from wave to pulse. The browser forces both inline backgrounds to the same system color, so the dots move and scale but the documented blue-to-pink blend is invisible. The swatches in the inks demo preserve their authored colors in the same mode.",
+   "fix": [
+    "site/src/styles/examples.css"
+   ],
+   "size": "line",
+   "cause": "forced-color adjustment on color samples",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A touch or pen drag that starts outside the card row cannot light a card",
+   "where": "site/src/live/examples/glow.ts:48 (demo setup)",
+   "severity": "low",
+   "scenario": "Start a touch or a pen contact on the stage just outside the row and drag onto a card without starting a browser scroll. The initial target implicitly captures the pointer. Its pointerdown never reaches the row's capture-release handler, and the card receives no pointerover while the contact is captured. Dragging onto the same card from inside the row lights it.",
+   "size": "function",
+   "cause": "hover tracking depends on boundary events under external pointer capture",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.examples.sequence",
+  "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+  "reviewAt": "ae1481dc5f5aaedf977f3c9646b69c770a47b746",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1622796,
+    "minutes": 0.9297500000000001,
+    "at": "2026-12-20T01:23:51.254Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.1825949,
+    "minutes": 1.1763333333333332,
+    "at": "2026-12-20T01:25:03.022Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2102659,
+    "minutes": 1.3371166666666665,
+    "at": "2026-12-20T01:26:24.173Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 3
+   }
+  ],
+  "after": 3,
+  "lines": 345
+ },
+ "lines": 341
+}

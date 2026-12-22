@@ -1,0 +1,167 @@
+{
+ "run": 429,
+ "areas": [
+  {
+   "area": "site.src.live.examples.crossfade",
+   "ledgerCommit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "site/src/live/handoff.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "site/src/live/handoff.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/examples.css"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/examples.css"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/glow.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Silent voices accumulate during paused switches (scour) | fixed 6fb38a2bc",
+       "sha": "6fb38a2bc"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Pruning a faint loop reduces opacity (scour) | fixed a0adcf861",
+       "sha": "a0adcf861"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Forced colors hide the loop transition (scour) | fixed e0e6065e5",
+       "sha": "e0e6065e5"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Hover drops at the raised card’s top edge (scour) | fixed 41713bf27",
+       "sha": "41713bf27"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Touch and pen drags from outside the row miss cards (scour) | fixed 60389e008",
+       "sha": "60389e008"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour429-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5,
+       "total": 5
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.39908775,
+     "minutes": 7.072611111111112
+    }
+   ]
+  },
+  {
+   "area": "site.src.live.guides.physics",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/physics.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "not a defect",
+       "line": "[D28] Paint and sync both write Tidy input (scour) | not a defect (no longer applies). Tidy now records cues, fades, and weight changes directly in the mix.",
+       "sha": null
+      }
+     ],
+     "commits": 6,
+     "branch": "scour429-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5,
+       "total": 5
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.07981755,
+     "minutes": 1.4145222222222222
+    }
+   ]
+  }
+ ],
+ "commit": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T23:13:37.905Z",
+ "landing": "left out: scour429-group-b1 is not in main; red: batch/2026-12-22-scour429 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-22-scour429; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-429",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 3,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 8,
+     "total": 8
+    }
+   },
+   "costUsd": 0.3637932,
+   "at": "2026-12-22T23:37:56.999Z"
+  }
+ ]
+}
