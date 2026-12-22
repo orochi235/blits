@@ -28,10 +28,15 @@ function FittedText({
   useLayoutEffect(() => {
     const label = ref.current;
     if (!label?.getComputedTextLength) return;
-    label.removeAttribute('textLength');
-    if (text.length === 0) return;
-
-    if (label.getComputedTextLength() > room) label.setAttribute('textLength', String(room));
+    const fit = () => {
+      label.removeAttribute('textLength');
+      if (text.length > 0 && label.getComputedTextLength() > room)
+        label.setAttribute('textLength', String(room));
+    };
+    fit();
+    const fonts = document.fonts;
+    fonts?.addEventListener('loadingdone', fit);
+    return () => fonts?.removeEventListener('loadingdone', fit);
   }, [text, room]);
   return (
     <text {...props} ref={ref} lengthAdjust="spacingAndGlyphs">
