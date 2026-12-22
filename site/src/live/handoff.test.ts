@@ -102,3 +102,23 @@ it('retires replaced voices during paused switches and restores their blend on s
     m.close();
   }
 });
+
+it.each([0.6, 1])('preserves outgoing coverage of %s across the cutoff', (total) => {
+  const m = mix<string, Pose>(kit({ x: sum() }), { name: 'handoff' });
+  try {
+    m.sync(0);
+    m.cue({ ...scene, subjects: [subject], weight: 0.003 });
+    m.cue({ ...scene, subjects: [subject], weight: total - 0.003 });
+    for (let i = 0; i < 3; i++) {
+      handoff(m, [subject], m.voices(), () => scene, scene, 200);
+      m.probe(subject);
+      expect(m.voices().reduce((sum, h) => sum + h.weightOf(subject), 0)).toBeCloseTo(total, 8);
+      m.sync(100 * (i + 1));
+      total = (total + 1) / 2;
+      m.probe(subject);
+      expect(m.voices().reduce((sum, h) => sum + h.weightOf(subject), 0)).toBeCloseTo(total, 8);
+    }
+  } finally {
+    m.close();
+  }
+});
