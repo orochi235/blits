@@ -10,6 +10,7 @@ import {
   MAX_TEXT,
   MAX_VOICES,
 } from '@pg/blits/composition';
+import { fromFile, toFile } from '@pg/blits/file';
 import { fromHash, load, toHash } from '@pg/blits/load';
 import { DEFAULT } from '@pg/blits/presets';
 import { describe, expect, it } from 'vitest';
@@ -295,7 +296,18 @@ describe('load', () => {
     const score = load(withVoice({ patch }));
     expect(score?.voices[0]?.patch).toEqual(patch);
     if (!score) throw new Error('score failed to load');
+    expect(fromFile(toFile(score))?.voices[0]?.patch).toEqual(patch);
     expect(fromHash(toHash(score))?.voices[0]?.patch).toEqual(patch);
+  });
+
+  it('rejects malformed imported keyframe handles', () => {
+    const patch = (out: unknown) => ({
+      kind: 'keys',
+      period: 100,
+      stops: [{ at: 0, delta: { offset: [0, 0] }, handles: { offset: { out } } }],
+    });
+    expect(load(withVoice({ patch: patch(null) }))).toBeNull();
+    expect(load(withVoice({ patch: patch([0, 10]) }))).not.toBeNull();
   });
 
   it('matches the engine’s linear easing point forms', () => {
