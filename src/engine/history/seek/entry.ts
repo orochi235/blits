@@ -1,6 +1,6 @@
 import type { Sought } from '../../../types/mix.js';
-import { refuseInAnyRead } from '../../mix/refuse.js';
 import { ageEach, cutReads, flushEach } from '../../mix/debug/tap.js';
+import { refuseInAnyRead } from '../../mix/refuse.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { told } from '../tape/onseek.js';
 import { calling } from '../tape/tape.js';

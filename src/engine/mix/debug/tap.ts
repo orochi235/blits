@@ -1,8 +1,8 @@
 import type { Handle, Sent, WatchedFrame } from '../../../types.js';
 import type { PullRead } from '../../lanes/pull/pull.js';
 import type { Transport } from '../../time/transport/transport.js';
-import { reading } from '../signals/reading.js';
 import type { Mixer } from '../mixer.js';
+import { reading } from '../signals/reading.js';
 import { copyPose, copySent, FrameDelivery } from './frame.js';
 
 type Any = Mixer<unknown, unknown>;
@@ -56,10 +56,10 @@ export function fit(t: Transport): void {
         if (t.seq === seq) {
           if (previous === undefined) delete c.hostTimestamp;
           else c.hostTimestamp = previous;
-        } else ageEach(t);
+        } else ageEach(t, c);
         throw error;
       }
-      ageEach(t);
+      ageEach(t, c);
     });
   } else if (!wants && c.unsync !== null) {
     c.unsync();
@@ -82,8 +82,7 @@ export function flushEach(t: Transport): void {
 }
 
 /** Lets go of the subjects each mix read that the frame just begun leaves behind. */
-export function ageEach(t: Transport): void {
-  const ctl = ctls.get(t);
+export function ageEach(t: Transport, ctl = ctls.get(t)): void {
   if (ctl === undefined || ctl.tapped === 0) return;
   const frame = ++ctl.frame;
   for (const m of t.members) age(m, frame);
