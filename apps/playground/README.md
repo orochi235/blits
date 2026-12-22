@@ -532,6 +532,8 @@ the typecheck, the tests and the smoke run.
 
 ## Chosen while building
 
+A zero-duration keys patch is a constant pose and can be reopened from a score file or link.
+
 Calls made while building, each the owner's to overturn, with how to reverse it.
 
 - **The diagrams sit beside the stage and the panels' tabs in the full-height right column**

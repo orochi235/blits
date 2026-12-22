@@ -66,7 +66,8 @@ function patch(p: unknown): boolean {
   switch (p.kind) {
     case 'keys':
       return (
-        positive(p.period) &&
+        num(p.period) &&
+        p.period >= 0 &&
         Array.isArray(p.stops) &&
         p.stops.every(stop) &&
         opt(p.ease, isEase) &&

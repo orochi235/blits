@@ -290,14 +290,22 @@ describe('load', () => {
     for (const c of bad) expect(load(c), JSON.stringify(c).slice(0, 200)).toBeNull();
   });
 
-  it('refuses negative periods and zero on keys or waves', () => {
+  it('round-trips a constant zero-duration keys patch', () => {
+    const patch = { kind: 'keys', period: 0, stops: [{ at: 0, delta: { glow: 1 } }] };
+    const score = load(withVoice({ patch }));
+    expect(score?.voices[0]?.patch).toEqual(patch);
+    if (!score) throw new Error('score failed to load');
+    expect(fromHash(toHash(score))?.voices[0]?.patch).toEqual(patch);
+  });
+
+  it('refuses negative periods and zero on waves', () => {
     const patches = [
       { kind: 'fn', writes: ['glow'], at: '(p) => ({ glow: p })' },
       { kind: 'keys', stops: [] },
       { kind: 'wave', shape: 'sine', cycles: 1, phase: 0, depth: { glow: 1 } },
     ];
     for (const p of patches)
-      for (const period of p.kind === 'fn' ? [-100] : [0, -100])
+      for (const period of p.kind === 'wave' ? [0, -100] : [-100])
         expect(load(withVoice({ patch: { ...p, period } })), `${p.kind} ${period}`).toBeNull();
   });
 });
