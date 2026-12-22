@@ -37,10 +37,35 @@ function axis(size: number, count: number): { pad: number; step: number } {
   return { pad, step: count > 1 ? (size - 2 * pad) / (count - 1) : 0 };
 }
 
-/**
- * Where dot `i` is drawn: its grid place, or where `places` (column then row, in dots, as
- * `Player.places` holds them) puts it.
- */
+function frameOf(grid: { cols: number; rows: number } | null, n: number, w: number, h: number) {
+  if (grid === null) {
+    const step = Math.max(0, Math.min(96, (w - 60) / Math.max(1, n)));
+    return { x: w / 2 - ((n - 1) / 2) * step, y: h / 2, dx: step, dy: step, size: step / 2 };
+  }
+  const x = axis(w, grid.cols);
+  const y = axis(h, grid.rows);
+  const single = grid.cols === 1 && grid.rows === 1;
+  return {
+    x: x.pad,
+    y: y.pad,
+    dx: single ? 40 : grid.cols === 1 ? y.step : x.step,
+    dy: single ? 40 : grid.rows === 1 ? x.step : y.step,
+    size: Math.min(x.pad, y.pad, Math.max(3, Math.min(x.step || 40, y.step || 40) * 0.28)),
+  };
+}
+
+function placed(
+  frame: ReturnType<typeof frameOf>,
+  cols: number,
+  i: number,
+  places: Float64Array | null,
+): Placed {
+  const col = places ? (places[i * 2] as number) : i % cols;
+  const row = places ? (places[i * 2 + 1] as number) : Math.floor(i / cols);
+  return { x: frame.x + col * frame.dx, y: frame.y + row * frame.dy, size: frame.size };
+}
+
+/** Where dot `i` is drawn, using its authored place when supplied. */
 export function dotsLayout(
   stage: { cols: number; rows: number },
   w: number,
@@ -48,15 +73,7 @@ export function dotsLayout(
   i: number,
   places: Float64Array | null = null,
 ): Placed {
-  const x = axis(w, stage.cols);
-  const y = axis(h, stage.rows);
-  const col = places ? (places[i * 2] as number) : i % stage.cols;
-  const row = places ? (places[i * 2 + 1] as number) : Math.floor(i / stage.cols);
-  return {
-    x: x.pad + col * x.step,
-    y: y.pad + row * y.step,
-    size: Math.min(x.pad, y.pad, Math.max(3, Math.min(x.step || 40, y.step || 40) * 0.28)),
-  };
+  return placed(frameOf(stage, 0, w, h), stage.cols, i, places);
 }
 
 /** The point at (`px`, `py`) on the stage in dots, the units `around` reads: column, then row. */
@@ -68,16 +85,11 @@ export function dotsAt(
   px: number,
   py: number,
 ): { x: number; y: number } {
-  if (stage.kind === 'letters') {
-    const step = Math.max(0, Math.min(96, (w - 60) / Math.max(1, n)));
-    return { x: step > 0 ? (px - w / 2) / step + (n - 1) / 2 : 0, y: 0 };
-  }
-  const x = axis(w, stage.cols);
-  const y = axis(h, stage.rows);
-  return { x: x.step > 0 ? (px - x.pad) / x.step : 0, y: y.step > 0 ? (py - y.pad) / y.step : 0 };
+  const { x, y, dx, dy } = frameOf(stage.kind === 'dots' ? stage : null, n, w, h);
+  return { x: dx > 0 ? (px - x) / dx : 0, y: dy > 0 ? (py - y) / dy : 0 };
 }
 
-/** Where letter `i` of `n` is drawn: in its line, or where `places` puts it, as `dotsLayout`. */
+/** Where letter `i` of `n` is drawn, using its authored place when supplied. */
 export function lettersLayout(
   n: number,
   w: number,
@@ -85,10 +97,7 @@ export function lettersLayout(
   i: number,
   places: Float64Array | null = null,
 ): Placed {
-  const step = Math.max(0, Math.min(96, (w - 60) / Math.max(1, n)));
-  const col = places ? (places[i * 2] as number) : i;
-  const row = places ? (places[i * 2 + 1] as number) : 0;
-  return { x: w / 2 + (col - (n - 1) / 2) * step, y: h / 2 + row * step, size: step / 2 };
+  return placed(frameOf(null, n, w, h), Infinity, i, places);
 }
 
 function paint(
@@ -157,8 +166,9 @@ export function drawDots(
   ctx.clearRect(0, 0, w, h);
   const n = stage.cols * stage.rows;
   const base = packedColor(palette.base);
+  const frame = frameOf(stage, 0, w, h);
   for (let i = 0; i < n; i++) {
-    const p = dotsLayout(stage, w, h, i, places);
+    const p = placed(frame, stage.cols, i, places);
     paint(ctx, p, cols, i, i === picked, palette, dot, axes, base);
   }
 }
@@ -180,7 +190,8 @@ export function drawLetters(
   const n = subjects.length;
   if (n === 0) return;
   // Set outside paint's save/restore, so an unscaled letter keeps it without reassigning.
-  const base = lettersLayout(n, w, h, 0).size;
+  const frame = frameOf(null, n, w, h);
+  const base = frame.size;
   const under = packedColor(palette.base);
   ctx.font = fontFor(base);
   ctx.textAlign = 'center';
@@ -190,7 +201,7 @@ export function drawLetters(
     c.fillText(subjects[i]?.char ?? '', 0, 0);
   };
   for (let i = 0; i < n; i++) {
-    const p = lettersLayout(n, w, h, i, places);
+    const p = placed(frame, Infinity, i, places);
     paint(ctx, p, cols, i, i === picked, palette, letter, axes, under);
   }
 }

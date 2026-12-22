@@ -2,6 +2,7 @@ import { Player } from '@pg/blits/player';
 import { subjectsOf } from '@pg/blits/stage';
 import {
   cssColor,
+  dotsAt,
   dotsLayout,
   drawDots,
   drawLetters,
@@ -36,6 +37,25 @@ describe('stage draw math', () => {
     expect(dotsLayout(stage, w, h, 2).x).toBeGreaterThan(dotsLayout(stage, w, h, 1).x);
     expect(dotsLayout(stage, w, h, 3).y).toBeGreaterThan(dotsLayout(stage, w, h, 0).y);
   });
+  it('inverts fractional and off-stage places on singleton axes', () => {
+    const places = Float64Array.of(-0.5, 2.25);
+    for (const [cols, rows] of [
+      [4, 1],
+      [1, 4],
+      [1, 1],
+    ] as const) {
+      const stage = { kind: 'dots', cols, rows } as const;
+      const p = dotsLayout(stage, 200, 200, 0, places);
+      expect(p.size).toBeCloseTo(11.2);
+      expect(dotsAt(stage, cols * rows, 200, 200, p.x, p.y)).toEqual({ x: -0.5, y: 2.25 });
+    }
+    const p = lettersLayout(3, 300, 200, 0, places);
+    expect(dotsAt({ kind: 'letters', text: 'abc' }, 3, 300, 200, p.x, p.y)).toEqual({
+      x: -0.5,
+      y: 2.25,
+    });
+  });
+
   it('centers a lone dot and a lone letter', () => {
     expect(dotsLayout({ cols: 1, rows: 1 }, 200, 100, 0)).toMatchObject({ x: 100, y: 50 });
     expect(lettersLayout(1, 200, 100, 0)).toMatchObject({ x: 100, y: 50 });
