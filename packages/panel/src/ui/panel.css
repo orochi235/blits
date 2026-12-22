@@ -142,8 +142,12 @@
   gap: 4px;
 }
 
+.bp-row:has(> .bp-search) {
+  flex-wrap: wrap;
+}
+
 .bp-search {
-  flex: 1;
+  flex: 1 1 8ch;
   min-width: 0;
 }
 
