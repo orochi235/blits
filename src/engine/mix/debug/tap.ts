@@ -2,6 +2,7 @@ import type { Handle, Sent, WatchedFrame } from '../../../types.js';
 import type { PullRead } from '../../lanes/pull/pull.js';
 import { checkHostTime } from '../../time/clock.js';
 import type { Transport } from '../../time/transport/transport.js';
+import { reading } from '../signals/reading.js';
 import type { Mixer } from '../mixer.js';
 import { copyPose, FrameDelivery } from './frame.js';
 
@@ -144,11 +145,12 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
     const pull = p.pull as (
       subjects: Iterable<unknown>,
       into: Record<string, Float64Array>,
-      read: PullRead<unknown>,
+      read?: PullRead<unknown>,
     ) => void;
     const drain = p.drain as Any['drain'];
     const puts = [
       swap(mix, 'probe', (subject: unknown, out?: unknown, opts?: Parameters<Any['probe']>[2]) => {
+        if (mix.readDepth > 0 || reading.mix !== null) return probe.call(mix, subject, out, opts);
         const pose = probe.call(mix, subject, out, opts);
         recordFrame(mix, (frame) => frame.probed.push({ subject, pose: copyPose(pose) }), [
           subject,
@@ -156,6 +158,7 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
         return pose;
       }),
       swap(mix, 'pull', (subjects: Iterable<unknown>, into: Record<string, Float64Array>) => {
+        if (mix.readDepth > 0 || reading.mix !== null) return pull.call(mix, subjects, into);
         pull.call(mix, subjects, into, (read, resolved) => {
           const columns = Object.fromEntries(
             resolved.map(({ key, out, axes }) => [key, written(out, read.length * axes)]),
