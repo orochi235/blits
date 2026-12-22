@@ -49,18 +49,21 @@ function FittedText({
 export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
   const at = layoutOf(desk, width);
   const pick = (id: string | null) => onSelect?.(id);
-  const button = (id: string, label: string) => ({
-    role: 'button',
-    tabIndex: 0,
-    'aria-label': label,
-    'aria-pressed': selected === id,
-    onClick: () => pick(id),
-    onKeyDown: (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
-      e.preventDefault();
-      pick(e.key === 'Escape' ? null : id);
-    },
-  });
+  const button = (id: string, label: string) =>
+    onSelect
+      ? {
+          role: 'button',
+          tabIndex: 0,
+          'aria-label': label,
+          'aria-pressed': selected === id,
+          onClick: () => pick(id),
+          onKeyDown: (e: KeyboardEvent) => {
+            if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
+            e.preventDefault();
+            pick(e.key === 'Escape' ? null : id);
+          },
+        }
+      : { 'aria-label': label };
   const meterTop = at.busBottom + 2;
   const meterHeight = METER - 6;
   const ruleLeft = at.ruleX + 6;
@@ -71,7 +74,7 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
       width={at.width}
       height={at.height}
       aria-label="mixer desk"
-      onClick={(e) => e.target === e.currentTarget && pick(null)}
+      onClick={onSelect && ((e) => e.target === e.currentTarget && pick(null))}
     >
       {desk.strips.map((st) => {
         const x = at.x.get(st.id) ?? 0;
