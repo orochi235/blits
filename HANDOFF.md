@@ -45,9 +45,13 @@ only the ones that don't have obvious answers should be kept".
   (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd, answers in its `answers` collection), and fix 404 on
   `core.time.owner` waiting to land (`skulkr scour land core.time.owner`, once Mike says).
 
-**Then:** fix the `fns` first-frame regression. Bisected to `56d4b5dff` (scour 289): `markSubject` in
-`src/engine/lanes/off.ts` scans every voice for every newly numbered subject, 15 → 430 ms at 10,000. The TODO entry
-"Numbering a subject scans every voice in the mix" has the plan and close condition.
+**Done since:** the `fns` first-frame regression is fixed (`da1cff3bd`, 409 → 22 ms; `markSubject` looks off-lane
+voices up by subject). skulkr (`~/src/skulkr`, commits `38ff201`..`c6d1787`, unpushed) now triages every area with
+something awaiting a ruling by default, starting the drain when a fix run or delve ends; triage may rule `filed`
+against an existing `docs/TODO.md` entry; its brief rules by CLAUDE.md rules first and every ask must say why no rule
+settles it; the ask list drops ids ruled since. Mike asked for this default (2026-12-22): "make sure skulkr actually
+works that way by default". Its dashboard suite failed on one fleet node (`pref.ramp is not a function`, a stale
+linked library there, likely); unverified on another node.
 
 **TODO triage** (2026-12-22, "let's do a triage pass"): four agents checked every entry against the code; none was
 quietly done. About 60 entries still have no `Closes when` line, and nine need a test or fleet run to settle; neither
