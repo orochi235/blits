@@ -183,6 +183,7 @@ async function soughtSmall(small: Small) {
   const { seq } = s.t;
   s.on();
   const later = takeAll(s);
+  if (small.name === 'cued and pulled later') s.reduce();
   s.m.seek({ frame: seq });
   return { s, seq, was, later, back: takeAll(s) };
 }
@@ -385,15 +386,25 @@ describe('a seek back does to each field what the census says', () => {
       });
 
       it('clock: no longer as the later frame had it', async () => {
+        const { s, seq } = await run;
         expect(
-          await wrong('clock', (r, k) =>
-            k in outright
+          await wrong('clock', (r, k) => {
+            if (r.fields === mixFields) {
+              const m = r.name === 'mix' ? s.m : (s as Scene).other;
+              if (k === 'waking')
+                return (
+                  m === undefined ||
+                  (m.dozed === null && !m.cued.some((v) => v.dozed || v.waking)) ||
+                  at(r.back, k).value === true
+                );
+              if (k === 'reducedNow') return at(r.back, k).value === m?.reduced;
+            }
+            return k in outright
               ? at(r.back, k).value === outright[k]
               : at(r.was, k).says === at(r.later, k).says ||
-                at(r.back, k).says !== at(r.later, k).says,
-          ),
+                  at(r.back, k).says !== at(r.later, k).says;
+          }),
         ).toEqual([]);
-        const { s, seq } = await run;
         const t = s.t.frames.numbered(seq)?.at;
         expect([s.t.now, s.m.sentTo, s.m.heldTo]).toEqual([t, t, t]);
       });
@@ -405,7 +416,9 @@ describe('a seek back does to each field what the census says', () => {
         const blank = take(blankVoice(s.m));
         expect(now.get('parked')?.value).toBe(true);
         for (const k of [...holds(voiceFields, 'fixed'), ...holds(voiceFields, 'host')])
-          expect(now.get(k)?.value, k).toBe(was.get(k)?.value);
+          expect(now.get(k)?.value, k).toBe(
+            k === 'laneDecision' ? blank.get(k)?.value : was.get(k)?.value,
+          );
         for (const k of [...holds(voiceFields, 'derived'), ...holds(voiceFields, 'scratch')])
           if (!apart.has(k)) expect(now.get(k)?.says, k).toBe(blank.get(k)?.says);
       });
@@ -445,6 +458,7 @@ async function played(ways: Ways, touch: (s: Scene, sought: boolean) => void): P
   if (ways.store) await sys(s).prepare(BACK);
   sys(s).seek(BACK);
   touch(s, true);
+  out.push(JSON.stringify(s.m.describe().voices.map((v) => v.lane)));
   read();
   for (let t = 0; t < 160; t += 20) frame();
   out.push(JSON.stringify(s.m.drain().map((e) => [e.timestamp, e.voice, e.event])));
@@ -456,6 +470,22 @@ describe('what the census says nothing reads', () => {
   const clear = (o: object, names: readonly string[], blank: State) => {
     for (const k of names) state(o)[k] = blank[k];
   };
+  it('keeps the wake scheduled by a seek into sleep', async () => {
+    const play = async (clearStale: boolean) => {
+      const make = smalls.find((make) => make().name === 'woken') as () => Small;
+      const { s } = await soughtSmall(make());
+      expect(s.m.cued.some((v) => v.dozed || v.waking) || s.m.dozed !== null).toBe(true);
+      if (clearStale) {
+        const names = Object.keys(mixFields).filter((k) => mixFields[k]?.stale);
+        clear(s.m, names, blankMix(s.m));
+      }
+      expect(s.m.waking).toBe(true);
+      s.on();
+      return takeAll(s).mix.get('dozed')?.says;
+    };
+    expect(await play(true)).toBe(await play(false));
+  });
+
   for (const ways of WAYS)
     describe(said(ways), () => {
       const clearing = (fate: Fate | 'stale') => (s: Scene) => {
@@ -491,6 +521,7 @@ describe('a projection’s copy takes of each field what the census says', () =>
         s.until(LATER);
         const copy = vi.spyOn(Voice.prototype, 'copy');
         const join = vi.spyOn(Transport.prototype, 'join');
+        const places = s.m.places === null ? undefined : vi.spyOn(s.m.places, 'backTo');
         const before = takeAll(s);
         const p = s.t.project(back ? BACK : s.t.now).of(s.m as Mix<Part, Pose>);
         const copies = copy.mock.contexts.map((v, i) => [v, copy.mock.results[i]?.value]) as [
@@ -501,15 +532,20 @@ describe('a projection’s copy takes of each field what the census says', () =>
         const mixed = join.mock.calls[j]?.[0] as unknown as AnyMixer;
         const wrong: string[] = [];
         const check = (fields: Fields, live: object, of: object, blank: State, name: string) => {
-          for (const [k, { copy: how }] of Object.entries(fields)) {
+          for (const [k, { copy: rule }] of Object.entries(fields)) {
+            const how = typeof rule === 'string' ? rule : back ? rule.back : rule.ahead;
             const a = state(live)[k];
             const b = state(of)[k];
             const ok =
-              how === 'share'
-                ? Object.is(a, b)
-                : how === 'blank'
-                  ? digest(b) === digest(blank[k])
-                  : typeof a !== 'object' || a === null || a !== b;
+              how === 'view'
+                ? b === (places?.mock.results[0]?.value ?? a)
+                : how === 'resample'
+                  ? b === s.m.reduced
+                  : how === 'share'
+                    ? Object.is(a, b)
+                    : how === 'blank'
+                      ? digest(b) === digest(blank[k])
+                      : typeof a !== 'object' || a === null || a !== b;
             if (!ok)
               wrong.push(`${name}.${k} is not ${how}: ${digest(a)} → ${digest(b)}`.slice(0, 400));
           }
@@ -519,10 +555,9 @@ describe('a projection’s copy takes of each field what the census says', () =>
           expect(copies.length).toBeGreaterThan(20);
           for (const [live, of] of copies)
             check(voiceFields, live, of, blankVoice(s.m), (live as AnyVoice).spec.name ?? '');
-        } else {
-          check(mixFields, s.m, mixed, blankMix(s.m), 'mix');
-          check(transportFields, s.t, mixed.transport, blankTransport(), 'transport');
         }
+        check(mixFields, s.m, mixed, blankMix(s.m), 'mix');
+        check(transportFields, s.t, mixed.transport, blankTransport(), 'transport');
         expect(wrong).toEqual([]);
 
         // Reading through the copies writes to them alone.
