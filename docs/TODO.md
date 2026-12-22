@@ -43,7 +43,7 @@ Owner tags:
   what the splice drops, or keep the held run's ends, so `reachable()` and the frames prepared for a seek agree with what
   is kept.
 - **[agent] An owner's `weightOf` reads its last probed frame, not this one** (2026-12-21, scour
-  `apps.playground.blits.stamps` D58, recurs D50): the playground guesses whether an owner was read this frame from its
+  `apps.playground.blits.stamps` D58, recurs D50; `apps.playground.blits.load` D166, D178): the playground guesses whether an owner was read this frame from its
   children's weights (`course.ts` weighing), and each patch to that guess misses the next case. Have the engine say
   whether it read the owner this frame, through `weightOf` or beside it (`src/types/voice.ts`), then delete the guess.
 - **[agent] A follower restored between copies takes too long a step after a seek back** (2026-12-18, measured):
