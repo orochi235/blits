@@ -1,9 +1,9 @@
 import type { Handle, Sent, WatchedFrame } from '../../../types.js';
 import type { PullRead } from '../../lanes/pull/pull.js';
-import { checkHostTime } from '../../time/clock.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
-import { copyPose, FrameDelivery } from './frame.js';
+import { reading } from '../signals/reading.js';
+import { copyPose, copySent, FrameDelivery } from './frame.js';
 
 type Any = Mixer<unknown, unknown>;
 type Frame = WatchedFrame<unknown, unknown>;
@@ -17,6 +17,7 @@ export interface Held {
 /** What one transport has swapped while watched or held. */
 interface Ctl {
   tapped: number;
+  frame: number;
   pending: Set<WeakRef<Any>>;
   held: Held | null;
   hostTimestamp?: number;
@@ -29,7 +30,7 @@ const ctls = new WeakMap<Transport, Ctl>();
 export function ctlOf(t: Transport): Ctl {
   let c = ctls.get(t);
   if (c === undefined) {
-    c = { tapped: 0, pending: new Set(), held: null, unsync: null };
+    c = { tapped: 0, frame: 0, pending: new Set(), held: null, unsync: null };
     ctls.set(t, c);
   }
   return c;
@@ -40,26 +41,25 @@ export function fit(t: Transport): void {
   const c = ctlOf(t);
   const wants = c.tapped > 0 || c.held !== null;
   if (wants && c.unsync === null) {
-    const sync = proto(t).sync as (ts: number) => void;
     c.unsync = swap(t, 'sync', (ts: number) => {
       // Refused before the frame is handed over, which a sync that throws does not end.
-      checkHostTime(ts);
+      t.validateSync(ts);
       flushEach(t);
       const previous = c.hostTimestamp;
       c.hostTimestamp = ts;
       const held = c.held;
       const seq = t.seq;
       try {
-        if (!held?.active) sync.call(t, ts);
+        if (!held?.active) t.syncChecked(ts);
         else held.sync(ts);
       } catch (error) {
         if (t.seq === seq) {
           if (previous === undefined) delete c.hostTimestamp;
           else c.hostTimestamp = previous;
-        } else ageEach(t);
+        } else ageEach(t, c);
         throw error;
       }
-      ageEach(t);
+      ageEach(t, c);
     });
   } else if (!wants && c.unsync !== null) {
     c.unsync();
@@ -82,8 +82,10 @@ export function flushEach(t: Transport): void {
 }
 
 /** Lets go of the subjects each mix read that the frame just begun leaves behind. */
-export function ageEach(t: Transport): void {
-  for (const m of t.members) age(m);
+export function ageEach(t: Transport, ctl = ctls.get(t)): void {
+  if (ctl === undefined || ctl.tapped === 0) return;
+  const frame = ++ctl.frame;
+  for (const m of t.members) age(m, frame);
 }
 
 /**
@@ -116,6 +118,8 @@ interface Tap {
   /** The frames `seen` and `was` were read in. */
   seenAt: number;
   wasAt: number;
+  seenSeq: number;
+  wasSeq: number;
   untap: () => void;
 }
 
@@ -144,18 +148,20 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
     const pull = p.pull as (
       subjects: Iterable<unknown>,
       into: Record<string, Float64Array>,
-      read: PullRead<unknown>,
+      read?: PullRead<unknown>,
     ) => void;
     const drain = p.drain as Any['drain'];
     const puts = [
-      swap(mix, 'probe', (subject: unknown, out?: unknown) => {
-        const pose = probe.call(mix, subject, out);
+      swap(mix, 'probe', (subject: unknown, out?: unknown, opts?: Parameters<Any['probe']>[2]) => {
+        if (mix.readDepth > 0 || reading.mix !== null) return probe.call(mix, subject, out, opts);
+        const pose = probe.call(mix, subject, out, opts);
         recordFrame(mix, (frame) => frame.probed.push({ subject, pose: copyPose(pose) }), [
           subject,
         ]);
         return pose;
       }),
       swap(mix, 'pull', (subjects: Iterable<unknown>, into: Record<string, Float64Array>) => {
+        if (mix.readDepth > 0 || reading.mix !== null) return pull.call(mix, subjects, into);
         pull.call(mix, subjects, into, (read, resolved) => {
           const columns = Object.fromEntries(
             resolved.map(({ key, out, axes }) => [key, written(out, read.length * axes)]),
@@ -172,7 +178,7 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
         const out = drain.call(mix, tag);
         if (out.length > 0)
           recordFrame(mix, (frame) => {
-            for (const e of out) frame.sent.push({ ...(e as Sent<unknown, unknown>) });
+            for (const e of out) frame.sent.push(copySent(e as Sent<unknown, unknown>));
           });
         return out;
       }),
@@ -186,6 +192,8 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       was: new Set(),
       seenAt: Number.NaN,
       wasAt: Number.NaN,
+      seenSeq: Number.NaN,
+      wasSeq: Number.NaN,
       untap: () => {
         for (const put of puts) put();
       },
@@ -215,15 +223,16 @@ function stopper(ref: WeakRef<Any>, sub: object): () => void {
 }
 
 /** Whether subjects read in frame `at` are recent where the mix stands: that frame or the one before. */
-const recent = (mix: Any, at: number) => Math.abs(mix.transport.seq - at) <= 1;
+const recent = (frame: number, at: number) => frame - at <= 1;
 
 /** The subjects the host read in the frame the mix stands at and the one before. */
 export function recentReads(mix: Any): unknown[] {
   const t = taps.get(mix);
   const out: unknown[] = [];
   if (t === undefined) return out;
-  if (recent(mix, t.wasAt)) for (const s of t.was) out.push(s);
-  if (recent(mix, t.seenAt)) for (const s of t.seen) out.push(s);
+  const frame = ctlOf(mix.transport).frame;
+  if (recent(frame, t.wasAt)) for (const s of t.was) out.push(s);
+  if (recent(frame, t.seenAt)) for (const s of t.seen) out.push(s);
   return out;
 }
 
@@ -232,8 +241,8 @@ export function cutReads(transport: Transport, seq: number): void {
   for (const m of transport.members) {
     const tap = taps.get(m);
     if (tap === undefined) continue;
-    if (tap.seenAt > seq) tap.seen.clear();
-    if (tap.wasAt > seq) tap.was.clear();
+    if (tap.seenSeq > seq) tap.seen.clear();
+    if (tap.wasSeq > seq) tap.was.clear();
   }
 }
 
@@ -246,11 +255,11 @@ export function retireTap(mix: Any): void {
 }
 
 /** Lets go of the subjects no longer recent, which the sync just made so with no read since. */
-function age(mix: Any): void {
+function age(mix: Any, frame: number): void {
   const t = taps.get(mix);
   if (t === undefined) return;
-  if (t.was.size > 0 && !recent(mix, t.wasAt)) t.was = new Set();
-  if (t.seen.size > 0 && !recent(mix, t.seenAt)) t.seen = new Set();
+  if (t.was.size > 0 && !recent(frame, t.wasAt)) t.was.clear();
+  if (t.seen.size > 0 && !recent(frame, t.seenAt)) t.seen.clear();
 }
 
 /** Puts back what watching `mix` swapped, whoever is still watching. */
@@ -275,17 +284,21 @@ function recordFrame(
 ): void {
   const t = taps.get(mix);
   if (t === undefined) return;
-  const seq = mix.transport.seq;
+  const seq = mix.seq;
   if (t.delivery.delivering(seq)) return;
   const previous = t.frame;
   if (previous === null || previous.seq !== seq) {
-    if (t.seenAt !== seq) {
+    const ctl = ctlOf(mix.transport);
+    if (t.seenAt !== ctl.frame) {
+      const old = t.was;
+      old.clear();
       t.was = t.seen;
       t.wasAt = t.seenAt;
-      t.seen = new Set();
-      t.seenAt = seq;
+      t.wasSeq = t.seenSeq;
+      t.seen = old;
+      t.seenAt = ctl.frame;
     }
-    const ctl = ctlOf(mix.transport);
+    t.seenSeq = seq;
     t.frame = {
       seq,
       now: mix.sampled,

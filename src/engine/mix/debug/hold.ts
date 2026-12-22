@@ -1,14 +1,16 @@
 import type { Hold } from '../../../types.js';
-import { seekUntold, validateSeek } from '../../history/seek/entry.js';
+import { refuseSeek, seekUntold, validateSeek } from '../../history/seek/entry.js';
 import { checkSeek } from '../../history/seek/seek.js';
 import { deferHeldCall, hostAhead, muteHeldTape, nextStamp } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
 import { checkHostTime } from '../../time/clock.js';
 import { checkGrid } from '../../time/grid.js';
+import { commitGrids, setGrid as writeGrid } from '../../time/grid-set.js';
 import { above, jumpFrom } from '../../time/transport/stamps.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
+import { refuseInAnyRead } from '../refuse.js';
 import { ageEach, ctlOf, fit, flushEach, proto, swap } from './tap.js';
 
 type Any = Mixer<unknown, unknown>;
@@ -30,6 +32,7 @@ export function reachOf(t: Transport, seeking: boolean): number {
 }
 
 export function hold(t: Transport): Hold {
+  refuseInAnyRead(t.members, 'hold');
   const c = ctlOf(t);
   if (c.held !== null) throw new Error('blits: that mix is held already; free it first');
   const p = proto(t);
@@ -53,17 +56,19 @@ export function hold(t: Transport): Hold {
   const hushed = (fn: () => void) => {
     const was = quiet;
     quiet = true;
+    t.hushed++;
     try {
       fn();
     } finally {
       quiet = was;
+      t.unhush();
     }
   };
   /** The hold's own seek: hushed, but for its `onSeek` listeners, whose host calls wait as any do. */
-  const seekHeld = (to: number | { readonly frame: number }) => {
+  const seekHeld = (to: number | { readonly frame: number }, beginsFrame = true) => {
     let tell = () => {};
     hushed(() => {
-      tell = seekUntold(t, to);
+      tell = seekUntold(t, to, beginsFrame);
     });
     tell();
   };
@@ -75,11 +80,12 @@ export function hold(t: Transport): Hold {
   const later = (fn: () => void) => {
     if (!defer(fn)) fn();
   };
-  const at = () => {
+  const at = (checked = false) => {
     const was = running;
     running = true;
     try {
-      sync.call(t, line);
+      if (checked) t.syncChecked(line);
+      else sync.call(t, line);
     } finally {
       running = was;
     }
@@ -117,7 +123,15 @@ export function hold(t: Transport): Hold {
         } catch {}
         return timeKept(at);
       };
-    return () => (t.frames.numbered(f.seq) === f ? frame : timeKept(f.at));
+    return () => {
+      if (t.frames.numbered(f.seq) === f) {
+        try {
+          seekableFrame(t, f.seq);
+          return frame;
+        } catch {}
+      }
+      return timeKept(f.at);
+    };
   };
 
   deferHeldCall.set(t, defer);
@@ -133,11 +147,16 @@ export function hold(t: Transport): Hold {
   }
   puts.push(
     swap(t, 'ramp', (r: number, over: number) => {
+      refuseInAnyRead(t.members, 'ramp');
       t.checkRamp(r, over);
       later(() => ramp.call(t, r, over));
     }),
-    swap(t, 'rebase', () => later(() => rebase.call(t))),
+    swap(t, 'rebase', () => {
+      refuseInAnyRead(t.members, 'rebase');
+      later(() => rebase.call(t));
+    }),
     swap(t, 'setGrid', (g: number, m: Any | null, origin?: number) => {
+      refuseInAnyRead(t.members, 'set the grid');
       checkGrid(g);
       later(() => setGrid.call(t, g, m, origin));
     }),
@@ -169,7 +188,7 @@ export function hold(t: Transport): Hold {
       // Even a driver call can change the rate, so stop at its stamp before inverting the clock again.
       if (next !== undefined && boundary <= u && t.drive === null) {
         if (next.at > target) {
-          seekHeld(target);
+          seekHeld(target, false);
           break;
         }
         const depth = tape?.undoDepth();
@@ -177,7 +196,7 @@ export function hold(t: Transport): Hold {
         at();
         if (freed || t.now === target) break;
         if (t.now > target || tape?.undoDepth() === depth) {
-          seekHeld(target);
+          seekHeld(target, false);
           break;
         }
         continue;
@@ -186,13 +205,13 @@ export function hold(t: Transport): Hold {
         line = Math.max(line, u + t.offset);
         at();
       } else if (tape !== undefined) {
-        seekHeld(target);
+        seekHeld(target, false);
       } else {
         throw new RangeError("blits: the mix's own rate is 0, so it never moves");
       }
       break;
     }
-    for (const m of t.members) m.stir();
+    if (!freed) for (const m of t.members) m.stir();
   };
 
   c.held = {
@@ -200,8 +219,6 @@ export function hold(t: Transport): Hold {
       return !freed;
     },
     sync(ts) {
-      // Before the arithmetic, which a bad time would leave at NaN or skip.
-      checkHostTime(ts);
       const next = Number.isNaN(line)
         ? ts
         : rate !== 0 && !Number.isNaN(host) && ts > host
@@ -210,7 +227,7 @@ export function hold(t: Transport): Hold {
       checkHostTime(next);
       line = next;
       host = ts;
-      at();
+      at(true);
     },
     free: () => handle.free(),
   };
@@ -233,6 +250,7 @@ export function hold(t: Transport): Hold {
     },
     set rate(r: number) {
       live();
+      refuseInAnyRead(t.members, 'set the hold rate');
       if (!(r >= 0 && r < Number.POSITIVE_INFINITY))
         throw new RangeError(`blits: a hold's rate is a finite number, 0 or more, not ${r}`);
       rate = r;
@@ -248,7 +266,6 @@ export function hold(t: Transport): Hold {
       flushEach(t);
       if (freed) return;
       seekHeld(to);
-      ageEach(t);
     },
     get grid() {
       return t.grid;
@@ -258,13 +275,17 @@ export function hold(t: Transport): Hold {
     },
     setGrid(g, mix) {
       live();
+      refuseInAnyRead(t.members, 'set the grid');
       const m = mix as Any | undefined;
       if (m !== undefined && !t.members.includes(m))
         throw new Error('blits: that mix is not on the held clock');
-      hushed(() => t.setGrid(g, m !== undefined && t.shared && t.grid === 0 ? m : null));
+      hushed(() =>
+        writeGrid(t, g, m !== undefined && t.shared && t.grid === 0 ? m : null, undefined, true),
+      );
     },
     step(ms) {
       live();
+      refuseSeek(t);
       if (!(ms >= 0 && ms < Number.POSITIVE_INFINITY))
         throw new RangeError(`blits: a hold steps a finite number of ms, 0 or more, not ${ms}`);
       if (ms === 0) return;
@@ -282,11 +303,13 @@ export function hold(t: Transport): Hold {
     },
     free() {
       if (freed) return;
+      refuseInAnyRead(t.members, 'free the hold');
       freed = true;
       const still = t.heldStill;
       t.heldStill = false;
       try {
         rebase.call(t);
+        if (t.gridsHeld) commitGrids(t);
         // Still behind the guard on the tape, so a call made behind its last one cuts nothing.
         // One that throws now leaves the rest to run, and `free` to finish, as a ticker does.
         for (const fn of queue)
@@ -299,6 +322,7 @@ export function hold(t: Transport): Hold {
         // A handle kept after its free keeps none of the calls it made.
         queue.length = 0;
         for (const put of puts.reverse()) put();
+        puts.length = 0;
         c.held = null;
         fit(t);
         t.woke();
@@ -318,6 +342,7 @@ export function hold(t: Transport): Hold {
         freed = true;
         queue.length = 0;
         for (const put of puts.reverse()) put();
+        puts.length = 0;
         c.held = null;
         t.heldStill = false;
         t.restoreDozedRamp(pending);
@@ -330,6 +355,6 @@ export function hold(t: Transport): Hold {
   fit(t);
   t.woke();
   // Each mix's own listeners too, as the hold's rate does; none where a woken host freed it.
-  if (!freed) for (const m of [...t.members]) m.wake();
+  for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();
   return handle;
 }

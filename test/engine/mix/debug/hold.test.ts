@@ -448,3 +448,124 @@ it('replays a taped drop of a mix the host dropped again under a hold behind it'
   h.free();
   m.close();
 });
+
+it('falls back to reach when a queued numbered seek expires but its anchor remains', () => {
+  const m = mix<object, Pose>(K, { history: { ms: 100, tape } });
+  m.sync(0);
+  const frame = m.seq;
+  m.sync(100);
+  const h = entryOf(m).hold();
+  m.seek({ frame });
+  h.step(90);
+  const reach = h.reach;
+  h.free();
+  expect(m.now).toBe(reach);
+  m.close();
+});
+
+it('queues a host rate written by a wake listener during a held seek', () => {
+  const { m, e } = setup();
+  const h = e.hold();
+  m.onWake(() => {
+    m.rate = 0.5;
+  });
+  h.seek(50);
+  expect(m.rate).toBe(1);
+  h.free();
+  expect(m.rate).toBe(0.5);
+  m.close();
+});
+
+it('refuses held clock changes before a patch can queue them or deliver a frame', () => {
+  const { m, e } = setup();
+  const h = e.hold();
+  let armed = false;
+  let delivered = 0;
+  e.watch(() => delivered++);
+  const changes = [
+    () => m.ramp(0.5, 0),
+    () => m.seek(50),
+    () => m.sync(300),
+    () => h.seek(50),
+    () => h.step(5),
+    () => h.setGrid(10),
+    () => {
+      h.rate = 1;
+    },
+    () => h.free(),
+  ];
+  m.cue({
+    patch: patch<object, Pose>(
+      100,
+      () => {
+        if (armed) {
+          armed = false;
+          for (const change of changes) expect(change).toThrow(/inside a patch/);
+        }
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.probe(a);
+  armed = true;
+  m.probe({ id: 'second' });
+  expect(armed).toBe(false);
+  expect(delivered).toBe(0);
+  expect(h.now).toBe(100);
+  h.free();
+  expect(m.rate).toBe(1);
+  expect(m.now).toBe(100);
+  m.close();
+});
+
+it('refuses seek, step and sync inside the Mix.call that acquired a hold', () => {
+  const { m, e } = setup();
+  m.call('refused moves', () => {
+    const h = e.hold();
+    expect(() => h.seek(50)).toThrow(/inside Mix.call/);
+    expect(() => h.step(10)).toThrow(/inside Mix.call/);
+    expect(() => m.sync(200)).toThrow(/inside Mix.call/);
+    expect(h.now).toBe(100);
+    h.free();
+  });
+  m.close();
+});
+
+it('wakes a remaining unlisted member once when the first wake closes the held mix', () => {
+  const t = transport();
+  const m = mix<object, Pose>(K, { transport: t });
+  const other = mix<object, Pose>(K, { transport: t, listed: false });
+  let wakes = 0;
+  m.onWake(() => m.close());
+  other.onWake(() => wakes++);
+  entryOf(m).hold();
+  expect(wakes).toBe(1);
+  other.close();
+});
+
+it.each(['debugger', 'host', 'equal host'] as const)(
+  'keeps the %s grid write’s tape ownership across a hold',
+  (owner) => {
+    const t = transport({ history: { ms: 2000, tape } });
+    const m = mix<object, Pose>(K, { transport: t });
+    t.sync(0);
+    t.sync(50);
+    t.sync(100);
+    m.cue({ patch: clock, start: 100 });
+    const depth = t.tape?.undoDepth() ?? 0;
+    t.seek(50);
+    expect(t.tape?.undoDepth()).toBeLessThan(depth);
+    if (owner === 'host') t.grid = 10;
+    const h = entryOf(m).hold();
+    if (owner !== 'host') h.setGrid(10);
+    if (owner !== 'debugger') h.step(100);
+    if (owner === 'equal host') t.grid = 10;
+    h.free();
+    t.sync(300);
+    t.sync(500);
+    expect(t.grid).toBe(10);
+    expect(t.tape?.undoDepth()).toBe(depth + (owner === 'debugger' ? 0 : 1));
+    m.close();
+  },
+);

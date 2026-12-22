@@ -6,6 +6,7 @@ import { inspectPage } from '../../history/tape/inspect-page.js';
 import { projectStopped } from '../../history/tape/project.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
+import { refuseInAnyRead } from '../refuse.js';
 import { wasReadEarly } from './early-reads.js';
 import { hold, reachOf } from './hold.js';
 import { ctlOf, recentReads, tap, untap } from './tap.js';
@@ -149,7 +150,8 @@ export function register(mix: Any): void {
         : { ms: h.ms, tape: transport.tape !== undefined, added: added.has(transport) };
     },
     get reach() {
-      return mix.dropped && transport.history === undefined ? mix.now : reachOf(transport, false);
+      const reach = reachOf(transport, false);
+      return mix.dropped ? Math.min(mix.now, reach) : reach;
     },
     get sampled() {
       return mix.sampled;
@@ -175,7 +177,7 @@ export function register(mix: Any): void {
     },
     subjects: () => subjectsOf(mix),
     knows: (subject) =>
-      mix.chains.has(subject) || wasReadEarly(mix, subject) || subjectsOf(mix).includes(subject),
+      mix.chains.has(subject) || wasReadEarly(mix, subject) || knowsCued(mix, subject),
     read: (subject, at) => {
       const time = at === undefined ? mix.now : at;
       if (at === undefined && Number.isNaN(time)) {
@@ -208,13 +210,15 @@ export function unregister(mix: Any): void {
   const r = registry();
   const entry = r.entries_.get(mix);
   if (entry === undefined || !r.refs.has(entry.id)) return;
+  const t = mix.transport;
+  const held = ctlOf(t).held;
+  const listed = (m: object) => m !== mix && r.refs.has(r.entries_.get(m)?.id ?? -1);
+  const releaseHold = held !== null && !t.members.some(listed);
+  if (releaseHold) refuseInAnyRead(t.members, 'free the hold');
   r.refs.delete(entry.id);
   r.gone.unregister(mix);
   untap(mix);
-  const t = mix.transport;
-  const held = ctlOf(t).held;
-  const listed = (m: object) => r.refs.has(r.entries_.get(m)?.id ?? -1);
-  if (held !== null && !t.members.some(listed)) held.free();
+  if (releaseHold) held.free();
   tell(r, { kind: 'gone', id: entry.id });
 }
 
@@ -255,7 +259,15 @@ function guess(subject: unknown): string {
 
 function subjectsOf(mix: Any): unknown[] {
   const out = new Set<unknown>(recentReads(mix));
-  for (const v of mix.cued)
-    if (v.state !== 'done') for (const s of v.spec.subjects ?? []) out.add(s);
+  for (const s of cuedSubjects(mix)) out.add(s);
   return [...out];
+}
+
+function* cuedSubjects(mix: Any) {
+  for (const v of mix.cued) if (v.state !== 'done') yield* v.spec.subjects ?? [];
+}
+
+function knowsCued(mix: Any, subject: unknown): boolean {
+  for (const s of cuedSubjects(mix)) if (s === subject || Object.is(s, subject)) return true;
+  return false;
 }

@@ -1,4 +1,4 @@
-import type { WatchedFrame } from '../../../types.js';
+import type { Sent, WatchedFrame } from '../../../types.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import { clonePose } from './clone.js';
 
@@ -14,9 +14,13 @@ export function copyFrame<I, O>(frame: WatchedFrame<I, O>): WatchedFrame<I, O> {
         Object.entries(columns).map(([key, column]) => [key, column?.slice()]),
       ),
     })),
-    sent: frame.sent.map((entry) => ({ ...entry, tags: entry.tags.slice() })),
+    sent: frame.sent.map(copySent),
     voices: frame.voices.slice(),
   };
+}
+
+export function copySent<I, O>(entry: Sent<I, O>): Sent<I, O> {
+  return { ...entry, tags: entry.tags.slice() };
 }
 
 export function copyPose<T>(pose: T): T {

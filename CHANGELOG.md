@@ -8,6 +8,30 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Grid changes made over recorded calls keep their original tape ownership when playback catches up during a debugger hold.
+
+- Watched subjects expire after two host frames during paused holds and across seeks.
+
+- Debug watches and holds refuse prohibited clock changes before delivering frames, changing state, or queueing host calls.
+
+- Watching a mix no longer keeps pre-sync subjects known after the first sync.
+
+- Dropped mixes report their stopped frame number and cap their watched history reach at the stopped time.
+
+- Watched events retain the tags present when the host drained them.
+
+- Watched frames omit probes and pulls made from inside another read.
+
+- Watched probes honor the requested role and fill its role weights.
+
+- Rate writes from wake listeners during a held clock change wait until release.
+
+- A hold freed by a wake listener no longer wakes the remaining members twice.
+
+- A freed hold releases the restoration closures for former transport members.
+
+- Queued numbered seeks fall back to reachable time when their retained anchor expires.
+
 - **A frame that numbers many subjects no longer asks every voice about each one.** Since 1.11.0, each subject a mix
   met for the first time was checked against every voice off lanes, so cueing 10,000 one-subject `fn` voices made the
   first frame take about 430 ms. It is back to about 22 ms: the voices off lanes that name subjects are looked up by subject.

@@ -39,12 +39,16 @@ describe('watching', () => {
     t.sync(0);
     m.probe(a);
     t.drop(m);
+    const stopped = m.seq;
     t.sync(16);
     t.sync(32);
     expect(frames).toHaveLength(1);
     expect(frames[0]?.probed.map((p) => p.subject)).toEqual([a]);
     expect(taps.get(m)?.seen.size).toBe(0);
     expect(taps.get(m)?.was.size).toBe(0);
+    m.probe(b);
+    t.sync(48);
+    expect(frames[1]?.seq).toBe(stopped);
 
     stop();
     m.close();
@@ -115,7 +119,8 @@ describe('watching', () => {
       },
       { writes: ['x'] },
     );
-    m.cue({ patch: pinger, start: 0 });
+    const tags = ['original'];
+    m.cue({ patch: pinger, start: 0, tags });
     const frames: WatchedFrame<Part, Pose>[] = [];
     const off = entryOf(m).watch((f) => frames.push(f));
     m.sync(0);
@@ -126,7 +131,9 @@ describe('watching', () => {
       e.event = 'edited';
       e.timestamp = -1;
     }
+    tags[0] = 'edited';
     m.sync(16);
+    expect(frames[0]?.sent[0]?.tags).toEqual(['original']);
     expect(frames[0]?.sent.map((e) => [e.event, e.timestamp])).toEqual([['ping', at]]);
     off();
     m.close();
@@ -412,4 +419,98 @@ it('skips a stopped subscription in a reentrant frame backlog', () => {
   expect(seen).not.toContain(16);
   stopA();
   m.close();
+});
+
+it('keeps only two watched host frames during a paused hold', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const e = entryOf(m);
+  e.watch(() => {});
+  m.sync(0);
+  const h = e.hold();
+  for (let i = 1; i <= 5; i++) {
+    m.probe({ id: String(i) });
+    m.sync(i);
+  }
+  expect(e.subjects()).toEqual([{ id: '5' }]);
+  h.free();
+  m.close();
+});
+
+it('expires watched reads across forward seeks without a sync', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const e = entryOf(m);
+  e.watch(() => {});
+  m.sync(0);
+  m.probe(a);
+  m.seek(10);
+  expect(e.subjects()).toEqual([a]);
+  m.seek(20);
+  expect(e.subjects()).toEqual([]);
+  expect(taps.get(m)?.seen.size).toBe(0);
+  m.close();
+});
+
+it.each(['probe', 'pull'] as const)('forgets early %s for knows even with a watcher', (read) => {
+  const m = mix<Part, Pose>(K);
+  const e = entryOf(m);
+  e.watch(() => {});
+  if (read === 'probe') m.probe(a);
+  else m.pull([a], { x: new Float64Array(1) });
+  expect(e.knows?.(a)).toBe(true);
+  m.sync(0);
+  expect(e.knows?.(a)).toBe(false);
+  expect(e.subjects()).toEqual([a]);
+  m.close();
+});
+
+it('records the requested role pose and forwards role weights to the host', () => {
+  const m = mix<Part, Pose>(K);
+  m.cue({ patch: clock, role: 'arm' });
+  m.cue({ patch: clock, role: 'leg' });
+  m.sync(0);
+  m.sync(10);
+  const weights = new Map();
+  const options = { role: 'arm', roleWeights: weights };
+  const expected = m.probe(a, undefined, options);
+  const expectedWeights = new Map(weights);
+  weights.clear();
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  entryOf(m).watch((frame) => frames.push(frame));
+  expect(m.probe(a, undefined, options)).toEqual(expected);
+  expect(weights).toEqual(expectedWeights);
+  m.sync(20);
+  expect(frames[0]?.probed[0]?.pose).toEqual(expected);
+  m.close();
+});
+
+it('omits nested probe and pull calls on the same or another watched mix', () => {
+  const m = mix<Part, Pose>(K);
+  const other = mix<Part, Pose>(K);
+  const e = entryOf(m);
+  const second = entryOf(other);
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  e.watch((frame) => frames.push(frame));
+  second.watch((frame) => frames.push(frame));
+  m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      (_p, subject) => {
+        if (subject === a) {
+          m.probe(b);
+          other.pull([b], { x: new Float64Array(1) });
+        }
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  other.sync(0);
+  m.probe(a);
+  m.sync(10);
+  other.sync(10);
+  expect(frames.map((frame) => frame.probed.map((probe) => probe.subject))).toEqual([[a]]);
+  expect(second.subjects()).toEqual([]);
+  m.close();
+  other.close();
 });

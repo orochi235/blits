@@ -1,5 +1,6 @@
 import type { Sought } from '../../../types/mix.js';
-import { cutReads, flushEach } from '../../mix/debug/tap.js';
+import { ageEach, cutReads, flushEach } from '../../mix/debug/tap.js';
+import { refuseInAnyRead } from '../../mix/refuse.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { told } from '../tape/onseek.js';
 import { calling } from '../tape/tape.js';
@@ -19,7 +20,6 @@ export function seekNotice(
   transport: Transport,
   to: number | { readonly frame: number },
 ): () => void {
-  if (calling.has(transport)) throw new Error('blits: cannot seek a transport inside Mix.call');
   validateSeek(transport, to);
   flushEach(transport);
   return seekUntold(transport, to);
@@ -27,6 +27,7 @@ export function seekNotice(
 
 /** Refuses a seek that cannot begin, before delivering a pending watched frame. */
 export function validateSeek(transport: Transport, to: number | { readonly frame: number }): void {
+  refuseSeek(transport);
   if (checkSeek(transport, to)) {
     if (!Number.isFinite(to)) throw new RangeError('blits: a mix seeks to a finite time');
     if (Number.isNaN(transport.now))
@@ -42,6 +43,7 @@ export function validateSeek(transport: Transport, to: number | { readonly frame
 export function seekUntold(
   transport: Transport,
   to: number | { readonly frame: number },
+  beginsFrame = true,
 ): () => void {
   transport.hushed++;
   let sought: Sought;
@@ -51,6 +53,7 @@ export function seekUntold(
     sought = seekTo(transport, to);
     transport.replayRebaseGap = 0;
     if (sought.back) cutReads(transport, sought.frame);
+    if (beginsFrame) ageEach(transport);
     n = ++transport.seeks;
   } finally {
     transport.unhush();
@@ -59,4 +62,10 @@ export function seekUntold(
   return () => {
     if (transport.seeks === n) told(transport, sought);
   };
+}
+
+/** Refuses a clock move before a caller changes state or delivers a watched frame. */
+export function refuseSeek(transport: Transport): void {
+  refuseInAnyRead(transport.members, 'seek');
+  if (calling.has(transport)) throw new Error('blits: cannot seek a transport inside Mix.call');
 }
