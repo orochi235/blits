@@ -1,0 +1,309 @@
+{
+ "run": 427,
+ "areas": [
+  {
+   "area": "core.mix.debug.watch",
+   "ledgerCommit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3a961c120e69410f0311c38d869bb295bc9160e3",
+     "defects": [
+      {
+       "id": "D109",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts",
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D107",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/entry.ts"
+       ]
+      },
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/entry.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/entry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D109",
+       "verdict": "fixed",
+       "line": "[D109] Expired queued numbered seek (scour) | fixed d9850562e",
+       "sha": "d9850562e"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Held mutations queued from read callbacks (scour) | fixed 944a5124f",
+       "sha": "944a5124f"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Held seek during patch sampling (scour) | fixed 944a5124f",
+       "sha": "944a5124f"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] Refused release destroys the hold and queue (scour) | fixed 944a5124f",
+       "sha": "944a5124f"
+      },
+      {
+       "id": "D108",
+       "verdict": "fixed",
+       "line": "[D108] Freed hold retains former members (scour) | fixed 690b6738d",
+       "sha": "690b6738d"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] Closing during a wake wakes remaining members twice (scour) | fixed c6778aa74",
+       "sha": "c6778aa74"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Refused sync publishes a frame or changes held clock inputs (scour) | fixed 944a5124f",
+       "sha": "944a5124f"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Watched probe drops role options (scour) | fixed b575db48b",
+       "sha": "b575db48b"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Nested callback reads appear as host reads (scour) | fixed b48c04f0c",
+       "sha": "b48c04f0c"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Tag edits change pending watched events (scour) | fixed 2c8b14dd7",
+       "sha": "2c8b14dd7"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Dropped mix reports the advancing transport’s frame number (scour) | fixed 62d4dad92",
+       "sha": "62d4dad92"
+      },
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "[D104] Paused holds retain stale watched subjects (scour) | fixed 547fb200b",
+       "sha": "547fb200b"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Watched early reads remain known after first sync (scour) | fixed 8ba1fa826",
+       "sha": "8ba1fa826"
+      },
+      {
+       "id": "D107",
+       "verdict": "fixed",
+       "line": "[D107] Wake listener rate writes bypass the hold queue (scour) | fixed 8094501ce",
+       "sha": "8094501ce"
+      },
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] Held seek bypasses the `Mix.call` guard (scour) | fixed 944a5124f",
+       "sha": "944a5124f"
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] Forward seeks retain stale watched subjects (scour) | fixed 547fb200b",
+       "sha": "547fb200b"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour427-core.mix.debug.watch-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 440,
+       "total": 440
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.534094,
+     "minutes": 9.308016666666667
+    },
+    {
+     "n": 2,
+     "on": "110777ecf743398a978620cc9bda0d9347380edd",
+     "defects": [
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/watch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D95",
+       "verdict": "not a defect",
+       "line": "[D95] Wake listeners bypass held clock queue (scour) | not a defect (no longer applies). The hold restores its quiet state before dispatching wakes, so host rate writes queue until release.",
+       "sha": null
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] Deferred grid writes lose tape ownership (scour) | fixed 8a4c279a9. Pending host overlays are rechecked during held syncs until the hold can record them. Is that repeated overlay scan acceptable during debugger playback?",
+       "sha": "8a4c279a9"
+      },
+      {
+       "id": "D101",
+       "verdict": "not a defect",
+       "line": "[D101] Dropped mix history reaches past its stop (scour) | not a defect (no longer applies). Watched reach is capped at the dropped mix’s stopped time, and frame recording uses its stopped sequence.",
+       "sha": null
+      }
+     ],
+     "commits": 1,
+     "branch": "scour427-core.mix.debug.watch-b2",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 440,
+       "total": 440
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.2215701,
+     "minutes": 4.43435
+    }
+   ]
+  }
+ ],
+ "commit": "3a961c120e69410f0311c38d869bb295bc9160e3",
+ "on": "main",
+ "started": "2026-12-22T22:58:45.046Z"
+}
