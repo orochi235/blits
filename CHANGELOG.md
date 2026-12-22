@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Seeking back restores capped fixed steps from the frames that actually read each subject.
+
 - Fixed-step history attributes sends to their own step, and failed steps discard their own queued events.
 
 - Active fixed-step subjects age out send history even after their last event.

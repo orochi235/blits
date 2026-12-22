@@ -349,6 +349,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   redone: { back: 'clock', copy: 'blank' },
   // By record, cut as each record is put back.
   sends: { back: 'logged', copy: 'blank' },
+  stepBatches: { back: 'logged', copy: 'blank' },
   heldTo: { back: 'clock', copy: 'blank' },
   w: { back: 'scratch', copy: 'blank' },
   names: { back: 'fixed', copy: 'blank' },

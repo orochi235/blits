@@ -1601,3 +1601,38 @@ describe('a change made while the mix sleeps, sought back to its frame after the
     expect(again).toEqual(live);
   });
 });
+
+it('restores capped steps only on frames that read the subject', () => {
+  const m = mix<Part, Pose>(K, {
+    lanes: false,
+    stepMs: 10,
+    maxDt: 20,
+    history: { ms: 500, every: 200, tape },
+  });
+  m.sync(0);
+  m.cue({
+    patch: patch<Part, Pose, { steps: number }>(
+      0,
+      (_phase, _subject, setting) => ({
+        x: setting.state.steps,
+      }),
+      {
+        writes: ['x'],
+        state: () => ({ steps: 0 }),
+        step: (state) => {
+          state.steps++;
+        },
+      },
+    ),
+  });
+  m.probe(a);
+  for (let t = 10; t <= 120; t += 10) {
+    m.sync(t);
+    if (t === 100) expect(m.probe(a).x).toBe(2);
+  }
+  expect(m.probe(a).x).toBe(4);
+  m.seek(100);
+  expect(m.probe(a).x).toBe(2);
+  m.sync(140);
+  expect(m.probe(a).x).toBe(4);
+});

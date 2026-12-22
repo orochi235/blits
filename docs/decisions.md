@@ -269,3 +269,11 @@ DevTools extension's are in their READMEs.
 - **The panel keeps to the part of the page a pinch zoom shows** (2026-12-21, the agent's call, scour
   `panel.ui.Panel~b1` D61), and one larger than that part covers it instead of pinning its corner to it. Pinned, the
   panel would follow every pan, and its far side could never be panned to.
+
+
+## Capped fixed steps on seek
+
+A seek reconstructs each subject from the capped step batches taken when that subject was read.
+A seek between reads takes any remaining due steps as one new capped batch. The batch history stays
+in memory. When it cannot reach the restored state, including history loaded from a store, the mix
+falls back to transport frames and retains the existing warning for missing frame times.

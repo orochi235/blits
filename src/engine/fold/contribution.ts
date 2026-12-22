@@ -23,6 +23,7 @@ import { checkWrites, type Voice } from '../voice/voice.js';
 
 import { endsKept, numericGeometry } from './channels.js';
 import { type Key, restsAt } from './fold.js';
+import { batchEnds, noteBatch } from './step-batches.js';
 import { logSend, rebuildMark, trimSendLog } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
 import { Primed, placeSetting } from './weigh.js';
@@ -50,6 +51,7 @@ function rebuild<I, O>(
   const again = redone === voice.jumps;
   if (!again) mix.resent?.delete(held);
   if (!keeps) return;
+  mix.stepBatches?.delete(held);
   held.state = state;
   held.kept = null;
   held.unkept = undefined;
@@ -452,7 +454,7 @@ function ahead<I, O>(
   const last = usable ? got.at : from.at;
   if (!(at < to) || at - last < apart(mix.opts.history as { every?: number })) return;
   own(voice, held);
-  const sentDuring = mix.tick(voice, subject, held, tick, at);
+  const sentDuring = mix.tick(voice, subject, held, tick, at, true);
   got.state = copyState(voice, held.state);
   got.sentTicks = sentDuring || (usable ? got.sentTicks : 0);
   got.ticks = held.ticks;
@@ -484,6 +486,7 @@ export function tick<I, O>(
   held: Subject<unknown>,
   tick: number,
   to: number,
+  reconstructing = false,
 ): number {
   const now = this.sampled;
   const setting = voice.setting;
@@ -492,7 +495,6 @@ export function tick<I, O>(
   const framePass = setting.pass;
   const due = dueBy(held, tick, to);
   const most = Math.floor((this.opts.maxDt ?? Number.POSITIVE_INFINITY) / tick);
-  const frames = this.transport.frames;
   // A read of the sought frame reconstructs its recorded steps. Once play moves on, the next
   // probe is a new frame and takes only the steps its own cap allows.
   const restore =
@@ -500,24 +502,28 @@ export function tick<I, O>(
     due - held.ticks > most &&
     Number.isNaN(held.probed) &&
     this.resent?.has(held) === true;
-  let uncappedTo = held.ticks;
+  const started = held.ticks;
+  let uncappedTo = started;
   let ends: number[] | undefined;
   if (restore) {
     ends = [];
-    const first = frames.first;
-    if (first === undefined || first.at > held.stepped) {
-      warnOnce(
-        this,
-        'history lost frame times needed to restore fixed steps with maxDt',
-        'fixed steps',
-      );
-      uncappedTo = first === undefined ? due : Math.min(due, dueBy(held, tick, first.at));
-    }
-    if (uncappedTo > held.ticks) ends.push(uncappedTo);
-    for (const frame of frames.all()) {
-      if (frame.at >= to) break;
-      const end = dueBy(held, tick, frame.at);
-      if (end > (ends[ends.length - 1] ?? uncappedTo)) ends.push(end);
+    if (!batchEnds(this, held, reconstructing ? to : now, due, ends)) {
+      const frames = this.transport.frames;
+      const first = frames.first;
+      if (first === undefined || first.at > held.stepped) {
+        warnOnce(
+          this,
+          'history lost frame times needed to restore fixed steps with maxDt',
+          'fixed steps',
+        );
+        uncappedTo = first === undefined ? due : Math.min(due, dueBy(held, tick, first.at));
+      }
+      if (uncappedTo > held.ticks) ends.push(uncappedTo);
+      for (const frame of frames.all()) {
+        if (frame.at >= to) break;
+        const end = dueBy(held, tick, frame.at);
+        if (end > (ends[ends.length - 1] ?? uncappedTo)) ends.push(end);
+      }
     }
   }
   setting.dt = tick;
@@ -562,6 +568,8 @@ export function tick<I, O>(
     setting.setTimes(frameElapsed, framePass);
     this.heldTo = outerHeldTo;
     this.resends = outer;
+    if (logs && !reconstructing && most !== Number.POSITIVE_INFINITY && held.ticks > started)
+      noteBatch(this, held, started);
   }
   return sentDuring;
 }

@@ -1,6 +1,7 @@
 import type { Sought } from '../../../types/mix.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { recount } from '../../fold/roles/roster.js';
+import { cutBatches } from '../../fold/step-batches.js';
 import { isRebuild, rebuildMark, type SendLog } from '../../fold/step-sends.js';
 import { unpull } from '../../lanes/pull/pull.js';
 import { readingAt } from '../../marks/marks.js';
@@ -175,6 +176,7 @@ function putBack<I, O>(
   seq: number,
   copied: number,
 ): void {
+  cutBatches(mix, h, live, seq);
   let sent = 0;
   let redone = false;
   const log = mix.sends?.get(live);
