@@ -53,10 +53,12 @@ export function hold(t: Transport): Hold {
   const hushed = (fn: () => void) => {
     const was = quiet;
     quiet = true;
+    t.hushed++;
     try {
       fn();
     } finally {
       quiet = was;
+      t.unhush();
     }
   };
   /** The hold's own seek: hushed, but for its `onSeek` listeners, whose host calls wait as any do. */
@@ -200,7 +202,7 @@ export function hold(t: Transport): Hold {
       }
       break;
     }
-    for (const m of t.members) m.stir();
+    if (!freed) for (const m of t.members) m.stir();
   };
 
   c.held = {
