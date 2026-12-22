@@ -176,7 +176,7 @@ export function register(mix: Any): void {
     },
     subjects: () => subjectsOf(mix),
     knows: (subject) =>
-      mix.chains.has(subject) || wasReadEarly(mix, subject) || subjectsOf(mix).includes(subject),
+      mix.chains.has(subject) || wasReadEarly(mix, subject) || knowsCued(mix, subject),
     read: (subject, at) => {
       const time = at === undefined ? mix.now : at;
       if (at === undefined && Number.isNaN(time)) {
@@ -256,7 +256,16 @@ function guess(subject: unknown): string {
 
 function subjectsOf(mix: Any): unknown[] {
   const out = new Set<unknown>(recentReads(mix));
-  for (const v of mix.cued)
-    if (v.state !== 'done') for (const s of v.spec.subjects ?? []) out.add(s);
+  for (const s of cuedSubjects(mix)) out.add(s);
   return [...out];
+}
+
+function* cuedSubjects(mix: Any) {
+  for (const v of mix.cued)
+    if (v.state !== 'done') yield* v.spec.subjects ?? [];
+}
+
+function knowsCued(mix: Any, subject: unknown): boolean {
+  for (const s of cuedSubjects(mix)) if (s === subject || Object.is(s, subject)) return true;
+  return false;
 }

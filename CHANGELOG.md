@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Watching a mix no longer keeps pre-sync subjects known after the first sync.
+
 - Dropped mixes report their stopped frame number and cap their watched history reach at the stopped time.
 
 - Watched events retain the tags present when the host drained them.
