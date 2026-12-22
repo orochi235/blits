@@ -1,0 +1,22 @@
+# fleet: BISECT_BENCH=start.mjs bench/bisect.sh 6efbbcf4f1 56d4b5dffc '10000 7 fns' 1 (inside merge 4e15145db, scour289-group-b1)
+  waiting for room
+msb-uai  chosen: 10.5 cores free, 23.8G available (sh -c npm ci --silent && BISECT_BENCH=s…: 1 past run, worst 1.4 cores / 1.6G)
+  keiei    scored 0.78 against msb-uai's 5.77
+  orochi   refuses rotation
+  studio   has 0.0 of its 10 cores free, too few to start on
+  teitou   has 0.4 of its 18 cores free, too few to start on
+  fleet    -8.6 cores spare: 17.7 free on 5 nodes, 24.3 wanted by 2 queued jobs, 2 held back for quick jobs
+  cost     up to 2 core-min (1.4 cores for 1m), displaces 2 core-min of other work
+  base   536136d2
+  updated blits-wt1 on msb-uai at 536136d2
+  loaded 2.3s: sync blits apply 0.9s, sync blits check 0.6s, start 0.4s, sync blits diff 0.1s, sync blits upload 0.0s, gate 0.0s
+  job    382040c0 on msb-uai
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+good 6efbbcf4f1: 23.9 ms
+onto: progress 1/2
+bad 56d4b5dffc: 547.8 ms
+onto: progress 2/2
+threshold 285.85 ms (10000 7 fns, median of 1)
+first slow: 56d4b5dff 2026-12-09 15:56:01 -0500 keep color blends and role folds consistent across lanes

@@ -226,11 +226,14 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   1500 all 13.5–14.2, so nothing piles up): about 1,100 one-subject clips under 110 staggered spans of one owner, near
   60× `named`'s cost a voice. Never profiled. Closes when a `cpuprof.sh spans` run names what leads and it is cut, or
   a README bullet says why a span's clip costs that.
-- **[agent] `start.mjs`'s `fns` first frame went from 13 to about 340 ms** between 2026-11-22 (12.1–13.7 ms, msb-uai,
-  `runs/2026-11-22-numbers-token-check.txt`) and v1.11.0 (338 ms on teitou, `runs/2026-12-16-v1.11.0-vs-short-sampled.txt`;
-  462–514 on keiei, `runs/2026-12-18-scour-landing-keiei.txt`). `bench/start.mjs` has not changed since 2026-11-12,
-  and no run, README bullet or entry noticed. Closes when `bench/bisect.sh`-style search on `start.mjs 10000 7 fns`
-  names the commit and the first frame is back under 20 ms, or a README bullet says why it costs that.
+- **[agent] Numbering a subject scans every voice in the mix, so `fns`'s first frame went from 15 to 430 ms**
+  (`start.mjs 10000 7 fns`, bisected 2026-12-22 on the fleet, `runs/2026-12-22-bisect-fns-first*.txt`): `56d4b5dff`
+  (scour 289, `core.lanes.subjects` D5 D6) made `number()` and `renew()` call `markSubject` (`src/engine/lanes/off.ts`),
+  which runs `lanes.host.voices.some(…)` per subject, 10,000 subjects against 10,000 voices on one frame, though only an
+  off-lane voice naming the subject can answer yes. The marking is right; keep it, and ask only the off-lane voices that
+  name subjects (a list the lanes keep as `offLane` is set and cleared, or each such voice marking its own named
+  subjects), across seek, replay and paging. Closes when `start.mjs 10000 7 fns` reads its first frame under 25 ms
+  with `test/lanes`' D5 and D6 tests still passing.
 - **[agent] What is still slower than v1.11.0** (2026-12-16, `bench/README.md`, "Regressions since v1.11.0"):
   `signal` 10,000×3 at about 1.07, its rounds overlapping; `spring` 10,000×1 at 1.06 to 1.07 in two solo runs, never
   bisected; and `fns`'s second frame after cueing, 2.0 to 2.4 ms against 2.8 to 3.1, never bisected. Closes

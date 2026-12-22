@@ -1,0 +1,68 @@
+# fleet (unpinned), onto do --quiet --max-cores 2 --kind bench: BISECT_BENCH=start.mjs bench/bisect.sh 7aafdeadc cfe35f130 (v1.11.0) '10000 7 fns' 1; good end contains 25fb7c5e, timed 12-13 ms on teitou 2026-11-22
+  waiting for room
+msb-uai  chosen: 3.5 cores free, 26.2G available (sh -c npm ci --silent && BISECT_BENCH=s…: no past runs)
+  keiei    scored 0.05 against msb-uai's 0.21
+  orochi   refuses rotation
+  studio   queued jobs already hold 9.0 of this node's 9.0 cores
+  teitou   it runs quiet, and onto jobs there already claim 7.5 of the 5 cores it allows
+  fleet    -22.8 cores spare: 17.5 free on 5 nodes, 38.3 wanted by 3 queued jobs, 2 held back for quick jobs
+  cost     no past runs to size it against the fleet's -22.8 cores spare
+  base   c9a4ae64
+  delta  1 file(s), 0 deleted
+  sent   1 new file(s), 0 already there
+  updated blits-wt1 on msb-uai at c9a4ae64 + 1 uncommitted file(s)
+  loaded 2.5s: sync blits apply 1.0s, sync blits check 0.6s, start 0.4s, sync blits diff 0.1s, sync blits upload 0.0s, gate 0.0s
+  job    e5b3ae25 on msb-uai
+
+onto: setting up blits
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts   fsevents@2.3.3 (install: (install scripts present))
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+onto: playwright-browsers-790bd7c0596f is already set up
+
+added 532 packages, and audited 542 packages in 10s
+
+100 packages are looking for funding
+  run `npm fund` for details
+
+2 moderate severity vulnerabilities
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+good 7aafdeadc: 15.4 ms
+onto: progress 1/14
+bad cfe35f130: 429.2 ms
+onto: progress 2/14
+threshold 222.3 ms (10000 7 fns, median of 1)
+6256be70b rule fixed on scour core.types.place D13: 20.0 ms, good
+onto: progress 3/14
+96ebd37e4 rule dismiss on scour core.gpu.wgsl D21 D23: 18.9 ms, good
+onto: progress 4/14
+6acdae030 rule fixed on scour core.mix.mixer D20: 19.6 ms, good
+onto: progress 5/14
+64cdaaa51 rule fix on scour core.history.seek.places D18: 433.3 ms, bad
+onto: progress 6/14
+3f8e9110d rule fix on scour core.types.mix D42: 21.7 ms, good
+onto: progress 7/14
+c793ab4b6 record scour fix 294 on core.index: 468.9 ms, bad
+onto: progress 8/14
+9b1f0f9cd record scour fix 284 on rapier.frames: 21.8 ms, good
+onto: progress 9/14
+6ace64437 record scour fix 289 on core.color.blend-modes: 414.0 ms, bad
+onto: progress 10/14
+e9596fb2a record scour fix 288 on site.src.live.examples.preview-picks: 24.7 ms, good
+onto: progress 11/14
+87f98307b Merge branch 'scour286-core.testing-b2' into batch/2026-12-09-scour286: 22.7 ms, good
+onto: progress 12/14
+6efbbcf4f record scour fix 286 on core.testing: 24.2 ms, good
+onto: progress 13/14
+4e15145db Merge branch 'scour289-group-b1' into batch/2026-12-09-scour289: 412.5 ms, bad
+onto: progress 14/14
+first slow: 4e15145db 2026-12-09 16:01:55 -0500 Merge branch 'scour289-group-b1' into batch/2026-12-09-scour289
+a merge: bisect its branch with bench/bisect.sh 6efbbcf4f1 56d4b5dffc '10000 7 fns'
+EXIT=0
