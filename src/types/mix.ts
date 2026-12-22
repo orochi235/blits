@@ -375,9 +375,10 @@ export interface Mix<I, O, H = unknown> {
    */
   grid: number;
   /**
-   * The host timestamp, from `timestamp` on, at which the mix next samples a new time: the next
-   * boundary on its grid, `timestamp` itself with no grid, and Infinity where its clock never gets
-   * there. A frame loop sleeps until it, as `ticker` does.
+   * The host timestamp, from `timestamp` on, at which the mix next samples a new time: where its
+   * clock, running either way, comes to the next boundary on its grid or to where the grid was set.
+   * `timestamp` itself with no grid, and Infinity where its clock never gets there, as while it is
+   * paused. A frame loop sleeps until it, as `ticker` does.
    */
   next(timestamp: number): number;
   /**

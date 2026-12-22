@@ -528,8 +528,8 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
 }
 
 /**
- * Puts one mix back as it stood at mix time `t`, the end of frame `seq`, its transport already
- * there; `on` past that frame's own time, where it moves on to `t`.
+ * Puts one mix back as it stood at `t`, the time it samples at the end of frame `seq`, its
+ * transport's clock already there; `on` past that frame's own time, where it moves on to `t`.
  */
 function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void {
   mix.places?.back(seq);
@@ -635,7 +635,8 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   for (const voice of kept) schedule(mix, voice);
   mix.stir();
   // On the frame's own time its move is behind it: a second would land what the next frame does.
-  if (on) move(mix, t);
+  // The move takes the exact clock, and rounds it onto the grid itself.
+  if (on) move(mix, mix.now);
   else {
     mix.frame = nextFrame();
     mix.reducedNow = mix.reduced;

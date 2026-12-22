@@ -9,7 +9,7 @@ import {
   rebaseWith,
   retime,
 } from '../clock.js';
-import { firstOn, firstReadOn, nextRead, runsThrough } from '../map.js';
+import { firstOn, firstReadOn, leavesAt, nextRead, runsThrough } from '../map.js';
 import type { Marked } from './announce.js';
 
 /**
@@ -111,6 +111,24 @@ export class Pace {
   timeBack(u: number, time: number): number | undefined {
     const { rate, ramp } = rebased(this.clock, u);
     return rate >= 0 && (ramp?.to ?? 0) >= 0 ? undefined : nextRead(this.clock, u, time);
+  }
+
+  /**
+   * The host time from `u` on at which the mix clock, reading between `bottom` and `top` there, next
+   * reaches `top` or runs back to `bottom`, through the clocks logged after; Infinity where it won't.
+   */
+  leaves(u: number, top: number, bottom: number): number {
+    if (this.waiting) return top;
+    const log = this.log;
+    let from = u;
+    for (let i = this.on(u); ; i++) {
+      const at = leavesAt(log[i] as Paced, from, top, bottom);
+      const next = log[i + 1];
+      if (next === undefined || at <= next.anchorNow) return at;
+      from = next.anchorNow;
+      // A jump can take it past either.
+      if (next.anchorElapsed >= top || next.anchorElapsed < bottom) return from;
+    }
   }
 
   /**

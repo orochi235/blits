@@ -46,8 +46,8 @@ export function clockOf<I, O>(span: Voice<I, O>, at: number, historical = false)
 }
 
 /**
- * What a voice's clock reads at mix time `at` through its owners' clocks as they stand, inverting
- * `mixTime`: -Infinity where one yet to start has not reached its start. Unlike `ownerReading`, an
+ * What a voice's clock reads at mix time `at` through its owners' clocks as they stand, or with
+ * `historical` as they stood by then, whatever was written after. Inverts `mixTime`: -Infinity where one yet to start has not reached its start. Unlike `ownerReading`, an
  * owner that has started reads on its clock before its start, where a seek of the owner put a time
  * its children left at.
  */
@@ -56,5 +56,5 @@ function readingAt<I, O>(voice: Voice<I, O>, at: number, historical: boolean): n
     voice.owner === null ? at : childTimeFor(voice.owner, readingAt(voice.owner, at, historical));
   if (t === Number.NEGATIVE_INFINITY || (voice.state === 'pending' && !(t >= voice.start)))
     return Number.NEGATIVE_INFINITY;
-  return elapsedWith(historical ? clockAt(voice, t) : voice, t);
+  return elapsedWith(historical ? clockAt(voice, t, at) : voice, t);
 }

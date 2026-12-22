@@ -42,6 +42,7 @@ import {
 } from '../clock.js';
 import { checkGrid, GridLine, sampleOf } from '../grid.js';
 import { commitGrids, nextFrameOn, setGrid } from '../grid-set.js';
+import { leavesAt } from '../map.js';
 import { pin } from '../place.js';
 import { type Announced, announce, keptMarks, landAnnounced } from './announce.js';
 import { dozing } from './doze.js';
@@ -908,6 +909,27 @@ export class Transport implements TransportApi {
     }
     if (time < this.now && time >= driveFloor(this)) return hostOf(this, time);
     return drivenWhen(this, drive, time);
+  }
+
+  /**
+   * The host timestamp from `timestamp` on at which the mix clock, reading between `bottom` and `top`
+   * there, next reaches `top` or runs back to `bottom`; Infinity where it won't.
+   */
+  leaves(timestamp: number, top: number, bottom: number): number {
+    const past = timestamp < this.last;
+    const { drive, pace, offset } = this;
+    if (drive === null || past) {
+      const u = past ? timestamp - offset : this.hostAt(timestamp);
+      const at = (pace === null ? top : pace.leaves(u, top, bottom)) + offset;
+      if (drive === null || at <= this.last) return at;
+      if (this.now >= top || this.now < bottom) return this.last;
+    }
+    const wall = past ? drive.wall : drive.wall + (timestamp - this.last);
+    const floor = driveFloor(this);
+    const stop = floorCrossing(drive.clock, drive.wall, floor);
+    // The drive stops at its floor, and samples nothing before it.
+    const at = leavesAt(drive.clock, wall, top, bottom > floor ? bottom : Number.NEGATIVE_INFINITY);
+    return stop <= wall || at > stop ? Number.POSITIVE_INFINITY : at + this.last - drive.wall;
   }
 
   /** Lets go of the grid settings no read at or after `reach` needs, its own and its mixes'. */

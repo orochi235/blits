@@ -119,6 +119,20 @@ export function untilEither(clock: Clock, top: number, bottom: number, now: numb
   return Math.min(up >= now ? up - now : Infinity, down >= now ? down - now : Infinity);
 }
 
+/**
+ * When `clock`, reading between `bottom` and `top` at `now`, next runs up to `top` or down to
+ * `bottom`, by its ramp or its rate; Infinity where it does neither.
+ */
+export function leavesAt(clock: Clock, now: number, top: number, bottom: number): number {
+  const { rate, ramp } = clock;
+  if (ramp === null) {
+    if (rate === 0) return Number.POSITIVE_INFINITY;
+    return Math.max(now, rate > 0 ? timeWith(clock, top) : backWith(clock, bottom));
+  }
+  const c = rebased(clock, now);
+  return Math.min(crossingWith(c, top, 1), crossingWith(c, bottom, -1));
+}
+
 /** How long after its start a voice still waiting reads `elapsed`, in its local time. */
 export function untilFromStart<I, O>(voice: Voice<I, O>, elapsed: number): number {
   const { anchorElapsed, rate, ramp } = voice;

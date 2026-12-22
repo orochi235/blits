@@ -601,6 +601,21 @@ it('starts at the held time on a backward owner remap plateau', () => {
   expect(child.state).toBe('live');
 });
 
+it('starts a child on a backward owner remap plateau after its sibling leaves', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({ remap: plateau });
+  const first = m.cue({ patch: counted(80), owner, loop: false });
+  const child = m.cue({ patch: clock, owner, start: 100 });
+  m.sync(50);
+  // Its clock turns at 150, on the plateau, between the two frames.
+  owner.ramp(-1, 400);
+  m.sync(300);
+  expect(first.state).toBe('done');
+  expect(owner.state).toBe('live');
+  expect(child.state).toBe('live');
+});
+
 it('replaces a later rate after writing at a restored owner anchor', () => {
   const m = mix<Part, Pose>(K);
   m.sync(0);
@@ -830,6 +845,24 @@ it('refits a span from its historical clock when a child fade is backdated', () 
   expect(clockOf(voice, 150, true)).toBe(150);
   const mark = m.marks(0, 1000).find((mark) => mark.voice === next.id && mark.mark === 'start');
   expect(mark?.timestamp).toBe(175);
+});
+
+it('refits a nested span by none of the clocks written after the fade it refits for', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const outer = m.owns({});
+  const span = m.span({ owner: outer, duration: 1000 });
+  const first = m.cue({ owner: span, patch: counted(400), loop: false });
+  m.cue({ owner: span, patch: counted(400), loop: false });
+  m.sync(300);
+  outer.rate = -1;
+  m.sync(400);
+  span.rate = 2;
+  const voice = m.cued.find((v) => v.id === span.id);
+  if (voice === undefined) throw new Error('missing span');
+  expect(first.state).toBe('live');
+  expect(clockOf(voice, 250, true)).toBe(250);
+  expect(clockOf(voice, 350, true)).toBe(250);
 });
 
 it.each([100, 101])('keeps a frozen state when seeking to elapsed %s without rebuilding', (at) => {

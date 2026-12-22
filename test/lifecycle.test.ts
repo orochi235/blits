@@ -1137,3 +1137,123 @@ describe("a subject whose number a shared motion patch gave up, still played by 
     });
   });
 });
+
+describe('when a mix on a grid next samples a new time', () => {
+  const stage = (opts: Any = {}) => {
+    const m: Any = mix<Part, Pose>(KIT, { grid: 100, history: { ms: 10_000, tape }, ...opts });
+    m.cue({ patch: line(), loop: true });
+    m.sync(0);
+    return m;
+  };
+  /** A mix at time 250 of its clock and the host's, run back from there. */
+  const back = () => {
+    const m = stage();
+    m.sync(250);
+    m.rate = -1;
+    return m;
+  };
+  const cases: Record<string, [next: () => number, at: number]> = {
+    'playing forward: the next cell': [() => stage().next(30), 100],
+    'run back: the start of its cell': [() => back().next(250), 300],
+    'run back, asked ahead of the last sync': [() => back().next(320), 400],
+    'run back, at the start of a cell': [
+      () => {
+        const m = back();
+        m.sync(300);
+        return m.next(300);
+      },
+      300,
+    ],
+    'run back to where history begins: never': [
+      () => {
+        const m = back();
+        m.sync(600);
+        return m.next(600);
+      },
+      Infinity,
+    ],
+    'run back over a setting: where it was made': [
+      () => {
+        const m = stage();
+        m.sync(150);
+        m.grid = 1000;
+        m.sync(250);
+        m.rate = -1;
+        return m.next(250);
+      },
+      350,
+    ],
+    'run back over a setting held over the tape': [
+      () => {
+        const m = stage();
+        m.sync(400);
+        m.grid = 50;
+        m.sync(500);
+        m.seek(230);
+        m.grid = 1000;
+        m.sync(550);
+        m.rate = -1;
+        return m.next(550);
+      },
+      600,
+    ],
+    'paused: never': [
+      () => {
+        const m = stage();
+        m.sync(150);
+        m.rate = 0;
+        return m.next(150);
+      },
+      Infinity,
+    ],
+    'easing to a stop short of the next cell, then back': [
+      () => {
+        const m = stage();
+        m.sync(110);
+        m.ramp(-1, 80);
+        return m.next(110);
+      },
+      // It turns at 150, reads 110 again at 190, and runs back from there at full speed.
+      200,
+    ],
+    'asked of a time before a pause: past the pause': [
+      () => {
+        const m = stage();
+        m.sync(150);
+        m.rate = 0;
+        m.sync(450);
+        m.rate = 1;
+        m.sync(460);
+        return m.next(140);
+      },
+      500,
+    ],
+    'asked of a time before the grid was turned off: where it was': [
+      () => {
+        const m = stage();
+        m.sync(150);
+        m.grid = 0;
+        m.sync(175);
+        return m.next(125);
+      },
+      150,
+    ],
+    "asked of a time before its transport's grid changed: where it did": [
+      () => {
+        const t: Any = transport({ history: { ms: 10_000, tape } });
+        t.grid = 100;
+        const m: Any = mix<Part, Pose>(KIT, { transport: t });
+        t.sync(0);
+        t.sync(150);
+        t.grid = 40;
+        t.sync(175);
+        expect(t.next(125)).toBe(m.next(125));
+        return m.next(125);
+      },
+      150,
+    ],
+  };
+  it.each(Object.entries(cases))('%s', (_, [next, at]) => {
+    expect(next()).toBeCloseTo(at, 6);
+  });
+});
