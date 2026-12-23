@@ -177,6 +177,8 @@ export function serve(source: Source, wire: Wire): () => void {
   let stop: (() => void) | undefined;
   let epoch = 0;
   let closed = false;
+  /** Whether `serve` has returned, so its caller can close what a failure leaves. */
+  let served = false;
   const close = () => {
     if (closed) return;
     closed = true;
@@ -199,7 +201,10 @@ export function serve(source: Source, wire: Wire): () => void {
       if (!closed && version === epoch) off = unsubscribe;
       else unsubscribe();
     } catch (error) {
-      close();
+      // A later snapshot can fail for a moment, as while the wire reconnects: the next hello has to
+      // find someone listening. Events wait for the state that hello brings.
+      if (!served) close();
+      else if (version === epoch) epoch++;
       throw error;
     }
   };
@@ -212,5 +217,6 @@ export function serve(source: Source, wire: Wire): () => void {
   });
   if (closed) stop();
   else if (epoch === 0) listen();
+  served = true;
   return close;
 }

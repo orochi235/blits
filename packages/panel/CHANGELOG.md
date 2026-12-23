@@ -41,6 +41,8 @@ section here.
   nothing of its own, and the first one's cleanup stopped both.
 - A second subscriber to a `wireSource` gets the samples plotted so far. Its plots opened empty, and
   stayed so while the mix was idle.
+- A refresh whose snapshot cannot be sent, as while a wire reconnects, no longer stops `serve`
+  listening. The next refresh is answered.
 
 ## 3.0.0
 

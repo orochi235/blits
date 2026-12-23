@@ -399,3 +399,47 @@ it('keeps two subscriptions of one handler apart', () => {
     a.dispose();
   }
 });
+
+it('answers the next refresh after one whose snapshot could not be sent', () => {
+  const [page, panel] = joined();
+  let down = false;
+  const flaky: Wire = {
+    send(text) {
+      if (down) throw new Error('disconnected');
+      page.send(text);
+    },
+    listen: page.listen,
+  };
+  const subscribers = new Set<(event: Event) => void>();
+  const sent: string[] = [];
+  const stop = serve(
+    {
+      send: (c) => sent.push(c.kind),
+      subscribe(fn) {
+        // Held on to past a throw, as a source may.
+        subscribers.add(fn);
+        fn({ kind: 'mixes', mixes: [] });
+        return () => subscribers.delete(fn);
+      },
+    },
+    flaky,
+  );
+  const source = wireSource(panel);
+  const heard: Event[] = [];
+  try {
+    source.subscribe((e) => heard.push(e));
+    down = true;
+    expect(() => source.refresh()).toThrow('disconnected');
+    down = false;
+    heard.length = 0;
+    for (const fn of subscribers) fn({ kind: 'circles', on: true });
+    expect(heard).toEqual([]);
+    source.send({ kind: 'circles', on: true });
+    expect(sent).toEqual(['circles']);
+    source.refresh();
+    expect(heard).toEqual([{ kind: 'mixes', mixes: [] }]);
+  } finally {
+    source.close();
+    stop();
+  }
+});
