@@ -52,6 +52,8 @@ section here.
   put them. While picking is armed with the pointer on the page, `pick` runs each animation frame.
 - An app's `pick`, `outline` or `screen` that throws leaves no outline or circles behind, and the panel still
   hears of the change it was drawn for.
+- A voice's circle is drawn along its real boundary through any `screen`, a perspective camera's among them,
+  and left out where `screen` gives no finite point. It was an ellipse fitted to three points.
 
 ## 3.0.0
 

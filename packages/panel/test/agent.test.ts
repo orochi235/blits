@@ -373,14 +373,25 @@ describe('the agent', () => {
     expect(svg()).toBeNull();
     a.send({ kind: 'circles', on: true });
     expect(last('circles')?.on).toBe(true);
-    const c = () => svg()?.querySelector('ellipse');
-    expect(c()?.getAttribute('transform')).toBe('matrix(0 10 -15 0 -60 20)');
-    expect(svg()?.querySelectorAll('ellipse').length).toBe(1);
+    const c = () => svg()?.querySelector('path')?.getAttribute('d') ?? '';
+    // Each point drawn, taken back through the screen, is on the voice's own circle.
+    const expectOn = (d: string, at: typeof area) => {
+      const points = [...d.matchAll(/[ML](\S+) ([^MLZ]+)/g)].map((p) => [
+        Number(p[1]),
+        Number(p[2]),
+      ]);
+      expect(points.length).toBeGreaterThan(16);
+      expect(d.endsWith('Z')).toBe(true);
+      for (const [x = 0, y = 0] of points)
+        expect(Math.hypot(y / 2 - at.x, x / -3 - at.y)).toBeCloseTo(at.r, 6);
+    };
+    expectOn(c(), area);
+    expect(svg()?.querySelectorAll('path').length).toBe(1);
     area.x = 15;
     m.sync(0);
     m.probe(dot);
     m.sync(16);
-    expect(c()?.getAttribute('transform')).toBe('matrix(0 10 -15 0 -60 30)');
+    expectOn(c(), { x: 15, y: 20, r: 5 });
     a.send({ kind: 'circles', on: false });
     expect(svg()).toBeNull();
   });
