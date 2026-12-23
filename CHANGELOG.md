@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Mix.timing` with `{ loop }` of a voice cued backward still starts it at the end of the passes asked about once its handle
+  is written to as it plays. A weight, a fade or a rate left it at the end of its own passes.
+
 - `Mix.timing` of a voice that has left keeps the `rate` and `pass` it left at when the mix's own rate changes after. It
   multiplied in the mix's rate now.
 

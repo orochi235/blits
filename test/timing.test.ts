@@ -237,6 +237,26 @@ describe('loop', () => {
         }
   });
 
+  it.each([
+    ['a weight', (h: Handle<number>) => (h.weight = 0.5)],
+    ['a rate', (h: Handle<number>) => (h.rate = -2)],
+    ['a turn', (h: Handle<number>) => (h.rate = 1)],
+    ['a seek', (h: Handle<number>) => h.seek(300)],
+    ['a seek and a rate', (h: Handle<number>) => void (h.seek(300), (h.rate = -0.5))],
+  ])('answers as a voice cued with the loop would, given %s written as it played', (_, write) => {
+    for (const rate of [-1, 1])
+      for (const owned of [false, true]) {
+        const m = made();
+        const owner = owned ? { owner: m.owns({}) } : {};
+        const h = m.cue({ patch: on(), rate, ...owner });
+        const like = m.cue({ patch: on(), rate, ...owner, loop: 2 });
+        for (const t of [0, 100]) m.sync(t);
+        write(h);
+        write(like);
+        expect(m.timing(h, { loop: 2 }), JSON.stringify({ rate, owned })).toEqual(m.timing(like));
+      }
+  });
+
   it('answers for one whose passes were over as it started, or have run out since', () => {
     for (const spec of [{ seek: 500 }, { seek: 500, fade: { out: 50 } }, {}])
       for (const owned of [false, true])

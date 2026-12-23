@@ -310,13 +310,11 @@ function clockFor<I, O>(voice: Voice<I, O>, span: number, now: number): { own?: 
   }
   // A clock that starts backward starts at its last pass's end, wherever the loop asked about puts
   // that: one cued so with no seek, or one whose rate a write turned back before it started, which
-  // nothing had sought.
-  const back = (voice.ramp?.from ?? voice.rate) < 0;
-  const atEnd = voice.written
-    ? voice.unstarted(now) && !voice.pendingSeek && !voice.skipped
-    : sought === undefined;
-  const moved = back && atEnd && span !== voice.span;
-  return { by: moved ? ends(span) - ends(voice.span) : 0 };
+  // nothing had sought. What else the host wrote to it since says nothing of where it started.
+  const first = voice.unstarted(now) ? voice : (voice.stints?.[0] ?? voice);
+  const atEnd =
+    (first.ramp?.from ?? first.rate) < 0 && !first.pendingSeek && !(voice.written && first.skipped);
+  return { by: atEnd && span !== voice.span ? ends(span) - ends(voice.span) : 0 };
 }
 
 /** Whether an owner's clock stands still for good, so what it holds has no time to start from but its own. */

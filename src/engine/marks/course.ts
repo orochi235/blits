@@ -124,10 +124,15 @@ export interface Course<I, O> {
   readonly above: Course<I, O> | null;
 }
 
+/** How much further on than it stands a clock `by` moves is read: none from the first seek on. */
+export const movedBy = (stint: Stint | undefined, by: number): number =>
+  stint === undefined || stint.soughtBy === Number.NEGATIVE_INFINITY ? by : 0;
+
 /**
  * The course of `voice`'s clock through mix time: as it ran, and as it will from now on as every
  * clock stands. It runs on both before its owner opens and after, for a caller to cut. `own` puts
- * another clock in its place, and `by` reads it that much further on.
+ * another clock in its place, and `by` reads the one it started on that much further on, with each it
+ * ran on to from there: a seek put any after it where the host said.
  */
 export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I, O> {
   if (voice.owner === null) {
@@ -152,10 +157,11 @@ export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I,
       const stints = voice.stints ?? [];
       for (let i = 1; i < stints.length; i++) {
         const until = (stints[i] as Stint).from;
-        if (until > from) run(legsOf(stints[i - 1] as Stint, from, until, by));
+        const was = stints[i - 1] as Stint;
+        if (until > from) run(legsOf(was, from, until, movedBy(was, by)));
         from = Math.max(from, until);
       }
-      run(legsOf(voice, from, Infinity, by));
+      run(legsOf(voice, from, Infinity, movedBy(stints[stints.length - 1], by)));
     }
     return { voice, stages, above: null };
   }
@@ -190,7 +196,7 @@ export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I,
       const st = inForce(stints, childTime(s, owner, mid), mid);
       let on = legs.get(st);
       if (on === undefined) {
-        on = legsOf(st.n === voice.stint ? voice : st, -Infinity, Infinity, by);
+        on = legsOf(st.n === voice.stint ? voice : st, -Infinity, Infinity, movedBy(st, by));
         legs.set(st, on);
       }
       along(stages, s, owner, on, a, b);
