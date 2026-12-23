@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A transport's `grid` set after a seek back wakes every mix on it, even where an `onWake` listener drops one. The mix after
+  the dropped one was skipped, so a sleeping loop kept its old pose.
+
 - Writing `grid` the value it already has starts its cells at the clock's time, as any other write does. It did nothing, so the
   mix kept sampling from the old cells.
 

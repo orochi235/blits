@@ -114,8 +114,13 @@ function writeGrid(
   if (!t.replaying && (t.callsAhead || t.drive !== null)) {
     line.hold(grid, at, t.seq, origin ?? at, debuggerWrite);
     t.gridsHeld = true;
-    for (const m of reached) m.stir();
-    t.woke();
+    t.hushed++;
+    try {
+      for (const m of reached) m.stir();
+      t.woke();
+    } finally {
+      t.unhush();
+    }
     return;
   }
   line.set(grid, at, t.seq, origin, debuggerWrite);

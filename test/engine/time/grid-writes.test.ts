@@ -67,4 +67,23 @@ describe('grid writes', () => {
     m.seek(240);
     expect(x(m)).toBe(230);
   });
+
+  it('wakes every mix for a grid held over the tape, where one drops itself as it wakes', () => {
+    const t = transport({ history });
+    const [a, b] = [on(t), on(t)];
+    t.sync(0);
+    t.sync(500);
+    on(t);
+    t.sync(600);
+    t.seek(200);
+    t.sync(625);
+    const woke: string[] = [];
+    a.onWake(() => {
+      woke.push('a');
+      t.drop(a);
+    });
+    b.onWake(() => woke.push('b'));
+    t.grid = 50;
+    expect(woke).toEqual(['a', 'b']);
+  });
 });
