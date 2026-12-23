@@ -424,13 +424,17 @@ export class Transport implements TransportApi {
     for (const m of members) m.syncing = true;
     this.syncing = true;
     const before = this.now;
-    const { u, last, rebasing } = this;
+    const { u, last, rebasing, drive } = this;
+    const wall = drive?.wall;
+    const clock = drive?.clock;
     this.parked.look(this);
     try {
       try {
         this.syncAt(timestamp);
         this.parked.note(this.tape);
       } catch (error) {
+        // The drive counts host time too, so it goes back with the rest.
+        if (drive !== null && Object.is(this.now, before)) Object.assign(drive, { wall, clock });
         this.cutShort(before, { u, last, rebasing }, members);
         throw error;
       }

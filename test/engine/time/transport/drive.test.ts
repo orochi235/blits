@@ -181,3 +181,33 @@ it('lands a start given in host time in the sync that first holds the drive at t
   expect(m.rate).toBe(0);
   expect(h.state).toBe('live');
 });
+
+it('counts host time once when a sync that threw while held is made again', () => {
+  let broken = false;
+  const reduce = () => {
+    if (!broken) return false;
+    broken = false;
+    throw new Error('reduce');
+  };
+  const m = mix<Part, Pose>(KIT, { history: { ms: 50, tape }, reduce });
+  m.sync(0);
+  m.rate = 0.5;
+  m.sync(20);
+  const patch = keys<Part, Pose>(300, [{ at: 0, delta: { x: 1 } }]);
+  const first = m.cue({ patch, start: 900 });
+  const second = m.cue({ patch, start: 1000 });
+  for (let u = 40; u <= 300; u += 20) {
+    m.sync(u);
+    if (u === 280) first.weight = 0.5;
+  }
+  m.rate = -1;
+  m.sync(700);
+  broken = true;
+  expect(() => m.sync(900)).toThrow('reduce');
+  m.sync(900);
+  expect([first.state, second.state]).toEqual(['live', 'pending']);
+  m.sync(999);
+  expect(second.state).toBe('pending');
+  m.sync(1000);
+  expect(second.state).toBe('live');
+});

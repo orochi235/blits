@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A sync that threw while a mix running back was held, made again, counts its host time once. A start given in host time could
+  land early.
+
 - A start given in host time lands in the sync that first holds a mix running back at the start of its history, where that sync
   reaches it. It landed one sync later.
 
