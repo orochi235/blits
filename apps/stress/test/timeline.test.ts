@@ -1,5 +1,6 @@
 import { scenarios } from '@stress/registry';
 import * as random from '@stress/rng';
+import type { Scenario } from '@stress/scenario';
 import * as timelineBuild from '@stress/scenarios/timeline/build';
 import { timeline } from '@stress/scenarios/timeline/scenario';
 import { editor } from '@stress/scenarios/timeline/script';
@@ -15,10 +16,18 @@ const play = (name: string, size: number, frames: number, seed = 1, lanes?: bool
   for (let f = 0; f < frames; f++) {
     s.step(f);
     s.read(buf);
+    s.verify?.(f);
     trace.push(Array.from(buf));
   }
   return { s, trace };
 };
+
+/** Plays frame `f` as the runner does. */
+function frame(s: Scenario, f: number): void {
+  s.step(f);
+  s.read(new Float64Array(s.width));
+  s.verify?.(f);
+}
 
 test('the timeline after scrubs, jumps and rate changes reads as one played straight through', async () => {
   const { s } = play('timeline', 0.1, 400);
@@ -81,7 +90,7 @@ test('drawing and stats see the reel after a debugger seek between steps', () =>
 
 test('reference playback keeps each nominal cadence between checkpoint reads', async () => {
   const s = timeline({ seed: 1, size: 0.1, lanes: false });
-  for (let f = 0; f <= 3; f++) s.step(f);
+  for (let f = 0; f <= 3; f++) frame(s, f);
   const builds = timelineBuild.build;
   const grids: number[][] = [];
   const references = vi.spyOn(timelineBuild, 'build').mockImplementation((...args) => {
@@ -117,10 +126,27 @@ test('a live checkpoint with an infinite clip coordinate fails against finite re
     return out;
   });
   try {
-    s.step(0);
+    frame(s, 0);
     expect(
       (await s.check()).some((f) => f.kind === 'fail' && f.what.includes('live Infinity fresh')),
     ).toBe(true);
+  } finally {
+    s.close();
+  }
+});
+
+test('checkpoints keep the measured read and pull nothing themselves', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  const built = vi.spyOn(timelineBuild, 'build').mockReturnValueOnce(t);
+  const s = timeline({ seed: 1, size: 0.1, lanes: false });
+  built.mockRestore();
+  const pull = vi.spyOn(t.m, 'pull');
+  try {
+    s.step(0);
+    expect(pull).not.toHaveBeenCalled();
+    s.read(new Float64Array(s.width));
+    s.verify?.(0);
+    expect(pull).toHaveBeenCalledOnce();
   } finally {
     s.close();
   }
@@ -132,9 +158,9 @@ test('does not keep a post-start checkpoint in preroll', async () => {
   const s = timeline({ seed: 1, size: 0.1, lanes: false });
   built.mockRestore();
   try {
-    s.step(0);
+    frame(s, 0);
     t.reel.seek(-100);
-    s.step(1);
+    frame(s, 1);
     await s.check();
     expect(s.stats().checked).toBe(1);
   } finally {

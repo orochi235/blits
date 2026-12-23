@@ -128,6 +128,11 @@ export function build(seed: number, size: number, lanes: boolean | undefined): T
 /** Writes every clip's pose into `out`: all `x`, then all `opacity`, then four `tint` numbers each. */
 export function readInto(t: Timeline, out: Float64Array): void {
   t.m.pull(t.clips, { x: t.x, opacity: t.opacity, tint: t.tint });
+  copyInto(t, out);
+}
+
+/** Writes the poses `t` last pulled into `out`, laid out as `readInto` does. */
+export function copyInto(t: Timeline, out: Float64Array): void {
   out.set(t.x, 0);
   out.set(t.opacity, t.clips.length);
   out.set(t.tint, t.clips.length * 2);

@@ -1,6 +1,6 @@
 import { rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
-import { build, FRAME_MS, playhead, readAt, readInto, where } from './build';
+import { build, copyInto, FRAME_MS, playhead, readAt, readInto, where } from './build';
 import { editor } from './script';
 import { draw } from './view';
 
@@ -35,7 +35,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
   let checked = 0;
   let framedAt = 0;
 
-  /** Keeps a uniform sample of `CHECKPOINTS` frames out of however many play. */
+  /** Keeps a uniform sample of `CHECKPOINTS` frames out of however many play, each as `read` just left it. */
   function sample(f: number): void {
     const at = playhead(t);
     if (!Number.isFinite(at) || (f > 0 && at <= 0)) return;
@@ -43,7 +43,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
     const slot = kept.length < CHECKPOINTS ? kept.length : pick.int(seen);
     if (slot >= CHECKPOINTS) return;
     const values = new Float64Array(width);
-    readInto(t, values);
+    copyInto(t, values);
     kept[slot] = {
       frame: f,
       now: t.m.now,
@@ -60,7 +60,6 @@ export const timeline: Make = ({ seed, size, lanes }) => {
       t.m.sync(f * FRAME_MS);
     }
     wasScrubbing = scrubbing;
-    sample(f);
   }
 
   /** Runs fresh references on their own frame grids and projects the checkpoints between syncs. */
@@ -133,6 +132,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
     width,
     step,
     read: (out) => readInto(t, out),
+    verify: sample,
     stats: () => ({
       voices: t.m.voices().length,
       now: t.m.now,
