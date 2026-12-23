@@ -200,6 +200,112 @@ describe('a callback that throws', () => {
     }
   });
 
+  describe('in a cue of several voices leaves none of them behind', () => {
+    /** All a refused cue could have left on the mix. */
+    const left = (m: Mix<Part, Pose>) => {
+      const x = m as unknown as Mixer<Part, Pose>;
+      return {
+        cued: x.cued.length,
+        owners: x.owners?.length ?? 0,
+        children: x.owners?.map((o) => o.holding?.children.length),
+        ends: x.owners?.map((o) => o.fitting?.end),
+        calls: x.transport.tape?.undoDepth(),
+        playing: x.playing.size,
+        due: x.due.first(),
+      };
+    };
+    /** Throws the `nth` time it is called, and once only. */
+    const failing = (nth: number) => {
+      let n = 0;
+      return () => {
+        if (++n === nth) boom();
+        return 10;
+      };
+    };
+
+    it('for a `stagger` asked for a blend’s second member', () => {
+      const m = mix<Part, Pose>(K(), past);
+      m.sync(0);
+      const before = left(m);
+      const [s] = parts(1) as [Part];
+      const stagger = failing(2);
+      const members = [spring<Part, Pose, number>('a', { to: 1 }), line(100)];
+      twice(() => {
+        const spec = { subjects: [s], stagger };
+        try {
+          return m.blend(members, () => 0.5, spec);
+        } catch (e) {
+          expect(left(m)).toEqual(before);
+          throw e;
+        }
+      });
+      expect(left(m)).toMatchObject({ cued: 2, playing: 1 });
+    });
+
+    it('for a `stagger` asked for an arc’s later part', () => {
+      const m = mix<Part, Pose>(K(), past);
+      m.sync(0);
+      const before = left(m);
+      const [s] = parts(1) as [Part];
+      const stagger = failing(3);
+      const part = { patch: line(100), subjects: [s], stagger };
+      twice(() => {
+        try {
+          return m.arc({ enter: part, active: part, exit: part });
+        } catch (e) {
+          expect(left(m)).toEqual(before);
+          throw e;
+        }
+      });
+      expect(left(m)).toMatchObject({ cued: 4, owners: 1 });
+    });
+
+    it('for a fit that throws at two claims, and asks it of the whole blend', () => {
+      let throws = true;
+      const asked: number[] = [];
+      const m = mix<Part, Pose>(K(), past);
+      m.sync(0);
+      const outer = m.span({ order: 'together' });
+      const span = m.span({
+        owner: outer,
+        order: 'together',
+        fit: (_span, kids, plan) => {
+          asked.push(kids.length);
+          if (kids.length === 2 && throws) {
+            throws = false;
+            boom();
+          }
+          return plan;
+        },
+      });
+      m.sync(10);
+      const before = left(m);
+      asked.length = 0;
+      twice(() => {
+        try {
+          return m.blend([line(100), line(300)], () => 0.5, { owner: span });
+        } catch (e) {
+          expect(left(m)).toEqual(before);
+          throw e;
+        }
+      });
+      // Once refused, and once for the trial its own fit then takes.
+      expect(asked).toEqual([2, 2]);
+      // Cued again by the tape, a member at a time, they land where they were.
+      const mixer = m as unknown as Mixer<Part, Pose>;
+      const layout = () => [mixer.cued.map((v) => [v.id, v.start, v.rate, v.state]), left(m).ends];
+      m.sync(50);
+      const then = layout();
+      const [s] = parts(1) as [Part];
+      const pose = m.probe(s).a;
+      m.seek(0);
+      m.sync(100);
+      expect(m.now).toBe(50);
+      expect(layout()).toEqual(then);
+      expect(m.probe(s).a).toBe(pose);
+    });
+  });
+
   it('out of `reduce` in a cue leaves no voice behind', () => {
     let throws = false;
     const m = mix<Part, Pose>(K(), {
@@ -735,8 +841,8 @@ describe('a callback that reads the mix', () => {
       m.seek(5);
       setting = 200;
       m.sync(30);
-      // A replay with an answer kept never asks `stagger`.
-      if (asked !== 'stagger') {
+      // A replay with an answer kept never asks `stagger`, nor for a key it has.
+      if (asked !== 'stagger' && asked !== 'keyOf') {
         arm(boom);
         twice(() => m.probe(s));
       } else m.probe(s);

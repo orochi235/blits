@@ -27,6 +27,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `blend` or an `arc` whose `stagger` throws, or a `blend` whose span's fit does, leaves none of its voices playing.** Those cued before the
+  throw stayed in the mix with no handle to stop them. The fit of a span is asked once about a whole blend, no longer about its first members alone.
+
+- An arc whose part has bad `axes` is refused before its owner is cued.
+
 - An owner that leaves with its last child is let go of in the frame they leave. A mix not synced again held both, with their patches'
   state.
 

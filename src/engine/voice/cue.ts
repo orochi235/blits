@@ -6,7 +6,7 @@ import { spaceOf } from '../../values/motion/laws/spaces.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { checkFold } from '../fold/blank.js';
 import { enlist } from '../fold/roles/roster.js';
-import { turnsOf } from '../fold/vec/axes.js';
+import { axisWeights, turnsOf } from '../fold/vec/axes.js';
 import { beforeRead, noteBegun, noteCue } from '../history/seek/cut.js';
 import { insertById } from '../history/sorted.js';
 import { copyParked } from '../history/tape/copy.js';
@@ -18,6 +18,7 @@ import { handle } from '../mix/hosts.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Blend, type BlendMember, ownBlend } from '../mix/signals/blend.js';
 import { checkWithin, confine } from '../mix/signals/bound.js';
+import { Named } from '../subject/named.js';
 import { type Cued, readSpec } from '../time/anchor.js';
 import { checkPlacement } from '../time/check.js';
 import { rampTime } from '../time/clock.js';
@@ -40,19 +41,62 @@ import { checkReplaces, replace } from './replaces.js';
 import { cuedById, motionOwner } from './stagger/strays.js';
 import { type Controls, Voice } from './voice.js';
 
+/** What a cue made of several voices, or of one the engine sets up, gives a voice as it is made. */
+interface Setup<I, O> {
+  fitting?: Fitting;
+  blend?: NonNullable<Voice<I, O>['blend']>;
+  part?: number;
+  /** Its `subjects` and their `stagger` answers, where they were asked before others were cued. */
+  named?: Named<I> | null;
+}
+
 export function cue<I, O>(
   mix: Mixer<I, O>,
   given: VoiceSpec<I, O>,
-  setup?: { fitting?: Fitting; blend?: NonNullable<Voice<I, O>['blend']>; part?: number },
+  setup: Setup<I, O> = {},
 ): VoiceHandle<I, O> {
-  const spec = checkCue(mix, { ...given }, setup?.blend !== undefined);
+  const spec = checkCue(mix, { ...given });
+  const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
+  if (owner?.arc && setup.part === undefined)
+    throw new Error('blits: an arc can own only the parts given to mix.arc');
+  if (spec.anchor) checkPlacement(mix, spec, owner);
+  return take(mix, owner, [make(mix, owner, spec, setup)])[0] as VoiceHandle<I, O>;
+}
+
+/**
+ * Cues the members of a blend together, each spec checked as `cue` would: every callback is asked
+ * for them all, and their span's fit about them all, before the mix takes any, so one that throws
+ * leaves none playing.
+ */
+export function cueBlend<I, O>(
+  mix: Mixer<I, O>,
+  specs: readonly Cued<I, O>[],
+  blends: readonly NonNullable<Voice<I, O>['blend']>[],
+): VoiceHandle<I, O>[] {
+  const first = specs[0];
+  if (first === undefined) return [];
+  const owner = first.owner === undefined ? null : ownerOf(mix, first.owner);
+  const named = specs.map((spec) => namedOf(mix, spec));
+  const voices = specs.map((spec, i) =>
+    make(mix, owner, spec, { blend: blends[i], named: named[i] }),
+  );
+  return take(mix, owner, voices);
+}
+
+/** The subjects a spec names, its `stagger` asked for each; null for one that names none. */
+export function namedOf<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): Named<I> | null {
+  return spec.subjects ? new Named(spec.subjects, spec.stagger, mix.recent, mix) : null;
+}
+
+/** Makes a checked spec's voice, which `take` puts in the mix: until then nothing outside it knows. */
+function make<I, O>(
+  mix: Mixer<I, O>,
+  owner: Voice<I, O> | null,
+  spec: Cued<I, O>,
+  setup: Setup<I, O>,
+): Voice<I, O> {
   const patch = spec.patch;
   const anchor = spec.anchor;
-  const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
-  if (owner?.arc && setup?.part === undefined)
-    throw new Error('blits: an arc can own only the parts given to mix.arc');
-  if (anchor) checkPlacement(mix, spec, owner);
-
   const anchored = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
   // A voice an owner holds is placed on the owner's clock: ms from when it starts.
   const local = owner === null ? mix.sampled : ownerReading(owner, mix.sampled);
@@ -78,13 +122,13 @@ export function cue<I, O>(
     mix.opts.host,
     mix.send,
     owner,
-    mix.recent,
-    mix,
+    setup.named === undefined ? namedOf(mix, spec) : setup.named,
   );
   if (voice.state === 'live' && !startsAtCue(mix, voice, local)) voice.state = 'pending';
   voice.offset = mix.offset;
-  if (setup?.fitting !== undefined) voice.fitting = setup.fitting;
-  if (setup?.part !== undefined) voice.part = setup.part;
+  if (setup.fitting !== undefined) voice.fitting = setup.fitting;
+  if (setup.part !== undefined) voice.part = setup.part;
+  if (setup.blend !== undefined) voice.blend = setup.blend;
   if (patch === ownerPatch && mix.arcing !== null) {
     voice.arc = mix.arcing;
     voice.hold = mix.arcing.hold;
@@ -93,28 +137,43 @@ export function cue<I, O>(
   if (mix.pace !== null && owner === null && spec.start !== undefined && voice.state === 'pending')
     voice.pinned = spec.start - mix.offset;
   confine(mix, voice);
+  return voice;
+}
+
+/** Puts voices just made under `owner` into the mix together, giving their handles. */
+function take<I, O>(
+  mix: Mixer<I, O>,
+  owner: Voice<I, O> | null,
+  voices: readonly Voice<I, O>[],
+): VoiceHandle<I, O>[] {
   const transport = mix.transport;
-  // Placing it reads marks, which ask `reduce`: asked once, before it joins the mix, so one that
+  // Placing them reads marks, which ask `reduce`: asked once, before any joins the mix, so one that
   // throws leaves nothing behind.
   const reduced = mix.holdReduced();
+  // Hushed whole, so an onWake listener reads a blend made, not its first members.
   transport.hushed++;
   try {
-    if (setup?.blend !== undefined) voice.blend = setup.blend;
-    const own = voice.fitting === null ? null : trialOwn(mix, voice);
-    if (owner?.fitting) trialFit(mix, owner, voice);
-    enter(mix, voice);
-    // What the voice sets outside itself, on a motion other mixes may play and on the GPU side, it
-    // sets only once the mix has taken it.
-    motionChannel(mix.kit, patch, true);
-    if (voice.named?.ordered != null) mix.delayed?.(voice);
-    if (own !== null) {
-      takeTrial(own);
-      refit(mix, voice);
+    // A span is cued alone.
+    const span = voices.length === 1 && voices[0]?.fitting ? voices[0] : null;
+    const own = span === null ? null : trialOwn(mix, span);
+    if (owner?.fitting) trialFit(mix, owner, voices);
+    enter(mix, owner, voices);
+    const handles: VoiceHandle<I, O>[] = [];
+    for (const voice of voices) {
+      // What the voice sets outside itself, on a motion other mixes may play and on the GPU side, it
+      // sets only once the mix has taken it.
+      motionChannel(mix.kit, voice.patch, true);
+      if (voice.named?.ordered != null) mix.delayed?.(voice);
+      if (own !== null) {
+        takeTrial(own);
+        refit(mix, voice);
+      }
+      const h = handle(mix, voice) as VoiceHandle<I, O>;
+      voice.handle = h;
+      if (taping(mix)) recordCue(mix, h);
+      handles.push(h);
     }
-    const h = handle(mix, voice) as VoiceHandle<I, O>;
-    voice.handle = h;
-    if (taping(mix)) recordCue(mix, h);
-    return h;
+    return handles;
   } finally {
     dropTrial();
     mix.freeReduced(reduced);
@@ -161,6 +220,7 @@ export function checkCue<I, O>(
   checkWithin(mix, spec);
   if (spec.fade?.in !== undefined) rampTime(spec.fade.in);
   if (spec.fade?.out !== undefined) rampTime(spec.fade.out);
+  axisWeights(spec.axes, spec.patch.writes, mix.slotOf, mix.channels);
   return spec;
 }
 
@@ -341,7 +401,7 @@ export function startsNow<I, O>(
 function recue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const owner = voice.owner;
   if (!owner?.fitting && startsAtCue(mix, voice, localNow(mix, voice))) voice.state = 'live';
-  enter(mix, voice);
+  enter(mix, owner, [voice]);
 }
 
 /** Each read ahead's own blends, by the live blend its copies' members were cued in. */
@@ -374,8 +434,30 @@ function lost(h: { id: number }): never {
   );
 }
 
-/** Puts a voice just made, or parked by a seek, into the mix. */
-function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+/**
+ * Puts voices just made, or parked by a seek, into the mix under `owner`. A span holding them is
+ * fitted once with them all, as its trial was, and asked about no fewer.
+ */
+function enter<I, O>(
+  mix: Mixer<I, O>,
+  owner: Voice<I, O> | null,
+  voices: readonly Voice<I, O>[],
+): void {
+  for (const voice of voices) join(mix, voice);
+  if (owner?.fitting) refit(mix, owner);
+  for (const voice of voices) {
+    // After placing, so the controls it starts with are where its anchors put it at the cue.
+    if (mix.opts.history) {
+      voice.log = [];
+      voice.note(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
+      voice.first ??= voice.log[0] as Controls;
+    }
+    schedule(mix, voice);
+  }
+}
+
+/** Puts one voice on every list of the mix it belongs on, and places it by its anchors. */
+function join<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const spec = voice.spec;
   const owner = voice.owner;
   const anchor = spec.anchor;
@@ -454,14 +536,6 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     )
       begin(mix, voice, mix.sampled);
   }
-  if (owner?.fitting) refit(mix, owner);
-  // After placing, so the controls it starts with are where its anchors put it at the cue.
-  if (mix.opts.history) {
-    voice.log = [];
-    voice.note(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
-    voice.first ??= voice.log[0] as Controls;
-  }
-  schedule(mix, voice);
 }
 
 /** Refuses, before its voice is made, a patch's voice its owner's span could not fit, as `cue` would. */

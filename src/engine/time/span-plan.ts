@@ -214,20 +214,25 @@ function endBy<I, O>(span: Voice<I, O>, planned: Planned<I, O>, local: number): 
 }
 
 /**
- * Asks the fit of `child`'s span, before the cue makes it part of the mix, what the cue's own fit
- * will, so a fit that throws refuses the cue with nothing yet changed. A span whose end that moves
+ * Asks the fit of the span of `cued`, before their cue makes them part of the mix, what the cue's own
+ * fit will, so a fit that throws refuses the cue with nothing yet changed. A span whose end that moves
  * is fitted again by its own span, so that one is asked too, and so on up.
  */
-export function trialFit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, child: Voice<I, O>): void {
+export function trialFit<I, O>(
+  mix: Mixer<I, O>,
+  span: Voice<I, O>,
+  cued: readonly Voice<I, O>[],
+): void {
   if (span.state === 'done' || span.fitting === null) return;
   const children = (span.holding as Holding<Voice<I, O>>).children;
-  const cuedSeq = child.cuedSeq;
-  const begunSeq = child.begunSeq;
-  if (!Number.isNaN(mix.sampled)) {
-    child.cuedSeq = mix.transport.seq;
-    if (child.state !== 'pending') child.begunSeq = mix.transport.seq;
+  const were = cued.map(({ cuedSeq, begunSeq }) => ({ cuedSeq, begunSeq }));
+  for (const child of cued) {
+    if (!Number.isNaN(mix.sampled)) {
+      child.cuedSeq = mix.transport.seq;
+      if (child.state !== 'pending') child.begunSeq = mix.transport.seq;
+    }
+    children.push(child);
   }
-  children.push(child);
   tried = [];
   const trials: Trial[] = [];
   const ends: [Fitting, number][] = [];
@@ -251,9 +256,10 @@ export function trialFit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, child: Voice
     for (const [fitting, end] of ends) fitting.end = end;
     // Where an anchor moved, only a fit that moves its children may say they have seen it.
     for (const [c, floor] of floors) c.floorSeen = floor;
-    children.splice(children.indexOf(child), 1);
-    child.cuedSeq = cuedSeq;
-    child.begunSeq = begunSeq;
+    for (const [i, child] of cued.entries()) {
+      children.splice(children.indexOf(child), 1);
+      Object.assign(child, were[i]);
+    }
   }
 }
 

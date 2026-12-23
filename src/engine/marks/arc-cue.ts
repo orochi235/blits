@@ -1,9 +1,10 @@
 import type { ArcHandle, ArcSpec, ArcVoice, OwnerHandle, VoiceSpec } from '../../types.js';
 import { remapLength } from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
+import type { Cued } from '../time/anchor.js';
 import { spanOf } from '../time/clock.js';
 import { heading, ownerReading } from '../time/owner.js';
-import { checkCue, checkPlaced, cue, cueStart, ownerOf, startsNow } from '../voice/cue.js';
+import { checkCue, checkPlaced, cue, cueStart, namedOf, ownerOf, startsNow } from '../voice/cue.js';
 import { finiteRate } from '../voice/handle.js';
 import { checkReplaces } from '../voice/replaces.js';
 import { Arc } from './arcs.js';
@@ -97,7 +98,7 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
   const immediate = Number.isFinite(now) && startsNow(mix, parent, start, now);
   const backward = rate > 0 && parent !== null && heading(parent, mix.sampled, true) < 0;
   const starts = [0, arc.enter, arc.enter + held];
-  const children: [VoiceSpec<I, O>, number][] = [];
+  const children: { child: VoiceSpec<I, O>; part: number; checked: Cued<I, O> }[] = [];
   parts.forEach((part, p) => {
     for (const v of part ?? []) {
       for (const key of PLACED)
@@ -118,9 +119,11 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
       const checked = checkCue(mix, child);
       checkReplaces(checked, immediate && (at < elapsed || (at === elapsed && !backward)));
       checkPlaced(mix, checked, []);
-      children.push([child, p]);
+      children.push({ child, part: p, checked });
     }
   });
+  // Asked before the owner is cued, for the same reason.
+  const named = children.map(({ checked }) => namedOf(mix, checked));
   // Hushed whole, so an onWake listener reads the arc with its parts, not its owner alone.
   const transport = mix.transport;
   transport.hushed++;
@@ -132,9 +135,8 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
     } finally {
       mix.arcing = null;
     }
-    for (const [child, p] of children) {
-      cue(mix, { ...child, owner: handle }, { part: p });
-    }
+    for (const [i, { child, part }] of children.entries())
+      cue(mix, { ...child, owner: handle }, { part, named: named[i] });
     return handle as ArcHandle<I>;
   } finally {
     transport.unhush();

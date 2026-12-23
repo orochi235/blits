@@ -12,10 +12,9 @@ import type { Leavings } from '../history/seek/leavings.js';
 import { Filled, Store } from '../history/seek/store.js';
 import type { Seat } from '../lanes/crowd/seat.js';
 import type { Arc } from '../marks/arcs.js';
-import type { Reader } from '../mix/refuse.js';
 import type { Blend } from '../mix/signals/blend.js';
 import type { Bound } from '../mix/signals/bound.js';
-import { Named, type Recent } from '../subject/named.js';
+import type { Named } from '../subject/named.js';
 import type { Parted, Parting, Snap, Subject } from '../subject/subject.js';
 import type { Cued } from '../time/anchor.js';
 import {
@@ -758,11 +757,10 @@ export class Voice<I, O> {
     send: (event: unknown) => void,
     /** The owner whose clock it runs on, its start included; null for one on the mix clock. */
     public owner: Voice<I, O> | null,
-    /** The long lists the mix's voices named last, for this one to share where it names the same. */
-    recent?: Recent<I>,
-    /** The mix, whose read its `stagger` is asked in. */
-    reader?: Reader,
+    /** The subjects its spec names, their `stagger` asked; null for one over every subject. */
+    named: Named<I> | null,
   ) {
+    this.named = named;
     this.holding = patch === ownerPatch ? new Holding() : null;
     const wrote = writing(patch.writes, slotOf, channels);
     this.slots = wrote.slots;
@@ -772,7 +770,6 @@ export class Voice<I, O> {
       slotOf,
       channels,
     );
-    this.named = spec.subjects ? new Named(spec.subjects, spec.stagger, recent, reader) : null;
     // Every subject's stagger is known at cue, so a finite loop ends by them all, read or not.
     this.latest = this.named?.latest ?? 0;
     this.soonest = this.named?.soonest ?? 0;
