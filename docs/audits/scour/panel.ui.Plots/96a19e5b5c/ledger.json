@@ -8,9 +8,7 @@
   "packages/panel/src/ui/Plots.tsx",
   "packages/panel/src/ui/hue.ts",
   "packages/panel/src/ui/lanes.ts",
-  "packages/panel/src/ui/panel.css",
-  "packages/panel/src/ui/path.ts",
-  "packages/panel/src/ui/time.ts"
+  "packages/panel/src/ui/path.ts"
  ],
  "occasions": [
   {
@@ -78,6 +76,83 @@
    "at": "2026-12-11T19:16:06.058Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.23832989999999998,
+   "minutes": 1.1236833333333334,
+   "at": "2026-12-23T04:41:22.270Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2311933,
+   "minutes": 1.1161833333333333,
+   "at": "2026-12-23T04:42:30.669Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.26202179999999997,
+   "minutes": 1.2317166666666668,
+   "at": "2026-12-23T04:43:45.679Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2455409,
+   "minutes": 1.1202666666666667,
+   "at": "2026-12-23T04:44:54.113Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2119118,
+   "minutes": 1.0933000000000002,
+   "at": "2026-12-23T04:46:01.222Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2163935,
+   "minutes": 1.2741166666666668,
+   "at": "2026-12-23T04:47:19.155Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.23311389999999999,
+   "minutes": 1.1872333333333334,
+   "at": "2026-12-23T04:48:31.829Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -267,15 +342,11 @@
    "cause": "arrow width reserved without accounting for the span start",
    "confidence": "sure",
    "sightings": [
-    4,
-    5,
-    6
+    4
    ],
    "sources": {
     "codex": [
-     4,
-     5,
-     6
+     4
     ]
    },
    "carried": {
@@ -296,6 +367,10 @@
    "firstOccasion": 4,
    "fix": [
     "packages/panel/test/charts.test.ts"
+   ],
+   "late": [
+    5,
+    6
    ]
   },
   {
@@ -438,13 +513,11 @@
    "cause": "unrepresentable padding and span arithmetic",
    "confidence": "sure",
    "sightings": [
-    1,
-    2
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     2
+     1
     ]
    },
    "carried": {
@@ -465,6 +538,9 @@
    "firstOccasion": 1,
    "fix": [
     "packages/panel/src/ui/ChannelPlot.tsx"
+   ],
+   "late": [
+    2
    ]
   },
   {
@@ -984,6 +1060,307 @@
     "area": "panel.ui.Panel",
     "id": "D50"
    }
+  },
+  {
+   "id": "D36",
+   "claim": "A continuation arrow can start before its voice starts",
+   "where": "packages/panel/src/ui/Plan.tsx:196 (SpanBar)",
+   "severity": "low",
+   "scenario": "On a 320 px plan, a cue starts at x=318 and runs beyond the visible range. The bar is omitted and the arrow fills x=314–320, putting part of the cue before its start. The marker should occupy only the cue's visible interval. The same problem is exercised more sharply by the edge cue in packages/panel/test/charts.test.ts, whose arrow currently extends six pixels before its start.",
+   "fix": [
+    "packages/panel/test/charts.test.ts"
+   ],
+   "size": "function",
+   "cause": "arrow width capped by the plot width instead of the visible span",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A cue canceled before it begins is drawn as if it played",
+   "where": "packages/panel/src/ui/lanes.ts:66 (lanesOf)",
+   "severity": "medium",
+   "scenario": "With history enabled, cue a looping voice for 100 ms and fade it at 50 ms with zero duration. The engine reports an end at 50 and deliberately omits the start, as verified in test/engine/marks/voice-marks.test.ts. The plan interprets the missing start as negative infinity and draws a bar from the left edge through 50 ms. The end tick should remain visible without a bar for a voice that never played.",
+   "fix": [
+    "packages/panel/src/protocol.ts",
+    "packages/panel/src/marks.ts",
+    "packages/panel/src/ui/Plan.tsx",
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "design",
+   "cause": "missing start conflates cancellation with a start outside the mark window",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A clipped short voice loses its name on hover in the plan",
+   "where": "packages/panel/src/ui/Plan.tsx:210 (SpanBar)",
+   "severity": "low",
+   "scenario": "A named voice starts in the last six pixels of the plan and continues beyond the window, as a loop can. Its bar rectangle is omitted and hovering the remaining arrow shows only the end status. The arrow should identify the voice, particularly when it shares a track lane with other voices.",
+   "size": "line",
+   "cause": "continuation glyph omits the voice label",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Partially pulled subjects label displayed channels as read by the panel",
+   "where": "packages/panel/src/ui/Plots.tsx:60 (Plots)",
+   "severity": "medium",
+   "scenario": "An app pulls x to render a subject whose mix also declares another channel. The agent's sampleOf preserves the pulled x, fills the missing channel through a panel read, and sets the sample-wide read flag. Plots then labels x “read, not shown” even though its value came from the app's pull. The label should identify the provenance of the channel it accompanies.",
+   "fix": [
+    "packages/panel/src/samples.ts",
+    "packages/panel/src/protocol.ts",
+    "packages/panel/src/store.ts"
+   ],
+   "size": "design",
+   "cause": "sample-wide provenance applied to every channel",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A plan caption changes style when a numeric plot mounts",
+   "where": "packages/panel/src/ui/Plan.tsx:67 (Plan)",
+   "severity": "low",
+   "scenario": "Open the panel with a mix selected and no subject, then pick a subject with numeric channels. The existing plan caption gains the small muted plot style only once ChannelPlot mounts and injects the bp-plot-label rule. Its style should be available whenever the plan is shown.",
+   "size": "line",
+   "cause": "caption depends on a sibling's stylesheet",
+   "confidence": "sure",
+   "recurs": "D32",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Picking a subject can hide upcoming marks on a reversing mix",
+   "where": "packages/panel/src/ui/lanes.ts:117 (axisOf)",
+   "severity": "medium",
+   "scenario": "Run the mix backward from 1000 ms with upcoming announcements at mix times 980 and 990 ms, as in packages/panel/test/marks.test.ts. Pick a subject without backfillable history so its first sample is at 1000 ms. The shared axis starts at that sample, and Plan filters out both upcoming announcements. With no subject selected they are within the axis. Picking a subject should retain the plan's upcoming marks within the displayed horizon.",
+   "fix": [
+    "packages/panel/src/ui/Plots.tsx"
+   ],
+   "size": "function",
+   "cause": "the first sample overrides the lower bound for marks as well as samples",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The weight plot claims its weights came from a fallback pose read",
+   "where": "packages/panel/src/ui/Plots.tsx:87 (Plots)",
+   "severity": "low",
+   "scenario": "Pick a subject the host does not probe or pull on the current frame. sampleOf sets read when it evaluates the fallback pose, but gets the chart's weights separately through handle.weightOf, exactly as on a frame the host probed. The weight plot inherits the pose's “read, not shown” suffix and presents those weights as fallback readings. The suffix belongs to the pose channels.",
+   "size": "line",
+   "cause": "pose provenance is reused for independent weight data",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Overlapping voices on the same track draw their continuation arrows on top of each other",
+   "where": "packages/panel/src/ui/Plan.tsx:7 (Plan and SpanBar)",
+   "severity": "low",
+   "scenario": "Cue two voices on the same track with overlapping runs that extend beyond the displayed range. Plan assigns them separate rows 8 pixels apart, but both continuation arrows occupy the same rightmost columns and are 11 pixels tall. Their shapes overlap and the later arrow covers part of the earlier arrow's hover target. The separate rows should keep the continuation indicators distinct.",
+   "fix": [
+    "packages/panel/src/ui/Plan.tsx"
+   ],
+   "size": "line",
+   "cause": "row spacing is smaller than the continuation glyph",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The mix trace covers a coincident solo trace, so the solo trace's hover label cannot be reached",
+   "where": "packages/panel/src/ui/ChannelPlot.tsx:74 (ChannelPlot)",
+   "severity": "low",
+   "scenario": "In the playground inspector, pick a subject during a stretch when only one voice contributes to a numeric channel and the mix equals that voice. Inspector supplies the thin solo followed by the thick mix. The mix path fully covers the solo's stroke and wins pointer hit testing, so the hover label always says mix even though both traces are present. The chart should make both series names available when their traces coincide.",
+   "fix": [
+    "packages/panel/src/ui/ChannelPlot.tsx"
+   ],
+   "size": "design",
+   "cause": "series labels are reachable only through topmost stroke hit testing",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Two voices on one track lose their individual colors in the plan",
+   "where": "packages/panel/src/ui/Plan.tsx:162 (LaneRow)",
+   "severity": "low",
+   "scenario": "Cue voices 1 and 2 on the same track so both contribute to the picked subject. The weight plot uses hues 67 and 134, but the plan draws both voice bars with the single hue of whichever voice created the lane. A reader matching a plan bar to its weight trace by voice color gets the wrong correspondence.",
+   "size": "line",
+   "cause": "track hue reused for voice bars",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Reverse playback can give a scheduled voice an invisible bar in the plan",
+   "where": "packages/panel/src/ui/lanes.ts:66 (lanesOf)",
+   "severity": "medium",
+   "scenario": "On a backward-running mix, a voice with a start and end scheduled in host order can have its start at mix time 980 and its end at 900. The panel converts marks from host time to mix time, so lanesOf constructs a span with from=980 and to=900. In a window containing both marks, Plan draws the ticks but never draws the bar because its projected end is left of its projected start. The bar should cover the interval between the marks and preserve their identities.",
+   "fix": [
+    "packages/panel/src/ui/Plan.tsx"
+   ],
+   "size": "function",
+   "cause": "lifecycle order assumed to match increasing mix time",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "The documented huge-value plot clips out the values it claims to show",
+   "where": "packages/panel/src/ui/path.ts:35 (rangeOf)",
+   "severity": "low",
+   "scenario": "Plot the panel changelog's example of a series spanning -1e308 to 1e308. rangeOf clamps the bounds to about ±1e300, while ChannelPlot projects the original values against those bounds. Both endpoints lie far outside the clip rectangle, and a series that stays at 1e308 disappears altogether. The axis computation and projection need the same scale so the documented large finite values fit.",
+   "fix": [
+    "packages/panel/src/ui/ChannelPlot.tsx"
+   ],
+   "size": "function",
+   "cause": "axis bounds clamped independently of plotted values",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A color sample whose interval starts at the right edge can overwrite an in-range color",
+   "where": "packages/panel/src/ui/ColorStrip.tsx:57 (cellsOf)",
+   "severity": "low",
+   "scenario": "Pass times [0, 100, 200], colors red, green, blue, and a displayed range of [0, 100]. The nonfinal green sample starts exactly at the right edge, but its starting pixel is clamped to width - 1. It takes the final pixel from red, even though its entire sample interval lies outside the displayed pixels. The special right-edge pixel applies to the final sample.",
+   "size": "line",
+   "cause": "unconditional right-edge last-pixel reservation",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "carried": {
@@ -993,7 +1370,7 @@
   "after": 0
  },
  "lines": 943,
- "reviewAt": "3c227d3a1d943ce1dc3d70eae846aacd8702234d",
+ "reviewAt": "477aad9fc28be529a90e718e9f98e1f54697c1af",
  "fixMoves": [
   {
    "run": 126,
@@ -1001,6 +1378,22 @@
    "from": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
    "to": "3c227d3a1d943ce1dc3d70eae846aacd8702234d",
    "changed": true
+  },
+  {
+   "run": 377,
+   "after": 6,
+   "from": "3c227d3a1d943ce1dc3d70eae846aacd8702234d",
+   "to": "964d12653d91611adc0ef67b0389ccbfa3b5381e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "964d12653d91611adc0ef67b0389ccbfa3b5381e",
+   "to": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+   "kept": 0.976,
+   "lost": 2
   }
  ]
 }

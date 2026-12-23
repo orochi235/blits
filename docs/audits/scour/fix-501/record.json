@@ -1,0 +1,186 @@
+{
+ "run": 501,
+ "areas": [
+  {
+   "area": "panel.ui.Plots",
+   "ledgerCommit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2e2fbad22bc019c8811ca3f4c8590a03257633d7",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/protocol.ts",
+        "packages/panel/src/marks.ts",
+        "packages/panel/src/ui/Plan.tsx",
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plan.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plan.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plan.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/samples.ts",
+        "packages/panel/src/protocol.ts",
+        "packages/panel/src/store.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ChannelPlot.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ChannelPlot.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plots.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plots.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ColorStrip.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/panel/test/charts.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] A cue canceled before it begins is drawn as if it played (scour): fixed 5f81781b7. `marksOf` asks the mix for earlier marks and sends an optional `MarkInfo.unplayed`. The extra query runs only when marks are sent and a voice that isn't playing has no start in the window. The choice is recorded in `docs/decisions.md`.",
+       "sha": "5f81781b7"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] Continuation arrows on neighboring rows overlap (scour): fixed 486059ade",
+       "sha": "486059ade"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] Voices on one track lose their own colors in the plan (scour): fixed 485ea0337. A tick shared by several voices is now gray.",
+       "sha": "485ea0337"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] A clipped short voice loses its name on hover (scour): fixed 486059ade",
+       "sha": "486059ade"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] Partly pulled subjects label the host's channels as read by the panel (scour): fixed f5e39ed37. `Sample` gains an optional `readKeys`. Cost: when the host pulls only some channels, each frame flattens the panel-read channels a second time for the picked subject. Question: is that acceptable? It follows the ruling, and avoiding it means having `readPose` record where each key came from.",
+       "sha": "f5e39ed37"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] The mix trace hides a coincident solo trace's hover label (scour): fixed fca55af21. The test stubs `elementsFromPoint`; I did not check the hover in a real browser.",
+       "sha": "fca55af21"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] The huge-value plot clips out the values it claims to show (scour): fixed 588ba54a8. This breaks the same rule as D12, so I replaced the clamp on the bounds: axis and values now share one unit. Cost: one division per plotted sample, with no extra scan.",
+       "sha": "588ba54a8"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] Picking a subject can hide upcoming marks on a reversing mix (scour): fixed 40a60a408. On a mix running forward, the axis now also reaches back to marks before the first sample, up to the plots' 10 s window.",
+       "sha": "40a60a408"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] The weight plot claims its weights came from a fallback read (scour): fixed f5e39ed37",
+       "sha": "f5e39ed37"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] A color sample starting at the right edge overwrites an in-range color (scour): fixed f0b70832f",
+       "sha": "f0b70832f"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] A continuation arrow can start before its voice starts (scour): fixed 486059ade. This is the same rule as D7. Bar and arrow now come from one visible interval, and a voice starting exactly at the edge draws only its tick.",
+       "sha": "486059ade"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour501-panel.ui.Plots-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 87,
+       "total": 87
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.7468458,
+     "minutes": 7.868733333333333
+    }
+   ]
+  }
+ ],
+ "commit": "2e2fbad22bc019c8811ca3f4c8590a03257633d7",
+ "on": "main",
+ "started": "2026-12-23T18:20:28.590Z"
+}
