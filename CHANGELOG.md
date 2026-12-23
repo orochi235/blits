@@ -27,6 +27,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `ticker` asks every mix's `next` after each frame. It stopped at the first mix needing every frame, so once that one was
+  taken off, the last change of another could go undrawn, or `after` run for a mix at rest.
+
+- A mix that takes itself off a `ticker`, or closes it, from its own `next` leaves the others running. The mix after it was
+  skipped, and the ticker could sleep while that one still needed frames.
+
 - A `ticker.wake()` made while a mix syncs has `after` run on the frame it asks for. That frame could sync and skip it.
 
 - A `ticker` whose `caf` throws is still stopped by `stop`, and `close` lets go of every mix. The frame it had asked for ran on
