@@ -124,13 +124,15 @@ export interface Extent {
 
 /** A header's bar, with a small minimum width so an instantaneous group is visible. */
 export function headerExtent(h: Header, scale: Scale): Extent {
-  const start = Math.max(0, h.entry ?? h.start);
+  const entry = h.entry ?? h.start;
+  const start = Math.max(0, entry);
   return {
     start,
     end: Math.max(h.end, scale.t(scale.x(start) + 4)),
     fadeIn: h.fadeIn ?? 0,
     fadeOut: h.fadeOut ?? 0,
     fadePeak: h.fadePeak,
+    fadeFrom: Math.min(h.start, entry),
   };
 }
 

@@ -6,6 +6,7 @@ import {
   clipPolygon,
   factorText,
   groupBrackets,
+  headerExtent,
   laneCount,
   passLines,
   rulerTicks,
@@ -182,6 +183,14 @@ describe('slopePolygon', () => {
     const e = { start: 100, end: 1100, fadeIn: 0, fadeOut: 400 };
     expect(slopePolygon(e, s, 0, 8, 1000)).toBe('100,8 100,0 700,0 1000,6 1000,8');
   });
+});
+
+it('fades a header from its cue when it first shows partway up the fade', () => {
+  const s = scaleOf(2000, 1000, 0);
+  const late = header({ start: 1000, entry: 1200, end: 2000, fadeIn: 400 });
+  expect(slopePolygon(headerExtent(late, s), s, 0, 8, 2000)).toBe(
+    '600,8 600,4 700,0 1000,0 1000,8',
+  );
 });
 
 describe('blockEnd', () => {
