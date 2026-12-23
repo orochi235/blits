@@ -4,9 +4,7 @@
  "files": [
   "src/engine/history/seek/cut.ts",
   "src/engine/history/seek/leavings.ts",
-  "src/engine/history/seek/places.ts",
-  "src/engine/history/seek/restored.ts",
-  "src/engine/history/seek/store.ts"
+  "src/engine/history/seek/restored.ts"
  ],
  "occasions": [
   {
@@ -62,6 +60,50 @@
    "at": "2026-12-09T03:03:38.577Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.22079149999999997,
+   "minutes": 1.3563833333333333,
+   "at": "2026-12-23T01:13:32.003Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2266532,
+   "minutes": 1.2541166666666668,
+   "at": "2026-12-23T01:14:50.337Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2779288,
+   "minutes": 1.6845333333333334,
+   "at": "2026-12-23T01:16:35.460Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2860789,
+   "minutes": 1.9067166666666666,
+   "at": "2026-12-23T01:18:34.900Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -78,22 +120,22 @@
    "sightings": [
     1,
     2,
-    3,
-    4,
-    5
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4,
-     5
+     3
     ]
    },
    "fix": [
     "src/engine/history/seek/restored.ts",
     "src/engine/history/seek/seek.ts"
+   ],
+   "late": [
+    4,
+    5
    ]
   },
   {
@@ -146,7 +188,11 @@
    },
    "fix": [
     "src/engine/history/seek/places.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.history.seek.places",
+    "id": "D1"
+   }
   },
   {
    "id": "D4",
@@ -167,6 +213,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.history.seek.places",
+    "id": "D2"
    }
   },
   {
@@ -191,7 +241,11 @@
    },
    "fix": [
     "src/engine/voice/drop.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.history.seek.places",
+    "id": "D3"
+   }
   },
   {
    "id": "D6",
@@ -262,6 +316,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.history.seek.places",
+    "id": "D4"
    }
   },
   {
@@ -288,7 +346,11 @@
    },
    "fix": [
     "src/engine/history/seek/store.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.history.seek.places",
+    "id": "D5"
+   }
   },
   {
    "id": "D10",
@@ -314,7 +376,11 @@
    },
    "fix": [
     "src/engine/history/seek/places.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.history.seek.places",
+    "id": "D6"
+   }
   },
   {
    "id": "D11",
@@ -370,6 +436,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.history.seek.places",
+    "id": "D7"
    }
   },
   {
@@ -393,6 +463,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.history.seek.places",
+    "id": "D8"
    }
   },
   {
@@ -433,15 +507,16 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     4
+     3
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D16",
@@ -462,6 +537,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.history.seek.places",
+    "id": "D9"
    }
   },
   {
@@ -544,6 +623,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.history.seek.places",
+    "id": "D10"
    }
   },
   {
@@ -587,6 +670,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.history.seek.places",
+    "id": "D11"
    }
   },
   {
@@ -611,17 +698,104 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.history.seek.places",
+    "id": "D12"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Seeking across a rejoin can restore a record from the rejoined life while the subject was still faded out",
+   "where": "src/engine/history/seek/restored.ts:200 (Restored.from)",
+   "severity": "medium",
+   "scenario": "Fade out a subject that has no record for a stateless voice, rejoin it, and probe it so it gets a reaching record. Seek to a frame after the fade completed and before the rejoin. The rejoin explicitly logged a leaving with no record in `unpart`. Restoration falls through to the current reaching record, which `heldAt` accepts even with the restored parting in place. The stateless restore retains that record and counts it as reached. At the cut the subject had no record and was still parted. The same fallback in historical projection can select the rejoined record too.",
+   "fix": [
+    "src/engine/history/seek/leavings.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "an absent record in a matching leaving is conflated with no matching leaving",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Paused-frame expiry skips the supplied outgoing callback",
+   "where": "src/engine/history/seek/leavings.ts:75 (Leavings.expire)",
+   "severity": "low",
+   "scenario": "With the mix held at 100, a record left at frame 4 and the oldest retained frame at time 100 is now frame 5. Call `expire(100, collect, { at: 100, seq: 5 })` using the outgoing collector pattern in the leavings tests. The record is removed from both indexes without being handed to `collect`. The same record would be handed to the callback if it expired by time, and `outgoing` includes it for this paused cutoff.",
+   "fix": [
+    "src/engine/history/seek/leavings.ts"
+   ],
+   "size": "function",
+   "cause": "paused eviction omits the outgoing callback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Rewinding drops retains discarded string subjects beyond the history window",
+   "where": "src/engine/history/seek/restored.ts:129 (Restored.back)",
+   "severity": "medium",
+   "scenario": "Keep a general stateful voice alive on a mix with a short history window and a tape. In each cycle, probe a fresh string subject for the first time, drop it in a later frame, and seek back to a frame before that subject was first probed but after the voice was cued. Advance on a new branch without probing the discarded subject. The seek takes its leaving out of the expiring log and puts its record into `went`, whose primitive keys are strong. There was no record for that subject at the destination, but the code only discovers that on a later lookup. Repeating with fresh IDs accumulates discarded records for the life of the voice, even after the history window has passed their frames.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "discarded lives are retained pending a lookup",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
    }
   }
  ],
  "lines": 843,
- "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "reviewAt": "bbc0d39996bdce20bc63235bb8e9338cafe725ed",
  "fixMoves": [
   {
    "run": 100,
    "after": 3,
    "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
    "to": "6adbd3a4a77ee10158bb1dc60b20ece30ae8143e",
+   "changed": true
+  },
+  {
+   "run": 234,
+   "after": 5,
+   "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "to": "d5add8511f25e5c9e7e93be727de74ed8b2f6809",
    "changed": true
   }
  ],
@@ -634,6 +808,15 @@
    "from": "6adbd3a4a77ee10158bb1dc60b20ece30ae8143e",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d5add8511f25e5c9e7e93be727de74ed8b2f6809",
+   "to": "bbc0d39996bdce20bc63235bb8e9338cafe725ed",
+   "kept": 0.836,
+   "lost": 2
   }
  ]
 }

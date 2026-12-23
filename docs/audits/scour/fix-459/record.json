@@ -1,0 +1,257 @@
+{
+ "run": 459,
+ "areas": [
+  {
+   "area": "core.history.paging",
+   "ledgerCommit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a4b1ddfd43679ec25473b458581474e2fd420b3a",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/host-equal.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/host-equal.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/host-equal.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts",
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage.ts",
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage.ts",
+        "src/engine/time/transport/announce.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": true,
+       "files": [
+        "src/engine/marks/listed.ts",
+        "src/engine/history/unpage.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/host-touches.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/paging.ts",
+        "src/engine/time/resolve.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] fixed 21ab775fa: a host buffer replaced by one with a larger `maxByteLength` was recorded as unchanged (scour)",
+       "sha": "21ab775fa"
+      },
+      {
+       "id": "D75",
+       "verdict": "question",
+       "line": "[D75] fixed 21ab775fa: an unchanged shared buffer made fixed-step history look uncertain (scour). Snapshots now copy shared memory apart. Cost, as a question: where `SharedArrayBuffer` exists and the host fields are too deep for the fast clone, recording them walks the clone once more. Is that acceptable?",
+       "sha": "21ab775fa"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] fixed 21ab775fa: equal `Error` host fields compared as different (scour). Boxed primitives and platform geometry such as `DOMRect` are covered by the same rule. `ImageData` still reads as changed.",
+       "sha": "21ab775fa"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] fixed 02311c9f9: a mix-wide touch erased scoped host values already used in that frame (scour). The mix-wide log now also keeps the earlier values from a frame.",
+       "sha": "02311c9f9"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] fixed 02311c9f9: a scoped touch made after a global touch lost its snapshot (scour)",
+       "sha": "02311c9f9"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] fixed e8ca08ffd: a read back timed a paged mark by a clock set later (scour). A seek and a projection now share `unfixAhead`, which goes by host time.",
+       "sha": "e8ca08ffd"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] fixed 4c048f517: an unread preparation outlived its host-time expiry on a paused mix (scour). While a reverse drive runs or is held, prepared pages still don't expire, because the drive needs them to run back.",
+       "sha": "4c048f517"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] fixed 75883fa47: a mark announced in the past was permanently timed by a newer clock when paged (scour)",
+       "sha": "75883fa47"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] fixed 464f17369: `marks` threw `HistoryMiss` for a range between two paged marks that held none (scour). Memory now keeps three numbers per pruned mark, recorded in `docs/decisions.md`.",
+       "sha": "464f17369"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] fixed 17ecc8633: a `keyOf` that threw once left a scoped host snapshot out of the archive for good (scour)",
+       "sha": "17ecc8633"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] fixed e218801c0: paging dropped the mark a pending voice's `next` still resolves to (scour). It reproduced with a coarse grid, for a voice alone, in a join, and in an owner. A stopped owner showed no difference in a throwaway sweep, so it has no test. Cost: while announcements older than memory are held, each sync that lets frames go scans the cued voices of mixes that have anchors. Not covered: a voice that both starts and leaves within the history window, then is sought back to before its start.",
+       "sha": "e218801c0"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour459-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 448,
+       "total": 448
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 4.462690615384615,
+     "minutes": 29.559794871794878
+    }
+   ]
+  },
+  {
+   "area": "core.history.seek.restored",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a4b1ddfd43679ec25473b458581474e2fd420b3a",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/leavings.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/leavings.ts",
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] fixed dd2f4d6c9: paused-frame expiry skipped the outgoing callback (scour)",
+       "sha": "dd2f4d6c9"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] fixed ea02c8e11: a seek or read back across a rejoin showed the rejoined life's record (scour)",
+       "sha": "ea02c8e11"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] fixed ea02c8e11: rewound drops kept string subjects' records for the voice's life (scour). This also covers a second seek, further back than when the id was first met. Cost: each seek back scans the ids it put back that nothing has read since.",
+       "sha": "ea02c8e11"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour459-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 448,
+       "total": 448
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.338807184615384,
+     "minutes": 8.867938461538461
+    }
+   ]
+  }
+ ],
+ "commit": "a4b1ddfd43679ec25473b458581474e2fd420b3a",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T02:59:01.477Z"
+}

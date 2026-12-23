@@ -2,10 +2,12 @@
  "area": "core.history.paging",
  "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
  "files": [
+  "src/engine/history/host-equal.ts",
   "src/engine/history/host-touches.ts",
   "src/engine/history/page-records.ts",
   "src/engine/history/paged-marks.ts",
-  "src/engine/history/paging.ts"
+  "src/engine/history/paging.ts",
+  "src/engine/history/sent-pages.ts"
  ],
  "occasions": [
   {
@@ -40,6 +42,61 @@
    "at": "2026-12-09T19:50:55.021Z",
    "matcher": "gpt-6.2-sol",
    "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.35703999999999997,
+   "minutes": 2.18125,
+   "at": "2026-12-23T00:33:46.833Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3584733,
+   "minutes": 2.6393166666666668,
+   "at": "2026-12-23T00:36:36.454Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3738132,
+   "minutes": 2.7036333333333333,
+   "at": "2026-12-23T00:39:30.038Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4169179,
+   "minutes": 3.0010666666666665,
+   "at": "2026-12-23T00:42:45.580Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3738692,
+   "minutes": 2.464366666666667,
+   "at": "2026-12-23T00:45:24.053Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -447,6 +504,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.leave-expiry",
+    "id": "D8"
    }
   },
   {
@@ -478,6 +539,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.leave-expiry",
+    "id": "D9"
    }
   },
   {
@@ -567,6 +632,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.leave-expiry",
+    "id": "D10"
    }
   },
   {
@@ -599,6 +668,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.leave-expiry",
+    "id": "D11"
    }
   },
   {
@@ -626,6 +699,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.leave-expiry",
+    "id": "D12"
    }
   },
   {
@@ -655,6 +732,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.leave-expiry",
+    "id": "D13"
    }
   },
   {
@@ -681,6 +762,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.leave-expiry",
+    "id": "D14"
    }
   },
   {
@@ -710,6 +795,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.leave-expiry",
+    "id": "D15"
    }
   },
   {
@@ -936,6 +1025,10 @@
       4
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.leave-expiry",
+    "id": "D16"
    }
   },
   {
@@ -1057,6 +1150,10 @@
       7
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.leave-expiry",
+    "id": "D17"
    }
   },
   {
@@ -1082,6 +1179,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D50"
    }
   },
   {
@@ -1172,11 +1273,13 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     5
     ]
    }
   },
@@ -1199,6 +1302,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D51"
    }
   },
   {
@@ -1256,6 +1363,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D52"
    }
   },
   {
@@ -1278,6 +1389,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D53"
    }
   },
   {
@@ -1300,6 +1415,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D54"
    }
   },
   {
@@ -1321,6 +1440,973 @@
    "sources": {
     "codex": [
      3
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Frames from an unordered store can become unseekable",
+   "where": "src/engine/history/unpage.ts:151 (unpageTransport)",
+   "severity": "medium",
+   "scenario": "A store returns paged frames in descending sequence order, which the load contract allows. The restore prepends them in that order, and the frame index's binary searches can miss an existing frame or pick the wrong time.",
+   "size": "function",
+   "cause": "transport frames bypass sequence sorting",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A pending prepare can bring discarded history back after a cut",
+   "where": "src/engine/history/unpage.ts:117 (cut)",
+   "severity": "medium",
+   "scenario": "An asynchronous store captures the old branch before resolving load. While it is pending, seek back within memory and make a host call that cuts the future. When load resolves, prepare installs the old snapshot, including records past the cut that a subsequent restore can merge into the new branch.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "branch cuts only trim completed loads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D19"
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A seek before the retained store range mutates history before failing",
+   "where": "src/engine/history/unpage.ts:25 (cover)",
+   "severity": "medium",
+   "scenario": "A host bounds its store and has deleted every frame through time 100. It prepares time 100, then seeks there. The loader returns the newer records, so cover consumes them and sets the floor to 100 before seek discovers that no frame can land the seek. A second prepare at 100 now skips the load because the failed seek lowered the floor.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "coverage is committed before checking for a landing frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D9",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D20"
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A mark can be restored twice when it was paged again after prepare",
+   "where": "src/engine/history/unpage.ts:153 (unpageTransport)",
+   "severity": "medium",
+   "scenario": "A store returns all records. Restoring an older range brings an interior announcement back, then preparing a still older time loads a copy of that same announcement. A sync pages the interior mark again and appends a second copy to the prepared records. Consuming the preparation restores both copies since deduplication checks only marks already in memory. A subsequent marks query lists the one announcement twice.",
+   "size": "function",
+   "cause": "restored announcement IDs are never added to the deduplication set",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D10",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D21"
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Frame preflight accepts impossible frame numbers and defers the error",
+   "where": "src/engine/history/unpage.ts:102 (reachable)",
+   "severity": "low",
+   "scenario": "With a store and a debugger hold active, call seek with frame -1. Frame preflight accepts it because it precedes the first retained frame. The call returns and the queued seek raises an asynchronous error when the hold is released, instead of rejecting the invalid frame at the call site.",
+   "size": "function",
+   "cause": "frame age is treated as proof of reachability",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D11",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D22"
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A time-based store can satisfy its load contract while omitting the paused frame requested by number",
+   "where": "src/engine/history/unpage.ts:38 (coverFrame)",
+   "severity": "medium",
+   "scenario": "Pause at mix time 100 for several frames, resume and advance until all of those frames are paged. A store that returns the latest frame at or before 100 and every frame after 100 meets the documented load contract. After prepare(100), requesting an earlier frame at 100 still throws and tells the caller to prepare its mix time. The request to prepare that same time cannot tell the store to return the earlier frame.",
+   "fix": [
+    "src/types/history.ts",
+    "src/engine/history/paging.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "one timestamp predecessor cannot identify an exact frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D13",
+     "sightings": [
+      2,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Dropping and reprobing in one frame restores the new snapshot to the dropped record",
+   "where": "src/engine/history/unpage.ts:326 (lives)",
+   "severity": "medium",
+   "scenario": "Keep a stateful voice over all subjects. After probing a subject in earlier frames, sync, drop it before the first probe of that frame, then probe it again without syncing. The drop records the old life and the probe snapshots the new life at the same sequence. Once that snapshot is paged, restoration gives it to the old life because its sequence equals the leaving's. A projection of the drop frame uses the new life but has lost its snapshot, so a patch whose result depends on actual step sizes can give a different result.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/types/history.ts",
+    "src/engine/fold/contribution.ts",
+    "src/engine/fold/step-sends.ts",
+    "src/engine/history/paging.ts",
+    "src/engine/history/leave-expiry.ts"
+   ],
+   "size": "design",
+   "cause": "frame number alone cannot distinguish same-frame subject lives",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D7",
+    "sightings": [
+     1,
+     3
+    ],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D14",
+     "sightings": [
+      2,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Rewinding a released motion run can resurrect a collected object as a string subject.",
+   "where": "src/engine/history/unpage.ts:280 (unpageVoice)",
+   "severity": "low",
+   "scenario": "Release an object subject whose history key is a string, let the release page out, and let the object be collected. Prepare and seek to before the release. Key lookup falls back to the string, and rewind installs a motion slot for that string. The caller can no longer use the object or drop its slot by object identity, so repeated rewinds can bring unreachable runs back into live storage.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "design",
+   "cause": "collected object keys are indistinguishable from primitive subjects during restoration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D8",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D17",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Restoring motion read markers loses subjects that share the first retained frame",
+   "where": "src/engine/history/unpage.ts:316 (unpageVoice)",
+   "severity": "medium",
+   "scenario": "With a zero-length in-memory history window and a store, probe more than 64 subjects of one staggered motion voice in its current frame, which is also the oldest retained frame. At its 64-entry pruning threshold, metLeft pages the earlier subjects and appends the next subject with the same sequence. Prepare and seek to the preceding frame. Unpage drops the paged subjects because their sequence equals the first retained sequence, so seek does not put them back into the voice's unread set.",
+   "size": "function",
+   "cause": "sequence-only merge for subject-specific markers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D40",
+     "sightings": [
+      4
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Restoring a paged mark shares the store's archived timestamp, so a later seek mutates the stored copy",
+   "where": "src/engine/history/unpage.ts:182 (unpageTransport)",
+   "severity": "medium",
+   "scenario": "Use an in-memory store that returns its saved record objects. Announce a mark for a future host time, play past it until it pages, then prepare and seek back to after the announcement but before the mark's original time. unpageTransport installs the store's Announced object directly. backTo clears its frozen mix time to allow live retiming, also clearing it in the archive. Because the announcement's frame survives store.cut, a later restore can read the archived mark through a different clock instead of using its saved time.",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "size": "line",
+   "cause": "live announcements alias store payloads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D44",
+     "sightings": [
+      5,
+      7
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A numbered history request that was never prepared throws the wrong error type",
+   "where": "src/engine/history/unpage.ts:110 (preparedFrame)",
+   "severity": "low",
+   "scenario": "Save an ordinary frame number, advance until it pages, then call project with that frame without preparing it. A caller using the documented HistoryMiss exception to detect when to prepare receives a plain Error and its retry handler is skipped. A time-based project of the same frame throws HistoryMiss.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "numbered misses bypass the typed history error",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D45",
+     "sightings": [
+      5
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "An older preparation that cannot cover the request is still picked and blocks a later preparation that could serve the paged read",
+   "where": "src/engine/history/unpage.ts:72 (covering)",
+   "severity": "medium",
+   "scenario": "A bounded store has discarded a completed described voice but retains frames from before and after it ended, and the host still holds its handle. Prepare a retained frame before the voice ended, then prepare and project a later paged frame after it ended. prepare keeps the older load, and covering checks missing voices from that load's start. The later projection throws HistoryMiss for a voice that was already gone at the requested frame. Repeating prepare for the later time keeps the same cache and repeats the failure.",
+   "fix": [
+    "src/engine/history/paging.ts"
+   ],
+   "size": "function",
+   "cause": "missing-voice validation uses the load boundary instead of the read boundary",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D46",
+     "sightings": [
+      6
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A failed unpack consumes the preparation and leaves history partially restored",
+   "where": "src/engine/history/unpage.ts:28 (restore)",
+   "severity": "medium",
+   "scenario": "Give a stateful patch an unpack callback that throws once and then succeeds. Prepare an archived time and project it. Restoration clears the prepared records and installs transport frames and earlier mix records before invoking unpack. When unpack throws, those changes remain, the floor stays in its old position, and immediately retrying the same project throws HistoryMiss instead of retrying the prepared restore.",
+   "size": "design",
+   "cause": "restore mutates live history and consumes the load before fallible callbacks finish",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/history/seek/restored.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D13",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D47",
+     "sightings": [
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Mark queries can still throw HistoryMiss after all archived announcements are restored.",
+   "where": "src/engine/history/unpage.ts:25 (restore)",
+   "severity": "medium",
+   "scenario": "Announce several marks of the same name and let the middle marks page out. Use an all-records store like test/store.ts, then prepare and project to a time later than the oldest compacted mark but still past the memory horizon. unpageTransport installs all the announcements, but restore clears the prepared load and leaves markGap set because the requested time was later than markGap.time. A marks() query across the compacted range then throws HistoryMiss even though all its marks are already in memory.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/engine/marks/listed.ts"
+   ],
+   "size": "design",
+   "cause": "gap clearance depends on preparation time rather than which marks were restored",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D14",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A compact history load can lose the rebuild marker that suppresses duplicate sends.",
+   "where": "src/engine/history/unpage-voice.ts:192 (unlog)",
+   "severity": "medium",
+   "scenario": "Use a fixed-step sending patch with snapshots spaced far enough apart that a voice handle seek rebuilds after the last snapshot. Let the patch send again in a subsequent frame before the next snapshot. After both send frames have paged out, prepare and seek to that later send frame with a store that returns the documented latest row at or before the target for each key. The returned count has no record of the earlier reset. putBack sees the count but no zero after the snapshot, and the next rebuild clears the count, so stepping can deliver those events again.",
+   "fix": [
+    "src/engine/fold/step-sends.ts",
+    "src/engine/history/leave-expiry.ts",
+    "src/engine/history/unpage-voice.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "rebuild boundaries are encoded only in earlier send rows",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D16",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage-voice",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Scoped touches keep allocating history frames after rendering stops probing.",
+   "where": "src/engine/history/host-touches.ts:28 (touchHost)",
+   "severity": "medium",
+   "scenario": "A host with input history enabled keeps syncing and calls `touch('player')` when the player's data changes, including while the player is offscreen and no patch declaring host fields is probed. Each touched frame adds a new map entry. Pruning runs only through the declared-host-field probe path, so the entries accumulate for the entire offscreen interval even after their frames have passed the history horizon.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "allocation runs on touch but eviction requires a patch read",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "core.history.paging",
+     "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+     "id": "D33",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Scoped host snapshots accumulate during a long pause despite active probing.",
+   "where": "src/engine/history/host-touches.ts:55 (pruneHostTouches)",
+   "severity": "medium",
+   "scenario": "Sync at 0, then at 100, and hold the mix at 100 with rate 0 and a 50 ms memory window. Keep syncing at new host times, changing a declared host field and touching and probing one subject on each frame. Frame 0 remains the predecessor of the mix-time horizon at 50, while old paused frames are removed from the middle of the frame list. Their host snapshots have time 100 and sequence numbers newer than frame 0, so neither pruning condition can reclaim them during the pause.",
+   "size": "function",
+   "cause": "pruning tests the oldest retained sequence instead of whether a frame was evicted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "core.history.paging",
+     "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+     "id": "D38",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Replayed touch frames cannot page a replacement snapshot.",
+   "where": "src/engine/history/host-touches.ts:75 (restoreHostTouch)",
+   "severity": "medium",
+   "scenario": "Touch and probe a subject with input history, let the frame page out, then prepare and seek to that frame. Change a declared host field and touch and probe the same subject again before the next sync. The restored frame has no pages map, so the new snapshot stays only in RAM. Once it ages out again a subsequent load returns the old snapshot for that same subject and frame, so historical assessment uses stale host-change data.",
+   "size": "function",
+   "cause": "restored frames have no writable paging map",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "core.history.paging",
+     "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+     "id": "D41",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A second touch in one frame erases the host value used by the first step.",
+   "where": "src/engine/history/host-touches.ts:46 (recordHostTouch)",
+   "severity": "medium",
+   "scenario": "With input history and a fixed-step patch that reads a host field, probe one subject to log a baseline of 0 for the frame. Set the field to 1, touch a second subject, and probe it so it steps using 1. Restore the field to 0, touch and reprobe the second subject in the same frame. Touch does not rerun its step, but the second snapshot replaces the evidence that it stepped with 1. A reconstruction spanning that step can report exact because both the frame log and the surviving scoped snapshot show only 0.",
+   "fix": [
+    "src/engine/history/tape/doubt.ts"
+   ],
+   "size": "design",
+   "cause": "each subject frame stores only its last touched field values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "core.history.paging",
+     "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+     "id": "D42",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Scoped host records lose their object identity when collection precedes paging.",
+   "where": "src/engine/history/host-touches.ts:58 (pruneHostTouches)",
+   "severity": "medium",
+   "scenario": "In a store-backed mix with input history, touch and probe a scene object keyed by its string ID. Release the object and let finalization run before the frame leaves memory. The touch frame still holds the key and snapshot, but pageOut now sees no weak reference and writes the record as a primitive subject. A later prepare and seek restores the snapshot into a strong store under the string ID instead of skipping the collected subject.",
+   "fix": [
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "subject kind inferred at eviction instead of capture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "core.history.paging",
+     "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+     "id": "D43",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Retrying a failed leaving pack loses earlier lives' archived send counts.",
+   "where": "src/engine/history/sent-pages.ts:48 (pageSent)",
+   "severity": "medium",
+   "scenario": "Probe a fixed-step sending patch, drop its subject, and probe again in the same frame so both lives send. Let the first leaving expire while the second life retains its count from that frame. Later drop and expire the second life. If its patch's pack callback throws once, pageSent has already deleted the first life's saved row from the second life's log, but the collected batch never reaches the store. On the next sync the retry pages only the second life's count and overwrites the first life's count under the same store key.",
+   "fix": [
+    "src/engine/history/leave-expiry.ts",
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/fold/step-sends.ts"
+   ],
+   "size": "design",
+   "cause": "carry-forward rows are consumed before the write commits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Paging drops the middle announcement that a pending voice can still resolve as next",
+   "where": "src/engine/history/paged-marks.ts:20 (endMarks)",
+   "severity": "medium",
+   "scenario": "Announce three matching marks in order at mix times 10, 20 and 30 on a score, then play until all are outside the history window. An in-memory pending voice resolving a next query with its start between 10 and 20 uses that start as the lower bound in resolve.ts. With all announcements present it picks 20. Paging retains only 10 and 30, so the same lookup picks 30.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "design",
+   "cause": "pruning to extrema does not preserve a successor query",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "An unread preparation can survive indefinitely after its host-time expiry",
+   "where": "src/engine/history/paging.ts:150 (page)",
+   "severity": "medium",
+   "scenario": "Prepare an archived frame, pause a mix with rate 0, and keep syncing without changing any controls or adding late marks. At constant mix time, pageTransport has no outgoing old-by-mix-time rows. Even after more than history.ms of host time, the preparation remains resident and a project can use it. The expiry check runs only on a page write or when replacing the preparation.",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "expiry tied to archive writes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Disjoint archived mark timestamps create false history misses between them",
+   "where": "src/engine/history/paging.ts:234 (pageTransport)",
+   "severity": "low",
+   "scenario": "In the paging-recovery test's pattern, announce matching beats at 10, 20, 60 and 100, then let them age out. The endpoints at 10 and 100 remain live, and 20 and 60 are compacted. A call to marks(30, 50) throws HistoryMiss even though there is no missing mark in that interval. The compacted gap spans 20 through 60 and the consumer treats every overlapping query as missing.",
+   "fix": [
+    "src/engine/marks/listed.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "disjoint timestamps collapsed into a single interval",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A mix-wide touch erases scoped host values already used in that frame",
+   "where": "src/engine/history/host-touches.ts:25 (touchHost)",
+   "severity": "medium",
+   "scenario": "In the paging-recovery fixed-step host-input case, take the frame baseline with host.x = 0, then set x = 1, touch('player'), and probe the player so a step uses 1. Set x back to 0, call touch() and probe again in the same frame. The mix-wide flag makes recordHost delete the scoped frame. The global fields once again match the baseline, so the later historical assessment can say exact even though a step used the intermediate host value.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "invalidation deletes observed values along with stale overrides",
+   "confidence": "sure",
+   "recurs": "D63",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Archived scheduled marks keep clock changes made later, so historical projections show them at the wrong time",
+   "where": "src/engine/history/paging.ts:214 (pageTransport)",
+   "severity": "medium",
+   "scenario": "Announce a mark for a future host timestamp, then change the transport rate before that timestamp and play long enough for the mark to page. Prepare and project to a frame before the rate change, using a voice whose anchor queries the mark. The projected clock excludes the later rate change, but markAt returns the archived fixed time computed with that change. Seeking to the same frame explicitly unfreezes future marks, so the anchor can resolve differently in a projection and a seek to the same point.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "historical projection copies fixed mark times without applying the seek's unfreeze rule",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A store-backed transport with no attached mixes loses its announcements when they are paged",
+   "where": "src/engine/history/paging.ts:196 (pageTransport)",
+   "severity": "medium",
+   "scenario": "Create a transport with a history store, announce a scored mark on it, and sync past the history window before attaching any mix. The sync calls landAnnounced before pageTransport because there are no members. That removes the mark, so the pager never writes it and a later prepared transport marks query cannot recover it.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "line",
+   "cause": "destructive announcement pruning runs before store-backed paging",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A transient subject-key failure permanently skips a scoped host snapshot in the archive",
+   "where": "src/engine/history/host-touches.ts:49 (recordHostTouch)",
+   "severity": "medium",
+   "scenario": "In a stored mix with inputs enabled, touch an object subject whose key callback throws on the next probe, then retry after the callback can return its key. The failed probe already cleared the dirty flag. The retry therefore never fills the archive entry and a read after paging loses the scoped host value that the in-memory read still has.",
+   "fix": [
+    "src/engine/history/host-touches.ts"
+   ],
+   "size": "line",
+   "cause": "snapshot committed before key lookup",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A newly announced past mark gets permanently timed by a newer clock when it is paged",
+   "where": "src/engine/history/paging.ts:191 (pageTransport)",
+   "severity": "medium",
+   "scenario": "Run at rate 1 through host time 100, change to rate 2, and advance until the original clock pages out. Announce a mark with `at: 75`. When that mark pages, the retained rate-2 clock extrapolates back to mix time 50 and the pager saves that as the fixed time. Even a preparation that restores the original clock leaves the mark at 50 for an anchor query. The original clock read 75 at the announced timestamp.",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/time/transport/announce.ts"
+   ],
+   "size": "design",
+   "cause": "paged mark time computed from a truncated pace log",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Host history drops changes to a buffer's resize capacity",
+   "where": "src/engine/history/host-equal.ts:33 (equal)",
+   "severity": "low",
+   "scenario": "A patch declares a host buffer in reads and uses its maxByteLength to choose an output. The host replaces a 16-byte resizable ArrayBuffer with another 16-byte buffer with the same bytes and a larger maximum, then syncs and probes. The live patch sees the new maximum, but the equality check suppresses the new host snapshot, so a historical read that reevaluates the patch still sees the old maximum.",
+   "fix": [
+    "src/engine/history/host-equal.ts"
+   ],
+   "size": "line",
+   "cause": "ArrayBuffer comparison omits resizable and maxByteLength",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Unchanged shared buffers make fixed-step history look uncertain",
+   "where": "src/engine/history/host-equal.ts:33 (equal)",
+   "severity": "low",
+   "scenario": "A fixed-step patch declares a read of an initialized, unchanged SharedArrayBuffer-backed parameter view. Host snapshots clone the view and its buffer wrapper, then equality descends to the two SharedArrayBuffer wrappers and rejects their nonplain prototype. A historical projection that steps from a snapshot reports the channel as stepped because it detects a host change even though the parameter remained constant.",
+   "fix": [
+    "src/engine/history/host-equal.ts"
+   ],
+   "size": "function",
+   "cause": "SharedArrayBuffer falls through to the unsupported prototype check",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Equal Error-valued host fields compare as different, so a fixed-step projection reports uncertainty",
+   "where": "src/engine/history/host-equal.ts:39 (equal)",
+   "severity": "low",
+   "scenario": "A patch declares a host Error field in reads and uses its message when stepping. The host leaves the Error unchanged across probes. Each host snapshot clones the Error, so the identity check fails and the prototype check rejects the two copies. The history records a change every frame, and assessHostChanges in tape/doubt.ts marks a fixed-step reconstruction as stepped even though the recorded host value stayed constant.",
+   "size": "function",
+   "cause": "cloned Error values fall through to the unsupported prototype case",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A scoped touch made after a global touch can lose its historical host snapshot",
+   "where": "src/engine/history/host-touches.ts:25 (touchHost)",
+   "severity": "medium",
+   "scenario": "In one frame with input history, call touch() and then touch('a') before probing. Probe 'b' with the current host value, then change the declared host field for 'a' and probe 'a'. The first probe deletes the entire current scoped touch frame in recordHost. The second probe therefore records no scoped snapshot, and a historical reconstruction for 'a' can use the value recorded by 'b'.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "a pending global touch clears scoped entries created after it",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
     ]
    }
   }
@@ -1420,13 +2506,27 @@
   "after": 8
  },
  "lines": 519,
- "reviewAt": "8fda1cfd74b4d5380002ceced715a54142c6c39a",
+ "reviewAt": "e36ca124e3b497b73faf7940de998527dfd4f37a",
  "fixMoves": [
   {
    "run": 292,
    "after": 3,
    "from": "26b67aeebdb1106f06450b741daee37c28906cc4",
    "to": "8fda1cfd74b4d5380002ceced715a54142c6c39a",
+   "changed": true
+  },
+  {
+   "run": 322,
+   "after": 3,
+   "from": "8fda1cfd74b4d5380002ceced715a54142c6c39a",
+   "to": "67a499293fb59da02d606c2e5232d703420599a0",
+   "changed": false
+  },
+  {
+   "run": 389,
+   "after": 3,
+   "from": "67a499293fb59da02d606c2e5232d703420599a0",
+   "to": "e36ca124e3b497b73faf7940de998527dfd4f37a",
    "changed": true
   }
  ]

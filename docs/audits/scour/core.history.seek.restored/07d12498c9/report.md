@@ -1,11 +1,11 @@
 # core.history.seek.restored: saturation
 
-Repeated blind reviews of the area `core.history.seek.restored` (5 files, 843 lines) at the frozen commit
+Repeated blind reviews of the area `core.history.seek.restored` (3 files, 843 lines) at the frozen commit
 `07d12498c9`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.17. `skulkr scour report core.history.seek.restored` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.74). The next defect should cost about $0.36. `skulkr scour report core.history.seek.restored` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,8 +18,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |       11 |  11 |       11 |  11 |   0 |          – |      – |        – | $0.27 |    $0.02 |     2.2 |
 |   2 | codex  |       11 |   2 |       13 |   4 |   9 |       13.4 |    0.4 |     3.3% | $0.24 |    $0.04 |     2.2 |
 |   3 | codex  |       12 |   2 |       15 |   4 |   4 |       16.3 |    1.3 |     6.1% | $0.21 |    $0.05 |     2.1 |
-|   4 | codex  |        5 |   3 |       18 |   6 |   4 |       21.4 |    3.4 |    10.7% | $0.56 |    $0.07 |     3.0 |
-|   5 | codex  |        7 |   5 |       23 |  10 |   5 |       31.0 |    8.0 |    17.4% | $0.62 |    $0.08 |     3.8 |
+|   4 | codex  |        5 |   3 |       18 |   7 |   3 |       24.1 |    6.1 |    14.7% | $0.56 |    $0.07 |     3.0 |
+|   5 | codex  |        7 |   5 |       23 |  11 |   4 |       35.1 |   12.1 |    21.6% | $0.62 |    $0.08 |     3.8 |
+|   6 | codex  |        2 |   2 |       25 |  13 |   4 |       42.6 |   17.6 |    25.7% | $0.22 |    $0.08 |     1.4 |
+|   7 | codex  |        1 |   1 |       26 |  14 |   4 |       47.0 |   21.0 |    27.8% | $0.23 |    $0.09 |     1.3 |
+|   8 | codex  |        2 |   0 |       26 |  12 |   6 |       36.5 |   10.5 |    21.9% | $0.28 |    $0.10 |     1.7 |
+|   9 | codex  |        2 |   0 |       26 |  12 |   4 |       42.0 |   16.0 |    22.2% | $0.29 |    $0.11 |     1.9 |
 
 ## Estimates
 
@@ -28,7 +32,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         5 |       23 |        5.0 |    8.0 |    17.4% |       – |
+| codex       | Chao2     |         4 |        3 |        3.0 |    0.0 |     0.0% |       – |
+| all sources | Chao2     |         9 |       26 |        9.0 |   16.0 |    22.2% |       – |
 
 ## Defects
 
@@ -36,7 +41,7 @@ Each source's column counts the occasions that found the defect.
 
 | id  | defect                                                                                                                                                           | where                                                                                                          | first | codex | severity |
 |-----|------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|------:|------:|----------|
-| D1  | A live voice retains the first rewind's discarded subject records indefinitely                                                                                   | src/engine/history/seek/restored.ts:133 (Restored.back)                                                        |     1 |     5 | medium   |
+| D1  | A live voice retains the first rewind's discarded subject records indefinitely                                                                                   | src/engine/history/seek/restored.ts:133 (Restored.back)                                                        |     1 |     3 | medium   |
 | D2  | Dropped value keys remain in restored voices indefinitely                                                                                                        | src/engine/history/seek/restored.ts:240 (Restored.delete)                                                      |     1 |     3 | medium   |
 | D3  | Historical place lookups lose a dropped NaN subject                                                                                                              | src/engine/history/seek/places.ts:224 (Places.viewWith)                                                        |     1 |     3 | low      |
 | D4  | A projected drop leaves NaN visible to place lookups                                                                                                             | src/engine/history/seek/places.ts:236 (Places.without)                                                         |     1 |     2 | low      |
@@ -50,7 +55,7 @@ Each source's column counts the occasions that found the defect.
 | D12 | Parked object subjects remain past the seek window when membership stops changing.                                                                               | src/engine/history/seek/places.ts:167 (Places.drop)                                                            |     2 |     3 | medium   |
 | D13 | Seeking between a subject's drop and later re-placement returns its future index.                                                                                | src/engine/history/seek/places.ts:195 (Places.back)                                                            |     2 |     1 | medium   |
 | D14 | A throwing target callback can leave an unrestored record marked current.                                                                                        | src/engine/history/seek/restored.ts:200 (Restored.from)                                                        |     3 |     1 | medium   |
-| D15 | Voice leavings outlive the history window when no more subjects leave.                                                                                           | src/engine/history/seek/leavings.ts:15 (Leavings)                                                              |     3 |     2 | medium   |
+| D15 | Voice leavings outlive the history window when no more subjects leave.                                                                                           | src/engine/history/seek/leavings.ts:15 (Leavings)                                                              |     3 |     1 | medium   |
 | D16 | Reusing a freed index that lies past the plotted list leaves that subject without a position                                                                     | src/engine/history/seek/places.ts:107 (Places.place)                                                           |     4 |     2 | medium   |
 | D17 | A seek reuses a target rejection recorded after the sought frame                                                                                                 | src/engine/history/seek/leavings.ts:64 (Leavings.at)                                                           |     4 |     1 | medium   |
 | D18 | A cue created after a booker's probe is counted in the frame that probe already read                                                                             | src/engine/history/seek/cut.ts:15 (beforeRead)                                                                 |     4 |     1 | medium   |
@@ -59,3 +64,6 @@ Each source's column counts the occasions that found the defect.
 | D21 | Paging departures that share a frame drops the subject's earlier incarnation                                                                                     | src/engine/history/seek/leavings.ts:43 (Leavings.expire)                                                       |     5 |     1 | medium   |
 | D22 | A second projected drop brings the record back with its state from the first drop                                                                                | src/engine/history/seek/store.ts:192 (Along.delete)                                                            |     5 |     1 | medium   |
 | D23 | Without a tape, a historical projection loses a dropped subject's spatial index                                                                                  | src/engine/history/seek/places.ts:221 (Places.backTo)                                                          |     5 |     1 | medium   |
+| D24 | Seeking across a rejoin can restore a record from the rejoined life while the subject was still faded out                                                        | src/engine/history/seek/restored.ts:200 (Restored.from)                                                        |     6 |     3 | medium   |
+| D25 | Paused-frame expiry skips the supplied outgoing callback                                                                                                         | src/engine/history/seek/leavings.ts:75 (Leavings.expire)                                                       |     6 |     1 | low      |
+| D26 | Rewinding drops retains discarded string subjects beyond the history window                                                                                      | src/engine/history/seek/restored.ts:129 (Restored.back)                                                        |     7 |     3 | medium   |
