@@ -122,6 +122,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A booker takes a hit exactly where a ramp turned its voice back, where the turn was as late as `late` allows.
 
+- **A booker takes a hit that a voice reaches as its owner's clock turns.** A voice run back by its own rate runs forward
+  while its owner does run back, and where the owner turned, the hits nearest its furthest reading were never taken. Hits are
+  now timed where the voice comes up to them: one it first ran back through was booked at that moment instead, and
+  one already played could be taken again once a later hit moved.
+
 ## 3.0.0
 
 ### Breaking

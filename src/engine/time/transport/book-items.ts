@@ -1,8 +1,10 @@
 import type { Hit, Marked } from '../../../types.js';
+import { childSpeed } from '../../../values/motion/easing/remap.js';
 import type { Voice } from '../../voice/voice.js';
-import type { Clock } from '../clock.js';
-import { mixTime } from '../map.js';
-import { elapsedAt } from '../origin.js';
+import { type Clock, rateWith } from '../clock.js';
+import { lastTook, mixTime, nextTook, shortOf } from '../map.js';
+import { clockAt, elapsedAt, ownerReadingAt } from '../origin.js';
+import { turnedBack } from '../owner.js';
 import type { Stint } from '../stints.js';
 
 /** A mark as the mix lists it, with what tells it apart from every other for good. */
@@ -26,12 +28,16 @@ export function checkHits(hits: readonly Hit[], duration: number): void {
 
 /**
  * The furthest a voice's clock reads between mix times `from` and `to`: at `to`, or where a ramp
- * of its own or an owner's crosses rate 0 between them and turns it back.
+ * of its own or an owner's crosses rate 0 between them, which can turn it back.
  */
 export function furthest<I, O>(voice: Voice<I, O>, from: number, to: number): number {
   let hi = voice.elapsedAt(to);
   for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
-    const at = peak(c.owner, c, Infinity);
+    const turn = turnOf(c);
+    if (Number.isNaN(turn)) continue;
+    const { owner } = c;
+    const at =
+      owner === null ? turn : runsOn(owner) ? mixTime(owner, turn) : nextTook(owner, turn, from);
     if (at > from && at < to) hi = Math.max(hi, voice.elapsedAt(at));
   }
   return hi;
@@ -39,28 +45,76 @@ export function furthest<I, O>(voice: Voice<I, O>, from: number, to: number): nu
 
 /**
  * The furthest a voice's clock read as it turned back between mix times `from` and `to`, both counted,
- * where the ramp that turned it has already been replaced; -Infinity where none did.
+ * where the ramp that turned it has already been replaced, or an owner has since run back through the
+ * turn; -Infinity where none did.
  */
 export function latePeak<I, O>(voice: Voice<I, O>, from: number, to: number): number {
   let hi = -Infinity;
   for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
     const stints = c.stints ?? [];
-    for (let i = stints.length - 2; i >= 0; i--) {
-      const next = stints[i + 1] as Stint;
-      if (next.since < from) break;
-      const at = peak(c.owner, stints[i] as Stint, next.from);
-      if (at >= from && at <= to) hi = Math.max(hi, elapsedAt(voice, at));
+    // The one it runs on counts too under owners running back, which can have taken it through its turn.
+    const last = c.owner !== null && turnedBack(c) ? stints.length - 1 : stints.length - 2;
+    for (let i = last; i >= 0; i--) {
+      const next = stints[i + 1];
+      if (next !== undefined && next.since < from) break;
+      const clock = stints[i] as Stint;
+      if (turnOf(clock) <= (next?.from ?? Infinity))
+        hi = Math.max(hi, peakOf(voice, c, clock, from, to));
     }
   }
   return hi;
 }
 
-function peak<I, O>(owner: Voice<I, O> | null, clock: Clock, until: number): number {
+/** What a voice read as `clock`, one of `c`'s, turned it back between `from` and `to`; -Infinity where it did not. */
+function peakOf<I, O>(
+  voice: Voice<I, O>,
+  c: Voice<I, O>,
+  clock: Clock,
+  from: number,
+  to: number,
+): number {
+  const turn = turnOf(clock);
+  const at = c.owner === null ? turn : lastTook(c.owner, turn, shortOf(from), to);
+  return at >= from && at <= to && turnsBack(voice, c, clock, at)
+    ? elapsedAt(voice, at)
+    : -Infinity;
+}
+
+/** Whether a voice's clock, and each above it, only runs forward by its controls now. */
+export function runsOn<I, O>(voice: Voice<I, O>): boolean {
+  for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner)
+    if (c.backs || c.turns) return false;
+  return true;
+}
+
+/** The local time a clock's ramp takes its rate through 0, either way; NaN where none does. */
+function turnOf(clock: Clock): number {
   const r = clock.ramp;
-  if (r === null || !(r.from > 0 && r.to < 0)) return Infinity;
-  const turn = clock.anchorNow + (r.over * r.from) / (r.from - r.to);
-  if (turn > until) return Infinity;
-  return owner === null ? turn : mixTime(owner, turn);
+  if (r === null || !(r.from * r.to < 0)) return Number.NaN;
+  return clock.anchorNow + (r.over * r.from) / (r.from - r.to);
+}
+
+/**
+ * Whether a voice reads furthest where the ramp of `clock`, of `turned`, the voice or an owner of the
+ * voice, crosses rate 0 at mix time `at`. The clocks under `turned` say which way its turn shows, and
+ * those above it only when.
+ */
+function turnsBack<I, O>(
+  voice: Voice<I, O>,
+  turned: Voice<I, O>,
+  clock: Clock,
+  at: number,
+): boolean {
+  let way = Math.sign((clock.ramp as NonNullable<Clock['ramp']>).from);
+  for (let c = voice; c !== turned; ) {
+    const owner = c.owner as Voice<I, O>;
+    const t = ownerReadingAt(owner, at);
+    way *= Math.sign(rateWith(clockAt(c, t, at), t));
+    // Where a remap holds still it turns nothing around.
+    if (owner.remap !== null) way *= Math.sign(childSpeed(owner.remap, elapsedAt(owner, at))) || 1;
+    c = owner;
+  }
+  return way > 0;
 }
 
 /** Voice ms pass `pass` of a patch `duration` long starts at; 0 for the first, even an endless one. */
