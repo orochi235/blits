@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Bounds hold every bigint to a bigint inside them. An array of bigints was given a number where one was clamped, a bigint
+  on its own wasn't clamped at all, and bounds of `[Infinity, Infinity]`, which hold no bigint, gave the largest a typed
+  array stores instead of throwing.
+
 - **Every value a pose takes from a patch or a channel is copied by one rule.** A plain object on a channel with no rest
   was the patch's own, so editing a probed pose edited the patch. A channel's `copy` was asked only for its rest, so a
   value it tells apart by the array it made lost what went with it. An array `copy` had frozen was written into, which threw.

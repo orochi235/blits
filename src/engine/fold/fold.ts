@@ -13,7 +13,7 @@ import { currentScalar, foldNumber, isVec, numericGeometry } from './channels.js
 import { foldMean } from './mean.js';
 import { indexed, near } from './rest-equality.js';
 import { closeLent, contributed, merged, openLent } from './take.js';
-import { clampIndexed } from './typed-bounds.js';
+import { clampBigInt, clampIndexed } from './typed-bounds.js';
 import { foldAxesApart } from './vec/axes.js';
 import { restsIn } from './vec/members.js';
 
@@ -68,7 +68,7 @@ export function restsAt(channel: Channel<unknown>, value: unknown, raw = false):
 function restingValue(channel: Channel<unknown>): unknown {
   const rest = channel.rest;
   if (channel.bounds === undefined) return rest;
-  if (typeof rest === 'number') return bound(channel, rest);
+  if (typeof rest === 'number' || typeof rest === 'bigint') return bound(channel, rest);
   if (indexed(rest)) {
     const [lo, hi] = channel.bounds;
     for (let i = 0; i < rest.length; i++) {
@@ -209,12 +209,13 @@ export function clamp<I, O>(
 }
 
 /**
- * A folded value held to its channel's bounds: a number clamped, and an array clamped in place, or
+ * A folded value held to its channel's bounds: a number or a bigint clamped, and an array clamped in place, or
  * where the channel's `copy` freezes the arrays it makes, into a new one.
  */
 export function bound(channel: Channel<unknown>, v: unknown): unknown {
   const [lo, hi] = channel.bounds as readonly [number, number];
   if (typeof v === 'number') return v < lo ? lo : v > hi ? hi : v;
+  if (typeof v === 'bigint') return clampBigInt(v, lo, hi);
   if (!indexed(v)) return v;
   const held = clampIndexed(v, lo, hi);
   return held === v ? v : own(channel, held);

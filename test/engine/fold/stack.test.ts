@@ -327,6 +327,60 @@ it('clamps signed and unsigned bigint arrays within storable bounds', () => {
   );
 });
 
+it.each(['standalone', 'mixed'])(
+  'holds bigints outside a typed array to bigint bounds, %s',
+  (way) => {
+    type Pose = { one: bigint; many?: (bigint | number)[] };
+    const held = (bounds: readonly [number, number], one: bigint, many: (bigint | number)[]) => {
+      const channels = kit<Pose>({
+        one: {
+          rest: 0n,
+          bounds,
+          merge: (_a: bigint, b: bigint) => b,
+          scale: (v: bigint) => v,
+          lerp: (a: bigint) => a,
+        },
+        many: { ...last<(bigint | number)[]>(), bounds },
+      });
+      if (way === 'standalone') return fold(channels, [{ one, many }]);
+      const m = mix<string, Pose>(channels);
+      m.cue({ patch: patch(0, () => ({ one, many }), { writes: ['one', 'many'] }) });
+      m.sync(0);
+      return m.probe('a');
+    };
+    expect(held([-2.5, 10.5], 12n, [-12n, 12n, 4n, 12])).toEqual({
+      one: 10n,
+      many: [-2n, 10n, 4n, 10.5],
+    });
+    const vast = 1n << 80n;
+    expect(held([0, Infinity], vast, [vast, -vast])).toEqual({ one: vast, many: [vast, 0n] });
+    expect(held([-Infinity, 0], -vast, [vast])).toEqual({ one: -vast, many: [0n] });
+    for (const bounds of [
+      [Infinity, Infinity],
+      [-Infinity, -Infinity],
+      [0.25, 0.75],
+    ] as const) {
+      expect(() => held(bounds, 1n, [])).toThrow(/contain no bigint/);
+      expect(() =>
+        fold(kit<{ x?: BigInt64Array }>({ x: { ...last<BigInt64Array>(), bounds } }), [
+          { x: BigInt64Array.of(1n) },
+        ]),
+      ).toThrow(/no value this typed array can store/);
+    }
+  },
+);
+
+it('finds a bounded bigint rest at rest', () => {
+  const m = mix<null, { n: bigint }>(
+    kit<{ n: bigint }>({
+      n: { rest: 0n, bounds: [2, 10], merge: (_a, b) => b, scale: (v) => v, lerp: (a) => a },
+    }),
+  );
+  m.sync(0);
+  expect(m.probe(null)).toEqual({ n: 2n });
+  expect(m.atRest(null)).toBe(true);
+});
+
 it('keeps a replacement object’s nested arrays independent of both input deltas', () => {
   const channels = kit<{ route?: { points: number[] } }>({ route: last() });
   const first = { route: { points: [1, 2] } };
