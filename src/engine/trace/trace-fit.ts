@@ -15,8 +15,11 @@ export type Bent =
   | readonly [lo: number, hi: number]
   | readonly [lo: number, hi: number, g: (t: number) => number, opaque?: boolean, ends?: Ends];
 
-/** How a bend stands off its chord, by the fraction along it. */
-type Bow = (u: number) => number;
+/** How a bend stands off its chord, by the fraction along it, and how much of that is rounding. */
+interface Bow {
+  off: (u: number) => number;
+  noise: number;
+}
 
 /**
  * Where the reads that fit a bent stretch fall, as fractions of it: inside, and spread unevenly so
@@ -75,7 +78,9 @@ export function bowsOver(a: number, b: number, curves: readonly Bent[]): Bow[] |
       continue;
     }
     basis.push(left.map((v) => v / norm));
-    bows.push((u) => raw(u) / scale);
+    // The value is read at the same rounded times, so only the bend's own rounding counts.
+    const noise = (Number.EPSILON * Math.max(1, Math.abs(ga), Math.abs(gb))) / scale;
+    bows.push({ off: (u) => raw(u) / scale, noise });
   }
   return bows;
 }
@@ -110,17 +115,17 @@ export function fitBent(
     const u = fitAt(i, n);
     const v = value(a + u * span);
     if (!Number.isFinite(v)) return null;
-    m.push([1 - u, u, ...bows.map((bow) => bow(u))]);
+    m.push([1 - u, u, ...bows.map((bow) => bow.off(u))]);
     if (i === 0) offset = v;
     rhs.push(v - offset);
     lo = Math.min(lo, v);
     hi = Math.max(hi, v);
   }
-  const x = solve(m, rhs, 1e-12);
+  const x = solve(m, rhs, Math.max(1e-12, ...bows.map((bow) => 16 * bow.noise)));
   if (x === null) return null;
   const off = (u: number): number => {
     let sum = 0;
-    for (let j = 0; j < k; j++) sum += (x[2 + j] as number) * (bows[j] as Bow)(u);
+    for (let j = 0; j < k; j++) sum += (x[2 + j] as number) * (bows[j] as Bow).off(u);
     return sum;
   };
   const va = offset + (x[0] as number);

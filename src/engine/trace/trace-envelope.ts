@@ -3,6 +3,7 @@ import { fadeOutMs, freezesAtExit, outrunsFade } from '../marks/marks.js';
 import type { Mixer } from '../mix/mixer.js';
 import { clampWeight, envelope, fadeMsFor, riseEnd } from '../time/clock.js';
 import type { Voice } from '../voice/voice.js';
+import { clampedAt, type Mover } from './trace-clamp.js';
 import type { Bent, Ends } from './trace-fit.js';
 import { timeRounding } from './trace-time.js';
 
@@ -16,6 +17,8 @@ interface Out {
 /** Where a voice's fade moves through the window, and its value. */
 interface Moving {
   spans: (readonly [lo: number, hi: number])[];
+  /** Where it is held to 0..1 partway, at a time that cannot be found. */
+  unnamed: (readonly [lo: number, hi: number])[];
   f: (t: number) => number;
   ends: Ends;
   opaque: boolean;
@@ -60,6 +63,7 @@ export function envelopeOf<I, O>(
       : Array.from({ length: steps - 1 }, (_, i) => (i + 1) / steps);
   const knots: number[] = [];
   const spans: (readonly [number, number])[] = [];
+  const movers: Mover[] = [];
   const moves = (a: number, b: number): void => {
     if (!(b >= from && a <= to)) return;
     knots.push(a, b);
@@ -71,8 +75,16 @@ export function envelopeOf<I, O>(
     if (stalls !== null)
       for (let i = 0; i < stalls.length; i += 2)
         stood += Math.max(0, (stalls[i + 1] as number) - Math.max(stalls[i] as number, since));
-    moves(since, since + fadeIn + stood);
+    const end = since + fadeIn + stood;
+    moves(since, end);
     if (cuts.length > 0 && stood > 0) return false;
+    // It stands from where a fade out begins.
+    movers.push({
+      lo: since,
+      hi: Math.min(end, out?.at ?? end),
+      at: (u) => since + u * fadeIn,
+      plain: stood === 0,
+    });
     for (const u of cuts) knots.push(since + u * fadeIn);
   }
   const back = voice.back;
@@ -80,12 +92,14 @@ export function envelopeOf<I, O>(
     const { from: low, at: start, over } = back;
     const at = (u: number): number => start + (u - low) * over;
     moves(start, riseEnd(back));
+    movers.push({ lo: start, hi: riseEnd(back), at, plain: low === 1 || (back.gain ?? 1) === 1 });
     for (const u of cuts) if (u > low) knots.push(at(u));
   }
   if (out !== null) {
     const { at: start, over } = out;
     const at = (u: number): number => start + (1 - u) * over;
     moves(start, start + over);
+    if (over > 0) movers.push({ lo: start, hi: start + over, at, plain: true });
     for (const u of cuts) knots.push(at(u));
   }
   if (spans.length === 0) return { knots, moving: null };
@@ -110,10 +124,13 @@ export function envelopeOf<I, O>(
     if (out !== null && Math.abs(t - out.at) <= near) return weight(out.at, side > 0);
     return weight(t);
   };
+  const clamped = clampedAt(ease, movers, cuts, weight, limits, from, to);
+  knots.push(...clamped.at);
   return {
     knots,
     moving: {
       spans,
+      unnamed: clamped.unnamed,
       f: (t) => clampWeight(weight(t)) * gain,
       ends: (t, side, into) => clampWeight(limits(t, side, into)) * gain,
       opaque: curveData(ease) === undefined,
@@ -128,7 +145,7 @@ export function envelopeOf<I, O>(
 export function faded(own: Bent[], env: Moving | null): Bent[] {
   if (env === null) return own;
   const { f, ends } = env;
-  const out: Bent[] = [...own];
+  const out: Bent[] = [...own, ...env.unnamed];
   for (const [lo, hi] of env.spans) {
     out.push(
       [lo, hi, f, env.opaque, ends],

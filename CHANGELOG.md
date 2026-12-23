@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A trace breaks a fade where its easing passes 0 or 1, as `{ linear: [0, 2] }` does, and the mix holds the weight there, so an exact run no longer jumps past the last of the rise.
+
 - A trace with `bends` joins an easing with a vertical tangent, as `{ bezier: [0, 1, 0, 1] }`, to the ends of its stretch instead of showing a jump there. A function easing that starts or ends that steeply is read on the grid.
 
 - On the mix's grid, a trace after a seek back steps on the grids and at the calls recorded ahead, as `project` reads them. A run over a window behind the mix's time, or with its grid off for part of it, is no longer marked `exact`.
