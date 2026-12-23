@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A show, or any owner, holding a named cue with several layers settles `played` true once they have played, and keeps its
+  `coast`. It settled false, since the voice that carries the cue's name was counted as one that never finished.
+
 - **A named cue with several layers has the `out` and `coast` of its last layer.** Its `out` was read as its end, so a cue anchored
   to it waited for the fade to finish, and it never had a `coast`.
 

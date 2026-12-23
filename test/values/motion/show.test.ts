@@ -521,6 +521,29 @@ describe('a show', () => {
     }
   });
 
+  it('has played once every layer of a named cue has, and again after a seek back', async () => {
+    const m = make({ history: { ms: 5000, tape } });
+    const show = play(
+      m,
+      { cues: [{ name: 'intro', kind: 'layered', fade: { out: 100 } }] },
+      {
+        layered: () => [
+          { patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }) },
+          { patch: patch<Row, Pose>(300, () => ({ b: 1 }), { writes: ['b'] }) },
+        ],
+      },
+    );
+    const coast = () =>
+      m.marks(-1e9, 1e9).find((k) => k.voice === show.id && k.mark === 'coast')?.timestamp;
+    for (const t of [200, 450, 500]) at(m, t);
+    expect(await show.played).toBe(true);
+    expect(coast()).toBe(300);
+    m.seek(50);
+    for (const t of [600, 900, 1000]) at(m, t);
+    expect(await show.played).toBe(true);
+    expect(coast()).toBe(750);
+  });
+
   it('coasts a layered cue once its last layer has played', () => {
     const m = make({ history: { ms: 5000, tape } });
     const layered = () => [

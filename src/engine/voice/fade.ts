@@ -16,6 +16,7 @@ import {
   riseWeight,
   stalled,
 } from '../time/clock.js';
+import { boundsCue } from '../time/cue-layer.js';
 import { mixTime } from '../time/map.js';
 import { nowFor, nowSoFar } from '../time/now.js';
 import {
@@ -521,7 +522,8 @@ function asks<I, O>(mix: Mixer<I, O>, motion: Motions<I>, voice: Voice<I, O>): b
 /** What a child leaving tells its owner of when the owner coasts. */
 function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
   const h = (child.owner as Voice<I, O>).holding as Holding<Voice<I, O>>;
-  h.left(child.passed ? markOf(mix, child, 'coast') : undefined, child.doneSeq);
+  if (!boundsCue(child))
+    h.left(child.passed ? markOf(mix, child, 'coast') : undefined, child.doneSeq);
   // Without history nothing seeks back; with it, nothing seeks behind the oldest frame it keeps.
   const t = mix.transport;
   h.trim(
