@@ -366,6 +366,9 @@ DevTools extension's are in their READMEs.
   D37). The engine lists such a voice's end and no start, which in a window of marks looks the same as a start before
   the window, so the page side asks the mix for the earlier marks and sends `unplayed` with each of the voice's own.
   Where those are paged out it still reads as a start before the window: the panel does not guess at a cancellation.
+- **What the panel draws over the page is followed by one frame loop** (2026-12-23, scour `panel.agent~b1` D53), which runs
+  while a subject is outlined, circles are on, or picking is armed with the pointer on the page. Scroll and resize events
+  and mix frames miss a page that lays out or animates with the mix paused. While picking, the app's `pick` runs each frame.
 
 Pointer signals in the playground share a moving circle by radius. Custom easing functions
 are cached weakly by identity, so an inline closure does not consume a permanent cache slot.

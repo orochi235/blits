@@ -1,3 +1,4 @@
+import { sameSubject } from './ids.js';
 import { offered } from './offer.js';
 import { Outline } from './outline.js';
 
@@ -6,8 +7,42 @@ interface Hooks {
   owner(subject: unknown): number | undefined;
   arming(on: boolean): void;
   picked(subject: unknown, mix: number): void;
+  /** What `following` answers may have changed. */
+  follow(): void;
   /** Wraps a handler so nothing it reports is heard before it is done. */
   unit<A>(fn: (arg: A) => void): (arg: A) => void;
+}
+
+/** Where the pointer last was, in client coordinates. */
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** `el` and what holds it, out through each open shadow root to its host, as an event's path goes. */
+function* outward(el: Element | null): Generator<Element> {
+  for (let n: Node | null = el; n !== null; )
+    if (n instanceof ShadowRoot) n = n.host;
+    else {
+      if (n instanceof Element) yield n;
+      n = (n instanceof Element ? n.assignedSlot : null) ?? n.parentNode;
+    }
+}
+
+const stackAt = ({ x, y }: Point): Element[] =>
+  typeof document.elementsFromPoint === 'function'
+    ? document.elementsFromPoint(x, y)
+    : [document.elementFromPoint(x, y)].filter((el): el is Element => el !== null);
+
+/** The path an event at a point would have: a finished event's own is empty. */
+function pathAt(p: Point): Element[] {
+  let el = stackAt(p)[0] ?? null;
+  for (;;) {
+    // Hit testing the document returns a shadow root's host.
+    const inner: Element | null = el?.shadowRoot?.elementFromPoint?.(p.x, p.y) ?? null;
+    if (inner === null || inner === el) return [...outward(el)];
+    el = inner;
+  }
 }
 
 /** Picking a subject by clicking it on the page, and the outline drawn over it. */
@@ -22,65 +57,43 @@ export function picking(
   const box = new Outline();
   let row: { subject: unknown } | null = null;
   let page: { subject: unknown } | null = null;
-  let frame: number | undefined;
+  /** Where the page's hover is found again as the page moves under a still pointer. */
+  let pointer: Point | null = null;
   const redraw = () => {
     let rect: DOMRect | undefined;
     const selected = row ?? page;
     if (selected !== null) {
       const { subject } = selected;
-      rect =
-        (opts.outline ?? offered().outline)?.(subject) ??
-        (subject instanceof Element ? subject.getBoundingClientRect() : undefined);
+      try {
+        rect =
+          (opts.outline ?? offered().outline)?.(subject) ??
+          (subject instanceof Element ? subject.getBoundingClientRect() : undefined);
+      } catch (err) {
+        if ((row ?? page) === selected) box.show(undefined);
+        throw err;
+      }
       // The app's `outline` changed the selection, which drew the new one, or cleared it by disposing.
       if ((row ?? page) !== selected) return;
     }
     box.show(rect);
   };
-  const follow = () => {
-    frame = undefined;
-    redraw();
-    if (row !== null) frame = requestAnimationFrame(follow);
-  };
-  const followLayout = (was: boolean) => {
-    const showing = (row ?? page) !== null;
-    if (showing && !was) {
-      window.addEventListener('scroll', redraw, true);
-      window.addEventListener('resize', redraw);
-    } else if (was && !showing) {
-      window.removeEventListener('scroll', redraw, true);
-      window.removeEventListener('resize', redraw);
-    }
-  };
   const outline = (next: { subject: unknown } | null) => {
-    const was = (row ?? page) !== null;
     row = next;
-    followLayout(was);
-    if (next !== null && frame === undefined && typeof requestAnimationFrame === 'function')
-      frame = requestAnimationFrame(follow);
-    else if (next === null && frame !== undefined) {
-      cancelAnimationFrame(frame);
-      frame = undefined;
-    }
+    hooks.follow();
     redraw();
   };
   const hoveredPage = (next: { subject: unknown } | null) => {
-    const was = (row ?? page) !== null;
-    page = next;
-    followLayout(was);
+    if (next === null || page === null || !sameSubject(next.subject, page.subject)) page = next;
     redraw();
   };
 
-  const inPanel = (ev: Event) =>
-    ev
-      .composedPath()
-      .some(
-        (el) =>
-          el === opts.ignore || (el instanceof Element && el.hasAttribute('data-blits-panel')),
-      );
+  const inPanel = (path: readonly EventTarget[]) =>
+    path.some(
+      (el) => el === opts.ignore || (el instanceof Element && el.hasAttribute('data-blits-panel')),
+    );
 
   /** The subject under a point, and the mix that lists it. */
-  const at = (ev: MouseEvent): [unknown, number] | undefined => {
-    const { clientX: x, clientY: y } = ev;
+  const at = ({ x, y }: Point, path: readonly EventTarget[]): [unknown, number] | undefined => {
     const custom = (opts.pick ?? offered().pick)?.(x, y);
     if (custom !== undefined) {
       const e = hooks.owner(custom);
@@ -88,16 +101,12 @@ export function picking(
     }
     // The event path reaches inside an open shadow root even when document hit testing
     // returns its host.
-    for (const el of ev.composedPath()) {
+    for (const el of path) {
       if (!(el instanceof Element)) continue;
       const e = hooks.owner(el);
       if (e !== undefined) return [el, e];
     }
-    const els =
-      typeof document.elementsFromPoint === 'function'
-        ? document.elementsFromPoint(x, y)
-        : [document.elementFromPoint(x, y)].filter((el): el is Element => el !== null);
-    for (const el of els) {
+    for (const el of stackAt({ x, y })) {
       if (el === box.el || opts.ignore?.contains(el)) continue;
       for (let n: Element | null = el; n !== null; n = n.parentElement) {
         const e = hooks.owner(n);
@@ -107,21 +116,38 @@ export function picking(
     return undefined;
   };
 
-  const onMove = (ev: PointerEvent) => {
-    if (inPanel(ev)) return hoveredPage(null);
-    const hit = at(ev);
-    // The app's `pick` can disarm.
-    if (!armed) return;
-    hoveredPage(hit === undefined ? null : { subject: hit[0] });
-  };
-  const onExit = (ev: PointerEvent) => {
-    if (ev.relatedTarget === null) hoveredPage(null);
-  };
-  const onClick = hooks.unit((ev: MouseEvent) => {
-    if (inPanel(ev)) return;
+  /** Hovers what is under the pointer, unless the app's `pick` disarms or disposes meanwhile. */
+  const hover = (p: Point, path: readonly EventTarget[]) => {
     let hit: ReturnType<typeof at>;
     try {
-      hit = at(ev);
+      hit = inPanel(path) ? undefined : at(p, path);
+    } catch (err) {
+      if (pointer === p) hoveredPage(null);
+      throw err;
+    }
+    if (pointer === p) hoveredPage(hit === undefined ? null : { subject: hit[0] });
+  };
+  const leave = () => {
+    pointer = null;
+    hooks.follow();
+    hoveredPage(null);
+  };
+  const onMove = (ev: PointerEvent) => {
+    const path = ev.composedPath();
+    if (inPanel(path)) return leave();
+    pointer = { x: ev.clientX, y: ev.clientY };
+    hooks.follow();
+    hover(pointer, path);
+  };
+  const onExit = (ev: PointerEvent) => {
+    if (ev.relatedTarget === null) leave();
+  };
+  const onClick = hooks.unit((ev: MouseEvent) => {
+    const path = ev.composedPath();
+    if (inPanel(path)) return;
+    let hit: ReturnType<typeof at>;
+    try {
+      hit = at({ x: ev.clientX, y: ev.clientY }, path);
     } catch {
       arm(false);
       return;
@@ -148,10 +174,18 @@ export function picking(
       document.removeEventListener('pointerout', onExit, true);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('keydown', onKey, true);
-      hoveredPage(null);
+      leave();
     }
     hooks.arming(on);
   });
 
-  return { arm, outline, armed: () => armed };
+  return {
+    arm,
+    outline,
+    armed: () => armed,
+    /** Whether what is outlined can move with nothing to tell of it. */
+    following: () => row !== null || pointer !== null,
+    /** Finds the hover again and draws the outline where its subject is now. */
+    refresh: () => (pointer === null ? redraw() : hover(pointer, pathAt(pointer))),
+  };
 }

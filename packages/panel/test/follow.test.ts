@@ -1,0 +1,150 @@
+// @vitest-environment happy-dom
+
+import { kit, mix, patch, sum } from '@msb235/blits';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { agent } from '../src/agent.js';
+import type { Event } from '../src/protocol.js';
+
+const K = kit<{ x: number }>({ x: sum() });
+const still = patch<unknown, { x: number }>(100_000, () => ({ x: 1 }), { writes: ['x'] });
+
+const queued = new Map<number, () => void>();
+let next = 0;
+/** Runs one animation frame, returning what its callbacks threw. */
+const frame = () => {
+  const run = [...queued.values()];
+  queued.clear();
+  const thrown: unknown[] = [];
+  for (const fn of run)
+    try {
+      fn();
+    } catch (err) {
+      thrown.push(err);
+    }
+  return thrown;
+};
+const disposers: (() => void)[] = [];
+beforeEach(() => {
+  vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
+    queued.set(++next, fn);
+    return next;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => queued.delete(id));
+});
+afterEach(() => {
+  for (const d of disposers.splice(0)) d();
+  expect(queued.size).toBe(0);
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  document.body.innerHTML = '';
+});
+
+function setup(subjects: unknown[], opts: Parameters<typeof agent>[0] = {}) {
+  const m = mix<unknown, { x: number }>(K, { name: 'follow' });
+  disposers.push(() => m.close());
+  m.plot([{}], new Float64Array([0, 0]));
+  m.cue({ patch: still, subjects });
+  m.cue({ patch: still, weight: () => 1, within: { x: 0, y: 0, r: 5 } });
+  m.sync(0);
+  const a = agent(opts);
+  disposers.push(() => a.dispose());
+  const events: Event[] = [];
+  a.subscribe((e) => events.push(e));
+  a.send({ kind: 'mix', id: events.find((e) => e.kind === 'mixes')?.mixes[0]?.id as number });
+  return { a, events };
+}
+const box = () => document.querySelector<HTMLElement>('[data-blits-panel="outline"]');
+const circles = () => document.querySelector('[data-blits-panel="circles"]');
+const move = (el: Element) =>
+  el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, composed: true }));
+const under = (el: () => Element) => {
+  document.elementsFromPoint = () => [el()];
+};
+
+it('keeps circles where the page shows them while the mix is not synced', () => {
+  let scrolled = 0;
+  const { a } = setup([], { screen: (x, y) => ({ x, y: y - scrolled }) });
+  expect(queued.size).toBe(0);
+  a.send({ kind: 'circles', on: true });
+  const before = circles()?.innerHTML;
+  frame();
+  expect(circles()?.innerHTML).toBe(before);
+  scrolled = 40;
+  frame();
+  expect(circles()?.innerHTML).not.toBe(before);
+  a.send({ kind: 'circles', on: false });
+  expect(queued.size).toBe(0);
+});
+
+it('outlines what moves under a still pointer, and stops once the pointer leaves', () => {
+  const one = document.body.appendChild(document.createElement('i'));
+  const two = document.body.appendChild(document.createElement('b'));
+  const left = new Map<unknown, number>([
+    [one, 10],
+    [two, 20],
+  ]);
+  const { a } = setup([one, two], {
+    outline: (s) => new DOMRect(left.get(s), 0, 5, 5),
+  });
+  a.send({ kind: 'arm', on: true });
+  expect(queued.size).toBe(0);
+  let top: Element = one;
+  under(() => top);
+  move(one);
+  left.set(one, 11);
+  frame();
+  expect(box()?.style.left).toBe('11px');
+  top = two;
+  frame();
+  expect(box()?.style.left).toBe('20px');
+  top = document.body;
+  frame();
+  expect(box()).toBeNull();
+  top = two;
+  frame();
+  expect(box()).not.toBeNull();
+  document.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }));
+  expect(box()).toBeNull();
+  expect(queued.size).toBe(0);
+});
+
+it('finds a subject inside a shadow root under a still pointer', () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const shadow = host.attachShadow({ mode: 'open' });
+  const card = shadow.appendChild(document.createElement('section'));
+  const inner = card.appendChild(document.createElement('span'));
+  Object.assign(shadow, { elementFromPoint: () => inner });
+  const { a } = setup([card], { outline: () => new DOMRect(1, 1, 1, 1) });
+  a.send({ kind: 'arm', on: true });
+  under(() => host);
+  move(document.body);
+  frame();
+  expect(box()).not.toBeNull();
+});
+
+it('goes on after the app’s own pick, outline or screen throws, leaving nothing drawn', () => {
+  const el = document.body.appendChild(document.createElement('i'));
+  let bad = '';
+  const or = <T>(name: string, value: T): T => {
+    if (bad === name) throw new Error(name);
+    return value;
+  };
+  const { a } = setup([el], {
+    pick: () => or('pick', el),
+    outline: () => or('outline', new DOMRect(1, 1, 1, 1)),
+    screen: (x, y) => or('screen', { x, y }),
+  });
+  under(() => document.body);
+  a.send({ kind: 'circles', on: true });
+  a.send({ kind: 'arm', on: true });
+  move(el);
+  for (const name of ['pick', 'outline', 'screen']) {
+    bad = name;
+    expect(frame()).toEqual([new Error(name)]);
+    expect(name === 'screen' ? circles() : box()).toBeNull();
+    bad = '';
+    expect(frame()).toEqual([]);
+    expect(box()).not.toBeNull();
+    expect(circles()).not.toBeNull();
+  }
+});

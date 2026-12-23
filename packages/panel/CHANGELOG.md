@@ -47,6 +47,11 @@ section here.
 - An `outline` command that arrives after a switch to another mix clears the outline. It outlined a subject
   of the mix before.
 - An `outline` or `pick` callback that disposes the panel leaves no outline on the page.
+- Circles, and the outline of what is under the pointer while picking, follow the page as it scrolls, lays
+  out or animates with the mix paused or not synced. They stayed where the last mix frame or pointer move
+  put them. While picking is armed with the pointer on the page, `pick` runs each animation frame.
+- An app's `pick`, `outline` or `screen` that throws leaves no outline or circles behind, and the panel still
+  hears of the change it was drawn for.
 
 ## 3.0.0
 

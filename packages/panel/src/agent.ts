@@ -221,11 +221,40 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     }
     circles.draw(rings, opts.screen ?? offered().screen);
   };
+
+  /**
+   * The one frame loop, for what is drawn over the page: the page scrolls, lays out and animates
+   * with no mix frame or event to tell of it. Runs only while something is drawn or hovered.
+   */
+  let following: number | undefined;
+  const follow = () => {
+    const wants = !disposed && ((circling && curId !== null) || page.following());
+    if (!wants && following !== undefined) {
+      cancelAnimationFrame(following);
+      following = undefined;
+    } else if (wants && following === undefined && typeof requestAnimationFrame === 'function')
+      following = requestAnimationFrame(refresh);
+  };
+  // One that throws, as the app's `screen` can, stops neither the other nor the loop.
+  const refresh = () => {
+    following = undefined;
+    try {
+      page.refresh();
+    } finally {
+      try {
+        if (circling) drawCircles();
+      } finally {
+        follow();
+      }
+    }
+  };
   const circle = (on: boolean) => {
     circling = on;
+    follow();
     sendVoices();
-    drawCircles();
     emit({ kind: 'circles', on });
+    // Last, as in every caller: the app's `screen` can throw.
+    drawCircles();
   };
 
   const sendMarks = () => {
@@ -267,8 +296,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       if (s !== null) emit({ kind: 'samples', samples: [s], reset: false });
     }
     if (Date.now() - voicesAt >= VOICES_MS) sendVoices();
-    drawCircles();
     sendHold();
+    drawCircles();
   });
 
   /** Lets go of the hold wanted, whether it is held, being taken or waiting on a rebuild. */
@@ -329,6 +358,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     unwatch = null;
     curId = e?.id ?? null;
     curName = e?.name ?? null;
+    follow();
     picked = null;
     lastList = '';
     lastMarks = '';
@@ -338,8 +368,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     emit({ kind: 'samples', samples: [], reset: true });
     sendSubjects(prepared);
     sendVoices();
-    drawCircles();
     sendHold();
+    drawCircles();
   };
 
   /** The subject a command names, boxed since it can be undefined; null for one the picked mix does not know. */
@@ -366,6 +396,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     armSeq === undefined ? { kind: 'arming', on } : { kind: 'arming', on, seq: armSeq };
   const page = picking(opts, {
     unit: (fn) => delivery.unit(fn),
+    follow,
     owner: (subject) => {
       const e = current();
       if (e !== null && knows(e, subject)) return e.id;
@@ -548,6 +579,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       stop,
       () => outline(null),
       () => circles.clear(),
+      follow,
       () => delivery.end(),
     ])
       try {

@@ -19,7 +19,17 @@ const same: Screen = (x, y) => ({ x, y });
 export class Circles {
   private svg: SVGSVGElement | null = null;
 
+  /** Draws nothing where `screen` throws, and lets it out. */
   draw(rings: readonly Ring[], screen: Screen = same): void {
+    try {
+      this.trace(rings, screen);
+    } catch (err) {
+      this.clear();
+      throw err;
+    }
+  }
+
+  private trace(rings: readonly Ring[], screen: Screen): void {
     if (this.svg === null) {
       this.svg = document.createElementNS(SVG, 'svg');
       this.svg.setAttribute('data-blits-panel', 'circles');
