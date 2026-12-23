@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A voice an anchor starts while its owner’s clock stands still is dated from that start, not from when the clock first
+  stopped there, so its state steps through none of the time it waited. An owner waiting so shows its children nothing.
+
 - A child whose owner opens past its start, by a remap or a `seek` at its cue, fades in from when the owner starts. It
   used to appear at full weight, its fade in spent before it could show.
 

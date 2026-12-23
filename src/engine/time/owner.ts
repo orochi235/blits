@@ -3,7 +3,7 @@ import { arcShare } from '../marks/arcs.js';
 import { shownFrom } from '../voice/records/held.js';
 import { clampWeight, elapsedWith, voiceEnvelope } from './clock.js';
 import { mixTime } from './map.js';
-import { ownerReading } from './origin.js';
+import { hasStarted, ownerReading } from './origin.js';
 import { startedAt } from './started.js';
 
 export { ownerReading };
@@ -284,7 +284,7 @@ export function rewire<I, O>(copies: readonly Voice<I, O>[], seq?: number): void
  * not running back, where it would leave as it starts, as one passed between frames never starts.
  */
 export function starts<I, O>(voice: Voice<I, O>, t: number, now: number): boolean {
-  return now >= voice.startFloor && startsOn(voice.owner, voice.start, t, now);
+  return hasStarted(voice, t, now) && startsOn(voice.owner, voice.start, t, now);
 }
 
 export function startsOn<I, O>(

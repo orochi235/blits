@@ -4,12 +4,22 @@ import { type Clock, elapsedWith } from './clock.js';
 import { inForce } from './stints.js';
 
 /**
+ * Whether a voice has started, its owner's clock reading `t` at mix time `now`: that clock at its start,
+ * and the mix time come that an anchor gave it where that clock stood still.
+ */
+export function hasStarted<I, O>(voice: Voice<I, O>, t: number, now: number): boolean {
+  return t >= voice.start && now >= voice.startFloor;
+}
+
+/**
  * What an owner's clock reads at mix time `now`, through every owner above it: -Infinity before it
  * starts, where its children show nothing.
  */
 export function ownerReading<I, O>(owner: Voice<I, O>, now: number): number {
   const t = owner.owner === null ? now : ownerReading(owner.owner, now);
-  return t >= owner.start ? childTimeFor(owner, elapsedWith(owner, t)) : Number.NEGATIVE_INFINITY;
+  return hasStarted(owner, t, now)
+    ? childTimeFor(owner, elapsedWith(owner, t))
+    : Number.NEGATIVE_INFINITY;
 }
 
 /** Reads an owner's clock for an anchor, whose mark may precede the owner's opening. */
@@ -36,7 +46,7 @@ export function clockAt<I, O>(
 /** Reads the clock an owner ran at mix time `now`, through every owner above it. */
 export function ownerReadingAt<I, O>(owner: Voice<I, O>, now: number, before = false): number {
   const t = owner.owner === null ? now : ownerReadingAt(owner.owner, now, before);
-  return t >= owner.start
+  return hasStarted(owner, t, now)
     ? childTimeFor(owner, elapsedWith(clockAt(owner, t, now, before), t))
     : Number.NEGATIVE_INFINITY;
 }

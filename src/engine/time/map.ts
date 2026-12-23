@@ -604,18 +604,49 @@ function datedOn<I, O>(
       ? datedOn(owner, own, from, 'restarted')
       : datedOn(owner, own, by, writes, from);
   const opened = openedAt(owner);
-  return opened <= by ? datedOn(owner, own, opened, 'before') : by;
+  return opened <= by ? datedFrom(owner, own, opened, 'before') : by;
+}
+
+/** The latest mix time an anchor holds a voice, or one of its owners, to; -Infinity for none. */
+function floorOf<I, O>(voice: Voice<I, O>): number {
+  let floor = Number.NEGATIVE_INFINITY;
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner)
+    if (v.startFloor > floor) floor = v.startFloor;
+  return floor;
+}
+
+/** As `datedOn`, for a voice as it opened at mix time `opened`. */
+function datedFrom<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  opened: number,
+  writes: Writes,
+  since?: number,
+): number {
+  const at = datedOn(voice, elapsed, opened, writes, since);
+  const floor = floorOf(voice);
+  if (!(at < floor)) return at;
+  // The clock an anchor held it on had read this before it started, and stood still since: what it read as
+  // it started is dated then, and anything short of that as far back from there as the clock ran.
+  const before = writes === 'before';
+  const from = before ? floor : opened;
+  const read = elapsedAt(voice, from, before);
+  if (elapsed >= read) return from;
+  return from - Math.max(0, datedOn(voice, read, from, writes, since) - at);
 }
 
 /** The mix time a voice first read anything; Infinity where it has yet to and won't by its controls now. */
 export function openedAt<I, O>(voice: Voice<I, O>): number {
-  const { owner, start, cuedAt } = voice;
+  const { owner, start, startFloor, cuedAt } = voice;
   if (owner === null) return start;
   const under = openedAt(owner);
-  if (!(cuedAt >= under)) return firstPast(owner, ownTimeFor(owner, start), under, 'before');
+  if (!(cuedAt >= under))
+    return Math.max(startFloor, firstPast(owner, ownTimeFor(owner, start), under, 'before'));
   // It was cued playing, though a call in that frame may have moved its owner since.
-  if (voice.begunSeq === voice.cuedSeq || ownerReadingAt(owner, cuedAt) >= start) return cuedAt;
-  return firstPast(owner, ownTimeFor(owner, start), cuedAt, 'after');
+  if (voice.begunSeq === voice.cuedSeq) return cuedAt;
+  const from = Math.max(startFloor, cuedAt);
+  if (ownerReadingAt(owner, from) >= start) return from;
+  return firstPast(owner, ownTimeFor(owner, start), from, 'after');
 }
 
 /** A moment past `t`, where what began at `t` has begun whichever way `t` was rounded. */
@@ -722,19 +753,28 @@ export function firstUnder<I, O>(owner: Voice<I, O>, t: number): number {
 }
 
 function firstRead<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boolean): number {
-  if (plain(voice)) return nextReach(voice, elapsed);
+  if (plain(voice)) {
+    const at = nextReach(voice, elapsed);
+    const floor = floorOf(voice);
+    if (!(at < floor)) return at;
+    // Held on a plateau of an owner's remap as an anchor opened it: see `datedFrom`.
+    const read = elapsedAt(voice, floor);
+    return elapsed >= read ? floor : floor - Math.max(0, nextReach(voice, read) - at);
+  }
   const sent = rebuilt ? lastShort(voice, elapsed, voice.rebuiltAt) : -Infinity;
   const opened = openedAt(voice);
   if (!Number.isFinite(opened)) return opened;
-  if (sent >= opened)
-    return elapsedAt(voice, sent) >= elapsed
-      ? datedOn(voice, elapsed, sent, rebuilt ? 'restarted' : 'sought')
-      : firstSince(voice, elapsed, sent);
+  if (sent >= opened) {
+    if (!(elapsedAt(voice, sent) >= elapsed)) return firstSince(voice, elapsed, sent);
+    // One a seek before it started put partway in has its state built as it starts.
+    const dated = sent === opened ? datedFrom : datedOn;
+    return dated(voice, elapsed, sent, rebuilt ? 'restarted' : 'sought');
+  }
   // Nothing it was sought to while it waited is read before it opens.
   if (elapsedAt(voice, opened, true) >= elapsed)
-    return datedOn(voice, elapsed, opened, 'before', sent);
+    return datedFrom(voice, elapsed, opened, 'before', sent);
   if (elapsedAt(voice, opened) >= elapsed)
-    return datedOn(voice, elapsed, opened, rebuilt ? 'restarted' : 'sought', sent);
+    return datedFrom(voice, elapsed, opened, rebuilt ? 'restarted' : 'sought', sent);
   return firstSince(voice, elapsed, opened);
 }
 
