@@ -199,3 +199,35 @@ describe('ticker', () => {
     expect(queued).toHaveLength(0);
   });
 });
+
+describe('a mix callback that calls the ticker back', () => {
+  /** A ticker run by hand, what its `after` was told. */
+  function byHand() {
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    const drawn: number[] = [];
+    t.after((at) => drawn.push(at));
+    const run = (...at: number[]) => {
+      for (const time of at) for (const cb of queued.splice(0)) cb(time);
+    };
+    return { t, queued, drawn, run };
+  }
+
+  it('has a wake made in a sync tell after on the frame it asked for', () => {
+    const { t, drawn, run } = byHand();
+    const a = busy();
+    t.add({
+      ...a,
+      get inert() {
+        return a.synced.length > 0;
+      },
+      sync(at: number) {
+        a.sync(at);
+        if (at === 0) t.wake();
+      },
+    });
+    run(0, 16, 32);
+    expect(a.synced).toEqual([0, 16]);
+    expect(drawn).toEqual([0, 16]);
+  });
+});

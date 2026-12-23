@@ -27,6 +27,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `ticker.wake()` made while a mix syncs has `after` run on the frame it asks for. That frame could sync and skip it.
+
 - A `ticker` whose `caf` throws is still stopped by `stop`, and `close` lets go of every mix. The frame it had asked for ran on
   and asked for more.
 

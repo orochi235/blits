@@ -156,6 +156,9 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       last = gap < 0 || gap >= 2 * interval ? t : last + interval;
     } else last = t;
     until = Number.NEGATIVE_INFINITY;
+    // Taken before any callback runs, so a wake one of them makes is the next frame's.
+    let drawn = woken;
+    woken = false;
     for (const [mix, held] of [...unwakes])
       try {
         if (unwakes.get(mix) !== held) continue;
@@ -164,9 +167,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         throwLater(err);
       }
     // A frame that reached no mix's next boundary, and that nothing woke, drew nothing new.
-    let drawn = woken;
     for (const mix of mixes) if (!(t < (dues.get(mix) ?? t) - SLACK)) drawn = true;
-    woken = false;
     if (drawn)
       for (const { fn } of [...fns]) {
         if (closed) break;
