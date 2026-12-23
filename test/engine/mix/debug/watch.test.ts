@@ -867,6 +867,29 @@ it('lets go of the subjects read before the first sync once the mix samples', ()
   m.close();
 });
 
+it('knows a mix’s early reads until it samples itself, though a sibling moved before it', () => {
+  const t = transport();
+  const first = mix<Part, Pose>(K, { transport: t });
+  let fail = true;
+  const second = mix<Part, Pose>(K, {
+    transport: t,
+    reduce: () => {
+      if (fail) throw new Error('reduce failed');
+      return false;
+    },
+  });
+  first.probe(a);
+  second.probe(a);
+  expect(() => t.sync(0)).toThrow('reduce failed');
+  const known = () => [first, second].map((m) => entryOf(m).knows?.(a));
+  expect(known()).toEqual([false, true]);
+  fail = false;
+  t.sync(16);
+  expect(known()).toEqual([false, false]);
+  first.close();
+  second.close();
+});
+
 it('reads the initial pose before syncing without discovering a live subject', () => {
   const m = mix<Part, Pose>(K);
   const e = entryOf(m);

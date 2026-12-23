@@ -474,6 +474,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    * before it joined them, and takes each again.
    */
   unshared = false;
+  /** Whether it has yet to move, which a sync another mix cuts short can leave it after the clock has. */
+  unmoved = true;
   /** 0 where a fold is a walk of the chain: see `detour` in `everyone.ts`. */
   detours = 0;
   /** How many voices in the list carry a role; with none, a fold allocates nothing. */

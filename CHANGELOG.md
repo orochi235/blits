@@ -271,6 +271,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Watched subjects expire after two host frames during paused holds and across seeks.
 
+- A debugger's `knows` keeps the subjects a mix was read for before its first sync until that mix itself moves. A first sync that
+  threw after another mix on the transport had moved made it forget them.
+
+- A voice cued before the first sync that finds it already past its end is warned of on every mix on a transport, not only the
+  first to move.
+
 - A call a booker's `take` or `cancel`, or an `onSeek` listener, makes while a debugger's hold moves the clock is the host's: a cue is
   recorded, and a rate or seek waits for `free`. A cue made in a held sync's `take` was lost on a seek back, and a rate set in a
   held seek's `cancel` took effect at once.

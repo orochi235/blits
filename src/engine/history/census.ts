@@ -333,6 +333,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   general: { back: 'derived', copy: 'own' },
   sharers: { back: 'derived', copy: 'blank' },
   unshared: { back: 'derived', copy: 'blank' },
+  unmoved: { back: 'host', copy: 'share' },
   detours: { back: 'derived', copy: 'own' },
   roleVoices: { back: 'derived', copy: 'own' },
   roleTags: { back: 'fixed', copy: 'blank' },

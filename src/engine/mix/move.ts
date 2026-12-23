@@ -73,10 +73,11 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
   mix.reducedNow = mix.askReduced();
   // The time the mix samples at, which a grid rounds; the clock itself is set exact.
   const now = sampleOf(mix, clock);
-  if (Number.isNaN(mix.sampled)) {
+  // Its own, not whether the clock reads NaN: a mix moved before it has already set the shared clock.
+  if (mix.unmoved) {
+    mix.unmoved = false;
     early(mix, now);
-    // The clock is the transport's, so every mix on it samples from here.
-    forgetEarly(mix.transport.members);
+    forgetEarly(mix);
     stampAnnounced(mix.transport);
   }
   mix.now = clock;
