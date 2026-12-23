@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Mix.probe` and `Projection.probe` say that `out` is reset before any patch is read, so a patch can't read its input
+  from it: to apply a pose to its own subject, probe into a separate object.
+
 - A probe into an object whose fields share one array no longer writes a `vec` over the value of a custom channel that
   rests at a number but can hold an array.
 
