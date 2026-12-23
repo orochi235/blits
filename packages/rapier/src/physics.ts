@@ -290,9 +290,11 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       advanced = undefined;
     } else reconcile();
     // What was logged after the frame kept is from a future the tape makes again.
-    if (s.back)
+    if (s.back) {
       for (let i = log.length - 1; i >= 0; i--)
         if ((log[i] as Entry).seq > s.frame) log.splice(i, 1);
+      frames.back(s.frame);
+    }
     from = s.at;
     authored.revive();
     // The holds and their speed as the frame sought left them, logged by the frame after it.

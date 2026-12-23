@@ -54,6 +54,11 @@ export class FrameLog implements Pages {
     return this.bySeq.get(seq);
   }
 
+  /** Lets go of the holds of frames numbered after `seq`, which a seek back to it has replaced. */
+  back(seq: number): void {
+    for (const n of this.bySeq.keys()) if (n > seq) this.bySeq.delete(n);
+  }
+
   /** A paused run ages in host time while its mix time stands still. */
   forgetPaused(at: number, host: number, keep: number, newest: number): Paged[] {
     const records: Paged[] = [];
