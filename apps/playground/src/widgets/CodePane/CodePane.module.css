@@ -1,5 +1,6 @@
 .pane {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--wzl-space-1);
 }
 
@@ -84,4 +85,5 @@
   font-family: var(--wzl-font-mono);
   font-size: var(--wzl-font-size-xs);
   color: var(--wzl-danger);
+  overflow-wrap: anywhere;
 }
