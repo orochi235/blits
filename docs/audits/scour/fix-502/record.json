@@ -1,0 +1,350 @@
+{
+ "run": 502,
+ "areas": [
+  {
+   "area": "core.mix.debug.watch",
+   "ledgerCommit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ada33ae457e55288c2c892af11185598e3fa9617",
+     "defects": [
+      {
+       "id": "D113",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D110",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D129",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D121",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D124",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D120",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D131",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D128",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D118",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D122",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D133",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D130",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D123",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D114",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D125",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/watch.ts"
+       ]
+      },
+      {
+       "id": "D112",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/watch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D113",
+       "verdict": "fixed",
+       "line": "[D113] A second hold counted time from the first hold's clock (scour): fixed eba0169bc",
+       "sha": "eba0169bc"
+      },
+      {
+       "id": "D110",
+       "verdict": "fixed",
+       "line": "[D110] Reads by wake listeners in a held step were filed a frame early (scour): fixed f48db15c0",
+       "sha": "f48db15c0"
+      },
+      {
+       "id": "D129",
+       "verdict": "fixed",
+       "line": "[D129] A frame begun by a watcher's own sync was left undelivered (scour): fixed f48db15c0",
+       "sha": "f48db15c0"
+      },
+      {
+       "id": "D121",
+       "verdict": "fixed",
+       "line": "[D121] Stopping the last watcher during delivery left a stale timestamp (scour): fixed eba0169bc",
+       "sha": "eba0169bc"
+      },
+      {
+       "id": "D124",
+       "verdict": "fixed",
+       "line": "[D124] Watching bypassed a host's own `sync` wrapper (scour): fixed b134682e6",
+       "sha": "b134682e6"
+      },
+      {
+       "id": "D120",
+       "verdict": "fixed",
+       "line": "[D120] A watcher could reopen a frame another mix had already delivered (scour): fixed f48db15c0. This recurs from D76. Reads are now filed by a frame count the engine keeps, which replaces the `seq` guard instead of adding a case to it.",
+       "sha": "f48db15c0"
+      },
+      {
+       "id": "D131",
+       "verdict": "fixed",
+       "line": "[D131] Cues made by bookers in a held sync were not taped (scour): fixed 358167c21",
+       "sha": "358167c21"
+      },
+      {
+       "id": "D128",
+       "verdict": "fixed",
+       "line": "[D128] A shorter retry of a failed held step overshot (scour): fixed eba0169bc",
+       "sha": "eba0169bc"
+      },
+      {
+       "id": "D118",
+       "verdict": "fixed",
+       "line": "[D118] A first sync that failed set the paused hold's clock origin (scour): fixed eba0169bc",
+       "sha": "eba0169bc"
+      },
+      {
+       "id": "D122",
+       "verdict": "fixed",
+       "line": "[D122] A watcher could change an in-flight seek's selector (scour): fixed ef5184ba6. This recurs from D54. Held, queued and unheld seeks now share one `pin`.",
+       "sha": "ef5184ba6"
+      },
+      {
+       "id": "D133",
+       "verdict": "fixed",
+       "line": "[D133] A hold seek could lose its validated frame while watchers ran (scour): fixed ef5184ba6",
+       "sha": "ef5184ba6"
+      },
+      {
+       "id": "D130",
+       "verdict": "fixed",
+       "line": "[D130] A held step's frame gave a different timestamp depending on when the watch began (scour): fixed eba0169bc. Both cases now report the host's last sync, as ruled, and the type's doc says so.",
+       "sha": "eba0169bc"
+      },
+      {
+       "id": "D123",
+       "verdict": "fixed",
+       "line": "[D123] A `sync` bound before a hold kept moving the paused clock (scour): fixed b134682e6. Per-frame cost: `sync` gains two null checks, one from this fix and one from f48db15c0 to mark where a frame begins. The ruling asked for both.",
+       "sha": "b134682e6"
+      },
+      {
+       "id": "D114",
+       "verdict": "fixed",
+       "line": "[D114] Subjects read by a booker's `take` expired a frame early (scour): fixed f48db15c0",
+       "sha": "f48db15c0"
+      },
+      {
+       "id": "D125",
+       "verdict": "fixed",
+       "line": "[D125] A dropped mix's reach moved backward on an empty transport (scour): fixed 7be5a78be",
+       "sha": "7be5a78be"
+      },
+      {
+       "id": "D112",
+       "verdict": "fixed",
+       "line": "[D112] Dropping a sibling switched `read` to the historical pose (scour): fixed 7be5a78be",
+       "sha": "7be5a78be"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour502-core.mix.debug.watch-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 452,
+       "total": 452
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.4969484000000004,
+     "minutes": 13.36215
+    },
+    {
+     "n": 2,
+     "on": "1b269ae849ea6594dc37f88c4f202f4ad2fc209b",
+     "defects": [
+      {
+       "id": "D116",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D115",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts",
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D126",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/entry.ts"
+       ]
+      },
+      {
+       "id": "D117",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/frame.ts"
+       ]
+      },
+      {
+       "id": "D111",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/joined.ts"
+       ]
+      },
+      {
+       "id": "D132",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts",
+        "src/engine/mix/probe.ts",
+        "src/engine/mix/debug/early-reads.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D116",
+       "verdict": "fixed",
+       "line": "- [D116] A partial first sync erases the early reads of a mix that has yet to sample (scour): fixed c9005897e. Each mix now keeps its own \"has yet to move\" flag and clears only its own early reads. The flag replaces the NaN clock check in `moveTo`, so the frame path gains no check.",
+       "sha": "c9005897e"
+      },
+      {
+       "id": "D115",
+       "verdict": "not a defect",
+       "line": "- [D115] A booking canceled by a held seek changes the host rate at once (scour): not a defect (no longer applies). 1b269ae84 marks booker callbacks as the host's (`Transport.hosting`), so their clock calls wait for `free`. In a throwaway test, a `rate = 0`, a `ramp` and a `seek` made in `cancel` during a held seek all waited. A test for the rate case is already in `hold.test.ts`.",
+       "sha": null
+      },
+      {
+       "id": "D126",
+       "verdict": "not a defect",
+       "line": "- [D126] Seeking a hold to the frame it is already on publishes and expires that frame's reads (scour): not a defect (no longer applies). Since 712e9fd0a, a numbered seek to the current frame begins no watched frame. In a throwaway test, three such seeks delivered nothing and kept the subject. `tap.test.ts` already covers the delivery side.",
+       "sha": null
+      },
+      {
+       "id": "D117",
+       "verdict": "not a defect",
+       "line": "- [D117] Reads made after a watcher seeks back to the frame being delivered are dropped (scour): not a defect (no longer applies). 712e9fd0a files reads by visit, not `seq`. A throwaway test with a second mix on the transport delivered the second read when playing, under a paused hold, and at a negative rate. Running backward, the test sought by time, because the numbered frame has been let go by then and that seek is rightly refused.",
+       "sha": null
+      },
+      {
+       "id": "D111",
+       "verdict": "not a defect",
+       "line": "- [D111] The first watched read after a drop reports the held clock as the host timestamp (scour): not a defect (no longer applies). Since 07c0c6b54 the stopped clock copies the transport's `hostLast`. The ledger's scenario reported 200 in a throwaway test, with and without a tape, and `tap.test.ts` already has a test for it.",
+       "sha": null
+      },
+      {
+       "id": "D132",
+       "verdict": "fixed",
+       "line": "- [D132] A host's role probe leaves its subject unknown to the debugger (scour): fixed 5e8b8ec5f. As the ruling directs, this corrects the doc of `knows`, adds a test for before and after the first sync, and records the choice in `docs/decisions.md`. Behavior is unchanged.",
+       "sha": "5e8b8ec5f"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour502-core.mix.debug.watch-b2",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 452,
+       "total": 452
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.2487346000000001,
+     "minutes": 10.409633333333334
+    }
+   ]
+  }
+ ],
+ "commit": "ada33ae457e55288c2c892af11185598e3fa9617",
+ "on": "main",
+ "started": "2026-12-23T18:28:34.643Z"
+}
