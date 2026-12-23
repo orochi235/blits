@@ -23,6 +23,11 @@ export class Samples {
     return this.list.length;
   }
 
+  /** The samples kept, oldest first. */
+  all(): Sample[] {
+    return [...this.list];
+  }
+
   reset(): void {
     this.list = [];
   }

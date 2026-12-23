@@ -1,5 +1,6 @@
 import { tellEach, throwLater } from './deliver.js';
 import type { Command, Event, Source } from './protocol.js';
+import { Samples } from './store.js';
 
 /**
  * One end of a channel that carries strings: a `chrome.runtime.Port`, a window bridge, a
@@ -66,7 +67,34 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
     failed?: { error: unknown };
   }
   const subscribers = new Set<Subscriber>();
+  /** The latest event of each kind but `samples`, which add up: `plotted` keeps those of the pick. */
   const latest = new Map<Event['kind'], Event>();
+  const plotted = new Samples();
+  const forget = () => {
+    latest.clear();
+    plotted.reset();
+  };
+  /** Takes `event` into what an additional subscriber is sent. */
+  const keep = (event: Event) => {
+    if (event.kind === 'samples') {
+      if (event.reset) plotted.reset();
+      for (const s of event.samples) plotted.push(s);
+      return;
+    }
+    if (event.kind === 'picked') {
+      const was = latest.get('picked');
+      if (was?.kind !== 'picked' || was.mix !== event.mix || was.subject !== event.subject)
+        plotted.reset();
+    }
+    latest.set(event.kind, event);
+  };
+  /** The state as it stands, the samples after the pick they are of, which resets a panel's own. */
+  const state = (): Event[] =>
+    [...latest.values()].flatMap((event): Event[] =>
+      event.kind === 'picked'
+        ? [event, { kind: 'samples', samples: plotted.all(), reset: true }]
+        : [event],
+    );
   const pending: (() => void)[] = [];
   let closed = false;
   let delivering = false;
@@ -99,12 +127,12 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
     const m = message(text);
     if (closed || m === null || !('e' in m) || !record(m.e)) return;
     const event = m.e;
-    if (event.kind !== 'samples') latest.set(event.kind, event);
+    keep(event);
     deliver([event], [...subscribers]);
   });
   const refresh = () => {
     if (closed) return;
-    latest.clear();
+    forget();
     wire.send(encode({ hello: true }));
   };
   return {
@@ -117,7 +145,7 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
       subscribers.add(own);
       try {
         if (subscribers.size === 1) refresh();
-        else deliver([...latest.values()], [own]);
+        else deliver(state(), [own]);
         if (own.failed !== undefined) throw own.failed.error;
       } catch (error) {
         off();
@@ -137,7 +165,7 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
       if (closed) return;
       closed = true;
       subscribers.clear();
-      latest.clear();
+      forget();
       stop();
     },
   };

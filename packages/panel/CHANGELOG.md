@@ -8,6 +8,10 @@ section here.
 
 ## Unreleased
 
+### Added
+
+- `Samples.all` reads the samples kept, oldest first.
+
 ### Fixed
 
 - Short docked panels scroll to expose wrapped controls, history notes, and both content panes.
@@ -35,6 +39,8 @@ section here.
   from `subscribe`.
 - Two subscriptions of one handler to a `wireSource` are two, as with `agent`. The second heard
   nothing of its own, and the first one's cleanup stopped both.
+- A second subscriber to a `wireSource` gets the samples plotted so far. Its plots opened empty, and
+  stayed so while the mix was idle.
 
 ## 3.0.0
 

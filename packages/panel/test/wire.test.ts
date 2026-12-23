@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import { kit, mix, patch, sum } from '@msb235/blits';
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { messages, thrownLater } from '../../../test/later.js';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
+import { Samples } from '../src/store.js';
 import { decode, encode, serve, type Wire, wireSource } from '../src/wire.js';
 
 /** Two wire ends joined in memory, each delivering what the other sends. */
@@ -86,7 +88,8 @@ it('starts every wire subscriber with the current state, then resets samples on 
   try {
     source.subscribe((e) => initial.push(e));
     source.subscribe((e) => next.push(e));
-    expect(next).toEqual(initial.filter((e) => e.kind !== 'samples'));
+    expect(next).toHaveLength(initial.length);
+    expect(next).toEqual(expect.arrayContaining(initial));
     next.length = 0;
     source.refresh();
     expect(next).toContainEqual({ kind: 'samples', reset: true, samples: [] });
@@ -94,6 +97,71 @@ it('starts every wire subscriber with the current state, then resets samples on 
     source.close();
     stop();
     a.dispose();
+  }
+});
+
+it('sends a later subscriber the samples plotted so far, as a seek back left them', () => {
+  const m = mix<unknown, { x: number }>(kit<{ x: number }>({ x: sum() }), {
+    name: 'plotted',
+    history: { ms: 10_000, tape },
+  });
+  m.cue({
+    patch: patch<unknown, { x: number }>(1000, (p) => ({ x: p }), { writes: ['x'] }),
+    subjects: ['s'],
+  });
+  const [near, far] = joined();
+  const page = agent();
+  const stop = serve(page, near);
+  const source = wireSource(far);
+  /** The times a panel hearing `events` plots, by the rules `Panel` keeps its samples by. */
+  const times = (events: Event[]) => {
+    const kept = new Samples();
+    let pick = '';
+    for (const e of events) {
+      if (e.kind === 'picked' && pick !== `${e.mix} ${e.subject}`) {
+        pick = `${e.mix} ${e.subject}`;
+        kept.reset();
+      }
+      if (e.kind !== 'samples') continue;
+      if (e.reset) kept.reset();
+      for (const s of e.samples) kept.push(s);
+    }
+    return kept.all().map((s) => s.now);
+  };
+  const listen = () => {
+    const events: Event[] = [];
+    source.subscribe((e) => events.push(e));
+    return events;
+  };
+  try {
+    const first = listen();
+    const mixes = first.find((e) => e.kind === 'mixes');
+    const id = mixes?.kind === 'mixes' ? mixes.mixes.find((x) => x.name === 'plotted')?.id : 0;
+    source.send({ kind: 'mix', id: id as number });
+    const listed = [...first].reverse().find((e) => e.kind === 'subjects');
+    const subject = listed?.kind === 'subjects' ? listed.subjects[0]?.id : 0;
+    source.send({ kind: 'subject', id: subject as number });
+    const play = (...ts: number[]) => {
+      for (const t of ts) {
+        m.sync(t);
+        m.probe('s');
+      }
+    };
+    play(0, 100, 200, 300, 400);
+    expect(times(first)).toEqual([0, 100, 200, 300]);
+    expect(times(listen())).toEqual([0, 100, 200, 300]);
+    m.seek(150);
+    play(450);
+    m.sync(500);
+    expect(times(first)).toEqual([0, 100, 200]);
+    expect(times(listen())).toEqual([0, 100, 200]);
+    source.send({ kind: 'subject', id: null });
+    expect(times(listen())).toEqual([]);
+  } finally {
+    source.close();
+    stop();
+    page.dispose();
+    m.close();
   }
 });
 
