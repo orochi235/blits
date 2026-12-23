@@ -24,7 +24,11 @@ export type MarkName = Mark | (string & {});
  * already the asker's own. Where several match, the resolver picks one:
  * `last` cued (the default), `first` cued, `next` (the earliest whose mark is still to come),
  * `earliest` or `latest` by the mark's time. For departed voices, `next` includes marks within
- * history's reach. Without history it only includes marks the mix has yet to pass. An announcement
+ * history's reach. Without history it only includes marks the mix has yet to pass. Whatever the
+ * resolver, a voice that left further back than history reaches, or left at all without history,
+ * answers only where no voice or announcement the mix still knows matches, so `first` and `earliest`
+ * can pass over an older one. Of those voices the mix keeps only some marks for each name, tag, and
+ * channel. An announcement
  * can match on name or tag for a top-level cue, or when the query names its score. Announcements
  * have no writes and answer every requested mark with their one timestamp.
  *
@@ -159,7 +163,9 @@ export interface Marked {
 
 /**
  * An event at a time on a voice's own clock. `book` hands it to a host ahead of time. It plays once
- * per pass, for the voice and not per subject, so {@link VoiceSpec.stagger | `stagger`} does not spread it.
+ * per pass the voice plays forward, and not where its clock runs back through it, by its own `rate`
+ * or an owner's. It is for the voice and not per subject, so {@link VoiceSpec.stagger | `stagger`}
+ * does not spread it.
  *
  * @category score
  */

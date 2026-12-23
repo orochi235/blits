@@ -220,36 +220,22 @@ function settingAt(line: GridLine | null, t: number): number {
 }
 
 /**
- * The boundaries of `mix`'s grids from `from` to `to`, each a mix time its sampling time steps
- * at, ascending; null where no grid is on anywhere in the window.
+ * The boundaries of `mix`'s grids between `from` and `to`, one being on all the way, each a mix
+ * time its sampling time steps at, ascending.
  */
 export function boundariesIn<I, O>(
   mix: Mixer<I, O>,
   from: number,
   to: number,
   most: number,
-): number[] | null {
-  let on = false;
+): number[] {
   const out: number[] = [];
-  let t = from;
-  while (t < to) {
-    const b = nextBoundary(mix, t, 1);
-    if (b === t) {
-      // Off here: on again only where a later setting starts, which the next lookup finds.
-      const next = nextSettingAfter(mix, t);
-      if (!(next < to)) break;
-      out.push(next);
-      t = next;
-      continue;
-    }
-    on = true;
-    if (!(b < to)) break;
+  for (let b = nextBoundary(mix, from, 1); b < to; b = nextBoundary(mix, b, 1)) {
     out.push(b);
     if (out.length > most)
       throw new RangeError(`blits: a trace reads at most ${most} points; this grid gives more`);
-    t = b;
   }
-  return on ? out : null;
+  return out;
 }
 
 /**

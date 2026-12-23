@@ -136,7 +136,7 @@ function known(
 
 const isKindCue = (cue: Cue): cue is KindCue => cue.kind !== undefined;
 
-/** How long a kind cue lasts: its `length`, or to its numeric `end` or the show's end from a numeric start. */
+/** The length a kind cue's factory builds to and its end is placed by, as `KindInput.length` defines it. */
 function lengthOf(cue: KindCue, show: Show): number | undefined {
   const start = cue.start ?? 0;
   if (cue.length !== undefined || typeof start !== 'number') return cue.length;

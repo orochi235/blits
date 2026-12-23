@@ -230,6 +230,15 @@ DevTools extension's are in their READMEs.
   `core.fling` D40, D41, D49). The drag starts over from there, at the pointer's last place. An edge that moves in past
   the subject brings it to the farthest a drag could hold it, not to where a drag of the same length would have put it,
   so it moves as little as `give` allows; the fling's speed leaves that jump out. One caught out past `give` stays put.
+- **A layered cue's marks are its last layer's** (2026-12-22, the agent's call, scour `core.types.place` D71): its `out`
+  is when the last layer begins to fade and its `coast` when the last one coasts, as its `in` is when the last is in and
+  its `end` when the last leaves. Each is unknown while any layer's is. The earliest was as defensible for `out`, but
+  would have the marks of one cue go by different layers. They are read from the layers and not from a copy of the cue's
+  fade, since a layer can end early or be faded by its own handle.
+- **History options are fixed when the mix or transport is made** (2026-12-22, the agent's call, scour `core.types.mix`
+  D64). The transport takes one frozen copy, builds its tape and pager from it, and every mix on it reads that copy.
+  Replacing a live store was not built: what the old one holds would have to move, and nothing asks for it. The copy
+  reads each field by name, so options a class or a prototype gives still count.
 
 ## Source layout
 

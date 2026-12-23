@@ -2,6 +2,7 @@ import type { SeekEffects } from '../history/seek/effects.js';
 import { arcShare } from '../marks/arcs.js';
 import { shownFrom } from '../voice/records/held.js';
 import { clampWeight, elapsedWith, voiceEnvelope } from './clock.js';
+import { boundsCue } from './cue-layer.js';
 import { mixTime } from './map.js';
 import { ownerReading } from './origin.js';
 import { startedAt } from './started.js';
@@ -24,7 +25,7 @@ export const ownerPatch: Patch<unknown, unknown, unknown> = Object.freeze({
 export class Holding<V> {
   /** Its children still in the mix, in cue order. */
   children: V[] = [];
-  /** How many it has held, and how many of those finished their passes. */
+  /** How many it has held, a layered cue's boundary aside, and how many of those finished their passes. */
   kids = 0;
   played = 0;
   /**
@@ -94,7 +95,7 @@ export function turnedBack<I, O>(voice: Voice<I, O>): boolean {
 export function adopt<I, O>(owner: Voice<I, O>, child: Voice<I, O>): void {
   const h = owner.holding as Holding<Voice<I, O>>;
   h.children.push(child);
-  h.kids++;
+  if (!boundsCue(child)) h.kids++;
 }
 
 /**

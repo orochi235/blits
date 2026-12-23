@@ -13,6 +13,16 @@ export function matchesCueLayer(query: Query, candidate?: object): boolean {
   return layer === undefined || layer === (candidate as CueLayer | undefined)?.[cueLayer];
 }
 
+/**
+ * Whether a voice is the boundary that carries a layered cue's name. It plays nothing of its own, so
+ * its owner counts only its layers.
+ */
+export function boundsCue(voice: {
+  readonly spec: { readonly anchor?: { readonly end?: number | Target | undefined } | undefined };
+}): boolean {
+  return cueLayersOf(voice.spec.anchor?.end) !== undefined;
+}
+
 /** The layers an internally assembled boundary ends with, undefined for an end the host gave. */
 export function cueLayersOf(end: number | Target | undefined): readonly symbol[] | undefined {
   if (typeof end !== 'object' || end.form !== 'all' || end.members.length === 0) return undefined;

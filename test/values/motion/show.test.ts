@@ -488,6 +488,92 @@ describe('a show', () => {
     expect(at(m, 510)).toEqual([0, 0, 1]);
   });
 
+  it('answers a layered cue’s out and coast with its last layer’s', () => {
+    for (const history of [undefined, { ms: 5000, tape }]) {
+      const m = make({ history });
+      const show = play(
+        m,
+        {
+          cues: [
+            { name: 'intro', kind: 'layered', length: 500, fade: { out: 100 } },
+            { kind: 'fc', start: { of: 'intro', mark: 'out' }, length: 1000 },
+          ],
+        },
+        {
+          ...KINDS,
+          layered: () => [
+            { patch: patch<Row, Pose>(1000, () => ({ a: 1 }), { writes: ['a'] }) },
+            { patch: patch<Row, Pose>(300, () => ({ b: 1 }), { writes: ['b'] }) },
+          ],
+        },
+      );
+      expect(marksOf(m, 'intro')).toMatchObject({ out: 400, end: 500 });
+      // The first layer fades before its pass ends, so the cue never coasts.
+      expect(marksOf(m, 'intro').coast).toBeUndefined();
+      at(m, 300);
+      // Its long layer faded early, it follows, though the short one has left.
+      show.cues[0]?.[0]?.fade({ at: 350 });
+      expect(marksOf(m, 'intro').out).toBe(350);
+      at(m, 420);
+      expect(marksOf(m, 'intro')).toMatchObject({ out: 350, end: 450 });
+      expect(ahead(m, 430)[2]).toBe(1);
+      expect(at(m, 460)).toEqual([0, 0, 1]);
+    }
+  });
+
+  it('has played once every layer of a named cue has, and again after a seek back', async () => {
+    const m = make({ history: { ms: 5000, tape } });
+    const show = play(
+      m,
+      { cues: [{ name: 'intro', kind: 'layered', fade: { out: 100 } }] },
+      {
+        layered: () => [
+          { patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }) },
+          { patch: patch<Row, Pose>(300, () => ({ b: 1 }), { writes: ['b'] }) },
+        ],
+      },
+    );
+    const coast = () =>
+      m.marks(-1e9, 1e9).find((k) => k.voice === show.id && k.mark === 'coast')?.timestamp;
+    for (const t of [200, 450, 500]) at(m, t);
+    expect(await show.played).toBe(true);
+    expect(coast()).toBe(300);
+    m.seek(50);
+    for (const t of [600, 900, 1000]) at(m, t);
+    expect(await show.played).toBe(true);
+    expect(coast()).toBe(750);
+  });
+
+  it('coasts a layered cue once its last layer has played', () => {
+    const m = make({ history: { ms: 5000, tape } });
+    const layered: Kind<Row, Pose> = () => [
+      { patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }) },
+      {
+        patch: patch<Row, Pose>(300, () => ({ b: 1 }), { writes: ['b'] }),
+      },
+    ];
+    play(
+      m,
+      {
+        cues: [
+          { name: 'intro', kind: 'layered', freeze: 'after' },
+          { kind: 'fc', start: { of: 'intro', mark: 'coast' } },
+        ],
+      },
+      { ...KINDS, layered },
+    );
+    expect(marksOf(m, 'intro')).toMatchObject({ coast: 300 });
+    expect(marksOf(m, 'intro').out).toBeUndefined();
+    at(m, 200);
+    expect(marksOf(m, 'intro').coast).toBe(300);
+    expect(at(m, 350)).toEqual([1, 1, 1]);
+    // The host's clock is 300 ms ahead of the mix's from here.
+    m.seek(50);
+    expect(marksOf(m, 'intro').coast).toBe(600);
+    expect(at(m, 360)).toEqual([1, 1, 0]);
+    expect(at(m, 610)).toEqual([1, 1, 1]);
+  });
+
   it('follows a layer whose end moves after its cue was placed', () => {
     const m = make({ history: { ms: 100, tape } });
     const show = play(

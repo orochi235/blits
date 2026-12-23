@@ -53,7 +53,8 @@ export function traceMix<I, O>(
     plans.clear();
     firsts.clear();
     // On a grid the mix holds each pose for a cell, so a trace asked for no grid of its own reads
-    // the steps exactly; one given a grid samples on it, as the plan knows nothing of the cells.
+    // the steps exactly; one given a grid, or over a window the mix's is on for only part of,
+    // samples, as the plan knows nothing of the cells.
     steps = asked === undefined ? stepsIn(mix, from, to, MAX_POINTS) : null;
     if (steps === null && Math.ceil((to - from) / grid) + 1 > MAX_POINTS)
       throw new RangeError(

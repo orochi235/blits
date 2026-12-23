@@ -13,6 +13,7 @@ import { move, nextFrame } from '../../mix/move.js';
 import { sift } from '../../mix/sent-frames.js';
 import { rejoin } from '../../mix/signals/blend.js';
 import type { Snap, Subject } from '../../subject/subject.js';
+import { boundsCue } from '../../time/cue-layer.js';
 import { sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
 import { place } from '../../time/place.js';
@@ -224,7 +225,7 @@ function trim<I, O>(voice: Voice<I, O>, snaps: Snap<unknown>[], kept: number): v
 function park<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const owner = voice.owner;
   if (owner?.holding) {
-    owner.holding.kids--;
+    if (!boundsCue(voice)) owner.holding.kids--;
     if (voice.passed) owner.holding.played--;
   }
   const motion = voice.motion;

@@ -39,7 +39,11 @@ export interface Fade extends Omit<FadeSpec, 'ease'> {
  * @category show
  */
 export interface CueBase {
-  /** What other cues' anchors call it by. A layered cue ends when its last layer leaves. */
+  /**
+   * What other cues' anchors call it by. A layered cue's `in`, `coast`, `out`, and `end` are its last
+   * layer's: when every layer is in, has coasted, has begun to fade out, and has left. Each is
+   * unknown while any layer's is.
+   */
   name?: string;
   /** Ms on the show's clock, or an anchor to another cue. Default 0. */
   start?: number | Anchor;
@@ -66,8 +70,8 @@ export interface KindCue extends CueBase {
   /**
    * A limit on playback, ms from the cue's start. The scheduled fade out ends there when the
    * voice plays that long, and a patch that ends naturally may finish sooner. At most one of
-   * this and `end`, which `play` checks. When a voice freezes after, length is passed to the
-   * factory and does not schedule an end unless it returns a motion. With neither, a numeric start takes the show's `duration` as its limit
+   * this and `end`, which `play` checks. When a voice freezes after, it only sets the factory's
+   * {@link KindInput.length | `length`}, and schedules no end unless the factory returns a motion. With neither, a numeric start takes the show's `duration` as its limit
    * where the show gives one. Otherwise the patch provides its own duration.
    */
   length?: number;
@@ -136,7 +140,11 @@ export type Cue = KindCue | ArcCue;
  */
 export interface Show {
   name?: string;
-  /** The host's length for it, ms. `play` reads it only as a kind cue's default end. */
+  /**
+   * The host's length for it, ms. For a kind cue with a numeric start and neither a `length` nor an
+   * `end`, `play` reads it as the default end and as the {@link KindInput.length | `length`} its
+   * factory is given. A cue that freezes after gets that length and no end. It does not stop the show.
+   */
   duration?: number;
   cues: readonly Cue[];
 }
@@ -163,7 +171,13 @@ export type KindVoice<I, O, H = unknown> = Omit<
  * @category show
  */
 export interface KindInput {
-  /** How long the cue lasts, ms; undefined where nothing in the show says. */
+  /**
+   * The length to build the patch to, ms: the cue's `length`; else, from a numeric start, the time
+   * to its numeric `end`, or with no `end`, to the show's `duration`. Undefined otherwise, as with
+   * an anchored `end`, or an anchored start and no `length`. For an arc's piece, the piece's
+   * `length`. It does not say how long the cue plays: a voice that freezes after stays until the
+   * show stops, unless it is a motion, and a patch may finish sooner.
+   */
   length: number | undefined;
   /** The cue, or for an arc cue the piece, it is making voices for. */
   cue: KindCue | Piece;

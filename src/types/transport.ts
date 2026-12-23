@@ -1,4 +1,4 @@
-import type { Tape } from './history.js';
+import type { HistoryOptions, Tape } from './history.js';
 import type { AnnounceOptions, Mix, MixOptions, Projection, Sought } from './mix.js';
 import type { Marked } from './place.js';
 
@@ -51,8 +51,13 @@ export interface Transport {
   sync(timestamp: number): void;
   /** As `Mix.rebase`, for every mix on it. */
   rebase(): void;
-  /** As `Mix.rate`, multiplied into every voice of every mix on it. */
+  /**
+   * As `Mix.rate`, multiplied into every voice of every mix on it. With no history and no mix on it,
+   * a rate below 0 runs the transport's own clock backward, and needs no tape. A mix cannot join
+   * while that rate, or the one a ramp is going to, is below 0: turn the clock forward first.
+   */
   rate: number;
+  /** As `Mix.ramp`. A `rate` below 0 is held to what {@link Transport.rate | `rate`} says of one. */
   ramp(rate: number, over: number): void;
   /** As `Mix.ramping`. */
   readonly ramping: { readonly to: number; readonly left: number } | null;
@@ -73,8 +78,9 @@ export interface Transport {
    * Loads from the history {@link HistoryOptions.store | `store`} what a seek or projection to `time` will need. That is, what
    * `seek(time)` and `project(time)` need where it reaches past memory. Without a store, or while the requested time or frame remains
    * in memory, it loads nothing. An older numbered frame held at the same time may already be paged. What it loads is kept until a seek or read takes it, or until
-   * `history.ms` of mix time passes, after which the time needs `prepare` again. Use `{ frame }`
-   * to prepare a numbered frame when its time is unknown.
+   * more than `history.ms` of mix time or of host time has passed since the load, whichever comes
+   * first. So it can expire while the clock is paused, and the time then needs `prepare` again. Use
+   * `{ frame }` to prepare a numbered frame when its time is unknown.
    */
   prepare(time: number | { readonly frame: number }): Promise<void>;
   /**
@@ -102,8 +108,11 @@ export interface Transport {
   /** As `Mix.seq`, the number of the frame being played. It is the same for every mix on it. */
   readonly seq: number;
   readonly tape: Tape | undefined;
-  /** The history every mix on it keeps, as it was made with; undefined for none. */
-  readonly history: TransportOptions['history'];
+  /**
+   * The history every mix on it keeps, as it was made with; undefined for none. It is a frozen copy
+   * of the options given, so changing either one later changes nothing.
+   */
+  readonly history: Readonly<HistoryOptions> | undefined;
   /** Puts a named mark on a score every mix on it sees. Throws without a {@link AnnounceOptions.score | `score`}. */
   announce(name: string, opts: AnnounceOptions & { score: string }): void;
   /**

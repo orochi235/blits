@@ -7,7 +7,7 @@ import { slew } from '../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
-import type { Handle, Mix, MixOptions, Patch } from '../../../src/types.js';
+import type { Handle, HistoryOptions, Mix, MixOptions, Patch } from '../../../src/types.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 import { memoryStore } from '../../store.js';
@@ -30,6 +30,71 @@ describe('history without a store', () => {
     expect(() => m.seek(1200)).toThrow(/older/);
     expect(() => m.project(1200)).toThrow(/older/);
     expect(m.now).toBe(1600);
+  });
+});
+
+describe('history options changed after they were given', () => {
+  const run = (m: { sync(t: number): void }) => {
+    for (let t = 0; t <= 1000; t += 100) m.sync(t);
+  };
+  /** Its horizon and what it paged, for a mix alone and for a transport, `edit` made to its options. */
+  const kept = (shared: boolean, edit: (h: HistoryOptions) => void) => {
+    const store = memoryStore();
+    const history: HistoryOptions = { ms: 500, tape, store };
+    const t = shared ? transport({ history }) : undefined;
+    const m = mix<string, P>(K, {
+      name: 'm',
+      ...(t === undefined ? { history } : { transport: t }),
+    });
+    edit(history);
+    m.cue({ patch: ramp(100), subjects: ['a'] });
+    run(t ?? m);
+    return { horizon: m.horizon, paged: store.held.size };
+  };
+
+  for (const shared of [false, true])
+    it(`change nothing for ${shared ? 'a transport' : 'a mix alone'}`, () => {
+      const as = kept(shared, () => {});
+      expect(as.paged).toBeGreaterThan(0);
+      const edited = kept(shared, (h) => {
+        h.ms = 50;
+        h.store = memoryStore();
+        h.inputs = true;
+      });
+      expect(edited).toEqual(as);
+    });
+
+  it('do not give a store to a transport made without one', () => {
+    const history: HistoryOptions = { ms: 500, tape };
+    const t = transport({ history });
+    const m = mix<string, P>(K, { transport: t });
+    history.store = memoryStore();
+    run(t);
+    expect(t.history?.store).toBeUndefined();
+    expect(m.horizon).toBe(500);
+  });
+
+  it('are refused through the transport', () => {
+    const { history } = transport({ history: { ms: 500, tape } });
+    expect(() => {
+      // @ts-expect-error a transport's history is fixed once it is made
+      (history as NonNullable<typeof history>).ms = 50;
+    }).toThrow(TypeError);
+  });
+
+  it('are read where a class gives them', () => {
+    class Kept {
+      get ms() {
+        return 500;
+      }
+      get tape() {
+        return tape;
+      }
+    }
+    const t = transport({ history: new Kept() });
+    run(t);
+    t.seek(600);
+    expect(t.now).toBe(600);
   });
 });
 

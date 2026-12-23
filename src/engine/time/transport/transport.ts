@@ -192,12 +192,17 @@ export class Transport implements TransportApi {
   /** Whether a seek ahead jumps there, the transport's `seek: 'jump'`, rather than plays there. */
   jumps = false;
 
+  /** What it was made with, which its tape and pager are built from and every mix on it reads. */
+  readonly history: TransportApi['history'];
+
   constructor(
-    readonly history: MixOptions['history'],
+    history: MixOptions['history'],
     readonly shared: boolean,
   ) {
+    this.history = asMade(history);
     this.tape = tapeOf(this);
-    this.pager = history?.store === undefined ? null : new Pager(history.store);
+    const store = this.history?.store;
+    this.pager = store === undefined ? null : new Pager(store);
   }
 
   /** Whether this is a projection's own transport, which records and seeks nothing. */
@@ -1037,6 +1042,16 @@ export class Transport implements TransportApi {
 function shows(mix: Member, was: number, now: number): boolean {
   if (mix.grids === null && mix.clock.grids === null) return true;
   return sampleOf(mix, now) !== sampleOf(mix, was);
+}
+
+/**
+ * The host's history options as they stand, frozen, so nothing done to its object later changes what
+ * the tape and pager were built from. Read by name, since the host's may inherit them.
+ */
+function asMade(history: MixOptions['history']): TransportApi['history'] {
+  if (history === undefined) return undefined;
+  const { ms, every, inputs, tape, store, revive } = history;
+  return Object.freeze({ ms, every, inputs, tape, store, revive });
 }
 
 function countPlayed(mix: Member, dt: number): void {

@@ -423,3 +423,107 @@ it('leaves past bookings alone when canceled between syncs', () => {
   booker.cancel();
   expect(canceled).toEqual([200]);
 });
+
+describe('an outside clock left behind the host’s', () => {
+  /** A booking of each kind at host 100, with host time past it and the outside clock at 1080. */
+  const behind = (late: number) => {
+    const kept = booked({ late }, { history: { ms: 1000, tape } });
+    const { m, clock, sync } = kept;
+    sync(0);
+    const short = patch<Part, Pose>(110, () => ({ x: 1 }), { writes: ['x'] });
+    m.cue({ patch: short, loop: false, hits: [{ at: 100, event: 'hit' }], marks: { mid: 100 } });
+    m.announce('said', { at: 100 });
+    sync(50);
+    clock.skew = 970;
+    sync(110);
+    clock.skew = 960;
+    sync(120);
+    return kept;
+  };
+  const at100 = (took: Took[]) =>
+    took.filter((t) => t.when === 1100).map((t) => [t.name, t.canceled]);
+
+  for (const late of [0, 50]) {
+    it(`has a cancel take back what it has yet to play, ${late} ms late`, () => {
+      const { booker, took } = behind(late);
+      const names = ['mid', 'said', 'hit#0'];
+      expect(
+        at100(took)
+          .map(([n]) => n)
+          .sort(),
+      ).toEqual([...names].sort());
+      expect(at100(took).every(([, canceled]) => canceled === false)).toBe(true);
+      booker.cancel();
+      expect(at100(took).every(([, canceled]) => canceled)).toBe(true);
+    });
+
+    it(`has a seek back take back what it has yet to play, ${late} ms late`, () => {
+      const { m, took } = behind(late);
+      m.seek(60);
+      expect(at100(took)).toHaveLength(3);
+      expect(at100(took).every(([, canceled]) => canceled)).toBe(true);
+    });
+  }
+
+  it('leaves alone what it has played since', () => {
+    const { booker, clock, took, sync } = behind(50);
+    clock.skew = 1000;
+    sync(130);
+    booker.cancel();
+    expect(at100(took).every(([, canceled]) => canceled === false)).toBe(true);
+  });
+});
+
+describe('an item whose take threw', () => {
+  /** A voice with a hit and a mark at 150, every take of which throws, and what was asked for. */
+  const failing = () => {
+    const asked: string[] = [];
+    const kept = booked(
+      {
+        take(item) {
+          const name = nameOf(item);
+          if (name !== 'mid' && name !== 'clunk#0') return;
+          asked.push(name);
+          throw new Error(name);
+        },
+      },
+      { history: { ms: 1000, tape } },
+    );
+    const h = kept.m.cue({
+      patch: still,
+      loop: false,
+      hits: [{ at: 150, event: 'clunk' }],
+      marks: { mid: 150 },
+    });
+    return { ...kept, h, asked: () => [...asked].sort() };
+  };
+
+  for (const [moves, rate] of [
+    ['within the window', 0.8],
+    ['past the window and back', 0.2],
+    ['to no time at all and back', 0],
+  ] as const)
+    it(`is not taken again when it moves ${moves}`, () => {
+      const { h, asked, sync } = failing();
+      thrownLater(() => {
+        sync(0);
+        sync(60);
+        expect(asked()).toEqual(['clunk#0', 'mid']);
+        h.rate = rate;
+        for (const t of [70, 80, 90]) sync(t);
+        h.rate = 1;
+        for (let t = 100; t < 400; t += 10) sync(t);
+      });
+      expect(asked()).toEqual(['clunk#0', 'mid']);
+    });
+
+  it('is taken again once a seek has the mix play it again', () => {
+    const { m, asked, sync } = failing();
+    thrownLater(() => {
+      for (const t of [0, 60, 200, 260]) sync(t);
+      m.seek(60);
+      sync(270);
+    });
+    expect(asked()).toEqual(['clunk#0', 'clunk#0', 'mid', 'mid']);
+  });
+});

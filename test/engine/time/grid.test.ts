@@ -95,6 +95,7 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     expect(run.exact).toBe(true);
     expect(run.at).toEqual([0, 100, 100, 200, 200, 300, 300]);
     expect(run.value).toEqual([0, 0, 100, 100, 200, 200, 300]);
+    expect(m.trace(0, 250).of(dot, 'x').at).toEqual([0, 100, 100, 200, 200, 250]);
     // Ahead of the clock too, and across a grid set partway, counted from where it was set.
     expect(m.project(380).probe(dot).x).toBe(300);
     m.sync(130);
@@ -174,13 +175,50 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     later.sync(300);
     later.seek(0);
     // On for part of the window, and exact only from where it is on to where it goes off.
-    expect(later.trace(0, 300).of(dot, 'x').exact).toBe(false);
+    const part = later.trace(0, 300).of(dot, 'x');
+    expect(part.exact).toBe(false);
+    for (const [t, v] of [
+      [60, 60],
+      [160, 150],
+      [260, 260],
+    ] as const)
+      expect(part.value[part.at.indexOf(t)]).toBe(v);
     later.seek(100);
     expect(later.trace(110, 190).of(dot, 'x')).toMatchObject({
       at: [110, 150, 150, 190],
       value: [100, 100, 150, 150],
       exact: true,
     });
+  });
+
+  it('limits a trace by the grid it reads on, the mix’s or its own', () => {
+    const m = made({ lanes });
+    m.sync(0);
+    const hours = m.trace(0, 7_200_000).of(dot, 'x');
+    expect(hours.exact).toBe(true);
+    expect(hours.at.length).toBeGreaterThan(72_000);
+    m.grid = 0.001;
+    expect(m.trace(0, 2000, { grid: 500 }).of(dot, 'x').at).toEqual([0, 500, 1000, 1500, 2000]);
+    expect(() => m.trace(0, 2000)).toThrow(RangeError);
+  });
+
+  it('samples a window the grid is on for only part of', () => {
+    const m = mix<Dot, Pose>(K, { lanes, history: { ms: 10_000, tape } });
+    m.cue({ patch: clock });
+    m.sync(0);
+    m.sync(100);
+    m.grid = 50;
+    m.sync(300);
+    const run = m.trace(0, 300).of(dot, 'x');
+    expect(run.exact).toBe(false);
+    expect(run.value[run.at.indexOf(60)]).toBe(60);
+    expect(run.value[run.at.indexOf(160)]).toBe(150);
+    // The whole of a window after the grid came on is steps, exact once it is not behind the mix.
+    expect(m.trace(100, 300).of(dot, 'x').at).toEqual([
+      100, 150, 150, 200, 200, 250, 250, 300, 300,
+    ]);
+    m.seek(100);
+    expect(m.trace(100, 300).of(dot, 'x').exact).toBe(true);
   });
 
   it('a seek back restores the grid in force then, and a seek on sets it again', () => {

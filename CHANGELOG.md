@@ -6,7 +6,50 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Breaking
+
+- **A mix or transport keeps its `history` options as they were given, and `Transport.history` is read-only.** Changing the
+  object given, or writing through `transport.history`, was half taken: a new `store` was reported but never paged to, and
+  one added later had marks looked for as if it held them. A write through `transport.history` now throws, and a change to the host's
+  own object does nothing. Make the mix or transport again to change its history.
+
 ### Fixed
+
+- A mix with no history has a `horizon` of NaN once dropped as the last mix on its transport. It read -Infinity, as if it could
+  seek anywhere, until another mix joined.
+
+- A show, or any owner, holding a named cue with several layers settles `played` true once they have played, and keeps its
+  `coast`. It settled false, since the voice that carries the cue's name was counted as one that never finished.
+
+- **A named cue with several layers has the `out` and `coast` of its last layer.** Its `out` was read as its end, so a cue anchored
+  to it waited for the fade to finish, and it never had a `coast`.
+
+- A `trace` over a window the mix's `grid` was on for only part of samples it. It gave the part with no grid as one flat
+  step and called it `exact`.
+
+- `Mix.blend` says that its signal is read again within a frame after an input changes.
+
+- `Transport.prepare` says that what it loads expires by host time too, so a paused clock can need it again.
+
+- `Transport.rate` says that a transport with no history and no mix on it runs backward without a tape, and that a mix cannot
+  join until it is turned forward.
+
+- `Ticker.after` says that it skips a frame that shows nothing new, even while a `hold` keeps frames coming.
+
+- `KindInput.length` says that it is the length a show's factory builds its patch to, not how long the cue plays, and when it is
+  undefined. `Show.duration` says that it gives that length too, even to a cue that freezes after and so gets no end.
+
+- `Query` says that a voice that left beyond history's reach, or at all without history, answers only where nothing the mix
+  still knows matches, whatever the `resolver`.
+
+- `Hit` says that it plays only as its voice's clock runs forward, as an owner's `hits` already did.
+
+- An item whose `take` threw is not taken again when its time moves, as `BookOptions.take` says. It was when a retime, a
+  pause or a fade moved it before it came due. A seek that has the mix play past it again still books it again.
+
+- **A booking goes by the outside clock to say whether it has yet to play.** `Booker.cancel` and a seek back left alone one whose
+  host time had passed while the outside clock, such as a suspended audio context, was still short of it, so it played
+  after the cancel, or twice after the seek.
 
 - **A channel with a `scale` and no `rest` is refused, by `cue` and by `fold`.** The `scale` was never called, so a voice at
   weight 0.5 contributed in full. Give the channel a `rest` to fade toward, or drop its `scale`. A blend rule

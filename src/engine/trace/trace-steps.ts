@@ -11,17 +11,15 @@ export interface Steps {
   at: readonly number[];
   /** Those a call was made at, which a read at that very time may not show yet. */
   calls: ReadonlySet<number>;
-  /**
-   * Whether that is every one: not known behind the mix, where the host may have touched it, nor
-   * where a grid is off for part of the window, as the mix moves on every frame there.
-   */
+  /** Whether that is every one: not known behind the mix, where the host may have touched it. */
   exact: boolean;
 }
 
 /**
  * Where `mix` may step from `from` to `to`: at the boundaries of its grids, and at the calls its
- * tape holds, which can cue or drop a voice inside a cell. Null where no grid is on in the window.
- * With calls ahead the grids are those a read there plays them into, as every value is.
+ * tape holds, which can cue or drop a voice inside a cell. Null where a grid is not on for the
+ * whole window: the mix moves on every frame where none is, so a trace samples it. With calls
+ * ahead the grids are those a read there plays them into, as every value is.
  */
 export function stepsIn<I, O>(
   mix: Mixer<I, O>,
@@ -32,8 +30,8 @@ export function stepsIn<I, O>(
   const next = nextStamp(mix.transport);
   const replayed = next !== undefined && next.at <= to ? standingAt(mix, to) : undefined;
   const read = replayed ?? mix;
+  if (griddedIn(read, from, to) !== 'all') return null;
   const cells = boundariesIn(read, from, to, most);
-  if (cells === null) return null;
   const calls = callTimes(mix.transport, from, to);
   const inside = calls.filter((t) => t > from && t < to);
   const at =
@@ -41,7 +39,7 @@ export function stepsIn<I, O>(
   return {
     at,
     calls: new Set(calls),
-    exact: !(from < mix.now) && griddedIn(read, from, to) === 'all',
+    exact: !(from < mix.now),
   };
 }
 
