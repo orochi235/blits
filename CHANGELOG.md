@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Mix.blend` says that its signal is read again within a frame after an input changes.
+
 - `Transport.prepare` says that what it loads expires by host time too, so a paused clock can need it again.
 
 - `Transport.rate` says that a transport with no history and no mix on it runs backward without a tape, and that a mix cannot
