@@ -17,7 +17,7 @@ export interface TimingOptions<I> {
 }
 
 /**
- * A stretch of host time, as {@link Mix.marks | `marks`} gives it. `to` is Infinity where it never
+ * A stretch of host time, as {@link Mix.timing | `timing`} gives it. `to` is Infinity where it never
  * ends, and `from` is -Infinity where it has no beginning, as for an endless voice under an owner
  * running back. It runs from the first time to the last, and can hold gaps: a seek, or a clock
  * turned around, can take a voice out of its passes and back.
