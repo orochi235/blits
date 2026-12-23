@@ -193,6 +193,7 @@ fn blits_chroma(L: f32, A: f32, B: f32, end: vec3f) -> f32 {
 }
 fn blits_put(L0: f32, A: f32, B: f32) -> vec3f {
   let l = clamp(L0, 0.0, 1.0);
+  if (l == 0.0 || l == 1.0) { return vec3f(l); }
   var rgb = blits_linear(l, A, B);
   if (!blits_fits(rgb)) {
     let at = blits_chroma(l, A, B, rgb);

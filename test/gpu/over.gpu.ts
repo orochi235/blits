@@ -234,3 +234,23 @@ test('a color keeps its full axes for the blend laid over it next', async (devic
     });
   }
 });
+
+test('black and white take no chroma for the blend laid over them next', async (device) => {
+  const white = 'vec4f(1.0)';
+  const black = 'vec4f(0.0, 0.0, 0.0, 1.0)';
+  for (const [want, code] of [
+    [0, `blits_lay(-10.0, blits_lay(-22.0, vec3f(0.0), vec4f(c, 1.0)), ${white})`],
+    [0, `blits_lay(-10.0, blits_lay(-23.0, c, ${black}), ${white})`],
+    [1, `blits_lay(-11.0, blits_lay(-22.0, vec3f(1.0), vec4f(c, 1.0)), ${black})`],
+  ] as const) {
+    const got = await rows(device, {
+      lib: OVER_WGSL,
+      inputs: FULL.map(axes),
+      out: 3,
+      call: `let c = vec3f(ins[b], ins[b + 1u], ins[b + 2u]);
+        let r = ${code};
+        outs[o] = r.x; outs[o + 1u] = r.y; outs[o + 2u] = r.z;`,
+    });
+    for (const [i, v] of Array.from(got).entries()) close(v, want, `${code} axis ${i}`);
+  }
+});

@@ -438,6 +438,17 @@ it('keeps the full axes of a color for the blend laid over it next', () => {
   }
 });
 
+it('gives black and white no chroma for the blend laid over them next', () => {
+  const dodged = pose(color(colorDodge()), [[0xffffff, 1]]);
+  for (const rgb of [0xff0000, 0x00ff00, 0x0000ff, 0xffff00]) {
+    // A white dodge blows out any trace of light, and a black burn any trace of dark.
+    expect(layHex([pose(color(colorMode()), [[rgb, 1]]), dodged], 0x000000)).toBe(0x000000);
+    expect(layHex([pose(color(luminosity()), [[0x000000, 1]]), dodged], rgb)).toBe(0x000000);
+    const burnt = pose(color(colorBurn()), [[0x000000, 1]]);
+    expect(layHex([pose(color(colorMode()), [[rgb, 1]]), burnt], 0xffffff)).toBe(0xffffff);
+  }
+});
+
 it('retains the highest in-gamut chroma of a blue luminosity blend', () => {
   expect(toHex(pose(color(luminosity()), [[0x505050, 1]]), 0x0000ff)).toBe(0x0000f0);
 });

@@ -27,6 +27,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `colorMode()` and `hue()` over black, and `luminosity()` with a black layer, give exact black, and with white
+  exact white. A trace of the color's chroma was left on them, which a white `colorDodge()` laid next
+  raised to a full axis.
+
 - A saturated color laid by `color()`, `colorMode()`, `luminosity()`, `hue()`, or `saturation()` keeps its full
   red, green, and blue axes for the pose laid over it next, in `layHex` and in `OVER_WGSL`. Each came back
   a rounding short of 1, so black `hardMix()` over pure blue gave black.
