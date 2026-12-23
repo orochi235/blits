@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.time.map` (3 files, 808 lines) at the f
 `8b5163cca3`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.08. `skulkr scour report core.time.map` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D46 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr scour report core.time.map` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        5 |   5 |        5 |   5 |   0 |          – |      – |        – | $0.24 |    $0.05 |     1.6 |
 |   2 | codex  |        2 |   2 |        7 |   7 |   0 |       17.5 |   10.5 |    75.0% | $0.21 |    $0.06 |     1.6 |
 |   3 | codex  |        3 |   2 |        9 |   8 |   1 |       18.3 |    9.3 |    71.1% | $0.21 |    $0.07 |     1.5 |
+|   4 | codex  |        4 |   4 |       13 |  12 |   1 |       37.8 |   24.8 |    81.2% | $0.38 |    $0.08 |     2.3 |
+|   5 | codex  |        6 |   2 |       15 |  10 |   5 |       23.0 |    8.0 |    40.0% | $0.49 |    $0.10 |     3.2 |
+|   6 | codex  |        6 |   3 |       18 |  13 |   2 |       53.2 |   35.2 |    47.1% | $0.40 |    $0.11 |     2.6 |
+|   7 | codex  |        5 |   0 |       18 |  11 |   4 |       31.0 |   13.0 |    31.6% | $0.36 |    $0.13 |     2.3 |
+|   8 | codex  |        4 |   2 |       20 |  13 |   4 |       38.5 |   18.5 |    34.1% | $0.42 |    $0.14 |     3.3 |
 
 ## Estimates
 
@@ -26,7 +31,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        16 |       29 |        3.0 |   25.3 |    35.9% |       – |
+| codex       | Chao2     |         5 |       11 |       14.3 |    3.3 |    15.4% |       – |
+| all sources | Chao2     |        21 |       40 |        8.0 |   28.0 |    30.3% |       – |
 
 ## Defects
 
@@ -79,3 +85,14 @@ Each source's column counts the occasions that found the defect.
 | D43 | Reverse crossing queries can date a child after its owner has closed.                                              | src/engine/time/map.ts:135 (search)            |     2 |     1 | medium   |
 | D44 | An unremapped owner can date a future crossing before its reversing ramp.                                          | src/engine/time/map.ts:23 (mixTime)            |     3 |     1 | medium   |
 | D45 | The owner clock's retained zone omits the lower end of a backward traversal.                                       | src/engine/time/map.ts:664 (ownerZone)         |     3 |     1 | medium   |
+| D46 | Two reversing owners date a child's reach at the far edge of a forward plateau                                     | src/engine/time/map.ts:43 (through)            |     4 |     5 | medium   |
+| D47 | A canceled top-level ramp leaves a phantom turn in the clock change list                                           | src/engine/time/map.ts:782 (turnsOf)           |     4 |     5 | low      |
+| D48 | A child's past start mark moves when its owner changes rate                                                        | src/engine/time/map.ts:53 (through)            |     4 |     4 | medium   |
+| D49 | Crossing counts an elapsed time skipped by a remap step and a seek at its landing                                  | src/engine/time/map.ts:335 (met)               |     4 |     2 | medium   |
+| D50 | A clock origin can fall before the absolute start of a child anchored under a stopped owner                        | src/engine/time/map.ts:596 (openedAt)          |     5 |     1 | medium   |
+| D51 | A pair of owner seeks at the same mix time can restore an origin its first seek invalidated                        | src/engine/time/map.ts:678 (lastShort)         |     5 |     1 | medium   |
+| D52 | A child's fade-in can start before its owner exposes any children                                                  | src/engine/time/started.ts:37 (startedAt)      |     6 |     2 | medium   |
+| D53 | A rebuild seek on a waiting group can overflow the stack when its child opens                                      | src/engine/time/map.ts:590 (datedOn)           |     6 |     1 | high     |
+| D54 | Historical owner readings bypass a mix-time start floor                                                            | src/engine/time/origin.ts:39 (ownerReadingAt)  |     6 |     2 | medium   |
+| D55 | A stepped child freezes at the entrance to an end plateau instead of stepping through its exit                     | src/engine/time/map.ts:887 (endReached)        |     8 |     1 | medium   |
+| D56 | A stepped child loses the tail of a reverse plateau at its start                                                   | src/engine/time/map.ts:447 (lastRunBack)       |     8 |     1 | medium   |

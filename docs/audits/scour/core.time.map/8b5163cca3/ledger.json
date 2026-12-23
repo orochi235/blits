@@ -39,6 +39,61 @@
    "at": "2026-12-20T01:16:51.376Z",
    "matcher": "gpt-6.2-sol",
    "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3777875,
+   "minutes": 2.3321166666666664,
+   "at": "2026-12-23T00:16:02.654Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4860945,
+   "minutes": 3.23765,
+   "at": "2026-12-23T00:19:33.310Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4015842,
+   "minutes": 2.5929833333333336,
+   "at": "2026-12-23T00:22:21.364Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.359824,
+   "minutes": 2.2760833333333332,
+   "at": "2026-12-23T00:24:46.163Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4248984,
+   "minutes": 3.2521666666666667,
+   "at": "2026-12-23T00:28:18.688Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1225,6 +1280,272 @@
      3
     ]
    }
+  },
+  {
+   "id": "D46",
+   "claim": "Two reversing owners date a child's reach at the far edge of a forward plateau",
+   "where": "src/engine/time/map.ts:43 (through)",
+   "severity": "medium",
+   "scenario": "An outer owner starts at elapsed 500 and runs at −1. Its inner owner is cued at outer time 500, starts at elapsed 0, and also runs at −1. Give the inner owner a linear-stop remap that holds child time 50 from inner elapsed 100 to 200, and ask when a child on that clock reaches 50. The inner clock advances by 1 per mix ms, so the first reach is at mix time 100. The next-reach path selects the backward inverse edge at 200 and consequently reports mix time 200.",
+   "fix": [
+    "test/time-map.test.ts",
+    "src/engine/time/map.ts"
+   ],
+   "size": "function",
+   "cause": "inverse remap direction ignores owners above it",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A canceled top-level ramp leaves a phantom turn in the clock change list",
+   "where": "src/engine/time/map.ts:782 (turnsOf)",
+   "severity": "low",
+   "scenario": "At mix time 0, ramp a top-level owner from +1 to −1 over 200 ms. At 50 ms, cancel the ramp by setting its rate to +1. The old stint remains in the list. The top-level branch adds its planned turn at 100 ms to changesOf even though that stint ceased to apply at 50 ms. Descendant clock trimming then splits its timeline at a turn that never happened.",
+   "fix": [
+    "test/engine/time/trim.test.ts",
+    "src/engine/time/map.ts"
+   ],
+   "size": "function",
+   "cause": "root ramp turn ignores the stint end",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A child's past start mark moves when its owner changes rate",
+   "where": "src/engine/time/map.ts:53 (through)",
+   "severity": "medium",
+   "scenario": "A child starts at owner time 50 while its owner runs at rate 1. At mix time 200 change the owner to rate 2. The child's start mark changes from 50 to 125 because the current clock is extrapolated backward. The fade still dates the start at 50 through startedAt. The repository records the mark failure in test/time-map.test.ts.",
+   "fix": [
+    "src/engine/time/place.ts",
+    "test/time-map.test.ts",
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "function",
+   "cause": "historical start mapped with current controls",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Crossing counts an elapsed time skipped by a remap step and a seek at its landing",
+   "where": "src/engine/time/map.ts:335 (met)",
+   "severity": "medium",
+   "scenario": "A stepped owner jumps from local time 100 to 200. A child runs at rate 1 on the old stint and has a seek to elapsed 0 recorded at local time 200. Run the owner back to 100 and then forward over that boundary again. A search for the child's forward crossing of elapsed 150 dates it at the step, although the child goes from elapsed 100 straight to 0 on the seek stint. A frozen-end query can use that nonexistent crossing. The same failure is recorded for seed 7102 in docs/TODO.md.",
+   "fix": [
+    "test/time-map.test.ts"
+   ],
+   "size": "design",
+   "cause": "inverse remap crossing does not check the clock in force at the step's landing",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A clock origin can fall before the absolute start of a child anchored under a stopped owner",
+   "where": "src/engine/time/map.ts:596 (openedAt)",
+   "severity": "medium",
+   "scenario": "Pause an owner at local time 100, then cue a stateful child against an external mark at mix time 300. The anchor resolves to local time 100 with a mix-time floor of 300. The child stays pending through the floor, but openedAt uses the local equality at cue time and firstRead dates elapsed 0 from before 300. A subject first read at opening can step through the time the child was still waiting.",
+   "size": "function",
+   "cause": "origin search treats a local start as sufficient despite the absolute floor",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A pair of owner seeks at the same mix time can restore an origin its first seek invalidated",
+   "where": "src/engine/time/map.ts:678 (lastShort)",
+   "severity": "medium",
+   "scenario": "Play a stateful child with a 100 ms stagger under a unit-rate owner to mix time 150. At that time seek the owner to 0 with state kept, then seek it to 200 with state kept. The first seek sends the child short of its stagger. After the second, lastShort reads the owner's final clock at 150 for both writes, sees the child at 200 for both, and keeps the original origin at 100. The equivalent two seeks on the child are checked stint by stint and date the record from the run after the short seek.",
+   "fix": [
+    "src/engine/time/origin.ts"
+   ],
+   "size": "design",
+   "cause": "individual landing checks stop at the child and ancestor landings collapse by timestamp",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A child's fade-in can start before its owner exposes any children",
+   "where": "src/engine/time/started.ts:37 (startedAt)",
+   "severity": "medium",
+   "scenario": "Cue a group to start at mix time 100 with a linear remap window [50, 150] of length 100. Give a child local start 0 and a 40 ms fade-in. The owner's positive, unchanged clock makes firstUnder extrapolate local 0 to mix time 50, even though ownerReading returns -Infinity until mix time 100. With no placement floor, startedAt dates the fade to 50, making the child fully faded in on the first frame it can show.",
+   "fix": [
+    "src/engine/time/map.ts"
+   ],
+   "size": "function",
+   "cause": "plain-clock shortcut bypasses owner opening",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A rebuild seek on a waiting group can overflow the stack when its child opens",
+   "where": "src/engine/time/map.ts:590 (datedOn)",
+   "severity": "high",
+   "scenario": "After the first sync, cue a group for mix time 100 and a stateful child at group time 0. At mix time 50 seek the waiting group to 200 with state rebuild and give it a rate ramp from 1 to 2 over 200 ms, which starts at its opening. Sync to 100 and read the child's origin at delay 0. The ramp selects the historical path. The group opens reading 200, its ramp has no forward crossing of 0, and ownerReadingAt at the rebuild time returns -Infinity because the group was still waiting. datedOn retries with since set to 50. The next call computes the same lower bound and calls itself with identical arguments until the stack overflows.",
+   "fix": [
+    "src/engine/time/map.ts"
+   ],
+   "size": "function",
+   "cause": "recursive fallback reuses unchanged lower bound",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Historical owner readings bypass a mix-time start floor",
+   "where": "src/engine/time/origin.ts:39 (ownerReadingAt)",
+   "severity": "medium",
+   "scenario": "Pause an outer group at local time 100. Inside it, give an inner group a start anchor to a root voice's start at mix time 300, while the outer group's clock remains paused through 300. Placement records local start 100 and mix-time startFloor 300. Before 300 the inner group still waits, but ownerReadingAt returns its finite child-clock reading as soon as the outer group reads 100. Historical origin queries for the inner group's children can therefore treat those children as readable before the anchor's mix-time floor.",
+   "fix": [
+    "src/engine/time/map.ts"
+   ],
+   "size": "function",
+   "cause": "owner opening check only tests local time",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A stepped child freezes at the entrance to an end plateau instead of stepping through its exit",
+   "where": "src/engine/time/map.ts:887 (endReached)",
+   "severity": "medium",
+   "scenario": "Cue the 100 ms stepped patch from test/time-map.test.ts with freeze after on the forward version of that file's remapped owner. The owner reads 100 from mix time 100 through 300. Probe at 200, then sync and probe at 350. The child plays while exactly at its end, so it owes another 100 ms of steps through mix time 300. The search dates the edge at 100, and the fold skips the final step because the record already stepped past that date. The result depends on the last probe inside the plateau.",
+   "size": "function",
+   "cause": "frozen-end search uses plateau arrival instead of departure",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A stepped child loses the tail of a reverse plateau at its start",
+   "where": "src/engine/time/map.ts:447 (lastRunBack)",
+   "severity": "medium",
+   "scenario": "Use the reverse remapped owner and the freeze-before stepped child at local start 100 from test/time-map.test.ts. After the child has played, probe at mix time 200 on the plateau and next probe at 350, after the owner has gone below 100. The patch should step through mix time 300, the plateau exit. The backward search looks for the entrance at mix time 100, outside the search range that starts at the last step, and returns NaN because there was no seek. The remaining 100 ms of steps are lost.",
+   "size": "function",
+   "cause": "frozen-start search uses plateau arrival instead of departure",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "carried": {
@@ -1380,7 +1701,7 @@
   "lines": 612
  },
  "lines": 808,
- "reviewAt": "3ad6d024b62b13649dcfbe0f79fce35526724037",
+ "reviewAt": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
  "fixMoves": [
   {
    "run": 392,
@@ -1395,6 +1716,21 @@
    "from": "09f8e827213ac04c67ac85a22cad19974eb667de",
    "to": "3ad6d024b62b13649dcfbe0f79fce35526724037",
    "changed": true
+  },
+  {
+   "run": 430,
+   "after": 3,
+   "from": "3ad6d024b62b13649dcfbe0f79fce35526724037",
+   "to": "38bacd48a4f5693b4700a4a21292709b47ff9084",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "38bacd48a4f5693b4700a4a21292709b47ff9084",
+   "to": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "kept": 0.986
   }
  ]
 }
