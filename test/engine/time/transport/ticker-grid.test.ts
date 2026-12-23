@@ -47,6 +47,26 @@ describe('ticker over gridded mixes', () => {
     expect(a.synced).toEqual([0, 101]);
   });
 
+  it.each([0, 1e12])('goes by injected frames alone, their clock starting at %s', (from) => {
+    vi.useFakeTimers();
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    const a = gridded(1000);
+    t.add(a);
+    const drawn: number[] = [];
+    t.after((at) => drawn.push(at - from));
+    for (const at of [0, 16, 500, 1000, 1016]) {
+      // The clock is the test's, so there is no real time to wait out.
+      expect(vi.getTimerCount()).toBe(0);
+      for (const cb of queued.splice(0)) cb(from + at);
+    }
+    expect(drawn).toEqual([0, 1000]);
+    expect(a.synced).toHaveLength(2);
+    a.inert = true;
+    for (const cb of queued.splice(0)) cb(from + 2000);
+    expect(queued).toHaveLength(0);
+  });
+
   it('runs every frame while one mix has no grid', () => {
     const queued: ((t: number) => void)[] = [];
     const t = ticker({ raf: (cb) => queued.push(cb) });

@@ -309,6 +309,10 @@ DevTools extension's are in their READMEs.
   `core.marks.timing` D16, D17), not the one the last sync left: a host asks after it has made a call, and the old
   placement is one no frame will show. It places copies of the transport's mixes by the code a sync places them by, rather
   than work an anchor out a second time, and keeps them until something changes, since a panel asks of every voice.
+- **A ticker given `raf` and no `now` never sleeps on a timer** (2026-12-23, the agent's call, scour `core.types.place`
+  D96). The frames' own stamps are the only reading of that clock, and `performance.now()` is another clock, so a wait
+  worked out from both could sleep past a frame already due. It asks for the next frame, and syncs nothing short of the
+  boundary. Requiring `now` beside `raf` was not chosen: `raf` alone is what a test gives.
 
 ## Source layout
 

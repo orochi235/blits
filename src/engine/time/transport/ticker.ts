@@ -134,6 +134,11 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       return;
     }
     if (until === Number.POSITIVE_INFINITY) return;
+    // Frames given with no clock are the only reading of their time, so the next one is asked for.
+    if (byFrame && opts.raf !== undefined && opts.now === undefined) {
+      schedule();
+      return;
+    }
     const wait = until - now() - (byFrame ? LEAD : 0);
     if (wait <= 0) schedule();
     else timer = g.setTimeout(settle, Math.min(wait, LONGEST));
