@@ -1,0 +1,469 @@
+{
+ "area": "core.time.transport.drive",
+ "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+ "files": [
+  "src/engine/time/transport/drive-host.ts",
+  "src/engine/time/transport/drive.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2617817,
+   "minutes": 1.4396666666666667,
+   "at": "2026-12-23T04:05:47.896Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2297545,
+   "minutes": 1.38185,
+   "at": "2026-12-23T04:07:17.560Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2618728,
+   "minutes": 1.7549000000000001,
+   "at": "2026-12-23T04:09:09.963Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A sync can skip the history floor when a reverse ramp turns between frames",
+   "where": "src/engine/time/transport/drive.ts:38 (driven)",
+   "severity": "medium",
+   "scenario": "With taped history from mix time 0, sync to 10, set rate to -1, then ramp to +1 over 100 ms. The ramp crosses the history floor after about 11.3 ms. A sync 20 ms later stops at 0 and cancels the ramp. If the first sync is instead 100 ms later, the endpoint is back at 10, so the drive misses the floor and hands off to live playback at +1. The history stop depends on how often the host syncs.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/time/clock.ts"
+   ],
+   "size": "function",
+   "cause": "floor detection checks the sampled endpoint and rate only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.book",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D49",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.stamps",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D11",
+       "sightings": [
+        1,
+        2,
+        3
+       ],
+       "from": {
+        "area": "core.time.transport.drive",
+        "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+        "id": "D10",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A seek listener can leave the drive anchored to a time before its own seek",
+   "where": "src/engine/time/transport/drive.ts:45 (driven)",
+   "severity": "medium",
+   "scenario": "Sync a taped transport at 0 and 100, set rate to -1, and attach a one-shot onSeek listener that seeks to 80. Sync at 150. The internal seek reaches 50 and delivers the listener while driving is still true. The listener's seek lands at 80, but Transport.sought skips re-anchoring it. The next sync at 160 goes to 40 instead of continuing from 80 to 70.",
+   "fix": [
+    "src/engine/history/seek/entry.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "internal seek guard remains active during host listener delivery",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.book",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D50",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D3",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.stamps",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D12",
+       "sightings": [
+        1,
+        2,
+        3
+       ],
+       "from": {
+        "area": "core.time.transport.drive",
+        "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+        "id": "D11",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "drivenWhen predicts a future arrival time that the drive would never reach because it stops at the history floor first",
+   "where": "src/engine/time/transport/drive.ts:118 (drivenWhen)",
+   "severity": "medium",
+   "scenario": "With a tape and history back to 0, sync at 0 and 20, set rate to -1 and ramp to +1 over 200 ms. Immediately ask when(30). It returns host time 230 from the forward leg of the ramp. Sync at 120 and the drive hits the floor and cancels the ramp, so 30 is unreachable under the current controls and when(30) should return Infinity.",
+   "size": "function",
+   "cause": "inverting the unbounded ramp past the floor crossing",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/clock.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.book",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D4",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.stamps",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D14",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.drive",
+        "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+        "id": "D13",
+        "sightings": [
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A reverse rate write can skip waking another mix on the same transport",
+   "where": "src/engine/time/transport/drive.ts:90 (steer)",
+   "severity": "medium",
+   "scenario": "Run two mixes A and B in that order on a shared taped transport, sync so both have cleared their pending changes, and register an onWake listener on A that drops A. Set the transport rate to -1. Stirring A invokes its listener immediately and removes A from the member array. B shifts into the slot the iteration already visited and its onWake listener never receives the rate change.",
+   "size": "function",
+   "cause": "invoking wake listeners while iterating the live member list",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.book",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D52",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D5",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.stamps",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D16",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.drive",
+        "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+        "id": "D15",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Reverse playback stops at the memory boundary even after older history has been prepared",
+   "where": "src/engine/time/transport/drive.ts:108 (driveFloor)",
+   "severity": "medium",
+   "scenario": "Use taped history with a store and 100 ms of memory. Sync from 0 through 300 in 50 ms steps so frames page out and the memory floor becomes 200. Await prepare(100), set rate -1, and sync at host time 500. The target is mix time 100 and a direct seek to it can load the prepared frames. Reverse playback clamps to 200 and zeroes its rate before seeking, leaving the prepared history unused.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "memory floor used as the floor of prepared history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.book",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D53",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D6",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.stamps",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D17",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.drive",
+        "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+        "id": "D16",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A drive held at rate zero never reaches a pending voice's host start",
+   "where": "src/engine/time/transport/drive.ts:49 (driven)",
+   "severity": "medium",
+   "scenario": "On a taped mix, cue a voice for a future host timestamp at the initial frame, make another recorded call at mix time 100, then reverse to the initial frame. The drive stops at rate 0 and remains installed because the later call is still ahead. Continue syncing beyond the voice's scheduled host start. The held branch leaves transport.u frozen and only moves waiting voices when stirred, so the pending voice never starts. A host-timestamp start is supposed to land while the mix clock is paused.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "the held drive advances neither the host cursor nor waiting voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.book",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D54",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.stamps",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D18",
+       "sightings": [
+        3
+       ],
+       "from": {
+        "area": "core.time.transport.drive",
+        "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+        "id": "D17",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A zero-rate drive strands future tape calls recorded at the current mix time.",
+   "where": "src/engine/time/transport/drive.ts:62 (driven)",
+   "severity": "medium",
+   "scenario": "On a taped transport, pause at mix time 100, sync at later host timestamps while paused, and record a cue in a later frame at mix time 100. Seek by frame to a paused frame before the cue, then set rate to 0 and continue syncing. The explicit rate write installs a drive because the cue is ahead on the tape. Every sync takes the same-position branch, which never replays the cue, and the drive cannot hand off because the cue remains ahead. Ordinary paused syncs still replay calls when their recorded host time arrives.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "function",
+   "cause": "the stationary drive neither advances same-position replay nor hands it back to the paced clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.book",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D55",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D16",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A host-time start misses the sync that first holds the drive at the history floor",
+   "where": "src/engine/time/transport/drive.ts:50 (driven)",
+   "severity": "medium",
+   "scenario": "Cue a voice with a future numeric host start on a paced, taped mix. Keep the cue in history at the floor and record a later weight write so the drive stays active after rewinding. Make the first reverse sync land exactly on the retained floor frame at the host timestamp of the pending start. The seek restores the floor frame with the voice still pending, and the due-pin check runs only on a later sync. The start should land in the first held frame whose host time reaches it.",
+   "size": "function",
+   "cause": "due pins are processed only when the sync begins and ends at the same mix time",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Retrying a failed held sync counts the same host interval twice",
+   "where": "src/engine/time/transport/drive.ts:28 (driven)",
+   "severity": "medium",
+   "scenario": "Keep a taped drive held at the history floor with a recorded call ahead. Give a member a pending host-time start and stir it. If its reduce callback throws once while the held sync moves that member, the transport's error recovery restores the previous host timestamp because mix time did not change. Retrying at the same timestamp adds the interval to the drive wall again, so a pin due in that extra interval can start early.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "sync recovery restores the timestamp without restoring the drive wall",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.time.transport.pace",
+  "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+  "reviewAt": "0ed420940723cbea06ea64168a35519d351f8baa",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.4576432,
+    "minutes": 5.500133333333333,
+    "at": "2026-12-10T01:42:56.487Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.4687612,
+    "minutes": 4.54025,
+    "at": "2026-12-10T01:47:30.030Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4407208,
+    "minutes": 3.794316666666667,
+    "at": "2026-12-10T01:51:18.475Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 3
+   }
+  ],
+  "after": 3,
+  "lines": 469
+ },
+ "lines": 153
+}

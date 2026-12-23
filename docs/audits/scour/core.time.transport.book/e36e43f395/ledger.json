@@ -4,7 +4,6 @@
  "files": [
   "src/engine/time/transport/book-items.ts",
   "src/engine/time/transport/book.ts",
-  "src/engine/time/transport/doze.ts",
   "src/engine/time/transport/ticker.ts"
  ],
  "occasions": [
@@ -116,6 +115,83 @@
    "at": "2026-12-23T00:47:32.661Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2860299,
+   "minutes": 1.9188833333333333,
+   "at": "2026-12-23T04:13:48.404Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2760179,
+   "minutes": 1.5123833333333334,
+   "at": "2026-12-23T04:15:24.982Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.35237440000000003,
+   "minutes": 2.017,
+   "at": "2026-12-23T04:17:30.366Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.2264351,
+   "minutes": 1.2650833333333333,
+   "at": "2026-12-23T04:18:49.286Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.29015179999999996,
+   "minutes": 1.78145,
+   "at": "2026-12-23T04:20:42.109Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.2901534,
+   "minutes": 1.7555999999999998,
+   "at": "2026-12-23T04:22:32.328Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3063401,
+   "minutes": 1.8805,
+   "at": "2026-12-23T04:24:29.805Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1819,6 +1895,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D43"
    }
   },
   {
@@ -1848,6 +1928,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D44"
    }
   },
   {
@@ -1877,6 +1961,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D45"
    }
   },
   {
@@ -1906,6 +1994,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D46"
    }
   },
   {
@@ -1931,6 +2023,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D47"
    }
   },
   {
@@ -1955,6 +2051,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D48"
    }
   },
   {
@@ -1993,6 +2093,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D49"
    }
   },
   {
@@ -2028,6 +2132,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D50"
    }
   },
   {
@@ -2063,6 +2171,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D51"
    }
   },
   {
@@ -2424,10 +2536,285 @@
      10
     ]
    }
+  },
+  {
+   "id": "D80",
+   "claim": "Played voice marks can stay in a booker's map after their voices are gone",
+   "where": "src/engine/time/transport/book.ts:357 (Book.marks)",
+   "severity": "medium",
+   "scenario": "An ahead-booked voice mark plays on an outside clock that jumps ahead. Before the mix reaches the mark, drop the voice or cut it short so the mark disappears from the list. The booker replaces the booking's host time with Infinity and therefore never deletes it on later scans. Repeated cancellations of scheduled voices can accumulate obsolete bookings for the lifetime of the booker, including their take handles.",
+   "size": "design",
+   "cause": "played mark sentinel has no voice lifetime check",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ]
+  },
+  {
+   "id": "D81",
+   "claim": "Mark retakes use the old host time after a small move",
+   "where": "src/engine/time/transport/book.ts:338 (Book.marks)",
+   "severity": "low",
+   "scenario": "An ahead-booked mark moves from host time 100 to 100.5 after a small rate adjustment. At host time 120, the outside clock has been suspended at 0 and the booking is still queued. The within-1-ms branch recognizes that the mark was reached but retakes it with timestamp 100 and lateness 20. It should use 100.5 and 19.5, as the hit path does. With a late window of 19.75 ms the same discrepancy prevents a retake altogether.",
+   "size": "line",
+   "cause": "missing host time update before retake",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    17
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     17
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ]
+  },
+  {
+   "id": "D82",
+   "claim": "A custom mix's next callback can undo registration cleanup or put other mixes to sleep",
+   "where": "src/engine/time/transport/ticker.ts:187 (ticker frame)",
+   "severity": "medium",
+   "scenario": "A custom Ticked calls close() from next(). Close clears the collections, but the running frame puts the mix back into dues and subsequent close calls leave it there. If the first of two registrations instead removes itself from next() and returns Infinity, splicing the live array skips the second registration. The ticker can then sleep indefinitely even though the second mix needs another frame.",
+   "size": "function",
+   "cause": "live registration iteration across a callback that can remove registrations",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ]
+  },
+  {
+   "id": "D83",
+   "claim": "A host-clock reset can move a booking in the wrong direction on the outside clock",
+   "where": "src/engine/time/transport/book.ts:144 (Book.sync)",
+   "severity": "medium",
+   "scenario": "Sync at host time 100 and outside time 1000, booking a hit 100 ms ahead for outside time 1100. Sixteen ms later, the host clock reports 90 after a restart while the independent outside clock reads 1016. The transport rebases and leaves the hit 100 ms away. The booker predicts 990 from the negative host delta, treats the 26 ms residual as jitter, and reschedules the hit for 1091.3. It should use the new host-to-outside mapping and schedule it for 1116.",
+   "size": "function",
+   "cause": "clock smoothing spans a host timestamp discontinuity",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Hits on a backward leg can be booked before their forward crossing enters the lookahead",
+   "where": "src/engine/time/transport/book.ts:509 (Book.scan)",
+   "severity": "medium",
+   "scenario": "Start a forward owner at 0 and give it a 400 ms child at seek 100 and rate -1. Ramp the child to +1 over 100 ms. Book with ahead 10, late 40 and a child hit at 90, then sync at 0. The child has no reading at -40 and reads 91 at host 10, so the hit passes the elapsed filter. Its next forward crossing of 90 is at about host 88.7. The scan queues that timestamp immediately, outside the 10 ms booking window.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "function",
+   "cause": "elapsed ceiling admits crossings beyond the host-time window",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A take can move a hit that the same batch still hands out at its old time",
+   "where": "src/engine/time/transport/book.ts:162 (Book.sync)",
+   "severity": "medium",
+   "scenario": "Cue two voices with hits 50 and 60 ms ahead and register a booker with ahead 100. In the first hit's take, set the second voice's handle.rate to 0.5. The second hit now falls 120 ms ahead, but the due array already holds its old timestamp and the rate write does not advance the booker's epoch. The next callback books the hit at 60. A stalled frame can let the outside clock play it before the booker checks the new time.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "design",
+   "cause": "due batch survives mix writes made by take",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A wake during sync can be consumed before the requested frame",
+   "where": "src/engine/time/transport/ticker.ts:168 (ticker frame)",
+   "severity": "medium",
+   "scenario": "An attached Ticked becomes inert in its first sync and calls ticker.wake() during that sync to request an after notification on the following frame. wake schedules the following frame, but the current frame consumes woken and records an infinite due time for the inert mix. The requested frame syncs the mix without notifying after, although wake promises a frame that syncs and notifies after.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "function",
+   "cause": "frame clears wake requests made after it started",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A mark or hit first taken exactly on time cannot be canceled at that outside-clock instant",
+   "where": "src/engine/time/transport/book.ts:166 (Book.sync)",
+   "severity": "medium",
+   "scenario": "With zero lookahead, sync on the host timestamp of an announced mark while the outside clock matches the host. The take schedules a cancellable event for the outside clock's current reading. Cancel the booker before the outside clock advances, as can happen within one audio render quantum. The booking starts with played set because at equals c, so cancel skips it. The outside clock is still exactly at the booking time, which the recorded behavior treats as about to play and still cancellable.",
+   "size": "line",
+   "cause": "inclusive played check when creating a booking",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A ticker can miss a remaining mix's last draw when an earlier mix is removed",
+   "where": "src/engine/time/transport/ticker.ts:190 (ticker.frame)",
+   "severity": "medium",
+   "scenario": "Register an inert mix B after mix A and let the ticker cache B's due time as Infinity while both sleep. Wake A and B together. A now needs every frame and B has one upcoming boundary. Each frame while A is present breaks before refreshing B's cached due time. Remove A between frames and let the next frame reach B's boundary, where B becomes inert again. That frame syncs B but sees the stale Infinity and skips after, then sleeps with B's final change never drawn.",
+   "size": "function",
+   "cause": "the scheduling shortcut also skips refreshing draw boundaries",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "An already played voice mark can be taken again after a slowdown",
+   "where": "src/engine/time/transport/book.ts:356 (Book.marks)",
+   "severity": "medium",
+   "scenario": "Book a voice's end mark for host time 100 with 150 ms of lookahead. At host time 16 the outside clock jumps ahead of the booking, then slow the voice enough that its end moves past 300. Sync at host time 120. The moved mark is outside the listing window, and the old timestamp of 100 causes the played record to be deleted. When the moved end comes into range again it is taken a second time without any seek.",
+   "size": "design",
+   "cause": "old host timestamp used to decide played-mark retention",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A throwing frame cancel callback leaves a closed ticker attempt running",
+   "where": "src/engine/time/transport/ticker.ts:200 (ticker stop)",
+   "severity": "low",
+   "scenario": "A custom raf/caf adapter throws from caf while a callback is pending, for example when its backing scheduler has already been disposed. Calling close exits from stop before invalidating the pending frame or releasing the wake subscriptions. If the queued frame runs, it still syncs the mixes and can schedule another. Even if the adapter discarded that frame, the ticker retains its registrations and callbacks.",
+   "size": "function",
+   "cause": "frame cancellation precedes internal teardown",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Removing an every-frame mix can make the ticker draw a remaining mix that is inert",
+   "where": "src/engine/time/transport/ticker.ts:190 (frame)",
+   "severity": "medium",
+   "scenario": "Register an every-frame mix first and an inert mix second. Let the registration frame finish, then remove the first mix between frames. The previous frame skipped calculating the inert mix's due, so the already scheduled next frame treats that missing entry as due. This calls after even though the only remaining mix is inert and nothing woke.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "function",
+   "cause": "early exit leaves per-mix draw boundaries uninitialized",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "lines": 738,
- "reviewAt": "47a3dbce85115225e476bd594966ba472858ab43",
+ "reviewAt": "3e15643276cd6b65d3b4dc15253d9973b27538c9",
  "fixMoves": [
   {
    "run": 19,
@@ -2462,6 +2849,13 @@
    "after": 5,
    "from": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
    "to": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "changed": true
+  },
+  {
+   "run": 458,
+   "after": 10,
+   "from": "47a3dbce85115225e476bd594966ba472858ab43",
+   "to": "b1f601a8baf1c296b908fa3e1e8ddbcde1211831",
    "changed": true
   }
  ],
@@ -2502,6 +2896,12 @@
    "kept": 0.932,
    "gained": 2,
    "lost": 1
+  },
+  {
+   "after": 10,
+   "from": "b1f601a8baf1c296b908fa3e1e8ddbcde1211831",
+   "to": "3e15643276cd6b65d3b4dc15253d9973b27538c9",
+   "kept": 1
   }
  ]
 }

@@ -1,11 +1,11 @@
 # core.time.transport.book: saturation
 
-Repeated blind reviews of the area `core.time.transport.book` (4 files, 738 lines) at the frozen commit
+Repeated blind reviews of the area `core.time.transport.book` (3 files, 738 lines) at the frozen commit
 `e36e43f395`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.15. `skulkr scour report core.time.transport.book` rewrites this file from the ledger.
+Stopped: D80 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.30. `skulkr scour report core.time.transport.book` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        8 |   4 |       43 |  19 |  11 |       57.4 |   14.4 |    20.4% | $0.39 |    $0.06 |     3.1 |
 |   9 | codex  |        6 |   1 |       44 |  18 |  11 |       57.1 |   13.1 |    18.2% | $0.29 |    $0.07 |     2.0 |
 |  10 | codex  |        6 |   2 |       46 |  19 |  11 |       60.8 |   14.8 |    18.3% | $0.34 |    $0.07 |     2.4 |
+|  11 | codex  |        4 |   4 |       50 |  23 |  11 |       71.9 |   21.9 |    21.9% | $0.29 |    $0.07 |     1.9 |
+|  12 | codex  |        3 |   0 |       50 |  20 |  14 |       63.1 |   13.1 |    17.9% | $0.28 |    $0.08 |     1.5 |
+|  13 | codex  |        3 |   3 |       53 |  23 |  14 |       70.4 |   17.4 |    20.5% | $0.35 |    $0.08 |     2.0 |
+|  14 | codex  |        4 |   3 |       56 |  26 |  13 |       80.1 |   24.1 |    22.8% | $0.23 |    $0.08 |     1.3 |
+|  15 | codex  |        3 |   0 |       56 |  25 |  13 |       78.4 |   22.4 |    21.3% | $0.29 |    $0.09 |     1.8 |
+|  16 | codex  |        4 |   1 |       57 |  23 |  16 |       72.5 |   15.5 |    18.6% | $0.29 |    $0.09 |     1.8 |
+|  17 | codex  |        4 |   1 |       58 |  24 |  15 |       76.1 |   18.1 |    19.0% | $0.31 |    $0.09 |     1.9 |
 
 ## Estimates
 
@@ -33,8 +40,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       15 |       21.5 |    6.5 |    18.6% |       – |
-| all sources | Chao2     |        10 |       46 |       10.0 |   14.8 |    18.3% |       – |
+| codex       | Chao2     |         7 |       12 |       14.7 |    2.7 |    15.8% |       – |
+| all sources | Chao2     |        17 |       58 |       17.0 |   18.1 |    19.0% |       – |
 
 ## Defects
 
@@ -121,3 +128,15 @@ Each source's column counts the occasions that found the defect.
 | D77 | Cancel can leave a booking still ahead on the outside clock                                                                               | src/engine/time/transport/book.ts:209 (Book.cancel)                                                    |     9 |     2 | medium   |
 | D78 | Removing the last gridded mix leaves its boundary timer scheduled                                                                         | src/engine/time/transport/ticker.ts:217 (add removal callback)                                         |    10 |     1 | low      |
 | D79 | A hit exactly at a reversal is missed at the inclusive late cutoff                                                                        | src/engine/time/transport/book-items.ts:48 (latePeak)                                                  |    10 |     1 | low      |
+| D80 | Played voice marks can stay in a booker's map after their voices are gone                                                                 | src/engine/time/transport/book.ts:357 (Book.marks)                                                     |    11 |     5 | medium   |
+| D81 | Mark retakes use the old host time after a small move                                                                                     | src/engine/time/transport/book.ts:338 (Book.marks)                                                     |    11 |     3 | low      |
+| D82 | A custom mix's next callback can undo registration cleanup or put other mixes to sleep                                                    | src/engine/time/transport/ticker.ts:187 (ticker frame)                                                 |    11 |     4 | medium   |
+| D83 | A host-clock reset can move a booking in the wrong direction on the outside clock                                                         | src/engine/time/transport/book.ts:144 (Book.sync)                                                      |    11 |     1 | medium   |
+| D84 | Hits on a backward leg can be booked before their forward crossing enters the lookahead                                                   | src/engine/time/transport/book.ts:509 (Book.scan)                                                      |    13 |     1 | medium   |
+| D85 | A take can move a hit that the same batch still hands out at its old time                                                                 | src/engine/time/transport/book.ts:162 (Book.sync)                                                      |    13 |     2 | medium   |
+| D86 | A wake during sync can be consumed before the requested frame                                                                             | src/engine/time/transport/ticker.ts:168 (ticker frame)                                                 |    13 |     2 | medium   |
+| D87 | A mark or hit first taken exactly on time cannot be canceled at that outside-clock instant                                                | src/engine/time/transport/book.ts:166 (Book.sync)                                                      |    14 |     2 | medium   |
+| D88 | A ticker can miss a remaining mix's last draw when an earlier mix is removed                                                              | src/engine/time/transport/ticker.ts:190 (ticker.frame)                                                 |    14 |     1 | medium   |
+| D89 | An already played voice mark can be taken again after a slowdown                                                                          | src/engine/time/transport/book.ts:356 (Book.marks)                                                     |    14 |     2 | medium   |
+| D90 | A throwing frame cancel callback leaves a closed ticker attempt running                                                                   | src/engine/time/transport/ticker.ts:200 (ticker stop)                                                  |    16 |     1 | low      |
+| D91 | Removing an every-frame mix can make the ticker draw a remaining mix that is inert                                                        | src/engine/time/transport/ticker.ts:190 (frame)                                                        |    17 |     1 | medium   |

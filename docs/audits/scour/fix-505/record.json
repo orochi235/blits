@@ -1,0 +1,251 @@
+{
+ "run": 505,
+ "areas": [
+  {
+   "area": "core.time.transport.book",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9defd340900f2d75c071ad772834dd69f86f2b46",
+     "defects": [
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": true,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] host-clock reset moves a booking the wrong way (scour): fixed 5704a7cc6",
+       "sha": "5704a7cc6"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] a take moves a hit the batch still hands out at its old time (scour): fixed d2b2363be. Costs one more time lookup for each item still ahead after the first take in a batch, and nothing on a sync that takes nothing.",
+       "sha": "d2b2363be"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] item first taken exactly on time cannot be canceled (scour): fixed 6c266b1ec",
+       "sha": "6c266b1ec"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] mark retaken with its old host time (scour): fixed 46909d346",
+       "sha": "46909d346"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] played voice mark taken again after a slowdown (scour): fixed 1faa10c1d. The same commit also has a voice seek that moves a played mark ahead bring it round again inside the booking window, as `BookOptions.take` documents. Costs one mark lookup per sync for each played mark that is out of the window and not yet reached.",
+       "sha": "1faa10c1d"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] played marks kept after their voices are gone (scour): fixed 1faa10c1d",
+       "sha": "1faa10c1d"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] hits on a backward leg booked before their forward crossing enters the window (scour): fixed 8de73e24d. While a voice's clock runs back or turns, hits within the range it reads in the window are looked up again each sync until crossed; voices that only run forward keep the old path.",
+       "sha": "8de73e24d"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] wake during a sync consumed by the current frame (scour): fixed f39ce0e1e",
+       "sha": "f39ce0e1e"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] a mix's `next` can undo cleanup or put other mixes to sleep (scour): fixed 1502fe71c",
+       "sha": "1502fe71c"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] remaining mix's last draw missed when an earlier mix is removed (scour): fixed 1502fe71c. A ticker now calls `next` on every awake mix each frame, as the ruling directed; I did not run a bench on it.",
+       "sha": "1502fe71c"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] removing an every-frame mix draws an inert one (scour): fixed 1502fe71c",
+       "sha": "1502fe71c"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] throwing `caf` leaves a closed ticker running (scour): fixed 45f5bcf15. `stop` still throws the error to its caller; `close` finishes and throws it on a microtask, as it does for a throwing unsubscribe.",
+       "sha": "45f5bcf15"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour505-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 456,
+       "total": 456
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.4191415428571426,
+     "minutes": 15.729114285714285
+    }
+   ]
+  },
+  {
+   "area": "core.time.transport.drive",
+   "ledgerCommit": "93931e9d648b436b5814ad88f623fb719bea478e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9defd340900f2d75c071ad772834dd69f86f2b46",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/drive.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] retrying a failed held sync counts host time twice (scour): fixed dc2110a63",
+       "sha": "dc2110a63"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] host-time start misses the sync that first holds the drive (scour): fixed 296adbc3e",
+       "sha": "296adbc3e"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour505-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 456,
+       "total": 456
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4031902571428571,
+     "minutes": 2.621519047619048
+    }
+   ]
+  }
+ ],
+ "commit": "9defd340900f2d75c071ad772834dd69f86f2b46",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T18:52:45.542Z"
+}
