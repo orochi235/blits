@@ -58,6 +58,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
     if (!scrubbing) {
       if (wasScrubbing) t.m.rebase();
       t.m.sync(f * FRAME_MS);
+      ed.played();
     }
     wasScrubbing = scrubbing;
   }

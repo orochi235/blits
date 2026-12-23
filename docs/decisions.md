@@ -396,3 +396,6 @@ falls back to transport frames and retains the existing warning for missing fram
 - **The timeline's references are always read by projection** (2026-12-23, the agent's call): one whose
   frame lands on a checkpoint could pull it, but then the frame-rate comparison compares two read
   paths as well. A pull that disagrees with a projection is reported against the live read.
+- **The timeline's `reversals` counts turns, not commands** (2026-12-23, the agent's call): the reel's
+  rate going from 0 or above to below 0 in played frames. A ramp canceled before it turns counts
+  none, and neither does a rate a seek restores.

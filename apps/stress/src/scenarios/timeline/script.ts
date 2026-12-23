@@ -30,6 +30,8 @@ export function editor(seed: number, t: Timeline) {
   let scrub: { left: number; per: number } | undefined;
   let seeks = 0;
   let reversals = 0;
+  /** The reel's rate at the last frame played or sought. */
+  let rate = t.reel.rate;
 
   const log = (f: number, what: string) => {
     recent.push(`f${f} ${what}`);
@@ -46,6 +48,8 @@ export function editor(seed: number, t: Timeline) {
     try {
       m.seek(target);
       seeks++;
+      // The rate a seek restores is no turn.
+      rate = t.reel.rate;
     } catch (e) {
       found.push({
         kind: 'fail',
@@ -69,12 +73,6 @@ export function editor(seed: number, t: Timeline) {
     return { kind: 'jump', to: r.next() * END };
   }
 
-  function direction(s: number, over: number): void {
-    const { reel } = t;
-    if (s < 0 && reel.rate >= 0) reversals++;
-    reel.ramp(Math.sign(s), over);
-  }
-
   function apply(f: number, op: Op): void {
     const { m, reel } = t;
     switch (op.kind) {
@@ -88,12 +86,12 @@ export function editor(seed: number, t: Timeline) {
         return;
       case 'rate':
         log(f, `rate ${op.to}`);
-        direction(op.to, 0);
+        reel.ramp(Math.sign(op.to), 0);
         m.rate = Math.abs(op.to);
         return;
       case 'ramp': {
         log(f, `ramp to ${op.to} over ${op.over} ms`);
-        direction(op.to, op.over);
+        reel.ramp(Math.sign(op.to), op.over);
         m.ramp(Math.abs(op.to), op.over);
         return;
       }
@@ -123,8 +121,16 @@ export function editor(seed: number, t: Timeline) {
     return true;
   }
 
+  /** Counts a reversal where the frame just synced turned the reel backward. */
+  function played(): void {
+    const was = rate;
+    rate = t.reel.rate;
+    if (was >= 0 && rate < 0) reversals++;
+  }
+
   return {
     act,
+    played,
     recent: () => recent.slice(),
     findings: () => found,
     stats: () => ({ seeks, reversals }),

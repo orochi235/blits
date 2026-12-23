@@ -251,10 +251,46 @@ test.each([0.5, 0.7])(
       t.reel.seek(5000);
       ed.act(30, 5000);
       t.m.sync(300);
+      ed.played();
       expect(t.reel.rate).toBeGreaterThan(0);
       ed.act(60, 5000);
       t.m.sync(4000);
+      ed.played();
       expect(t.reel.rate).toBe(1);
+      expect(ed.stats().reversals).toBe(0);
+    } finally {
+      t.m.close();
+    }
+  },
+);
+
+test.each([
+  ['rate', 0.5],
+  ['ramp', 0.7],
+])(
+  'a %s that turns the reel backward counts one reversal, and a seek across it none',
+  (_, roll) => {
+    const t = timelineBuild.build(1, 0.1, false);
+    const restore = scriptedEditor(1, [roll, 0.1, 0.9, 0.5], [0]);
+    const ed = editor(1, t);
+    restore();
+    try {
+      t.m.sync(0);
+      t.reel.seek(30_000);
+      for (let f = 1; f <= 200; f++) {
+        if (f === 30) ed.act(f, 30_000);
+        t.m.sync(f * FRAME_MS);
+        ed.played();
+      }
+      expect(t.reel.rate).toBe(-1);
+      expect(ed.stats().reversals).toBe(1);
+      t.m.seek(100);
+      expect(t.reel.rate).toBe(1);
+      ed.played();
+      ed.act(60, 30_000);
+      expect(t.reel.rate).toBe(-1);
+      ed.played();
+      expect(ed.stats()).toEqual({ seeks: 1, reversals: 1 });
     } finally {
       t.m.close();
     }
