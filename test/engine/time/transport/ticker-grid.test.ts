@@ -189,3 +189,70 @@ describe.each([true, false])('a mix left by one that needed every frame, held: %
     expect(drawn).toEqual([0, 16, 101]);
   });
 });
+
+describe('a hold', () => {
+  function held() {
+    const queued: ((t: number) => void)[] = [];
+    let clock = 0;
+    const t = ticker({ raf: (cb) => queued.push(cb), now: () => clock });
+    const a = gridded();
+    t.add(a);
+    const drawn: number[] = [];
+    t.after((at) => drawn.push(at));
+    const step = (at: number) => {
+      clock = at;
+      for (const cb of queued.splice(0)) cb(at);
+    };
+    return { t, a, drawn, step, queued };
+  }
+
+  it('taken while asleep toward a boundary syncs, and draws only at the boundary', () => {
+    vi.useFakeTimers();
+    const { t, a, drawn, step } = held();
+    step(0);
+    t.hold();
+    for (const at of [16, 33, 101]) step(at);
+    expect(a.synced).toEqual([0, 16, 33, 101]);
+    expect(drawn).toEqual([0, 101]);
+  });
+
+  it('starts a stopped loop, and keeps a wake made before the stop', () => {
+    vi.useFakeTimers();
+    const { t, a, drawn, step } = held();
+    step(0);
+    t.stop();
+    t.hold();
+    step(16);
+    expect(a.synced).toEqual([0, 16]);
+    expect(drawn).toEqual([0]);
+    t.wake();
+    t.stop();
+    t.hold();
+    step(33);
+    expect(drawn).toEqual([0, 33]);
+  });
+
+  it('released before its frame draws nothing, and the loop sleeps again', () => {
+    vi.useFakeTimers();
+    const { t, drawn, step, queued } = held();
+    step(0);
+    t.hold()();
+    step(16);
+    expect(drawn).toEqual([0]);
+    expect(queued).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(1);
+    t.close();
+  });
+
+  it('taken inside an after callback does not have the next frame drawn', () => {
+    vi.useFakeTimers();
+    const { t, a, drawn, step } = held();
+    const off = t.after(() => {
+      off();
+      t.hold();
+    });
+    for (const at of [0, 16, 101]) step(at);
+    expect(a.synced).toEqual([0, 16, 101]);
+    expect(drawn).toEqual([0, 101]);
+  });
+});

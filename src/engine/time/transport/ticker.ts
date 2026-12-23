@@ -112,13 +112,18 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     if (timer !== null) g.clearTimeout(timer);
     timer = null;
   };
-  const wake = () => {
+  /** Asks for the next frame, and starts a stopped loop, without saying anything new shows on it. */
+  const rouse = () => {
     if (closed) return;
     stopped = false;
-    woken = true;
     until = Number.NEGATIVE_INFINITY;
     unsleep();
     schedule();
+  };
+  const wake = () => {
+    if (closed) return;
+    woken = true;
+    rouse();
   };
   /** Waits on what comes next: a frame, a timer to just before `until`, or nothing. */
   const settle = () => {
@@ -247,7 +252,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     hold() {
       open('hold');
       holds++;
-      wake();
+      rouse();
       let released = false;
       return () => {
         if (released || closed) return;
