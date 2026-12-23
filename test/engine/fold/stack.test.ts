@@ -4,7 +4,7 @@ import { fold } from '../../../src/engine/fold/stack.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { ink, oklab } from '../../../src/values/color/color.js';
 import { quat } from '../../../src/values/geometry/rotation.js';
-import { patch } from '../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
   position: Vec<3>;
@@ -271,11 +271,31 @@ it('ignores an inherited value in a reused rest-less output', () => {
   type Pose = { pair?: [number, number] };
   const channels = kit<Pose>({ pair: vec([sum(), last<number>()]) });
   const m = mix<string, Pose>(channels, { lanes: false });
-  const outputs = [new Output(), Object.create({ pair: [10, 20] }) as Pose];
+  class Absent {
+    get pair(): [number, number] | undefined {
+      return undefined;
+    }
+  }
+  const outputs = [new Output(), new Absent(), Object.create({ pair: [10, 20] }) as Pose];
   for (const out of outputs) expect(m.probe('a', out).pair).toBeUndefined();
   m.cue({ patch: patch(0, () => ({ pair: [2, 30] }), { writes: ['pair'] }) });
   m.sync(0);
   for (const out of outputs) expect(m.probe('a', out).pair).toEqual([2, 30]);
+});
+
+it.each([true, false])('replaces an inherited getter that gives undefined, lanes %s', (lanes) => {
+  class Output {
+    get aim(): number | undefined {
+      return undefined;
+    }
+  }
+  const m = mix<string, { aim?: number }>(kit<{ aim?: number }>({ aim: last<number>() }), {
+    lanes,
+  });
+  m.cue({ patch: keys(100, [{ at: 0, delta: { aim: 3 } }]), loop: true });
+  m.sync(0);
+  const out = new Output();
+  for (let i = 0; i < 2; i++) expect(m.probe('a', out).aim).toBe(3);
 });
 
 it('preserves named array fields on a selected merge result', () => {

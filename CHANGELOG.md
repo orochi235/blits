@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A probe into an object whose class has a getter for a channel with no rest no longer throws where the getter gives
+  `undefined`.
+
 - With a history store, a paused mix pages the step counts it lets go of, where it dropped them, and no longer keeps rows
   of a subject's earlier lives for frames it has let go of.
 

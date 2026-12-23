@@ -69,12 +69,13 @@ export function spreads(channel: Channel<unknown>, rest: readonly number[]): boo
 
 /**
  * Clears a channel no voice contributed to from a pose that has it, its own or inherited: its own
- * is deleted, and one still inherited is covered by an undefined of the pose's own. The caller asks
+ * is deleted, and one still inherited, whatever it reads as, is covered by an undefined of the pose's
+ * own that a fold can write, as an accessor may refuse a write. The caller asks
  * `key in pose` first: a miss is one inline-cached load, where a call here is one on every probe.
  */
 export function clearAbsent(pose: Record<string, unknown>, key: string): void {
   if (Object.hasOwn(pose, key)) delete pose[key];
-  if (pose[key] !== undefined)
+  if (key in pose)
     Object.defineProperty(pose, key, {
       value: undefined,
       writable: true,
