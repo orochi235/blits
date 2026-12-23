@@ -68,6 +68,8 @@ export interface MarkInfo {
   tags: string[];
   /** Its voice's track; null for none, or for an announced mark. */
   track: string | null;
+  /** Its voice was canceled before it began, so it never played. Left out otherwise, and by older agents. */
+  unplayed?: true;
 }
 
 export interface HoldInfo {

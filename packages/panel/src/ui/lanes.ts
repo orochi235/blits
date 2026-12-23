@@ -6,7 +6,11 @@ export interface Span {
   voice: number;
   label: string;
   marks: MarkInfo[];
-  /** Its start, or -Infinity where that lies before what was listed. */
+  /**
+   * Its start, or -Infinity where that lies before what was listed. A voice canceled before it
+   * began has its end here too, and one whose cancellation is still ahead starts after it ends:
+   * neither plays.
+   */
   from: number;
   /** Its end, or Infinity where none is known: it loops for good, or ends past the cap. */
   to: number;
@@ -63,6 +67,7 @@ export function lanesOf(
     s.marks.push(m);
     if (m.mark === 'start') s.from = m.at;
     if (m.mark === 'end') s.to = m.at;
+    if (m.unplayed) s.from = s.to = m.at;
   }
   for (const v of voices) if (playing.has(v.state)) span(v.id, v.name, v.track);
 

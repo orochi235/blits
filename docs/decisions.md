@@ -359,6 +359,10 @@ DevTools extension's are in their READMEs.
 - **The panel keeps to the part of the page a pinch zoom shows** (2026-12-21, the agent's call, scour
   `panel.ui.Panel~b1` D61), and one larger than that part covers it instead of pinning its corner to it. Pinned, the
   panel would follow every pan, and its far side could never be panned to.
+- **The panel's plan gives a cue canceled before it began ticks and no bar** (2026-12-23, scour `panel.ui.Plots~b1`
+  D37). The engine lists such a voice's end and no start, which in a window of marks looks the same as a start before
+  the window, so the page side asks the mix for the earlier marks and sends `unplayed` with each of the voice's own.
+  Where those are paged out it still reads as a start before the window: the panel does not guess at a cancellation.
 
 Pointer signals in the playground share a moving circle by radius. Custom easing functions
 are cached weakly by identity, so an inline closure does not consume a permanent cache slot.

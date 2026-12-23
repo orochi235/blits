@@ -174,3 +174,16 @@ it('draws each voice on a shared track in its own hue, as the weight plot does',
     [...host.querySelectorAll('.bp-plan-tick')].map((tick) => tick.getAttribute('stroke')),
   ).toEqual([hue(1), 'var(--wzl-fg-muted)', hue(2)]);
 });
+
+it('gives a voice canceled before it began its ticks and no bar', () => {
+  const cut = (at: number, m: string): MarkInfo => ({ ...mark(at, 1, m, 'cut'), unplayed: true });
+  for (const marks of [
+    [cut(50, 'out'), cut(50, 'end')],
+    [mark(50, 1, 'end', 'cut'), mark(100, 1, 'start', 'cut')],
+  ]) {
+    const host = plan(marks);
+    expect(host.querySelector('.bp-plan-bar')).toBeNull();
+    expect(host.querySelector('[aria-label^="cut:"]')).toBeNull();
+    expect(host.querySelector('.bp-plan-tick[x1="50"] title')?.textContent).toContain('cut end');
+  }
+});

@@ -20,6 +20,8 @@ section here.
   before the voice does, names the voice on hover, and stays clear of the arrow on the next row.
 - Voices that share a track each keep their own hue in the plan, the one their weight is plotted in. A
   tick where marks of several voices land is gray.
+- A cue canceled before it begins shows its marks in the plan and no bar. It had one from the left
+  edge to its cancellation, as if it had played. `MarkInfo` carries an optional `unplayed`.
 
 ## 3.0.0
 
