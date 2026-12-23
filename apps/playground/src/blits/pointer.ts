@@ -1,25 +1,44 @@
-import { type Circle, type Easing, input, type Mix, type Signal } from '@msb235/blits';
+import type { Circle, Easing, Mix, Signal } from '@msb235/blits';
 import { freeOf, parseExpression } from './ast';
 import type { Composition, Expr, StageSpec } from './composition';
 import { type Around, bare } from './expr';
 import type { Mixed } from './kit';
 import { lettersIn, type Subject } from './stage';
 
-/** A mix can use many fixed circles, but the set of retained circles and curves must stay bounded. */
-const MAX_CIRCLES = 128;
+/** Curves one mix keeps ready to read again; past it, the one read longest ago makes room. */
+const MAX_CURVES = 128;
 
-type EaseKey = string | undefined;
+/** Where a circle keeps its function curves, which are held weakly, among its named and written ones. */
+const FUNCTIONS = Symbol('functions');
+type CurveKey = string | undefined | typeof FUNCTIONS;
+
 /** Each easing's own key. It has every form given, so one mixing two never finds a curve of either
  *  and goes to the engine, which refuses it. */
-const easeKey = (e: Exclude<Easing, (u: number) => number> | undefined): EaseKey =>
+const easeKey = (e: Exclude<Easing, (u: number) => number> | undefined): string | undefined =>
   typeof e !== 'object' || e === null
     ? e
     : JSON.stringify({ bezier: e.bezier, linear: e.linear, steps: e.steps, jump: e.jump });
 
+type Curve = (u: number) => number;
+
+interface Kept {
+  /** When it was last read, by the cache's own count. */
+  used: number;
+  signal?: Signal<Subject>;
+  functions?: WeakMap<Curve, Signal<Subject>>;
+}
+
+interface Ring {
+  circle: Circle;
+  curves: Map<CurveKey, Kept>;
+}
+
 /** Where the stage's pointer is, in dots: `x` by column, `y` by row. Every `around` circle follows it. */
 export class Pointer {
-  readonly circles: Circle[] = [];
-  private readonly changes = input<Subject>(() => 0);
+  /** The circles whose signals a mix keeps ready; one let go of still follows the pointer. */
+  readonly circles = new Set<Circle>();
+  /** Whether anything has asked for a circle, which a move then has to be read again for. */
+  followed = false;
 
   constructor(
     public x: number,
@@ -33,14 +52,23 @@ export class Pointer {
   }
 
   move(x: number, y: number): void {
-    if (x === this.x && y === this.y) return;
     this.x = x;
     this.y = y;
-    for (const c of this.circles) {
-      c.x = x;
-      c.y = y;
-    }
-    this.changes.touch();
+  }
+
+  /** A circle that reads the pointer itself, so it follows for as long as anything holds it. */
+  private circle(r: number): Circle {
+    const at = this;
+    this.followed = true;
+    return {
+      get x() {
+        return at.x;
+      },
+      get y() {
+        return at.y;
+      },
+      r,
+    };
   }
 
   /**
@@ -48,46 +76,64 @@ export class Pointer {
    * of the same radius share its circle. Function curves are cached weakly by identity.
    */
   aroundIn(m: Mix<Subject, Mixed>): Around {
-    const made = new Map<
-      number,
-      {
-        circle: Circle;
-        values: Map<EaseKey, Signal<Subject>>;
-        functions: WeakMap<(u: number) => number, Signal<Subject>>;
-      }
-    >();
-    let retained = 0;
+    const rings = new Map<number, Ring>();
+    let kept = 0;
+    let reads = 0;
+    const dropOldest = () => {
+      let from: Ring | undefined;
+      let key: CurveKey;
+      let oldest = Number.POSITIVE_INFINITY;
+      for (const ring of rings.values())
+        for (const [k, { used }] of ring.curves)
+          if (used < oldest) {
+            oldest = used;
+            from = ring;
+            key = k;
+          }
+      if (from === undefined) return;
+      from.curves.delete(key);
+      kept--;
+      if (from.curves.size > 0) return;
+      rings.delete(from.circle.r);
+      this.circles.delete(from.circle);
+    };
     const around: Around = (r, opts = {}) => {
       if (!(r > 0)) throw new RangeError(`around takes a radius above 0, not ${r}`);
-      const entry = made.get(r);
       const ease = opts.ease;
-      const key = typeof ease === 'function' ? undefined : easeKey(ease);
-      const known =
-        typeof ease === 'function' ? entry?.functions.get(ease) : entry?.values.get(key);
-      if (known) return known;
-      if (
-        (typeof ease !== 'function' && retained >= MAX_CIRCLES) ||
-        (entry === undefined && made.size >= MAX_CIRCLES)
-      )
-        throw new RangeError(
-          'around uses too many pointer circles or curves; use a fixed radius and ease',
-        );
-      const circle = entry?.circle ?? { x: this.x, y: this.y, r };
-      const signal = input(m.around(circle, ease === undefined ? {} : { ease }), [this.changes]);
-      const cached = entry ?? { circle, values: new Map(), functions: new WeakMap() };
-      if (entry === undefined) {
-        this.circles.push(circle);
-        made.set(r, cached);
+      const custom = typeof ease === 'function';
+      const key = custom ? FUNCTIONS : easeKey(ease);
+      const ring = rings.get(r);
+      const known = ring?.curves.get(key);
+      if (known !== undefined) {
+        known.used = ++reads;
+        const signal = custom ? known.functions?.get(ease) : known.signal;
+        if (signal !== undefined) return signal;
       }
-      if (typeof ease === 'function') cached.functions.set(ease, signal);
-      else {
-        bare.add(signal);
-        cached.values.set(key, signal);
-        retained++;
+      const circle = ring?.circle ?? this.circle(r);
+      // The engine's own signal, unwrapped: it carries the circle that bounds a voice it weighs.
+      const signal = m.around(circle, ease === undefined ? {} : { ease });
+      if (!custom) bare.add(signal);
+      if (custom && known?.functions !== undefined) {
+        known.functions.set(ease, signal);
+        return signal;
       }
+      if (kept >= MAX_CURVES) dropOldest();
+      // Dropping the oldest can have let go of this very circle's ring.
+      const into = rings.get(r) ?? { circle, curves: new Map<CurveKey, Kept>() };
+      into.curves.set(key, {
+        used: ++reads,
+        ...(custom ? { functions: new WeakMap([[ease, signal]]) } : { signal }),
+      });
+      kept++;
+      rings.set(r, into);
+      this.circles.add(circle);
       return signal;
     };
-    around.watch = () => this.changes;
+    let watched: Signal<Subject> | undefined;
+    around.watch = () => {
+      watched ??= m.around(this.circle(1));
+      return watched;
+    };
     return around;
   }
 }

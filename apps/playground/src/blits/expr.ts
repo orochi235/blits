@@ -181,7 +181,8 @@ export function compileNumberSignal(
   field: 'weight' | 'blend',
 ): Compiled<Signal<Subject>> {
   const made = compileExpr<Signal<Subject>>(expr, scope, 0);
-  if ('error' in made) return made;
+  // A pointer signal answers a weight already, and a wrapper would hide the circle that bounds its voice.
+  if ('error' in made || bare.has(made.fn)) return made;
   const fn = input<Subject>(
     (subject, setting) => {
       const value = made.fn(subject, setting);

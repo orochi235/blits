@@ -1,14 +1,17 @@
 import { glide, keys, mix, patch, spring, toHex, tween, watched, wave } from '@msb235/blits';
 import { close, compile, mixOptionsOf } from '@pg/blits/compile';
 import type { PatchSource, Voice } from '@pg/blits/composition';
+import { compileNumberSignal } from '@pg/blits/expr';
 import { FRAME } from '@pg/blits/frame';
 import { KIT, kitOf, type Mixed } from '@pg/blits/kit';
 import { load } from '@pg/blits/load';
 import { placedOf } from '@pg/blits/placed';
+import { Player } from '@pg/blits/player';
 import { Pointer } from '@pg/blits/pointer';
-import { mixedStop } from '@pg/blits/spec';
+import { mixedStop, specOf } from '@pg/blits/spec';
+import type { Subject } from '@pg/blits/stage';
 import { describe, expect, it } from 'vitest';
-import { comp, same, subjects, voice } from './helpers';
+import { comp, play, same, subjects, voice } from './helpers';
 
 describe('mixOptionsOf', () => {
   it('steps every frame by default, and passes each setting a composition makes', () => {
@@ -692,7 +695,7 @@ it('does not track a circle for an easing that fails to build', () => {
   const pointer = new Pointer(0, 0);
   const read = pointer.aroundIn(mix(KIT));
   for (let i = 0; i < 3; i++) expect(() => read(3, { ease: 'smooth' as never })).toThrow();
-  expect(pointer.circles).toHaveLength(0);
+  expect(pointer.circles.size).toBe(0);
 });
 
 it('refuses an easing of two forms whether or not one of them was read before', () => {
@@ -705,17 +708,78 @@ it('refuses an easing of two forms whether or not one of them was read before', 
   expect(() => read(3, { ease: { linear: [0, 1], jump: 'end' } as never })).toThrow(/jump/);
 });
 
-it('reuses equal pointer easings and bounds the number of distinct circles', () => {
+it('reuses equal pointer easings, and keeps the circles read last without refusing one', () => {
   const pointer = new Pointer(0, 0);
-  const read = pointer.aroundIn(mix(KIT));
+  const m = mix<Subject, Mixed>(KIT);
+  const dot = subjects[0] as Subject;
+  m.plot([dot], new Float64Array([0, 0]));
+  const read = pointer.aroundIn(m);
   const stepped = read(3, { ease: { steps: 3, jump: 'start' } });
   expect(read(3, { ease: { jump: 'start', steps: 3 } })).toBe(stepped);
   for (let i = 0; i < 300; i++) read(3, { ease: (u) => u * u });
-  expect(pointer.circles).toHaveLength(1);
-  for (let i = 4; i <= 130; i++) read(i);
-  expect(() => read(131)).toThrow(/fixed radius and ease/);
-  expect(pointer.circles).toHaveLength(128);
-  expect(read(3, { ease: { steps: 3, jump: 'start' } })).toBe(stepped);
+  expect(pointer.circles.size).toBe(1);
+  const near = read(4);
+  for (let i = 5; i <= 500; i++) {
+    read(i);
+    expect(read(3, { ease: { steps: 3, jump: 'start' } })).toBe(stepped);
+  }
+  expect(pointer.circles.size).toBeLessThanOrEqual(128);
+  expect(read(500)(dot, {} as never)).toBe(1);
+  // Held since before its circle was let go of, it still follows the pointer.
+  expect(read(4)).not.toBe(near);
+  pointer.move(2, 0);
+  expect(near(dot, {} as never)).toBe(0.5);
+});
+
+describe('a pointer weight', () => {
+  const glowing = (code: string, lanes: boolean) => {
+    const c = {
+      ...comp([
+        voice({
+          id: 'glow',
+          weight: { code },
+          patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
+        }),
+      ]),
+      mix: { lanes },
+    };
+    return new Player(() => compile(c, subjects, { listed: false }), subjects);
+  };
+
+  it('that is around itself is handed to the mix as made, so its circle bounds what it weighs', () => {
+    const weight = { code: 'around(1, { ease: "ease-out" })' };
+    const patch = { kind: 'keys' as const, period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] };
+    const v = voice({ id: 'v', patch, weight });
+    const { scope } = compile(comp([v]), subjects, { listed: false });
+    const made = specOf(v, scope, [], KIT);
+    if ('errors' in made) throw new Error('did not compile');
+    const direct = scope.around?.(1, { ease: 'ease-out' });
+    expect(made.spec.weight).toBe(direct);
+    expect(compileNumberSignal(weight, scope, 'weight')).toMatchObject({ fn: direct });
+    expect(direct).not.toHaveProperty('input');
+  });
+
+  it.each([
+    ['around(5)', true],
+    ['around(5)', false],
+    ['(s) => around(5)(s)', true],
+    ['(s) => around(5)(s)', false],
+  ])('%s reads the pointer where it is now, read or sought back (lanes %s)', (code, lanes) => {
+    const p = glowing(code, lanes);
+    p.point(0, 0);
+    play(p, 500);
+    expect(p.columns.glow[0]).toBe(1);
+    // Paused, it follows a move at once.
+    p.point(1, 0);
+    expect(p.columns.glow[0]).toBeCloseTo(0.8);
+    play(p, 800);
+    expect(p.built.mix.project(300).probe(subjects[0] as Subject).glow).toBeCloseTo(0.8);
+    p.built.transport.seek(300);
+    const glow = new Float64Array(subjects.length);
+    p.built.mix.pull(subjects, { glow });
+    expect(glow[0]).toBeCloseTo(0.8);
+    expect(p.built.handles.get('glow')?.weightOf(subjects[0] as Subject)).toBeCloseTo(0.8);
+  });
 });
 
 it('plots subjects for a pointer weight written with an escaped identifier', () => {
@@ -889,7 +953,7 @@ it('invalidates the same frame when an inline pointer radius moves with lanes en
     }
     built.transport.seek(100);
     expect(read()).toBeCloseTo(0.5);
-    expect(built.pointer.circles).toHaveLength(1);
+    expect(built.pointer.circles.size).toBe(1);
     expect(built.faults.get('glow')?.count ?? 0).toBe(0);
   } finally {
     close(built);

@@ -362,6 +362,9 @@ DevTools extension's are in their READMEs.
 
 Pointer signals in the playground share a moving circle by radius. Custom easing functions
 are cached weakly by identity, so an inline closure does not consume a permanent cache slot.
+A mix keeps 128 circles and curves ready and lets go of the one read longest ago for the next
+(2026-12-23, the agent's call, scour `apps.playground.blits.expr` D45), so a radius read from a level or a subject never
+runs out. Each circle reads the pointer itself, so a signal let go of still follows it for whoever holds it.
 
 ## GPU stagger clock edges
 

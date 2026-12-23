@@ -303,7 +303,7 @@ it('caches only the requested circle for an inline around expression', () => {
   };
   const p = new Player(() => compile(comp, subjects), subjects, { levels: [] });
   p.seek(500);
-  expect(p.built.pointer.circles.map((circle) => circle.r)).toEqual([3]);
+  expect(Array.from(p.built.pointer.circles, (circle) => circle.r)).toEqual([3]);
 });
 
 it('owner fade: the last letter bobs and the tint blends before the fade finishes', () => {
