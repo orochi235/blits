@@ -133,16 +133,28 @@ export function stackColor(v: ArrayLike<number>): number[] | undefined {
 /** A stock ordered role travels in OKLab, clipping only when its final contribution is folded. */
 const roleTravel = shared<object, Channel<number[]>['lerp']>('stack-role-travel@1');
 
-export function orderedRoleTravel(
-  channel: Channel<unknown>,
-): Channel<number[]>['lerp'] | undefined {
+/** A role's first value for an ordered mode: a stack of several layers as the one color they average. */
+const oneColor = (v: ArrayLike<number>): ArrayLike<number> =>
+  (v[1] as number) > 1 ? (stackColor(v) ?? v) : v;
+
+/**
+ * How a role takes its members on a stock ordered channel, the first and each after it, so that it
+ * lays one layer for them all; undefined for any other channel.
+ */
+export function orderedRole(channel: Channel<unknown>):
+  | {
+      readonly first: (value: ArrayLike<number>) => ArrayLike<number>;
+      readonly travel: Channel<number[]>['lerp'];
+    }
+  | undefined {
   const rule = blends.get(channel);
   if (
     rule?.kind !== 'stack' ||
     (rule.arithmetic !== undefined && channel.lerp !== rule.arithmetic.lerp)
   )
     return undefined;
-  return roleTravel.get(channel);
+  const travel = roleTravel.get(channel);
+  return travel && { first: oneColor, travel };
 }
 
 /**

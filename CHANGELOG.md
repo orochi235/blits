@@ -27,6 +27,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A role on an ordered blend mode lays one layer for all its members when its first or only member holds a
+  stack of several, as `StackOptions.layers` says it does. That member's layers each took one, so with
+  `difference({ layers: 2 })` a voice beside the role was left off.
+
 - The `lerp` of a color blend mode gives back a key exactly at `u = 0` and `u = 1`: a stack with every layer it
   holds, a folded `add()` layer with its headroom, and a color with its own coverage. A stack came back as its
   layers' average, and beside a bright `add()` layer a half-covered color came back opaque. As before, a

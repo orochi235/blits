@@ -2,6 +2,7 @@ import { shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
 import { shortWay } from '../../../values/geometry/turns.js';
 import { axesOf, numericGeometry } from '../channels.js';
+import { type RoleTravel, roleTravelOf } from '../roles/first.js';
 
 const memberLists = shared<object, readonly Member[]>('vec-members@1');
 
@@ -17,6 +18,8 @@ export interface Member {
   readonly array: boolean;
   readonly turn: number;
   readonly signless: boolean;
+  /** How a role takes this member; absent where its `lerp` does it, or from an older copy of blits. */
+  readonly role?: RoleTravel | undefined;
 }
 
 /** A `vec`'s members in axis order; undefined for any other channel. */
@@ -71,6 +74,7 @@ export function remember(channel: Channel<unknown>, list: readonly Channel<unkno
       array: arrayMember(of, axes),
       turn: axes === 1 ? (n?.turn ?? 0) : 0,
       signless: n?.signless === true,
+      role: roleTravelOf(of),
     });
     at += axes;
   }

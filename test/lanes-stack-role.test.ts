@@ -1,5 +1,19 @@
 import { expect, it } from 'vitest';
-import { color, hardLight, kit, mix, oklab, overlay, patch } from '../src/index.js';
+import {
+  angle,
+  color,
+  difference,
+  hardLight,
+  kit,
+  layersOf,
+  mix,
+  oklab,
+  overlay,
+  patch,
+  role,
+  sum,
+  vec,
+} from '../src/index.js';
 
 interface Cell {
   x: number;
@@ -70,3 +84,78 @@ it.each([false, true])(
     }
   },
 );
+
+const two = color(difference({ layers: 2 }));
+const white = oklab(0xffffff);
+/** White inverting what is under it twice, in both of the channel's layers. */
+const both = two.merge(white, white);
+const lay = (c: number[], channel = 'c') =>
+  patch<Cell, Record<string, number[]>>(1000, () => ({ [channel]: c }), { writes: [channel] });
+
+it.each([false, true])('lays one layer for a role of one member, lanes %s', (lanes) => {
+  const cell = { x: 0 };
+  const red = oklab(0xff0000);
+  const m = mix<Cell, Record<string, number[]>>(kit({ c: two }), { lanes });
+  m.sync(0);
+  const held = m.cue({ patch: lay(both), role: 'paint', subjects: [cell], weight: 1 });
+  m.cue({ patch: lay(red), subjects: [cell] });
+  const seen = () => m.probe(cell).c as number[];
+  expect(seen()[1]).toBe(2);
+  for (const [i, x] of [1, 1, 1, 1, 1, 0, 0, 1].entries()) expect(seen()[2 + i]).toBeCloseTo(x, 6);
+  // Fading, it is still the one layer, at the weight it has left.
+  held.weight = 0.25;
+  m.sync(1);
+  expect(seen()[1]).toBe(2);
+  expect(seen()[5]).toBeCloseTo(0.25, 6);
+  expect(seen()[6]).toBeCloseTo(1, 6);
+  // A second member at a trace of weight moves it by no more than that trace.
+  held.weight = 1;
+  m.cue({ patch: lay(red), role: 'paint', subjects: [cell], weight: 1e-6 });
+  m.sync(2);
+  for (const [i, x] of [1, 1, 1, 1, 1, 0, 0, 1].entries()) expect(seen()[2 + i]).toBeCloseTo(x, 4);
+  m.close();
+});
+
+it('leaves a voice outside a role every layer of its stack', () => {
+  const cell = { x: 0 };
+  const m = mix<Cell, Record<string, number[]>>(kit({ c: two }));
+  m.sync(0);
+  m.cue({ patch: lay(both), subjects: [cell] });
+  expect(layersOf(m.probe(cell).c as number[])).toHaveLength(2);
+});
+
+for (const [name, straight] of [
+  ['numbers', true],
+  ['a heading', false],
+] as const)
+  it.each([false, true])(`lays one layer for a role in a vec beside ${name}, lanes %s`, (lanes) => {
+    const cell = { x: 0 };
+    const pair = vec([straight ? sum() : angle(), two] as const) as unknown as typeof two;
+    const m = mix<Cell, Record<string, number[]>>(kit({ c: pair }), { lanes });
+    m.sync(0);
+    m.cue({ patch: lay([0.5, ...both]), role: 'paint', subjects: [cell] });
+    m.cue({ patch: lay([0, ...two.merge(oklab(0xff0000), [0, 0, 0, 0])]), subjects: [cell] });
+    const got = m.probe(cell).c as number[];
+    expect(got[0]).toBeCloseTo(0.5, 9);
+    expect(got[2]).toBe(2);
+    for (const [i, x] of [1, 1, 1, 1, 1, 0, 0, 1].entries()) expect(got[3 + i]).toBeCloseTo(x, 6);
+    m.close();
+  });
+
+it('lays one layer for a role folded from flat arrays', () => {
+  for (const [channel, value] of [
+    [two, both],
+    [vec([sum(), two] as const) as unknown as typeof two, [0.5, ...both]],
+  ] as const) {
+    const fold = role(channel);
+    const out = new Float64Array(fold.axes);
+    fold(
+      value,
+      value.map(() => 1),
+      1,
+      out,
+      0,
+    );
+    expect(out[fold.axes - 9]).toBe(1);
+  }
+});

@@ -383,6 +383,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   channels: { back: 'fixed', copy: 'blank' },
   bounded: { back: 'fixed', copy: 'blank' },
   lerpsInto: { back: 'fixed', copy: 'blank' },
+  roleTravels: { back: 'fixed', copy: 'blank' },
   reuses: { back: 'fixed', copy: 'blank' },
   means: { back: 'fixed', copy: 'blank' },
   arrayNames: { back: 'fixed', copy: 'blank' },

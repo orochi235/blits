@@ -1,9 +1,9 @@
 import type { Channel } from '../../../types.js';
-import { orderedRoleTravel } from '../../../values/color/stacked-modes.js';
 import { meanTurn, shortWay } from '../../../values/geometry/turns.js';
 import { foldNumber, lerpInto, lerpNumber, numericOf } from '../channels.js';
 import { memberValue } from '../vec/member-value.js';
 import { membersOf } from '../vec/members.js';
+import { roleTravelOf } from './first.js';
 
 /**
  * One subject's alternatives folded as a role's members fold in a mix, read from flat arrays: see
@@ -124,8 +124,9 @@ function whole(channel: Channel<number[]>, axes: number): RoleFold {
   )
     throw new Error(`blits: role takes a channel with no band, not ${channel.kind}`);
   const into = lerpInto(channel as Channel<unknown>);
+  const role = roleTravelOf(channel as Channel<unknown>);
   const lerp = (out: number[], a: number[], b: number[], u: number): number[] =>
-    into ? (into(out, a, b, u) as number[]) : channel.lerp(a, b, u);
+    into ? (into(out, a, b, u) as number[]) : (role?.travel ?? channel.lerp)(a, b, u);
   let acc = new Array<number>(axes).fill(0);
   let spare = new Array<number>(axes).fill(0);
   const member = new Array<number>(axes).fill(0);
@@ -145,7 +146,8 @@ function whole(channel: Channel<number[]>, axes: number): RoleFold {
       total += w;
       for (let a = 0; a < axes; a++) member[a] = values[a * members + m] as number;
       if (total === w) {
-        for (let a = 0; a < axes; a++) acc[a] = member[a] as number;
+        const first = role === undefined ? member : role.first(member);
+        for (let a = 0; a < axes; a++) acc[a] = first[a] ?? 0;
         continue;
       }
       const next = lerp(spare, acc, member, w / total);
@@ -190,7 +192,7 @@ function byMember(channel: Channel<number[]>): RoleFold {
     for (const m of members) {
       if (m.axes === 0) continue;
       const of = m.of;
-      const ordered = orderedRoleTravel(of);
+      const { role } = m;
       let acc: unknown;
       let total = 0;
       for (let i = 0; i < count; i++) {
@@ -209,9 +211,9 @@ function byMember(channel: Channel<number[]>): RoleFold {
         }
         acc =
           total === w
-            ? v
-            : ordered
-              ? ordered(acc as number[], v as number[], w / total)
+            ? (role?.first(v as number[]) ?? v)
+            : role?.travel
+              ? role.travel(acc as number[], v as number[], w / total)
               : of.lerp(acc, v, w / total);
       }
       if (m.turn > 0 && total > 0)

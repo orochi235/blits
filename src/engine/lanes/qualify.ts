@@ -11,6 +11,7 @@ import {
   type Numeric,
   numericOf,
 } from '../fold/channels.js';
+import { roleTravelOf } from '../fold/roles/first.js';
 import { turnsOf } from '../fold/vec/axes.js';
 import { membersOf } from '../fold/vec/members.js';
 import { byId } from '../history/sorted.js';
@@ -245,6 +246,7 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
       turn: n.turn ?? 0,
       turns: turns === null ? null : Float64Array.from(turns),
       rawStack: blends.get(channel)?.kind === 'stack',
+      role: roleTravelOf(channel),
       channel,
       foldAt: op === 'own' ? (foldAtOf(channel) ?? null) : null,
       scalar,
