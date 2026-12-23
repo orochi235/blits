@@ -1,0 +1,246 @@
+{
+ "run": 500,
+ "areas": [
+  {
+   "area": "apps.stress.scenarios.deck",
+   "ledgerCommit": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2e2fbad22bc019c8811ca3f4c8590a03257633d7",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/script.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/script.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/script.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/script.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/build.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/build.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/build.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/done.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/done.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/registry.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "apps/stress/src/scenarios/deck/view.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- `[D35]` pending completions dropped at the end of the run (scour): fixed a995659ea. `check` plays on without presses while any done promise is still inside its 60-frame grace window. A voice that ends during those extra frames gets its own full window.",
+       "sha": "a995659ea"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- `[D30]` replay sample can miss all mid-build frames (scour): fixed c509c5a17. The 40 anytime slots are now 20 mid-build and 20 after-build.",
+       "sha": "c509c5a17"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- `[D28]` promise checker runs inside the timed step (scour): fixed b0375817d. The scan now runs in `verify`, outside the timing. I added no test for this one.",
+       "sha": "b0375817d"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- `[D34]` a short run passes with nothing compared (scour): fixed c509c5a17. A 20-frame run now reports `checked` 20 and `checkedMid` 20.",
+       "sha": "c509c5a17"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- `[D26]` one failed replay hides nonfinite values in the other poses (scour): fixed 6d09c010d.",
+       "sha": "6d09c010d"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- `[D29]` the opening entrance has no replay coverage (scour): fixed c509c5a17. Build 0 is the opening target from frame 0, and is not counted in `seeks` or `superseded`.",
+       "sha": "c509c5a17"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- `[D20]` a seek that lands at the wrong time passes (scour): fixed 478506694. Both the presenter and the fresh replays now check where the seek landed.",
+       "sha": "478506694"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- `[D27]` failed BACK and jump seeks inflate the counts (scour): fixed 478506694.",
+       "sha": "478506694"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- `[D31]` a failed first press still schedules the mid-build follow-up (scour): fixed 478506694.",
+       "sha": "478506694"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- `[D24]` a deck that throws during setup leaves its mix open (scour): fixed 446d4afe1.",
+       "sha": "446d4afe1"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `[D23]` a duplicate start mark hides a wrong one (scour): fixed 81e1426a8. Recurs from D19, so the by-name overwrite is gone: each build must have exactly one start mark, at its scheduled time.",
+       "sha": "81e1426a8"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- `[D32]` a missing start mark leaves the run successful (scour): fixed 81e1426a8. It is now a `fail`, and `gap` is gone from the `markIssue` type.",
+       "sha": "81e1426a8"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- `[D36]` an early completion escapes the watcher (scour): fixed 80be078d0.",
+       "sha": "80be078d0"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- `[D25]` a replacement done promise is falsely reported late (scour): fixed 80be078d0.",
+       "sha": "80be078d0"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` a huge size freezes the page during construction (scour): fixed 38f5b22bd. Deck size is capped at 5 (200 slides), checked in the registry and in `deck` itself. I chose 5 because it is the largest size a test already builds.",
+       "sha": "38f5b22bd"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` cards clip in narrow panes (scour): fixed 60e0efc6e. Tested at 80, 166 and 500 px with a mock canvas, not viewed in a browser. Cards also travel slightly further on wide canvases, up to the 16 px margin.",
+       "sha": "60e0efc6e"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour500-apps.stress.scenarios.deck-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.3520286000000001,
+     "minutes": 11.35885
+    }
+   ]
+  }
+ ],
+ "commit": "2e2fbad22bc019c8811ca3f4c8590a03257633d7",
+ "on": "main",
+ "started": "2026-12-23T18:19:49.083Z"
+}

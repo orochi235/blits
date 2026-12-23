@@ -40,6 +40,83 @@
    "at": "2026-12-07T02:35:57.775Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.21188400000000002,
+   "minutes": 1.3028333333333335,
+   "at": "2026-12-23T04:44:50.484Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.23022570000000003,
+   "minutes": 1.3589833333333332,
+   "at": "2026-12-23T04:46:13.046Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2500116,
+   "minutes": 1.5178333333333334,
+   "at": "2026-12-23T04:47:45.878Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1852879,
+   "minutes": 1.0126166666666667,
+   "at": "2026-12-23T04:48:47.846Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.21774130000000003,
+   "minutes": 1.2669166666666667,
+   "at": "2026-12-23T04:50:05.131Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.20992860000000002,
+   "minutes": 1.03085,
+   "at": "2026-12-23T04:51:08.375Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1691938,
+   "minutes": 0.8586833333333334,
+   "at": "2026-12-23T04:52:01.680Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -477,7 +554,399 @@
      3
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "A seek that lands at the wrong time can pass the deck check",
+   "where": "apps/stress/src/scenarios/deck/script.ts:51 (go)",
+   "severity": "medium",
+   "scenario": "A NEXT to a build at 500 ms returns without throwing but lands a frame early. If the fresh deck's seek has the same bug, the next live frame can be sampled at 500 ms and the reference can also still show the zero-opacity entrance pose. The check derives its endpoint from the live clock and compares poses, so it can pass even though the action missed its requested timestamp. The presenter should check where the seek actually landed before the following sync advances the clock.",
+   "size": "function",
+   "cause": "successful seek inferred from absence of an exception",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Deck cards clip in narrow browser panes",
+   "where": "apps/stress/src/scenarios/deck/view.ts:24 (draw)",
+   "severity": "low",
+   "scenario": "In a 200 CSS px viewport the page padding leaves a canvas about 166 px wide. The first visible part of every entrance starts near x=16 with a 180 px rectangle, so the right edge is clipped. As the entrance proceeds, the negative travel range can also carry the left edge off canvas. Card width and available travel should scale with the canvas.",
+   "size": "function",
+   "cause": "fixed card width and negative travel range",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/deck/view.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "A pasted deck size can freeze the stress page during construction",
+   "where": "apps/stress/src/scenarios/deck/build.ts:67 (build)",
+   "severity": "low",
+   "scenario": "Set Size to 10000 in the stress page and select or restart Deck. The size passes the registry's finite-positive check and leaves the frame count at its usual 3600. Before the page can step or render even one frame, build synchronously allocates 400,000 owners and at least 800,000 keyed voices, then asks for their marks. An accidental large size can monopolize the UI thread or exhaust memory. The deck needs a workload cap enforced before construction, as other stress scenarios use.",
+   "fix": [
+    "apps/stress/src/registry.ts"
+   ],
+   "size": "line",
+   "cause": "unbounded eager construction from the browser size field",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A duplicate start mark can hide an incorrect start timestamp",
+   "where": "apps/stress/src/scenarios/deck/build.ts:122 (checkStartMarks)",
+   "severity": "medium",
+   "scenario": "The mark listing contains two starts for s0b1, one at the scheduled time and another earlier. The timestamp map retains only the scheduled start when it is listed last, so the deck reports no issue even though the extra start is incorrect.",
+   "size": "function",
+   "cause": "start marks collapsed by name before validation",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A deck that throws during setup leaves its mix open",
+   "where": "apps/stress/src/scenarios/deck/build.ts:67 (build)",
+   "severity": "medium",
+   "scenario": "A fresh replay creates its mix successfully, then its initial sync or marks query throws. The caller records a failed replay, but it never received the mix and cannot close it. Setup should close resources it acquired before propagating the exception.",
+   "size": "function",
+   "cause": "cleanup only available after the builder returns",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A replacement done promise can be reported late on the frame it resolves",
+   "where": "apps/stress/src/scenarios/deck/done.ts:56 (doneWatch.scan)",
+   "severity": "low",
+   "scenario": "A handle has been done with a resolved promise for over 60 frames, then exposes a new promise while still done, as simulated by the duplicate-completion test's handle. If the new promise resolves on the frame it appears, scan reports that it never resolved before its handler has had a chance to run. The second resolution is a duplicate, but this additional lateness diagnosis is false.",
+   "size": "function",
+   "cause": "timeout tracks handle state across promise replacements",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "One replay exception suppresses nonfinite-pose checks for the live run and the other replay",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:115 (deck.check)",
+   "severity": "low",
+   "scenario": "Combine the existing oracle test cases for a live NaN and a 60 fps replay seek that throws at frame 41. The 45 fps replay still runs, but the missing 60 fps result skips the nonfinite check on both the live sample and the successful replay. The seek exception and any nonfinite values in the available samples should be reported independently.",
+   "size": "function",
+   "cause": "paired replay prerequisite applied to single-sample validation",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     9
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Failed BACK and jump seeks inflate the action counts",
+   "where": "apps/stress/src/scenarios/deck/script.ts:87 (presenter.act)",
+   "severity": "low",
+   "scenario": "A BACK or random jump reaches the throwing seek path exercised by the presenter's failed-press test. The target and total seeks stay unchanged, yet backs or jumps has already increased, so the stats can report a backward seek or jump on a run with zero successful seeks.",
+   "size": "function",
+   "cause": "action counters incremented before seek succeeds",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Headless step timings include a full pass over the benchmark's promise checker",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:71 (step)",
+   "severity": "medium",
+   "scenario": "In a normal headless deck run, play times step before calling verify outside the measurement. Every step also scans every build handle, including those on distant slides, and the initial scan creates and subscribes to a promise per build. The step timings therefore include verification overhead that scales with total deck size.",
+   "size": "function",
+   "cause": "promise checker runs inside the timed step",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The deck's opening entrance has no replay coverage before the first press",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:64 (record)",
+   "severity": "medium",
+   "scenario": "Run the supported headless command with deck and --frames 20. The opening build plays from frame zero, but the earliest scripted press is frame 20. Neither sampling path ever offers a checkpoint, so check returns without replaying any pose and can pass a run with wrong opening values.",
+   "fix": [
+    "apps/stress/src/scenarios/deck/script.ts"
+   ],
+   "size": "function",
+   "cause": "playback starts before the presenter exposes any replay target",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The replay sample can miss all frames inside an entrance",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:65 (record)",
+   "severity": "medium",
+   "scenario": "After a press, the entrance lasts roughly 18–36 frames, while the next ordinary press is 60–119 frames away. Every frame in the longer settled interval competes for the same 40 anytime slots as the mid-build frames, and every entry in the other sample is settled. A run can exercise entrances but finish with checkedMid equal to zero and no finding, leaving the documented mid-build comparison unperformed.",
+   "size": "function",
+   "cause": "mid-build coverage depends on an unrestricted frame reservoir",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A failed first press still schedules a purported mid-build follow-up",
+   "where": "apps/stress/src/scenarios/deck/script.ts:100 (act)",
+   "severity": "low",
+   "scenario": "In the paired NEXT branch, if the first seek throws, go records the failure and leaves the presenter on its previous target. Three to fourteen frames later act increments mids and issues NEXT from that old target, retrying the failed destination. The report counts a mid-build press even though the first press never started an entrance.",
+   "size": "function",
+   "cause": "paired press is scheduled independently of first seek success",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/deck/script.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "A missing scheduled build start leaves the stress run successful",
+   "where": "apps/stress/src/scenarios/deck/build.ts:128 (checkStartMarks)",
+   "severity": "medium",
+   "scenario": "If marks omits the start of a build on a fixed-rate slide with a fully determined anchor chain, the oracle reports a gap. The same run fails if marks returns an incorrect timestamp instead. Both violate the documented listing of fixed starts, and the runner exits successfully for the omission if there are no other failures.",
+   "size": "line",
+   "cause": "missing marks classified as a harness gap",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Presenter and replay seek to calculated times instead of the deck's start marks",
+   "where": "apps/stress/src/scenarios/deck/script.ts:51 (go)",
+   "severity": "medium",
+   "scenario": "If the engine reports a build start later than the expected timestamp, the presenter still seeks to the earlier calculated time. The fresh replay repeats that calculated seek. The mark check reports a discrepancy, but the run never exercises the documented operation of seeking to the actual mark, so its pose comparisons cannot verify that operation.",
+   "fix": [
+    "apps/stress/src/scenarios/deck/build.ts",
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ],
+   "size": "design",
+   "cause": "expected times reused as seek targets",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A short run can pass without ever comparing the deck with a fresh replay",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:79 (check)",
+   "severity": "low",
+   "scenario": "Run the supported CLI with deck --frames 20. The first press cannot occur before frame 20 and the runner stops at frame 19, so both reservoirs stay empty. If the marks are correct, check() returns no findings even though it verified no replay poses and checked stays zero. The result should expose the missing comparison coverage.",
+   "size": "line",
+   "cause": "empty samples treated as successful verification",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The done checker drops unresolved completions at the end of the run",
+   "where": "apps/stress/src/scenarios/deck/done.ts:58 (scan)",
+   "severity": "low",
+   "scenario": "End a run on the frame a slide's builds enter done. If a completion promise remains pending, the runner yields and calls check, which copies the findings array. No later scan can reach the grace threshold, so the run reports neither the unresolved completion nor the fact that its grace window went unchecked.",
+   "fix": [
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ],
+   "size": "function",
+   "cause": "no final accounting for outstanding completions",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "An early completion can escape the done watcher when the build ends on the next frame",
+   "where": "apps/stress/src/scenarios/deck/done.ts:34 (hook)",
+   "severity": "medium",
+   "scenario": "In the headless runner, a regressed build resolves its promise one frame early, while its handle still reports active during scan. The promise callback runs in that frame's await null and records the resolution without checking the scanned state. The next scan sees done with an already resolved promise and accepts it. The watcher should flag a completion observed while the voice is still playing.",
+   "fix": [
+    "apps/stress/src/scenarios/deck/done.ts"
+   ],
+   "size": "function",
+   "cause": "completion callbacks ignore the scanned lifecycle state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
- "lines": 523
+ "lines": 523,
+ "reviewAt": "42af0e5bbfdfe173ca7e82ac5d960a6e55271a5b",
+ "fixMoves": [
+  {
+   "run": 59,
+   "after": 3,
+   "from": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+   "to": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+   "to": "42af0e5bbfdfe173ca7e82ac5d960a6e55271a5b",
+   "kept": 0.998
+  }
+ ]
 }
