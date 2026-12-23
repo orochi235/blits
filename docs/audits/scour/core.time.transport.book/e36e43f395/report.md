@@ -1,10 +1,10 @@
 # core.time.transport.book: saturation
 
-Repeated blind reviews of the area `core.time.transport.book` (3 files, 738 lines) at the frozen commit
+Repeated blind reviews of the area `core.time.transport.book` (4 files, 738 lines) at the frozen commit
 `e36e43f395`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
 Not stopped yet. The next defect should cost about $0.15. `skulkr scour report core.time.transport.book` rewrites this file from the ledger.
 
 ## Yield by occasion
@@ -15,11 +15,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |       15 |  15 |       15 |  15 |   0 |          – |      – |        – | $0.26 |    $0.02 |     2.4 |
-|   2 | codex  |       15 |   5 |       20 |  10 |  10 |       22.5 |    2.5 |    11.1% | $0.23 |    $0.02 |     2.0 |
-|   3 | codex  |       21 |   3 |       23 |   6 |   7 |       24.7 |    1.7 |     5.5% | $0.34 |    $0.04 |     3.7 |
-|   4 | codex  |        9 |   5 |       28 |  10 |   7 |       33.4 |    5.4 |    11.6% | $0.41 |    $0.04 |     2.7 |
-|   5 | codex  |       10 |   4 |       32 |  11 |   9 |       37.4 |    5.4 |    11.3% | $0.46 |    $0.05 |     3.0 |
+|   1 | codex  |       15 |  15 |       14 |  14 |   0 |          – |      – |        – | $0.26 |    $0.02 |     2.4 |
+|   2 | codex  |       15 |   5 |       19 |   9 |  10 |       21.0 |    2.0 |     9.6% | $0.23 |    $0.03 |     2.0 |
+|   3 | codex  |       21 |   3 |       22 |   5 |   7 |       23.2 |    1.2 |     4.3% | $0.34 |    $0.04 |     3.7 |
+|   4 | codex  |        9 |   5 |       27 |  10 |   6 |       33.3 |    6.3 |    13.0% | $0.41 |    $0.05 |     2.7 |
+|   5 | codex  |       10 |   4 |       31 |  12 |   8 |       38.2 |    7.2 |    14.8% | $0.46 |    $0.05 |     3.0 |
+|   6 | codex  |        4 |   4 |       35 |  16 |   8 |       48.3 |   13.3 |    20.5% | $0.28 |    $0.06 |     2.2 |
+|   7 | codex  |        8 |   4 |       39 |  17 |  11 |       50.3 |   11.3 |    19.4% | $0.40 |    $0.06 |     2.6 |
+|   8 | codex  |        8 |   4 |       43 |  19 |  11 |       57.4 |   14.4 |    20.4% | $0.39 |    $0.06 |     3.1 |
+|   9 | codex  |        6 |   1 |       44 |  18 |  11 |       57.1 |   13.1 |    18.2% | $0.29 |    $0.07 |     2.0 |
+|  10 | codex  |        6 |   2 |       46 |  19 |  11 |       60.8 |   14.8 |    18.3% | $0.34 |    $0.07 |     2.4 |
 
 ## Estimates
 
@@ -28,7 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         5 |       32 |        5.0 |    5.4 |    11.3% |       – |
+| codex       | Chao2     |         5 |       15 |       21.5 |    6.5 |    18.6% |       – |
+| all sources | Chao2     |        10 |       46 |       10.0 |   14.8 |    18.3% |       – |
 
 ## Defects
 
@@ -41,14 +47,14 @@ Each source's column counts the occasions that found the defect.
 | D3  | A throwing retraction leaves stale items in the next sync's batch                                                                         | src/engine/time/transport/book.ts:204 (Book.marks)                                                     |     1 |     2 | medium   |
 | D4  | A rate change can let a stale booking play at its old deadline                                                                            | src/engine/time/transport/book.ts:242 (Book.hits)                                                      |     1 |     3 | medium   |
 | D5  | Hits in a fractional final pass are skipped                                                                                               | src/engine/time/transport/book.ts:260 (Book.hits)                                                      |     1 |     2 | medium   |
-| D6  | A hit crossed before a ramp reverses can be missed                                                                                        | src/engine/time/transport/book.ts:251 (Book.hits)                                                      |     1 |     5 | medium   |
-| D7  | A stalled frame loses eligible late hits from a voice that ended                                                                          | src/engine/time/transport/book.ts:225 (Book.hits)                                                      |     1 |     5 | medium   |
+| D6  | A hit crossed before a ramp reverses can be missed                                                                                        | src/engine/time/transport/book.ts:251 (Book.hits)                                                      |     1 |     3 | medium   |
+| D7  | A stalled frame loses eligible late hits from a voice that ended                                                                          | src/engine/time/transport/book.ts:225 (Book.hits)                                                      |     1 |     3 | medium   |
 | D8  | A rate change without history rewrites the timestamps of earlier marks                                                                    | src/engine/time/transport/pace.ts:154 (Pace.change)                                                    |     1 |     3 | medium   |
 | D9  | Stopping a ticker with an injected request and no cancellation still runs the queued frame                                                | src/engine/time/transport/ticker.ts:128 (ticker)                                                       |     1 |     3 | medium   |
 | D10 | An old ticker removal handle removes a later registration                                                                                 | src/engine/time/transport/ticker.ts:176 (ticker.add)                                                   |     1 |     3 | medium   |
 | D11 | Repeating an after-unsubscribe removes another subscription                                                                               | src/engine/time/transport/ticker.ts:186 (ticker.after)                                                 |     1 |     3 | low      |
 | D12 | The timer ticker reads an injected clock twice for each frame                                                                             | src/engine/time/transport/ticker.ts:125 (ticker)                                                       |     1 |     1 | low      |
-| D13 | Cueing partway into a voice books hits it started past                                                                                    | src/engine/time/transport/book.ts:229 (Book.hits)                                                      |     1 |     3 | medium   |
+| D13 | Cueing partway into a voice books hits it started past                                                                                    | src/engine/time/transport/book.ts:229 (Book.hits)                                                      |     1 |     2 | medium   |
 | D14 | Seeking from a take leaves the old batch active                                                                                           | src/engine/time/transport/book.ts:132 (Book.sync)                                                      |     1 |     3 | medium   |
 | D15 | A held interval reads as advancing and then jumping back                                                                                  | src/engine/time/transport/pace.ts:162 (Pace.hold)                                                      |     1 |     3 | low      |
 | D16 | A throwing retime cancellation can repeat takes from an aborted scan.                                                                     | src/engine/time/transport/book.ts:245 (Book.hits)                                                      |     2 |     1 | medium   |
@@ -56,7 +62,7 @@ Each source's column counts the occasions that found the defect.
 | D18 | A host clock restart can suppress every mark after a seek.                                                                                | src/engine/time/transport/book.ts:198 (Book.marks)                                                     |     2 |     2 | medium   |
 | D19 | A valid hit on an infinite-duration patch is never taken.                                                                                 | src/engine/time/transport/book.ts:263 (Book.hits)                                                      |     2 |     2 | low      |
 | D20 | A capped ticker stalls after its clock moves backward.                                                                                    | src/engine/time/transport/ticker.ts:148 (frame)                                                        |     2 |     2 | medium   |
-| D21 | Retiming can replay a hit already handed off at the outside clock's current time.                                                         | src/engine/time/transport/book.ts:128 (Book.sync), src/engine/time/transport/book.ts:183 (Book.stands) |     3 |     2 | medium   |
+| D21 | Retiming can replay a hit already handed off at the outside clock's current time.                                                         | src/engine/time/transport/book.ts:128 (Book.sync), src/engine/time/transport/book.ts:183 (Book.stands) |     3 |     1 | medium   |
 | D22 | Expiring announcements before scanning them drops announcements still eligible under the late allowance.                                  | src/engine/time/transport/book.ts:194 (Book.marks)                                                     |     3 |     1 | medium   |
 | D23 | An animation frame override causes the ticker to ignore an explicit timer grain.                                                          | src/engine/time/transport/ticker.ts:101 (ticker)                                                       |     3 |     1 | low      |
 | D24 | Waking can retime a motion call that a seek already took back                                                                             | src/engine/time/transport/doze.ts:96 (wakeMotions)                                                     |     – |     0 | medium   |
@@ -84,3 +90,34 @@ Each source's column counts the occasions that found the defect.
 | D46 | Pruning a branch's predecessor erases the stamp of a branch the tape still holds                                                          | src/engine/time/transport/stamps.ts:120 (Stamps.prune)                                                 |     – |     0 | medium   |
 | D47 | Pruning a tape prefix erases the replay timing a surviving alternate branch still needs                                                   | src/engine/time/transport/stamps.ts:119 (Stamps.prune)                                                 |     – |     0 | medium   |
 | D48 | The stamp map can grow without bound even when the tape is bounded                                                                        | src/engine/time/transport/stamps.ts:71 (Stamps)                                                        |     – |     0 | medium   |
+| D49 | A sync can skip the history floor when a reverse ramp turns between frames                                                                | src/engine/time/transport/drive.ts:38 (driven)                                                         |     – |     0 | medium   |
+| D50 | A seek listener can leave the drive anchored to a time before its own seek                                                                | src/engine/time/transport/drive.ts:45 (driven)                                                         |     – |     0 | medium   |
+| D51 | drivenWhen predicts a future arrival time that the drive would never reach because it stops at the history floor first                    | src/engine/time/transport/drive.ts:118 (drivenWhen)                                                    |     – |     0 | medium   |
+| D52 | A reverse rate write can skip waking another mix on the same transport                                                                    | src/engine/time/transport/drive.ts:90 (steer)                                                          |     – |     0 | medium   |
+| D53 | Reverse playback stops at the memory boundary even after older history has been prepared                                                  | src/engine/time/transport/drive.ts:108 (driveFloor)                                                    |     – |     0 | medium   |
+| D54 | A drive held at rate zero never reaches a pending voice's host start                                                                      | src/engine/time/transport/drive.ts:49 (driven)                                                         |     – |     0 | medium   |
+| D55 | A zero-rate drive strands future tape calls recorded at the current mix time.                                                             | src/engine/time/transport/drive.ts:62 (driven)                                                         |     – |     0 | medium   |
+| D56 | A canceled clock edit can still reanchor a voice at the next wake                                                                         | src/engine/time/transport/doze.ts:74 (wakeVoice)                                                       |     – |     0 | medium   |
+| D57 | Replaying multiple rate writes from one sleep moves the voice to the wrong elapsed time.                                                  | src/engine/time/transport/doze.ts:36 (doze)                                                            |     – |     0 | medium   |
+| D58 | A sleeping motion edit can replay in the opposite order from live playback                                                                | src/engine/time/transport/doze.ts:109 (wakeMotions)                                                    |     – |     0 | medium   |
+| D59 | Waking a sleeping voice rewrites the pose of a frame already read.                                                                        | src/engine/time/transport/doze.ts:81 (wakeVoice)                                                       |     – |     0 | medium   |
+| D60 | An unseen staggered subject can wait an extra stagger interval after a sleeping retarget                                                  | src/engine/time/transport/doze.ts:107 (wakeMotions)                                                    |     – |     0 | medium   |
+| D61 | A sleeping child clock write takes effect too early when its owner rewinds                                                                | src/engine/time/transport/doze.ts:67 (wakeVoice)                                                       |     – |     0 | medium   |
+| D62 | Waking can retime a motion call that a seek already took back                                                                             | src/engine/time/transport/doze.ts:96 (wakeMotions)                                                     |     – |     0 | medium   |
+| D63 | Reading ahead writes a subject's deferred fade into the live voice                                                                        | src/engine/time/transport/doze.ts:61 (wakeVoice)                                                       |     – |     0 | medium   |
+| D64 | Waking an already sampled retarget can reverse its order relative to an explicit change.                                                  | src/engine/time/transport/doze.ts:96 (wakeMotions)                                                     |     – |     0 | medium   |
+| D65 | A voice that finishes between its cue and the next sync loses every hit                                                                   | src/engine/time/transport/book.ts:316 (Book.hits)                                                      |     6 |     5 | medium   |
+| D66 | An outside clock jump can replay an item the outside clock already passed                                                                 | src/engine/time/transport/book.ts:373 (Book.scan)                                                      |     6 |     3 | medium   |
+| D67 | A failed wake subscription leaves a phantom mix driving the ticker                                                                        | src/engine/time/transport/ticker.ts:204 (ticker.add)                                                   |     6 |     3 | medium   |
+| D68 | Waking inside an after callback can leave a timer alive after close                                                                       | src/engine/time/transport/ticker.ts:188 (frame)                                                        |     6 |     4 | medium   |
+| D69 | A sync that straddles a running ramp's peak can drop a late hit                                                                           | src/engine/time/transport/book.ts:383 (Book.scan)                                                      |     7 |     1 | medium   |
+| D70 | A distant grid boundary can spin the ticker's timer                                                                                       | src/engine/time/transport/ticker.ts:125 (sleepUntil)                                                   |     7 |     1 | medium   |
+| D71 | A throwing wake unsubscribe leaves the removed mix syncing                                                                                | src/engine/time/transport/ticker.ts:216 (ticker.add remove callback)                                   |     7 |     1 | low      |
+| D72 | A mix seek retracts bookings the outside clock has already played                                                                         | src/engine/time/transport/book.ts:226 (Book.sought)                                                    |     7 |     2 | medium   |
+| D73 | A new announcement at the seek timestamp is silently skipped                                                                              | src/engine/time/transport/book.ts:278 (Book.marks)                                                     |     8 |     1 | medium   |
+| D74 | A held ticker can sync every frame while skipping its after callbacks                                                                     | src/engine/time/transport/ticker.ts:160 (ticker.frame)                                                 |     8 |     2 | medium   |
+| D75 | A reversing owner hides a forward hit on a backward child                                                                                 | src/engine/time/transport/book-items.ts:57 (peak)                                                      |     8 |     3 | medium   |
+| D76 | An outside clock suspension leaves an old booking scheduled after it should be retaken                                                    | src/engine/time/transport/book.ts:373 (Book.scan), src/engine/time/transport/book.ts:284 (Book.marks)  |     8 |     1 | medium   |
+| D77 | Cancel can leave a booking still ahead on the outside clock                                                                               | src/engine/time/transport/book.ts:209 (Book.cancel)                                                    |     9 |     2 | medium   |
+| D78 | Removing the last gridded mix leaves its boundary timer scheduled                                                                         | src/engine/time/transport/ticker.ts:217 (add removal callback)                                         |    10 |     1 | low      |
+| D79 | A hit exactly at a reversal is missed at the inclusive late cutoff                                                                        | src/engine/time/transport/book-items.ts:48 (latePeak)                                                  |    10 |     1 | low      |

@@ -2,8 +2,9 @@
  "area": "core.time.transport.book",
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
+  "src/engine/time/transport/book-items.ts",
   "src/engine/time/transport/book.ts",
-  "src/engine/time/transport/pace.ts",
+  "src/engine/time/transport/doze.ts",
   "src/engine/time/transport/ticker.ts"
  ],
  "occasions": [
@@ -60,6 +61,61 @@
    "at": "2026-12-09T02:47:55.501Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2815401,
+   "minutes": 2.1868166666666666,
+   "at": "2026-12-23T00:36:44.133Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.401944,
+   "minutes": 2.5704833333333332,
+   "at": "2026-12-23T00:39:25.891Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3869695,
+   "minutes": 3.0959499999999998,
+   "at": "2026-12-23T00:42:48.112Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2858315,
+   "minutes": 1.9537166666666668,
+   "at": "2026-12-23T00:44:57.308Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3362639,
+   "minutes": 2.3966333333333334,
+   "at": "2026-12-23T00:47:32.661Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -187,21 +243,21 @@
    "sightings": [
     1,
     2,
-    3,
-    4,
-    5
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4,
-     5
+     3
     ]
    },
    "fix": [
     "src/engine/time/transport/book.ts"
+   ],
+   "late": [
+    4,
+    5
    ]
   },
   {
@@ -223,19 +279,19 @@
    "sightings": [
     1,
     2,
-    3,
-    4,
-    5
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4,
-     5
+     3
     ]
-   }
+   },
+   "late": [
+    4,
+    5
+   ]
   },
   {
    "id": "D8",
@@ -261,7 +317,11 @@
    },
    "fix": [
     "src/engine/time/transport/pace.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D17"
+   }
   },
   {
    "id": "D9",
@@ -363,18 +423,20 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    4,
-    5
+    7
    ],
    "sources": {
     "codex": [
      1,
-     4,
-     5
+     7
     ]
    },
    "fix": [
     "src/engine/time/transport/book.ts"
+   ],
+   "late": [
+    4,
+    5
    ]
   },
   {
@@ -421,6 +483,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D18"
    }
   },
   {
@@ -542,15 +608,16 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    5
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     5
+     3
     ]
-   }
+   },
+   "late": [
+    5
+   ]
   },
   {
    "id": "D22",
@@ -618,6 +685,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D20"
    }
   },
   {
@@ -641,6 +712,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D21"
    }
   },
   {
@@ -664,6 +739,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D22"
    }
   },
   {
@@ -734,6 +813,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D19"
    }
   },
   {
@@ -901,6 +984,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D23"
    }
   },
   {
@@ -946,6 +1033,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D24"
    }
   },
   {
@@ -989,6 +1080,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D25"
    }
   },
   {
@@ -1032,6 +1127,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D26"
    }
   },
   {
@@ -1070,6 +1169,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D27"
    }
   },
   {
@@ -1109,6 +1212,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D28"
    }
   },
   {
@@ -1147,6 +1254,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D29"
    }
   },
   {
@@ -1185,6 +1296,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D30"
    }
   },
   {
@@ -1228,6 +1343,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D31"
    }
   },
   {
@@ -1258,6 +1377,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D32"
    }
   },
   {
@@ -1292,6 +1415,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D33"
    }
   },
   {
@@ -1332,6 +1459,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D34"
    }
   },
   {
@@ -1373,11 +1504,930 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A sync can skip the history floor when a reverse ramp turns between frames",
+   "where": "src/engine/time/transport/drive.ts:38 (driven)",
+   "severity": "medium",
+   "scenario": "With taped history from mix time 0, sync to 10, set rate to -1, then ramp to +1 over 100 ms. The ramp crosses the history floor after about 11.3 ms. A sync 20 ms later stops at 0 and cancels the ramp. If the first sync is instead 100 ms later, the endpoint is back at 10, so the drive misses the floor and hands off to live playback at +1. The history stop depends on how often the host syncs.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/time/clock.ts"
+   ],
+   "size": "function",
+   "cause": "floor detection checks the sampled endpoint and rate only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.stamps",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D11",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "core.time.transport.drive",
+      "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+      "id": "D10",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D36"
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A seek listener can leave the drive anchored to a time before its own seek",
+   "where": "src/engine/time/transport/drive.ts:45 (driven)",
+   "severity": "medium",
+   "scenario": "Sync a taped transport at 0 and 100, set rate to -1, and attach a one-shot onSeek listener that seeks to 80. Sync at 150. The internal seek reaches 50 and delivers the listener while driving is still true. The listener's seek lands at 80, but Transport.sought skips re-anchoring it. The next sync at 160 goes to 40 instead of continuing from 80 to 70.",
+   "fix": [
+    "src/engine/history/seek/entry.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "internal seek guard remains active during host listener delivery",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.stamps",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D12",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "core.time.transport.drive",
+      "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+      "id": "D11",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "drivenWhen predicts a future arrival time that the drive would never reach because it stops at the history floor first",
+   "where": "src/engine/time/transport/drive.ts:118 (drivenWhen)",
+   "severity": "medium",
+   "scenario": "With a tape and history back to 0, sync at 0 and 20, set rate to -1 and ramp to +1 over 200 ms. Immediately ask when(30). It returns host time 230 from the forward leg of the ramp. Sync at 120 and the drive hits the floor and cancels the ramp, so 30 is unreachable under the current controls and when(30) should return Infinity.",
+   "size": "function",
+   "cause": "inverting the unbounded ramp past the floor crossing",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/clock.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.stamps",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.drive",
+      "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+      "id": "D13",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D38"
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A reverse rate write can skip waking another mix on the same transport",
+   "where": "src/engine/time/transport/drive.ts:90 (steer)",
+   "severity": "medium",
+   "scenario": "Run two mixes A and B in that order on a shared taped transport, sync so both have cleared their pending changes, and register an onWake listener on A that drops A. Set the transport rate to -1. Stirring A invokes its listener immediately and removes A from the member array. B shifts into the slot the iteration already visited and its onWake listener never receives the rate change.",
+   "size": "function",
+   "cause": "invoking wake listeners while iterating the live member list",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.stamps",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.drive",
+      "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+      "id": "D15",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D39"
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Reverse playback stops at the memory boundary even after older history has been prepared",
+   "where": "src/engine/time/transport/drive.ts:108 (driveFloor)",
+   "severity": "medium",
+   "scenario": "Use taped history with a store and 100 ms of memory. Sync from 0 through 300 in 50 ms steps so frames page out and the memory floor becomes 200. Await prepare(100), set rate -1, and sync at host time 500. The target is mix time 100 and a direct seek to it can load the prepared frames. Reverse playback clamps to 200 and zeroes its rate before seeking, leaving the prepared history unused.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "memory floor used as the floor of prepared history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.stamps",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.drive",
+      "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+      "id": "D16",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D40"
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A drive held at rate zero never reaches a pending voice's host start",
+   "where": "src/engine/time/transport/drive.ts:49 (driven)",
+   "severity": "medium",
+   "scenario": "On a taped mix, cue a voice for a future host timestamp at the initial frame, make another recorded call at mix time 100, then reverse to the initial frame. The drive stops at rate 0 and remains installed because the later call is still ahead. Continue syncing beyond the voice's scheduled host start. The held branch leaves transport.u frozen and only moves waiting voices when stirred, so the pending voice never starts. A host-timestamp start is supposed to land while the mix clock is paused.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "the held drive advances neither the host cursor nor waiting voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.stamps",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D18",
+     "sightings": [
+      3
+     ],
+     "from": {
+      "area": "core.time.transport.drive",
+      "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+      "id": "D17",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D41"
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A zero-rate drive strands future tape calls recorded at the current mix time.",
+   "where": "src/engine/time/transport/drive.ts:62 (driven)",
+   "severity": "medium",
+   "scenario": "On a taped transport, pause at mix time 100, sync at later host timestamps while paused, and record a cue in a later frame at mix time 100. Seek by frame to a paused frame before the cue, then set rate to 0 and continue syncing. The explicit rate write installs a drive because the cue is ahead on the tape. Every sync takes the same-position branch, which never replays the cue, and the drive cannot hand off because the cue remains ahead. Ordinary paused syncs still replay calls when their recorded host time arrives.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "function",
+   "cause": "the stationary drive neither advances same-position replay nor hands it back to the paced clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.pace",
+    "id": "D42"
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A canceled clock edit can still reanchor a voice at the next wake",
+   "where": "src/engine/time/transport/doze.ts:74 (wakeVoice)",
+   "severity": "medium",
+   "scenario": "Start a voice at mix time 0 with the transport paused and sync several host frames at 0. After reading `inert`, change the voice's rate and seek back to an earlier paused frame where the voice had its original clock. Make a host call such as announcing a mark to branch away from that rate edit, then seek ahead to mix time 50. Restoring the old controls leaves the voice's deferred wake fields set, and the original clock still shares the discarded edit's anchor time of 0. The wake reanchors that old clock at 50, so the voice reads its starting position instead of advancing to 50.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "deferred wake survives rewind and is matched only by anchor time",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.stamps",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.transport",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D39",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Replaying multiple rate writes from one sleep moves the voice to the wrong elapsed time.",
+   "where": "src/engine/time/transport/doze.ts:36 (doze)",
+   "severity": "medium",
+   "scenario": "Let a taped mix with a settled motion voice sleep at mix time 100. Set the handle's rate to 2 and then 3 before waking at mix time 200. Live, both writes anchor at 100 and the wake moves the final anchor to 200 without changing its elapsed time. On replay the first write immediately moves its anchor to 200. The second write still runs at mix time 100, so it computes elapsed by running rate 2 backward for 100 ms before its own anchor gets moved to 200. The replayed voice wakes 200 voice ms behind the original.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "replay reanchors each edit before subsequent edits in the same sleep",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.stamps",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D21",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A sleeping motion edit can replay in the opposite order from live playback",
+   "where": "src/engine/time/transport/doze.ts:109 (wakeMotions)",
+   "severity": "medium",
+   "scenario": "On a taped mix with a resting motion voice that started at 0 and has already met its subject, sync to 100 and read inert. Set the subject to 1 without a time, then set it to 2 explicitly at voice time 200. Wake at 200. Retiming removes the first change and inserts it after the second at the same timestamp, so the live value is 1. Seek back before the edits and replay them. The tape now supplies time 200 for both and inserts them in host call order, so the value is 2.",
+   "fix": [
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "function",
+   "cause": "wake-time reinsertion loses the original tie order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.stamps",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D22",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Waking a sleeping voice rewrites the pose of a frame already read.",
+   "where": "src/engine/time/transport/doze.ts:81 (wakeVoice)",
+   "severity": "medium",
+   "scenario": "On a taped mix, cue a 100 ms patch that rises from 0 to 10 and freezes after. Sync at 500 and 1000, then read inert before probing frame 1000. Seek the handle to 50, then probe that frame and get 5. Sync at 2000 to wake the voice. Projecting the numbered frame at 1000 now reads 0 because its early seek record has anchorNow 2000 and evaluates at negative elapsed. The numbered projection should still show 5 as it did on the original read.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "wake shifts the anchor in a historical control instead of recording a separate wake-time change",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.stamps",
+     "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+     "id": "D23",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "An unseen staggered subject can wait an extra stagger interval after a sleeping retarget",
+   "where": "src/engine/time/transport/doze.ts:107 (wakeMotions)",
+   "severity": "medium",
+   "scenario": "Cue a constant tween from 0 to 0 with no subject list and a stagger of 150 ms. Start at 0, sync at 100 without probing the subject, and read inert. Retarget that subject to 10 while asleep, then sync at 200. The change's firstAt was clamped to 0 at the sleeping frame. Wake adds the full 100 ms of voice advancement, stamping the retarget at subject time 100 even though the subject is at time 50 on wake. The first 50 ms of the tween are therefore delayed by 50 ms.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "a subject-local time clamped at its start is shifted by an unclamped voice-time delta",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D13",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A sleeping child clock write takes effect too early when its owner rewinds",
+   "where": "src/engine/time/transport/doze.ts:67 (wakeVoice)",
+   "severity": "medium",
+   "scenario": "Give an owner a 100 ms child that freezes after its pass. Sync at 0 and 1000, read inert, set the child's rate to 0, then sync at 2000. Seek the owner back to elapsed 1500 and read the child's rate. The child still reports 0 although the write counted from owner time 2000 and the prior rate of 1 should be restored. The wake moves anchorNow to 2000 but leaves clockSince at 1000, and unfit chooses the segment by clockSince.",
+   "fix": [
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "function",
+   "cause": "wake moves the clock anchor and leaves the owned clock's segment boundary behind",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D14",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Waking can retime a motion call that a seek already took back",
+   "where": "src/engine/time/transport/doze.ts:96 (wakeMotions)",
+   "severity": "medium",
+   "scenario": "With history, let a met motion voice settle, read inert, and retarget it without a time. Before the waking sync, seek back to a frame where the voice already existed but the retarget did not. When that seek moves the mix, wakeMotions still finds the voice by ID and calls retime on the removed change. Retime rewrites the tape's linked copy even though the change is absent from the live motion, so the old future replays with a time computed from the seek destination.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "function",
+   "cause": "deferred motion changes survive the rewind that removes them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.book",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.transport",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D14",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Reading ahead writes a subject's deferred fade into the live voice",
+   "where": "src/engine/time/transport/doze.ts:61 (wakeVoice)",
+   "severity": "medium",
+   "scenario": "Let a voice rest, read inert as true, and request a fade of one subject over 100 ms. Without syncing, project ahead on a mix with no tape. The projection copies the ramp object but writes it into the parts map it shares with the live voice. The real waking sync then sees waking already cleared and leaves the fade anchored to the projection time instead of the sync time.",
+   "fix": [
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "function",
+   "cause": "copying the ramp does not isolate the map entry that holds it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.book",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.transport",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D20",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Waking an already sampled retarget can reverse its order relative to an explicit change.",
+   "where": "src/engine/time/transport/doze.ts:96 (wakeMotions)",
+   "severity": "medium",
+   "scenario": "On a resting motion whose subject was met in an earlier frame, sync at 100 and read inert before probing that frame. Make an untimed retarget and probe so it commits at the old time. Queue another retarget explicitly for the subject's time corresponding to 150, then wake at 200. The slept retarget should execute after the explicit one. Instead, retime moves the already committed stretch in place. Without history, the pending explicit retarget subsequently replaces that stretch, leaving the explicit target last.",
+   "fix": [
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "design",
+   "cause": "retiming an applied stretch changes its timestamp without reapplying changes in order",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.book",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.transport",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D28",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A voice that finishes between its cue and the next sync loses every hit",
+   "where": "src/engine/time/transport/book.ts:316 (Book.hits)",
+   "severity": "medium",
+   "scenario": "With a booker already installed, cue a 10 ms voice from a between-reads callback after the current booking pass, then sync 16 ms later with a 50 ms late allowance. A hit at voice ms 5 is within the late allowance, but the voice is already in the retired list and has never had a track. The retired scan skips it instead of delivering the hit late.",
+   "size": "function",
+   "cause": "retired scan requires a preexisting track",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ]
+  },
+  {
+   "id": "D66",
+   "claim": "An outside clock jump can replay an item the outside clock already passed",
+   "where": "src/engine/time/transport/book.ts:373 (Book.scan)",
+   "severity": "medium",
+   "scenario": "At host and outside time 0, book a hit for 100 ms using 150 ms lookahead. At host time 16, the outside clock reads 120 ms and has passed the booking. The offset snaps to the outside reading, so the hit now maps to 204 ms. Because the old host time 100 is still ahead of 16, scan retracts the old hit and queues it again. Book.marks makes the same decision for a mark at 100 ms.",
+   "size": "function",
+   "cause": "retiming eligibility follows the old host deadline",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ]
+  },
+  {
+   "id": "D67",
+   "claim": "A failed wake subscription leaves a phantom mix driving the ticker",
+   "where": "src/engine/time/transport/ticker.ts:204 (ticker.add)",
+   "severity": "medium",
+   "scenario": "Add a Ticked adapter whose onWake throws while subscribing to a closed source. add throws and hands out no remove, but leaves the adapter in mixes without an unwakes entry. When a working mix is added and later goes inert, the failed adapter can keep requesting frames through its inert or next result even though the ticker never syncs it.",
+   "size": "line",
+   "cause": "membership is published before subscription succeeds",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ]
+  },
+  {
+   "id": "D68",
+   "claim": "Waking inside an after callback can leave a timer alive after close",
+   "where": "src/engine/time/transport/ticker.ts:188 (frame)",
+   "severity": "medium",
+   "scenario": "A gridded mix has its next boundary a second away. An after callback calls wake once, scheduling a frame immediately and setting woken. At the end of the same frame the ticker also starts a sleep timer. The extra frame bypasses the boundary guard because it was woken, and starts a second timer, overwriting the only stored timer handle. Closing before the boundary cancels only the second timer. The first can still request a frame after close.",
+   "size": "function",
+   "cause": "sleep timer scheduled despite an already requested frame",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ]
+  },
+  {
+   "id": "D69",
+   "claim": "A sync that straddles a running ramp's peak can drop a late hit",
+   "where": "src/engine/time/transport/book.ts:383 (Book.scan)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms voice at rate 1 with a hit at voice ms 49, ramp to -1 over 200 ms, and sync at host 0 and 120 with ahead 20 and late 100. The hit crosses near host 86, within the late window. The still-active ramp peaks at host 100, before the interval passed to furthest. The voice reads 48 at 120 and 42 at 140, so the scan misses the hit.",
+   "fix": [
+    "src/engine/time/transport/book-items.ts"
+   ],
+   "size": "function",
+   "cause": "active peaks checked only from the current sync forward",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A distant grid boundary can spin the ticker's timer",
+   "where": "src/engine/time/transport/ticker.ts:125 (sleepUntil)",
+   "severity": "medium",
+   "scenario": "A Ticked object returns its next scheduled change three days away. The delay exceeds the signed 32-bit timer maximum. On Node it becomes a 1 ms timeout. With grain 'timer', the early frame guard then requests frames at the ticker's normal cadence until the distant boundary instead of sleeping toward it.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded delay passed to setTimeout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A throwing wake unsubscribe leaves the removed mix syncing",
+   "where": "src/engine/time/transport/ticker.ts:216 (ticker.add remove callback)",
+   "severity": "low",
+   "scenario": "A custom Ticked returns an unsubscribe that throws during cleanup. Calling its last remove decrements the count to zero and marks the remover called, then the throw bypasses deletion from both ticker collections. The mix still syncs, and retrying the remove is a no-op.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "function",
+   "cause": "ticker state cleaned up only after user callback returns",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A mix seek retracts bookings the outside clock has already played",
+   "where": "src/engine/time/transport/book.ts:226 (Book.sought)",
+   "severity": "medium",
+   "scenario": "Sync at host and audio time 0, booking a hit for 100 ms. Let the audio clock advance to 120 without another mix sync, then seek the mix. The old booking's cancel callback fires even though the audio event has played. Calling Booker.cancel at the same point would leave that event alone because it reads the audio clock first.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "function",
+   "cause": "seek teardown uses the previous host sync as its playback cutoff",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A new announcement at the seek timestamp is silently skipped",
+   "where": "src/engine/time/transport/book.ts:278 (Book.marks)",
+   "severity": "medium",
+   "scenario": "With history, a running booker and a 40 ms late window, seek and then immediately announce a mark with the default time. Announce stamps it at the current transport host coordinate. Sync 16 ms later. The new mark is in the late window, but the seek floor rejects it because its timestamp equals the seek timestamp. The floor should exclude marks from before the seek, while this announcement was created afterward.",
+   "fix": [
+    "src/engine/time/transport/book.ts",
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "design",
+   "cause": "seek cutoff tracks timestamp without announcement identity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A held ticker can sync every frame while skipping its after callbacks",
+   "where": "src/engine/time/transport/ticker.ts:160 (ticker.frame)",
+   "severity": "medium",
+   "scenario": "Add an inert mix and hold the ticker, or hold a ticker with no mixes to schedule another animation. After the first frame, the ticker keeps running but never calls the registered after callback. The public after contract promises a callback on each frame after sync, including frames the caller explicitly keeps running with hold. The same discrepancy with gridded mixes is asserted by the existing ticker-grid test.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts",
+    "src/types/ticker.ts",
+    "test/engine/time/transport/ticker-grid.test.ts"
+   ],
+   "size": "design",
+   "cause": "draw detection gates a callback documented as a frame notification",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A reversing owner hides a forward hit on a backward child",
+   "where": "src/engine/time/transport/book-items.ts:57 (peak)",
+   "severity": "medium",
+   "scenario": "Give an owner a rate of -1 and a seek of 100 ms, and cue a child under it at owner time 0 at rate -1 with a seek of 200 ms. Ramp the owner from -1 to +1 over 100 ms. The child's elapsed time rises from 100 to 125 at the owner's turn and falls back to 100 at the end. With ahead 0, a late window of 100 ms, and syncs at the start and end of the ramp, the child should take a hit at 120 ms late. Both peak scans reject the owner's negative-to-positive ramp, so the child is scanned only to 100 and never delivers that hit.",
+   "fix": [
+    "src/engine/time/transport/book-items.ts",
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "design",
+   "cause": "turning points are classified by the owner's local rate instead of the hit voice's effective elapsed time",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "An outside clock suspension leaves an old booking scheduled after it should be retaken",
+   "where": "src/engine/time/transport/book.ts:373 (Book.scan), src/engine/time/transport/book.ts:284 (Book.marks)",
+   "severity": "medium",
+   "scenario": "Book a hit for host time 100 and outside time 1100 at host time 0, then suspend the external audio clock at 1000 while the host continues. Sync at host time 120 with a 40 ms late window. The resynced mapping moves the booking by more than 1 ms and the old booking is still queued at outside time 1100. The booker keeps it because both host times are already due, then deletes the hit's record. It should cancel the still-queued schedule and retake the hit late at the outside clock's current reading. Marks also keep their stale schedule.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "function",
+   "cause": "retiming treats a passed host deadline as played even when the outside clock has yet to reach the booking",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Cancel can leave a booking still ahead on the outside clock",
+   "where": "src/engine/time/transport/book.ts:209 (Book.cancel)",
+   "severity": "medium",
+   "scenario": "Book a hit at host time 100 ms while the outside clock is aligned, then suspend the outside clock at 80 ms and sync at host time 105 ms. The hit has yet to play. The sync drops its booking at line 159 based on host time, so cancel cannot retract it before the outside clock resumes. Cancel promises to retract every booking still ahead.",
+   "size": "design",
+   "cause": "booking retention and teardown use host time as a playback test",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Removing the last gridded mix leaves its boundary timer scheduled",
+   "where": "src/engine/time/transport/ticker.ts:217 (add removal callback)",
+   "severity": "low",
+   "scenario": "Add a gridded mix with a cue a minute away and let the ticker go to sleep toward its boundary. Remove the mix while keeping the shared ticker for later use. The timer remains scheduled for the former mix's boundary and still requests an empty frame. In a timer-driven Node host it can also keep the process running until that boundary.",
+   "size": "function",
+   "cause": "removal leaves the old sleep deadline armed",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A hit exactly at a reversal is missed at the inclusive late cutoff",
+   "where": "src/engine/time/transport/book-items.ts:48 (latePeak)",
+   "severity": "low",
+   "scenario": "From elapsed 0 at mix time 0, ramp a voice from +1 to -1 over 200 ms and place a hit at elapsed 50, the maximum reached at mix time 100. With ahead 20 and late 20, sync at 0 and then at 120 after a stalled frame. The hit is exactly 20 ms late, which Book.sync permits, but latePeak excludes a peak at its lower bound (100). The current backward reading is below 50, so the hit never enters the batch.",
+   "size": "function",
+   "cause": "exclusive lower bound for the peak scan",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
    }
   }
  ],
  "lines": 738,
- "reviewAt": "fc7db0ff2799b467d76d3feeed84ef4649039209",
+ "reviewAt": "47a3dbce85115225e476bd594966ba472858ab43",
  "fixMoves": [
   {
    "run": 19,
@@ -1399,6 +2449,20 @@
    "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "to": "fc7db0ff2799b467d76d3feeed84ef4649039209",
    "changed": true
+  },
+  {
+   "run": 321,
+   "after": 5,
+   "from": "fc7db0ff2799b467d76d3feeed84ef4649039209",
+   "to": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+   "changed": false
+  },
+  {
+   "run": 337,
+   "after": 5,
+   "from": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+   "to": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -1419,6 +2483,25 @@
    "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": false
+  },
+  {
+   "id": "D65",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 10,
+   "from": "47a3dbce85115225e476bd594966ba472858ab43",
+   "to": "47a3dbce85115225e476bd594966ba472858ab43",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "to": "47a3dbce85115225e476bd594966ba472858ab43",
+   "kept": 0.932,
+   "gained": 2,
+   "lost": 1
   }
  ]
 }
