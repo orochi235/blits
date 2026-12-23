@@ -70,6 +70,13 @@ describe('CodePane', () => {
     expect(press(el, 'Tab')).toBe(false);
   });
 
+  it.each([null, 'bad'])('describes the way out by keyboard, with error %s', (error) => {
+    const el = mount({ value: 'x', onCommit: () => {}, label: 'code', error });
+    const ids = el.getAttribute('aria-describedby')?.split(' ') ?? [];
+    const text = ids.map((id) => document.getElementById(id)?.textContent);
+    expect(text).toEqual([...(error ? [error] : []), expect.stringMatching(/Escape, then Tab/)]);
+  });
+
   it('indents at the DOM selection and moves the caret immediately', () => {
     const el = mount({ value: 'one\ntwo', onCommit: () => {}, label: 'code' });
     el.setSelectionRange(4, 7);

@@ -22,7 +22,9 @@ function insert(el: HTMLTextAreaElement, text: string) {
 
 export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }: CodePaneProps) {
   const { draft, setDraft, commit } = useDraft(value, onCommit);
-  const errorId = `${useId()}-error`;
+  const id = useId();
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
   const gutter = useRef<HTMLOListElement>(null);
   const code = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
@@ -57,7 +59,12 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
   const lines = Math.max(rows, lineCount(draft));
   return (
     <div className={s.pane}>
-      <span className={s.label}>{label}</span>
+      <div className={s.head}>
+        <span className={s.label}>{label}</span>
+        <span id={hintId} className={s.hint}>
+          Tab indents. Press Escape, then Tab, to move on.
+        </span>
+      </div>
       <div className={error ? s.bodyBad : s.body}>
         <ol ref={gutter} className={s.gutter} aria-hidden="true">
           {Array.from({ length: lines }, (_, i) => (
@@ -76,7 +83,7 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
           spellCheck={false}
           aria-label={label}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={error ? `${errorId} ${hintId}` : hintId}
           onScroll={(e) => {
             if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop;
           }}
