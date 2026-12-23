@@ -102,6 +102,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   met for the first time was checked against every voice off lanes, so cueing 10,000 one-subject `fn` voices made the
   first frame take about 430 ms. It is back to about 22 ms: the voices off lanes that name subjects are looked up by subject.
 
+- `Ticker.after` and `Ticker.hold` say when a frame skips the `after` callbacks: one that shows nothing new, as between the
+  lines of a `grid`, even under a hold.
+
 ## 3.0.0
 
 ### Breaking

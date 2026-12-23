@@ -58,13 +58,16 @@ export interface Ticker {
    */
   add(mix: Ticked): () => void;
   /**
-   * Calls `fn` each frame, after every mix has synced, with the frame's timestamp. Returns an
+   * Calls `fn` after each frame that may show something new, once every mix has synced, with the
+   * frame's timestamp. Where every mix is inert or on a {@link MixOptions.grid | `grid`}, a frame
+   * that reaches no grid line syncs but skips `fn`, unless something woke the loop. Returns an
    * unsubscribe. Throws once the ticker is closed.
    */
   after(fn: (timestamp: number) => void): () => void;
   /**
-   * Keeps frames coming whatever the mixes say, until the returned release is called. Throws once
-   * the ticker is closed.
+   * Keeps frames and syncs coming whatever the mixes say, until the returned release is called. It
+   * does not make {@link Ticker.after | `after`} run on frames that show nothing new; `wake` does, for one
+   * frame. Throws once the ticker is closed.
    */
   hold(): () => void;
   /**
