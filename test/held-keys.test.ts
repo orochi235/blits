@@ -125,6 +125,49 @@ describe('a motion voice paused under history', () => {
   });
 });
 
+describe('a motion voice paused under history, its subjects each met and let go of once', () => {
+  const paused = () => {
+    const m = mix<string, P>(kit<P>({ x: sum() }), { history: { ms: 50, tape: createHistory } });
+    m.sync(0);
+    m.cue({ patch: spring<string, P, number>('x', { from: 0, to: 10 }), stagger: () => 500 });
+    m.sync(10);
+    m.rate = 0;
+    const cued = (mixerOf(m) as unknown as { cued: Voice<string, P>[] }).cued;
+    return { m, voice: cued[0] as Voice<string, P> };
+  };
+
+  it('keeps a log bounded by the frames a seek can land on', () => {
+    for (const across of [false, true]) {
+      const { m, voice } = paused();
+      for (let i = 0; i < 1000; i++) {
+        m.sync(10 + i);
+        m.probe(`s${i}`);
+        // In the frame it was met, or in the next.
+        m.drop(`s${across ? i - 1 : i}`);
+      }
+      expect(voice.metRead?.length ?? 0).toBeLessThan(200);
+    }
+  });
+
+  it('puts one back at a seek between its meeting and its leaving, after a sweep', () => {
+    const { m, voice } = paused();
+    m.sync(20);
+    m.probe('kept');
+    m.sync(21);
+    const between = (m as unknown as { seq: number }).seq;
+    m.sync(22);
+    m.drop('kept');
+    for (let i = 0; i < 200; i++) {
+      m.probe(`s${i}`);
+      m.drop(`s${i}`);
+    }
+    expect(voice.metRead?.length).toBeLessThan(100);
+    m.sync(23);
+    m.seek({ frame: between });
+    expect([...(voice.met ?? [])]).toContain('kept');
+  });
+});
+
 describe('a staggered voice that plays on', () => {
   it('lets go of the records it listed while their origin was ahead, once all have passed', () => {
     const m = mix<Dot, P>(kit<P>({ x: sum() }));

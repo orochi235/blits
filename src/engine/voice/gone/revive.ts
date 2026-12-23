@@ -123,7 +123,8 @@ interface PackedVoice {
   /** Subjects met inside their stagger and unread; absent from a store written before a voice kept them. */
   met?: Key[] | null;
   /** Those read since, with the frame; absent from a store written before a voice kept them. */
-  metRead?: [Key, number][] | null;
+  /** Each leaving's subject, frame, and the frame of its meeting, which older archives lack. */
+  metRead?: [Key, number, number?][] | null;
   staggers?: PackedStaggers<Key>;
 }
 
@@ -360,7 +361,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
       p.early,
     ]),
     met: voice.met === null ? null : [...voice.met].map((s) => keyOf(s)),
-    metRead: voice.metRead?.map((e) => [keyOf(e.subject), e.seq]) ?? null,
+    metRead: voice.metRead?.map((e) => [keyOf(e.subject), e.seq, e.met]) ?? null,
     staggers: voice.staggers?.pack((subject) => keyOf(subject)),
     weakKeys: [...weak],
   };
@@ -489,9 +490,10 @@ export function reviveVoice<I, O>(
     );
   voice.met = d.met ? new Set(d.met.filter(live).map(subjectOf)) : null;
   voice.metRead =
-    (d.metRead == null ? undefined : entries(d.metRead))?.map(([key, seq]) => ({
+    (d.metRead == null ? undefined : entries(d.metRead))?.map(([key, seq, met = -1]) => ({
       subject: subjectOf(key),
       seq,
+      met,
     })) ?? null;
   return {
     voice,

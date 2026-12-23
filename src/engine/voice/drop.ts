@@ -112,7 +112,7 @@ export function dropIn<I, O>(
     if (voice.out !== out) noteControls(this, voice);
     unkey(this, voice, subject);
   }
-  unmeet(this, voice, subject);
+  unmeet(this, voice, subject, held);
   if (!this.projecting) this.forgot?.(voice, subject);
   if (voice.motion !== undefined) this.releaseIn(voice.motion, subject, kept);
   if (voice.motionLoan?.velocities.has(subject)) {

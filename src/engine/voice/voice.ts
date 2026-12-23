@@ -196,6 +196,13 @@ export interface Rise {
   waking?: boolean;
 }
 
+/** A subject that left a motion voice's `met` in frame `seq`, met first in frame `met`: -1 unknown. */
+export interface MetRead<I> {
+  readonly subject: I;
+  readonly seq: number;
+  met: number;
+}
+
 export class Voice<I, O> {
   state: 'pending' | 'live' | 'frozen' | 'fading' | 'done' = 'pending';
   rate: number;
@@ -366,7 +373,7 @@ export class Voice<I, O> {
    */
   met: Set<I> | null = null;
   /** Under history, those `still` found read, with the frame it did, for a seek back before it. */
-  metRead: { subject: I; seq: number }[] | null = null;
+  metRead: MetRead<I>[] | null = null;
   /**
    * Under history, an owner's seeks forward after frame `seq`, with the voices under it that were
    * yet to start, which the next frame passes in order: a seek back to that frame does so again.

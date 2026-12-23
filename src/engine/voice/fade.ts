@@ -248,7 +248,7 @@ function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, departing
     if (voice.out !== out) noteControls(mix, voice);
     unkey(mix, voice, subject);
   }
-  unmeet(mix, voice, subject);
+  unmeet(mix, voice, subject, held);
   if (head === undefined) return;
   unlink(mix, head);
   if (voice.laned && head.slot >= 0) mix.lanes?.part(voice.id, head.slot);

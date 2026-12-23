@@ -11,7 +11,7 @@ import { startedAt } from '../../time/started.js';
 
 import { refile, schedule } from '../due.js';
 import { delayOf, staggerMet } from '../stagger/delay.js';
-import type { Voice } from '../voice.js';
+import type { MetRead, Voice } from '../voice.js';
 import { aimsAt, changed } from './chain.js';
 import type { Share } from './everyone.js';
 import { wholeRecord } from './record.js';
@@ -195,12 +195,19 @@ function leaving<I, O>(voice: Voice<I, O>, now: number): boolean {
 
 /**
  * Notes, under history, that a subject left a motion voice's `met` in this frame, for a seek back
- * before it to put back. Only frames memory still holds are kept; a store pages the rest.
+ * before it to put back; `held` is the record it was met with, where it had one. Only frames memory
+ * still holds are kept; a store pages the rest.
  */
-export function metLeft<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
+export function metLeft<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown> | undefined,
+): void {
   voice.metRead ??= [];
   const read = voice.metRead;
-  read.push({ subject, seq: mix.transport.seq });
+  const met = held?.metSeq ?? -1;
+  read.push({ subject, seq: mix.transport.seq, met: Number.isFinite(met) ? met : -1 });
   // While the clock holds, frames leave from the middle and the oldest stays, so `trimMeetings`
   // never reaches these: a sweep at each doubling keeps them bounded by the frames a seek can land on.
   if (read.length >= (nextMetSweep.get(read) ?? 64)) sweepMeetings(mix, read);
@@ -210,21 +217,25 @@ export function metLeft<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I):
 const nextMetSweep = new WeakMap<object, number>();
 
 /**
- * Lets go of a subject's leaving from `met` that a later one of the same subject stands for: no frame
- * a seek can land on lies between them, so a seek puts back both or neither.
+ * Lets go of the leavings from `met` no seek needs: one with no frame a seek can land on between its
+ * meeting and it, and one a later leaving of the same subject stands for, with none between the two.
  */
-function sweepMeetings<I, O>(mix: Mixer<I, O>, read: { subject: I; seq: number }[]): void {
+function sweepMeetings<I, O>(mix: Mixer<I, O>, read: MetRead<I>[]): void {
   const frames = mix.transport.frames;
-  const later = new Map<I, number>();
+  const later = new Map<I, MetRead<I>>();
   let kept = read.length;
   for (let i = read.length - 1; i >= 0; i--) {
     const e = read[i] as (typeof read)[number];
+    if (e.met >= 0 && !frames.landsBetween(e.met, e.seq)) continue;
     const next = later.get(e.subject);
-    if (next !== undefined && !frames.landsBetween(e.seq, next)) continue;
-    later.set(e.subject, e.seq);
+    if (next !== undefined && !frames.landsBetween(e.seq, next.seq)) {
+      // It answers from here on for the frames between this one's meeting and its leaving too.
+      next.met = Math.min(next.met, e.met);
+      continue;
+    }
+    later.set(e.subject, e);
     read[--kept] = e;
   }
-  // The newest leaving of each subject stays, so some always do.
   read.splice(0, kept);
   nextMetSweep.set(read, Math.max(64, read.length * 2));
 }
@@ -253,12 +264,17 @@ export function trimMeetings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   else read.splice(0, count);
 }
 
-/** Takes a subject let go of out of a motion voice's `met`, noting it under history. */
-export function unmeet<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
+/** Takes a subject let go of, with the record it had, out of a motion voice's `met`, noting it under history. */
+export function unmeet<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown> | undefined,
+): void {
   const met = voice.met;
   if (met === null || !met.delete(subject)) return;
   if (met.size === 0) voice.met = null;
-  if (mix.opts.history !== undefined && !mix.projecting) metLeft(mix, voice, subject);
+  if (mix.opts.history !== undefined && !mix.projecting) metLeft(mix, voice, subject, held);
 }
 
 interface WeakKeys {

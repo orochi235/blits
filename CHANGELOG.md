@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A paused mix with history no longer keeps every subject a staggered motion met and dropped while it stood still. It keeps those a
+  seek can still land between the meeting and the drop of.
+
 - **`drop` and a subject's fade finish where `keyOf` no longer knows the subject.** The mix asks `keyOf` once for each subject and keeps
   the answer. It asked again as it let go, so one that threw left the drop half made, and a new id left the old key behind.
 
