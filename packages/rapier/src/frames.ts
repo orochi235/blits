@@ -1,6 +1,6 @@
 import type { Paged } from '@msb235/blits';
 import type { Goal, Placed } from './rapier.js';
-import { BRANCH, FRAMES, HOLDS, type Pages } from './store.js';
+import { BRANCH, FRAMES, framesSubject, HOLDS, type Pages, UPTO } from './store.js';
 
 /** Each pushed body's force, then torque, by key. */
 export type Pushes = Record<number, number[]>;
@@ -20,6 +20,8 @@ export interface Frame {
   pushes: Pushes;
   holds: Holds;
   goals: Goals;
+  /** Set where another frame may have its `seq` too: part of a longer frame, or passed by a seek forward. */
+  shared?: true;
 }
 
 /**
@@ -37,27 +39,55 @@ export class FrameLog implements Pages {
    */
   private readonly aside = new Map<string, { from: number; frames: Frame[] }>();
 
-  private readonly bySeq = new Map<number, { at: number; holds: Holds; host: number }>();
+  /** Each frame's holds by its number, with the host time it was played or `restored` at. */
+  private readonly bySeq = new Map<
+    number,
+    { at: number; holds: Holds; host: number; restored: boolean }
+  >();
+  /** The last load that reached further back than one still fresh: the time it was for, and when it landed. */
+  private loaded: { t: number; now: number; host: number } | undefined;
 
   constructor(
     readonly name: string,
     private readonly stepAt: (at: number) => number,
+    /** The mix's own clocks, read as a load lands and as it ages. */
+    private readonly clock: () => { readonly now: number; readonly timestamp: number },
+    /** How long memory keeps what it holds, `history.ms`. */
+    private readonly ms: number,
   ) {}
 
-  hold(seq: number, at: number, holds: Holds, host = -Infinity): void {
-    this.bySeq.set(seq, { at, holds, host });
+  hold(seq: number, at: number, holds: Holds, host: number): void {
+    this.bySeq.set(seq, { at, holds, host, restored: false });
+  }
+
+  /** Whether the engine may still seek with what the last load gave it, which it keeps this long. */
+  private fresh(): boolean {
+    if (this.loaded === undefined) return false;
+    const { now, timestamp } = this.clock();
+    if (Math.max(now - this.loaded.now, timestamp - this.loaded.host) <= this.ms) return true;
+    this.loaded = undefined;
+    return false;
   }
 
   holdsAt(seq: number): { at: number; holds: Holds } | undefined {
     return this.bySeq.get(seq);
   }
 
-  /** A paused run ages in host time while its mix time stands still. */
-  forgetPaused(at: number, host: number, keep: number, newest: number): Paged[] {
+  /** Lets go of the holds of frames numbered after `seq`, which a seek back to it has replaced. */
+  back(seq: number): void {
+    for (const n of this.bySeq.keys()) if (n > seq) this.bySeq.delete(n);
+  }
+
+  /**
+   * A paused run ages in host time while its mix time stands still, from when a store gave a hold
+   * back. Of those played at one host time it keeps the newest 32.
+   */
+  forgetPaused(at: number, host: number, newest: number): Paged[] {
     const records: Paged[] = [];
     for (const [seq, h] of this.bySeq) {
-      if (h.at !== at || !Number.isFinite(h.host)) continue;
-      if (h.host >= host - keep && !(h.host === host && seq + 32 <= newest)) continue;
+      if (h.at !== at) continue;
+      if (h.host >= host - this.ms && (h.restored || h.host !== host || seq + 32 > newest))
+        continue;
       this.bySeq.delete(seq);
       records.push({ mix: this.name, stream: 'host', subject: HOLDS, seq, at, data: h.holds });
     }
@@ -66,6 +96,7 @@ export class FrameLog implements Pages {
 
   forgetHolds(t: number): Paged[] {
     const records: Paged[] = [];
+    if (this.fresh()) return records;
     for (const [seq, { at, holds }] of this.bySeq) {
       if (at >= t) continue;
       this.bySeq.delete(seq);
@@ -75,14 +106,20 @@ export class FrameLog implements Pages {
   }
 
   readonly ours = (r: Paged): boolean =>
-    r.mix === this.name && r.stream === 'host' && r.voice === undefined && r.subject === FRAMES;
+    r.mix === this.name && r.stream === 'host' && r.voice === undefined && framesSubject(r.subject);
 
-  /** Takes back the frames a store loaded, from the latest at or before `from` on. */
-  readonly restore = (records: readonly Paged[], from: number): void => {
+  /** Takes back the frames a store loaded for a seek to `t`, from the latest at or before `from` on. */
+  readonly restore = (records: readonly Paged[], from: number, t: number): void => {
+    const { now, timestamp: host } = this.clock();
+    // As the engine does, one that reaches as far back stands until it is too old.
+    if (!this.fresh() || t < (this.loaded as { t: number }).t) this.loaded = { t, now, host };
     for (const r of records) {
       if (r.mix !== this.name || r.stream !== 'host' || r.voice !== undefined) continue;
-      if (r.subject === HOLDS) this.hold(r.seq, r.at, r.data as Holds);
-      else if (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)) {
+      if (r.subject === HOLDS) {
+        // One still in memory keeps its own age.
+        if (!this.bySeq.has(r.seq))
+          this.bySeq.set(r.seq, { at: r.at, holds: r.data as Holds, host, restored: true });
+      } else if (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)) {
         const key = r.subject.slice(BRANCH.length);
         if (!this.aside.has(key)) this.aside.set(key, { from: r.at, frames: r.data as Frame[] });
       }
@@ -158,23 +195,39 @@ export class FrameLog implements Pages {
 
   private cutAfter(from: number): Frame[] {
     const start = this.after(from);
-    const prefix = this.prefix(start, from);
-    const removed = this.list.splice(start);
-    if (prefix !== undefined) this.list.push(prefix);
-    return removed;
+    return this.list.splice(this.split(start, from) ? start + 1 : start);
   }
 
-  /** The removed frame paid for steps up to the seek too, so keep those inputs at the split. */
-  private prefix(start: number, from: number): Frame | undefined {
+  /**
+   * Where `from` falls inside the stretch of the frame at `start`, logs the part up to `from` as a
+   * frame of its own: its steps took that frame's inputs, whatever is logged or let go of after
+   * `from`. Answers whether it did.
+   */
+  private split(start: number, from: number): boolean {
     const old = this.list[start];
     const before = this.list[start - 1];
-    if (old === undefined || before === undefined || !(before.at < from && from < old.at)) return;
+    if (old === undefined || before === undefined || !(before.at < from && from < old.at))
+      return false;
     const step = this.stepAt(from);
-    if (step > (before.step ?? this.stepAt(before.at))) return { ...old, at: from, step };
+    if (step <= (before.step ?? this.stepAt(before.at))) return false;
+    this.list.splice(start, 0, { ...old, at: from, step, shared: true });
+    return true;
+  }
+
+  /**
+   * Numbers the frames after `from` a seek forward to `to` has played with the frame it ended in,
+   * `seq`. A store cuts by number on a seek back, and theirs are from before the frames `from` follows.
+   */
+  pass(from: number, to: number, seq: number): void {
+    const start = this.after(to);
+    let n = this.split(start, to) ? start : start - 1;
+    for (; n >= 0 && (this.list[n] as Frame).at > from; n--)
+      this.list[n] = { ...(this.list[n] as Frame), seq, shared: true };
   }
 
   /** Lets go of the branches aside that forked before `t`, which a seek from memory no longer reaches. */
   forget(t: number, page?: (records: readonly Paged[]) => void): void {
+    if (this.fresh()) return;
     for (const [key, kept] of this.aside) {
       if (kept.from >= t) continue;
       // Alternate futures survive a cut even when the seek returns to before their fork.
@@ -215,22 +268,46 @@ export class FrameLog implements Pages {
       ((list[start - 1] as Frame).at > from || (list[start - 1] as Frame).at === at)
     )
       start--;
-    const prefix = start < end ? this.prefix(start, from) : undefined;
-    if (prefix === undefined) list.splice(start, end - start, frame);
-    else list.splice(start, end - start, prefix, frame);
+    if (this.split(start, from)) {
+      // Synced again at the time sought, the frame takes no step: the part split off took them all.
+      if (at === from) return;
+      start++;
+      end++;
+    }
+    list.splice(start, end - start, frame);
   }
 
-  /** Takes out the frames older than `t`, but the last of them, which a step at `t` may still read. */
+  /**
+   * Takes out the frames older than `t`, but the last of them, which a step at `t` may still read.
+   * None go while a seek may still use what a load brought back, which replays from them.
+   */
   takeBefore(t: number): Frame[] | undefined {
+    if (this.fresh()) return undefined;
     const list = this.list;
     let old = 0;
     while (old < list.length - 1 && (list[old + 1] as Frame).at < t) old++;
     return old > 0 ? list.splice(0, old) : undefined;
   }
 
+  /**
+   * Frames as the store keeps them. It has one record per subject and `seq`, so the subject of a
+   * one whose `seq` is another frame's too ends in its time.
+   */
+  paged(frames: readonly Frame[]): Paged[] {
+    return frames.map(({ at, seq, ...data }) => ({
+      mix: this.name,
+      stream: 'host',
+      subject: data.shared ? FRAMES + UPTO + at : FRAMES,
+      at,
+      seq,
+      data,
+    }));
+  }
+
   clear(): void {
     this.list = [];
     this.aside.clear();
     this.bySeq.clear();
+    this.loaded = undefined;
   }
 }

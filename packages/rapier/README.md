@@ -90,8 +90,8 @@ through two more channels, `kinematic2` or `kinematic3`, spread into the kit bes
 
 | Channel | 2D (`kinematic2`) | 3D (`kinematic3`) |
 |---|---|---|
-| `goal` | `vec(2, last())`, a position | `vec(3, last())`, a position |
-| `facing` | `last()`, an angle in radians | `last()`, an `[x, y, z, w]` quaternion |
+| `goal` | `vec(2, mean())`, a position | `vec(3, mean())`, a position |
+| `facing` | a `mean` the short way round, an angle in radians | a `mean` the short way round, an `[x, y, z, w]` quaternion |
 
 ```ts
 const sim = physics(kit<Pose3 & Kinematic3>({ ...channels3, ...kinematic3 }), { rapier: RAPIER });
@@ -126,7 +126,7 @@ to the copy a replay at the edge of memory would start from.
 `history.store` works: the world pages out as plain data, its snapshot in base64. Give the mix a
 `name`, as every mix on a transport with a store needs; `physics` keys its own subjects, so it takes
 no `keyOf`. A debugger lists them as `world`, `body 0` and `controls 0`, unless you pass a `labelOf`. The log of each frame's pushes pages out with it, one `host` record a frame under the
-subject `'blits-rapier frames'`, and `prepare` loads it back for a seek past memory.
+subject `'blits-rapier frames'`, with a time after it for one a seek landed inside or passed, and `prepare` loads it back for a seek past memory.
 
 On a shared `transport`, the world plays on the transport's clock and history beside its other
 mixes: sync the transport, then call `sim.step()` each frame, where a mix alone calls
@@ -152,6 +152,7 @@ machines with the same inputs, pass Rapier's deterministic build.
   patch reads no other subject. A seek is shown at once, before the next `sync`.
 - **Growth with a store.** Each `impulse`, `drop` and `body` call is kept for the session, since
   a seek past memory replays it and a body's description is a Rapier object, not data a store
-  takes. Without a store they go once history can no longer reach them. Every body made keeps its
+  takes. So is the id of each voice a body's `cue` plays in the simulation's role, which tells the
+  voice from others when a seek brings it back. Without a store they go once history can no longer reach them. Every body made keeps its
   voices in the mix for the session, dropped or not.
 - Soft bodies, cloth and ropes.

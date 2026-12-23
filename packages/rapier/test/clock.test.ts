@@ -250,6 +250,30 @@ it('retains the force used before seeking into a frame that took several steps',
   expect(vx()).toBeCloseTo(1.6, 5);
 });
 
+it.each([false, true])(
+  'keeps the inputs a long frame took up to a seek into it, played on inside it, with a taped write %s',
+  (taped) => {
+    const { sim, ball, vx, sync } = stepped(10);
+    let force = 100;
+    const drive = ball.drive({
+      patch: patch<object, Pose2>(0, () => ({ force: [force, 0] }), { writes: ['force'] }),
+    });
+    sync(0);
+    sync(60);
+    expect(vx()).toBeCloseTo(6, 5);
+    sim.mix.seek(1030);
+    force = 200;
+    if (taped) drive.weight = 1;
+    sync(70);
+    // Three steps at 100, then one at 200; a replay from the copy at 0 takes the same.
+    expect(vx()).toBeCloseTo(5, 5);
+    sim.mix.seek(1040);
+    expect(vx()).toBeCloseTo(5, 5);
+    sim.mix.seek(1030);
+    expect(vx()).toBeCloseTo(3, 5);
+  },
+);
+
 it('restores each recorded frame’s fixed steps under maxDt', () => {
   const sim = physics<Pose2>(kit<Pose2>(channels2), {
     rapier: R2,

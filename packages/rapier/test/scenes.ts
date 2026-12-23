@@ -1,6 +1,6 @@
 import R2 from '@dimforge/rapier2d-compat';
 import R3 from '@dimforge/rapier3d-compat';
-import { kit, patch } from '@msb235/blits';
+import { type HistoryStore, kit, type Paged, patch } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { channels2, channels3, type Pose2, type Pose3, physics } from '../src/index.js';
 
@@ -70,4 +70,19 @@ export function scene3() {
     }
   };
   return { sim, bodies };
+}
+
+/** A store in memory, which gives back everything it has. */
+export function memory(): HistoryStore {
+  const held = new Map<string, Paged>();
+  return {
+    page(out) {
+      for (const r of out)
+        held.set(JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]), r);
+    },
+    load: async () => [...held.values()],
+    cut(seq) {
+      for (const [k, r] of held) if (r.seq > seq) held.delete(k);
+    },
+  };
 }

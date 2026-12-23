@@ -4,6 +4,25 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `rapier-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- With a history store, playing on from a seek back into a stretch an earlier seek forward had passed no longer
+  leaves that stretch's pushes in the store, which a later replay read in place of the new ones.
+- With a history store, a body no longer keeps the handle of every finished voice its `cue` played in the simulation's
+  role, nor one more each time a replayed `mix.call` cued it again.
+- A host may sync between `prepare` and the `seek` it is for. The next sync let go of the pushes and goals `prepare` had
+  loaded, and the seek replayed the world with later ones.
+- Authored holds `prepare` loaded are kept for the seek as long as the mix keeps what it loaded, and then let go of.
+  Those of a paused stretch stayed in memory for as long as the mix stayed paused, and the rest went at the next sync.
+- Seeking back and playing on again and again no longer keeps the authored holds of every run it replaced.
+- A seek into the middle of a frame that took several steps, played on from there, no longer changes the pushes and
+  goals a later replay gives the steps before it. They were read from the frame played after the seek.
+- A branch paged again while `prepare` loads comes back with the inputs it was last played with, not those of the
+  copy the load had already read.
+- The README's table of kinematic channels names `mean` for `goal` and `facing`, as the channels have been since 0.8.0.
+
 ## 0.9.0
 
 ### Breaking

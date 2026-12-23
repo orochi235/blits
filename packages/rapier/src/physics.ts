@@ -15,7 +15,7 @@ import { type Frame, FrameLog, type Goals, type Pushes } from './frames.js';
 import { Authored } from './holds.js';
 import { dimsOf, type Goal, type Placed, type RapierModule, type RapierWorld } from './rapier.js';
 import { snapshot } from './snapshot.js';
-import { FRAMES, paging, physicsStore } from './store.js';
+import { paging, physicsStore } from './store.js';
 import { madeSince, observeTape, standOf } from './tape.js';
 import {
   applyLog,
@@ -140,7 +140,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   let stepFrom = 0;
   // Match the mix's fixed grid, including its rounding of a whole count.
   const stepAt = (at: number) => Math.floor((at - stepFrom) / stepMs + 1e-9);
-  const frames = new FrameLog(name, stepAt);
+  const frames = new FrameLog(name, stepAt, () => m, history?.ms ?? 0);
   const keep = history === undefined ? 0 : history.ms + (history.every ?? 200) + 2 * stepMs;
   // Every subject is the driver's own: the world, each body and each body's controls.
   const keys = new WeakMap<object, string>();
@@ -239,6 +239,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const authored = new Authored<Body<O, H>>({
     keep,
     paged: store !== undefined,
+    voices: () => m.voices(),
     bodyOf: (key) => bodies.get(key),
     present: (body) => live?.handles.has(body.key) ?? false,
     shownOf: (body) => m.probe(body, shown, { role: ROLE, roleWeights }) as unknown as Placed,
@@ -265,36 +266,43 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         : madeSince(m.tape, was, taped, (id) => frames.kept(id), advanced === 'host');
     advanced = undefined;
     const made = since.made;
+    // A tape that reports its steps tells of each call it makes again below.
+    if (since.to !== undefined || (unobserve === undefined && made !== 'none')) authored.move();
     // A host call since the last frame starts a future the frames logged ahead are not from, and
     // picking another branch brings that branch's back. Those ahead go aside with the branch they
     // came from, for `switchBranch` to bring back; a future with no calls has no branch.
     if (was !== undefined && (made === 'host' || since.to !== undefined)) {
       if (was.branch === undefined) frames.cut(from);
       else frames.stash(was.branch, from);
-      if (since.to !== undefined) {
-        frames.unstash(since.to, from);
-        authored.revive();
-      }
+      if (since.to !== undefined) frames.unstash(since.to, from);
     }
     return made;
   };
   const unobserve = observeTape(m.tape, ({ kind }) => {
     if (kind === 'branch') reconcile();
-    else if (kind === 'redo') advanced ??= 'tape';
-    else if (kind === 'push') advanced = 'host';
+    else if (kind === 'redo') {
+      advanced ??= 'tape';
+      // The host may make a call in the same frame, which `reconcile` answers for instead.
+      authored.move();
+    } else if (kind === 'push') advanced = 'host';
   });
   const unseek = m.onSeek((s) => {
     if (closed) return;
     if (s.back) {
       taped = standOf(m.tape);
       advanced = undefined;
-    } else reconcile();
+    } else {
+      reconcile();
+      frames.pass(from, s.at, s.frame);
+    }
     // What was logged after the frame kept is from a future the tape makes again.
-    if (s.back)
+    if (s.back) {
       for (let i = log.length - 1; i >= 0; i--)
         if ((log[i] as Entry).seq > s.frame) log.splice(i, 1);
+      frames.back(s.frame);
+    }
     from = s.at;
-    authored.revive();
+    authored.move();
     // The holds and their speed as the frame sought left them, logged by the frame after it.
     const list = frames.list;
     let n = 0;
@@ -394,17 +402,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     frames.forget(at - keep, store?.page);
     const olderHolds = frames.forgetHolds(at - keep);
     if (store !== undefined && olderHolds.length > 0) store.page(olderHolds);
-    if (gone !== undefined && store !== undefined)
-      store.page(
-        gone.map(({ at, step, seq, pushes, holds, goals }) => ({
-          mix: name,
-          stream: 'host',
-          subject: FRAMES,
-          at,
-          seq,
-          data: { step, pushes, holds, goals },
-        })),
-      );
+    if (gone !== undefined && store !== undefined) store.page(frames.paged(gone));
     // Without a store, calls older than any copy a replay starts from are in every copy already,
     // once history no longer reaches the world's first step, which a fresh world replays from.
     const reach = Math.min(at, live?.t ?? at) - keep - stepMs;
@@ -419,7 +417,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     if (after !== undefined) authored.adopt(after.holds, at);
     if (history !== undefined) {
       frames.hold(seq, at, authored.holding, m.timestamp);
-      const paused = frames.forgetPaused(at, m.timestamp, history.ms, seq);
+      const paused = frames.forgetPaused(at, m.timestamp, seq);
       if (store !== undefined && paused.length > 0) store.page(paused);
     }
   };

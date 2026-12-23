@@ -1,8 +1,9 @@
 import R2 from '@dimforge/rapier2d-compat';
-import { kit, patch } from '@msb235/blits';
+import { type HistoryOptions, kit, patch } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { channels2, type Pose2, physics } from '../src/index.js';
+import { memory } from './scenes.js';
 
 await R2.init();
 const at = (f: number) => 1000 + (f * 1000) / 60;
@@ -289,4 +290,85 @@ it('follows the selected branch when a seek parks an authored cue', () => {
   } finally {
     sim.close();
   }
+});
+
+/** A falling ball with its simulation weighted out, over 100 ms of memory and a store. */
+function fallen(make: NonNullable<HistoryOptions['tape']> = tape) {
+  // Named by `as`, a finished cue leaves memory for the store.
+  const pinned = {
+    patch: patch<object, Pose2>(60, () => ({ position: [4, 0] }), { writes: ['position'] }),
+    role: 'physics',
+    as: { kind: 'pin', data: null },
+  };
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    stepMs: 10,
+    name: 'fallen',
+    history: { ms: 100, every: 50, tape: make, store: memory(), revive: () => pinned },
+  });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+  ball.simulated.weight = 0;
+  let host = -10;
+  const play = (frames: number) => {
+    for (let n = 0; n < frames; n++) {
+      host += 10;
+      sim.sync(host);
+    }
+  };
+  const pin = () => ball.cue(pinned);
+  return { sim, play, pin };
+}
+
+const collected = async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  (globalThis as { gc?: () => void }).gc?.();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+it('holds a body again for a finished cue the mix plays again after a seek to before it', async () => {
+  const { sim, play, pin } = fallen();
+  play(11);
+  const cue = pin();
+  play(3);
+  const want = state(sim);
+  expect(want.x).toBe(4);
+  play(100);
+  expect(cue.state).toBe('done');
+  await sim.mix.prepare(50);
+  sim.mix.seek(50);
+  play(8);
+  expect(sim.mix.now).toBe(130);
+  expect(state(sim)).toEqual(want);
+});
+
+it('lets go of the handles a replayed host call cued before', async () => {
+  const { sim, play, pin } = fallen();
+  const handles: WeakRef<object>[] = [];
+  play(11);
+  sim.mix.call('pin', () => {
+    handles.push(new WeakRef(pin()));
+  });
+  play(50);
+  for (let n = 0; n < 5; n++) {
+    await sim.mix.prepare(50);
+    sim.mix.seek(50);
+    play(56);
+  }
+  expect(handles).toHaveLength(6);
+  await collected();
+  expect(handles.filter((h) => h.deref() !== undefined).length).toBeLessThanOrEqual(1);
+});
+
+it('lets go of the handles of finished cues a store has, once the tape has let go of the calls', async () => {
+  const { play, pin } = fallen((target, options) => tape(target, { ...options, historyLimit: 2 }));
+  const handles: WeakRef<object>[] = [];
+  for (let n = 0; n < 5; n++) {
+    handles.push(new WeakRef(pin()));
+    play(20);
+  }
+  pin();
+  pin();
+  play(50);
+  await collected();
+  expect(handles.filter((h) => h.deref() !== undefined)).toEqual([]);
 });

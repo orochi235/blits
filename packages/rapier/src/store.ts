@@ -2,13 +2,15 @@ import type { HistoryStore, Paged } from '@msb235/blits';
 
 /** The subject key the world's frame records go under in a history store, on the `host` stream. */
 export const FRAMES = 'blits-rapier frames';
+/** Follows `FRAMES` in the subject of a frame whose number another may have, ahead of its mix time. */
+export const UPTO = ' to ';
 export const HOLDS = 'blits-rapier holds';
 export const BRANCH = 'blits-rapier branch ';
 
 /** A world paging its frames through a store: whose they are, and how to take them back. */
 export interface Pages {
   ours(r: Paged): boolean;
-  restore(records: readonly Paged[], from: number): void;
+  restore(records: readonly Paged[], from: number, t: number): void;
   name: string;
 }
 
@@ -59,7 +61,14 @@ export function physicsStore(store: HistoryStore): HistoryStore {
         }
         for (const [w, records, from] of ready)
           if (worlds.has(w))
-            w.restore([...records.filter((r) => r.seq <= load.through), ...load.pages], from);
+            w.restore(
+              merged(
+                records.filter((r) => r.seq <= load.through),
+                load.pages,
+              ),
+              from,
+              t,
+            );
         return all.filter((r) => !physicsRecord(r));
       } finally {
         pending.delete(load);
@@ -70,11 +79,24 @@ export function physicsStore(store: HistoryStore): HistoryStore {
   return wrapped;
 }
 
+/** What a load read, with the pages written meanwhile over the older copies it may have read of them. */
+function merged(records: readonly Paged[], pages: readonly Paged[]): readonly Paged[] {
+  if (pages.length === 0) return records;
+  const byKey = new Map<string, Paged>();
+  for (const list of [records, pages])
+    for (const r of list)
+      byKey.set(JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]), r);
+  return [...byKey.values()];
+}
+
+export const framesSubject = (subject: Paged['subject']): boolean =>
+  subject === FRAMES || (typeof subject === 'string' && subject.startsWith(FRAMES + UPTO));
+
 function physicsRecord(r: Paged): boolean {
   return (
     r.stream === 'host' &&
     r.voice === undefined &&
-    (r.subject === FRAMES ||
+    (framesSubject(r.subject) ||
       r.subject === HOLDS ||
       (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)))
   );
