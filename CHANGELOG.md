@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A span stays past its budget while a child waits on an `earliest` anchor with no answer yet, and places it once the
+  anchor answers. It used to leave at its budget and drop the child.
+
 - A child cued after its sibling was read in the same frame waits for the stagger that read found. It was placed as if
   the subject had not been met, and overlapped it.
 
