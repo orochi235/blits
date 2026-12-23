@@ -335,6 +335,7 @@ export class Book<I, O> implements Booker {
           continue;
         }
         if (m.timestamp <= now && Math.abs(m.timestamp - b.time) <= RETIME_MS) {
+          b.time = m.timestamp;
           b.past = true;
           this.retake(due, marked, key, b);
           if (this.epoch !== epoch) return;
