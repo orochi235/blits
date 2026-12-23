@@ -15,6 +15,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A child waiting for its start stays while its owner's clock runs back but a ramp has yet to turn it forward again. It left
+  at the first frame the owner read below 0, though the owner went on to reach the child's start.
 - A grid set as a mix runs back takes hold from there where one of its size was set at a later time. It was dropped as a repeat,
   though the later one was not in force yet, and the grid stayed as it was.
 - A mix with no history has a `horizon` of NaN once dropped as the last mix on its transport. It read -Infinity, as if it could

@@ -17,6 +17,7 @@ import {
   nextBelow,
   orderOf,
   type Stint,
+  shifts,
   soughtThen,
   writtenBy,
 } from './stints.js';
@@ -827,6 +828,17 @@ function firstSince<I, O>(voice: Voice<I, O>, elapsed: number, from: number): nu
   return jumped < ran
     ? datedOn(voice, elapsed, jumped, momentAt(voice, elapsed, jumped, false))
     : ran;
+}
+
+/**
+ * Whether a clock running back at mix time `now` turns, by its controls or as an owner above takes it
+ * onto another it had, to run forward through `t` for what `owner` holds.
+ */
+export function comesTo<I, O>(owner: Voice<I, O>, t: number, now: number): boolean {
+  for (let o: Voice<I, O> | null = owner; o !== null; o = o.owner)
+    if (o.turns || shifts(o))
+      return search(owner, ownTimeFor(owner, t), 1, now, Infinity, FIRST, Infinity) < Infinity;
+  return false;
 }
 
 /** The moment from `from` that a voice was first at `elapsed` or past it, however it got there. */
