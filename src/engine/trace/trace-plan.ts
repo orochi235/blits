@@ -32,8 +32,11 @@ export interface Plan {
 
 /** A bend whose function, and so a host's easing in it, runs as a read of `mix`, whoever calls it. */
 function asRead(mix: Reader, bent: Bent): Bent {
-  const [lo, hi, g, opaque] = bent;
-  return g === undefined ? bent : [lo, hi, (t) => askIn(mix, g, t), opaque];
+  const [lo, hi, g, opaque, ends] = bent;
+  if (g === undefined) return bent;
+  const read = (t: number): number => askIn(mix, g, t);
+  if (ends === undefined) return [lo, hi, read, opaque];
+  return [lo, hi, read, opaque, (t, side, into) => askIn(mix, (at) => ends(at, side, into), t)];
 }
 
 export function planOf<I, O>(mix: Mixer<I, O>, subject: I, from: number, to: number): Plan {
@@ -136,12 +139,14 @@ function shapeOf<I, O>(
   const own = (t: number): number => elapsedWith(clock, t) - delay;
   const e0 = own(from);
   /** An easing run from 0 at the subject's own time `r0` to 1 at `r1`. */
-  const easeOver = (r0: number, r1: number, ease: Curve): Bent => [
-    time(r0),
-    time(r1),
-    (t) => ease(clampWeight((own(t) - r0) / (r1 - r0))),
-    curveData(ease) === undefined,
-  ];
+  const easeOver = (r0: number, r1: number, ease: Curve): Bent => {
+    const lo = time(r0);
+    const hi = time(r1);
+    // At an end, exactly 0 or 1: a steep easing moves far within the rounding of its time there.
+    const u = (t: number): number =>
+      t <= lo + slack ? 0 : t >= hi - slack ? 1 : clampWeight((own(t) - r0) / (r1 - r0));
+    return [lo, hi, (t) => ease(u(t)), curveData(ease) === undefined];
+  };
 
   if (ramp !== null) {
     const done = voice.anchorNow + ramp.over;

@@ -3,7 +3,8 @@ import { fadeOutMs, freezesAtExit, outrunsFade } from '../marks/marks.js';
 import type { Mixer } from '../mix/mixer.js';
 import { clampWeight, envelope, fadeMsFor, riseEnd } from '../time/clock.js';
 import type { Voice } from '../voice/voice.js';
-import type { Bent } from './trace-fit.js';
+import type { Bent, Ends } from './trace-fit.js';
+import { timeRounding } from './trace-time.js';
 
 /** A fade out as the mix's envelope reads it. */
 interface Out {
@@ -16,6 +17,7 @@ interface Out {
 interface Moving {
   spans: (readonly [lo: number, hi: number])[];
   f: (t: number) => number;
+  ends: Ends;
   opaque: boolean;
 }
 
@@ -75,33 +77,48 @@ export function envelopeOf<I, O>(
   }
   const back = voice.back;
   if (back !== null && !reduced) {
-    moves(back.at, riseEnd(back));
-    for (const u of cuts) if (u > back.from) knots.push(back.at + (u - back.from) * back.over);
+    const { from: low, at: start, over } = back;
+    const at = (u: number): number => start + (u - low) * over;
+    moves(start, riseEnd(back));
+    for (const u of cuts) if (u > low) knots.push(at(u));
   }
   if (out !== null) {
-    moves(out.at, out.at + out.over);
-    for (const u of cuts) knots.push(out.at + (1 - u) * out.over);
+    const { at: start, over } = out;
+    const at = (u: number): number => start + (1 - u) * over;
+    moves(start, start + over);
+    for (const u of cuts) knots.push(at(u));
   }
   if (spans.length === 0) return { knots, moving: null };
   // Weighed above 1, a fade would be held to 1 partway, at a time no voice names.
   if (!(voice.weight >= 0 && voice.weight <= 1)) return false;
   const stalls = voice.stalls;
   const gain = mix.gained;
-  const f = (t: number): number =>
-    clampWeight(
-      voice.weight *
-        envelope(
-          fadeIn,
-          out !== null && t >= out.at ? out : null,
-          ease,
-          reduced,
-          t,
-          since,
-          back,
-          stalls,
-        ),
-    ) * gain;
-  return { knots, moving: { spans, f, opaque: curveData(ease) === undefined } };
+  const near = timeRounding(from, to);
+  // At an end, exactly 0 or 1: a steep easing moves far within the rounding of its time there.
+  const close =
+    near / Math.min(...[fadeIn, back?.over ?? 0, out?.over ?? 0].filter((ms) => ms > 0));
+  const settled =
+    ease === undefined || cuts.length > 0
+      ? ease
+      : (u: number): number => ease(u <= close ? 0 : u >= 1 - close ? 1 : u);
+  const weight = (t: number, leaving = out !== null && t >= out.at): number =>
+    voice.weight * envelope(fadeIn, leaving ? out : null, settled, reduced, t, since, back, stalls);
+  // A `linear` or `steps` easing can jump at a point, so its limit there is carried on from inside,
+  // where it is straight. Any other is read at the end itself, less a fade out that begins there.
+  const limits: Ends = (t, side, into) => {
+    if (cuts.length > 0) return 2 * weight(t + side * into) - weight(t + 2 * side * into);
+    if (out !== null && Math.abs(t - out.at) <= near) return weight(out.at, side > 0);
+    return weight(t);
+  };
+  return {
+    knots,
+    moving: {
+      spans,
+      f: (t) => clampWeight(weight(t)) * gain,
+      ends: (t, side, into) => clampWeight(limits(t, side, into)) * gain,
+      opaque: curveData(ease) === undefined,
+    },
+  };
 }
 
 /**
@@ -110,16 +127,35 @@ export function envelopeOf<I, O>(
  */
 export function faded(own: Bent[], env: Moving | null): Bent[] {
   if (env === null) return own;
-  const f = env.f;
+  const { f, ends } = env;
   const out: Bent[] = [...own];
   for (const [lo, hi] of env.spans) {
-    out.push([lo, hi, f, env.opaque], [lo, hi, (t) => (t - lo) * f(t), env.opaque]);
+    out.push(
+      [lo, hi, f, env.opaque, ends],
+      [
+        lo,
+        hi,
+        (t) => (t - lo) * f(t),
+        env.opaque,
+        (t, side, into) => (t - lo) * ends(t, side, into),
+      ],
+    );
     for (const b of own) {
       const g = b[2];
       const a = Math.max(b[0], lo);
       const z = Math.min(b[1], hi);
       if (!(z > a)) continue;
-      out.push(g === undefined ? [a, z] : [a, z, (t) => f(t) * g(t), b[3] || env.opaque]);
+      out.push(
+        g === undefined
+          ? [a, z]
+          : [
+              a,
+              z,
+              (t) => f(t) * g(t),
+              b[3] || env.opaque,
+              (t, side, into) => ends(t, side, into) * g(t),
+            ],
+      );
     }
   }
   return out;

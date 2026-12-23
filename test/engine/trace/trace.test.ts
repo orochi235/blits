@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import { kit, last, sum, wave } from '../../../src/index.js';
-import type { TraceOptions } from '../../../src/types.js';
+import type { Easing, TraceOptions } from '../../../src/types.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 import { along, K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';
@@ -347,6 +347,44 @@ describe('trace', () => {
     // Each read ended, so the host may change the mix again.
     m.gain = 0.5;
     expect(m.gain).toBe(0.5);
+  });
+
+  it('joins a steep easing to the ends of its stretch, and samples one of the host’s own', () => {
+    const a = { id: 'a' };
+    const steep: Easing[] = [{ bezier: [0, 1, 0, 1] }, { bezier: [1, 0, 1, 0] }];
+    for (const ease of [...steep, Math.sqrt])
+      for (const start of [0, 12345.678])
+        for (const fading of [false, true]) {
+          const m = mix<Part, Pose>(K);
+          m.sync(start);
+          const stops = [
+            { at: 0, delta: { x: fading ? 100 : 0 } },
+            { at: 1, delta: { x: 100 }, ease: fading ? undefined : ease },
+          ];
+          m.cue({
+            patch: keys<Part, Pose>(100, stops),
+            freeze: 'after',
+            fade: fading ? { in: 100, ease } : undefined,
+          });
+          const whole = m.trace(start, start + 200, { bends: true }).of(a, 'x');
+          if (ease === Math.sqrt) {
+            // Nothing tells its steep start from a jump there.
+            expect(whole.exact).toBe(false);
+            continue;
+          }
+          expect(whole.exact).toBe(true);
+          expect(whole.at).toHaveLength(3);
+          expect(whole.value[0]).toBeCloseTo(0, 6);
+          expect(whole.value[1]).toBeCloseTo(100, 6);
+          const off = whole.bends?.[0]?.off;
+          expect(Math.abs(off?.(1e-15) as number)).toBeLessThan(0.01);
+          expect(Math.abs(off?.(1 - 1e-15) as number)).toBeLessThan(0.01);
+          matches(m, whole, a, 'x', 3);
+          const cut = m.trace(start + 33, start + 70, { bends: true }).of(a, 'x');
+          expect(cut.exact).toBe(true);
+          expect(cut.at).toHaveLength(2);
+          matches(m, cut, a, 'x', 3);
+        }
   });
 
   it('samples a channel a signal weighs, one with bounds, and one folded by max', () => {

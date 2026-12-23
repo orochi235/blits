@@ -466,7 +466,8 @@ export interface Mix<I, O, H = unknown> {
    * {@link TraceOptions.bends | `bends`} given as its two ends and a {@link Bend}. A `steps` easing is straight between its jumps, which come as breakpoints.
    *
    * Exact needs, of each voice reaching the subject and writing the channel: a `keys` patch whose
-   * stops are plain numbers, eased `linear` or `steps` (or any easing, with `bends`), or a `tween`
+   * stops are plain numbers, eased `linear` or `steps` (or any easing, with `bends`, but a function
+   * of your own that starts or ends too steeply to tell from a jump), or a `tween`
    * with no retarget timed inside the window (one with no time counts from when it was made), a
    * `spring`, `glide`, or `fling` with none either, except a glide with bounds or a spring with no
    * damping, or a square, sawtooth, or triangle wave. A sine wave needs `bends` for an exact curved run. The
