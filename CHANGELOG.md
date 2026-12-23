@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `replaces` cue at time 0 under a backward owner cued in the same frame is taken, as it starts there. It threw that the voice does not
+  start at its cue.
+
 - **A voice lets go of what it kept for the subjects met during a `stagger` as each one's delay passes**, even where another's never
   will, as under a ramp to a stop. Dropping that other one left the rest kept too.
 

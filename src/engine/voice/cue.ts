@@ -21,15 +21,8 @@ import { checkWithin, confine } from '../mix/signals/bound.js';
 import { type Cued, readSpec } from '../time/anchor.js';
 import { checkPlacement } from '../time/check.js';
 import { rampTime } from '../time/clock.js';
-import {
-  adopt,
-  Holding,
-  heading,
-  ownerPatch,
-  ownerReading,
-  starts,
-  startsOn,
-} from '../time/owner.js';
+import { hasStarted } from '../time/origin.js';
+import { adopt, Holding, heading, ownerPatch, ownerReading, startsOn } from '../time/owner.js';
 import { pin, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { dropTrial, takeTrial, trialFit, trialOwn } from '../time/span-plan.js';
@@ -71,7 +64,7 @@ export function cue<I, O>(
       spec,
       anchor === undefined &&
         Number.isFinite(start) &&
-        startsOn(owner, start, Number.isNaN(local) && owner === null ? 0 : local, mix.sampled),
+        startsNow(mix, owner, start, Number.isNaN(local) && owner === null ? 0 : local),
     );
   const voice = new Voice<I, O>(
     mix.transport.takeId(),
@@ -319,11 +312,20 @@ export function motionChannel<I, O, S, H>(
 }
 
 function startsAtCue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, local: number): boolean {
-  if (starts(voice, local, mix.sampled)) return true;
-  const owner = voice.owner;
+  return hasStarted(voice, local, mix.sampled) && startsNow(mix, voice.owner, voice.start, local);
+}
+
+/** Whether a voice cued now under `owner`, whose clock reads `local`, starts at once from `start`. */
+export function startsNow<I, O>(
+  mix: Mixer<I, O>,
+  owner: Voice<I, O> | null,
+  start: number,
+  local: number,
+): boolean {
+  if (startsOn(owner, start, local, mix.sampled)) return true;
   // A backward owner just cued at zero carries its zero-start child out on the first pass.
   return (
-    voice.start === 0 &&
+    start === 0 &&
     local === 0 &&
     owner !== null &&
     owner.cuedSeq === mix.transport.seq &&

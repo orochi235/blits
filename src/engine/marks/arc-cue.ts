@@ -2,8 +2,8 @@ import type { ArcHandle, ArcSpec, ArcVoice, OwnerHandle, VoiceSpec } from '../..
 import { remapLength } from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
 import { spanOf } from '../time/clock.js';
-import { heading, ownerReading, startsOn } from '../time/owner.js';
-import { checkCue, checkPlaced, cue, cueStart, ownerOf } from '../voice/cue.js';
+import { heading, ownerReading } from '../time/owner.js';
+import { checkCue, checkPlaced, cue, cueStart, ownerOf, startsNow } from '../voice/cue.js';
 import { finiteRate } from '../voice/handle.js';
 import { checkReplaces } from '../voice/replaces.js';
 import { Arc } from './arcs.js';
@@ -94,7 +94,7 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
   const start = cueStart(mix, own, parent, now);
   const rate = own.rate ?? 1;
   const elapsed = (own.seek ?? 0) + (now - start) * rate;
-  const immediate = Number.isFinite(now) && startsOn(parent, start, now, mix.sampled);
+  const immediate = Number.isFinite(now) && startsNow(mix, parent, start, now);
   const backward = rate > 0 && parent !== null && heading(parent, mix.sampled, true) < 0;
   const starts = [0, arc.enter, arc.enter + held];
   const children: [VoiceSpec<I, O>, number][] = [];
