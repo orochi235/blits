@@ -234,6 +234,13 @@ DevTools extension's are in their READMEs.
   agent, 2026-12-22). A mark announced, or a voice cued, right after a seek falls on the seek's own
   host time, as one taken just before it can. The one made after is booked; the one before is not
   taken again. Calls the tape makes again keep their first numbers, so they count as before.
+- **The outside clock says whether a booking has played, and host time never does** (left to the agent,
+  2026-12-22). A suspended or lagging audio clock leaves a booking queued past its host time, and one
+  that jumps ahead plays it before. So a cancel or a seek cancels just what that clock has not
+  passed; a booking it stalled short of is taken again, late; and one it played stays taken. Reading
+  exactly the booking's time, it is only about to play it. A booking the mix passed as
+  planned stays queued when its voice then ends or it falls out of `late`; only one the timeline
+  moved or took away is canceled.
 
 ## Source layout
 

@@ -115,6 +115,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A booker takes a mark announced, or a voice cued, right after a seek of the mix.** Made before the next sync, it fell
   on the seek's own host time, and was skipped as one from before the seek.
 
+- **A booker goes by its outside clock alone for what has played.** Going by host time, it booked a note again that a clock
+  jumping ahead had played, dropped one still queued on a suspended clock, so `cancel` couldn't reach it, and on a seek
+  canceled notes already heard. A note a suspended clock stalled short of is now taken again, late. Where a voice's hit had
+  passed but not yet sounded, seeking that voice cancels it.
+
 ## 3.0.0
 
 ### Breaking

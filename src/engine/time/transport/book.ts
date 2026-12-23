@@ -11,7 +11,7 @@ const RESYNC_MS = 50;
 /** The share of each frame's residual folded into the offset. */
 const SLEW = 0.05;
 /** A booking whose time moves by more than this is canceled and taken again. */
-const RETIME_MS = 1;
+export const RETIME_MS = 1;
 
 const none: readonly string[] = [];
 
@@ -19,7 +19,7 @@ const none: readonly string[] = [];
 export interface BookHost<I, O> {
   /** The voices in the mix, pending, live, frozen or fading. */
   readonly voices: readonly Voice<I, O>[];
-  /** The voices with hits that left the mix since its bookers last synced. */
+  /** The voices that left the mix since its bookers last synced. */
   readonly retired: readonly Voice<I, O>[];
   /** Lets go of `retired`, as a seek does, which counts from where it put the clock. */
   unretire(): void;
@@ -40,29 +40,38 @@ export interface BookHost<I, O> {
   /** Mix time a voice is gone at, where something has fixed it. */
   endOf(voice: Voice<I, O>): number | undefined;
   marks(from: number, to: number): Listed[];
+  /** Whether a mark `marks` listed at `timestamp`, now past, was reached there: not moved nor taken away. */
+  reached(mark: Marked, timestamp: number): boolean;
   /** The booker canceled: forget it. */
   unhook(booker: Book<I, O>): void;
   refuseCancel(): void;
 }
 
-interface Booking {
+interface Booking<I> {
   /** Host time it was booked for. */
   time: number;
   /** Outside-clock time it was booked for, before holding it to the clock's now. */
   at: number;
   taken: Taken | undefined;
-  /** Handed over at the outside clock's now, late or as a prediction it had already passed: played. */
+  /** What it was taken for, to be taken again by. */
+  item: Marked | BookedHit<unknown, I>;
+  /**
+   * The outside clock passed it, or it was handed over at that clock's now, late or as a prediction it
+   * had already passed. Asked by `playedBy`, which alone decides it.
+   */
   played: boolean;
+  /** The mix reached it at `time`, as a sync found: nothing but a seek takes that back. */
+  past: boolean;
 }
 
 /** A voice with hits, as one booker follows it. */
-interface Track {
+interface Track<I> {
   /** Voice ms scanned up to, so a hit behind it is not taken again. */
   seenTo: number;
   /** The voice's `jumps` when last looked at. */
   jumps: number;
-  /** Bookings by pass and index, while still ahead or come due this sync. */
-  booked: Map<number, Booking>;
+  /** Bookings by pass and index, until both the mix and the outside clock have passed them. */
+  booked: Map<number, Booking<I>>;
   /** The sync it was last seen at, so one whose voice left is let go. */
   met: number;
 }
@@ -70,8 +79,10 @@ interface Track {
 interface Due<I> {
   time: number;
   item: Marked | BookedHit<unknown, I>;
-  into: Map<number | string, Booking>;
+  into: Map<number | string, Booking<I>>;
   key: number | string;
+  /** Queued until this sync, on time: late only once the outside clock is past where it now falls. */
+  again?: true;
 }
 
 /** One `book` call: maps host time onto the outside clock and takes each item once. */
@@ -97,8 +108,8 @@ export class Book<I, O> implements Booker {
   /** The number the next voice or announced mark was to take at that seek. */
   private floorId = 0;
   /** Bookings of marks, by `keyOf`, kept while listed so one already taken is not taken late. */
-  private readonly marked = new Map<number | string, Booking>();
-  private readonly tracks = new Map<Voice<I, O>, Track>();
+  private readonly marked = new Map<number | string, Booking<I>>();
+  private readonly tracks = new Map<Voice<I, O>, Track<I>>();
 
   constructor(
     private readonly host: BookHost<I, O>,
@@ -116,8 +127,8 @@ export class Book<I, O> implements Booker {
     if (host.offset !== this.offset) {
       const shift = host.offset - this.offset;
       this.offset = host.offset;
-      rebaseBookings(this.marked, shift, c);
-      for (const t of this.tracks.values()) rebaseBookings(t.booked, shift, c);
+      for (const b of this.marked.values()) b.time += shift;
+      for (const t of this.tracks.values()) for (const b of t.booked.values()) b.time += shift;
     }
     this.reads = c;
     if (Number.isNaN(this.est)) this.est = c;
@@ -144,11 +155,18 @@ export class Book<I, O> implements Booker {
       const lateBy = d.time < now ? now - d.time : 0;
       if (lateBy > late) continue;
       const at = est + (d.time - now);
-      const played = lateBy > 0 || at <= c;
-      const booking: Booking = { time: d.time, at, taken: undefined, played };
+      const played = at <= c || (lateBy > 0 && d.again !== true);
+      const booking: Booking<I> = {
+        time: d.time,
+        at,
+        taken: undefined,
+        item: d.item,
+        played,
+        past: d.time <= now,
+      };
       d.into.set(d.key, booking);
       try {
-        const taken = this.opts.take(d.item, played ? c : at, lateBy);
+        const taken = this.opts.take(d.item, played ? c : at, played ? lateBy : 0);
         if (taken !== undefined) booking.taken = taken;
       } catch (err) {
         throwLater(err);
@@ -156,12 +174,10 @@ export class Book<I, O> implements Booker {
       // A take that canceled the booker or sought the mix ended this batch, and what it booked ahead
       // goes with the rest.
       if (this.epoch !== epoch) {
-        if (upcoming(booking, now)) retract(booking);
+        if (!playedBy(booking, this.reads)) retract(booking);
         return;
       }
     }
-    for (const t of this.tracks.values())
-      for (const [k, b] of t.booked) if (b.time <= now) t.booked.delete(k);
   }
 
   /** Whether the ticker still needs to reach a bookable item outside the filled window. */
@@ -194,34 +210,23 @@ export class Book<I, O> implements Booker {
     if (this.canceled) return;
     this.canceled = true;
     this.epoch++;
-    let outside = this.reads;
-    try {
-      const read = this.opts.clock();
-      if (Number.isFinite(read)) outside = read;
-    } catch {
-      // A failed outside clock still permits teardown against its last reading.
-    }
-    const retractAhead = (b: Booking) => {
-      if (upcoming(b, this.last) && b.at > outside) retract(b);
-    };
-    for (const b of this.marked.values()) retractAhead(b);
-    for (const t of this.tracks.values()) for (const b of t.booked.values()) retractAhead(b);
+    this.readOutside();
+    this.retractAhead();
     this.marked.clear();
     this.tracks.clear();
     this.host.unhook(this);
   }
 
   /**
-   * The mix was sought to `host.now`, back or ahead: what is booked ahead is canceled, and
+   * The mix was sought to `host.now`, back or ahead: what has yet to play is canceled, and
    * everything after that moment is booked as the mix reaches it.
    */
   sought(): void {
     if (this.canceled) return;
     const epoch = ++this.epoch;
-    const last = this.last;
-    for (const b of this.marked.values()) if (upcoming(b, last)) retract(b);
-    for (const t of this.tracks.values())
-      for (const b of t.booked.values()) if (upcoming(b, last)) retract(b);
+    this.readOutside();
+    if (this.epoch !== epoch) return;
+    this.retractAhead();
     if (this.epoch !== epoch) return;
     this.marked.clear();
     this.tracks.clear();
@@ -237,6 +242,24 @@ export class Book<I, O> implements Booker {
     }
   }
 
+  /** Reads the outside clock between syncs; one that fails leaves its last reading to go by. */
+  private readOutside(): void {
+    try {
+      const read = this.opts.clock();
+      if (Number.isFinite(read)) this.reads = read;
+    } catch {
+      // Teardown goes on without it.
+    }
+  }
+
+  /** Retracts every booking the outside clock has yet to play. */
+  private retractAhead(): void {
+    const { reads } = this;
+    for (const b of this.marked.values()) if (!playedBy(b, reads)) retract(b);
+    for (const t of this.tracks.values())
+      for (const b of t.booked.values()) if (!playedBy(b, reads)) retract(b);
+  }
+
   /** How late, host ms, an item first seen past may be and still be taken. */
   get late(): number {
     return this.opts.late;
@@ -247,18 +270,27 @@ export class Book<I, O> implements Booker {
   }
 
   /** Whether a standing booking now falls at host time `time` within `RETIME_MS`. */
-  private stands(b: Booking, time: number | undefined): boolean {
+  private stands(b: Booking<I>, time: number | undefined): boolean {
     if (time === undefined || !Number.isFinite(time)) return false;
     return Math.abs(this.est + (time - this.last) - b.at) <= RETIME_MS;
   }
 
   /**
-   * Whether a booking come due at its old host time has yet to play: the outside clock has not passed
-   * it, and a clock change since puts it at host time `time`, after now. A rebase moves host time
-   * alone, so what the outside clock already played is not played again.
+   * Takes again a booking the mix has passed and the outside clock has yet to play, where that clock
+   * has moved since, as a suspended one has. One too late to be taken stays where it is queued.
+   * Returns whether it does.
    */
-  private unplayed(b: Booking, time: number | undefined): boolean {
-    return !(b.at < this.reads) && time !== undefined && time > this.last;
+  private retake(
+    due: Due<I>[],
+    into: Due<I>['into'],
+    key: number | string,
+    b: Booking<I>,
+  ): boolean {
+    if (this.stands(b, b.time) || this.last - b.time > this.opts.late) return false;
+    into.delete(key);
+    retract(b);
+    due.push({ time: b.time, item: { ...b.item, timestamp: b.time }, into, key, again: true });
+    return true;
   }
 
   private fits(score: string | undefined, tags: readonly string[]): boolean {
@@ -283,8 +315,17 @@ export class Book<I, O> implements Booker {
       seen.add(key);
       const b = marked.get(key);
       if (b !== undefined) {
-        if (b.played || this.stands(b, m.timestamp)) continue;
-        if (b.time <= now && !this.unplayed(b, m.timestamp)) continue;
+        if (playedBy(b, this.reads) || this.stands(b, m.timestamp)) {
+          b.time = m.timestamp;
+          b.past = b.time <= now;
+          continue;
+        }
+        if (m.timestamp <= now && Math.abs(m.timestamp - b.time) <= RETIME_MS) {
+          b.past = true;
+          this.retake(due, marked, key, b);
+          if (this.epoch !== epoch) return;
+          continue;
+        }
         marked.delete(key);
         retract(b);
         if (this.epoch !== epoch) return;
@@ -292,12 +333,21 @@ export class Book<I, O> implements Booker {
       const { order: _, ...item } = m;
       due.push({ time: m.timestamp, item, into: marked, key });
     }
-    for (const [key, b] of marked)
-      if (!seen.has(key)) {
+    for (const [key, b] of marked) {
+      if (seen.has(key)) continue;
+      if (playedBy(b, this.reads)) {
+        // Played before the mix reached it and moved since, it is kept so as not to be taken again.
+        if (b.time <= now) marked.delete(key);
+        else b.time = Number.POSITIVE_INFINITY;
+      } else if (b.past || (b.time <= now && host.reached(b.item as Marked, b.time))) {
+        b.past = true;
+        this.retake(due, marked, key, b);
+      } else {
         marked.delete(key);
-        if (upcoming(b, now)) retract(b);
-        if (this.epoch !== epoch) return;
+        retract(b);
       }
+      if (this.epoch !== epoch) return;
+    }
   }
 
   private hits(due: Due<I>[], now: number, prev: number, epoch: number): void {
@@ -315,24 +365,32 @@ export class Book<I, O> implements Booker {
       if (this.epoch !== epoch) return;
     }
     // A voice that left since the last sync is scanned once more, up to where it left, so a stalled
-    // frame takes the hits it played before it went late; its track goes below.
+    // frame takes the hits it played before it went late. Its track goes once the outside clock has played them.
     for (const voice of host.retired) {
       const t = this.track(voice);
-      if (t !== undefined) this.scan(due, voice, t, now, prev, hiAt, loAt, epoch);
+      if (t === undefined) continue;
+      t.met = round;
+      this.scan(due, voice, t, now, prev, hiAt, loAt, epoch);
       if (this.epoch !== epoch) return;
     }
     for (const [voice, t] of this.tracks) {
       if (t.met === round) continue;
-      for (const b of t.booked.values()) {
-        if (upcoming(b, now)) retract(b);
+      let again = false;
+      for (const [key, b] of t.booked) {
+        if (playedBy(b, this.reads)) t.booked.delete(key);
+        else if (b.past) again = this.retake(due, t.booked, key, b) || again;
+        else {
+          t.booked.delete(key);
+          retract(b);
+        }
         if (this.epoch !== epoch) return;
       }
-      this.tracks.delete(voice);
+      if (t.booked.size === 0 && !again) this.tracks.delete(voice);
     }
   }
 
   /** The track of a voice with hits this booker books, made where it has none; undefined for none. */
-  private track(voice: Voice<I, O>): Track | undefined {
+  private track(voice: Voice<I, O>): Track<I> | undefined {
     const hits = voice.spec.hits;
     if (hits === undefined || hits.length === 0) return undefined;
     if (!this.fits(voice.spec.score, voice.spec.tags ?? none)) return undefined;
@@ -353,7 +411,7 @@ export class Book<I, O> implements Booker {
   private scan(
     due: Due<I>[],
     voice: Voice<I, O>,
-    t: Track,
+    t: Track<I>,
     now: number,
     prev: number,
     hiAt: number,
@@ -362,7 +420,8 @@ export class Book<I, O> implements Booker {
   ): void {
     const hits = voice.spec.hits as readonly Hit[];
     // A seek counts from where it put the clock: what it jumped over is not late.
-    if (t.jumps !== voice.jumps) {
+    const jumped = t.jumps !== voice.jumps;
+    if (jumped) {
       t.jumps = voice.jumps;
       t.seenTo = voice.elapsedAt(prev);
     }
@@ -370,14 +429,35 @@ export class Book<I, O> implements Booker {
     const n = hits.length;
     let moved = false;
     for (const [key, b] of t.booked) {
-      if (b.played) continue;
-      const time = this.timeOfHit(voice, hits, Math.floor(key / n), key % n, end);
-      if (this.stands(b, time)) continue;
-      if (b.time <= now && !this.unplayed(b, time)) continue;
-      t.booked.delete(key);
-      retract(b);
+      const pass = Math.floor(key / n);
+      const i = key % n;
+      const played = playedBy(b, this.reads);
+      if (jumped && (played || b.past)) {
+        // The voice can come to it again from where the seek put it.
+        t.booked.delete(key);
+        if (!played) retract(b);
+      } else if (played) {
+        // Kept until no rescan goes back to it.
+        if (passStart(pass, voice.duration) + (hits[i] as Hit).at <= voice.elapsedAt(prev))
+          t.booked.delete(key);
+      } else {
+        const time = b.past
+          ? b.time
+          : this.timeOfHit(voice, hits, pass, i, end, b.time <= now ? prev : undefined);
+        if (time !== undefined && this.stands(b, time)) {
+          b.time = time;
+          b.past = time <= now;
+        } else if (time !== undefined && time <= now && Math.abs(time - b.time) <= RETIME_MS) {
+          b.time = time;
+          b.past = true;
+          this.retake(due, t.booked, key, b);
+        } else {
+          t.booked.delete(key);
+          retract(b);
+          moved = true;
+        }
+      }
       if (this.epoch !== epoch) return;
-      moved = true;
     }
     // What moved is looked for again from the last sync on, so one now past is taken late.
     if (moved) t.seenTo = Math.min(t.seenTo, voice.elapsedAt(prev));
@@ -446,21 +526,17 @@ export class Book<I, O> implements Booker {
   }
 }
 
-/** Carries host coordinates over a rebase without replaying what the outside clock passed. */
-function rebaseBookings<K>(bookings: Map<K, Booking>, shift: number, reads: number): void {
-  for (const b of bookings.values()) {
-    b.time += shift;
-    if (b.at <= reads) b.played = true;
-  }
-}
-
-/** Whether a booking is still to play after host time `now`. */
-function upcoming(b: Booking, now: number): boolean {
-  return b.time > now && !b.played;
+/**
+ * Whether the outside clock, reading `reads`, has played a booking: it plays them, so host time never
+ * says. At its very time it is only about to. Once played it stays so, as that clock can go back.
+ */
+function playedBy(b: { at: number; played: boolean }, reads: number): boolean {
+  if (b.at < reads) b.played = true;
+  return b.played;
 }
 
 /** Cancels a booking's take, its throw put off so the scan or teardown under way goes on. */
-function retract(b: Booking): void {
+function retract(b: { taken: Taken | undefined }): void {
   const taken = b.taken;
   b.taken = undefined;
   try {

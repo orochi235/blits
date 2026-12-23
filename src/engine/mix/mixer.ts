@@ -598,7 +598,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   handles: HandleHost<I, O> | null = null;
   /** What `book` made, still booking; null while there is none. */
   bookers: Book<I, O>[] | null = null;
-  /** Voices with hits pruned since its bookers last synced, which they scan once more. */
+  /** Voices pruned since its bookers last synced, which they look at once more. */
   unbooked: Voice<I, O>[] = [];
   /** What an arc being cued keeps, which `cue` hands its voice. */
   arcing: Arc | null = null;
