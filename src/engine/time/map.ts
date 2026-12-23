@@ -927,6 +927,14 @@ function takenThrough<I, O>(
   }
 }
 
+/** The mix times from `from` and before `to` a voice's owner takes it through its start, either way. */
+export function startsBetween<I, O>(voice: Voice<I, O>, from: number, to: number): number[] {
+  const out: number[] = [];
+  if (voice.owner !== null)
+    takenThrough(voice.owner, voice.start, from, to, true, (at) => out.push(at));
+  return out;
+}
+
 /** A mix time a voice's clock changed. */
 export interface Change {
   readonly at: number;

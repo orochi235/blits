@@ -2,7 +2,15 @@ import { markElapsed, markStart } from '../marks/marks.js';
 import type { Voice } from '../voice/voice.js';
 import { type Clock, elapsedWith } from './clock.js';
 import { LIMIT, MOST } from './limits.js';
-import { type Change, changesOf, openedAt, ownerZone, past, shortOf } from './map.js';
+import {
+  type Change,
+  changesOf,
+  openedAt,
+  ownerZone,
+  past,
+  shortOf,
+  startsBetween,
+} from './map.js';
 import { ownerReadingAt } from './origin.js';
 import { startOf } from './place.js';
 import { type Before, orderOf, type Stint, soughtThen } from './stints.js';
@@ -85,59 +93,89 @@ export function trimmed<I, O>(
   return out.map(({ stint }) => stint);
 }
 
-/** The local time a voice stood at, held to its start where its owner had yet to bring it there. */
+/** The local time a voice stood at; -Infinity where its owner had yet to start, or had run back out of its start. */
 function localAt<I, O>(voice: Voice<I, O>, at: number, before: Before): number {
-  if (voice.owner === null) return at;
-  const t = ownerReadingAt(voice.owner, at, before);
-  return Number.isFinite(t) ? t : voice.start;
+  return voice.owner === null ? at : ownerReadingAt(voice.owner, at, before);
 }
 
-/** What a voice played since it opened at `opened`, in order. */
+/** A mix time an owner's clock changed, or the one above it took it through its start. */
+interface Break extends Change {
+  readonly edge: boolean;
+}
+
+/**
+ * The local time a voice stood at just before mix time `at`, or with `after` just after it, where
+ * `breaks` from `next` on have those made then. Which of the two a clock reads at the very time it
+ * jumps depends on the way it was taken there, so it is read a moment to that side.
+ */
+function beside<I, O>(
+  voice: Voice<I, O>,
+  breaks: readonly Break[],
+  next: number,
+  at: number,
+  after: boolean,
+): number {
+  let jumped = false;
+  let edge = false;
+  for (let k = next; k < breaks.length && (breaks[k] as Break).at <= past(at); k++) {
+    jumped ||= (breaks[k] as Break).jumped;
+    edge ||= (breaks[k] as Break).edge;
+  }
+  const t = jumped ? Number.NEGATIVE_INFINITY : localAt(voice, at, !after);
+  if (Number.isFinite(t) && !edge) return t;
+  const near = localAt(voice, after ? past(at) : shortOf(at), !after);
+  return Number.isFinite(near) && Number.isFinite(t) ? t : near;
+}
+
+/** What a voice played since it opened at `opened`, in order; nothing while an owner of its was closed. */
 function legsOf<I, O>(voice: Voice<I, O>, stints: readonly Stint[], opened: number): Leg[] {
   const legs: Leg[] = [];
-  const breaks = breaksOf(voice);
+  const breaks = breaksOf(voice, opened, (stints[stints.length - 1] as Stint).since);
   let next = 0;
   for (let i = 0; i < stints.length; i++) {
     const { since, from } = stints[i] as Stint;
     const sought = soughtThen(stints[i] as Stint);
     const to = (stints[i + 1] as Stint | undefined)?.since ?? since;
     if (to < opened) continue;
+    let at = Math.max(since, opened);
+    // Those made as it began, or within rounding of that, are its own as well as the last one's.
+    while (next > 0 && (breaks[next - 1] as Break).at >= shortOf(at)) next--;
+    while (next < breaks.length && (breaks[next] as Break).at < shortOf(at)) next++;
     if (!(to > since)) {
       // One of several writes at one time, read for that moment where it applied there.
       const t = localAt(voice, since, orderOf(stints[i] as Stint));
-      if (from <= t)
+      if (Number.isFinite(t) && from <= t)
         legs.push(legOn(stints, i, i, since, since, t, t, sought || soughtAt(breaks, next, since)));
       continue;
     }
-    let at = Math.max(since, opened);
-    let landed = sought && at === since;
     // An owner's seek made as it begins puts it there as well as its own does.
-    while (next < breaks.length && (breaks[next] as Change).at <= at) {
-      const b = breaks[next++] as Change;
-      landed = (b.bySeek && b.at === at) || landed;
-    }
-    let a = localAt(voice, at, false);
+    let landed = (sought && at === since) || soughtAt(breaks, next, at);
     for (;;) {
+      const a = beside(voice, breaks, next, at, true);
+      const then = localAt(voice, at, false);
+      if (landed && Number.isFinite(then) && then !== a) {
+        // It landed there for that moment, and was taken on from it at once.
+        legs.push(legOn(stints, covering(stints, i, then), i, at, at, then, then, true));
+        landed = false;
+      }
+      while (next < breaks.length && (breaks[next] as Break).at <= past(at)) next++;
       const cut = breaks[next];
       const until = cut !== undefined && cut.at < to ? cut.at : to;
-      // Which of the two an owner's clock reads just as it jumps depends on the way it was taken there.
-      const b = localAt(voice, cut?.jumped && until === cut.at ? shortOf(until) : until, true);
-      across(legs, stints, i, at, until, a, b, landed);
+      const b = beside(voice, breaks, next, until, false);
+      if (Number.isFinite(a) && Number.isFinite(b))
+        across(legs, stints, i, at, until, a, b, landed);
       if (until === to) break;
       at = until;
-      a = localAt(voice, cut?.jumped ? past(at) : at, false);
-      landed = false;
-      while (next < breaks.length && (breaks[next] as Change).at <= at)
-        landed = (breaks[next++] as Change).bySeek || landed;
+      landed = soughtAt(breaks, next, at);
     }
   }
   return legs;
 }
 
 /** Whether an owner's seek, of `breaks` from `next` on, was made at mix time `at`. */
-function soughtAt(breaks: readonly Change[], next: number, at: number): boolean {
-  for (let k = next; k < breaks.length && (breaks[k] as Change).at <= at; k++)
-    if ((breaks[k] as Change).at === at && (breaks[k] as Change).bySeek) return true;
+function soughtAt(breaks: readonly Break[], next: number, at: number): boolean {
+  for (let k = next; k < breaks.length && (breaks[k] as Break).at <= at; k++)
+    if ((breaks[k] as Break).at === at && (breaks[k] as Break).bySeek) return true;
   return false;
 }
 
@@ -216,12 +254,18 @@ function rangeOf(c: Clock, a: number, b: number): Pick<Leg, 'first' | 'last' | '
   return { first, last, low, peak };
 }
 
-/** When a voice's owners' clocks changed, in order. */
-function breaksOf<I, O>(voice: Voice<I, O>): Change[] {
-  const out: Change[] = [];
-  for (let o = voice.owner; o !== null; o = o.owner)
-    for (const change of changesOf(o)) out.push(change);
-  return out.sort((x, y) => x.at - y.at || Number(y.jumped) - Number(x.jumped));
+/**
+ * When a voice's owners' clocks changed, and from mix time `from` to `to` when one was taken through
+ * its start, in order.
+ */
+function breaksOf<I, O>(voice: Voice<I, O>, from: number, to: number): Break[] {
+  const out: Break[] = [];
+  for (let o = voice.owner; o !== null; o = o.owner) {
+    for (const change of changesOf(o)) out.push({ ...change, edge: false });
+    for (const at of startsBetween(o, from, past(to)))
+      out.push({ at, bySeek: false, jumped: false, edge: true });
+  }
+  return out.sort((x, y) => x.at - y.at);
 }
 
 /** How far a voice had read as each leg began: in all, and since a rebuild or the last seek back. */

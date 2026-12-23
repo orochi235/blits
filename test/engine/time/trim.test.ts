@@ -392,6 +392,48 @@ describe('an owner whose ramp turns it, under an owner that runs back', () => {
       expect(originOf(child, 170, true)).toBeCloseTo(reached, 6);
     });
 
+  // Its clock is written before, at and after the mix time an owner above takes that owner's own over a break.
+  for (const breaks of ['over a seek', 'out of its start'])
+    for (const off of [-4, 0, 4])
+      it(`dates a child as one that keeps every clock does, its owner taken back ${breaks} ${off} ms from a write`, () => {
+        const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+        m.sync(0);
+        const over = breaks === 'over a seek';
+        const outer = m.owns({});
+        const beside = patch<Part, Pose>(0, () => ({ x: 0 }), { writes: ['x'] });
+        m.cue({ owner: outer, patch: beside, start: -1e4 });
+        const inner = m.owns({ owner: outer, start: over ? 0 : 100 });
+        m.cue({ owner: inner, patch: beside, start: -1e4 });
+        const start = over ? 0 : 100;
+        const h = m.cue({ owner: inner, patch: ten(), start, freeze: 'both', stagger: (s) => s.delay });
+        const delays = Array.from({ length: 45 }, (_, i) => i * 10);
+        for (const delay of [0, 440]) m.probe({ delay });
+        const child = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+        const whole: Stint[] = [];
+        // The outer owner turns at 300, and is back over the inner one's seek, or its start, at 500.
+        const turns = (t: number) => {
+          if (over && t === 100) inner.seek(300, { state: 'keep' });
+          if (t === 210) h.rate = 0.25;
+          if (t === 300) outer.rate = -1;
+          if (t === (over ? 310 : 420)) h.rate = -1;
+          if (t === 500 + off) h.rate = over ? -0.5 : -2;
+          if (t === 560) outer.rate = 1;
+          if (t > 700) h.rate = 0.002 * (1 + (t % 2));
+        };
+        for (let t = 2; t <= 700 + 3 * MOST; t += t < 700 ? 2 : 1) {
+          m.sync(t);
+          turns(t);
+          const ran = whole.length - 1;
+          for (const s of child.stints ?? []) if (s.n >= ran) whole[s.n] = s;
+        }
+        expect(child.stints?.length).toBeLessThan(whole.length);
+        const twin = Object.assign(Object.create(Object.getPrototypeOf(child)), child, {
+          stints: whole,
+        }) as Voice<Part, Pose>;
+        for (const e of delays)
+          expect(originOf(child, e, true), `${e} in`).toBeCloseTo(originOf(twin, e, true), 5);
+      });
+
   it('takes in every reading of an owner running back that dates a child running back under it', () => {
     const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
     m.sync(0);

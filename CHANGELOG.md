@@ -15,6 +15,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A child keeps the date of what it read just before an owner above its own ran that owner back out of its start, however often
+  its rate is written after. The clock that dated it could be let go of, and a staggered subject then started over.
 - A voice sought in the frame its mix went inert, then given a new rate while it slept, keeps its state from the seek. The wake
   counted the state from the wake instead, so what it played in between was lost; so did the state of what an owner holds.
 - A child's rate can be written after its owner's was written over 100,000 times within the history kept. The write threw a
