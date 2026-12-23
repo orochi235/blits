@@ -227,6 +227,10 @@ DevTools extension's are in their READMEs.
   its `end` when the last leaves. Each is unknown while any layer's is. The earliest was as defensible for `out`, but
   would have the marks of one cue go by different layers. They are read from the layers and not from a copy of the cue's
   fade, since a layer can end early or be faded by its own handle.
+- **History options are fixed when the mix or transport is made** (2026-12-22, the agent's call, scour `core.types.mix`
+  D64). The transport takes one frozen copy, builds its tape and pager from it, and every mix on it reads that copy.
+  Replacing a live store was not built: what the old one holds would have to move, and nothing asks for it. The copy
+  reads each field by name, so options a class or a prototype gives still count.
 
 ## Source layout
 

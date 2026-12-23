@@ -6,6 +6,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Breaking
+
+- **A mix or transport keeps its `history` options as they were given, and `Transport.history` is read-only.** Changing the
+  object given, or writing through `transport.history`, was half taken: a new `store` was reported but never paged to, and
+  one added later had marks looked for as if it held them. A write through `transport.history` now throws, and a change to the host's
+  own object does nothing. Make the mix or transport again to change its history.
+
 ### Fixed
 
 - A mix with no history has a `horizon` of NaN once dropped as the last mix on its transport. It read -Infinity, as if it could

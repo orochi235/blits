@@ -648,9 +648,9 @@ export class Mixer<I, O> implements Mix<I, O> {
         throw new Error(
           'blits: a mix on a transport keeps the history the transport keeps, not its own',
         );
-      this.opts = { ...opts, history: shared.history };
       this.transport = shared;
     } else this.transport = new Transport(opts.history, false);
+    this.opts = { ...opts, history: this.transport.history };
     this.clock = this.transport;
     this.lanes =
       lanesOf !== null && (opts.lanes ?? defaults.lanes) ? new lanesOf<I, O>(laneHost(this)) : null;

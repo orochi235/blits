@@ -1,4 +1,4 @@
-import type { Tape } from './history.js';
+import type { HistoryOptions, Tape } from './history.js';
 import type { AnnounceOptions, Mix, MixOptions, Projection, Sought } from './mix.js';
 import type { Marked } from './place.js';
 
@@ -108,8 +108,11 @@ export interface Transport {
   /** As `Mix.seq`, the number of the frame being played. It is the same for every mix on it. */
   readonly seq: number;
   readonly tape: Tape | undefined;
-  /** The history every mix on it keeps, as it was made with; undefined for none. */
-  readonly history: TransportOptions['history'];
+  /**
+   * The history every mix on it keeps, as it was made with; undefined for none. It is a frozen copy
+   * of the options given, so changing either one later changes nothing.
+   */
+  readonly history: Readonly<HistoryOptions> | undefined;
   /** Puts a named mark on a score every mix on it sees. Throws without a {@link AnnounceOptions.score | `score`}. */
   announce(name: string, opts: AnnounceOptions & { score: string }): void;
   /**
