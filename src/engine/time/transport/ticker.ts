@@ -177,7 +177,8 @@ export function ticker(opts: TickerOptions = {}): Ticker {
           throwLater(err);
         }
       }
-    // Each awake mix's next frame; one with no grid, or no `next`, needs every frame.
+    // Each awake mix's next frame; one with no grid, or no `next`, needs every frame. All are asked,
+    // even past one that decides it: once that one is removed, the rest are judged by their answers.
     let at = Number.POSITIVE_INFINITY;
     for (const mix of mixes) {
       const due = mix.inert
@@ -187,8 +188,6 @@ export function ticker(opts: TickerOptions = {}): Ticker {
           : nextOf(mix, t);
       dues.set(mix, due);
       if (due < at) at = due;
-      // One mix needing every frame decides it: the rest are not asked, as before grids.
-      if (!(at > t)) break;
     }
     // One asked for meanwhile, by a wake or a hold, is not to be skipped as short of a boundary.
     if (pending === null && holds === 0 && at > t) until = at;

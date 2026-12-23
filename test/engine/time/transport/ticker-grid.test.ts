@@ -146,3 +146,46 @@ describe('ticker over gridded mixes', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe.each([true, false])('a mix left by one that needed every frame, held: %s', (held) => {
+  /** Runs `first`, which needs every frame, ahead of `second`, then takes it off between frames. */
+  function left(second: Ticked, before: () => void = () => {}) {
+    const queued: ((t: number) => void)[] = [];
+    const step = (at: number) => {
+      for (const cb of queued.splice(0)) cb(at);
+    };
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    if (held) t.hold();
+    const first = { ...gridded(), next: undefined };
+    const remove = t.add(first);
+    t.add(second);
+    const drawn: number[] = [];
+    t.after((at) => drawn.push(at));
+    step(0);
+    before();
+    step(16);
+    remove();
+    return { step, drawn };
+  }
+
+  it('is not drawn while inert', () => {
+    const { step, drawn } = left({ ...gridded(), inert: true });
+    step(33);
+    expect(drawn).toEqual([0, 16]);
+  });
+
+  it('is drawn at its next boundary and not before', () => {
+    const { step, drawn } = left(gridded());
+    for (const at of [33, 50, 101, 116]) step(at);
+    expect(drawn).toEqual([0, 16, 101]);
+  });
+
+  it('is judged by its latest boundary, not one answered on an earlier frame', () => {
+    const second = gridded(20);
+    const { step, drawn } = left(second, () => {
+      second.next = () => 100;
+    });
+    for (const at of [33, 50, 101]) step(at);
+    expect(drawn).toEqual([0, 16, 101]);
+  });
+});
