@@ -193,10 +193,13 @@ export function snap(t: number, mark: GridMark): number {
  * tape stands over one recorded on the transport after it, too.
  */
 export function gridMarkOf<I, O>(mix: Mixer<I, O>, t: number): GridMark | undefined {
-  const shared = mix.clock.grids;
+  return gridMarkOn(mix.clock.grids, mix.grids, t);
+}
+
+/** `gridMarkOf` by the grid lines of a transport and of a mix on it, null for one with none. */
+function gridMarkOn(shared: GridLine | null, own: GridLine | null, t: number): GridMark | undefined {
   if (shared !== null) {
     const mark = shared.at(t);
-    const own = mix.grids;
     if (own === null) return mark;
     if (mark.grid > 0) {
       const over = own.held;
@@ -210,7 +213,7 @@ export function gridMarkOf<I, O>(mix: Mixer<I, O>, t: number): GridMark | undefi
       return holds ? over : mark;
     }
   }
-  return mix.grids?.at(t);
+  return own?.at(t);
 }
 
 /** The time `mix` samples at when its clock reads `t`: `t` rounded down onto its grid then. */
@@ -226,23 +229,28 @@ export function gridOf<I, O>(mix: Mixer<I, O>): number {
 }
 
 /**
- * The mix time where `mix`'s sampling time next moves as its clock runs from `t`, forward for `way`
- * 1 and back for -1: the edge of the cell it is in or, where that is nearer, where a setting was
+ * The mix time where sampling by a transport's grid line, `shared`, and a mix's `own` next moves as
+ * the clock runs from `t`, forward for `way` 1 and back for -1: the edge of the cell it is in or, where that is nearer, where a setting was
  * made. Running back, `t` itself on such an edge, since any time before it samples another. `t` too
  * where it has no grid then, so every frame moves it.
  */
-export function nextBoundary<I, O>(mix: Mixer<I, O>, t: number, way: 1 | -1): number {
-  const mark = gridMarkOf(mix, t);
+export function nextBoundary(
+  shared: GridLine | null,
+  own: GridLine | null,
+  t: number,
+  way: 1 | -1,
+): number {
+  const mark = gridMarkOn(shared, own, t);
   if (mark === undefined || mark.grid === 0) return t;
   const n = cellOf(t, mark);
   if (way > 0) {
     // A cell finer than the clock tells apart there ends at the next time it can read.
     const top = edgeOf(mark, n + 1);
-    return Math.min(top > t ? top : above(t), nextSettingAfter(mix, t));
+    return Math.min(top > t ? top : above(t), nextSettingAfter(shared, own, t));
   }
   const cell = edgeOf(mark, n);
   // A time an ulp short of an edge samples from it, as if it were past it.
-  return Math.min(t, Math.max(cell, settingAt(mix.clock.grids, t), settingAt(mix.grids, t)));
+  return Math.min(t, Math.max(cell, settingAt(shared, t), settingAt(own, t)));
 }
 
 /** The mix time `line`'s setting in force at `t` was made; -Infinity for no line. */
@@ -261,7 +269,9 @@ export function boundariesIn<I, O>(
   most: number,
 ): number[] {
   const out: number[] = [];
-  for (let b = nextBoundary(mix, from, 1); b < to; b = nextBoundary(mix, b, 1)) {
+  const { grids: shared } = mix.clock;
+  const own = mix.grids;
+  for (let b = nextBoundary(shared, own, from, 1); b < to; b = nextBoundary(shared, own, b, 1)) {
     out.push(b);
     if (out.length > most)
       throw new RangeError(`blits: a trace reads at most ${most} points; this grid gives more`);
@@ -280,15 +290,16 @@ export function griddedIn<I, O>(
 ): 'none' | 'some' | 'all' {
   let on = false;
   let off = false;
-  for (let t = from; t < to; t = nextSettingAfter(mix, t))
+  for (let t = from; t < to; t = nextSettingAfter(mix.clock.grids, mix.grids, t))
     if ((gridMarkOf(mix, t)?.grid ?? 0) > 0) on = true;
     else off = true;
   return on ? (off ? 'some' : 'all') : 'none';
 }
 
-/** The mix time of the first grid setting after `t` on either of `mix`'s lines; Infinity for none. */
-function nextSettingAfter<I, O>(mix: Mixer<I, O>, t: number): number {
-  const shared = mix.clock.grids?.after(t) ?? Number.POSITIVE_INFINITY;
-  const own = mix.grids?.after(t) ?? Number.POSITIVE_INFINITY;
-  return Math.min(shared, own);
+/** The mix time of the first grid setting after `t` on either line; Infinity for none. */
+function nextSettingAfter(shared: GridLine | null, own: GridLine | null, t: number): number {
+  return Math.min(
+    shared?.after(t) ?? Number.POSITIVE_INFINITY,
+    own?.after(t) ?? Number.POSITIVE_INFINITY,
+  );
 }

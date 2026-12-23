@@ -66,7 +66,7 @@ export interface Transport {
    * itself throws; 0 turns it off, and each mix's own grid applies again.
    */
   grid: number;
-  /** As `Mix.next`: the soonest any mix on it needs. */
+  /** As `Mix.next`: the soonest any mix on it needs. With no mix on it, its own clock on its own grid. */
   next(timestamp: number): number;
   /**
    * As `Mix.seek`, for every mix on it at once. Back, each mix restores itself; forward, the one

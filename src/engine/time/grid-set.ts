@@ -150,7 +150,7 @@ function writeGrid(
 export function nextFrameAt(mix: Any, timestamp: number): number {
   // No frame reaches a dropped mix.
   if (mix.dropped) return Number.POSITIVE_INFINITY;
-  return byReplay(mix.transport, nextStepAt(mix, timestamp), timestamp);
+  return byReplay(mix.transport, nextStepAt(mix.transport, mix.grids, timestamp), timestamp);
 }
 
 /** `at`, or the host timestamp from `timestamp` on at which `t` plays a recorded call again if sooner. */
@@ -160,23 +160,31 @@ function byReplay(t: Transport, at: number, timestamp: number): number {
   return due < at ? Math.max(due, timestamp) : at;
 }
 
-/** `nextFrameAt`, by the grid settings already made alone. */
-function nextStepAt(mix: Any, timestamp: number): number {
-  if (mix.grids === null && mix.clock.grids === null) return timestamp;
-  const t = mix.time(timestamp);
-  if (Number.isNaN(t)) return timestamp;
-  const top = nextBoundary(mix, t, 1);
-  if (top === t) return timestamp;
-  const at = mix.transport.leaves(timestamp, top, nextBoundary(mix, t, -1));
+/**
+ * `nextFrameAt`, by the grid settings already made alone: `t`'s, and those of a mix on it, `own`,
+ * null for one with none or for the transport by itself.
+ */
+function nextStepAt(t: Transport, own: GridLine | null, timestamp: number): number {
+  const shared = t.grids;
+  if (own === null && shared === null) return timestamp;
+  // The first sync samples a new time whenever it comes.
+  if (Number.isNaN(t.now)) return timestamp;
+  const now = t.time(timestamp);
+  const top = nextBoundary(shared, own, now, 1);
+  if (top === now) return timestamp;
+  const at = t.leaves(timestamp, top, nextBoundary(shared, own, now, -1));
   return at < timestamp ? timestamp : at;
 }
 
-/** `nextFrameAt` for every mix on a transport: the soonest any of them needs. */
+/**
+ * `nextFrameAt` for every mix on a transport: the soonest any of them needs. With no mix, the
+ * transport's own clock on its own grid.
+ */
 export function nextFrameOn(t: Transport, timestamp: number): number {
+  if (t.members.length === 0) return byReplay(t, nextStepAt(t, null, timestamp), timestamp);
   let next = Number.POSITIVE_INFINITY;
-  if (t.members.length === 0) return timestamp;
   for (const m of t.members) {
-    const at = nextStepAt(m, timestamp);
+    const at = nextStepAt(t, m.grids, timestamp);
     if (at < next) next = at;
   }
   return byReplay(t, next, timestamp);

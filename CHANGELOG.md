@@ -15,6 +15,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Transport.next` with no mix on the transport goes by its own `grid` and rate. It answered the timestamp it was given, even
+  paused, so a `ticker` ran every frame. Before the first sync, `next` on a grid answers the timestamp it is given, as that sync
+  is what the mix waits for.
+
 - `next` answers no later than the next recorded call plays again after a seek back, so a `ticker` wakes for a grid or rate change, or a cue,
   inside a cell. It went by the settings already made, and slept past one the tape was about to make.
 

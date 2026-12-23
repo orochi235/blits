@@ -339,4 +339,20 @@ describe('grid writes', () => {
       expect(m.next(t.timestamp + 100)).toBe(t.timestamp + 100);
     });
   });
+
+  it('answers next for a transport with no mix by its own grid and clock', () => {
+    const t = transport({ grid: 100 });
+    expect(t.next(0)).toBe(0);
+    t.sync(0);
+    t.sync(30);
+    expect(t.next(30)).toBe(100);
+    t.rate = 2;
+    expect(t.next(30)).toBe(65);
+    t.rate = 0;
+    expect(t.next(30)).toBe(Number.POSITIVE_INFINITY);
+    t.rate = -1;
+    expect(t.next(30)).toBe(60);
+    t.grid = 0;
+    expect(t.next(30)).toBe(30);
+  });
 });
