@@ -21,7 +21,7 @@ import { unfixAhead } from '../../time/transport/announce.js';
 import { changedAsleep } from '../../time/transport/doze.js';
 import { HELD } from '../../time/transport/stamps.js';
 import type { Frame, Transport } from '../../time/transport/transport.js';
-import { schedule } from '../../voice/due.js';
+import { refile, schedule } from '../../voice/due.js';
 import { fadesThen } from '../../voice/fade.js';
 import { departureReach } from '../../voice/gone/departed.js';
 import { resetGoneIndex } from '../../voice/gone/gone.js';
@@ -250,7 +250,6 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   voice.restedCount = 0;
   voice.restedRecords = null;
   voice.early = null;
-  voice.earlyUntil = Number.NEGATIVE_INFINITY;
   if (voice.metRead !== null) {
     const unread = voice.metRead.filter((e) => e.seq > seq).map((e) => e.subject);
     if (unread.length > 0) voice.met = new Set([...(voice.met ?? []), ...unread]);
@@ -288,7 +287,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
     const restored: Restored<I> = new Restored(
       records,
       now,
-      (live, at, mine) => {
+      (live, at, mine, subject) => {
         const h = restore(mix, voice, live, at, every, mine);
         if (h === undefined) return h;
         if (h.reaches) voice.seen++;
@@ -300,7 +299,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
           h.restedAt = Number.NaN;
           h.restedSeq = Number.POSITIVE_INFINITY;
         }
-        if (!(h.since <= restored.top)) listEarly(voice, h);
+        if (!(h.since <= restored.top) && listEarly(voice, subject, h)) refile(mix, voice);
         return h;
       },
       (h) => voice.patch.state === undefined && h.snaps === undefined,

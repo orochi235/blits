@@ -130,6 +130,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
       live: Subject<unknown>,
       at: Moment,
       mine: boolean,
+      key: I,
     ) => Subject<unknown> | undefined,
     private readonly outlasts: (held: Subject<unknown>) => boolean,
   ) {
@@ -261,7 +262,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     let made: Subject<unknown> | undefined;
     try {
       const live = left ?? this.now(key, own, root);
-      made = live && this.make(live, root, left === undefined);
+      made = live && this.make(live, root, left === undefined, key);
     } catch (error) {
       // A nested read may have set or removed the record while the callback ran.
       if (mark) {

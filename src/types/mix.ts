@@ -94,7 +94,8 @@ export interface MixOptions<H = unknown, I = any> {
    */
   history?: HistoryOptions;
   /**
-   * A subject's key, for a history {@link HistoryOptions.store | `store`}. It is unique among this mix's subjects for the session.
+   * A subject's key, for a history {@link HistoryOptions.store | `store`}. It is unique among this mix's subjects for the session,
+   * and is asked for once: a subject keeps the key it was given.
    * A string or number subject is its own key; with a store, every other defined subject needs this.
    * The mix holds paged objects weakly and retains paged symbols, bigints, booleans and null
    * for its lifetime.

@@ -19,6 +19,8 @@ export class DueQueue<I, O> {
    */
   private every: Voice<I, O>[] = [];
   private everyTokens: number[] = [];
+  /** Whether a voice has retired since `every` was last pruned that it may hold. */
+  private everyLeft = false;
   /** The list `takeEvery` last handed out, and its tokens: the next one fills it again. */
   private spare: Voice<I, O>[] = [];
   private spareTokens: number[] = [];
@@ -86,6 +88,7 @@ export class DueQueue<I, O> {
     this.spare = every;
     this.spareTokens = tokens;
     this.everySorted = sorted;
+    this.everyLeft = false;
     return every;
   }
 
@@ -117,9 +120,13 @@ export class DueQueue<I, O> {
 
   retired(voice: Voice<I, O>): void {
     this.retiredEntries += voice.dueEntries;
+    this.everyLeft ||= this.every.length > 0;
   }
 
+  /** Lets go of the voices that have retired, as the mix takes them off its list. */
   pruneRetired(): void {
+    // At once, since these hold the voice itself, and nothing takes them if no frame follows.
+    if (this.everyLeft) this.pruneEvery();
     if (this.retiredEntries > this.size / 2) this.prune();
   }
 
@@ -132,6 +139,7 @@ export class DueQueue<I, O> {
     this.retiredEntries = 0;
     this.every.length = 0;
     this.everyTokens.length = 0;
+    this.everyLeft = false;
     this.spare.length = 0;
     this.spareTokens.length = 0;
     this.refs = [];
@@ -189,6 +197,7 @@ export class DueQueue<I, O> {
     }
     every.length = n;
     tokens.length = n;
+    this.everyLeft = false;
     this.limit = Math.max(this.limit, 2 * n);
   }
 
@@ -233,7 +242,7 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
     return Number.NEGATIVE_INFINITY;
   let due = Number.POSITIVE_INFINITY;
   // Records listed while their origin was ahead are let go of once the last has passed.
-  if (voice.early !== null && voice.state !== 'pending') due = voice.earlyUntil;
+  if (voice.early !== null && voice.state !== 'pending') due = voice.early.until;
   if (voice.parts !== null)
     for (const r of voice.parts.values()) due = Math.min(due, r.at + r.over);
   const back = voice.back;
@@ -261,7 +270,14 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
     if (voice.rate <= 0 || !ended(voice, mix.sampled)) return Number.NEGATIVE_INFINITY;
     if (at < voice.span + voice.latest) return Number.NEGATIVE_INFINITY;
   }
-  if (voice.state === 'live') due = Math.min(due, voice.endsAt());
+  if (voice.state === 'live') {
+    // `endsAt` says when its clock next reads its edge, which one put past it may never do: a handle
+    // can seek it there and ramp it on from rest.
+    const now = mix.sampled;
+    if (voice.spent(voice.elapsedAt(now), voice.directionAt(now) < 0))
+      return Number.NEGATIVE_INFINITY;
+    due = Math.min(due, voice.endsAt());
+  }
   return due;
 }
 

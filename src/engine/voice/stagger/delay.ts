@@ -16,35 +16,45 @@ export function reservedDelay(voice: object, subject: unknown): number | undefin
 }
 
 /**
- * A subject's `stagger` answer as the voice meets it: as asked at cue for a voice naming its
- * subjects; else, under history, the one the live mix gave here before a seek back; else asked now,
- * and kept under history for a seek back to give again.
+ * A subject's `stagger` answer for the voice's meeting of it: as asked at cue for a voice naming its
+ * subjects; else, under history, the one the live mix gave here before a seek back; else asked now.
+ * Nothing is taken or kept until `staggerMet` says the meeting stood.
  */
 export function delayOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
-  const known = voice.named?.delayOf(subject);
-  if (known !== undefined) return known;
-  return staggerMet(mix, voice, subject, asked);
+  return (
+    voice.named?.delayOf(subject) ?? staggerKept(mix, voice, subject) ?? asked(mix, voice, subject)
+  );
+}
+
+/** The answer kept for the voice's next meeting of `subject`, left there; undefined to ask. */
+export function staggerKept<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+): number | undefined {
+  if (voice.spec.stagger === undefined) return undefined;
+  const kept = staggersOf(mix, voice);
+  return kept === null ? reservedDelay(voice, subject) : kept.next(subject);
 }
 
 /**
- * A subject's answer as a voice over no named list meets it: under history, the one the live mix
- * gave here before a seek back, else `had`, else `ask`'s, kept for a seek back to give again. The
- * one pathway for both the CPU's meetings and a gpu side's table.
+ * Writes down that a voice over no named list met `subject` with `delay`, which `delayOf` or
+ * `staggerKept` gave: the answer kept for this meeting is spent, and under history this one is kept
+ * for a seek back to give again. The one pathway for the CPU's meetings and a gpu side's table.
  */
 export function staggerMet<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   subject: I,
-  ask: (mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) => number,
-  had?: number,
-): number {
+  delay: number,
+): void {
+  if (voice.spec.stagger === undefined || voice.named !== null) return;
   const kept = staggersOf(mix, voice);
   if (kept === null) {
-    const delay = reservedDelay(voice, subject);
-    if (delay !== undefined) clearReserved(voice, subject);
-    return delay ?? had ?? ask(mix, voice, subject);
+    clearReserved(voice, subject);
+    return;
   }
-  const delay = kept.take(subject) ?? had ?? ask(mix, voice, subject);
+  kept.take(subject);
   kept.give(
     subject,
     mix.sampled,
@@ -53,7 +63,6 @@ export function staggerMet<I, O>(
     mix.transport.memoryFrom(),
     mix.transport.frames.first?.seq,
   );
-  return delay;
 }
 
 /**

@@ -337,13 +337,13 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     // past that owner's start, and reads no time from then on.
     const atStart = voice.beginless
       ? at === Number.NEGATIVE_INFINITY && heading(voice.owner?.owner ?? null, now, true) < 0
-      : at <= voice.soonest;
+      : voice.spent(at, true);
     // An owner run back to its start stays for what it holds, and leaves with its last child.
     const holds = voice.holding !== null && keeps(voice, now);
     // One its fit skipped has no pass to play back: it was put at its end where it starts.
     const over = back
       ? (atStart || (voice.skipped && !voice.rateWritten && voice.holding === null)) && !holds
-      : Number.isFinite(voice.span) && at >= voice.span + voice.latest;
+      : voice.spent(at, false);
     if (over) {
       voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
       // The fade starts when its passes ran out, not at the frame that noticed, so it plays
@@ -397,8 +397,8 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     if (waits ? voice.laned : voice.offLane === 'wait') mix.lanes?.invalidate();
   }
   if (voice.fitting !== null) coasted(mix, voice, now);
-  // Due then by `earlyUntil`: the records listed while their origin was ahead have all passed it.
-  if (voice.early !== null && !(now < voice.earlyUntil)) unearly(voice, now);
+  // Due then: the records listed while their origin was ahead, those that have one, have passed it.
+  if (voice.early !== null && !(now < voice.early.until)) unearly(voice, now);
   if (!mix.projecting) schedule(mix, voice);
   return false;
 }

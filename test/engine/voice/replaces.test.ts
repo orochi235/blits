@@ -321,6 +321,55 @@ describe('replaces', () => {
   });
 });
 
+it('replaces under a backward owner cued in the same frame, where its voice starts at its cue', () => {
+  const a = { id: 'a' };
+  const cued = (seek?: number) => {
+    const m = mix<Part, Pose>(K);
+    const first = m.cue({ patch: flung(300), subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 32, a);
+    const owner = m.owns({ rate: -1, ...(seek === undefined ? {} : { seek }) });
+    const next = () =>
+      m.cue({
+        patch: glide<Part, Pose>('x', { from: 0 }),
+        subjects: [a],
+        owner,
+        start: seek ?? 0,
+        replaces: 'k',
+      });
+    return { first, next };
+  };
+  const { first, next } = cued();
+  expect(next().state).toBe('live');
+  expect(first.state).toBe('done');
+  // At its very start on a clock running back past it, it waits.
+  for (const seek of [0, 100]) {
+    const sought = cued(seek);
+    expect(sought.next).toThrow(/starts at its cue/);
+    expect(sought.first.state).toBe('live');
+  }
+});
+
+it('takes a replacement in an arc cued under such an owner, its clock past the part’s start', () => {
+  const a = { id: 'a' };
+  const m = mix<Part, Pose>(K);
+  const first = m.cue({ patch: flung(300), subjects: [a], tags: ['k'] });
+  frame(m, 0, a);
+  frame(m, 32, a);
+  const owner = m.owns({ rate: -1 });
+  m.arc({
+    owner,
+    seek: 10,
+    enter: {
+      patch: glide<Part, Pose>('x', { from: 0 }),
+      subjects: [a],
+      replaces: 'k',
+      duration: 50,
+    },
+  });
+  expect(first.state).toBe('done');
+});
+
 it.each(['before the first sync', 'while paused'])('refuses a future replacement %s', (when) => {
   const m = mix<Part, Pose>(K);
   const a = { id: 'a' };

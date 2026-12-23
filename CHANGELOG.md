@@ -67,6 +67,48 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A `steps` easing takes each step at its own edge, on the CPU and the GPU. `{ steps: 22 }` read at 15/22 was still on the step before,
   since 15/22 × 22 rounds to just under 15.
+- **A `blend` or an `arc` whose `stagger` throws, or a `blend` whose span's fit does, leaves none of its voices playing.** Those cued before the
+  throw stayed in the mix with no handle to stop them. The fit of a span is asked once about a whole blend, no longer about its first members alone.
+
+- An arc whose part has bad `axes` is refused before its owner is cued.
+
+- An owner that leaves with its last child is let go of in the frame they leave. A mix not synced again held both, with their patches'
+  state.
+
+- A voice sought past the end of its passes, or back past its start, and then ramped or given a rate ends at the next sync. It stayed `live` for
+  good, showing nothing, and its `played` never settled.
+
+- A projection across a cue a seek back went before gives its voice the `stagger` answers the mix gave the first time, as the replay does. It
+  asked `stagger` again.
+
+- **A cue is refused where its motion patch still plays on another mix's channel with different turns or motion space**, read yet
+  or not. Before the first read it was taken, and an angle channel turned the other mix's tween the short way round. Give each mix a patch of its own.
+
+- A motion patch cued on a channel with no rest value, as `last()` has none, no longer keeps the turns or space of a channel it was cued on before.
+  A tween from 350 to 10 went through 360.
+
+- A patch that `reads` a field of a primitive host, such as a string's `length`, can be cued. It was refused as if the host lacked it.
+
+- A `replaces` cue at time 0 under a backward owner cued in the same frame is taken, as it starts there. It threw that the voice does not
+  start at its cue.
+
+- **A voice lets go of what it kept for the subjects met during a `stagger` as each one's delay passes**, even where another's never
+  will, as under a ramp to a stop. Dropping that other one left the rest kept too.
+
+- An object subject met during a `stagger` and then forgotten by the host is collected, with its patch's `state`, while the mix is paused or the
+  voice has yet to start. Each stayed until the clock moved on.
+
+- A paused mix with history no longer keeps every subject a staggered motion met and dropped while it stood still. It keeps those a
+  seek can still land between the meeting and the drop of.
+
+- **`drop` and a subject's fade finish where `keyOf` no longer knows the subject.** The mix asks `keyOf` once for each subject and keeps
+  the answer. It asked again as it let go, so one that threw left the drop half made, and a new id left the old key behind.
+
+- **A subject met by a read inside `target`, `stagger`, `keyOf` or a patch's `state` is met once**, with the delay that meeting used.
+  From `keyOf` it was counted twice, so a fade at rest never ended; `state` ran again; and history kept the other read's delay.
+
+- A first read that throws out of a host's callback after a seek back leaves the recorded `stagger` answer for the next read. That one
+  asked `stagger` again, and could be given another delay.
 
 - A cancel or a seek made while `book`'s outside clock still reads exactly a booking's time cancels it. One due at the time of the sync that
   took it counted as played at once, so its `cancel` was never called and its sound played on.

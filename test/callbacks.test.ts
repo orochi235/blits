@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import { slew } from '../src/engine/mix/signals/follow.js';
+import type { Voice } from '../src/engine/voice/voice.js';
 import type { Easing, Mix, MixOptions } from '../src/types.js';
 import { glide, spring, tween } from '../src/values/motion/motion.js';
 import { keys, patch } from '../src/values/motion/patch.js';
+import { memoryStore } from './store.js';
 
 // What a host's callback may do to the mix that called it: throw, or read it. `test/hardening/
 // callbacks.test.ts` finds these at random; each here is one it found, cut down.
@@ -196,6 +198,112 @@ describe('a callback that throws', () => {
       const start = m.marks(0, 1000).find((k) => k.voice === v.id && k.mark === 'start');
       expect(start?.timestamp).toBe(250);
     }
+  });
+
+  describe('in a cue of several voices leaves none of them behind', () => {
+    /** All a refused cue could have left on the mix. */
+    const left = (m: Mix<Part, Pose>) => {
+      const x = m as unknown as Mixer<Part, Pose>;
+      return {
+        cued: x.cued.length,
+        owners: x.owners?.length ?? 0,
+        children: x.owners?.map((o) => o.holding?.children.length),
+        ends: x.owners?.map((o) => o.fitting?.end),
+        calls: x.transport.tape?.undoDepth(),
+        playing: x.playing.size,
+        due: x.due.first(),
+      };
+    };
+    /** Throws the `nth` time it is called, and once only. */
+    const failing = (nth: number) => {
+      let n = 0;
+      return () => {
+        if (++n === nth) boom();
+        return 10;
+      };
+    };
+
+    it('for a `stagger` asked for a blend’s second member', () => {
+      const m = mix<Part, Pose>(K(), past);
+      m.sync(0);
+      const before = left(m);
+      const [s] = parts(1) as [Part];
+      const stagger = failing(2);
+      const members = [spring<Part, Pose, number>('a', { to: 1 }), line(100)];
+      twice(() => {
+        const spec = { subjects: [s], stagger };
+        try {
+          return m.blend(members, () => 0.5, spec);
+        } catch (e) {
+          expect(left(m)).toEqual(before);
+          throw e;
+        }
+      });
+      expect(left(m)).toMatchObject({ cued: 2, playing: 1 });
+    });
+
+    it('for a `stagger` asked for an arc’s later part', () => {
+      const m = mix<Part, Pose>(K(), past);
+      m.sync(0);
+      const before = left(m);
+      const [s] = parts(1) as [Part];
+      const stagger = failing(3);
+      const part = { patch: line(100), subjects: [s], stagger };
+      twice(() => {
+        try {
+          return m.arc({ enter: part, active: part, exit: part });
+        } catch (e) {
+          expect(left(m)).toEqual(before);
+          throw e;
+        }
+      });
+      expect(left(m)).toMatchObject({ cued: 4, owners: 1 });
+    });
+
+    it('for a fit that throws at two claims, and asks it of the whole blend', () => {
+      let throws = true;
+      const asked: number[] = [];
+      const m = mix<Part, Pose>(K(), past);
+      m.sync(0);
+      const outer = m.span({ order: 'together' });
+      const span = m.span({
+        owner: outer,
+        order: 'together',
+        fit: (_span, kids, plan) => {
+          asked.push(kids.length);
+          if (kids.length === 2 && throws) {
+            throws = false;
+            boom();
+          }
+          return plan;
+        },
+      });
+      m.sync(10);
+      const before = left(m);
+      asked.length = 0;
+      twice(() => {
+        try {
+          return m.blend([line(100), line(300)], () => 0.5, { owner: span });
+        } catch (e) {
+          expect(left(m)).toEqual(before);
+          throw e;
+        }
+      });
+      // Once refused, and once for the trial its own fit then takes.
+      expect(asked).toEqual([2, 2]);
+      // Cued again by the tape, a member at a time, they land where they were.
+      const mixer = m as unknown as Mixer<Part, Pose>;
+      const layout = () => [mixer.cued.map((v) => [v.id, v.start, v.rate, v.state]), left(m).ends];
+      m.sync(50);
+      const then = layout();
+      const [s] = parts(1) as [Part];
+      const pose = m.probe(s).a;
+      m.seek(0);
+      m.sync(100);
+      expect(m.now).toBe(50);
+      expect(layout()).toEqual(then);
+      expect(m.probe(s).a).toBe(pose);
+    });
   });
 
   it('out of `reduce` in a cue leaves no voice behind', () => {
@@ -639,37 +747,140 @@ describe('a callback that reads the mix', () => {
       return out;
     });
   });
-  for (const asked of ['target', 'stagger'] as const) {
+  /** A mix with one voice, whose callback `where` runs what it is next armed with, once. */
+  function meeting(where: Asked, delay: () => number, laned = where !== 'state') {
+    let states = 0;
+    let act: (() => void) | undefined;
+    const call = (which: Asked) => {
+      if (which !== where || act === undefined) return;
+      const once = act;
+      act = undefined;
+      once();
+    };
+    const m = mix<Part, Pose>(K(), {
+      history: { ms: 3000, every: 100, tape, store: memoryStore() },
+      keyOf: (q) => {
+        call('keyOf');
+        return q.id;
+      },
+    });
+    m.sync(0);
+    // On a lane, whose fill meets a subject a read outside it is still linking. State takes it off.
+    const base = tween<Part, Pose, number>('a', { from: 0, to: 1, ms: 100 });
+    m.cue({
+      patch: laned
+        ? base
+        : {
+            ...base,
+            state: () => {
+              states++;
+              call('state');
+              return {};
+            },
+            pack: (st) => st,
+            unpack: (st) => st,
+          },
+      loop: true,
+      target: () => {
+        call('target');
+        return true;
+      },
+      stagger: () => {
+        const d = delay();
+        call('stagger');
+        return d;
+      },
+    });
+    const mixer = m as unknown as Mixer<Part, Pose>;
+    const voice = mixer.cued[0] as Voice<Part, Pose>;
+    const read = (s: Part) => (where === 'state' ? mixer.held(voice, s, -1) : m.probe(s));
+    const arm = (fn: () => void) => {
+      act = fn;
+    };
+    return { m, voice, read, arm, states: () => states };
+  }
+  type Asked = 'target' | 'stagger' | 'state' | 'keyOf';
+
+  for (const asked of ['target', 'stagger', 'state', 'keyOf'] as const) {
     it(`of a subject inside its own \`${asked}\` meets it once`, () => {
-      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes: true });
       const [first, s] = parts(2) as [Part, Part];
-      const h = hook(1, () => m.probe(s));
-      m.cue({
-        patch: tween('a', { from: 0, to: 1, ms: 100 }),
-        loop: true,
-        ...(asked === 'target'
-          ? {
-              target: () => {
-                h.call();
-                return true;
-              },
-            }
-          : {
-              stagger: () => {
-                h.call();
-                return 0;
-              },
-            }),
-      });
-      m.sync(0);
+      // The answers a read outside and the one inside it are given differ, so which stood shows.
+      let next = 100;
+      const { m, voice, read, arm, states } = meeting(asked, () => (next -= 10));
+      m.sync(10);
       m.probe(first);
-      h.armed = true;
+      const made = states();
+      let inner: unknown;
+      arm(() => {
+        read(s);
+        inner = voice.subjects.get(s);
+      });
       m.probe(s);
-      expect(h.ran).toBe(true);
+      expect(inner).toBeDefined();
+      expect(voice.subjects.get(s)).toBe(inner);
       // Counted twice, a fade at rest waited for one subject more than there is.
-      expect((m as unknown as Mixer<Part, Pose>).cued[0]?.seen).toBe(2);
+      expect(voice.seen).toBe(2);
+      // Both reads were in `state` by then; from any other callback only one is.
+      expect(states() - made).toBe(asked === 'state' ? 2 : 0);
+      const delay = voice.subjects.get(s)?.delay;
+      expect(voice.staggers?.size).toBe(2);
+      m.sync(20);
+      m.seek(5);
+      m.sync(30);
+      m.probe(s);
+      expect(voice.subjects.get(s)?.delay).toBe(delay);
+    });
+
+    it(`and throws out of its \`${asked}\` leaves the meeting a replay owes to the next read`, () => {
+      const [s] = parts(1) as [Part];
+      let setting = 100;
+      const { m, voice, arm } = meeting(asked, () => setting, false);
+      m.sync(10);
+      m.probe(s);
+      m.sync(20);
+      m.seek(5);
+      setting = 200;
+      m.sync(30);
+      // A replay with an answer kept never asks `stagger`, nor for a key it has.
+      if (asked !== 'stagger' && asked !== 'keyOf') {
+        arm(boom);
+        twice(() => m.probe(s));
+      } else m.probe(s);
+      expect(voice.subjects.get(s)?.delay).toBe(100);
+      expect(voice.seen).toBe(1);
+      expect(voice.staggers?.size).toBe(1);
     });
   }
+
+  it('of a rejected subject inside its `keyOf` keeps the record that read made', () => {
+    const [first, s] = parts(2) as [Part, Part];
+    let act: (() => void) | undefined;
+    const m = mix<Part, Pose>(K(), {
+      history: { ms: 3000, store: memoryStore() },
+      keyOf: (q) => {
+        const once = act;
+        act = undefined;
+        once?.();
+        return q.id;
+      },
+    });
+    m.sync(0);
+    m.cue({
+      patch: tween('a', { from: 0, to: 1, ms: 100 }),
+      loop: true,
+      target: (q) => q === first,
+    });
+    const voice = (m as unknown as Mixer<Part, Pose>).cued[0] as Voice<Part, Pose>;
+    m.probe(first);
+    let inner: unknown;
+    act = () => {
+      m.probe(s);
+      inner = voice.subjects.get(s);
+    };
+    m.probe(s);
+    expect(inner).toBeDefined();
+    expect(voice.subjects.get(s)).toBe(inner);
+  });
 });
 
 it('a follower under an owner standing still at its cue keeps its state through `touch`', () => {

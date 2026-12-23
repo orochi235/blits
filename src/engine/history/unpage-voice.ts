@@ -6,7 +6,7 @@ import { scoredLeft } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Parted, Parting, Subject } from '../subject/subject.js';
 import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
-import type { Controls, Voice } from '../voice/voice.js';
+import type { Controls, MetRead, Voice } from '../voice/voice.js';
 import { restoreHostTouch, SUBJECT_HOST, unpackLogged } from './host-touches.js';
 import { watchLeavings } from './leave-expiry.js';
 import { type PackedRecord, unpackHeld } from './pack.js';
@@ -185,13 +185,13 @@ function unpageVoice(
     const read = voice.metRead ?? [];
     const first = read[0]?.seq ?? Number.POSITIVE_INFINITY;
     const present = new Set(read.filter((r) => r.seq === first).map((r) => r.subject));
-    const back: { subject: unknown; seq: number }[] = [];
+    const back: MetRead<unknown>[] = [];
     for (const r of met) {
       // An object subject collected since can never be probed again, so it is not met again.
       const subject = keys.subject(r.subject, objectPage(r));
       if (subject === GONE) continue;
       if (r.seq < first || (r.seq === first && !present.has(subject)))
-        back.push({ subject, seq: r.seq });
+        back.push({ subject, seq: r.seq, met: -1 });
     }
     voice.metRead = [...back, ...read];
   }

@@ -43,6 +43,47 @@ describe('a subject met under a store', () => {
     expect(asked).toBe(2);
   });
 
+  for (const [how, forget] of [
+    [
+      'throws',
+      () => {
+        throw new Error('not registered');
+      },
+    ],
+    ['answers otherwise', () => 'b'],
+  ] as const)
+    for (const leave of ['drop', 'fade'] as const)
+      it(`leaves by a ${leave} under the key it was met under, where keyOf ${how} by then`, () => {
+        let keyOf = (d: Dot): string => d.id as string;
+        const m = mix<Dot, P>(kit<P>({ x: sum() }), {
+          history: { ms: 1000, every: 0, store: memoryStore(), tape: createHistory },
+          keyOf: (d) => keyOf(d),
+        });
+        m.sync(0);
+        const h = m.cue({
+          patch: spring<Dot, P, number>('x', { from: 0, to: 10 }),
+          stagger: () => 500,
+        });
+        const voice = (mixerOf(m) as unknown as { cued: Voice<Dot, P>[] }).cued[0] as Voice<Dot, P>;
+        const dot: Dot = { id: 'a' };
+        m.sync(10);
+        m.probe(dot);
+        expect([...(voice.keyed ?? [])]).toEqual(['a']);
+        m.sync(20);
+        keyOf = forget;
+        if (leave === 'drop') m.drop(dot);
+        else h.fade({ subject: dot, over: 0 });
+        m.sync(30);
+        m.probe(dot);
+        if (leave === 'drop') m.drop(dot);
+        expect(voice.met).toBeNull();
+        if (leave === 'drop') expect([...(voice.keyed ?? [])]).toEqual([]);
+        m.sync(40);
+        m.seek(15);
+        expect([...(voice.met ?? [])]).toEqual([dot]);
+        expect(voice.subjects.get(dot)?.reaches).toBe(true);
+      });
+
   it('pages a motion meeting of an object subject marked as one, so a seek back skips it once collected', () => {
     const store = memoryStore();
     const m = mix<Dot, P>(kit<P>({ x: sum() }), {
@@ -84,6 +125,49 @@ describe('a motion voice paused under history', () => {
   });
 });
 
+describe('a motion voice paused under history, its subjects each met and let go of once', () => {
+  const paused = () => {
+    const m = mix<string, P>(kit<P>({ x: sum() }), { history: { ms: 50, tape: createHistory } });
+    m.sync(0);
+    m.cue({ patch: spring<string, P, number>('x', { from: 0, to: 10 }), stagger: () => 500 });
+    m.sync(10);
+    m.rate = 0;
+    const cued = (mixerOf(m) as unknown as { cued: Voice<string, P>[] }).cued;
+    return { m, voice: cued[0] as Voice<string, P> };
+  };
+
+  it('keeps a log bounded by the frames a seek can land on', () => {
+    for (const across of [false, true]) {
+      const { m, voice } = paused();
+      for (let i = 0; i < 1000; i++) {
+        m.sync(10 + i);
+        m.probe(`s${i}`);
+        // In the frame it was met, or in the next.
+        m.drop(`s${across ? i - 1 : i}`);
+      }
+      expect(voice.metRead?.length ?? 0).toBeLessThan(200);
+    }
+  });
+
+  it('puts one back at a seek between its meeting and its leaving, after a sweep', () => {
+    const { m, voice } = paused();
+    m.sync(20);
+    m.probe('kept');
+    m.sync(21);
+    const between = (m as unknown as { seq: number }).seq;
+    m.sync(22);
+    m.drop('kept');
+    for (let i = 0; i < 200; i++) {
+      m.probe(`s${i}`);
+      m.drop(`s${i}`);
+    }
+    expect(voice.metRead?.length).toBeLessThan(100);
+    m.sync(23);
+    m.seek({ frame: between });
+    expect([...(voice.met ?? [])]).toContain('kept');
+  });
+});
+
 describe('a staggered voice that plays on', () => {
   it('lets go of the records it listed while their origin was ahead, once all have passed', () => {
     const m = mix<Dot, P>(kit<P>({ x: sum() }));
@@ -107,4 +191,68 @@ describe('a staggered voice that plays on', () => {
     }
     expect(voice.early).toBeNull();
   });
+
+  /** A looping voice whose patch keeps state, slowing to a stop at 100 ms, `far` waiting past it. */
+  const slowing = (far: number) => {
+    const m = mix<Dot, P>(kit<P>({ x: sum() }));
+    m.sync(0);
+    const h = m.cue({
+      patch: patch<Dot, P, { n: number }>(100, (u, _s, st) => ({ x: u + st.state.n }), {
+        writes: ['x'],
+        state: () => ({ n: 1 }),
+      }),
+      loop: true,
+      stagger: (d) => (d.id === 'far' ? far : 20),
+    });
+    const voice = (mixerOf(m) as unknown as { cued: Voice<Dot, P>[] }).cued[0] as Voice<Dot, P>;
+    return { m, h, voice };
+  };
+
+  for (const [where, far] of [
+    ['that never comes', 1e6],
+    ['still far ahead', 90],
+  ] as const)
+    for (const dropped of [true, false])
+      it(`lets go of a passed record beside one ${where}, that one ${dropped ? 'dropped' : 'kept'}`, () => {
+        const { m, h, voice } = slowing(far);
+        const [near, other] = [{ id: 'near' }, { id: 'far' }];
+        m.sync(1);
+        if (where === 'that never comes') h.ramp(0, 200);
+        m.probe(near);
+        m.probe(other);
+        expect(voice.early?.size).toBe(2);
+        if (dropped) m.drop(other);
+        for (let t = 10; t <= 80; t += 10) m.sync(t);
+        // One far ahead but coming is visited once, at its own origin.
+        const waits = where === 'still far ahead' ? 2 : 1;
+        expect(voice.early?.size ?? 0).toBe(dropped ? 0 : waits);
+        m.sync(120);
+        expect(voice.early?.size ?? 0).toBe(dropped || waits === 2 ? 0 : 1);
+      });
+
+  for (const held of ['paused', 'not yet started'] as const)
+    it(`holds no object subject’s record once it is collected, ${held}`, async () => {
+      const m = mix<Dot, P>(kit<P>({ x: sum() }));
+      m.sync(0);
+      m.cue({
+        patch: patch<Dot, P, { n: number }>(100, (u, _s, st) => ({ x: u + st.state.n }), {
+          writes: ['x'],
+          state: () => ({ n: 1 }),
+        }),
+        loop: true,
+        stagger: () => 500,
+        freeze: 'before',
+        ...(held === 'paused' ? {} : { start: 1000 }),
+      });
+      const voice = (mixerOf(m) as unknown as { cued: Voice<Dot, P>[] }).cued[0] as Voice<Dot, P>;
+      m.sync(1);
+      m.rate = 0;
+      for (let round = 0; round < 8; round++) {
+        for (let i = 0; i < 100; i++) m.probe({ id: `${round}/${i}` });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        (globalThis as unknown as { gc: () => void }).gc();
+      }
+      expect(voice.made).toBe(800);
+      expect(voice.early?.size).toBeLessThan(400);
+    });
 });

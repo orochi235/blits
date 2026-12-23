@@ -117,6 +117,7 @@ const blankVoice = (m: AnyMixer) =>
       undefined,
       () => {},
       null,
+      null,
     ),
   );
 const blankMix = (m: AnyMixer, opts: MixOptions = {}, lanes: AnyMixer['lanesOf'] = null) =>

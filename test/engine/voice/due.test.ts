@@ -152,6 +152,28 @@ it('does not retain a batch once the scheduled voices have been visited', () => 
   expect(Reflect.get(m.due, 'spare')).toHaveLength(0);
 });
 
+it('holds no owner or child once they have left, on a mix that is not synced again', async () => {
+  const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+  const p = patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
+  m.sync(0);
+  // Visited before its child, the owner is filed for the next frame, and then leaves with it.
+  const left = (() => {
+    const owner = m.owns({});
+    m.cue({ patch: p, owner });
+    return [...m.cued].map((v) => new WeakRef(v));
+  })();
+  m.sync(50);
+  m.sync(120);
+  expect(m.cued).toHaveLength(0);
+  expect(Reflect.get(m.due, 'every')).toHaveLength(0);
+  // The lanes let go of what left at the next read.
+  m.probe({ id: 0 });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  (globalThis as unknown as { gc: () => void }).gc();
+  expect(left.map((ref) => ref.deref())).toEqual([undefined, undefined]);
+  expect(m.inert).toBe(true);
+});
+
 it('discards the stale long fade deadlines of regularly replaced voices', () => {
   const m = mix<Row, Pose>(K) as unknown as Mixer<Row, Pose>;
   const subject = { id: 0 };

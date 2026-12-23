@@ -208,7 +208,7 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
         break;
       }
       met.delete(subject);
-      if (history) metLeft(mix, voice, subject);
+      if (history) metLeft(mix, voice, subject, h);
     }
     if (met.size === 0) voice.met = null;
     if (waiting) return false;

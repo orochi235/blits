@@ -73,7 +73,7 @@ import { foldRole, type RoleScratch } from '../fold/roles/role.js';
 import { foldRoles } from '../fold/roles/roles.js';
 import type { StepBatches } from '../fold/step-batches.js';
 import type { SendLog } from '../fold/step-sends.js';
-import { axisWeights, turnOf } from '../fold/vec/axes.js';
+import { turnOf } from '../fold/vec/axes.js';
 import {
   base,
   capped,
@@ -120,7 +120,7 @@ import type { Pace } from '../time/transport/pace.js';
 import { throwLater } from '../time/transport/ticker.js';
 import { Transport } from '../time/transport/transport.js';
 import { traceMix } from '../trace/trace.js';
-import { checkCue, checkFitted, checkPlaced, cue, ownerOf } from '../voice/cue.js';
+import { checkCue, checkFitted, checkPlaced, cue, cueBlend, ownerOf } from '../voice/cue.js';
 import { drop, dropIn, recordDrop, releaseIn } from '../voice/drop.js';
 import { DueQueue } from '../voice/due.js';
 import { fadeVoice, parting } from '../voice/fade.js';
@@ -868,7 +868,6 @@ export class Mixer<I, O> implements Mix<I, O> {
     for (const [i, own] of owns.entries()) {
       try {
         const spec = checkCue(this, own, true);
-        axisWeights(spec.axes, spec.patch.writes, this.slotOf, this.channels);
         checkFitted(this, spec);
         checkPlaced(this, spec, checked);
         checked.push(spec);
@@ -888,20 +887,12 @@ export class Mixer<I, O> implements Mix<I, O> {
         );
     }
     const of = blendOf<I, O>(by, members.length - 1);
-    // Hushed whole, so an onWake listener reads the blend made, not its first members.
-    const transport = this.transport;
-    const reduced = this.holdReduced();
-    transport.hushed++;
-    try {
-      return owns.map((own, i) => {
-        const member = members[i];
-        const muted = member !== undefined && 'patch' in member && member.muted;
-        return cue(this, own, { blend: { of, i, ...(muted && { muted: true as const }) } });
-      });
-    } finally {
-      this.freeReduced(reduced);
-      transport.unhush();
-    }
+    const blends = members.map((member, i) => ({
+      of,
+      i,
+      ...('patch' in member && member.muted && { muted: true as const }),
+    }));
+    return cueBlend(this, checked, blends);
   }
 
   owns(spec: OwnerSpec<I>): OwnerHandle<I> {

@@ -12,10 +12,9 @@ import type { Leavings } from '../history/seek/leavings.js';
 import { Filled, Store } from '../history/seek/store.js';
 import type { Seat } from '../lanes/crowd/seat.js';
 import type { Arc } from '../marks/arcs.js';
-import type { Reader } from '../mix/refuse.js';
 import type { Blend } from '../mix/signals/blend.js';
 import type { Bound } from '../mix/signals/bound.js';
-import { Named, type Recent } from '../subject/named.js';
+import type { Named } from '../subject/named.js';
 import type { Parted, Parting, Snap, Subject } from '../subject/subject.js';
 import type { Cued } from '../time/anchor.js';
 import {
@@ -46,6 +45,7 @@ import { type Fitting, lingers } from '../time/spans.js';
 import { forgetStart } from '../time/started.js';
 import { type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
 import type { Group } from './gone/filed.js';
+import type { Early } from './records/early.js';
 import { Ref } from './ref.js';
 import { VoiceSetting } from './setting.js';
 import type { Asked } from './stagger/asked.js';
@@ -194,6 +194,13 @@ export interface Rise {
   over: number;
   /** As `Ramp.waking`. */
   waking?: boolean;
+}
+
+/** A subject that left a motion voice's `met` in frame `seq`, met first in frame `met`: -1 unknown. */
+export interface MetRead<I> {
+  readonly subject: I;
+  readonly seq: number;
+  met: number;
 }
 
 export class Voice<I, O> {
@@ -349,16 +356,8 @@ export class Voice<I, O> {
   markDirty = false;
   /** The mark index's epoch while it is in the mix's lists, -1 once it has left them. */
   marksIn = -1;
-  /**
-   * Records whose `since` was still ahead when last worked out, which a later start, rate change
-   * or seek moves; null while none are.
-   */
-  early: Set<Subject<unknown>> | null = null;
-  /**
-   * The latest `since` among `early`'s records, or later: the mix time the voice is next visited to
-   * let go of them, so a set no new record joins is not kept to the voice's end.
-   */
-  earlyUntil = Number.NEGATIVE_INFINITY;
+  /** Its records whose origin was still ahead when last worked out; null while none are. */
+  early: Early | null = null;
   /**
    * A motion voice's subjects met inside their stagger and not yet found read since it ran out,
    * which `still` asks after. Unlike `early` it outlives a seek back, whose records come back only
@@ -366,7 +365,7 @@ export class Voice<I, O> {
    */
   met: Set<I> | null = null;
   /** Under history, those `still` found read, with the frame it did, for a seek back before it. */
-  metRead: { subject: I; seq: number }[] | null = null;
+  metRead: MetRead<I>[] | null = null;
   /**
    * Under history, an owner's seeks forward after frame `seq`, with the voices under it that were
    * yet to start, which the next frame passes in order: a seek back to that frame does so again.
@@ -715,7 +714,6 @@ export class Voice<I, O> {
     this.startFloor = -Infinity;
     this.dueToken++;
     this.early = null;
-    this.earlyUntil = Number.NEGATIVE_INFINITY;
     this.met = null;
     this.metRead = null;
     this.leaps = null;
@@ -759,11 +757,10 @@ export class Voice<I, O> {
     send: (event: unknown) => void,
     /** The owner whose clock it runs on, its start included; null for one on the mix clock. */
     public owner: Voice<I, O> | null,
-    /** The long lists the mix's voices named last, for this one to share where it names the same. */
-    recent?: Recent<I>,
-    /** The mix, whose read its `stagger` is asked in. */
-    reader?: Reader,
+    /** The subjects its spec names, their `stagger` asked; null for one over every subject. */
+    named: Named<I> | null,
   ) {
+    this.named = named;
     this.holding = patch === ownerPatch ? new Holding() : null;
     const wrote = writing(patch.writes, slotOf, channels);
     this.slots = wrote.slots;
@@ -773,7 +770,6 @@ export class Voice<I, O> {
       slotOf,
       channels,
     );
-    this.named = spec.subjects ? new Named(spec.subjects, spec.stagger, recent, reader) : null;
     // Every subject's stagger is known at cue, so a finite loop ends by them all, read or not.
     this.latest = this.named?.latest ?? 0;
     this.soonest = this.named?.soonest ?? 0;
@@ -851,22 +847,30 @@ export class Voice<I, O> {
   endsAt(): number {
     if (this.turns) return Number.POSITIVE_INFINITY;
     const backward = this.backs !== (this.owner !== null && turnedBack(this));
-    let to: number;
-    if (backward) {
-      if (this.beginless) return Number.POSITIVE_INFINITY;
-      to = this.soonest;
-    } else {
-      if (!Number.isFinite(this.span)) return Number.POSITIVE_INFINITY;
-      to = this.span + this.latest;
-    }
+    const to = this.edge(backward);
+    if (!Number.isFinite(to)) return Number.POSITIVE_INFINITY;
     // A stopped clock is due where it stopped once it stands at or past the edge, and never short
     // of it, whichever way it last ran.
     if (this.rate === 0 && this.ramp === null) {
-      const e = this.anchorElapsed;
-      if (backward ? e > to : e < to) return Number.POSITIVE_INFINITY;
+      if (!this.spent(this.anchorElapsed, backward)) return Number.POSITIVE_INFINITY;
       return nextReach(this, to, backward);
     }
     return this.reaches(to);
+  }
+
+  /**
+   * What its clock reads as its passes run out: its last pass's end, or running back its first pass's
+   * start, by the subjects staggered furthest that way. Infinite where they never do.
+   */
+  edge(back: boolean): number {
+    if (back) return this.beginless ? Number.NEGATIVE_INFINITY : this.soonest;
+    return this.span + this.latest;
+  }
+
+  /** Whether its passes have run out with its clock reading `elapsed`, running `back` or forward. */
+  spent(elapsed: number, back: boolean): boolean {
+    const to = this.edge(back);
+    return Number.isFinite(to) && (back ? elapsed <= to : elapsed >= to);
   }
 
   /** The mix time its clock reads `elapsed`, by its controls now, through every owner above it. */
@@ -1107,7 +1111,6 @@ export class Voice<I, O> {
     if (v.first !== null) v.first = { ...v.first };
     v.staggers = null;
     v.early = null;
-    v.earlyUntil = Number.NEGATIVE_INFINITY;
     v.restedRecords = null;
     v.met = null;
     v.metRead = null;

@@ -141,6 +141,8 @@ export interface MotionOwner {
    * false where the mix no longer plays it, or is gone.
    */
   writable(motion: object, what: string): boolean;
+  /** How many voices of the mix play `motion`. */
+  playing(motion: object): number;
 }
 
 /** What a mix keeping copies of a patch's stretches is told, with the subject's number. */

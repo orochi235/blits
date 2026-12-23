@@ -153,6 +153,9 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       refuseInRead(m, what);
       return true;
     },
+    playing(motion) {
+      return mix.deref()?.playing.get(motion as Motions<I>) ?? 0;
+    },
     revive(id, subject) {
       const m = mix.deref();
       if (m === undefined) return Number.NaN;

@@ -10,9 +10,10 @@ import { metAtCue } from '../../time/span-staggers.js';
 import { startedAt } from '../../time/started.js';
 
 import { refile, schedule } from '../due.js';
-import { delayOf } from '../stagger/delay.js';
-import type { Voice } from '../voice.js';
+import { delayOf, staggerMet } from '../stagger/delay.js';
+import type { MetRead, Voice } from '../voice.js';
 import { aimsAt, changed } from './chain.js';
+import { Early } from './early.js';
 import type { Share } from './everyone.js';
 import { wholeRecord } from './record.js';
 import { unreach, unreached } from './unreached.js';
@@ -76,6 +77,16 @@ export function originate<I, O>(
   startFrom(mix, voice, held, mix.sinceOf(voice, held.delay));
 }
 
+/** What a read inside a host's callback has met the subject as, while the voice was asking it. */
+function standing<I, O>(
+  voice: Voice<I, O>,
+  subject: I,
+  slot: number,
+): Subject<unknown> | undefined {
+  if (unreached(voice, slot)) return voice.unreached as Subject<unknown>;
+  return voice.subjects.get(subject) as Subject<unknown> | undefined;
+}
+
 /**
  * What this voice holds for this subject, made on first sight with `target` and `stagger` asked
  * once; `guess` is a record it may be, from the subject's chain as last linked.
@@ -97,15 +108,15 @@ export function held<I, O>(
     | undefined;
   if (held !== undefined) return held;
   const now = this.sampled;
+  const { spec } = voice;
+  const keys = this.keys;
+  // The host is asked all it is asked first, and nothing is written down until it has answered: one
+  // that throws leaves the meeting still to make. A read inside it may meet the subject, and that
+  // meeting stands, so each answer is followed by a look for it.
   const reaches = aimsAt(this, voice, subject, now);
-  const delay = reaches ? delayOf(this, voice, subject) : 0;
-  const made = reaches ? freshOf(voice, subject, true) : null;
-  // A read inside `target`, `stagger` or `state` may have met the subject already, and counted it:
-  // that meeting stands, so it is made and counted once.
-  held = voice.subjects.get(subject) as Subject<unknown> | undefined;
+  if (spec.target !== undefined) held = standing(voice, subject, slot);
   if (held !== undefined) return held;
-  if (unreached(voice, slot)) return voice.unreached as Subject<unknown>;
-  if (made === null) {
+  if (!reaches) {
     // Nothing is kept for a subject the voice does not reach, so one record stands for them all:
     // a voice per subject reached by `target` held one per subject it was asked about. Where lanes
     // number the subject, a bit by its number says so, where a map entry each grew with voices
@@ -113,10 +124,9 @@ export function held<I, O>(
     const none = voice.unreached ?? this.unreachedOf(voice, now);
     // History needs to distinguish a rejected sighting from a subject yet to be met at a cut.
     if (this.opts.history !== undefined) {
-      // The key first, as for a reached subject: a host's `keyOf` that throws leaves nothing
-      // published, so the next probe asks again.
-      const keys = this.keys;
       const key = keys?.key(subject);
+      if (keys !== null) held = standing(voice, subject, slot);
+      if (held !== undefined) return held;
       const rejected = { ...none, metSeq: this.transport.seq };
       voice.subjects.set(subject, rejected);
       if (keys !== null) rememberKey(voice, subject, key);
@@ -126,9 +136,17 @@ export function held<I, O>(
     else voice.subjects.set(subject, none);
     return none;
   }
-  held = made;
-  const keys = this.keys;
+  const delay = delayOf(this, voice, subject);
+  if (spec.stagger !== undefined) held = standing(voice, subject, slot);
+  if (held !== undefined) return held;
+  const made = freshOf(voice, subject, true);
+  if (voice.patch.state !== undefined) held = standing(voice, subject, slot);
+  if (held !== undefined) return held;
   const key = keys?.key(subject);
+  if (keys !== null) held = standing(voice, subject, slot);
+  if (held !== undefined) return held;
+  held = made;
+  staggerMet(this, voice, subject, delay);
   held.metSeq = this.transport.seq;
   const pager = this.transport.pager;
   if (pager !== null && !this.projecting) held.lifeOrder = ++pager.order;
@@ -178,12 +196,19 @@ function leaving<I, O>(voice: Voice<I, O>, now: number): boolean {
 
 /**
  * Notes, under history, that a subject left a motion voice's `met` in this frame, for a seek back
- * before it to put back. Only frames memory still holds are kept; a store pages the rest.
+ * before it to put back; `held` is the record it was met with, where it had one. Only frames memory
+ * still holds are kept; a store pages the rest.
  */
-export function metLeft<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
+export function metLeft<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown> | undefined,
+): void {
   voice.metRead ??= [];
   const read = voice.metRead;
-  read.push({ subject, seq: mix.transport.seq });
+  const met = held?.metSeq ?? -1;
+  read.push({ subject, seq: mix.transport.seq, met: Number.isFinite(met) ? met : -1 });
   // While the clock holds, frames leave from the middle and the oldest stays, so `trimMeetings`
   // never reaches these: a sweep at each doubling keeps them bounded by the frames a seek can land on.
   if (read.length >= (nextMetSweep.get(read) ?? 64)) sweepMeetings(mix, read);
@@ -193,21 +218,25 @@ export function metLeft<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I):
 const nextMetSweep = new WeakMap<object, number>();
 
 /**
- * Lets go of a subject's leaving from `met` that a later one of the same subject stands for: no frame
- * a seek can land on lies between them, so a seek puts back both or neither.
+ * Lets go of the leavings from `met` no seek needs: one with no frame a seek can land on between its
+ * meeting and it, and one a later leaving of the same subject stands for, with none between the two.
  */
-function sweepMeetings<I, O>(mix: Mixer<I, O>, read: { subject: I; seq: number }[]): void {
+function sweepMeetings<I, O>(mix: Mixer<I, O>, read: MetRead<I>[]): void {
   const frames = mix.transport.frames;
-  const later = new Map<I, number>();
+  const later = new Map<I, MetRead<I>>();
   let kept = read.length;
   for (let i = read.length - 1; i >= 0; i--) {
     const e = read[i] as (typeof read)[number];
+    if (e.met >= 0 && !frames.landsBetween(e.met, e.seq)) continue;
     const next = later.get(e.subject);
-    if (next !== undefined && !frames.landsBetween(e.seq, next)) continue;
-    later.set(e.subject, e.seq);
+    if (next !== undefined && !frames.landsBetween(e.seq, next.seq)) {
+      // It answers from here on for the frames between this one's meeting and its leaving too.
+      next.met = Math.min(next.met, e.met);
+      continue;
+    }
+    later.set(e.subject, e);
     read[--kept] = e;
   }
-  // The newest leaving of each subject stays, so some always do.
   read.splice(0, kept);
   nextMetSweep.set(read, Math.max(64, read.length * 2));
 }
@@ -236,12 +265,17 @@ export function trimMeetings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   else read.splice(0, count);
 }
 
-/** Takes a subject let go of out of a motion voice's `met`, noting it under history. */
-export function unmeet<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
+/** Takes a subject let go of, with the record it had, out of a motion voice's `met`, noting it under history. */
+export function unmeet<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown> | undefined,
+): void {
   const met = voice.met;
   if (met === null || !met.delete(subject)) return;
   if (met.size === 0) voice.met = null;
-  if (mix.opts.history !== undefined && !mix.projecting) metLeft(mix, voice, subject);
+  if (mix.opts.history !== undefined && !mix.projecting) metLeft(mix, voice, subject, held);
 }
 
 interface WeakKeys {
@@ -275,7 +309,8 @@ export function rememberKey<I, O>(voice: Voice<I, O>, subject: I, key: Key): voi
 /** Lets go of the key a store pages a subject's record in this voice under. */
 export function unkey<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
   if (voice.keyed === null || mix.keys === null) return;
-  const key = mix.keys.key(subject);
+  // As it was met: a host asked again may no longer know the subject.
+  const key = mix.keys.known(subject);
   voice.keyed.delete(key);
   weakKeys.get(voice)?.refs.delete(key);
 }
@@ -357,9 +392,6 @@ export function shownFrom<I, O>(voice: Voice<I, O>, since: number, start: number
 /** Whether a subject's record has gone unread since its origin. */
 export const isUnread = (held: Subject<unknown>): boolean => !(held.probed >= held.since);
 
-/** Whether a listed record stays listed at `now`: its origin is still ahead. */
-const stillEarly = (held: Subject<unknown>, now: number): boolean => !(held.since <= now);
-
 /**
  * Lists a record whose origin is still ahead of `now`, for a later change to the clock to move, and for a motion voice, its subject in `met`, which `still`
  * asks after until it is read.
@@ -376,38 +408,27 @@ export function waits<I, O>(
     voice.met ??= new Set();
     voice.met.add(subject);
   }
-  const early = voice.early;
-  if (early?.has(held)) return;
-  // Prunes at each doubling, so a set records keep joining stays as long as those still early.
-  if (early !== null && early.size >= 64 && (early.size & (early.size - 1)) === 0)
-    unearly(voice, now);
+  // Prunes at each doubling, so a set records keep joining stays as long as those still early. A
+  // voice waiting to start has passed none.
+  if (voice.early?.full) pruneEarly(voice, voice.state === 'pending' ? Number.NaN : now);
   // The voice is visited once the last origin passes, and lets go of the set then.
-  if (listEarly(voice, held)) refile(mix, voice);
+  if (listEarly(voice, subject, held)) refile(mix, voice);
 }
 
-/** Lists a record whose origin is still ahead; true where the voice listed none before. */
-export function listEarly<I, O>(voice: Voice<I, O>, held: Subject<unknown>): boolean {
-  const early = voice.early;
-  if (early === null) {
-    voice.early = new Set([held]);
-    voice.earlyUntil = held.since;
-    return true;
-  }
-  early.add(held);
-  if (held.since > voice.earlyUntil) voice.earlyUntil = held.since;
-  return false;
+/** Lists a record whose origin is still ahead; true where the voice is due sooner by it. */
+export function listEarly<I, O>(voice: Voice<I, O>, subject: I, held: Subject<unknown>): boolean {
+  voice.early ??= new Early();
+  return voice.early.add(held, isObjectSubject(subject));
 }
 
 /** Lets go of the listed records whose origin has passed by `now`. */
 export function unearly<I, O>(voice: Voice<I, O>, now: number): void {
-  const early = voice.early;
-  if (early === null || voice.state === 'pending') return;
-  let until = Number.NEGATIVE_INFINITY;
-  for (const h of early)
-    if (!stillEarly(h, now)) early.delete(h);
-    else if (h.since > until) until = h.since;
-  if (early.size === 0) voice.early = null;
-  else voice.earlyUntil = until;
+  if (voice.state !== 'pending') pruneEarly(voice, now);
+}
+
+function pruneEarly<I, O>(voice: Voice<I, O>, now: number): void {
+  voice.early?.prune(now);
+  if (voice.early?.size === 0) voice.early = null;
 }
 
 /**
@@ -466,14 +487,8 @@ export function reorigin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number
   mix.reorigined?.(voice, now);
   const early = voice.early;
   if (early === null) return;
-  let until = Number.NEGATIVE_INFINITY;
-  for (const held of early) {
-    origin(mix, voice, held);
-    // One waiting to start has reached nothing: a later fit can still move it.
-    if (voice.state !== 'pending' && !stillEarly(held, now)) early.delete(held);
-    else if (held.since > until) until = held.since;
-  }
+  // One waiting to start has reached nothing: a later fit can still move it.
+  early.prune(voice.state === 'pending' ? Number.NaN : now, (held) => origin(mix, voice, held));
   if (early.size === 0) voice.early = null;
-  else voice.earlyUntil = until;
   mix.lanes?.reshown(voice.id);
 }
