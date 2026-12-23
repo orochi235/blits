@@ -45,6 +45,16 @@ function ringOf(
   return { x: within.x, y: within.y, r: within.r };
 }
 
+/**
+ * The hold the user wants. `pending`: its mix closed with no other mix on its clock to keep it, and
+ * it waits for a mix of the same name to come back before the next frame, as an app's rebuild makes
+ * it again. `acquiring`: the clock is being held, which runs the app's `onWake`.
+ */
+type Wanted =
+  | { state: 'pending'; name: string; rate: number; cancel(): void }
+  | { state: 'acquiring' }
+  | { state: 'held'; handle: Hold };
+
 const knows = (e: Watched, subject: unknown): boolean =>
   e.knows?.(subject) ?? e.subjects().includes(subject);
 /** How often the subject list and the voices' weights are sent, ms. */
@@ -64,13 +74,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let curName: string | null = null;
   let picked: { subject: unknown } | null = null;
   let unwatch: (() => void) | null = null;
-  let hold: Hold | null = null;
+  let wanted: Wanted | null = null;
   let holdFrontier = -Infinity;
-  /**
-   * A hold whose mix closed with no other mix on its clock to keep it, waiting for a mix of the
-   * same name to come back before the next frame, as an app's rebuild makes it again.
-   */
-  let rehold: { name: string; rate: number; cancel(): void } | null = null;
   /** The highest `seq` of the seeks handled. */
   let sought = 0;
   let seekAck: NonNullable<HoldInfo['seekAck']> | null = null;
@@ -118,7 +123,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     emit({ kind: 'mixes', mixes });
   };
 
+  const held = (): Hold | null => (wanted?.state === 'held' ? wanted.handle : null);
   const holdInfo = (): HoldInfo => {
+    const hold = held();
     const entry = current();
     const grid = entry === null ? 0 : gridOf(entry);
     if (hold !== null) {
@@ -264,28 +271,48 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     sendHold();
   });
 
+  /** Lets go of the hold wanted, whether it is held, being taken or waiting on a rebuild. */
   const freeHold = () => {
     // Let go of it first: a hold whose free throws is freed all the same.
-    const h = hold;
-    hold = null;
+    const was = wanted;
+    wanted = null;
     holdFrontier = -Infinity;
-    h?.free();
+    if (was?.state === 'pending') was.cancel();
+    else if (was?.state === 'held') was.handle.free();
+  };
+  /** The user chose a mix, so a hold waiting on a rebuild must not take the panel back to it. */
+  const forgetPending = () => {
+    if (wanted?.state === 'pending') freeHold();
   };
 
   const takeHold = (entry: Watched): Hold | null => {
-    const next = entry.hold();
-    if (disposed || curId !== entry.id || hold !== null) {
-      next.free();
+    forgetPending();
+    const asked: Wanted = { state: 'acquiring' };
+    wanted = asked;
+    let handle: Hold | null = null;
+    try {
+      handle = entry.hold();
+    } finally {
+      // Released, disposed or moved to another mix by the app's `onWake`.
+      if (wanted === asked) wanted = null;
+      else if (handle !== null) {
+        handle.free();
+        handle = null;
+      }
+    }
+    if (handle !== null && curId !== entry.id) {
+      handle.free();
       return null;
     }
-    hold = next;
+    if (handle !== null) wanted = { state: 'held', handle };
     holdFrontier = -Infinity;
-    return next;
+    return handle;
   };
 
   const pickMix = (id: number | null) => {
     const e = id === null ? undefined : byId(id);
     const prepared = e === undefined ? undefined : subjectList(e);
+    const hold = held();
     if (hold !== null && (e === undefined || !hold.mixes.includes(e.mix))) freeHold();
     unwatch?.();
     unwatch = null;
@@ -334,7 +361,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       emit(arming(on));
     },
     picked: (s, e) => {
-      if (curId !== e) pickMix(e);
+      if (curId !== e) {
+        forgetPending();
+        pickMix(e);
+      }
       sendSubjects();
       if (disposed) return;
       pickSubject(ids.of(s));
@@ -344,8 +374,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   const send = delivery.unit((c: Command) => {
     if (disposed) return;
+    const hold = held();
     switch (c.kind) {
       case 'mix':
+        forgetPending();
         pickMix(c.id);
         return;
       case 'subject':
@@ -353,7 +385,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         return;
       case 'hold':
         if (!c.on) freeHold();
-        else if (hold === null)
+        else if (wanted === null || wanted.state === 'pending')
           try {
             const entry = current();
             if (entry !== null) takeHold(entry);
@@ -410,44 +442,38 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (curId === null && only !== undefined && rest.length === 0) pickMix(only.id);
   };
 
-  /** Puts the hold `rehold` remembers on mix `id`, the first of its name to come back. */
-  const adopt = delivery.unit((id: number) => {
-    const was = rehold;
+  /** Puts the pending hold `was` on mix `id`, the first of its name to come back. */
+  const adopt = (was: Wanted & { state: 'pending' }, id: number) => {
     const e = byId(id);
-    if (was === null || e === undefined || disposed) return;
-    was.cancel();
-    rehold = null;
+    if (e === undefined) return;
     pickMix(id);
-    if (disposed || curId !== id) return;
+    if (wanted !== was || curId !== id) return;
     try {
       const next = takeHold(e);
       if (next !== null) next.rate = was.rate;
     } catch {}
     sendHold();
-  });
-  /** Remembers the hold on `name`'s mix, which just closed, until the next frame. */
-  const remember = (name: string, rate: number) => {
-    rehold?.cancel();
+  };
+  /** Swaps the hold on `name`'s mix, which just closed, for one pending until the next frame. */
+  const remember = (name: string, handle: Hold) => {
+    const expire = () => {
+      if (wanted === pending) wanted = null;
+    };
     const frame =
-      typeof requestAnimationFrame === 'function'
-        ? requestAnimationFrame(() => {
-            rehold = null;
-          })
-        : null;
-    const timer =
-      frame === null
-        ? setTimeout(() => {
-            rehold = null;
-          }, 0)
-        : null;
-    rehold = {
+      typeof requestAnimationFrame === 'function' ? requestAnimationFrame(expire) : null;
+    const timer = frame === null ? setTimeout(expire, 0) : null;
+    const pending: Wanted = {
+      state: 'pending',
       name,
-      rate,
+      rate: handle.rate,
       cancel: () => {
         if (frame !== null) cancelAnimationFrame(frame);
         if (timer !== null) clearTimeout(timer);
       },
     };
+    wanted = pending;
+    holdFrontier = -Infinity;
+    handle.free();
   };
 
   const offRegistry = registry.on(
@@ -455,19 +481,22 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       sendMixes();
       if (disposed) return;
       if (change.kind === 'gone' && curId === change.id) {
+        const hold = held();
         const members = hold?.mixes;
         const replacement = members && entries().find((entry) => members.includes(entry.mix));
-        if (replacement === undefined && hold !== null && curName !== null)
-          remember(curName, hold.rate);
-        pickMix(replacement?.id ?? null);
+        if (replacement === undefined && hold !== null && curName !== null) remember(curName, hold);
+        // Unless letting go of the hold had the app pick another.
+        if (curId === change.id) pickMix(replacement?.id ?? null);
       }
       // Adopted once the app's code that made it has run, so its first frames play unheld.
-      if (change.kind === 'add' && rehold !== null && change.entry.name === rehold.name) {
+      const was = wanted;
+      if (change.kind === 'add' && was?.state === 'pending' && change.entry.name === was.name) {
         const { id } = change.entry;
-        const waiting = rehold;
-        queueMicrotask(() => {
-          if (rehold === waiting) adopt(id);
-        });
+        queueMicrotask(
+          delivery.unit(() => {
+            if (wanted === was) adopt(was, id);
+          }),
+        );
       }
       if (!disposed)
         try {
@@ -484,8 +513,6 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     disposed = true;
     delivery.drop();
     clearInterval(timer);
-    rehold?.cancel();
-    rehold = null;
     offRegistry();
     const stop = unwatch;
     unwatch = null;

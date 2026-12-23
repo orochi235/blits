@@ -1,0 +1,101 @@
+// @vitest-environment happy-dom
+
+import { kit, mix, sum, watched } from '@msb235/blits';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { agent } from '../src/agent.js';
+import type { Event } from '../src/protocol.js';
+
+const K = kit<{ x: number }>({ x: sum() });
+
+let frames: (() => void)[] = [];
+beforeEach(() => {
+  frames = [];
+  vi.stubGlobal('requestAnimationFrame', (fn: () => void) => frames.push(fn));
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+});
+const disposers: (() => void)[] = [];
+afterEach(() => {
+  for (const d of disposers.splice(0)) d();
+  vi.unstubAllGlobals();
+});
+
+function made(name: string) {
+  const m = mix<unknown, { x: number }>(K, { name });
+  disposers.push(() => m.close());
+  m.sync(0);
+  return m;
+}
+
+function setup() {
+  const a = agent();
+  disposers.push(() => a.dispose());
+  const events: Event[] = [];
+  a.subscribe((e) => events.push(e));
+  const last = <K extends Event['kind']>(kind: K) =>
+    [...events].reverse().find((e) => e.kind === kind) as Extract<Event, { kind: K }> | undefined;
+  const idOf = (name: string) => last('mixes')?.mixes.find((x) => x.name === name)?.id as number;
+  const holdOn = (name: string) => {
+    a.send({ kind: 'mix', id: idOf(name) });
+    a.send({ kind: 'hold', on: true });
+    expect(last('hold')?.hold.state).toBe('held');
+  };
+  return { a, last, idOf, holdOn };
+}
+const heldOn = (id: number) =>
+  watched()
+    .entries()
+    .find((e) => e.id === id)?.held;
+const settle = () => Promise.resolve();
+
+it('takes a hold back at its rate when its mix is made again before the next frame', async () => {
+  made('other');
+  const old = made('again');
+  const { a, last, idOf, holdOn } = setup();
+  holdOn('again');
+  a.send({ kind: 'rate', rate: 0.5 });
+  old.close();
+  made('again');
+  await settle();
+  expect(last('picked')?.mix).toBe(idOf('again'));
+  expect(last('hold')?.hold).toMatchObject({ state: 'held', rate: 0.5 });
+});
+
+it('stays on a mix picked while the hold waited for the old one to be made again', async () => {
+  made('picked-instead');
+  const old = made('rebuilt');
+  const { a, last, idOf, holdOn } = setup();
+  holdOn('rebuilt');
+  old.close();
+  a.send({ kind: 'mix', id: idOf('picked-instead') });
+  made('rebuilt');
+  await settle();
+  expect(last('picked')?.mix).toBe(idOf('picked-instead'));
+  expect(heldOn(idOf('rebuilt'))).toBe(false);
+});
+
+it('does not take back a hold let go of while it waited for its mix to be made again', async () => {
+  made('beside');
+  const old = made('let-go');
+  const { a, last, idOf, holdOn } = setup();
+  holdOn('let-go');
+  a.subscribe((e) => {
+    if (e.kind === 'picked' && e.mix === null) a.send({ kind: 'hold', on: false });
+  });
+  old.close();
+  made('let-go');
+  await settle();
+  expect(last('hold')?.hold.state).toBe('free');
+  expect(heldOn(idOf('let-go'))).toBe(false);
+});
+
+it('lets go of a hold the app turned off as taking it woke the mix', () => {
+  made('sleeping');
+  const m = made('woken');
+  const { a, last, idOf } = setup();
+  a.send({ kind: 'mix', id: idOf('woken') });
+  const off = m.onWake(() => a.send({ kind: 'hold', on: false }));
+  a.send({ kind: 'hold', on: true });
+  off();
+  expect(heldOn(idOf('woken'))).toBe(false);
+  expect(last('hold')?.hold.state).toBe('free');
+});

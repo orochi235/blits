@@ -38,6 +38,8 @@ section here.
   threw kept the others from hearing of a new mix, and one that replied could leave another showing circles
   that were off.
 - A subscriber that changes an event of its first snapshot no longer changes what others are sent.
+- Letting go of a hold cancels it while it waits for a closed mix to be made again, and while it is being
+  taken. Picking another mix cancels one that waits, so the rebuilt mix no longer takes the panel back.
 
 ## 3.0.0
 
