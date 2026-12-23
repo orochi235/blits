@@ -91,8 +91,11 @@ export function editor(seed: number, t: Timeline) {
         return;
       case 'ramp': {
         log(f, `ramp to ${op.to} over ${op.over} ms`);
-        reel.ramp(Math.sign(op.to), op.over);
-        m.ramp(Math.abs(op.to), op.over);
+        // The mix's ramp runs on host time and the reel's on mix time, so the reel is given the mix
+        // time the mix covers over its ramp and both end together.
+        const to = Math.abs(op.to);
+        reel.ramp(Math.sign(op.to), (op.over * (m.rate + to)) / 2);
+        m.ramp(to, op.over);
         return;
       }
       case 'jump':

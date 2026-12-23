@@ -399,3 +399,5 @@ falls back to transport frames and retains the existing warning for missing fram
 - **The timeline's `reversals` counts turns, not commands** (2026-12-23, the agent's call): the reel's
   rate going from 0 or above to below 0 in played frames. A ramp canceled before it turns counts
   none, and neither does a rate a seek restores.
+- **One shuttle ramp has one duration, in host time** (2026-12-23, the agent's call): the mix's ramp takes
+  host ms and the reel's takes mix ms, so the reel is given the mix time its mix covers meanwhile.

@@ -297,6 +297,33 @@ test.each([
   },
 );
 
+test('a shuttle ramp turns the reel and changes speed over the same host time', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  // Rate 4 at frame 30, then a ramp to -2 over 1400 ms at frame 60.
+  const restore = scriptedEditor(1, [0.5, 0.7], [6, 0]);
+  const ed = editor(1, t);
+  restore();
+  try {
+    t.m.sync(0);
+    t.reel.seek(30_000);
+    ed.act(30, 30_000);
+    t.m.sync(1000);
+    expect(t.m.rate).toBe(4);
+    ed.act(60, 30_000);
+    t.m.sync(1700);
+    expect(t.m.rate).toBeCloseTo(3);
+    expect(t.reel.rate).toBeGreaterThan(-1);
+    t.m.sync(2390);
+    expect(t.m.rate).toBeGreaterThan(2);
+    expect(t.reel.rate).toBeGreaterThan(-1);
+    t.m.sync(2400);
+    expect(t.m.rate).toBeCloseTo(2, 9);
+    expect(t.reel.rate).toBeCloseTo(-1, 9);
+  } finally {
+    t.m.close();
+  }
+});
+
 test('scrubs by the specified mix time without advancing between seeks', () => {
   const restore = scriptedEditor(1, [0.3, 0.6 - 100 / 6000]);
   const s = timeline({ seed: 1, size: 0.1, lanes: false });
