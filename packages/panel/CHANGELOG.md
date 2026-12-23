@@ -46,6 +46,7 @@ section here.
   frees the clock. It stayed on the closed mix with the clock held.
 - An `outline` command that arrives after a switch to another mix clears the outline. It outlined a subject
   of the mix before.
+- An `outline` or `pick` callback that disposes the panel leaves no outline on the page.
 
 ## 3.0.0
 

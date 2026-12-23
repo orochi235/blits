@@ -31,6 +31,8 @@ export function picking(
       rect =
         (opts.outline ?? offered().outline)?.(subject) ??
         (subject instanceof Element ? subject.getBoundingClientRect() : undefined);
+      // The app's `outline` changed the selection, which drew the new one, or cleared it by disposing.
+      if ((row ?? page) !== selected) return;
     }
     box.show(rect);
   };
@@ -108,6 +110,8 @@ export function picking(
   const onMove = (ev: PointerEvent) => {
     if (inPanel(ev)) return hoveredPage(null);
     const hit = at(ev);
+    // The app's `pick` can disarm.
+    if (!armed) return;
     hoveredPage(hit === undefined ? null : { subject: hit[0] });
   };
   const onExit = (ev: PointerEvent) => {

@@ -561,6 +561,36 @@ it('clears the outline on a delayed outline command from a mix that is no longer
   expect(box()).toBeNull();
 });
 
+it('leaves no outline when the app disposes the agent from its own outline or pick', () => {
+  const el = document.body.appendChild(document.createElement('i'));
+  const m = mix<unknown, Pose>(K, { name: 'agent-dispose-callbacks' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: [el] });
+  const rect = () => new DOMRect(1, 2, 3, 4);
+  const box = () => document.querySelector('[data-blits-panel="outline"]');
+  const outlined = setup({
+    outline: () => {
+      outlined.a.dispose();
+      return rect();
+    },
+  });
+  const id = outlined.last('mixes')?.mixes.find((x) => x.name === 'agent-dispose-callbacks')?.id;
+  outlined.a.send({ kind: 'mix', id: id as number });
+  const subject = outlined.last('subjects')?.subjects[0]?.id as number;
+  outlined.a.send({ kind: 'outline', subject });
+  expect(box()).toBeNull();
+  const picking = setup({
+    outline: rect,
+    pick: () => {
+      picking.a.dispose();
+      return el;
+    },
+  });
+  picking.a.send({ kind: 'arm', on: true });
+  el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+  expect(box()).toBeNull();
+});
+
 it('picks from the current live mix when the old listed owner closes', () => {
   const el = document.createElement('i');
   document.body.appendChild(el);
