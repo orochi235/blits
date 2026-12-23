@@ -204,6 +204,13 @@ export function backsAtRest(x: number, rest: number, lo?: number, hi?: number): 
   return (lo !== undefined && x < lo && rest === lo) || (hi !== undefined && x > hi && rest === hi);
 }
 
+/** The share of its speed a coast released `y0` from an edge at `v0` still has where it meets it. */
+export const speedLeft = (y0: number, v0: number, tau: number): number => 1 + y0 / (v0 * tau);
+
+/** How many seconds a coast takes to slow to `left` of its speed: forever, where that is not above 0. */
+export const crossingAt = (left: number, tau: number): number =>
+  left > 0 ? -tau * Math.log(left) : Number.POSITIVE_INFINITY;
+
 /**
  * A glide with bounds, heading for `goal`: the rest point itself where the coast stops inside them,
  * else the edge it springs back to. Its release and rest point tell whether it starts outside
@@ -232,9 +239,8 @@ function solveBound(
     springBack(w0, y0, v0, t);
     return false;
   }
-  // e^(−t/τ) where the coast meets the edge: the fraction of its speed it still has there.
-  const left = 1 + y0 / (v0 * tau);
-  const cross = left > 0 ? -tau * Math.log(left) : Number.POSITIVE_INFINITY;
+  const left = speedLeft(y0, v0, tau);
+  const cross = crossingAt(left, tau);
   if (t < cross || cross === Infinity) {
     const e = timed.e;
     solved.y = y0 + v0 * tau * (1 - e);

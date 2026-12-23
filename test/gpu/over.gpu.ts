@@ -2,7 +2,7 @@ import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { OVER_WGSL } from '../../src/gpu/wgsl/over.js';
 import * as blits from '../../src/index.js';
 import { type Channel, color, oklab, toHex } from '../../src/index.js';
-import { close, readBack, test } from './harness.js';
+import { close, readBack, rows, test } from './harness.js';
 
 const N = 400;
 /** A seeded random number, so a failure repeats. */
@@ -149,14 +149,36 @@ for (const name of ORDERED)
   shown = blits_clip(shown);`,
     ));
 
+test('hard mix gives white for every pair that adds up to 1 before packing', async (device) => {
+  const pairs = [0.1, 0.2, 0.3, 0.4, 0.45, 1 / 3, 0.017, 1e-3, 1e-9]
+    .flatMap((x) => [
+      [x, 1 - x],
+      [1 - x, x],
+    ])
+    .concat([
+      [0.5, 0.5 - 2 ** -20],
+      [0.1, 0.8999],
+    ]);
+  const got = await rows(device, {
+    lib: OVER_WGSL,
+    inputs: pairs,
+    out: 1,
+    call: 'outs[o] = blits_axis(-19.0, ins[b], ins[b + 1u]);',
+  });
+  pairs.forEach(([b = 0, s = 0], i) => {
+    close(got[i] as number, b + s >= 1 ? 1 : 0, `${s} over ${b}`);
+  });
+});
+
 test('hard mix keeps its binary threshold and luminosity preserves the blue gamut reentry', async (device) => {
   const code = `${OVER_WGSL}
 @group(0) @binding(0) var<storage, read_write> out: array<f32>;
 @compute @workgroup_size(1) fn main() {
-  let below = bitcast<f32>(0x3effffffu);
+  let near = bitcast<f32>(0x3effffffu);
+  let below = bitcast<f32>(0x3efffffdu);
   out[0] = blits_axis(-19.0, 0.5, below);
   out[1] = blits_axis(-19.0, below, 0.5);
-  out[2] = blits_axis(-19.0, 0.5, 0.5);
+  out[2] = min(blits_axis(-19.0, 0.5, near), blits_axis(-19.0, near, 0.5));
   let white = blits_lab(vec3f(1.0));
   let layer = blits_clip(blits_linear(white.x, white.y, white.z));
   let mixed = blits_lay(-19.0, vec3f(0.0), vec4f(layer, 1.0));

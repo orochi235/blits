@@ -240,8 +240,32 @@ DevTools extension's are in their READMEs.
   - **A Bézier whose f32-packed curve strays from its f64 one runs on the CPU** (`core.gpu.wgsl.authored` D42):
     eligibility samples the packed curve against the exact one at the twin check's tolerances (`src/gpu/twins.ts`,
     1e-4 relative, 1e-3 absolute) and refuses it past them, rather than run a curve that is not the one asked for.
+    A `linear` easing goes by the same rule, a segment at a time (2026-12-22, `core.gpu.wgsl.authored` D54), so a doubled
+    input is still a jump the GPU takes.
   - **A mix forgets the primitive subjects read before its first sync once it first samples** (`core.mix.probe` D36):
     the set grew for the mix's whole life, and from the first sample the debugger's `knows` reads the chains.
+- **The kernel's `Subject` and `Out` structs name their members as the author did** (2026-12-22, the agent's call, scour
+  `core.gpu.wgsl.authored` D50), so a copy of either works as WGSL says it does. They had prefixes, which only a member
+  read straight from `subject` or `out` was given. Following aliases through the source would have been a second type
+  checker, and refusing a copy would have refused valid WGSL. A name WGSL reserves keeps a prefix, and works read directly.
+- **A hard mix on the GPU takes a sum up to 2^-25 short of 1 as 1** (2026-12-22, the agent's call, scour
+  `core.gpu.wgsl.channels` D36). That is as far as packing alone can bring two numbers that add up to 1, such as 0.1 and
+  0.9, which came out black. It replaces D11's exact comparison, which kept 0.5 with the f32 just under it black: 0.5
+  plus and minus 2^-26 pack to that pair too, and do add up to 1.
+- **Two role members that face each other across the wheel run on the CPU where f32 would turn them the other way round**
+  (2026-12-22, the agent's call, scour `core.gpu.wgsl.channels` D32 and D34). Held there, they would stay half a turn wrong
+  for as long as the voices last, and the kernel cannot get back the side that packing lost. It is asked of each pair of
+  `keys` patches' stops, once. Values moving through the opposite point, those a shader or a motion makes for each subject,
+  and a third color folded with what two before it made are not asked about, and stay on the GPU: the CPU cannot know them
+  without folding the channel itself.
+- **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge**
+  (2026-12-22, the agent's call, scour `core.gpu.wgsl.authored` D52 and D58), both worked out in f64: one more number an
+  axis for a spring or glide, two for a bounded glide. The shader had them from the release and goal rounded apart, which can
+  be off by more than `settle`, or by the whole way left to an edge. A distance or speed an axis settles by is also kept on
+  its side of `settle` when it is packed. An exact answer is worth the wider row; one that settles as a length can still tie.
+- **Each GPU law gives how far an axis has come as well as how far it has left** (2026-12-22, same scour, D49, D51 and D55),
+  and the place is taken from the nearer end. `y - y0` has a form of its own in each law, with no subtraction of near
+  numbers, rather than a wider float for all of it.
 - **Bounds that change under a fling's drag leave the subject where it is held** (2026-12-21, the agent's call, scour
   `core.fling` D40, D41, D49). The drag starts over from there, at the pointer's last place. An edge that moves in past
   the subject brings it to the farthest a drag could hold it, not to where a drag of the same length would have put it,

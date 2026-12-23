@@ -6,6 +6,7 @@ import { type ChannelCode, helpersOf, roleLerpWgsl } from './wgsl/channels.js';
 import { type Diagnostic, SEVERITIES } from './wgsl/directives.js';
 import { EASING_WGSL } from './wgsl/easing.js';
 import { literal } from './wgsl/literal.js';
+import { memberOf } from './wgsl/members.js';
 import { CLOCK_WGSL, FADE_WGSL, NONE, TAKE_WGSL } from './wgsl/timing.js';
 
 /** The most roles one frame's GPU voices may play; a frame with more keeps its channels on the CPU. */
@@ -59,7 +60,7 @@ export const flagsOffsetOf = (k: Kernel, n: number) => k.axes * n;
 /** The f32s `k`'s output buffer holds in a fold over `n` subjects. */
 export const sizeOf = (k: Kernel, n: number) => k.axes * n + (k.overflow?.rules.length ?? 0);
 
-/** A name WGSL takes as an identifier once prefixed, as `prefixed` and the kernel's structs spell it. */
+/** A name WGSL takes as an identifier, once prefixed as `memberOf` prefixes the ones it reserves. */
 export const IDENT = /^[_\p{XID_Start}][_\p{XID_Continue}]*$/u;
 
 const ty = (axes: number) => (axes === 1 ? 'f32' : `array<f32, ${axes}>`);
@@ -97,7 +98,7 @@ export function kernel(
   const lines: string[] = [];
   const add = (...l: string[]) => lines.push(...l);
   add(
-    `struct Subject { ${fields.length === 0 ? 'pad_: f32,' : fields.map((f) => `s_${f}: f32,`).join(' ')} }`,
+    `struct Subject { ${fields.length === 0 ? 'pad_: f32,' : fields.map((f) => `${memberOf(f)}: f32,`).join(' ')} }`,
   );
   add('@group(0) @binding(0) var<storage, read> subjects: array<Subject>;');
   add('@group(0) @binding(1) var<storage, read> table: array<f32>;');
@@ -171,7 +172,7 @@ export function kernel(
   });
   runners.forEach((r, i) => {
     const writes = r.writes.map((n) => ({ n, axes: inputOf(types.get(n)) }));
-    add(`struct Out_${i} { ${writes.map((w) => `o_${w.n}: ${ty(w.axes)},`).join(' ')} }`);
+    add(`struct Out_${i} { ${writes.map((w) => `${memberOf(w.n)}: ${ty(w.axes)},`).join(' ')} }`);
     add(
       `fn run_${i}(phase: f32, pass_index: i32, subject: Subject, blits_base: u32, blits_sub: u32, lag: f32) -> Out_${i} {`,
     );
@@ -237,7 +238,7 @@ export function kernel(
   add(
     arms(
       (n, c, axes) =>
-        `{ let v = ${arr(axes, `d.o_${n}`)}; let t = rt_${c}[r]; let total = t + w; if (t == 0.0) { rv_${c}[r] = v; } else { ${roleLerpWgsl(channels.get(n), axes, `rv_${c}[r]`)} } rt_${c}[r] = total; }`,
+        `{ let v = ${arr(axes, `d.${memberOf(n)}`)}; let t = rt_${c}[r]; let total = t + w; if (t == 0.0) { rv_${c}[r] = v; } else { ${roleLerpWgsl(channels.get(n), axes, `rv_${c}[r]`)} } rt_${c}[r] = total; }`,
     ),
   );
   add('      default: {}', '    }', '  }');
@@ -257,7 +258,7 @@ export function kernel(
     '    if (!tk.shows || !(w > 0.0)) { continue; }',
     `    switch u32(table[o + ${Col.SHADER}u]) {`,
   );
-  add(arms((n, c, axes) => `acc_${c} = fold_${c}(acc_${c}, ${arr(axes, `d.o_${n}`)}, w);`));
+  add(arms((n, c, axes) => `acc_${c} = fold_${c}(acc_${c}, ${arr(axes, `d.${memberOf(n)}`)}, w);`));
   add('      default: {}', '    }', '  }');
   outputs.forEach((o, c) => {
     const b = (channels.get(o.name) as ChannelCode).bounds;

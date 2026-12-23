@@ -1,4 +1,5 @@
 import { reading } from '../engine/mix/signals/reading.js';
+import type { Form } from '../values/motion/laws/forms.js';
 import { RunFlag, type Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
 import { warnOnce } from '../warn.js';
@@ -82,7 +83,7 @@ export class Mirror<I> {
     this.due = new Set();
     for (const s of numbering.slots)
       if (s >= 0 && this.flags(s) & (PENDING | OLDER)) this.due.add(s);
-    this.stride = runWidth(m.n);
+    this.stride = runWidth(m.shape.law[0] as Form, m.n);
     this.rows = new Float32Array(this.list.length * this.stride);
     this.touched.clear();
     this.firsts.clear();

@@ -70,12 +70,18 @@ it('keeps the reading of authored WGSL in one module', () => {
   expect(readers).toEqual(['gpu/wgsl/authored.ts']);
 });
 
+it('refuses params read as a value, which it binds one name at a time', () => {
+  const body = (wgsl: string, helpers = '') => authored(wgsl, helpers, ['g'], []);
+  expect(() => body('let p = params; out.v = p.g;')).toThrow('reads params as a value');
+  expect(() => body('let p = params; out.v = p + params.g;', 'const params = 1.0;')).not.toThrow();
+});
+
 it('binds a grouped member without joining it to the keyword before it', () => {
   const body = (wgsl: string) => authored(wgsl, '', ['g'], []).scoped('').body;
-  expect(body('if(subject).x > 0.0 { out.v = 1.0; }')).toContain('if(subject.s_x) > 0.0');
+  expect(body('if(subject).x > 0.0 { out.v = 1.0; }')).toContain('if(subject.x) > 0.0');
   expect(body('return(params).g;')).toContain('return(params_g);');
-  expect(body('while(out).v < 1.0 { out.v += 1.0; }')).toContain('while(out.o_v) < 1.0');
-  expect(body('out.v = ((subject)).x;')).toContain('out.o_v = ((subject.s_x));');
+  expect(body('while(out).v < 1.0 { out.v += 1.0; }')).toContain('while(out.v) < 1.0');
+  expect(body('out.v = ((subject)).x;')).toContain('out.v = ((subject.x));');
 });
 
 it('pairs angles as WGSL does, so a comparison never hides a grouped binding', () => {
@@ -87,7 +93,7 @@ it('pairs angles as WGSL does, so a comparison never hides a grouped binding', (
     body('let array = 0.0; if array < phase || phase > (params).threshold { out.x = 1.0; }'),
   ).toContain('phase > (params_threshold)');
   expect(body('let a = 0.0; if a < phase && phase > (subject).x { out.x = 1.0; }')).toContain(
-    'phase > (subject.s_x)',
+    'phase > (subject.x)',
   );
   // A type's arguments end where the compiler ends them, so its call's member is no binding.
   expect(body('out.x = array<f32, 1>(subject).x;')).toContain('array<f32, 1>(subject).x');

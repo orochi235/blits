@@ -39,7 +39,7 @@ const functions = [
 const UNREACHED: Record<string, string> = {
   'blits_short_way#1':
     'a real GPU may divide by way of a reciprocal, which rounds a half turn down',
-  'blits_bezier#7': 'a bezier is flat only where its error is 0, which returns first',
+  'blits_bezier#11': 'a bezier is flat only where its error is 0, which returns first',
   'blits_chroma#4': 'guards a division by a cubic term of exactly 0',
   'blits_chroma#5': 'guards a division by a cubic term of exactly 0',
 };
@@ -69,7 +69,7 @@ const COLORS: Record<string, { wgsl: string } | { cpu: string }> = {
   lab: { cpu: 'reads a hex color' },
   labOf: { wgsl: 'blits_lab' },
   linearOf: { wgsl: 'blits_linear' },
-  clippedOf: { wgsl: 'blits_store_layer' },
+  clippedOf: { wgsl: 'blits_shown' },
   linearByte: { wgsl: 'blits_decode' },
   fromLab: { cpu: 'writes a hex color' },
   fromLinear: { wgsl: 'blits_encode' },

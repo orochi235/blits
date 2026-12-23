@@ -38,9 +38,9 @@ export const sample = kernel([packed.runner], channels).code;
 /** Every name `sample` declares: functions, types, variables, parameters, and fields. */
 export const NAMES = [
   ...new Set(
-    [...sample.matchAll(/\b(?:fn|struct|const|let|var(?:<[^>]*>)?)\s+(\w+)|\b(\w+)\s*:/g)].map(
-      (m) => (m[1] ?? m[2]) as string,
-    ),
+    [
+      ...sample.matchAll(/\b(?:fn|struct|alias|const|let|var(?:<[^>]*>)?)\s+(\w+)|\b(\w+)\s*:/g),
+    ].map((m) => (m[1] ?? m[2]) as string),
   ),
 ].filter((name) => !['out', 'subject', 'params', 'default'].includes(name) && !/^\d/.test(name));
 /** The kernel's inputs, which a name in an expression means before a helper of the same name. */
@@ -120,5 +120,44 @@ for (const [what, patch] of CASES)
     if (ch === null) throw new Error('v is not on the GPU');
     const [got] = await readBack(device, ch.buffer, ch.offset, 4);
     close(got as number, m.probe(cell).v, what);
+    m.close();
+  });
+
+type Copied = { v: number; cast: number };
+for (const [what, wgsl] of [
+  ['copied to a let', 'let s = subject; out.v = s.x + s.y; out.cast = subject.loop;'],
+  [
+    'and out copied to a var and back',
+    'var s = subject; var o = out; o.v = s.x + s.y; out = o; out.cast = subject.loop;',
+  ],
+  [
+    'copied in an array',
+    'let all = array(subject, subject); out.v = all[0].x + all[1].y; out.cast = subject.loop;',
+  ],
+] as const)
+  test(`names: subject ${what} keeps its fields`, async (device) => {
+    const cell = { x: 2, y: 3, loop: 5 };
+    const patch = shaderPatch<typeof cell, Copied>(1000, {
+      fields: { x: 'f32', y: 'f32', loop: 'f32' },
+      wgsl,
+      at: (_phase, s) => ({ v: s.x + s.y, cast: s.loop }),
+      writes: ['v', 'cast'],
+    });
+    const m = mix<typeof cell, Copied>(kit<Copied>({ v: sum(), cast: sum() }), {
+      engine: gpu({ device }),
+    });
+    const side = gpuOf(m);
+    side.subjects([cell], (s) => s);
+    m.sync(0);
+    m.cue({ patch, subjects: [cell], loop: true });
+    side.channel('v');
+    await side.ready;
+    m.sync(250);
+    for (const name of ['v', 'cast'] as const) {
+      const ch = side.channel(name);
+      if (ch === null) throw new Error(`${name} is not on the GPU`);
+      const [got] = await readBack(device, ch.buffer, ch.offset, 4);
+      close(got as number, m.probe(cell)[name], name);
+    }
     m.close();
   });

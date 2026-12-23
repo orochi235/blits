@@ -579,6 +579,93 @@ for (const [bounded, from, velocity, ms, at] of [
   });
 }
 
+for (const [what, times, build] of [
+  [
+    'a bounded glide of long friction',
+    [1, 2, 100],
+    () =>
+      glide<C, P>('x', { from: 0, velocity: 1000, ms: 60000, bounds: [-1000, 1000], edge: 'stop' }),
+  ],
+  [
+    'a glide in the first fraction of a millisecond',
+    [0.10001, 0.5, 2],
+    () => glide<C, P>('x', { from: 0, velocity: 1000, ms: 1000 }),
+  ],
+  [
+    'a critically damped spring to a far goal',
+    [1, 2, 100],
+    () => spring<C, P>('x', { from: 0, to: 10000, stiffness: 100, damping: 20 }),
+  ],
+] as const)
+  test(`motion: ${what} keeps its early travel`, (device) => agree(device, 'x', build, [...times]));
+
+const bounded = (from: number[], hi: number[], velocity: number[], edge: 'stop' | 'spring') => () =>
+  glide<C, P, number[]>('p', {
+    from,
+    velocity,
+    bounds: [[0, 0], hi],
+    ms: 1000,
+    edge,
+    settle: 0.1,
+  });
+for (const [what, from, hi, velocity] of [
+  ['almost at its edge', [99999.997, 50], [100000, 100], [200, 0.05]],
+  // The edge is a hair short of where the coast would rest.
+  ['with its rest just past its edge', [0, 50], [100000, 100], [100000.004, 0.05]],
+] as const)
+  for (const edge of ['stop', 'spring'] as const)
+    test(`motion: a glide ${what}, to ${edge}, leaves the other axis its own release`, (device) =>
+      agree(
+        device,
+        'p',
+        bounded([...from], [...hi], [...velocity], edge),
+        [0, 1, 10, 900, 11000, 13000, 30000],
+        {
+          acts: [
+            {
+              at: 900,
+              act: (p, cs) =>
+                each(
+                  cs,
+                  (i) => i % 2 === 0,
+                  (s) => p.push?.(s, [50, 0.02]),
+                ),
+            },
+          ],
+        },
+      ));
+
+for (const [what, build] of [
+  // Its speed and distance are 0.30000000000000004, and one f32 with the settle.
+  [
+    'by less than an f32 tells',
+    () => glide<C, P>('x', { from: 0, velocity: 0.1 + 0.2, ms: 1000, settle: 0.3 }),
+  ],
+  [
+    'in speed alone by less than an f32 tells',
+    () => glide<C, P>('x', { from: 0, velocity: 0.1 + 0.2, ms: 200, settle: 0.3 }),
+  ],
+  [
+    'at a coordinate whose f32s are further apart',
+    () =>
+      spring<C, P>('x', { from: 100000.003, to: 100000.1, stiffness: 1, damping: 2, settle: 0.09 }),
+  ],
+] as const)
+  test(`motion: released past settle ${what}, it starts from its origin`, async (device) => {
+    const g = make(build(), gpu({ device }), CELLS);
+    const c = make(build(), mixer, CELLS);
+    const side = gpuOf(g);
+    side.subjects(CELLS, () => ({}));
+    side.channel('x');
+    await side.ready;
+    const ch = side.channel('x');
+    if (ch === null) throw new Error('x is not on the GPU');
+    const [got] = await readBack(device, ch.buffer, ch.offset, 4);
+    const want = Math.fround(c.probe(CELLS[0] as C).x);
+    if (got !== want) throw new Error(`GPU ${got}, CPU ${want}`);
+    g.close();
+  });
+
 test('motion: a long linear tween keeps early progress', (device) =>
   agree(
     device,

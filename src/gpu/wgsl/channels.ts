@@ -329,10 +329,15 @@ export function freeTravel(
   return add ? `blits_add_travel(${x}, ${y}, ${value})` : value;
 }
 
-/** A voice's OKLab contribution `v` as the clipped linear sRGB its layer shows. */
-const LAYER = `let clipped = clamp(blits_linear(v[0] / cov, v[1] / cov, v[2] / cov), vec3f(0.0), vec3f(1.0));
-let floor_rgb = ${RGB_ZERO} * max(clipped.x, max(clipped.y, clipped.z));
-let c = select(select(clipped, vec3f(0.0), clipped <= vec3f(floor_rgb)), vec3f(1.0), clipped >= vec3f(${RGB_WHITE}));`;
+/** Linear sRGB as a layer shows it, clipped and its axes by an edge set on it: `clippedOf` in `oklab.ts`. */
+const SHOWN_WGSL = `fn blits_shown(rgb: vec3f) -> vec3f {
+  let clipped = clamp(rgb, vec3f(0.0), vec3f(1.0));
+  let floor_rgb = ${RGB_ZERO} * max(clipped.x, max(clipped.y, clipped.z));
+  return select(select(clipped, vec3f(0.0), clipped <= vec3f(floor_rgb)), vec3f(1.0), clipped >= vec3f(${RGB_WHITE}));
+}`;
+
+/** A voice's OKLab contribution `v` as the linear sRGB its layer shows. */
+const LAYER = 'let c = blits_shown(blits_linear(v[0] / cov, v[1] / cov, v[2] / cov));';
 
 /** A role's next member sees a stack lerp's single layer converted back to OKLab. */
 const STORE_LAYER_WGSL = `fn blits_store_layer(v: array<f32, 4>) -> array<f32, 4> {
@@ -403,7 +408,7 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
       blend: 'free',
       rest: [0, 0, 0, 0],
       ...path,
-      helpers: [...helpersOf(path.helpers), FREE_TAG_WGSL],
+      helpers: [...helpersOf(path.helpers), FREE_TAG_WGSL, SHOWN_WGSL],
       fold: [
         'let cov = v[3]; let folded = blits_free_tag(cov);',
         'if (w > 0.0 && (cov > 0.0 || folded)) {',
@@ -431,6 +436,7 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
       LAB_WGSL,
       FREE_TAG_WGSL,
       FREE_AS_COLOR_WGSL,
+      SHOWN_WGSL,
       STORE_LAYER_WGSL,
     ],
     fold: `let cov = v[3]; let folded = blits_free_tag(cov);
@@ -439,7 +445,7 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
         var rgb: vec3f;
         if (folded) {
           let p = vec3f(v[0], v[1], v[2]);
-          rgb = clamp(select(p, vec3f(1.0) - p, blits_inverted_tag(cov)), vec3f(0.0), vec3f(1.0));
+          rgb = blits_shown(select(p, vec3f(1.0) - p, blits_inverted_tag(cov)));
         } else { ${LAYER} rgb = c; }
         let at = 2u + 4u * n; acc[1] = f32(n + 1u); acc[at] = rgb.x; acc[at + 1u] = rgb.y;
         acc[at + 2u] = rgb.z; acc[at + 3u] = alpha;

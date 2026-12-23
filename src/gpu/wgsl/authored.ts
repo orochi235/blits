@@ -1,5 +1,6 @@
 import { type Diagnostic, shaderDirectives } from './directives.js';
 import { EASING_WGSL } from './easing.js';
+import { memberOf } from './members.js';
 import {
   callOf,
   declaredAt,
@@ -166,6 +167,8 @@ interface Bindings {
   tables: ReadonlyMap<string, PlacedTable>;
   base: string;
   lookup: string;
+  /** An alias of `f32`, whose own name a local may take. */
+  number: string;
 }
 
 /** The indices of the tokens that stand where WGSL takes a type. */
@@ -198,12 +201,12 @@ function boundMembers(
     const { owner, start, nameAt } = receiver;
     if (!BOUND.has(owner)) continue;
     receivers.add(nameAt);
-    const into = owner === 'out' ? 'out.o_' : owner === 'subject' ? 'subject.s_' : params;
+    const bound = owner === 'params' ? `${params}${field}` : `${owner}.${memberOf(field)}`;
     const from = tokens[start]?.index as number;
     const to = (tokens[i + 1]?.index as number) + field.length;
     // Its parentheses stay, so the receiver never runs into the token before it, as `if(subject).x`.
     const groups = nameAt - start;
-    edits.push({ from, to, text: `${'('.repeat(groups)}${into}${field}${')'.repeat(groups)}` });
+    edits.push({ from, to, text: `${'('.repeat(groups)}${bound}${')'.repeat(groups)}` });
   }
   return { edits, receivers };
 }
@@ -213,7 +216,7 @@ function boundBody(
   src: string,
   module: ReadonlySet<string>,
   scope: string,
-  { params, tables, base, lookup }: Bindings,
+  { params, tables, base, lookup, number }: Bindings,
 ): string {
   const tokens = wgslTokens(src);
   const words = tokens.map(([word]) => word);
@@ -238,19 +241,23 @@ function boundBody(
         throw new Error(`blits: ${word} takes two arguments, x and y`);
       const at = `${base} + ${table.at}u, ${table.width}u, ${table.height}u`;
       edits.push(
-        { from: start(i), to: start(i + 2), text: `${lookup}(${at}, f32(` },
-        { from: end(comma - 1), to: start(comma + 1), text: '), f32(' },
+        { from: start(i), to: start(i + 2), text: `${lookup}(${at}, ${number}(` },
+        { from: end(comma - 1), to: start(comma + 1), text: `), ${number}(` },
         { from: end(last - 1), to: end(close), text: '))' },
       );
       // An input is a value, so where a function or a type goes its name is the helpers' own.
     } else if (INPUTS.has(word) && !called && !types.has(i)) continue;
+    else if (word === 'params' && meaning === 'free')
+      throw new Error(
+        'blits: a shader body reads params as a value; read each parameter by name, as params.<name>',
+      );
     else if (meaning === 'module') edits.push({ from: start(i), to: start(i), text: scope });
     else if (engine(word)) engines(word);
   }
   return edited(src, edits);
 }
 
-/** Prefixes a stock runner's inputs and outputs, leaving fields of its own structs alone. */
+/** Binds a stock runner's inputs and outputs, leaving fields of its own structs alone. */
 export const prefixed = (wgsl: string): string => {
   const tokens = wgslTokens(wgsl);
   const words = tokens.map(([word]) => word);
@@ -262,7 +269,11 @@ const tableHelper = (name: string) => `fn ${name}(at: u32, w: u32, h: u32, x: f3
   return values[at + u32(floor(y)) * w + u32(floor(x))];
 }`;
 
-/** Module declarations with their own names under `scope`, refusing what only a body may read. */
+/**
+ * Module declarations with their own names under `scope`, refusing what only a body may read. An
+ * override's `@id` is dropped: it is one number across the whole module, which another patch may
+ * have taken, and the kernel's pipeline sets no override by it.
+ */
 function scopedHelpers(
   src: string,
   module: ReadonlySet<string>,
@@ -273,8 +284,17 @@ function scopedHelpers(
   const tokens = wgslTokens(src);
   const words = tokens.map(([word]) => word);
   const edits: Edit[] = [];
+  const lists = templateLists(words);
+  let dropped = -1;
   for (const [i, meaning] of meanings(words, module, false).entries()) {
+    if (i <= dropped) continue;
     const word = words[i] as string;
+    if (word === '@' && words[i + 1] === 'id' && words[i + 2] === '(') {
+      dropped = callOf(words, i + 2, lists).close;
+      const from = tokens[i]?.index as number;
+      edits.push({ from, to: (tokens[dropped]?.index as number) + 1, text: '' });
+      continue;
+    }
     if (meaning === 'module') {
       const at = tokens[i]?.index as number;
       edits.push({ from: at, to: at, text: scope });
@@ -302,8 +322,8 @@ export interface Authored {
   readonly stateful: boolean;
   /** Everything the author wrote, which a generated name must not be in. */
   readonly source: string;
-  /** The table lookup the body calls, empty where it has no tables. */
-  readonly lookup: string;
+  /** The table lookup the body calls and the type it casts to, each a helper; none without tables. */
+  readonly lookup: readonly string[];
   scoped(scope: string): { helpers: string; body: string };
 }
 
@@ -335,8 +355,9 @@ export function authored(
     params: unused('params_', sources),
     tables,
     base: unused('blits_table_base', sources),
-    // The helpers' names are scoped, so only a local can hide the lookup.
+    // The helpers' names are scoped, so only a local can hide these two.
     lookup: unused('blits_table', locals),
+    number: unused('blits_number', locals),
   };
   const bound = params.map(
     (name, i) => `let ${bindings.params}${name} = values[blits_base + ${i}u];`,
@@ -354,7 +375,9 @@ export function authored(
     helpers: declarations,
     stateful: moduleNames(declared, VARIABLE).size > 0,
     source: `${body}\n${declarations}`,
-    lookup: placed.length === 0 ? '' : tableHelper(bindings.lookup),
+    // Apart, as a kernel keeps one of each text, and two patches may share either name alone.
+    lookup:
+      placed.length === 0 ? [] : [`alias ${bindings.number} = f32;`, tableHelper(bindings.lookup)],
     scoped,
   };
 }

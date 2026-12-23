@@ -43,6 +43,37 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - `Mix.timing` of a voice that has left keeps the `rate` and `pass` it left at when the mix's own rate changes after. It
   multiplied in the mix's rate now.
+- **Springs and glides far from their goals move on the GPU from their first moment as on the CPU.** A place was worked out from
+  the goal's side alone, so the first millisecond or so of a long move was rounded to the goal's f32 steps.
+
+- **A `glide` or `spring` on the GPU settles, and meets its bounds, when the CPU's does.** Far from 0, or released a hair past
+  `settle`, it could jump to its goal at release, and one axis stopped just short of its edge could settle the others.
+
+- **Two `keys` voices of one role holding angles or `ink` hues almost exactly opposite each other blend on the CPU**, with a
+  reason, where f32 rounding would take them the other way round the wheel. They could show half a turn off.
+
+- A `linear` easing with a steep ramp between two inputs so close that f32 bends it stays on the CPU, with a reason. Only
+  inputs that round to the same f32 did.
+
+- A Bézier easing flat partway, such as `bezier: [1, 0, 0, 1]` near its middle, eases on the GPU as on the CPU. It could
+  be off by a few thousandths there.
+
+- `hardMix` laid by `OVER_WGSL` gives white where layer and base add up to exactly 1, such as 0.9 over 0.1. It gave black.
+
+- **A folded `add`, `screen`, `multiply`, `lighten` or `darken` color laid on an ordered blend, such as `hardMix`, has an axis a
+  hair from 0 or 1 set on it on the GPU**, as on the CPU. A `hardMix` of a white made that way was black over black.
+
+- A shader's `lag` is its subject's stagger while the voice is held before its start or after its end, as `at` is given it.
+  It changed every frame there.
+
+- Two `shaderPatch`es whose helpers give an `override` the same `@id` can play at once. The shader failed to compile.
+  The `@id` is dropped, since blits sets no override by it.
+
+- A `shaderPatch` body can name a local `f32` and still read a table with it. The shader failed to compile.
+
+- **In a `shaderPatch`, a copy of `subject` or `out` has the fields and channels it was declared with**, as in
+  `let s = subject; out.v = s.x;`. The shader failed to compile. One named by a WGSL keyword is still read only as
+  `subject.loop`. `params` read as a value is refused where the patch is made, not when the shader compiles.
 
 - A mix with no history has a `horizon` of NaN once dropped as the last mix on its transport. It read -Infinity, as if it could
   seek anywhere, until another mix joined.

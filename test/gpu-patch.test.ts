@@ -170,7 +170,7 @@ describe('shaderPatch', () => {
         writes: ['y'],
       });
       expect(wgslOf(t)).toContain(
-        'blits_table(blits_table_base + 0u, 2u, 1u, f32(array<f32, 2>(0.0, 1.0)[1]), f32(0.0))',
+        'blits_table(blits_table_base + 0u, 2u, 1u, blits_number(array<f32, 2>(0.0, 1.0)[1]), blits_number(0.0))',
       );
     });
 
@@ -194,7 +194,9 @@ describe('shaderPatch', () => {
         writes: ['y'],
       });
       expect(wgslOf(t)).not.toContain('table_a(');
-      expect(wgslOf(t)).toContain('blits_table(blits_table_base + 0u, 2u, 1u, f32(1), f32(0))');
+      expect(wgslOf(t)).toContain(
+        'blits_table(blits_table_base + 0u, 2u, 1u, blits_number(1), blits_number(0))',
+      );
     });
 
     it('puts the contents after the parameters, and rewrites table calls with their place', () => {
@@ -209,9 +211,11 @@ describe('shaderPatch', () => {
         Float32Array.of(7, 1, 2, 3, 4, 5),
       );
       expect(wgslOf(t)).toContain(
-        'blits_table(blits_table_base + 3u, 3u, 1u, f32(blits_table(blits_table_base + 1u, 2u, 1u, f32(0), f32(0))), f32(0))',
+        'blits_table(blits_table_base + 3u, 3u, 1u, blits_number(blits_table(blits_table_base + 1u, 2u, 1u, blits_number(0), blits_number(0))), blits_number(0))',
       );
-      expect(wgslOf(t)).toContain('blits_table(blits_table_base + 1u, 2u, 1u, f32(1), f32(0))');
+      expect(wgslOf(t)).toContain(
+        'blits_table(blits_table_base + 1u, 2u, 1u, blits_number(1), blits_number(0))',
+      );
     });
   });
 });
@@ -335,5 +339,5 @@ it('binds WGSL whitespace, table arguments, and helper types without renaming in
   expect(code).toMatch(/^\s*enable f16;/);
   expect(code).toMatch(/array<blits_shader_\d+_subject, 1>\(/);
   expect(code).toMatch(/return blits_shader_\d+_pair\(0\.0, 0\.0\)/);
-  expect(code).toContain('f32(vec2 < 0.5)');
+  expect(code).toContain('blits_number(vec2 < 0.5)');
 });

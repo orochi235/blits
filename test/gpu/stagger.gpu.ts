@@ -1,6 +1,6 @@
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import { shaderPatch } from '../../src/gpu/shader-patch.js';
-import { type Easing, keys, kit, mix, sum } from '../../src/index.js';
+import { type Easing, type Kit, keys, kit, mix, sum } from '../../src/index.js';
 import {
   agree,
   type C,
@@ -395,3 +395,43 @@ test('subjects exactly on a fractional start, seam or end read it as the CPU doe
       cpu.close();
     }
 });
+
+const LAG: Kind = {
+  name: 'a shader of its lag',
+  kit: () => kit<{ v: number }>({ v: sum() }) as unknown as Kit<never>,
+  channel: 'v',
+  period: 0,
+  loops: true,
+  patch: () =>
+    shaderPatch<C, { v: number }>(1000, {
+      wgsl: 'out.v = lag;',
+      at: (_phase, _c, _setting, _p, lag) => ({ v: lag }),
+      writes: ['v'],
+    }),
+};
+const LAGS: [string, Script][] = [
+  [
+    'held before its start',
+    {
+      cues: [{ stagger: STAGGER, freeze: 'before', start: 500, loop: 1 }],
+      times: [1, 100, 499, 1200],
+    },
+  ],
+  [
+    'held after its end, and sought back',
+    {
+      cues: [{ stagger: STAGGER, freeze: 'after', loop: 1 }],
+      acts: [{ at: 5000, act: (h) => h[0]?.seek(900) }],
+      times: [1, 900, 1700, 4100, 4200, 5000, 5100],
+    },
+  ],
+  [
+    'by more than 2^20 ms',
+    {
+      cues: [{ stagger: (c) => 2 ** 20 + rank(c) * 7, freeze: 'before', loop: 1 }],
+      times: [100, 2 ** 20 + 900],
+    },
+  ],
+];
+for (const [what, script] of LAGS)
+  test(`stagger: a shader reads its lag, ${what}`, (d) => agree(d, LAG, script, true));

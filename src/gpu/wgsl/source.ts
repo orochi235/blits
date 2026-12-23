@@ -108,7 +108,7 @@ export function callOf(
       if (closes.length === 0) return { commas, close: i };
     } else if (word === ',' && closes.length === 1) commas.push(i);
   }
-  throw new Error('blits: a table call in the WGSL has no closing parenthesis');
+  throw new Error('blits: a call in the WGSL has no closing parenthesis');
 }
 
 export const IDENTIFIER = /^[_\p{XID_Start}][_\p{XID_Continue}]*$/u;

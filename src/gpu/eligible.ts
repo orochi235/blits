@@ -5,6 +5,7 @@ import type { Voice } from '../engine/voice/voice.js';
 import { remapped } from '../values/motion/easing/remap.js';
 import { type Answers, delayWindow, MAX_DELAY_SPREAD, varies } from './answers.js';
 import { overRoom } from './bounds.js';
+import { facing } from './facing.js';
 import { IDENT } from './kernel.js';
 import { type ChannelLookup, gpuCurve, packOf } from './runner.js';
 import { weightWhy } from './weight.js';
@@ -195,7 +196,7 @@ export function eligibility<I, O>(
     if (reason === null) fit.add(voice);
     else reasons.push({ voice, why: reason });
   }
-  meanTurns(mix, playing, kept, reasons);
+  keepMeetings(mix, playing, codes, kept, reasons);
   // A channel no playing voice writes folds to its rest, which the GPU gives as well as any.
   for (const name of codes.keys()) channels.add(name);
   for (const name of kept) channels.delete(name);
@@ -209,40 +210,92 @@ export function eligibility<I, O>(
   return e;
 }
 
+/** A channel some of a role's members keep on the CPU, by how they meet there. */
+interface Meeting {
+  readonly name: string;
+  readonly members: readonly Voice<unknown, unknown>[];
+  readonly why: string;
+}
+
+/** Each mix's playing role members when last asked, and what `meetingsOf` found among them. */
+const met = new WeakMap<object, { members: Voice<unknown, unknown>[]; found: Meeting[] }>();
+
 /**
- * Keeps on the CPU each angle channel that three or more members of one role write: there they
- * meet at their mean direction, which takes every member at once, where the kernel lerps them in
- * one by one. The kernel handles cancellation for a pair of opposite members explicitly.
+ * The channels whose roles meet otherwise in the kernel than on the CPU. Three or more angles meet
+ * at their mean direction, which takes every member at once, where the kernel lerps them in one by
+ * one; it handles cancellation for a pair of opposite members explicitly. Two angles or hues that
+ * face each other can go round the other way once rounded to f32.
  */
-function meanTurns<I, O>(
+function meetingsOf<I, O>(
   mix: Mixer<I, O>,
-  playing: readonly Voice<I, O>[],
-  kept: Set<string>,
-  reasons: { voice: Voice<I, O>; why: string; channels?: readonly string[] }[],
-): void {
-  mix.turns.forEach((turn, slot) => {
-    if (!(turn > 0)) return;
-    const name = mix.names[slot] as string;
-    if (kept.has(name)) return;
-    const roles = new Map<RoleKey, Voice<I, O>[]>();
-    for (const v of playing) {
-      const role = roleKey(v);
-      if (role === undefined || !v.slots.includes(slot)) continue;
+  members: readonly Voice<I, O>[],
+  codes: ChannelLookup,
+): Meeting[] {
+  const found: Meeting[] = [];
+  mix.names.forEach((name, slot) => {
+    const code = codes.get(name);
+    const angles = (mix.turns[slot] as number) > 0;
+    if (code === undefined || !(angles || code.keyHue !== undefined)) return;
+    const roles = new Map<RoleKey, Voice<unknown, unknown>[]>();
+    for (const v of members as readonly unknown[] as readonly Voice<unknown, unknown>[]) {
+      if (!v.slots.includes(slot)) continue;
+      const role = roleKey(v) as RoleKey;
       const at = roles.get(role);
       if (at === undefined) roles.set(role, [v]);
       else at.push(v);
     }
-    for (const members of roles.values()) {
-      if (members.length < 3) continue;
-      kept.add(name);
-      for (const voice of members)
-        reasons.push({
-          voice,
-          channels: [name],
+    for (const at of roles.values()) {
+      if (angles && at.length > 2)
+        found.push({
+          name,
+          members: at,
           why: `its role blends ${name} from three or more angles, which meet at their mean direction on the CPU`,
+        });
+      else if (at.some((b, i) => at.slice(0, i).some((a) => facing(a.patch, b.patch, name, code))))
+        found.push({
+          name,
+          members: at,
+          why: `its role blends ${name} between ${angles ? 'angles' : 'hues'} facing each other, which f32 rounding can turn the other way round`,
         });
     }
   });
+  return found;
+}
+
+/** Keeps on the CPU each channel `meetingsOf` finds, asking again only when a role's members change. */
+function keepMeetings<I, O>(
+  mix: Mixer<I, O>,
+  playing: readonly Voice<I, O>[],
+  codes: ChannelLookup,
+  kept: Set<string>,
+  reasons: { voice: Voice<I, O>; why: string; channels?: readonly string[] }[],
+): void {
+  let last = met.get(mix);
+  let count = 0;
+  let same = true;
+  for (const v of playing) {
+    if (roleKey(v) === undefined) continue;
+    if (last?.members[count] !== (v as unknown)) same = false;
+    count++;
+  }
+  if (count === 0) {
+    met.delete(mix);
+    return;
+  }
+  if (last === undefined || !same || last.members.length !== count) {
+    const members = playing.filter((v) => roleKey(v) !== undefined);
+    last = {
+      members: members as unknown as Voice<unknown, unknown>[],
+      found: meetingsOf(mix, members, codes),
+    };
+    met.set(mix, last);
+  }
+  const found = last.found.filter(({ name }) => !kept.has(name));
+  for (const { name, members, why } of found) {
+    kept.add(name);
+    for (const voice of members as unknown as readonly Voice<I, O>[])
+      reasons.push({ voice, channels: [name], why });
+  }
 }
 
 /** f32s a voice takes in the values buffer and in the per-subject buffer. */

@@ -262,6 +262,51 @@ test('tables: local names, grouped receivers, and helper-owned params survive bi
   }
 });
 
+test('tables: a local or a helper named f32 leaves the casts of a table call alone', async (device) => {
+  const read = (wgsl: string, helpers: string, more: number) =>
+    shaderPatch<C, P, None, 'grid'>(1000, {
+      tables: { grid: { width: 2, height: 1 } },
+      helpers,
+      wgsl,
+      at: (phase, _c, _s, p) => ({ v: p.grid(phase * 2, 0) + more }),
+      writes: ['v'],
+    }).with({ grid: [3, 7] });
+  const odd = read('let f32 = phase * 2.0; out.v = table_grid(f32, 0);', '', 0);
+  const both = read(
+    'let blits_number = 1.0; let f32 = phase * 2.0; out.v = table_grid(f32, 0) + blits_number;',
+    '',
+    1,
+  );
+  const hidden = read(
+    'let blits_table = 1.0; out.v = table_grid(phase * 2.0, 0) + blits_table;',
+    '',
+    1,
+  );
+  const helper = read(
+    'out.v = table_grid(phase * 2.0, 0) + two().x;',
+    'alias f32 = i32; fn two() -> vec4f { let t: f32 = 2; return vec4f(vec4i(t)); }',
+    2,
+  );
+  const plain = read('out.v = table_grid(phase * 2.0, 0);', '', 0);
+  await agree(device, [odd, both, hidden, helper, plain], [250, 750]);
+});
+
+test('tables: patches whose overrides have one id fold together', async (device) => {
+  const patch = (helpers: string, v: number) =>
+    shaderPatch<C, P>(1000, {
+      helpers,
+      wgsl: 'out.v = gain;',
+      at: () => ({ v }),
+      writes: ['v'],
+    });
+  const patches = [
+    patch('@id(1) override gain: f32 = 1.0;', 1),
+    patch('@id(1) override gain: f32 = 2.0;', 2),
+    patch('const at = 1; @ id ( (at) , )override gain: f32 = 4.0;', 4),
+  ];
+  await agree(device, patches, [10]);
+});
+
 test('tables: combines patches with different controls for a module diagnostic', async (device) => {
   const patch = (severity: 'off' | 'warning', v: number) =>
     shaderPatch<C, P>(1000, {

@@ -1,5 +1,6 @@
 import { Anchors } from '../../src/gpu/anchors.js';
 import { putRun, runWidth } from '../../src/gpu/run-row.js';
+import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import {
   type ChannelCode,
   codeFor,
@@ -130,6 +131,47 @@ const FLIGHTS: Record<forms.Form, () => Flight[]> = {
   [forms.BOUND]: () => [...bounded(0), ...bounded(forms.STOP)],
   [forms.REFLECT]: () => [],
 };
+/** Stretches whose goal is far from the origin, where the least step early on is lost in the goal's size. */
+const far = (law: readonly number[], rest = false): Flight[] =>
+  (
+    [
+      [0, 0, 1e4],
+      [0, 1000, 1e4],
+      [0, -20, 1e6],
+      [0.5, 3, -2000],
+    ] as const
+  ).map(([x, v, to]) => ({
+    law,
+    x0: [x],
+    v0: [v],
+    to: rest ? coastRest(law, [x], [v]) : [to],
+  }));
+const farBounded = (hard: number): Flight[] =>
+  (
+    [
+      // Rests inside, crosses in a while, and springs back from outside.
+      [1000, 60, 1e6, 0],
+      [1000, 60, 1000, 0],
+      [0, 0.325, 2e4, 1e4],
+      [20, 0.325, 2e4, 1e4],
+    ] as const
+  ).map(([v, tau, hi, lo]) => ({
+    law: [forms.BOUND, 0.01, tau, 10, hard],
+    x0: [0],
+    v0: [v],
+    to: [Math.max(lo, Math.min(hi, v * tau))],
+    edges: [lo, hi],
+  }));
+const EARLY: Partial<Record<forms.Form, () => Flight[]>> = {
+  [forms.UNDER]: () =>
+    [...springs(180, 12), ...springs(180, 0), ...springs(100, 19.99)].flatMap((l) => far(l)),
+  [forms.CRITICAL]: () => [...springs(100, 20), ...springs(1, 2)].flatMap((l) => far(l)),
+  [forms.OVER]: () => [...springs(100, 20.01), ...springs(180, 60)].flatMap((l) => far(l)),
+  [forms.COAST]: () =>
+    [...springs(0, 3), ...springs(0, 0.01), ...springs(0, 500)].flatMap((l) => far(l, true)),
+  [forms.DRIFT]: () => springs(0, 0).flatMap((l) => far(l)),
+  [forms.BOUND]: () => [...farBounded(0), ...farBounded(forms.STOP)],
+};
 /** The numbers `forms.ts` exports that are a law's options, not laws. */
 const OPTIONS = ['SPEED', 'STOP'];
 const LAWS = Object.entries(forms).filter(([name]) => !OPTIONS.includes(name)) as [
@@ -140,14 +182,17 @@ const LAWS = Object.entries(forms).filter(([name]) => !OPTIONS.includes(name)) a
 for (const [name, form] of LAWS) {
   const made = lawOf(form);
   if (made !== undefined && 'why' in made) continue;
-  test(`twins: the law ${name}`, async (device) => {
-    const all = FLIGHTS[form]();
+  const compare = async (
+    device: GpuDevice,
+    all: Flight[],
+    times: number[],
+    tolerance: (s: Flight, t: number) => number,
+  ) => {
     if (all.length === 0) throw new Error('no flights to compare');
     for (const n of new Set(all.map((s) => s.x0.length))) {
       const here = all.filter((s) => s.x0.length === n);
-      const times = [-50, 0, 1, 16, 100, 399, 400, 650, 3000, 60_000];
       const AT = 100;
-      const width = runWidth(n);
+      const width = runWidth(form, n);
       const values: number[] = [];
       const inputs = pairs(here, times).map(([s, t]) => {
         const k = values.length;
@@ -206,24 +251,28 @@ for (const [name, form] of LAWS) {
           new Float64Array(n),
           s.edges,
         );
-        const size = Math.max(
-          1,
-          ...s.x0.map(Math.abs),
-          ...s.to.map(Math.abs),
-          ...s.v0.map(Math.abs),
-        );
-        // An f32 holds a ringing spring's angle only to a few parts in 2^24 of how far it has turned.
-        const turned = form === forms.UNDER ? Math.max(...s.law.slice(2)) * (t / 1000) : 0;
         for (let a = 0; a < n; a++)
           close(
             got[i * n + a] as number,
             xo[a] as number,
             `law ${s.law} from ${s.x0} at ${s.v0} to ${s.to}, t ${t}, axis ${a}`,
-            (2e-5 + 2.4e-7 * Math.max(0, turned)) * size,
+            tolerance(s, t),
           );
       });
     }
-  });
+  };
+  test(`twins: the law ${name}`, (device) =>
+    compare(device, FLIGHTS[form](), [-50, 0, 1, 16, 100, 399, 400, 650, 3000, 60_000], (s, t) => {
+      const size = Math.max(1, ...s.x0.map(Math.abs), ...s.to.map(Math.abs), ...s.v0.map(Math.abs));
+      // An f32 holds a ringing spring's angle only to a few parts in 2^24 of how far it has turned.
+      const turned = form === forms.UNDER ? Math.max(...s.law.slice(2)) * (t / 1000) : 0;
+      return (2e-5 + 2.4e-7 * Math.max(0, turned)) * size;
+    }));
+  const early = EARLY[form];
+  if (early === undefined) continue;
+  // An eighth of a millisecond is one an f32 holds beside the release time.
+  test(`twins: the law ${name}, just after release far from its goal`, (device) =>
+    compare(device, early(), [100.125, 101, 104], () => 1e-5));
 }
 
 const HUES = [0xff0000, 0x00ff00, 0x0000ff, 0xffffff, 0x808080, 0x10a0c0, 0xf0c010, 0x000000].map(
@@ -618,3 +667,29 @@ for (const [name, ch] of RULES) {
     });
   });
 }
+
+test('twins: a folded free color laid on a stack has its near-edge axes set on the edge', async (device) => {
+  const ch = color(blits.hardMix());
+  const code = codeFor(ch as Any) as ChannelCode;
+  const near = [0.9999995, 1 - 2e-6, 5e-7, 2e-6, 0.5, 1.5].map(Math.fround);
+  const cases = Object.values(MODES).flatMap(({ tag }) => [
+    ...near.map((x) => [x, x, x, tag]),
+    ...near.map((x) => [x, 0.5, Math.fround(1 - x), tag]),
+  ]);
+  const got = await rows(device, {
+    lib: `${[...new Set(helpersOf(code.helpers))].join('\n')}\nfn fold(into: array<f32, ${code.axes}>, v: array<f32, 4>, w: f32) -> array<f32, ${code.axes}> { var acc = into; ${code.fold} return acc; }`,
+    inputs: cases,
+    out: 3,
+    call: `var rest: array<f32, ${code.axes}>; let to = fold(rest, ${list('ins', 'b', 4)}, 1.0); for (var a = 0u; a < 3u; a++) { outs[o + a] = to[2u + a]; }`,
+  });
+  cases.forEach((v, i) => {
+    const want = (ch.fold as NonNullable<typeof ch.fold>)([...(ch.rest as number[])], v, 1);
+    for (let a = 0; a < 3; a++) {
+      const g = got[i * 3 + a] as number;
+      const w = want[2 + a] as number;
+      // An axis on an edge is exactly there on both; any other is within its trip through OKLab.
+      if (w === 0 || w === 1 ? g !== w : g === 0 || g === 1 || Math.abs(g - w) > 1e-6)
+        throw new Error(`${v}, axis ${a}: GPU ${g}, CPU ${w}`);
+    }
+  });
+});

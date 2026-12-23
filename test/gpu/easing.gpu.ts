@@ -8,7 +8,7 @@ import {
   named,
 } from '../../src/values/motion/easing/easing.js';
 import { penner } from '../../src/values/motion/easing/penner.js';
-import { close, closeNear, readBack, test } from './harness.js';
+import { close, closeNear, nudge, readBack, rows, test } from './harness.js';
 
 const US = [...Array.from({ length: 1025 }, (_, i) => i / 1024), 0, 1, -0.1, 1.1, 1e-8, 1e-7].map(
   Math.fround,
@@ -120,5 +120,46 @@ var<private> starts: array<u32, ${starts.length}> = array<u32, ${starts.length}>
       if (cs.branchy) closeNear(g, cpu, u, what);
       else close(g, cpu(u), what);
     });
+  });
+});
+
+/** Curves whose x stands still, or nearly, at `at`, where a rounded sum of large terms would lose u. */
+const FLAT: { bezier: readonly [number, number, number, number]; at: number }[] = [
+  { bezier: [1, 1 / 3, 0, 2 / 3], at: 0.5 },
+  { bezier: [1, 0, 0, 1], at: 0.5 },
+  { bezier: [1, -1, 0, 2], at: 0.5 },
+  { bezier: [1 - 2 ** -14, 1 / 3, 2 ** -16, 2 / 3], at: 0.5 },
+  { bezier: [0, 1, 0, 1], at: 0 },
+  { bezier: [2 ** -12, 0.5, 0, 1], at: 0 },
+  { bezier: [1, 0, 1, 0], at: 1 },
+  { bezier: [1, 0, 1 - 2 ** -12, 0.5], at: 1 },
+];
+
+test('a bezier flat somewhere is solved to the f32 progress it is given', async (device) => {
+  const inputs = FLAT.flatMap(({ bezier, at }) =>
+    [-1, 1].flatMap((way) => {
+      const us: number[] = [];
+      for (let k = 1; k < 2 ** 23; k = Math.ceil(k * 1.7)) {
+        const u = Math.fround(at + way * k * 2 ** -25);
+        if (u > 0 && u < 1) us.push(u);
+      }
+      return us.map((u) => [...bezier.map(Math.fround), u]);
+    }),
+  );
+  inputs.push([1, 1 / 3, 0, 2 / 3, nudge(0.5, -1)].map(Math.fround));
+  const got = await rows(device, {
+    lib: EASING_WGSL,
+    values: inputs.flatMap((v) => [CURVES.bezier, ...v.slice(0, 4)]),
+    inputs,
+    out: 1,
+    call: 'outs[o] = blits_bezier(5u * i, ins[b + 4u]);',
+  });
+  inputs.forEach(([x1 = 0, y1 = 0, x2 = 0, y2 = 0, u = 0], i) => {
+    closeNear(
+      got[i] as number,
+      curve({ bezier: [x1, y1, x2, y2] }),
+      u,
+      `bezier(${[x1, y1, x2, y2]}) at u=${u}`,
+    );
   });
 });

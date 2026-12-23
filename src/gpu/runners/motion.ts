@@ -31,7 +31,7 @@ function motionRunner(
       ].join(' '),
       writes: [writes],
       fields: [],
-      stride: runWidth(axes),
+      stride: runWidth(form, axes),
       motionLag: true,
     };
   });

@@ -39,7 +39,7 @@ const stub: Runner = { key: 'stub', helpers: '', wgsl: 'out.v = 1.0;', writes: [
 
 describe('kernel', () => {
   it('prefixes fields even when a formatter separates the member tokens', () => {
-    expect(prefixed('out . y = subject. x + params .k;')).toBe('out.o_y = subject.s_x + params_k;');
+    expect(prefixed('out . y = subject. x + params .k;')).toBe('out.y = subject.x + params_k;');
   });
 
   const k = kernel([runnerOf(a), runnerOf(b)], channels);
@@ -53,7 +53,7 @@ describe('kernel', () => {
     expect(mixed.code).toContain('fn run_0(');
     expect(mixed.code).toContain('fn run_1(');
     expect(mixed.code).toContain('case 1u');
-    expect(mixed.code).toContain('out.o_v = 1.0;');
+    expect(mixed.code).toContain('out.v = 1.0;');
   });
   it('scopes authored helpers before binding runner table calls and scalar inputs', () => {
     const p = shaderPatch<unknown, O, { gain: number }, 'grid'>(1, {
@@ -68,7 +68,9 @@ describe('kernel', () => {
       writes: ['y'],
     });
     const code = kernel([runnerOf(p)], channels).code;
-    expect(code).toContain('blits_table(blits_table_base + 1u, 1u, 1u, f32(0), f32(0))');
+    expect(code).toContain(
+      'blits_table(blits_table_base + 1u, 1u, 1u, blits_number(0), blits_number(0))',
+    );
     expect(code).toMatch(/blits_shader_\d+_blits_table\(2\.0, 3\.0\)/);
     expect(code).toMatch(/params__gain \* blits_shader_\d+_params_gain\(\)/);
   });
@@ -86,7 +88,7 @@ describe('kernel', () => {
     expect(code).toContain('let params__gain = values[blits_base + 0u];');
     expect(code).toContain('let params_gain = 2.0 * params__gain;');
     expect(code).toContain(
-      'params_gain + blits_table(blits_table_base + 1u, 1u, 1u, f32(base), f32(0))',
+      'params_gain + blits_table(blits_table_base + 1u, 1u, 1u, blits_number(base), blits_number(0))',
     );
   });
 
@@ -268,14 +270,14 @@ describe('kernel', () => {
   it('leaves runner-like field names on nested structs alone', () => {
     expect(
       prefixed('out.x = subject.x + sample . subject . x + sample.out.y + sample.params.gain;'),
-    ).toBe('out.o_x = subject.s_x + sample . subject . x + sample.out.y + sample.params.gain;');
+    ).toBe('out.x = subject.x + sample . subject . x + sample.out.y + sample.params.gain;');
   });
 
   it('prefixes the names an author wrote, so a reserved word such as cast is fine', () => {
     expect(prefixed('out.cast = subject.loop * params.var; let out2 = 1.0;')).toBe(
-      'out.o_cast = subject.s_loop * params_var; let out2 = 1.0;',
+      'out.blits_cast = subject.blits_loop * params_var; let out2 = 1.0;',
     );
-    expect(k.code).toContain('struct Subject { s_w: f32, s_x: f32, }');
+    expect(k.code).toContain('struct Subject { w: f32, x: f32, }');
   });
 });
 
@@ -326,7 +328,7 @@ describe('WGSL literals', () => {
 it('rewrites grouped runner bindings without rewriting a call result or nested member', () => {
   expect(
     prefixed('((out)).x = (subject).x + f(subject).x + (sample.subject).x + (params).gain;'),
-  ).toBe('((out.o_x)) = (subject.s_x) + f(subject).x + (sample.subject).x + (params_gain);');
+  ).toBe('((out.x)) = (subject.x) + f(subject).x + (sample.subject).x + (params_gain);');
 });
 
 it('preserves WGSL line breaks when blanking line and block comments', () => {

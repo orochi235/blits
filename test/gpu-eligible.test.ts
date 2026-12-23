@@ -10,7 +10,9 @@ import { codeFor } from '../src/gpu/wgsl/channels.js';
 import {
   angle,
   color,
+  ink,
   input,
+  type Kit,
   keys,
   kit,
   min,
@@ -18,6 +20,7 @@ import {
   overlay,
   patch,
   quat,
+  screen,
   sum,
   tween,
   vec,
@@ -271,6 +274,69 @@ describe('gpu eligibility', () => {
     expect(three.channels.has('h')).toBe(false);
     expect(three.reasons[0]?.why).toMatch(/mean direction/);
     expect(three.reasons[0]?.channels).toEqual(['h']);
+  });
+
+  it('keeps two role members on the CPU where f32 rounding turns them the other way round', () => {
+    type H = { h: number | number[] };
+    const held = (v: number | number[]) =>
+      keys<C, H>(1000, [
+        { at: 0, delta: { h: v } },
+        { at: 1, delta: { h: v } },
+      ]);
+    const folds = (h: unknown, a: number | number[], b: number | number[], role = 'r') => {
+      const m = mix<C, H>({ h } as Kit<H>);
+      m.cue({ patch: held(a), role: 'r', subjects: cells });
+      m.cue({ patch: held(b), role, subjects: cells });
+      m.sync(0);
+      const e = elig(m);
+      expect(elig(m).reasons).toEqual(e.reasons);
+      return e.channels.has('h') ? 'gpu' : e.reasons.map((r) => r.why).join();
+    };
+    const turns = /blends h between angles facing each other/;
+    // f32 has them exactly opposite, and turns the way round of the pair a hair past it.
+    expect(folds(angle(), 10, 189.999999)).toMatch(turns);
+    expect(folds(angle(), 189.999999, 10)).toMatch(turns);
+    expect(folds(angle(), 10, 189.999999, 'other')).toBe('gpu');
+    expect(folds(vec([angle(), angle()]), [0, 10], [0, 189.999999])).toMatch(turns);
+    for (const [a, b] of [
+      [270, 90],
+      [90, 270],
+      [0, 180],
+      [10, 189.99],
+      [350, 20],
+    ] as const)
+      expect(folds(angle(), a, b), `${a}, ${b}`).toBe('gpu');
+    const hues = /blends h between hues facing each other/;
+    for (const h of [ink(screen()), ink(overlay())])
+      for (const off of [1e-10, -1e-10]) {
+        const [a, b] = [
+          [0.65, 0.1, 0.1, 1],
+          [0.65, -0.1, -0.1 + off, 1],
+        ];
+        expect(folds(h, a ?? [], b ?? [])).toMatch(hues);
+        expect(folds(h, b ?? [], a ?? [])).toMatch(hues);
+      }
+    expect(folds(ink(screen()), [0.65, 0.1, 0.1, 1], [0.65, -0.1, -0.09, 1])).toBe('gpu');
+    // Gray has no hue to face.
+    expect(folds(ink(screen()), [0.65, 0.1, 0.1, 1], [0.65, 0, 0, 1])).toBe('gpu');
+  });
+
+  it('asks a role again once its members change', () => {
+    const m = mix<C, { h: number }>(kit({ h: angle() }));
+    const at = (h: number) =>
+      keys<C, { h: number }>(1000, [
+        { at: 0, delta: { h } },
+        { at: 1, delta: { h } },
+      ]);
+    m.cue({ patch: at(10), role: 'r', subjects: cells, loop: true });
+    m.sync(0);
+    expect(elig(m).channels.has('h')).toBe(true);
+    const second = m.cue({ patch: at(189.999999), role: 'r', subjects: cells, loop: true });
+    m.sync(1);
+    expect(elig(m).channels.has('h')).toBe(false);
+    second.fade({ over: 0 });
+    m.sync(2);
+    expect(elig(m).channels.has('h')).toBe(true);
   });
 
   it('keeps a voice weighing axes apart on the CPU', () => {

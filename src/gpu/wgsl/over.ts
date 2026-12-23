@@ -27,7 +27,9 @@ const AXES: Record<Exclude<OrderedMode, WholeMode>, string> = {
   vividLight: 'select(blits_dodge(b, 2.0 * s - 1.0), blits_burn(b, 2.0 * s), s <= 0.5)',
   linearLight: 'clamp(b + 2.0 * s - 1.0, 0.0, 1.0)',
   pinLight: 'select(max(b, 2.0 * s - 1.0), min(b, 2.0 * s), s <= 0.5)',
-  hardMix: 'select(0.0, 1.0, min(b, s) >= 1.0 - max(b, s))',
+  // Two numbers from 0 to 1 that add up to 1 are at most 2^-25 short of it as f32s, so a pair that
+  // short counts as reaching it. The difference is exact there, where the sum would round.
+  hardMix: 'select(0.0, 1.0, min(b, s) - (1.0 - max(b, s)) >= -2.98023223876953125e-8)',
 };
 
 type WholeMode = 'hue' | 'saturation' | 'colorMode' | 'luminosity' | 'darkerColor' | 'lighterColor';

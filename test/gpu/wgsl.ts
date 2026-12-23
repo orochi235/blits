@@ -347,6 +347,7 @@ function parse(src: string): Module {
     }
   };
   const module: Module = { structs: [], aliases: [], globals: [], fns: [] };
+  const ids = new Set<string>();
   /** Attributes, as each name's argument text. */
   const attributes = () => {
     const out = new Map<string, string>();
@@ -401,9 +402,12 @@ function parse(src: string): Module {
         body: block(),
         ...(size === undefined ? {} : { size: Number.parseInt(size, 10) }),
       });
-    } else if (t === 'var' || t === 'const') {
+    } else if (t === 'var' || t === 'const' || t === 'override') {
       take();
-      let space = t === 'const' ? 'const' : 'handle';
+      const id = attrs.get('id');
+      if (id !== undefined && ids.has(id)) fail(`two overrides have the id ${id}`);
+      if (id !== undefined) ids.add(id);
+      let space = t === 'var' ? 'handle' : 'const';
       if (on('<')) {
         space = take();
         while (!on('>')) take();
@@ -415,7 +419,7 @@ function parse(src: string): Module {
       const binding = attrs.get('binding');
       module.globals.push({
         name: n,
-        how: t,
+        how: t === 'var' ? 'var' : 'const',
         space,
         type,
         init,
