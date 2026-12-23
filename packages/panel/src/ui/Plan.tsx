@@ -5,6 +5,8 @@ import { clockText } from './time.js';
 
 const LANE = 30;
 const BAR_STEP = 8;
+/** An arrow's height, short of `BAR_STEP` so the arrows of neighboring rows stay apart. */
+const ARROW = 7;
 const MAX_LANES = 12;
 /** A conservative width for one character of a 9 px label, for keeping labels apart. */
 const CHAR_PX = 9;
@@ -178,6 +180,7 @@ function LaneRow({
   );
 }
 
+/** A voice's visible stretch: its bar, the last few pixels of it an arrow where it runs past the axis. */
 function SpanBar({
   span,
   color,
@@ -191,24 +194,26 @@ function SpanBar({
 }) {
   const x0 = x(span.from);
   const open = span.to > xMax;
-  const right = x(xMax);
-  const arrow = Math.min(6, right);
-  const x1 = open ? right - arrow : x(span.to);
+  const right = open ? x(xMax) : x(span.to);
+  if (right <= x0) return null;
+  const arrow = open ? Math.min(6, right - x0) : 0;
+  const x1 = right - arrow;
   const ends =
     span.to === Number.POSITIVE_INFINITY
       ? 'no end known: plays on'
       : `gone at ${clockText(span.to)}`;
+  const title = `${span.label}: ${ends}`;
   return (
-    <g aria-label={`${span.label}: ${ends}`}>
+    <g aria-label={title}>
+      <title>{title}</title>
       {x1 > x0 && (
-        <rect className="bp-plan-bar" x={x0} y={13} width={x1 - x0} height={5} fill={color}>
-          <title>{`${span.label}: ${ends}`}</title>
-        </rect>
+        <rect className="bp-plan-bar" x={x0} y={13} width={x1 - x0} height={5} fill={color} />
       )}
       {open && (
-        <path d={`M${x1} 10l${arrow} 5.5l${-arrow} 5.5z`} fill={color}>
-          <title>{ends}</title>
-        </path>
+        <path
+          d={`M${x1} ${15.5 - ARROW / 2}l${arrow} ${ARROW / 2}l${-arrow} ${ARROW / 2}z`}
+          fill={color}
+        />
       )}
     </g>
   );

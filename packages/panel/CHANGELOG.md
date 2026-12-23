@@ -16,6 +16,8 @@ section here.
 - The subject filter wraps below the pick button when the sidebar is too narrow to show both.
 - The floating panel and its collapsed pill fit beside classic scrollbars.
 - The floating window fits the available height when mobile browser bars are visible.
+- A voice that runs past the plan's axis is drawn over the time it plays: its arrow no longer begins
+  before the voice does, names the voice on hover, and stays clear of the arrow on the next row.
 
 ## 3.0.0
 

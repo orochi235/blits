@@ -2,9 +2,19 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import type { MarkInfo } from '../src/protocol.js';
 import { ChannelPlot } from '../src/ui/ChannelPlot.js';
 import { cellsOf } from '../src/ui/ColorStrip.js';
 import { Plan } from '../src/ui/Plan.js';
+
+const mark = (at: number, voice: number, m: string, name: string, track = 'lead'): MarkInfo => ({
+  at,
+  mark: m,
+  voice,
+  name,
+  track,
+  tags: [],
+});
 
 const parse = (html: string) => {
   const host = document.createElement('div');
@@ -97,10 +107,53 @@ it('merges adjacent voice marks and keeps the final tooltip inside plan geometry
   expect(middle).toHaveLength(1);
   expect(middle[0]?.textContent).toMatch(/first end.*\nsecond start/);
   expect(host.querySelector('[aria-label^="beyond"]')).toBeNull();
-  const arrow = host.querySelector('[aria-label^="edge:"] path');
-  expect(arrow?.getAttribute('d')).toBe('M314 10l6 5.5l-6 5.5z');
+  expect(host.querySelector('[aria-label^="edge:"]')).toBeNull();
+  expect(host.querySelector('line.bp-plan-tick[x1="320"] title')?.textContent).toContain('edge');
   expect(host.querySelector('line.bp-plan-said title')?.textContent).toContain('long announcement');
   expect([...host.querySelectorAll('text')].map((t) => t.textContent)).not.toContain(
     'long announcement',
   );
+});
+
+const plan = (marks: MarkInfo[]) =>
+  parse(
+    renderToStaticMarkup(
+      createElement(Plan, { marks, voices: [], range: [0, 320], playhead: 0, width: 320 }),
+    ),
+  );
+
+describe('a voice that runs past the axis', () => {
+  it('is drawn over its visible stretch alone, bar and arrow under one title', () => {
+    const host = plan([
+      mark(-50, 1, 'start', 'before', 'a'),
+      mark(100, 2, 'start', 'inside', 'b'),
+      mark(318, 3, 'start', 'late', 'c'),
+    ]);
+    const drawn = ['before', 'inside', 'late'].map((name) => {
+      const g = host.querySelector(`[aria-label^="${name}:"]`);
+      const bar = g?.querySelector('rect');
+      return [
+        bar ? [bar.getAttribute('x'), bar.getAttribute('width')] : null,
+        g?.querySelector('path')?.getAttribute('d'),
+        [...(g?.querySelectorAll('title') ?? [])].map((t) => t.textContent),
+      ];
+    });
+    expect(drawn).toEqual([
+      [['0', '314'], 'M314 12l6 3.5l-6 3.5z', ['before: no end known: plays on']],
+      [['100', '214'], 'M314 12l6 3.5l-6 3.5z', ['inside: no end known: plays on']],
+      [null, 'M318 12l2 3.5l-2 3.5z', ['late: no end known: plays on']],
+    ]);
+  });
+
+  it('keeps its arrow clear of the one on the next row', () => {
+    const host = plan([mark(10, 1, 'start', 'one'), mark(20, 2, 'start', 'two')]);
+    const [one, two] = ['one', 'two'].map((name) => {
+      const g = host.querySelector(`[aria-label^="${name}:"]`) as Element;
+      const row = Number(/ (\d+)\)/.exec(g.parentElement?.getAttribute('transform') ?? '')?.[1]);
+      const [, top, half] =
+        /^M\S+ (\S+)l\S+ (\S+)l/.exec(g.querySelector('path')?.getAttribute('d') ?? '') ?? [];
+      return { top: row + Number(top), bottom: row + Number(top) + 2 * Number(half) };
+    }) as [{ top: number; bottom: number }, { top: number; bottom: number }];
+    expect(two.top).toBeGreaterThanOrEqual(one.bottom);
+  });
 });
