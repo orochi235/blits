@@ -54,8 +54,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     throw new RangeError(`blits: a ticker's fps is a finite number above 0, not ${fps}`);
   const interval = fps === undefined ? 0 : 1000 / fps;
 
-  const mixes: Ticked[] = [];
-  /** Each mix's registration, and how many of the removes `add` handed out for it are uncalled. */
+  /** Each mix's registration, in the order added, and how many of the removes `add` handed out for it are uncalled. */
   const unwakes = new Map<Ticked, { unwake: () => void; adds: number }>();
   /** One entry a call to `after`, so its unsubscribe takes that one off and no other. */
   const fns: { fn: (timestamp: number) => void; on: boolean }[] = [];
@@ -166,17 +165,21 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       last = gap < 0 || gap >= 2 * interval ? t : last + interval;
     } else last = t;
     until = Number.NEGATIVE_INFINITY;
-    for (const [mix, held] of [...unwakes])
+    // Taken before any callback runs, so a wake one of them makes is the next frame's.
+    let drawn = woken;
+    woken = false;
+    // Those on as the frame began: a callback can take one off, or close the ticker.
+    const held = [...unwakes];
+    for (const [mix, reg] of held)
       try {
-        if (unwakes.get(mix) !== held) continue;
+        if (unwakes.get(mix) !== reg) continue;
         mix.sync(t);
       } catch (err) {
         throwLater(err);
       }
     // A frame that reached no mix's next boundary, and that nothing woke, drew nothing new.
-    let drawn = woken;
-    for (const mix of mixes) if (!(t < (dues.get(mix) ?? t) - SLACK)) drawn = true;
-    woken = false;
+    for (const [mix, reg] of held)
+      if (unwakes.get(mix) === reg && !(t < (dues.get(mix) ?? t) - SLACK)) drawn = true;
     if (drawn)
       for (const entry of [...fns]) {
         if (closed) break;
@@ -190,12 +193,15 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     // Each awake mix's next frame; one with no grid, or no `next`, needs every frame. All are asked,
     // even past one that decides it: once that one is removed, the rest are judged by their answers.
     let at = Number.POSITIVE_INFINITY;
-    for (const mix of mixes) {
+    for (const [mix, reg] of held) {
+      if (unwakes.get(mix) !== reg) continue;
       const due = mix.inert
         ? Number.POSITIVE_INFINITY
         : mix.next === undefined
           ? t
           : nextOf(mix, t);
+      // Its `next` may have taken it off.
+      if (unwakes.get(mix) !== reg) continue;
       dues.set(mix, due);
       if (due < at) at = due;
     }
@@ -207,10 +213,12 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   const stop = () => {
     unsleep();
     until = Number.NEGATIVE_INFINITY;
-    if (pending !== null) cancel(pending as number);
+    const request = pending;
     pending = null;
     asked++;
     stopped = true;
+    // Last, so one that throws leaves the ticker stopped.
+    if (request !== null) cancel(request as number);
   };
 
   return {
@@ -220,7 +228,6 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       if (held === undefined) {
         // First, so one that throws leaves the ticker as it was.
         held = { unwake: mix.onWake(wake), adds: 0 };
-        mixes.push(mix);
         unwakes.set(mix, held);
       }
       held.adds++;
@@ -233,7 +240,6 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         if (--mine.adds > 0) return;
         unwakes.delete(mix);
         dues.delete(mix);
-        mixes.splice(mixes.indexOf(mix), 1);
         // Waiting on a boundary, which may have been this mix's; else the next frame settles it.
         if (until > Number.NEGATIVE_INFINITY) {
           until = Number.POSITIVE_INFINITY;
@@ -270,8 +276,12 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     now,
     close() {
       if (closed) return;
-      stop();
       closed = true;
+      try {
+        stop();
+      } catch (err) {
+        throwLater(err);
+      }
       for (const { unwake } of unwakes.values())
         try {
           unwake();
@@ -280,7 +290,6 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         }
       unwakes.clear();
       dues.clear();
-      mixes.length = 0;
       fns.length = 0;
       holds = 0;
     },

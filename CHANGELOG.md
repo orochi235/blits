@@ -54,10 +54,43 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Taking a `hold` on a `ticker` no longer has `after` called on a frame that shows nothing new, as `Ticker.hold` says. It counted as a `wake`.
 
 - A `ticker` calls `after` by what the mixes left need once one that needed every frame is removed. An inert mix added after it, or one
-  between the cells of its `grid`, had `after` called on a frame that showed nothing new.
+  between the cells of its `grid`, had `after` called on a frame that showed nothing new, and the last change of another could
+  go undrawn.
 
 - An `after` callback unsubscribed from a `ticker` during a frame no longer runs in that frame. One that tore down a view had the
   view's own callback called once more after it.
+- **A hit of a voice running back and then forward is booked as its next forward crossing comes within `ahead`**, and once. It could be
+  booked early, or missed where the voice began or was sought on its way back.
+
+- **A `take` that changes the mix has the items after it handed over at their new times**, or left for later where they no longer
+  fall within `ahead`. They were handed over at the old times.
+
+- A hit the outside clock played before its voice started is not taken again when that start moves.
+
+- **A voice's mark the outside clock played before the mix got there is not taken again when it moves later**, by a slowdown of
+  its voice or an owner. It was, once host time passed the mark's old time. A seek that has the voice reach it again does take it
+  again, in the booking window too.
+
+- A booker lets go of a played mark once its voice leaves. It kept one for good where the voice was cut short before the mark.
+
+- A mark taken again late has the time it moved to. One that had moved by 1 ms or less kept its old `timestamp` and `lateBy`.
+
+- A booker goes by the outside clock's own reading when host time starts again. It took the step back for time gone by, and
+  could move a booking the wrong way.
+
+- A sync that threw while a mix running back was held, made again, counts its host time once. A start given in host time could
+  land early.
+
+- A start given in host time lands in the sync that first holds a mix running back at the start of its history, where that sync
+  reaches it. It landed one sync later.
+
+- A mix that takes itself off a `ticker`, or closes it, from its own `next` leaves the others running. The mix after it was
+  skipped, and the ticker could sleep while that one still needed frames.
+
+- A `ticker.wake()` made while a mix syncs has `after` run on the frame it asks for. That frame could sync and skip it.
+
+- A `ticker` whose `caf` throws is still stopped by `stop`, and `close` lets go of every mix. The frame it had asked for ran on
+  and asked for more.
 
 - A transport with no `history` and no mix reads the `grid` in force at the time it runs or seeks back to. It read the last one set, or
   the one before it, by whether a sync had come between.

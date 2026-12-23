@@ -702,6 +702,50 @@ describe('an outside clock apart from host time', () => {
     },
   );
 
+  it('books by the outside clock’s own reading when host time starts again', () => {
+    const { sync, both } = apart({ ahead: 100 });
+    sync(0, 1000);
+    sync(-10, 1016);
+    expect(both()).toEqual(
+      twice([
+        [1100, 0, 'canceled'],
+        [1116, 0, 'kept'],
+      ]),
+    );
+  });
+
+  it('cancels an item first taken at the outside clock’s very reading', () => {
+    const { booker, sync, both } = apart({ ahead: 0 });
+    sync(0, 0);
+    sync(100, 100);
+    booker.cancel();
+    expect(both()).toEqual(twice([[100, 0, 'canceled']]));
+  });
+
+  it('takes a queued item again at the time it moved to, though it moved too little to be retimed', () => {
+    const items: { timestamp: number; lateBy: number }[] = [];
+    const take: BookOptions['take'] = (item, _, lateBy) => {
+      if ('hit' in item || item.mark === 'mid') items.push({ timestamp: item.timestamp, lateBy });
+    };
+    const { m, sync } = apart({ take, late: 19.75 });
+    const h = m.cue({
+      patch: still,
+      loop: false,
+      hits: [{ at: 100, event: 'mid' }],
+      marks: { mid: 100 },
+    });
+    items.length = 0;
+    sync(0, 0);
+    h.rate = 100 / 100.5;
+    sync(120, 0);
+    const again = items.filter((i) => i.lateBy > 0);
+    expect(again).toHaveLength(2);
+    for (const i of again) {
+      expect(i.timestamp).toBeCloseTo(100.5);
+      expect(i.lateBy).toBeCloseTo(19.5);
+    }
+  });
+
   it('cancels what a voice cut short never reached, though host time passed it', () => {
     const { voice, sync, took } = apart({ ahead: 500, late: 0 });
     sync(0, 0);

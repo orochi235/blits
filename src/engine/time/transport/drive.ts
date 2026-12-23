@@ -47,15 +47,15 @@ export function driven(transport: Transport, timestamp: number): void {
     }
     tell();
     if (transport.drive !== drive) return;
+    // Held from this sync on, it has already come to the host time a start waits on.
+    const host = heldHost(drive);
+    if (transport.members.some((m) => pinReached(m, host))) land(transport, t);
   } else {
     // Held where it stands, a call the host made since the last frame begins a new one, numbered
     // so a seek back finds the frame before it as it showed, and so does a start host time reached.
     // Ticking every sync would grow the frame records without end while it stays held.
     const host = heldHost(drive);
-    if (transport.members.some((m) => m.stirred || pinReached(m, host))) {
-      transport.tick(t);
-      moveEach(transport.members, t, waits);
-    }
+    if (transport.members.some((m) => m.stirred || pinReached(m, host))) land(transport, t);
     for (const m of transport.members) {
       m.frame = nextFrame();
       m.lanes?.refill();
@@ -79,6 +79,12 @@ export function driven(transport: Transport, timestamp: number): void {
     if (rate !== transport.pacedRate || (transport.pace?.rampAt(transport.u) ?? null) !== null)
       transport.rampPaced(rate, 0);
   }
+}
+
+/** Begins a frame at `t`, where the clock already stands, for what waits on host time or the host. */
+function land(transport: Transport, t: number): void {
+  transport.tick(t);
+  moveEach(transport.members, t, waits);
 }
 
 /** Whether a pending voice of `mix` waits on a host time `host` has reached. */

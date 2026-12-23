@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ticker } from '../../../../src/engine/time/transport/ticker.js';
 import type { Ticked } from '../../../../src/types.js';
+import { messages, thrownLater } from '../../../later.js';
 
 /** A stand-in mix that never sleeps, and counts syncs. */
 function busy() {
@@ -178,5 +179,129 @@ describe('ticker', () => {
     off();
     for (const cb of queued.splice(0)) cb(16);
     expect(seen).toEqual([16]);
+  });
+
+  it('is stopped and closed though its cancel throws', () => {
+    const queued: ((t: number) => void)[] = [];
+    const caf = () => {
+      throw new Error('disposed');
+    };
+    const t = ticker({ raf: (cb) => queued.push(cb), caf });
+    let unwoken = 0;
+    const a = { ...busy(), onWake: () => () => unwoken++ };
+    t.add(a);
+    expect(() => t.stop()).toThrow('disposed');
+    t.wake();
+    expect(messages(thrownLater(() => t.close()))).toEqual(['disposed']);
+    expect(unwoken).toBe(1);
+    for (const cb of queued.splice(0)) cb(16);
+    expect(a.synced).toEqual([]);
+    expect(queued).toHaveLength(0);
+  });
+});
+
+describe('a mix callback that calls the ticker back', () => {
+  /** A ticker run by hand, what its `after` was told, and a mix that answers `next` from `due`. */
+  function byHand() {
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    const drawn: number[] = [];
+    t.after((at) => drawn.push(at));
+    const run = (...at: number[]) => {
+      for (const time of at) for (const cb of queued.splice(0)) cb(time);
+    };
+    const due = (next: (at: number) => number) => ({ ...busy(), next });
+    return { t, queued, drawn, run, due };
+  }
+
+  it('has a wake made in a sync tell after on the frame it asked for', () => {
+    const { t, drawn, run } = byHand();
+    const a = busy();
+    t.add({
+      ...a,
+      get inert() {
+        return a.synced.length > 0;
+      },
+      sync(at: number) {
+        a.sync(at);
+        if (at === 0) t.wake();
+      },
+    });
+    run(0, 16, 32);
+    expect(a.synced).toEqual([0, 16]);
+    expect(drawn).toEqual([0, 16]);
+  });
+
+  it('asks every other mix when one takes itself off in its next', () => {
+    const { t, queued, run, due } = byHand();
+    const off = t.add(
+      due(() => {
+        off();
+        return Infinity;
+      }),
+    );
+    const b = busy();
+    t.add(b);
+    run(0);
+    expect(queued).toHaveLength(1);
+    run(16);
+    expect(b.synced).toEqual([0, 16]);
+  });
+
+  it('stays closed when closed in a next', () => {
+    const { t, queued, run, due } = byHand();
+    let asked = 0;
+    t.add(
+      due(() => {
+        t.close();
+        return 0;
+      }),
+    );
+    t.add(due(() => ++asked));
+    run(0);
+    expect(asked).toBe(0);
+    expect(queued).toHaveLength(0);
+  });
+
+  it.each(['between frames', 'in a sync', 'in after'])(
+    'draws the last change of a mix whose busy neighbor is taken off %s',
+    (when) => {
+      const { t, drawn, run, due } = byHand();
+      const a = { ...busy(), inert: true };
+      const b = { ...due(() => 40), inert: true };
+      const synced = a.sync;
+      a.sync = (at) => {
+        synced(at);
+        if (when === 'in a sync' && at === 32) off();
+      };
+      const syncB = b.sync;
+      b.sync = (at) => {
+        syncB(at);
+        if (at >= 40) b.inert = true;
+      };
+      const off = t.add(a);
+      t.add(b);
+      t.after((at) => {
+        if (when === 'in after' && at === 32) off();
+      });
+      run(0);
+      a.inert = false;
+      b.inert = false;
+      t.wake();
+      run(16, 32);
+      if (when === 'between frames') off();
+      run(48);
+      expect(drawn).toContain(48);
+    },
+  );
+
+  it('does not draw an inert mix whose busy neighbor is taken off', () => {
+    const { t, drawn, run } = byHand();
+    const off = t.add(busy());
+    t.add({ ...busy(), inert: true });
+    run(0);
+    off();
+    run(16);
+    expect(drawn).toEqual([0]);
   });
 });

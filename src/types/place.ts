@@ -215,7 +215,7 @@ export interface BookOptions<E = unknown, I = unknown> {
    * the host schedules against. Read once a sync, on a seek of the mix and on cancellation. It alone says
    * whether a booking has played, however far host time has got. The mix maps its host time onto it by an offset
    * that folds in 5% of each frame's difference, and starts over from the clock's own reading on a
-   * jump past 50 ms, such as a suspended context or a hidden tab.
+   * jump past 50 ms, such as a suspended context or a hidden tab, and where host time goes back.
    */
   clock: () => number;
   /** How far ahead to book, in finite, nonnegative host ms. It has to cover the longest gap between two syncs. */
