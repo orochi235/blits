@@ -1,6 +1,6 @@
 import type { Paged } from '@msb235/blits';
 import type { Goal, Placed } from './rapier.js';
-import { BRANCH, FRAMES, HOLDS, type Pages } from './store.js';
+import { BRANCH, FRAMES, framesSubject, HOLDS, type Pages, SPLIT } from './store.js';
 
 /** Each pushed body's force, then torque, by key. */
 export type Pushes = Record<number, number[]>;
@@ -20,6 +20,8 @@ export interface Frame {
   pushes: Pushes;
   holds: Holds;
   goals: Goals;
+  /** Set on the part of a longer frame before a seek into it, which has that frame's `seq` too. */
+  split?: true;
 }
 
 /**
@@ -75,7 +77,7 @@ export class FrameLog implements Pages {
   }
 
   readonly ours = (r: Paged): boolean =>
-    r.mix === this.name && r.stream === 'host' && r.voice === undefined && r.subject === FRAMES;
+    r.mix === this.name && r.stream === 'host' && r.voice === undefined && framesSubject(r.subject);
 
   /** Takes back the frames a store loaded, from the latest at or before `from` on. */
   readonly restore = (records: readonly Paged[], from: number): void => {
@@ -158,19 +160,23 @@ export class FrameLog implements Pages {
 
   private cutAfter(from: number): Frame[] {
     const start = this.after(from);
-    const prefix = this.prefix(start, from);
-    const removed = this.list.splice(start);
-    if (prefix !== undefined) this.list.push(prefix);
-    return removed;
+    return this.list.splice(this.split(start, from) ? start + 1 : start);
   }
 
-  /** The removed frame paid for steps up to the seek too, so keep those inputs at the split. */
-  private prefix(start: number, from: number): Frame | undefined {
+  /**
+   * Where `from` falls inside the stretch of the frame at `start`, logs the part up to `from` as a
+   * frame of its own: its steps took that frame's inputs, whatever is logged or let go of after
+   * `from`. Answers whether it did.
+   */
+  private split(start: number, from: number): boolean {
     const old = this.list[start];
     const before = this.list[start - 1];
-    if (old === undefined || before === undefined || !(before.at < from && from < old.at)) return;
+    if (old === undefined || before === undefined || !(before.at < from && from < old.at))
+      return false;
     const step = this.stepAt(from);
-    if (step > (before.step ?? this.stepAt(before.at))) return { ...old, at: from, step };
+    if (step <= (before.step ?? this.stepAt(before.at))) return false;
+    this.list.splice(start, 0, { ...old, at: from, step, split: true });
+    return true;
   }
 
   /** Lets go of the branches aside that forked before `t`, which a seek from memory no longer reaches. */
@@ -215,9 +221,13 @@ export class FrameLog implements Pages {
       ((list[start - 1] as Frame).at > from || (list[start - 1] as Frame).at === at)
     )
       start--;
-    const prefix = start < end ? this.prefix(start, from) : undefined;
-    if (prefix === undefined) list.splice(start, end - start, frame);
-    else list.splice(start, end - start, prefix, frame);
+    if (this.split(start, from)) {
+      // Synced again at the time sought, the frame takes no step: the part split off took them all.
+      if (at === from) return;
+      start++;
+      end++;
+    }
+    list.splice(start, end - start, frame);
   }
 
   /** Takes out the frames older than `t`, but the last of them, which a step at `t` may still read. */
@@ -226,6 +236,21 @@ export class FrameLog implements Pages {
     let old = 0;
     while (old < list.length - 1 && (list[old + 1] as Frame).at < t) old++;
     return old > 0 ? list.splice(0, old) : undefined;
+  }
+
+  /**
+   * Frames as the store keeps them. It has one record per subject and `seq`, so the subject of a
+   * split part, whose `seq` is another frame's too, ends in its time.
+   */
+  paged(frames: readonly Frame[]): Paged[] {
+    return frames.map(({ at, seq, ...data }) => ({
+      mix: this.name,
+      stream: 'host',
+      subject: data.split ? FRAMES + SPLIT + at : FRAMES,
+      at,
+      seq,
+      data,
+    }));
   }
 
   clear(): void {

@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- A seek into the middle of a frame that took several steps, played on from there, no longer changes the pushes and
+  goals a later replay gives the steps before it. They were read from the frame played after the seek.
 - A branch paged again while `prepare` loads comes back with the inputs it was last played with, not those of the
   copy the load had already read.
 - The README's table of kinematic channels names `mean` for `goal` and `facing`, as the channels have been since 0.8.0.

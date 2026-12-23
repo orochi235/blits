@@ -2,6 +2,8 @@ import type { HistoryStore, Paged } from '@msb235/blits';
 
 /** The subject key the world's frame records go under in a history store, on the `host` stream. */
 export const FRAMES = 'blits-rapier frames';
+/** Follows `FRAMES` in the subject of a frame's part before a seek into it, ahead of its mix time. */
+export const SPLIT = ' to ';
 export const HOLDS = 'blits-rapier holds';
 export const BRANCH = 'blits-rapier branch ';
 
@@ -86,11 +88,14 @@ function merged(records: readonly Paged[], pages: readonly Paged[]): readonly Pa
   return [...byKey.values()];
 }
 
+export const framesSubject = (subject: Paged['subject']): boolean =>
+  subject === FRAMES || (typeof subject === 'string' && subject.startsWith(FRAMES + SPLIT));
+
 function physicsRecord(r: Paged): boolean {
   return (
     r.stream === 'host' &&
     r.voice === undefined &&
-    (r.subject === FRAMES ||
+    (framesSubject(r.subject) ||
       r.subject === HOLDS ||
       (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)))
   );

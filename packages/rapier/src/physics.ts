@@ -15,7 +15,7 @@ import { type Frame, FrameLog, type Goals, type Pushes } from './frames.js';
 import { Authored } from './holds.js';
 import { dimsOf, type Goal, type Placed, type RapierModule, type RapierWorld } from './rapier.js';
 import { snapshot } from './snapshot.js';
-import { FRAMES, paging, physicsStore } from './store.js';
+import { paging, physicsStore } from './store.js';
 import { madeSince, observeTape, standOf } from './tape.js';
 import {
   applyLog,
@@ -394,17 +394,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     frames.forget(at - keep, store?.page);
     const olderHolds = frames.forgetHolds(at - keep);
     if (store !== undefined && olderHolds.length > 0) store.page(olderHolds);
-    if (gone !== undefined && store !== undefined)
-      store.page(
-        gone.map(({ at, step, seq, pushes, holds, goals }) => ({
-          mix: name,
-          stream: 'host',
-          subject: FRAMES,
-          at,
-          seq,
-          data: { step, pushes, holds, goals },
-        })),
-      );
+    if (gone !== undefined && store !== undefined) store.page(frames.paged(gone));
     // Without a store, calls older than any copy a replay starts from are in every copy already,
     // once history no longer reaches the world's first step, which a fresh world replays from.
     const reach = Math.min(at, live?.t ?? at) - keep - stepMs;
