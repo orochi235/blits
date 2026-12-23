@@ -136,7 +136,8 @@ function Table({
   rows: Cells[];
 }) {
   return (
-    <section className={e.list} aria-label={label}>
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: rows hold no tab stop, so the keyboard scrolls from here
+    <section className={e.list} aria-label={label} tabIndex={0}>
       <DataGrid
         className={e.table}
         columns={columns}
