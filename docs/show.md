@@ -74,9 +74,10 @@ Settled from the code, all 2026-11-25:
   to the show's `duration` where its start is a number, and otherwise as long as its patch. A cue
   freezing `'after'` gets no placed end, since it stays until the show is stopped, and an `end` on
   one is refused; its `length` still goes to the factory.
-- **The factory gets the resolved length**, `(params, { length, cue })`, since x-pcb's and
-  x-xstitch's patches are built to it. It is undefined where nothing gives one, and the factory
-  picks its patch's own. `play` calls each factory once per cue, in show order, so a kind may carry
+- **The factory gets the length to build its patch to**, `(params, { length, cue })`, since x-pcb's
+  and x-xstitch's patches are built to it. It is not how long the cue plays; `KindInput.length` says
+  what it is for each cue. It is undefined where no number gives one, and the factory picks its
+  patch's own. `play` calls each factory once per cue, in show order, so a kind may carry
   a value from one cue to the next (x-xstitch's `from: 'carry'`).
 - **`ease` warps a cue's phase**, as x-xstitch's does: it becomes the curve of each voice's `remap`
   (2026-11-27), so it works on `patch()`, `keys` and `wave` patches alike. A motion takes no remap
@@ -94,8 +95,9 @@ Settled from the code, all 2026-11-25:
 - **Every cue is checked before any is cued**: an unknown kind, an unknown key (data typed by hand
   loses a misspelled one silently otherwise), a cue with neither a `kind` nor any part, and both a
   `length` and an `end`. A kind that throws drops the owner and what was cued before it.
-- **`duration` is the host's length for its scrubber.** `play` reads it only as the default end
-  above; it does not stop the show there, so a frozen last frame stays.
+- **`duration` is the host's length for its scrubber.** `play` reads it as the default end
+  above and as the length the factory gets with it, which a cue freezing `'after'` gets too though it
+  has no end. It does not stop the show there, so a frozen last frame stays.
 - **`handle.cues` lists, per cue, the handles of the voices it cued**: one, or several where its
   kind layered voices, or the arc's handle for an arc cue.
 
