@@ -34,6 +34,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A subject past the end of a remapped function patch lends no velocity while a later subject's stagger keeps the voice playing. Its
+  value stood still there, but `read`, `mix.velocity` and `replaces` still gave the speed it ended at.
+
 - A `read` of a function patch keeps the value its `at` gave where its `velocity` writes into the same array. It read back the velocity
   as the value.
 

@@ -556,3 +556,27 @@ it('keeps the value read apart from a velocity written into the same array', () 
   frame(m, 0, a);
   expect(h.read(a)).toEqual({ value: [3, 4], velocity: [1, 2] });
 });
+
+it('lends none from a remapped subject past its passes, while a later one plays on', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, (_u, _s, { elapsed }) => ({ x: elapsed }), {
+      writes: ['x'],
+      velocity: () => ({ x: 1000 }),
+    }),
+    subjects: [a, b],
+    stagger: (s) => (s === a ? 0 : 500),
+    tags: ['k'],
+    remap: {},
+  });
+  frame(m, 0, a, b);
+  frame(m, 1100, a, b);
+  expect(h.read(a)).toEqual({ value: 1000, velocity: 0 });
+  expect(h.read(b)).toEqual({ value: 600, velocity: 1000 });
+  expect(m.velocity(a, { tag: 'k' })).toBe(0);
+  const next = m.cue({ patch: flung(0), subjects: [a], replaces: 'k' });
+  frame(m, 1100, a);
+  expect(next.read(a, 0)?.velocity).toBeCloseTo(0, 9);
+});

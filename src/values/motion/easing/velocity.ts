@@ -126,8 +126,9 @@ function fnRead<I, O>(
   const source = remap === null ? elapsed : sourceOf(remap, u);
   const phase = remap === null ? u : sourcePhase(source, patch.duration);
   // How many ms of the patch's own time one ms of voice time plays: none while it is frozen.
-  const frozenEnd = voice.freezesAfter && raw >= voice.span;
-  let speed = !frozenEnd && elapsed === raw ? 1 : 0;
+  // A remap holds a subject past its passes too, though a later one's stagger keeps the voice on.
+  const ended = raw >= voice.span && (voice.freezesAfter || remap !== null);
+  let speed = !ended && elapsed === raw ? 1 : 0;
   if (remap !== null && speed !== 0) {
     const back = voice.directionAt(nowFor(mix, voice)) < 0;
     // Running back onto a loop's seam, it goes on into the pass before.
