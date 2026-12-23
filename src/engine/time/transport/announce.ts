@@ -22,7 +22,8 @@ export interface Announced {
   mix: string | undefined;
   /**
    * Its mix time, fixed when a store takes the clocks before it out of memory, which reading `at`
-   * through the clocks left would misplace: see `markAt`.
+   * through the clocks left would misplace: see `markAt`. Unset for one announced behind the clocks
+   * memory still had, which reads by the oldest held until they are loaded back.
    */
   t?: number;
 }

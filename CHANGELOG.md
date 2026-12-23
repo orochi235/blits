@@ -29,6 +29,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   the values `touch(subject)` had recorded in that frame, before and after it, so a read back could show another subject's value, or call a
   channel `exact` whose step had read a value since replaced. A touch of one subject no longer shows in what another reads back.
 
+- A mark announced for a time before the oldest rate change memory still holds reads at its true mix time once `prepare`
+  loads the older changes back. A history store was given its time by the later rate, for good.
+
 - A read back to before a rate change times a paged mark still ahead of it by the rate then, as a seek there does, and both
   tell a mark ahead by host time, so one behind a clock that later ran backward is timed right too.
 

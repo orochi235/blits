@@ -187,7 +187,10 @@ export function pageTransport(transport: Transport): void {
     });
   const pace = transport.pace;
   const timeOf = (a: Announced) => a.t ?? (pace === null ? a.at : pace.reading(a.at));
-  const isPaged = (a: Announced) => a.t !== undefined && pager.marks.has(a);
+  // Whether that is its time for good, not a guess by a clock set since, the one then being paged.
+  const timed = (a: Announced) => a.t !== undefined || pace === null || pace.holds(a.at);
+  // One paged with a guess goes again once the clocks are back, now with its time.
+  const isPaged = (a: Announced) => pager.marks.has(a) && (a.t !== undefined || !timed(a));
   let kept: Announced[] | undefined;
   const marked: Announced[] = [];
   let gaps: Pager['markGaps'] | undefined;
@@ -209,7 +212,7 @@ export function pageTransport(transport: Transport): void {
       }
       // Kept endpoints also have a fixed time. Their live copy can be unfrozen by a seek.
       const paged = isPaged(a);
-      const saved = paged ? a : { ...a, t };
+      const saved = paged ? a : timed(a) ? { ...a, t } : { ...a };
       if (!paged)
         records.push({
           mix: '',

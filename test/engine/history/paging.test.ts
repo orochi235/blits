@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { HistoryMiss } from '../../../src/engine/history/paging.js';
 import { projectAll } from '../../../src/engine/history/tape/project.js';
+import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { slew } from '../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import type { Placed } from '../../../src/engine/time/anchor.js';
 import { outTarget } from '../../../src/engine/time/place.js';
+import { markAt } from '../../../src/engine/time/transport/pace.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import type { Handle, Mix, MixOptions, Patch } from '../../../src/types.js';
@@ -613,6 +615,46 @@ describe('history with a store', () => {
       expect(p.assess(a)).toEqual({ x: 'exact', gain: 'exact' });
     }
   });
+});
+
+it('times a mark announced behind the clocks in memory as if none had been paged', async () => {
+  const played = async (paged: boolean) => {
+    const m = mix<string, P>(K, {
+      history: { ms: paged ? 50 : 10000, tape, ...(paged && { store: memoryStore() }) },
+    }) as Mixer<string, P>;
+    m.sync(0);
+    m.sync(100);
+    m.rate = 2;
+    m.sync(150);
+    m.sync(200);
+    m.sync(210);
+    m.announce('late', { at: 75, score: 's' });
+    m.cue({
+      patch: ramp(1000),
+      loop: true,
+      anchor: { start: { after: { name: 'late', score: 's' }, by: 300 } },
+    });
+    const seen: unknown[] = [];
+    // Twice, as the mark pages again once the clocks are loaded back.
+    for (const t of [250, 300, 350, 400, 450]) m.sync(t);
+    for (const [at, on] of [
+      [320, 500],
+      [400, 600],
+    ] as const) {
+      const time = (x: Mixer<string, P>) => x.announced.map((a) => markAt(x.pace, a, x.u)).join();
+      await m.prepare(paged ? 0 : at);
+      if (paged) cover(m.transport, 0);
+      seen.push(time(m), m.project(at).timestamp);
+      for (const t of [on, on + 50, on + 100]) m.sync(t);
+    }
+    await m.prepare(0);
+    m.seek(330);
+    seen.push(m.announced.map((a) => markAt(m.pace, a, m.u)).join(), m.now);
+    return seen;
+  };
+  const expected = await played(false);
+  expect(expected[0]).toBe('75');
+  expect(await played(true)).toEqual(expected);
 });
 
 describe('a read back and a seek to before a rate change, once a mark after it has paged', () => {
