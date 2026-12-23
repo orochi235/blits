@@ -214,8 +214,9 @@ function unpageVoice(
 }
 
 /**
- * A record's step counts by frame a store gave back, into `mix.sends` ahead of the frames memory
- * kept and after its mark of the first frame it sent in. A frame can rebuild and send again. The
+ * A record's step counts by frame a store gave back, into `mix.sends` among the frames memory
+ * kept and after its mark of the first frame it sent in: a paused mix pages frames from between two
+ * it keeps. A frame memory kept, it kept whole. A frame can rebuild and send again. The
  * rows it shared with other lives come back too, as those lives may not: the row it pages next
  * takes the place of the one in the store.
  */
@@ -227,20 +228,22 @@ function unlog(
 ): void {
   const log: SendLog = mix.sends?.get(held) ?? [];
   const head = log[0] === -1 ? 3 : 0;
-  const first = (log[head] as number | undefined) ?? Number.POSITIVE_INFINITY;
+  const kept = new Set<number>();
+  for (let i = head; i < log.length; i += 3) kept.add(log[i] as number);
   // `reset` is a rebuild's mark, 0 from a store that kept none.
   const frames = new Map<number, { at: number; reset?: number; n?: number }>();
   const reset = (seq: number, at: number, mark = 0) => {
+    if (kept.has(seq)) return;
     const frame = frames.get(seq);
     if (frame === undefined) frames.set(seq, { at, reset: mark });
     else frame.reset = mark;
   };
   for (const r of records) {
-    if (!(r.seq < first)) continue;
+    if (kept.has(r.seq)) continue;
     const data = r.data as number | number[] | SentCount;
     if (typeof data === 'object' && !Array.isArray(data)) {
       const rebuilt = data.rebuilt;
-      if (rebuilt !== undefined && rebuilt.seq < first) reset(rebuilt.seq, rebuilt.at, rebuilt.n);
+      if (rebuilt !== undefined) reset(rebuilt.seq, rebuilt.at, rebuilt.n);
       if (data.n === 0) reset(r.seq, r.at, frames.get(r.seq)?.reset);
       else frames.set(r.seq, { at: r.at, reset: frames.get(r.seq)?.reset, n: data.n });
     } else {
@@ -257,16 +260,24 @@ function unlog(
   const prior = log.priorRebuild;
   if (prior !== undefined) reset(prior.seq, prior.at, prior.n);
   const back: number[] = [];
+  let from = head;
+  const keptTo = (seq: number) => {
+    let to = from;
+    while (to < log.length && (log[to] as number) < seq) to += 3;
+    for (; from < to; from++) back.push(log[from] as number);
+  };
   for (const [seq, frame] of [...frames].sort(([a], [b]) => a - b)) {
+    keptTo(seq);
     if (frame.reset !== undefined) back.push(seq, frame.at, frame.reset);
     if (frame.n !== undefined) back.push(seq, frame.at, frame.n);
   }
+  keptTo(Number.POSITIVE_INFINITY);
   mix.sends ??= new WeakMap();
-  const restored: SendLog = [...log.slice(0, head), ...back, ...log.slice(head)];
+  const restored: SendLog = [...log.slice(0, head), ...back];
   if (log.lives !== undefined) restored.lives = log.lives;
   if (shared !== undefined)
     for (const r of records) {
-      const rows = r.seq < first ? shared.get(r.seq) : undefined;
+      const rows = kept.has(r.seq) ? undefined : shared.get(r.seq);
       if (rows === undefined) continue;
       restored.lives ??= new Map();
       restored.lives.set(r.seq, rows);

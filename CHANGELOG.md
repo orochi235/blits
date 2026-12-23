@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- With a history store, a paused mix pages the step counts it lets go of, where it dropped them, and no longer keeps rows
+  of a subject's earlier lives for frames it has let go of.
+
 - Seeking a handle and probing over and over in one frame, under `history`, no longer grows memory with each seek.
 
 - Bounds hold every bigint to a bigint inside them. An array of bigints was given a number where one was clamped, a bigint

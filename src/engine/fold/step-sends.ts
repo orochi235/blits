@@ -25,9 +25,18 @@ export interface SentCount {
   rebuilt?: Rebuild;
 }
 
-export function sentRows(log: SendLog, from: number, to: number) {
-  const out: { seq: number; at: number; count: SentCount }[] = [];
-  let rebuilt = log.priorRebuild;
+interface SentRow {
+  seq: number;
+  at: number;
+  count: SentCount;
+}
+
+/** The entries `from` up to `to` as a store keeps them, each with the last rebuild by then. */
+export function sentRows(log: SendLog, from: number, to: number): SentRow[] {
+  const out: SentRow[] = [];
+  const head = log[0] === -1 ? 3 : 0;
+  const before = lastRebuild(log, head, from);
+  let rebuilt = before < head ? log.priorRebuild : rebuildAt(log, before);
   for (let i = from; i < to; i += 3) {
     const seq = log[i] as number;
     const at = log[i + 1] as number;
@@ -76,7 +85,7 @@ export function trimSendLog<I, O>(
 ): void {
   const head = log[0] === -1 ? 3 : 0;
   if (log.length - head <= 3) return;
-  if (log[log.length - 2] === mix.sampled) trimHeldFrames(log, mix, head);
+  if (log[log.length - 2] === mix.sampled) trimHeldFrames(mix, voice, subject, held, log, head);
   // The latest frame before memory's reach stays, for a seek to a frame between it and the next;
   // those before it give way to a mark, frame -1 and then the first frame it sent in, before which
   // it had sent nothing, and between which and the frames kept its count is not known but to a
@@ -87,32 +96,58 @@ export function trimSendLog<I, O>(
   while (log.length - cut > 3 && (log[cut + 4] as number) < reach) cut += 3;
   while (cut > head && log[cut - 3] === log[cut]) cut -= 3;
   if (cut === head) return;
-  if (mix.transport.pager !== null) {
-    const out = sentRows(log, head, cut);
-    pageSent(mix, voice, subject, held, log, out, (e) => e.count, reach);
-  }
+  if (mix.transport.pager !== null)
+    pageSent(mix, voice, subject, held, log, sentRows(log, head, cut), countOf, reach);
   const reset = lastRebuild(log, head, cut);
   if (reset >= head) log.priorRebuild = rebuildAt(log, reset);
   log.splice(0, cut, -1, head === 3 ? (log[1] as number) : (log[0] as number), Number.NaN);
 }
 
-/** Keeps the final seed before the surviving frames at a time the mix was paused. */
-function trimHeldFrames<I, O>(log: SendLog, mix: Mixer<I, O>, head: number): void {
+const countOf = (row: SentRow): SentCount => row.count;
+
+/**
+ * Lets go of the frames at a time the mix was paused that came before the frames memory still holds
+ * there, keeping the last of them, which a seek to the first frame held reads its count from, and
+ * the one that last rebuilt. Each goes or stays whole, as a store keeps one row a frame.
+ */
+function trimHeldFrames<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  log: SendLog,
+  head: number,
+): void {
   const first = mix.transport.frames.firstAt(mix.sampled);
   if (first === undefined || log.heldThrough === first.seq) return;
-  log.heldThrough = first.seq;
-  let i = log.length - 3;
-  while (i >= head && log[i + 1] === mix.sampled && (log[i] as number) >= first.seq) i -= 3;
-  if (i < head || log[i + 1] !== mix.sampled) return;
-  const seed = log[i] as number;
-  while (i > head && log[i - 3] === seed) i -= 3;
-  let before = i;
-  while (before > head && log[before - 2] === mix.sampled) before -= 3;
-  if (before < i) {
-    const rebuild = lastRebuild(log, before, i);
-    if (rebuild < before) log.splice(before, i - before);
-    else log.splice(before, i - before, ...log.slice(rebuild, rebuild + 3));
+  let end = log.length - 3;
+  while (end >= head && log[end + 1] === mix.sampled && (log[end] as number) >= first.seq) end -= 3;
+  if (end >= head && log[end + 1] === mix.sampled) {
+    end = frameStart(log, head, end);
+    let start = end;
+    while (start > head && log[start - 2] === mix.sampled) start -= 3;
+    if (start < end) {
+      const rebuild = lastRebuild(log, start, end);
+      const kept = rebuild < start ? end : frameStart(log, start, rebuild);
+      let after = kept;
+      while (after < end && log[after] === log[kept]) after += 3;
+      if (mix.transport.pager !== null) {
+        const out = [...sentRows(log, start, kept), ...sentRows(log, after, end)];
+        pageSent(mix, voice, subject, held, log, out, countOf, mix.transport.memoryFrom());
+      }
+      log.splice(after, end - after);
+      log.splice(start, kept - start);
+    }
   }
+  // Noted once a store has taken them, so a page that threw is tried again.
+  log.heldThrough = first.seq;
+}
+
+/** Where the entries of the frame that entry `i` belongs to begin, no earlier than `from`. */
+function frameStart(log: readonly number[], from: number, i: number): number {
+  let start = i;
+  while (start > from && log[start - 3] === log[i]) start -= 3;
+  return start;
 }
 
 function rebuildAt(log: readonly number[], i: number): Rebuild {
