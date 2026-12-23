@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mark or an end on the clock of an owner that runs back inside another that does is timed from the edge of a remap’s
+  plateau that its clock meets first.
+
 - A span stays past its budget while a child waits on an `earliest` anchor with no answer yet, and places it once the
   anchor answers. It used to leave at its budget and drop the child.
 

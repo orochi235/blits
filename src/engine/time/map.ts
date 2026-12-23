@@ -41,8 +41,11 @@ export function nextReach<I, O>(voice: Voice<I, O>, elapsed: number, back = fals
 function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boolean): number {
   // A time a clock below never reaches stays out of reach, however this clock runs.
   if (t === Number.POSITIVE_INFINITY) return t;
-  const own = ownTimeFor(owner, t, marked ? owner.backs !== turnedBack(owner) : owner.backs);
-  const turned = ownTimeFor(owner, t, true);
+  // Where its remap holds `t`, the edge its clock meets first in mix time, which the owners above it
+  // turn too: `own` as it runs, or forward on a ramp that turns it, and `turned` on that ramp's way back.
+  const flipped = owner.remap !== null && turnedBack(owner);
+  const own = ownTimeFor(owner, t, owner.backs !== flipped);
+  const turned = ownTimeFor(owner, t, !flipped);
   const up = next
     ? readsAt(owner, own, owner.backs, turned, true)
     : owner.turns && (marked || owner.remap !== null)

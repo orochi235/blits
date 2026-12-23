@@ -67,6 +67,32 @@ describe('when a clock reads a time', () => {
     expect(markOf(m, h.id, 'start')).toBe(100);
   });
 
+  it.each([
+    ['with none above it', [400], 200],
+    ['under one more', [500, 0], 100],
+    ['under two more', [500, 500, 400], 200],
+  ] as const)(
+    'meets the edge of a plateau its clock runs onto, itself turned back, %s',
+    (_, seeks, at) => {
+      const m = mix<number, Pose>({ x: sum() }, history);
+      m.sync(0);
+      // Every other owner runs back over what it is on, so the one holding the child runs back or on by turns.
+      const curve = (u: number) => (u < 0.25 ? u / 2 : u < 0.5 ? 0.125 : (7 * u - 3) / 4);
+      const [last, ...above] = [...seeks].reverse();
+      let owner: ReturnType<typeof m.owns> | undefined;
+      for (const seek of above.reverse())
+        owner = m.owns({ rate: -1, seek, ...(owner && { owner }) });
+      owner = m.owns({
+        rate: -1,
+        seek: last as number,
+        remap: { window: [0, 400], length: 400, curve },
+        ...(owner && { owner }),
+      });
+      m.cue({ patch: stepped(1000), owner, start: 0, loop: false });
+      expect(nextReach(childOf(m), 50)).toBe(at);
+    },
+  );
+
   it('steps a child to an end its owner’s seek jumped, and no further', () => {
     for (const state of ['keep', 'rebuild'] as const) {
       const m = mix<number, Pose>({ x: sum() }, history);
