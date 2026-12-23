@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, mix, patch, sum, transport, watched } from '../../../src/index.js';
+import { keys, kit, mix, patch, sum, transport, watched } from '../../../src/index.js';
 import type { MixOptions, Watched } from '../../../src/types.js';
 
 type Dot = { id: number };
@@ -93,8 +93,8 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     expect(m.project(150).probe(dot).x).toBe(100);
     const run = m.trace(0, 300).of(dot, 'x');
     expect(run.exact).toBe(true);
-    expect(run.at).toEqual([0, 100, 100, 200, 200, 300]);
-    expect(run.value).toEqual([0, 0, 100, 100, 200, 200]);
+    expect(run.at).toEqual([0, 100, 100, 200, 200, 300, 300]);
+    expect(run.value).toEqual([0, 0, 100, 100, 200, 200, 300]);
     // Ahead of the clock too, and across a grid set partway, counted from where it was set.
     expect(m.project(380).probe(dot).x).toBe(300);
     m.sync(130);
@@ -103,6 +103,37 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     // A grid of the trace's own samples the steps on it.
     const sampled = m.trace(130, 200, { grid: 25 }).of(dot, 'x');
     expect(sampled.value.every((v) => v === 130 || v === 170)).toBe(true);
+  });
+
+  it('a trace on the grid ends on the value at its end, which a boundary there steps to', () => {
+    const jump = keys<Dot, Pose>(1000, [
+      { at: 0, delta: { x: 1 } },
+      { at: 0.1, delta: { x: 1 } },
+      { at: 0.1, delta: { x: 5 } },
+    ]);
+    for (const [patch, before, after] of [
+      [clock, 0, 100],
+      [jump, 1, 5],
+    ] as const) {
+      const m = mix<Dot, Pose>(K, { lanes, grid: 100 });
+      m.sync(0);
+      m.cue({ patch });
+      const read = (to: number) => {
+        const { at, value } = m.trace(0, to).of(dot, 'x');
+        return at.map((t, i) => [t, value[i]]);
+      };
+      const start = [0, before];
+      const step = [
+        [100, before],
+        [100, after],
+      ];
+      expect(read(99.9)).toEqual([start, [99.9, before]]);
+      expect(read(100)).toEqual([start, ...step]);
+      expect(read(100.1)).toEqual([start, ...step, [100.1, after]]);
+      // A clock an ulp short of the boundary has reached it.
+      const short = 100 - 1e-13;
+      expect(read(short)).toEqual([start, [short, before], [short, after]]);
+    }
   });
 
   it('a seek back restores the grid in force then, and a seek on sets it again', () => {

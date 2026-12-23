@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A trace on the mix's grid ends on the value at its end, with the step there where a cell begins at it, instead of repeating the cell before.
+
 - A trace given its own `grid` is no longer refused for the number of cells the mix's grid has, one on the mix's grid is no longer refused for the 5 ms steps it does not take, and changing an options object no longer changes a trace already made with it.
 
 - An easing that a trace fits a bend with, or that `Bend.off` runs later, is refused a change to its mix, as it is during a projection.

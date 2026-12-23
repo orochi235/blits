@@ -2,8 +2,9 @@ import type { Run } from '../../types.js';
 
 /**
  * A run over a gridded mix, which holds each value from one boundary to the next: the value at
- * `from`, then at each boundary where it changes, the left limit and the value there. Exact, as
- * the mix holds every value it shows between its boundaries.
+ * `from`, then at each boundary where it changes, the left limit and the value there, and the value
+ * at `to`, which can be a boundary of its own. Exact, as the mix holds every value it shows between
+ * its boundaries.
  */
 export function stepRun(
   from: number,
@@ -21,9 +22,12 @@ export function stepRun(
     values.push(held, v);
     held = v;
   }
-  if (at[at.length - 1] !== to) {
+  const end = value(to);
+  if (!Object.is(end, held)) {
     at.push(to);
     values.push(held);
   }
+  at.push(to);
+  values.push(end);
   return { at, value: values, exact: true };
 }
