@@ -640,6 +640,20 @@ it('supports Home and End for both pass count and a bounded fade', () => {
   ]);
 });
 
+it('clears a fade with Home where nothing bounds it, and leaves it with End', () => {
+  const onEdit = vi.fn();
+  const open = { id: 'b', label: 'b', lane: 1, passes: Infinity, fadeIn: 150 };
+  const svg = mount({ clips: [clip({ fadeOut: 250 }), clip(open)], onEdit });
+  for (const name of ['a fade out', 'b fade in']) {
+    key(control(svg, name), 'End');
+    key(control(svg, name), 'Home');
+  }
+  expect(onEdit.mock.calls.flat()).toEqual([
+    { clip: 'a', kind: 'fadeOut', ms: 0 },
+    { clip: 'b', kind: 'fadeIn', ms: 0 },
+  ]);
+});
+
 it('keeps the same focusable control when a loop is ended by keyboard', () => {
   let clips = [clip({ passes: Infinity })];
   const svg = mount({

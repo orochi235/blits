@@ -98,8 +98,8 @@ export function limitEdit(c: Clip, handle: Handle, last: boolean): ClipEdit | nu
     const { min, max } = endRange(c);
     return { clip: c.id, kind: 'passes', passes: last ? max : min };
   }
-  const room = fadeRoom(c, handle);
-  return Number.isFinite(room) ? { clip: c.id, kind: handle, ms: last ? room : 0 } : null;
+  const ms = last ? fadeRoom(c, handle) : 0;
+  return Number.isFinite(ms) ? { clip: c.id, kind: handle, ms } : null;
 }
 
 export function hatchOf(c: Clip): Hatch {
