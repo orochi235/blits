@@ -137,6 +137,20 @@ describe('Along', () => {
   });
 });
 
+it('keeps a key deleted at each copy that deleted it, through later deletes and a set', () => {
+  const shared = new Store<string, Stand<string>>();
+  const copies = Array.from({ length: 6 }, (_, at) => new Along(shared, at, () => 'made'));
+  const read = () => copies.map((c) => c.get('a'));
+  copies[0]?.get('a');
+  copies[1]?.delete('a');
+  copies[2]?.delete('a');
+  copies[4]?.delete('a');
+  expect(read().slice(0, 5)).toEqual(['made', undefined, undefined, undefined, undefined]);
+  copies[5]?.set('a', 'later');
+  expect(read()).toEqual(['made', undefined, undefined, undefined, undefined, 'later']);
+  expect(shared.get('a')?.gaps).toEqual([1, 4]);
+});
+
 it('fills a deleted key again once the store is cleared', () => {
   const store = new Filled<string, string>((key) => `made ${key}`);
   expect(store.get('a')).toBe('made a');
