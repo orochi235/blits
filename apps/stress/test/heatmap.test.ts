@@ -1,6 +1,7 @@
 import { scenarios } from '@stress/registry';
 import { draw } from '@stress/scenarios/heatmap/view';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import { Mixer } from '../../../src/engine/mix/mixer.js';
 
 const play = (name: string, size: number, frames: number, seed = 1, lanes?: boolean) => {
   const entry = scenarios[name];
@@ -61,4 +62,38 @@ test('heatmap tiles share edges and leave the incomplete row empty past its last
     expect(y + height).toBe(rects[99]?.[1]);
   }
   expect((rects[100]?.[1] ?? 0) + (rects[100]?.[3] ?? 0)).toBe(497);
+});
+
+test('the page draws the current heatmap frame, whoever last read it', () => {
+  const pull = vi.spyOn(Mixer.prototype, 'pull');
+  const s = scenarios.heatmap?.make({ seed: 1, size: 0.05, browser: true });
+  if (!s) throw new Error('missing heatmap');
+  const paint = () => {
+    const fills: string[] = [];
+    const ctx = {
+      fillStyle: '',
+      fillRect() {
+        fills.push(this.fillStyle);
+      },
+    };
+    s.draw?.(ctx as unknown as CanvasRenderingContext2D, 400, 400);
+    return fills;
+  };
+  try {
+    const out = new Float64Array(s.width);
+    for (let f = 0; f < 10; f++) s.step(f);
+    s.read(out);
+    const read = paint();
+    expect(pull).toHaveBeenCalledOnce();
+    out.fill(0);
+    expect(paint()).toEqual(read);
+    for (let f = 10; f < 20; f++) s.step(f);
+    const stepped = paint();
+    expect(stepped).not.toEqual(read);
+    s.read(out);
+    expect(paint()).toEqual(stepped);
+  } finally {
+    s.close();
+    pull.mockRestore();
+  }
 });
