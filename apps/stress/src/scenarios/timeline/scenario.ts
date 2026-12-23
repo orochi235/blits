@@ -83,6 +83,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
             run.fresh.m.sync(++run.frame * run.ms);
             readInto(run.fresh, run.got);
           }
+          // A reference's reel starts at 0 and plays at rate 1, so its mix time is its reel time.
           readAt(run.fresh, cp.at, run.got);
         }
         checked++;

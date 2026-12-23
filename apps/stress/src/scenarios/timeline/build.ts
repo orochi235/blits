@@ -139,7 +139,7 @@ export function copyInto(t: Timeline, out: Float64Array): void {
 }
 
 /**
- * Reads the pose at an exact time, always by projection: a sync there would change the reference
+ * Reads the pose at mix time `at`, always by projection: a sync there would change the reference
  * timeline's cadence, and a pull where a frame happens to land would change how it is read.
  */
 export function readAt(t: Timeline, at: number, out: Float64Array): void {
