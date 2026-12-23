@@ -102,6 +102,12 @@ export class Filled<K, V> extends Store<K, V> {
     this.gone ??= new Store();
     this.gone.set(key, true);
   }
+
+  /** Empties it, deletions included, so `make` fills every key again. */
+  override clear(): void {
+    super.clear();
+    this.gone = null;
+  }
 }
 
 /** Where a line of copies stands on one key. */

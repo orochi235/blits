@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Masked } from '../../../../src/engine/history/seek/masked.js';
-import { Along, type Stand, Store } from '../../../../src/engine/history/seek/store.js';
+import { Along, Filled, type Stand, Store } from '../../../../src/engine/history/seek/store.js';
 
 describe('Store', () => {
   it('holds one id, then many, finding each through the move to a map', () => {
@@ -137,6 +137,15 @@ describe('Along', () => {
   });
 });
 
+it('fills a deleted key again once the store is cleared', () => {
+  const store = new Filled<string, string>((key) => `made ${key}`);
+  expect(store.get('a')).toBe('made a');
+  store.delete('a');
+  expect(store.get('a')).toBeUndefined();
+  store.clear();
+  expect(store.get('a')).toBe('made a');
+});
+
 it('does not extend a held value into unvisited copies when a later copy deletes it', () => {
   const shared = new Store<string, Stand<string>>();
   const copies = Array.from(
@@ -163,6 +172,9 @@ it('clears a masked view without clearing its backing store', () => {
   expect(under.get('under')).toBe(1);
   view.set('under', 3);
   expect(view.get('under')).toBe(3);
+  // A second clear hides what was set since the first.
+  view.clear();
+  expect(view.get('under')).toBeUndefined();
 });
 
 it('refuses to clear a single view of a shared line', () => {
@@ -186,9 +198,6 @@ it('reads through a long line of masked views without nesting', () => {
   expect(view.get('gone')).toBeUndefined();
   expect(under.get('gone')).toBe(2);
 });
-  // A second clear hides what was set since the first.
-  view.clear();
-  expect(view.get('under')).toBeUndefined();
 
 it('keeps a masked view made off an older view apart from its later copies', () => {
   const under = new Store<string, number>();
