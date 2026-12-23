@@ -423,3 +423,49 @@ it('leaves past bookings alone when canceled between syncs', () => {
   booker.cancel();
   expect(canceled).toEqual([200]);
 });
+
+describe('an outside clock left behind the host’s', () => {
+  /** A booking of each kind at host 100, with host time past it and the outside clock at 1080. */
+  const behind = (late: number) => {
+    const kept = booked({ late }, { history: { ms: 1000, tape } });
+    const { m, clock, sync } = kept;
+    sync(0);
+    const short = patch<Part, Pose>(110, () => ({ x: 1 }), { writes: ['x'] });
+    m.cue({ patch: short, loop: false, hits: [{ at: 100, event: 'hit' }], marks: { mid: 100 } });
+    m.announce('said', { at: 100 });
+    sync(50);
+    clock.skew = 970;
+    sync(110);
+    clock.skew = 960;
+    sync(120);
+    return kept;
+  };
+  const at100 = (took: Took[]) =>
+    took.filter((t) => t.when === 1100).map((t) => [t.name, t.canceled]);
+
+  for (const late of [0, 50]) {
+    it(`has a cancel take back what it has yet to play, ${late} ms late`, () => {
+      const { booker, took } = behind(late);
+      const names = ['mid', 'said', 'hit#0'];
+      expect(at100(took).map(([n]) => n).sort()).toEqual([...names].sort());
+      expect(at100(took).every(([, canceled]) => canceled === false)).toBe(true);
+      booker.cancel();
+      expect(at100(took).every(([, canceled]) => canceled)).toBe(true);
+    });
+
+    it(`has a seek back take back what it has yet to play, ${late} ms late`, () => {
+      const { m, took } = behind(late);
+      m.seek(60);
+      expect(at100(took)).toHaveLength(3);
+      expect(at100(took).every(([, canceled]) => canceled)).toBe(true);
+    });
+  }
+
+  it('leaves alone what it has played since', () => {
+    const { booker, clock, took, sync } = behind(50);
+    clock.skew = 1000;
+    sync(130);
+    booker.cancel();
+    expect(at100(took).every(([, canceled]) => canceled === false)).toBe(true);
+  });
+});

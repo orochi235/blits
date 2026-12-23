@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A booking goes by the outside clock to say whether it has yet to play.** `Booker.cancel` and a seek back left alone one whose
+  host time had passed while the outside clock, such as a suspended audio context, was still short of it, so it played
+  after the cancel, or twice after the seek.
+
 - **A channel with a `scale` and no `rest` is refused, by `cue` and by `fold`.** The `scale` was never called, so a voice at
   weight 0.5 contributed in full. Give the channel a `rest` to fade toward, or drop its `scale`. A blend rule
   such as `overlay()` given to a kit bare, not inside `color()`, is now refused by `cue` too, not by the first probe of two voices.

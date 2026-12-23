@@ -59,7 +59,7 @@ interface Track {
   seenTo: number;
   /** The voice's `jumps` when last looked at. */
   jumps: number;
-  /** Bookings by pass and index, while still ahead or come due this sync. */
+  /** Bookings by pass and index, until a sync after both clocks have passed them. */
   booked: Map<number, Booking>;
   /** The sync it was last seen at, so one whose voice left is let go. */
   met: number;
@@ -94,6 +94,11 @@ export class Book<I, O> implements Booker {
   /** Bookings of marks, by `keyOf`, kept while listed so one already taken is not taken late. */
   private readonly marked = new Map<number | string, Booking>();
   private readonly tracks = new Map<Voice<I, O>, Track>();
+  /**
+   * Bookings of items the mix has played past and let go of while the outside clock is still short
+   * of them, for a cancel or a seek back to find.
+   */
+  private owed: Booking[] = [];
 
   constructor(
     private readonly host: BookHost<I, O>,
@@ -108,6 +113,10 @@ export class Book<I, O> implements Booker {
     const epoch = this.epoch;
     const c = this.opts.clock();
     if (this.epoch !== epoch) return;
+    // What both clocks passed goes before the scan, so a voice sought back since can book it again.
+    for (const t of this.tracks.values())
+      for (const [k, b] of t.booked) if (b.time <= this.last && !awaited(b, c)) t.booked.delete(k);
+    if (this.owed.length > 0) this.owed = this.owed.filter((b) => awaited(b, c));
     if (host.offset !== this.offset) {
       const shift = host.offset - this.offset;
       this.offset = host.offset;
@@ -151,12 +160,10 @@ export class Book<I, O> implements Booker {
       // A take that canceled the booker or sought the mix ended this batch, and what it booked ahead
       // goes with the rest.
       if (this.epoch !== epoch) {
-        if (upcoming(booking, now)) retract(booking);
+        if (awaited(booking, c)) retract(booking);
         return;
       }
     }
-    for (const t of this.tracks.values())
-      for (const [k, b] of t.booked) if (b.time <= now) t.booked.delete(k);
   }
 
   /** Whether the ticker still needs to reach a bookable item outside the filled window. */
@@ -205,13 +212,8 @@ export class Book<I, O> implements Booker {
     } catch {
       // A failed outside clock still permits teardown against its last reading.
     }
-    const retractAhead = (b: Booking) => {
-      if (upcoming(b, this.last) && b.at > outside) retract(b);
-    };
-    for (const b of this.marked.values()) retractAhead(b);
-    for (const t of this.tracks.values()) for (const b of t.booked.values()) retractAhead(b);
-    this.marked.clear();
-    this.tracks.clear();
+    this.retractAhead(outside);
+    this.forget();
     this.host.unhook(this);
   }
 
@@ -222,13 +224,9 @@ export class Book<I, O> implements Booker {
   sought(): void {
     if (this.canceled) return;
     const epoch = ++this.epoch;
-    const last = this.last;
-    for (const b of this.marked.values()) if (upcoming(b, last)) retract(b);
-    for (const t of this.tracks.values())
-      for (const b of t.booked.values()) if (upcoming(b, last)) retract(b);
+    this.retractAhead(this.reads);
     if (this.epoch !== epoch) return;
-    this.marked.clear();
-    this.tracks.clear();
+    this.forget();
     const host = this.host;
     this.floor = host.timestamp - host.offset;
     host.unretire();
@@ -238,6 +236,30 @@ export class Book<I, O> implements Booker {
       const t = this.track(voice);
       if (t !== undefined) t.seenTo = voice.elapsedAt(host.seekTime);
     }
+  }
+
+  /** Retracts every booking the outside clock, reading `outside`, has yet to play. */
+  private retractAhead(outside: number): void {
+    for (const b of this.marked.values()) if (awaited(b, outside)) retract(b);
+    for (const t of this.tracks.values())
+      for (const b of t.booked.values()) if (awaited(b, outside)) retract(b);
+    for (const b of this.owed) if (awaited(b, outside)) retract(b);
+  }
+
+  private forget(): void {
+    this.marked.clear();
+    this.tracks.clear();
+    this.owed = [];
+  }
+
+  /**
+   * Lets go of a booking whose item is listed no longer or whose voice left. One the mix has played
+   * past stands, since clock jitter would otherwise cut off a sound that is due.
+   */
+  private release(b: Booking, now: number): void {
+    if (!awaited(b, this.reads)) return;
+    if (b.time > now) retract(b);
+    else this.owed.push(b);
   }
 
   /** How late, host ms, an item first seen past may be and still be taken. */
@@ -292,7 +314,7 @@ export class Book<I, O> implements Booker {
     for (const [key, b] of marked)
       if (!seen.has(key)) {
         marked.delete(key);
-        if (upcoming(b, now)) retract(b);
+        this.release(b, now);
         if (this.epoch !== epoch) return;
       }
   }
@@ -321,7 +343,7 @@ export class Book<I, O> implements Booker {
     for (const [voice, t] of this.tracks) {
       if (t.met === round) continue;
       for (const b of t.booked.values()) {
-        if (upcoming(b, now)) retract(b);
+        this.release(b, now);
         if (this.epoch !== epoch) return;
       }
       this.tracks.delete(voice);
@@ -451,9 +473,12 @@ function rebaseBookings<K>(bookings: Map<K, Booking>, shift: number, reads: numb
   }
 }
 
-/** Whether a booking is still to play after host time `now`. */
-function upcoming(b: Booking, now: number): boolean {
-  return b.time > now && !b.played;
+/**
+ * Whether the outside clock, reading `outside`, has yet to play a booking. It is what plays one, so
+ * host time does not say: a suspended audio context leaves it behind.
+ */
+function awaited(b: Booking, outside: number): boolean {
+  return !b.played && b.at > outside;
 }
 
 /** Cancels a booking's take, its throw put off so the scan or teardown under way goes on. */
