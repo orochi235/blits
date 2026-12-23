@@ -160,6 +160,8 @@ export interface Ramp {
   restEmptied?: boolean;
   /** The arc part this fade first interrupted, before later clock changes. */
   arcPart?: 0 | 1 | 2;
+  /** Begun as its passes ran out, not by the host or its placement; absent from an older store. */
+  ran?: boolean;
   /** Begun while the mix slept: `at` becomes the next sync's time. */
   waking?: boolean;
   deadline?: number;
@@ -409,6 +411,12 @@ export class Voice<I, O> {
   doneSeq = Number.POSITIVE_INFINITY;
   /** The mix time of that frame, later than `doneAt` for a leaving put behind now. */
   decidedAt = Number.NEGATIVE_INFINITY;
+
+  /**
+   * The mix's own clock that ran up to `doneAt`, which a rate set since does not change, and without
+   * history the mix lets go of. Null until it leaves, and for one put back from a history store.
+   */
+  leftOn: Clock | null = null;
 
   /** The latest mix time a seek or read back to finds it still playing. */
   get reachedTo(): number {

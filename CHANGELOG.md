@@ -15,6 +15,35 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Mix.timing` answers with the placement the next sync will make: a voice anchored to a mark, or a span's child whose
+  `earliest` is, moves as soon as a call moves what it follows, through a chain of anchors and other mixes on the transport,
+  and a start given in host time moves with the mix's rate. It gave the start, `out` or `end` the last sync had placed.
+
+- `Mix.timing` of a child whose owner reaches its start just as a ramp turns it back, or runs back over a stretch its `remap`
+  holds there, says when it shows, as the mix starts it there. It said `never`.
+
+- `Mix.timing` of a child under an owner running back over a stretch its `remap` holds keeps the child's start, and a rate or
+  seek written there, in force until the owner leaves the stretch. They ended as it reached it, so `shows` ended early or
+  ran on a clock the child had already gone back from.
+
+- `Mix.timing`'s `shows` ends with a voice's last pass where a fade begins after it, over the frame a freeze holds. It ran to
+  the end of the fade.
+
+- `Mix.timing`'s `shows` ends where the subjects asked about have faded out of the voice, and `subjects` keeps one that has.
+  A `fade({ subject })` was ignored while it ran, and once over the subject was left out as if it never showed.
+
+- `Mix.timing` with `{ loop }` keeps a fade the host set, on the voice or an owner of it, once the voice's own passes run out
+  during that fade. It dropped the fade then, and said the voice showed to the end of the passes asked about.
+
+- `Mix.timing` with `{ loop }` of a voice a ramp turns back before its owner opens looks for its end in the passes asked
+  about. It looked in the voice's own, so a longer loop still in its passes could read `never`.
+
+- `Mix.timing` with `{ loop }` of a voice cued backward still starts it at the end of the passes asked about once its handle
+  is written to as it plays. A weight, a fade or a rate left it at the end of its own passes.
+
+- `Mix.timing` of a voice that has left keeps the `rate` and `pass` it left at when the mix's own rate changes after. It
+  multiplied in the mix's rate now.
+
 - A mix with no history has a `horizon` of NaN once dropped as the last mix on its transport. It read -Infinity, as if it could
   seek anywhere, until another mix joined.
 

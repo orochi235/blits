@@ -1,5 +1,6 @@
 import { refuse } from '../../refuse.js';
 import type { Handle, Stretch, SubjectTiming, Timing, TimingOptions } from '../../types.js';
+import { asPlaced, type Placed } from '../history/tape/placed.js';
 import type { Mixer } from '../mix/mixer.js';
 import { exitBeforeTurn } from '../mix/turn-exit.js';
 import { fadeMsFor, passesOf, spanOf } from '../time/clock.js';
@@ -8,6 +9,7 @@ import { nowSoFar } from '../time/now.js';
 
 import { outTarget, startOf } from '../time/place.js';
 import { VoiceHandle } from '../voice/handle.js';
+import { aimsAt } from '../voice/records/chain.js';
 import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
 import { partEnd } from './arcs.js';
@@ -16,6 +18,7 @@ import {
   courseOf,
   type Leg,
   meet,
+  movedBy,
   onceTurned,
   opening,
   paceAt,
@@ -41,7 +44,7 @@ export function timingOf<I, O>(
     refuse('timing', 'loop', 'true or a whole number of passes', loop);
   mix.readDepth++;
   try {
-    return work(mix, voice, opts);
+    return work(asPlaced(mix, voice), opts, { mix, voice });
   } finally {
     mix.endRead();
   }
@@ -59,7 +62,15 @@ function voiceIn<I, O>(mix: Mixer<I, O>, handle: Handle<I>): Voice<I, O> {
   return voice;
 }
 
-function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>): Timing<I> {
+/**
+ * What `timing` answers for a voice as the next sync will place it. Its `live` self is asked its
+ * subjects' staggers, which keeps the answers for when it meets them, and its mix the rate it runs at.
+ */
+function work<I, O>(
+  { mix, voice }: Placed<I, O>,
+  opts: TimingOptions<I>,
+  live: Placed<I, O>,
+): Timing<I> {
   const owner = voice.owner;
   const now = nowSoFar(mix);
   const still = {
@@ -82,14 +93,16 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   const marked = Number.isFinite(voice.start) ? startOf(voice, true) : Number.POSITIVE_INFINITY;
   const begun = Number.isFinite(marked) ? marked : opens;
   const start = hostOf(mix, begun);
+  // One that has left plays at the rate it left at, whatever its clocks have done since.
+  const left = voice.state === 'done';
   const pace = paceAt(
-    mix,
+    live.mix,
     course,
     Math.max(
       Number.isFinite(opens) ? opens : Number.isFinite(begun) ? begun : 0,
-      // One that has left plays at the rate it left at, whatever a ramp on it would have reached.
-      voice.state === 'done' ? Math.min(now, voice.doneAt) : now,
+      left ? Math.min(now, voice.doneAt) : now,
     ),
+    left,
   );
   const pass =
     owns || pace.bent || !(voice.duration > 0 && voice.duration < Number.POSITIVE_INFINITY)
@@ -117,7 +130,7 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   if (opens < least) least = opens;
 
   const asked = owns ? undefined : (opts.subjects ?? voice.named?.list);
-  const met = asked === undefined ? undefined : delaysOf(mix, voice, asked);
+  const met = asked === undefined ? undefined : delaysOf(live.mix, live.voice, asked);
   // One its owner keeps quiet past its passes has met none it would come back for.
   const quiet = voice.state === 'live' && voice.out?.stays === true && voice.quietAt(now);
   let soon = voice.soonest;
@@ -133,14 +146,14 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   let exit = Number.POSITIVE_INFINITY;
   const playing = voice.state === 'live' || voice.state === 'frozen';
   const since = other || !playing ? opens : Math.max(opens, now);
-  const fades = ranOut(voice)
-    ? Number.POSITIVE_INFINITY
-    : (voice.out?.at ?? outOf(mix, course)?.at ?? Number.POSITIVE_INFINITY);
+  const fading = ranOut(voice) || (other && spentOnly(voice)) ? undefined : voice.out?.at;
+  const fades = fading ?? outOf(mix, course)?.at ?? Number.POSITIVE_INFINITY;
   const spent =
     (other || !playing) &&
     !(voice.out !== null && fades < opens) &&
     // A ramp that took its clock out of its passes and turned before its owner opened counts too.
-    (spentAt(course, opens, span, endless) || exitBeforeTurn(voice, opens) !== undefined);
+    (spentAt(course, opens, span, endless) ||
+      exitBeforeTurn(voice, opens, span, endless, movedBy(voice.stints?.at(-1), by)) !== undefined);
   // A fade begun in its passes, which it shows through to the end.
   let fadesOn = false;
   if (!owns && !spent && Number.isFinite(opens)) {
@@ -170,6 +183,9 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   let last = Number.NEGATIVE_INFINITY;
   let enters = Number.POSITIVE_INFINITY;
   let leaves = Number.NEGATIVE_INFINITY;
+  /** When what is being taken in shows last, and when a fade of its own takes it out. */
+  let shownTo = Number.NEGATIVE_INFINITY;
+  let gone = Number.POSITIVE_INFINITY;
   let from = Number.POSITIVE_INFINITY;
   let to = Number.NEGATIVE_INFINITY;
   const visit = (a: number, b: number): void => {
@@ -180,14 +196,25 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
     if (hi > to) to = hi;
     for (const [x, y] of shown) {
       const shownLo = lo > x ? lo : x;
-      const shownHi = hi < y ? hi : y;
+      const shownHi = Math.min(hi, y, gone);
       if (!(shownHi > shownLo)) continue;
       if (shownLo < enters) enters = shownLo;
-      if (shownHi > leaves) leaves = shownHi;
+      if (shownHi > shownTo) shownTo = shownHi;
     }
+  };
+  /**
+   * Counts what `visit` took in. Past its last pass it shows on through a fade begun before that ended,
+   * as far as nothing else cuts it; one begun after, as over a frozen frame, fades no pass.
+   */
+  const count = (): void => {
+    if (fadesOn && fades < shownTo)
+      for (const [x, y] of shown)
+        if (x <= shownTo && y > shownTo) shownTo = Math.max(shownTo, Math.min(y, gone));
+    if (shownTo > leaves) leaves = shownTo;
   };
   /** Takes in the passes of subjects `soon` to `late` into the voice, leaving theirs in `from` and `to`. */
   const take = (soonest: number, latest: number): void => {
+    shownTo = Number.NEGATIVE_INFINITY;
     from = Number.POSITIVE_INFINITY;
     to = Number.NEGATIVE_INFINITY;
     const lo = endless ? Number.NEGATIVE_INFINITY : soonest;
@@ -203,6 +230,7 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
       const b = reachStage(s, s.way > 0 ? hi : lo);
       visit(a > s.from ? a : s.from, b < s.to ? b : s.to);
     }
+    count();
     if (from < first) first = from;
     if (to > last) last = to;
   };
@@ -210,11 +238,13 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   const subjects: SubjectTiming<I>[] = [];
   if (owns) {
     visit(least, markOf(mix, voice, 'end') ?? Number.POSITIVE_INFINITY);
+    count();
     first = from;
     last = to;
   } else if (met === undefined || met.length === 0) take(voice.soonest, voice.latest);
   else
     for (const { subject, delay } of met) {
+      gone = partedAt(voice, subject);
       take(delay, delay);
       const none = !(to > from);
       subjects.push({
@@ -224,9 +254,6 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
         to: none ? start : hostOf(mix, to),
       });
     }
-
-  // Past its last pass it shows on through such a fade, as far as nothing else cuts it.
-  if (fadesOn) for (const [x, y] of shown) if (x <= leaves && y > leaves) leaves = y;
 
   const reached = met === undefined || met.length > 0;
   const shows: Stretch | undefined =
@@ -248,7 +275,14 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   };
 }
 
-/** The subjects of `asked` the voice reaches, each with its `stagger`. */
+/** When a subject's own fade out of a voice is over, mix time; Infinity for none. */
+function partedAt<I, O>(voice: Voice<I, O>, subject: I): number {
+  const ramp = voice.parts?.get(subject);
+  if (ramp !== undefined) return ramp.at + ramp.over;
+  return voice.parted?.get(subject)?.at ?? Number.POSITIVE_INFINITY;
+}
+
+/** The subjects of `asked` the voice reaches, or did until they faded out of it, each with its `stagger`. */
 function delaysOf<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
@@ -261,11 +295,17 @@ function delaysOf<I, O>(
   let swept = false;
   for (const subject of asked) {
     const met = voice.subjects.get(subject);
-    if (!(met?.reaches ?? mix.aims(voice, subject))) continue;
+    const parted = voice.parted?.has(subject) === true;
+    if (
+      !(
+        met?.reaches ?? (parted ? aimsAt(mix, voice, subject, -Infinity) : mix.aims(voice, subject))
+      )
+    )
+      continue;
     let delay = voice.sharing ? undefined : met?.delay;
     if (delay === undefined) {
-      delay = staggers ? delayAhead(mix, voice, subject, hold, swept) : 0;
-      swept = true;
+      delay = staggers ? delayAhead(mix, voice, subject, parted ? false : hold, swept) : 0;
+      swept ||= !parted;
     }
     out.push({ subject, delay });
   }
@@ -277,10 +317,16 @@ function delaysOf<I, O>(
  * now says they did, which a seek past its end puts before frames it showed.
  */
 const ranOut = <I, O>(voice: Voice<I, O>): boolean =>
-  voice.passed &&
-  voice.out !== null &&
+  voice.out?.ran === true &&
   voice.out.at === Math.max(startOf(voice), voice.endsAt()) &&
   voice.out.at !== voice.outAt;
+
+/**
+ * Whether a voice is leaving, or left, only as its passes ran out, or its children's did, which one
+ * asked about as if it looped otherwise has not. One fading for another reason as they ran out leaves by that.
+ */
+const spentOnly = <I, O>(voice: Voice<I, O>): boolean =>
+  voice.out === null ? voice.passed : voice.out.ran === true;
 
 /** Whether a fit jumped a voice to its end, where the host has not moved its clock since. */
 const jumped = <I, O>(voice: Voice<I, O>): boolean =>
@@ -308,13 +354,11 @@ function clockFor<I, O>(voice: Voice<I, O>, span: number, now: number): { own?: 
   }
   // A clock that starts backward starts at its last pass's end, wherever the loop asked about puts
   // that: one cued so with no seek, or one whose rate a write turned back before it started, which
-  // nothing had sought.
-  const back = (voice.ramp?.from ?? voice.rate) < 0;
-  const atEnd = voice.written
-    ? voice.unstarted(now) && !voice.pendingSeek && !voice.skipped
-    : sought === undefined;
-  const moved = back && atEnd && span !== voice.span;
-  return { by: moved ? ends(span) - ends(voice.span) : 0 };
+  // nothing had sought. What else the host wrote to it since says nothing of where it started.
+  const first = voice.unstarted(now) ? voice : (voice.stints?.[0] ?? voice);
+  const atEnd =
+    (first.ramp?.from ?? first.rate) < 0 && !first.pendingSeek && !(voice.written && first.skipped);
+  return { by: atEnd && span !== voice.span ? ends(span) - ends(voice.span) : 0 };
 }
 
 /** Whether an owner's clock stands still for good, so what it holds has no time to start from but its own. */
@@ -425,10 +469,8 @@ function returns<I, O>(
 }
 
 /**
- * The fade out set for a voice and not begun: where the host or its anchor puts it. An anchor is
- * resolved to a time on its owner's clock, a number or another voice's mark alike, and put by that
- * clock as it stands, as the next sync will. While a ramp has yet to turn an owner back, such a time
- * can have none, and is put where the turn will.
+ * The fade out set for a voice and not begun, where the host or its anchor puts it. While a ramp has
+ * yet to turn its owner back, an anchored one can have no time, and is put where the turn will.
  */
 function outOf<I, O>(
   mix: Mixer<I, O>,
@@ -436,35 +478,29 @@ function outOf<I, O>(
 ): { at: number; end: number } | undefined {
   const { outAt, outOver } = voice;
   const over = fadeMsFor(mix, voice.fade.out ?? 0);
+  if (Number.isFinite(outAt))
+    return { at: outAt, end: outAt + (Number.isNaN(outOver) ? over : fadeMsFor(mix, outOver)) };
   const anchor = voice.spec.anchor;
-  // What was set stands: by the host, by a fade begun, or by a target that has left.
-  const t =
-    anchor === undefined || above === null || voice.outSet || voice.out !== null
-      ? null
-      : outTarget(mix, voice, anchor, false);
-  if (t === null)
-    return Number.isFinite(outAt)
-      ? { at: outAt, end: outAt + (Number.isNaN(outOver) ? over : fadeMsFor(mix, outOver)) }
-      : undefined;
-  // A target with no time now leaves the voice without one, as the next sync will.
-  if (t === undefined || above === null) return undefined;
-  let by = mixTime(above.voice, t);
-  let start = startOf(voice);
-  if (!Number.isFinite(by)) {
-    const turned = onceTurned(above, [t, voice.start]);
-    if (turned === undefined) return undefined;
-    [by, start] = turned as [number, number];
-  }
+  // What was set stands: by the host, by a fade begun, or by leaving.
+  if (anchor === undefined || above === null || voice.outSet || voice.out !== null)
+    return undefined;
+  if (voice.state === 'done') return undefined;
+  const t = outTarget(mix, voice, anchor, false);
+  if (t === undefined || t === null) return undefined;
+  const turned = onceTurned(above, [t, voice.start]);
+  if (turned === undefined) return undefined;
+  const [by, begins] = turned as [number, number];
   // As `place` sets it: no earlier than the start, and an `end` is where the fade is over.
-  if (!Number.isFinite(start)) start = by;
-  const at = Math.max(start, anchor?.out === undefined ? by - over : by);
-  return { at, end: anchor?.out === undefined ? Math.max(by, start) : at + over };
+  const start = Number.isFinite(begins) ? begins : by;
+  const at = Math.max(start, anchor.out === undefined ? by - over : by);
+  return { at, end: anchor.out === undefined ? Math.max(by, start) : at + over };
 }
 
 /**
  * The mix time at which a voice is gone for another reason than its passes running out: a fade
  * set or under way, its arc's blend, or its leaving, or the same of any owner. With `other`, asked as
- * if it looped otherwise, one that left as its passes ran out has not.
+ * if it looped otherwise, one that left as its passes ran out, or its children's did, has not; one
+ * whose passes ran out during another fade still leaves by that.
  */
 function cutAt<I, O>(
   mix: Mixer<I, O>,
@@ -488,10 +524,13 @@ function cutAt<I, O>(
     if (v.arc !== null && v !== voice) by(markOf(mix, v, 'end'));
     if (v.part >= 0) by(partEnd(mix, v));
     const out = v.out;
-    const ran = other && v.passed;
+    const ran = other && spentOnly(v);
     const faded = out !== null && !ran && !ranOut(v);
     // It showed until the frame that decided it, though a seek can put its leaving further back.
-    if (v.state === 'done' && !ran) by(Number.isFinite(v.decidedAt) ? v.decidedAt : v.doneAt);
+    // An owner the host fades leaves early with its last child, and that child might play on.
+    const early = other && v.passed && faded && !out.rest;
+    if (v.state === 'done' && !ran && !early)
+      by(Number.isFinite(v.decidedAt) ? v.decidedAt : v.doneAt);
     if (faded) {
       // One kept past its passes is brought back by its clock, and one out of them has left already.
       if (!out.stays) fades(v, out.at, out.at + (out.rest ? (out.deadline ?? Infinity) : out.over));

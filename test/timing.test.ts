@@ -4,8 +4,10 @@ import {
   type Handle,
   type Mix,
   mix,
+  type OwnerHandle,
   type Patch,
   sum,
+  transport,
   tween,
   type VoiceSpec,
 } from '../src/index.js';
@@ -237,6 +239,64 @@ describe('loop', () => {
         }
   });
 
+  it.each([
+    ['a weight', (h: Handle<number>) => (h.weight = 0.5)],
+    ['a rate', (h: Handle<number>) => (h.rate = -2)],
+    ['a turn', (h: Handle<number>) => (h.rate = 1)],
+    ['a seek', (h: Handle<number>) => h.seek(300)],
+    [
+      'a seek and a rate',
+      (h: Handle<number>) => {
+        h.seek(300);
+        h.rate = -0.5;
+      },
+    ],
+  ])('answers as a voice cued with the loop would, given %s written as it played', (_, write) => {
+    for (const rate of [-1, 1])
+      for (const owned of [false, true]) {
+        const m = made();
+        const owner = owned ? { owner: m.owns({}) } : {};
+        const h = m.cue({ patch: on(), rate, ...owner });
+        const like = m.cue({ patch: on(), rate, ...owner, loop: 2 });
+        for (const t of [0, 100]) m.sync(t);
+        write(h);
+        write(like);
+        expect(m.timing(h, { loop: 2 }), JSON.stringify({ rate, owned })).toEqual(m.timing(like));
+      }
+  });
+
+  it('answers as a voice cued with the loop would, for one a ramp turned before its owner opened', () => {
+    for (const rate of [1, -1]) {
+      const m = made();
+      const owner = m.owns({ start: 1000, seek: 400 });
+      const cue = (loop: number) => m.cue({ owner, patch: on(100), start: 100, rate, loop });
+      const [h, like] = [cue(1), cue(3)];
+      for (const v of [h, like]) v.ramp(-rate, 800);
+      const t = m.timing(h, { loop: 3 });
+      expect(t).toEqual(m.timing(like));
+      expect(t.state).toBe('shows');
+      expect(m.timing(h).state).toBe('never');
+    }
+  });
+
+  it('leaves a fade the host set, on the voice or its owner, to end it, its passes over or not', () => {
+    for (const on_ of ['voice', 'owner'])
+      for (const jumps of [false, true]) {
+        const m = made();
+        const owner = m.owns({});
+        const h = m.cue({ owner, patch: on(100) });
+        m.sync(0);
+        (on_ === 'voice' ? h : owner).fade({ at: 80, over: 100 });
+        for (const t of jumps ? [120, 180] : [80, 100, 170, 180, 250]) {
+          m.sync(t);
+          expect(m.timing(h, { loop: 2 }).shows, JSON.stringify({ on_, t })).toEqual({
+            from: 0,
+            to: 180,
+          });
+        }
+      }
+  });
+
   it('answers for one whose passes were over as it started, or have run out since', () => {
     for (const spec of [{ seek: 500 }, { seek: 500, fade: { out: 50 } }, {}])
       for (const owned of [false, true])
@@ -388,6 +448,51 @@ describe('writes made as it plays', () => {
     expect(ahead.shows?.from).toBe(100);
   });
 
+  describe('under an owner running back over a plateau its remap holds, last until it leaves it', () => {
+    const curve = (u: number) => (u < 0.25 ? u : u < 0.75 ? 0.25 : 3 * u - 2);
+    const remap = { window: [0, 400] as [number, number], length: 400, curve };
+    /** What `cue` shows from mix time 330 on, its topmost owner running back from there: as said then, and as played. */
+    const back = (
+      deep: boolean,
+      cue: (m: Mix<number, Pose>, owner: OwnerHandle<number>) => Handle<number>,
+    ) => {
+      const m = made();
+      const outer = m.owns({ remap });
+      const h = cue(m, deep ? m.owns({ owner: outer }) : outer);
+      for (const t of [200, 330]) m.sync(t);
+      outer.rate = -1;
+      const said = m.timing(h);
+      let last = 0;
+      for (let t = 331; t < 1000; t++) {
+        m.sync(t);
+        if (m.probe(0).x !== 0) last = t;
+      }
+      expect(Math.abs((said.shows?.to as number) - last)).toBeLessThanOrEqual(1);
+      expect(m.timing(h).shows).toEqual(said.shows);
+    };
+
+    it.each([false, true])('a nested owner that starts on it (two owners up: %s)', (deep) => {
+      back(deep, (m, owner) =>
+        m.cue({ owner: m.owns({ owner, start: 100 }), patch: on(1000), seek: 300 }),
+      );
+    });
+
+    it.each([
+      ['a rate', (h: Handle<number>) => (h.rate = 4)],
+      ['a seek that keeps its state', (h: Handle<number>) => h.seek(60, { state: 'keep' })],
+      ['a seek past its end', (h: Handle<number>) => h.seek(1200, { state: 'keep' })],
+    ])('%s written on it', (_, write) => {
+      for (const deep of [false, true])
+        back(deep, (m, owner) => {
+          const h = m.cue({ owner, patch: on(1000), seek: 30, freeze: 'after' });
+          m.sync(0);
+          m.sync(200);
+          write(h);
+          return h;
+        });
+    });
+  });
+
   it('give a child that left the rate it left at, not one its owner took up after', () => {
     const m = made();
     const owner = m.owns({});
@@ -399,6 +504,42 @@ describe('writes made as it plays', () => {
     m.sync(250);
     owner.ramp(3, 200);
     expect(m.timing(h)).toMatchObject({ rate: 1, pass: 100 });
+  });
+
+  it.each([
+    ['a rate', (m: Mix<number, Pose>) => (m.rate = 2)],
+    ['a ramp', (m: Mix<number, Pose>) => m.ramp(3, 200)],
+  ])('give a voice that left the rate the mix ran at then, whatever %s sets after', (_, set) => {
+    for (const history of [false, true])
+      for (const owned of [false, true])
+        for (const synced of [false, true]) {
+          const m = made(history ? { history: { ms: 10_000, tape: createHistory } } : {});
+          m.sync(0);
+          m.rate = 0.5;
+          const owner = owned ? { owner: m.owns({ rate: 2 }) } : {};
+          const h = m.cue({ ...owner, patch: on(100) });
+          m.sync(owned ? 100 : 200);
+          expect(h.state).toBe('done');
+          const was = m.timing(h);
+          expect(was).toMatchObject(owned ? { rate: 1, pass: 100 } : { rate: 0.5, pass: 200 });
+          set(m);
+          if (synced) m.sync(300);
+          expect(m.timing(h)).toMatchObject({ rate: was.rate, pass: was.pass });
+        }
+  });
+
+  it('leave it by the fade its passes had run into, though a seek puts its clock back in them', () => {
+    const m = made();
+    const h = m.cue({ patch: on(), seek: 400, fade: { out: 60 } });
+    const like = m.cue({ patch: on(), seek: 400, loop: 2 });
+    m.sync(0);
+    for (const v of [h, like]) v.seek(100);
+    expect(m.timing(h).shows).toEqual({ from: 0, to: 60 });
+    expect(m.timing(h, { loop: 2 }).shows).toEqual(m.timing(like).shows);
+    m.sync(59);
+    expect(h.state).toBe('fading');
+    m.sync(60);
+    expect(h.state).toBe('done');
   });
 
   it('keep what it showed before a seek past its end', () => {
@@ -427,6 +568,59 @@ it('a fade begun in the passes counts to its end, past the last pass', () => {
     m.sync(551);
     expect(m.probe(0).x).toBe(0);
   }
+});
+
+it('a fade begun over a frozen frame, its last pass over, adds nothing to when the passes show', () => {
+  for (const [out, to] of [
+    [500, 400],
+    [350, 550],
+  ]) {
+    const m = made();
+    const h = m.cue({ patch: on(), freeze: 'after', fade: { out: 200 }, anchor: { out } });
+    for (const t of [0, 300, 450, 520]) {
+      m.sync(t);
+      expect(m.timing(h).shows).toEqual({ from: 0, to });
+    }
+    expect(m.timing(h, { loop: 2 }).shows).toEqual({ from: 0, to: 550 + (out === 500 ? 150 : 0) });
+  }
+  // Brought back into its passes, it fades from them.
+  const m = made();
+  const h = m.cue({
+    patch: on(),
+    seek: 500,
+    freeze: 'after',
+    fade: { out: 200 },
+    anchor: { out: 850 },
+  });
+  h.ramp(-1, 400);
+  expect(m.timing(h).shows).toEqual({ from: 500, to: 1050 });
+});
+
+it('a subject shows until its own fade out of the voice is over, during it and after', () => {
+  for (const subjects of [[0], [0, 1], undefined]) {
+    const m = made();
+    const h = m.cue({ patch: on(), ...(subjects ? { subjects } : {}), stagger: (s) => 100 * s });
+    const asked = (s: number[]) => m.timing(h, { subjects: s });
+    for (const t of [0, 100]) m.sync(t);
+    h.fade({ subject: 0, over: 50 });
+    for (const t of [100, 149, 150, 200]) {
+      m.sync(t);
+      expect(asked([0]).shows).toEqual({ from: 0, to: 150 });
+      expect(asked([0]).plays).toEqual({ from: 0, to: 400 });
+      if (subjects?.length !== 1) expect(asked([0, 1]).shows).toEqual({ from: 0, to: 500 });
+    }
+  }
+  const m = made();
+  const h = m.cue({ patch: on(), start: 200, subjects: [0] });
+  m.sync(0);
+  h.fade({ subject: 0, over: 50 });
+  expect(m.timing(h).state).toBe('never');
+  // The voice's own fade carries only the subjects still in it past their passes.
+  const k = m.cue({ patch: on(), start: 0, subjects: [0, 1] });
+  k.fade({ subject: 0, over: 50 });
+  k.fade({ at: 350, over: 200 });
+  expect(m.timing(k, { subjects: [0] }).shows).toEqual({ from: 0, to: 50 });
+  expect(m.timing(k).shows).toEqual({ from: 0, to: 550 });
 });
 
 it('a fade under an owner running back counts to its end, past the voice’s start', () => {
@@ -500,6 +694,161 @@ it('an end anchored to a sibling under an owner a ramp is turning back ends wher
   expect(Math.abs(said - last)).toBeLessThanOrEqual(1);
 });
 
+describe('a placement a host call has moved is answered as the next sync will make it', () => {
+  type M = Mix<number, Pose>;
+  type Spec = Partial<VoiceSpec<number, Pose>>;
+  const mark = { of: 'a', mark: 'm' } as const;
+  const target = (m: M, spec: Spec = {}) =>
+    m.cue({ patch: on(1000), name: 'a', marks: { m: 600 }, ...spec });
+  const at = (h: { rate: number }, rate: number) => () => {
+    h.rate = rate;
+  };
+  const faster = (h: Handle<number>) => at(h, 2);
+  /** By name: cues some voices, and gives those to ask of and the call that moves them. */
+  const cases: Record<string, (m: M) => { ask: Handle<number>[]; call: () => void }> = {
+    'an end, an out and a start': (m) => {
+      const a = target(m);
+      const ask = [
+        { anchor: { end: mark } },
+        { anchor: { out: mark }, fade: { out: 50 } },
+        { anchor: { start: mark } },
+        { anchor: { in: mark }, fade: { in: 40 } },
+        { anchor: { start: mark, end: { of: 'a', mark: 'end' } } },
+      ].map((spec) => m.cue({ patch: on(5000), ...(spec as Spec) }));
+      return { ask, call: faster(a) };
+    },
+    'a chain': (m) => {
+      const a = target(m);
+      // Cued before what it waits on, so one round places it by where that was.
+      const c = m.cue({ patch: on(), anchor: { start: { after: 'b' } } });
+      const b = m.cue({ patch: on(200), name: 'b', anchor: { start: mark } });
+      const d = m.cue({ patch: on(5000), anchor: { end: { with: 'b' } } });
+      return { ask: [b, c, d], call: faster(a) };
+    },
+    'a start with no time any more': (m) => {
+      const a = target(m);
+      return {
+        ask: [m.cue({ patch: on(), anchor: { start: mark } })],
+        call: at(a, 0),
+      };
+    },
+    'voices with an owner': (m) => {
+      const owner = m.owns({ rate: 0.5 });
+      const a = target(m, { owner });
+      const ask = [{ start: mark }, { end: mark }].map((anchor) =>
+        m.cue({ patch: on(5000), owner, anchor }),
+      );
+      return { ask, call: faster(a) };
+    },
+    'an owner that moves': (m) => {
+      const a = target(m);
+      const owner = m.owns({ anchor: { start: mark } });
+      return {
+        ask: [owner, m.cue({ patch: on(), owner, start: 50 })],
+        call: faster(a),
+      };
+    },
+    'an owner retimed': (m) => {
+      const owner = m.owns({});
+      target(m, { owner });
+      return {
+        ask: [m.cue({ patch: on(5000), owner, anchor: { end: mark } })],
+        call: at(owner, 3),
+      };
+    },
+    'a start pinned to host time': (m) => ({
+      ask: [
+        m.cue({ patch: on(), start: 500 }),
+        m.cue({ patch: on(), start: 550, name: 'p' }),
+        m.cue({ patch: on(), anchor: { start: { after: 'p' } } }),
+      ],
+      call: at(m, 2),
+    }),
+    'a span child whose floor moves': (m) => {
+      const a = target(m, { score: 's' });
+      const owner = m.span({ duration: 1500 });
+      const earliest = { of: { score: 's', name: 'a' }, mark: 'm' };
+      return {
+        ask: [m.cue({ owner, patch: on(200), earliest }), m.cue({ owner, patch: on(100) })],
+        call: faster(a),
+      };
+    },
+    'a target that leaves': (m) => {
+      const a = target(m);
+      return {
+        ask: [m.cue({ patch: on(), anchor: { start: { after: 'a' } } })],
+        call: () => a.fade({ over: 0 }),
+      };
+    },
+  };
+
+  it.each(Object.keys(cases))('%s', (name) => {
+    for (const history of [false, true]) {
+      const m = made(history ? { history: { ms: 10_000, tape: createHistory } } : {});
+      const { ask, call } = (cases[name] as (m: M) => ReturnType<(typeof cases)[string]>)(m);
+      for (const t of [0, 100]) m.sync(t);
+      const before = ask.map((h) => m.timing(h));
+      call();
+      const marks = m.marks(0, 1e5);
+      const said = ask.map((h) => m.timing(h));
+      expect(said).not.toEqual(before);
+      // Asking placed nothing in the live mix.
+      expect(m.marks(0, 1e5)).toEqual(marks);
+      m.sync(100);
+      expect(ask.map((h) => m.timing(h))).toEqual(said);
+    }
+  });
+
+  it('through a voice in another mix on the transport', () => {
+    const clock = transport();
+    const [m, n] = [made({ transport: clock }), made({ transport: clock })];
+    const a = target(m, { score: 's' });
+    const h = n.cue({
+      patch: on(),
+      anchor: { start: { of: { score: 's', name: 'a' }, mark: 'm' } },
+    });
+    for (const t of [0, 100]) clock.sync(t);
+    a.rate = 2;
+    const said = n.timing(h);
+    expect(said.shows).toEqual({ from: 350, to: 750 });
+    clock.sync(100);
+    expect(n.timing(h)).toEqual(said);
+  });
+
+  it('after each call, though nothing has synced since the last answer', () => {
+    const m = made();
+    const a = target(m);
+    const h = m.cue({ patch: on(), anchor: { start: mark } });
+    const k = m.cue({ patch: on(), anchor: { start: { with: 'cut' } } });
+    for (const t of [0, 100]) m.sync(t);
+    const from = () => [h, k].map((v) => m.timing(v).shows?.from);
+    expect(from()).toEqual([600, undefined]);
+    a.rate = 2;
+    expect(from()).toEqual([350, undefined]);
+    a.seek(400);
+    expect(from()).toEqual([200, undefined]);
+    m.announce('cut', { at: 150 });
+    expect(from()).toEqual([200, 150]);
+    m.sync(100);
+    expect(from()).toEqual([200, 150]);
+  });
+
+  it('with each stagger asked once', () => {
+    const m = made();
+    const a = target(m);
+    let asked = 0;
+    const h = m.cue({ patch: on(), anchor: { start: mark }, stagger: () => 10 * ++asked });
+    for (const t of [0, 100]) m.sync(t);
+    a.rate = 2;
+    const said = m.timing(h, { subjects: [0, 1] });
+    expect(m.timing(h, { subjects: [0, 1] })).toEqual(said);
+    for (const t of [110, 400]) m.sync(t);
+    for (const s of [1, 0]) m.probe(s);
+    expect(asked).toBe(2);
+    expect(m.timing(h, { subjects: [0, 1] })).toEqual(said);
+  });
+});
+
 it('waits while the mix stands still before its start', () => {
   const m = made();
   m.sync(0);
@@ -532,6 +881,52 @@ describe('owners', () => {
       plays: { from: -open, to: 800 },
       shows: { from: 0, to: 800 },
     });
+  });
+
+  it('that a ramp turns back just as they reach its start start it there', () => {
+    for (const lead of [0, 150]) {
+      const m = made();
+      const owner = m.owns({ seek: -lead });
+      const h = m.cue({ owner, patch: on(), start: 100 - lead, seek: 50 });
+      m.sync(0);
+      owner.ramp(-1, 400);
+      const said = m.timing(h);
+      expect(said.shows).toEqual({ from: 200, to: 341.4213562373095 });
+      for (const t of [100, 200]) m.sync(t);
+      expect(m.probe(0).x).toBe(1);
+      expect(m.timing(h).shows).toEqual(said.shows);
+      m.sync(341);
+      expect(m.probe(0).x).toBe(1);
+      m.sync(342);
+      expect(m.probe(0).x).toBe(0);
+    }
+  });
+
+  it('running back over a plateau held at its start start it there', () => {
+    const remap = {
+      window: [0, 400] as [number, number],
+      length: 400,
+      curve: (u: number) => (u < 0.25 ? u : u < 0.75 ? 0.25 : 3 * u - 2),
+    };
+    // Opened partway along the plateau, and just as it comes to it.
+    for (const seek of [200, 300]) {
+      const m = made();
+      const h = m.cue({
+        owner: m.owns({ rate: -1, seek, remap }),
+        patch: on(),
+        start: 100,
+        seek: 200,
+      });
+      const said = m.timing(h);
+      expect(said).toMatchObject({ state: 'shows', elapsed: 200 });
+      expect(said.shows?.from).toBe(0);
+      let last = 0;
+      for (let t = 0; t < 700; t++) {
+        m.sync(t);
+        if (m.probe(0).x !== 0) last = t;
+      }
+      expect(Math.abs((said.shows?.to as number) - last)).toBeLessThanOrEqual(1);
+    }
   });
 
   it('running back from at or before its start never start it', () => {

@@ -305,7 +305,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
       beginFade(
         mix,
         voice,
-        { back: exit.back, stays: voice.owner !== null && mix.holdsQuiet },
+        { back: exit.back, ran: true, stays: voice.owner !== null && mix.holdsQuiet },
         Math.max(startOf(voice), exit.at),
       );
     }
@@ -355,6 +355,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
             voice,
             {
               back,
+              ran: true,
               opening: !back && owned < 0,
               stays: voice.owner !== null && mix.holdsQuiet,
             },

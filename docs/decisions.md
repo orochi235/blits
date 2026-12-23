@@ -267,6 +267,10 @@ DevTools extension's are in their READMEs.
   only about to play it. A booking the mix passed as
   planned stays queued when its voice then ends or it falls out of `late`; only one the timeline
   moved or took away is canceled.
+- **`timing` answers with the placement the next sync will make** (2026-12-22, the agent's call, scour
+  `core.marks.timing` D16, D17), not the one the last sync left: a host asks after it has made a call, and the old
+  placement is one no frame will show. It places copies of the transport's mixes by the code a sync places them by, rather
+  than work an anchor out a second time, and keeps them until something changes, since a panel asks of every voice.
 
 ## Source layout
 

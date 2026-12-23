@@ -31,6 +31,7 @@ import {
 import { lingers, refit } from '../time/spans.js';
 import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
+import { paceUpTo } from '../time/transport/pace.js';
 import { schedule } from './due.js';
 import type { Fade } from './fade-options.js';
 import { end } from './phase.js';
@@ -265,6 +266,7 @@ export function beginFade<I, O>(
     opening?: boolean;
     stays?: boolean;
     authored?: boolean;
+    ran?: boolean;
   },
   at?: number,
 ): void {
@@ -307,6 +309,7 @@ export function beginFade<I, O>(
     voice.out.late = voice.latest;
   }
   if (opts.authored) voice.out.authored = true;
+  if (opts.ran) voice.out.ran = true;
   noted(mix, voice);
   // A fade at rest, from a voice's start, or of a voice yet to start takes it off its lane.
   if (opts.at === 'rest' || opts.back || waiting) mix.lanes?.invalidate();
@@ -343,7 +346,7 @@ export function stay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): vo
 export function release<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>, at: number): void {
   if (owner.owner !== null && owner.state === 'live' && mix.holdsQuiet) {
     closed(mix, owner);
-    beginFade(mix, owner, { over: 0, stays: true }, at);
+    beginFade(mix, owner, { over: 0, stays: true, ran: true }, at);
   } else retire(mix, owner, at);
 }
 
@@ -560,6 +563,7 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
   mix.markIx.touch(mix, voice);
   const now = nowSoFar(mix);
   voice.doneAt = at ?? now;
+  voice.leftOn = paceUpTo(mix.pace, voice.doneAt);
   voice.decidedAt = now;
   voice.doneSeq = mix.transport.seq;
   noteDone(voice, beforeRead(mix));

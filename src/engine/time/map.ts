@@ -163,10 +163,16 @@ export function untilFromStart<I, O>(voice: Voice<I, O>, elapsed: number): numbe
 
 /**
  * What an owner's own clock reads where its children's reads `t`, run the way `backs` says: where a
- * remap holds `t` over a stretch, the edge the owner's clock comes to first that way.
+ * remap holds `t` over a stretch, the edge the owner's clock comes to first that way, or with `leaves`
+ * the one it moves on from.
  */
-export function ownerReads<I, O>(owner: Voice<I, O>, t: number, backs: boolean): number {
-  return ownTimeFor(owner, t, backs);
+export function ownerReads<I, O>(
+  owner: Voice<I, O>,
+  t: number,
+  backs: boolean,
+  leaves = false,
+): number {
+  return ownTimeFor(owner, t, backs !== leaves);
 }
 
 /** What a search is for, the same at every owner. */

@@ -180,7 +180,7 @@ function playTo(
 }
 
 /** A transport for a read ahead's copies to go on from where those on `c` stand. */
-function restage(c: Transport): Transport {
+export function restage(c: Transport): Transport {
   const next = new Transport(undefined, true);
   next.offset = c.offset;
   next.u = c.u;

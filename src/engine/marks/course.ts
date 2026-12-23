@@ -3,6 +3,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { type Clock, elapsedWith, rateWith } from '../time/clock.js';
 import { ownerReads, runsThrough } from '../time/map.js';
 import { inForce, type Stint } from '../time/stints.js';
+import { pacedAt, paceUpTo } from '../time/transport/pace.js';
 import type { Voice } from '../voice/voice.js';
 
 /**
@@ -97,18 +98,31 @@ export function readStage<I, O>(s: Stage<I, O>, t: number): number {
   return readLeg(s.leg, localAt(s, t));
 }
 
-/** The mix time a stage that moves reads `e`, or would were it to run on past its ends. */
-export function reachStage<I, O>(s: Stage<I, O>, e: number): number {
+/**
+ * The mix time a stage that moves reads `e`, or would were it to run on past its ends. With `leaves`,
+ * where an owner's remap holds it there, as it moves on.
+ */
+export function reachStage<I, O>(s: Stage<I, O>, e: number, leaves = false): number {
   const local = reachLeg(s.leg, e);
-  return s.under === null ? local : reachChild(s.under, s.owner as Voice<I, O>, local);
+  return s.under === null ? local : reachChild(s.under, s.owner as Voice<I, O>, local, leaves);
 }
 
 /**
  * The mix time the children of `owner`, on stage `s`, read `t`: where a remap holds `t` over a
- * stretch of the owner's clock, the edge the stage comes to first, by the way it runs.
+ * stretch of the owner's clock, the edge the stage comes to first, by the way it runs, or with
+ * `leaves` the one it moves on from, as each owner above does.
  */
-function reachChild<I, O>(s: Stage<I, O>, owner: Voice<I, O>, t: number): number {
-  return reachStage(s, ownerReads(owner, t, s.turn < 0));
+function reachChild<I, O>(s: Stage<I, O>, owner: Voice<I, O>, t: number, leaves = false): number {
+  return reachStage(s, ownerReads(owner, t, s.turn < 0, leaves), leaves);
+}
+
+/**
+ * The mix time stage `s` takes the children of `owner` past the time `bound` that something of theirs
+ * applies from: as they get there running forward, and running back as they leave it, since it
+ * applies at `bound` itself.
+ */
+function crossBound<I, O>(s: Stage<I, O>, owner: Voice<I, O>, bound: number): number {
+  return reachChild(s, owner, bound, s.way < 0);
 }
 
 export function stageAt<I, O>(stages: readonly Stage<I, O>[], t: number): Stage<I, O> {
@@ -123,10 +137,15 @@ export interface Course<I, O> {
   readonly above: Course<I, O> | null;
 }
 
+/** How much further on than it stands a clock `by` moves is read: none from the first seek on. */
+export const movedBy = (stint: Stint | undefined, by: number): number =>
+  stint === undefined || stint.soughtBy === Number.NEGATIVE_INFINITY ? by : 0;
+
 /**
  * The course of `voice`'s clock through mix time: as it ran, and as it will from now on as every
  * clock stands. It runs on both before its owner opens and after, for a caller to cut. `own` puts
- * another clock in its place, and `by` reads it that much further on.
+ * another clock in its place, and `by` reads the one it started on that much further on, with each it
+ * ran on to from there: a seek put any after it where the host said.
  */
 export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I, O> {
   if (voice.owner === null) {
@@ -151,10 +170,11 @@ export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I,
       const stints = voice.stints ?? [];
       for (let i = 1; i < stints.length; i++) {
         const until = (stints[i] as Stint).from;
-        if (until > from) run(legsOf(stints[i - 1] as Stint, from, until, by));
+        const was = stints[i - 1] as Stint;
+        if (until > from) run(legsOf(was, from, until, movedBy(was, by)));
         from = Math.max(from, until);
       }
-      run(legsOf(voice, from, Infinity, by));
+      run(legsOf(voice, from, Infinity, movedBy(stints[stints.length - 1], by)));
     }
     return { voice, stages, above: null };
   }
@@ -175,7 +195,7 @@ export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I,
     for (const st of stints) {
       if (st.since > s.from && st.since < s.to) cuts.push(st.since);
       if (s.way !== 0 && Number.isFinite(st.from)) {
-        const t = reachChild(s, owner, st.from);
+        const t = crossBound(s, owner, st.from);
         if (t > s.from && t < s.to) cuts.push(t);
       }
     }
@@ -189,7 +209,7 @@ export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I,
       const st = inForce(stints, childTime(s, owner, mid), mid);
       let on = legs.get(st);
       if (on === undefined) {
-        on = legsOf(st.n === voice.stint ? voice : st, -Infinity, Infinity, by);
+        on = legsOf(st.n === voice.stint ? voice : st, -Infinity, Infinity, movedBy(st, by));
         legs.set(st, on);
       }
       along(stages, s, owner, on, a, b);
@@ -238,7 +258,7 @@ export function pastStart<I, O>(voice: Voice<I, O>, above: Course<I, O>): Span[]
     if (s.way === 0) {
       if (!(childTime(s, above.voice, from === -Infinity ? to : from) >= voice.start)) continue;
     } else {
-      const t = reachChild(s, above.voice, voice.start);
+      const t = crossBound(s, above.voice, voice.start);
       if (s.way > 0) from = Math.max(from, t);
       else to = Math.min(to, t);
     }
@@ -330,27 +350,65 @@ function firstStart<I, O>(
       const b = Math.min(s.to, hi);
       if (!(b > a)) continue;
       const local = childTime(s, above.voice, a);
-      if (local > start || (local === start && s.way >= 0)) return a;
+      if (local > start || (local === start && opensOn(s, above.voice, start, a))) return a;
       if (s.way > 0) {
         const t = reachChild(s, above.voice, start);
-        if (t < b) return Math.max(a, t);
+        // It can get there just as the stage ends, where a ramp turns it back.
+        if (t < b || (t === b && childTime(s, above.voice, b) >= start)) return Math.max(a, t);
       } else if (s.way < 0 && !waits && childTime(s, above.voice, b) <= 0) return Infinity;
     }
   return Infinity;
 }
 
+/**
+ * Whether a child starts at mix time `t`, its owner's stage reading its very start then: as `startsOn`
+ * has it, on a clock not running back, or one held there a while before it does.
+ */
+function opensOn<I, O>(s: Stage<I, O>, owner: Voice<I, O>, start: number, t: number): boolean {
+  return s.way >= 0 || standsAt(s, owner, t) || reachChild(s, owner, start, true) > t + 1e-6;
+}
+
+/** Whether what the children of `owner`, on stage `s`, read stands still at mix time `t`: as a ramp turns, or on a remap's plateau. */
+function standsAt<I, O>(s: Stage<I, O>, owner: Voice<I, O>, t: number): boolean {
+  let voice = owner;
+  for (let on: Stage<I, O> | null = s; on !== null; on = on.under) {
+    if (voice.remap !== null && childSpeed(voice.remap, readStage(on, t)) === 0) return true;
+    const { curve, rate } = on.leg;
+    if (curve === null) {
+      if (rate === 0) return true;
+    } else {
+      // Rounding can leave the turn a hair off 0.
+      const { from, to } = curve.ramp ?? { from: rate, to: rate };
+      if (
+        Math.abs(rateWith(curve, localAt(on, t))) <=
+        1e-12 * Math.max(Math.abs(from), Math.abs(to))
+      )
+        return true;
+    }
+    if (on.owner !== null) voice = on.owner;
+  }
+  return false;
+}
+
 const ALWAYS: Span = [-Infinity, Infinity];
 
-/** How fast the voice's clock runs at mix time `t`, per host ms, and whether a ramp or a remap bends it from there on. */
+/**
+ * How fast the voice's clock runs at mix time `t`, per host ms, and whether a ramp or a remap bends it
+ * from there on. One that has `left` by `t` is read on every clock as it ran up to then, the mix's
+ * own included.
+ */
 export function paceAt<I, O>(
   mix: Mixer<I, O>,
   course: Course<I, O>,
   t: number,
+  left: boolean,
 ): { rate: number; bent: boolean } {
-  let rate = mix.clock.rate;
-  let bent = mix.clock.ramping !== null;
+  let { rate, bent } = left
+    ? pacedAt(course.voice.leftOn ?? paceUpTo(mix.pace, t), t)
+    : { rate: mix.clock.rate, bent: mix.clock.ramping !== null };
   // Each stage's leg is what its clock did over that stretch; the voice's live clock may since differ.
-  for (let s: Stage<I, O> | null = stageAt(course.stages, t); s !== null; s = s.under) {
+  const at = left ? course.stages.find((s) => t <= s.to) : stageAt(course.stages, t);
+  for (let s: Stage<I, O> | null = at ?? null; s !== null; s = s.under) {
     const { leg } = s;
     if (leg.curve !== null) bent = true;
     rate *= leg.curve === null ? leg.rate : rateWith(leg.curve, localAt(s, t));
