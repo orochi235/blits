@@ -397,8 +397,8 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     if (waits ? voice.laned : voice.offLane === 'wait') mix.lanes?.invalidate();
   }
   if (voice.fitting !== null) coasted(mix, voice, now);
-  // Due then by `earlyUntil`: the records listed while their origin was ahead have all passed it.
-  if (voice.early !== null && !(now < voice.earlyUntil)) unearly(voice, now);
+  // Due then: the records listed while their origin was ahead, those that have one, have passed it.
+  if (voice.early !== null && !(now < voice.early.until)) unearly(voice, now);
   if (!mix.projecting) schedule(mix, voice);
   return false;
 }

@@ -46,6 +46,7 @@ import { type Fitting, lingers } from '../time/spans.js';
 import { forgetStart } from '../time/started.js';
 import { type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
 import type { Group } from './gone/filed.js';
+import type { Early } from './records/early.js';
 import { Ref } from './ref.js';
 import { VoiceSetting } from './setting.js';
 import type { Asked } from './stagger/asked.js';
@@ -356,16 +357,8 @@ export class Voice<I, O> {
   markDirty = false;
   /** The mark index's epoch while it is in the mix's lists, -1 once it has left them. */
   marksIn = -1;
-  /**
-   * Records whose `since` was still ahead when last worked out, which a later start, rate change
-   * or seek moves; null while none are.
-   */
-  early: Set<Subject<unknown>> | null = null;
-  /**
-   * The latest `since` among `early`'s records, or later: the mix time the voice is next visited to
-   * let go of them, so a set no new record joins is not kept to the voice's end.
-   */
-  earlyUntil = Number.NEGATIVE_INFINITY;
+  /** Its records whose origin was still ahead when last worked out; null while none are. */
+  early: Early | null = null;
   /**
    * A motion voice's subjects met inside their stagger and not yet found read since it ran out,
    * which `still` asks after. Unlike `early` it outlives a seek back, whose records come back only
@@ -722,7 +715,6 @@ export class Voice<I, O> {
     this.startFloor = -Infinity;
     this.dueToken++;
     this.early = null;
-    this.earlyUntil = Number.NEGATIVE_INFINITY;
     this.met = null;
     this.metRead = null;
     this.leaps = null;
@@ -1114,7 +1106,6 @@ export class Voice<I, O> {
     if (v.first !== null) v.first = { ...v.first };
     v.staggers = null;
     v.early = null;
-    v.earlyUntil = Number.NEGATIVE_INFINITY;
     v.restedRecords = null;
     v.met = null;
     v.metRead = null;

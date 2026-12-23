@@ -27,6 +27,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A voice lets go of what it kept for the subjects met during a `stagger` as each one's delay passes**, even where another's never
+  will, as under a ramp to a stop. Dropping that other one left the rest kept too.
+
+- An object subject met during a `stagger` and then forgotten by the host is collected, with its patch's `state`, while the mix is paused or the
+  voice has yet to start. Each stayed until the clock moved on.
+
 - A paused mix with history no longer keeps every subject a staggered motion met and dropped while it stood still. It keeps those a
   seek can still land between the meeting and the drop of.
 

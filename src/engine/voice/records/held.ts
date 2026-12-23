@@ -13,6 +13,7 @@ import { refile, schedule } from '../due.js';
 import { delayOf, staggerMet } from '../stagger/delay.js';
 import type { MetRead, Voice } from '../voice.js';
 import { aimsAt, changed } from './chain.js';
+import { Early } from './early.js';
 import type { Share } from './everyone.js';
 import { wholeRecord } from './record.js';
 import { unreach, unreached } from './unreached.js';
@@ -391,9 +392,6 @@ export function shownFrom<I, O>(voice: Voice<I, O>, since: number, start: number
 /** Whether a subject's record has gone unread since its origin. */
 export const isUnread = (held: Subject<unknown>): boolean => !(held.probed >= held.since);
 
-/** Whether a listed record stays listed at `now`: its origin is still ahead. */
-const stillEarly = (held: Subject<unknown>, now: number): boolean => !(held.since <= now);
-
 /**
  * Lists a record whose origin is still ahead of `now`, for a later change to the clock to move, and for a motion voice, its subject in `met`, which `still`
  * asks after until it is read.
@@ -410,38 +408,27 @@ export function waits<I, O>(
     voice.met ??= new Set();
     voice.met.add(subject);
   }
-  const early = voice.early;
-  if (early?.has(held)) return;
-  // Prunes at each doubling, so a set records keep joining stays as long as those still early.
-  if (early !== null && early.size >= 64 && (early.size & (early.size - 1)) === 0)
-    unearly(voice, now);
+  // Prunes at each doubling, so a set records keep joining stays as long as those still early. A
+  // voice waiting to start has passed none.
+  if (voice.early?.full) pruneEarly(voice, voice.state === 'pending' ? Number.NaN : now);
   // The voice is visited once the last origin passes, and lets go of the set then.
-  if (listEarly(voice, held)) refile(mix, voice);
+  if (listEarly(voice, subject, held)) refile(mix, voice);
 }
 
-/** Lists a record whose origin is still ahead; true where the voice listed none before. */
-export function listEarly<I, O>(voice: Voice<I, O>, held: Subject<unknown>): boolean {
-  const early = voice.early;
-  if (early === null) {
-    voice.early = new Set([held]);
-    voice.earlyUntil = held.since;
-    return true;
-  }
-  early.add(held);
-  if (held.since > voice.earlyUntil) voice.earlyUntil = held.since;
-  return false;
+/** Lists a record whose origin is still ahead; true where the voice is due sooner by it. */
+export function listEarly<I, O>(voice: Voice<I, O>, subject: I, held: Subject<unknown>): boolean {
+  voice.early ??= new Early();
+  return voice.early.add(held, isObjectSubject(subject));
 }
 
 /** Lets go of the listed records whose origin has passed by `now`. */
 export function unearly<I, O>(voice: Voice<I, O>, now: number): void {
-  const early = voice.early;
-  if (early === null || voice.state === 'pending') return;
-  let until = Number.NEGATIVE_INFINITY;
-  for (const h of early)
-    if (!stillEarly(h, now)) early.delete(h);
-    else if (h.since > until) until = h.since;
-  if (early.size === 0) voice.early = null;
-  else voice.earlyUntil = until;
+  if (voice.state !== 'pending') pruneEarly(voice, now);
+}
+
+function pruneEarly<I, O>(voice: Voice<I, O>, now: number): void {
+  voice.early?.prune(now);
+  if (voice.early?.size === 0) voice.early = null;
 }
 
 /**
@@ -500,14 +487,8 @@ export function reorigin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number
   mix.reorigined?.(voice, now);
   const early = voice.early;
   if (early === null) return;
-  let until = Number.NEGATIVE_INFINITY;
-  for (const held of early) {
-    origin(mix, voice, held);
-    // One waiting to start has reached nothing: a later fit can still move it.
-    if (voice.state !== 'pending' && !stillEarly(held, now)) early.delete(held);
-    else if (held.since > until) until = held.since;
-  }
+  // One waiting to start has reached nothing: a later fit can still move it.
+  early.prune(voice.state === 'pending' ? Number.NaN : now, (held) => origin(mix, voice, held));
   if (early.size === 0) voice.early = null;
-  else voice.earlyUntil = until;
   mix.lanes?.reshown(voice.id);
 }

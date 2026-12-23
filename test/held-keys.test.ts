@@ -191,4 +191,68 @@ describe('a staggered voice that plays on', () => {
     }
     expect(voice.early).toBeNull();
   });
+
+  /** A looping voice whose patch keeps state, slowing to a stop at 100 ms, `far` waiting past it. */
+  const slowing = (far: number) => {
+    const m = mix<Dot, P>(kit<P>({ x: sum() }));
+    m.sync(0);
+    const h = m.cue({
+      patch: patch<Dot, P, { n: number }>(100, (u, _s, st) => ({ x: u + st.state.n }), {
+        writes: ['x'],
+        state: () => ({ n: 1 }),
+      }),
+      loop: true,
+      stagger: (d) => (d.id === 'far' ? far : 20),
+    });
+    const voice = (mixerOf(m) as unknown as { cued: Voice<Dot, P>[] }).cued[0] as Voice<Dot, P>;
+    return { m, h, voice };
+  };
+
+  for (const [where, far] of [
+    ['that never comes', 1e6],
+    ['still far ahead', 90],
+  ] as const)
+    for (const dropped of [true, false])
+      it(`lets go of a passed record beside one ${where}, that one ${dropped ? 'dropped' : 'kept'}`, () => {
+        const { m, h, voice } = slowing(far);
+        const [near, other] = [{ id: 'near' }, { id: 'far' }];
+        m.sync(1);
+        if (where === 'that never comes') h.ramp(0, 200);
+        m.probe(near);
+        m.probe(other);
+        expect(voice.early?.size).toBe(2);
+        if (dropped) m.drop(other);
+        for (let t = 10; t <= 80; t += 10) m.sync(t);
+        // One far ahead but coming is visited once, at its own origin.
+        const waits = where === 'still far ahead' ? 2 : 1;
+        expect(voice.early?.size ?? 0).toBe(dropped ? 0 : waits);
+        m.sync(120);
+        expect(voice.early?.size ?? 0).toBe(dropped || waits === 2 ? 0 : 1);
+      });
+
+  for (const held of ['paused', 'not yet started'] as const)
+    it(`holds no object subject’s record once it is collected, ${held}`, async () => {
+      const m = mix<Dot, P>(kit<P>({ x: sum() }));
+      m.sync(0);
+      m.cue({
+        patch: patch<Dot, P, { n: number }>(100, (u, _s, st) => ({ x: u + st.state.n }), {
+          writes: ['x'],
+          state: () => ({ n: 1 }),
+        }),
+        loop: true,
+        stagger: () => 500,
+        freeze: 'before',
+        ...(held === 'paused' ? {} : { start: 1000 }),
+      });
+      const voice = (mixerOf(m) as unknown as { cued: Voice<Dot, P>[] }).cued[0] as Voice<Dot, P>;
+      m.sync(1);
+      m.rate = 0;
+      for (let round = 0; round < 8; round++) {
+        for (let i = 0; i < 100; i++) m.probe({ id: `${round}/${i}` });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        (globalThis as unknown as { gc: () => void }).gc();
+      }
+      expect(voice.made).toBe(800);
+      expect(voice.early?.size).toBeLessThan(400);
+    });
 });

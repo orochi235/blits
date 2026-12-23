@@ -32,7 +32,7 @@ import { lingers, refit } from '../time/spans.js';
 import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { paceUpTo } from '../time/transport/pace.js';
-import { schedule } from './due.js';
+import { refile, schedule } from './due.js';
 import type { Fade } from './fade-options.js';
 import { end } from './phase.js';
 import { changed, headOf, slotOf, unlink } from './records/chain.js';
@@ -190,14 +190,20 @@ export function fadesAt<I>(
 }
 
 /** Deletes a voice's record of a subject, and takes it out of the voice's counts of records. */
-export function unrecord<I, O>(voice: Voice<I, O>, subject: I, held: Subject<unknown>): void {
+export function unrecord<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+): void {
   voice.subjects.delete(subject);
   if (voice.keepOn === held) {
     voice.keepOn = null;
     voice.setting.state = undefined;
   }
-  voice.early?.delete(held);
+  const due = voice.early?.delete(held) === true;
   if (voice.early?.size === 0) voice.early = null;
+  else if (due) refile(mix, voice);
   if (held.reaches) {
     voice.seen--;
     if (voice.seen === 0 && voice.out?.rest) voice.out = { ...voice.out, restEmptied: true };
@@ -244,7 +250,7 @@ function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, departing
   if (held !== undefined) {
     if (!mix.projecting) voice.bound?.reads?.delete(held);
     const out = voice.out;
-    unrecord(voice, subject, held);
+    unrecord(mix, voice, subject, held);
     if (voice.out !== out) noteControls(mix, voice);
     unkey(mix, voice, subject);
   }

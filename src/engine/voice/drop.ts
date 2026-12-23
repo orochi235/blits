@@ -108,7 +108,7 @@ export function dropIn<I, O>(
   if (held === undefined) voice.subjects.delete(subject);
   else {
     const out = voice.out;
-    unrecord(voice, subject, held);
+    unrecord(this, voice, subject, held);
     if (voice.out !== out) noteControls(this, voice);
     unkey(this, voice, subject);
   }

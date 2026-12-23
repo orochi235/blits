@@ -233,7 +233,7 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
     return Number.NEGATIVE_INFINITY;
   let due = Number.POSITIVE_INFINITY;
   // Records listed while their origin was ahead are let go of once the last has passed.
-  if (voice.early !== null && voice.state !== 'pending') due = voice.earlyUntil;
+  if (voice.early !== null && voice.state !== 'pending') due = voice.early.until;
   if (voice.parts !== null)
     for (const r of voice.parts.values()) due = Math.min(due, r.at + r.over);
   const back = voice.back;
