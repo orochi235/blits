@@ -235,6 +235,23 @@ describe('ScoreLanes', () => {
     expect(onEdit).toHaveBeenCalledWith({ clip: 'a', kind: 'passes', passes: 1 });
   });
 
+  // The view ends between two of the loop's passes, then on the end of one.
+  it.each([6000, 7000])('leaves a loop open when a drag of its arrow returns, at %s ms', (ms) => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const clips = [clip({ start: 1000, pass: 600, passes: Number.POSITIVE_INFINITY })];
+    const svg = mount({ clips, onEdit, duration: ms });
+    const arrow = () => svg.querySelector('[aria-label="end a\'s loop"]') as Element;
+    for (const back of [true, false]) {
+      pointer(arrow(), 'pointerdown', 990);
+      pointer(svg, 'pointermove', 600);
+      if (back) pointer(svg, 'pointermove', 990);
+      pointer(svg, 'pointerup', 990);
+    }
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(arrow()).not.toBeNull();
+  });
+
   it('keeps a link on the clip it anchors to while that clip is dragged', () => {
     vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
     const clips = [clip({ pass: 1000, passes: 1 }), clip({ id: 'b', label: 'b', lane: 1 })];

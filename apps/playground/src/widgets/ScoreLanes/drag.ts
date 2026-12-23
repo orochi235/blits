@@ -79,6 +79,7 @@ function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
   const room = endRoom(c);
   const from = Math.min(c.passes, room, clippedAt(c, viewEnd));
   if (!Number.isFinite(from)) return passes(c.stops?.[0] ?? 1);
+  if (dt === 0) return null;
   const target = from + dt / c.pass;
   const near = nearest(c, target);
   // Past MAX_PASSES the snap can land behind where it began: never move against the drag.
