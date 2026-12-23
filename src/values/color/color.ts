@@ -13,7 +13,17 @@ import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 import { blendCss, blendHex, blending, modeOf } from './blend-modes.js';
 import { CANCEL, HUES, lchPair, shortWay } from './lch.js';
-import { clip, fromLab, fromLinear, LAB, lab, labOf, linearByte, linearOf } from './oklab.js';
+import {
+  clip,
+  fromLab,
+  fromLinear,
+  LAB,
+  lab,
+  labOf,
+  linearByte,
+  linearOf,
+  shownRgb,
+} from './oklab.js';
 import { blends } from './stacked-modes.js';
 
 /**
@@ -363,7 +373,7 @@ export function toHex(pose: ArrayLike<number>, under = 0x000000): number {
   );
 }
 
-/** `toHex` over the linear sRGB in `rgb`, in place and unclipped. */
+/** `toHex` over the linear sRGB in `rgb`, in place; a blend's result is left unclipped. */
 function layOver(pose: ArrayLike<number>, rgb: number[]): void {
   if (blendHex(pose, 0, rgb) !== undefined) return;
   const w = shows(pose);
@@ -372,7 +382,7 @@ function layOver(pose: ArrayLike<number>, rgb: number[]): void {
     labOf(rgb[0] as number, rgb[1] as number, rgb[2] as number);
     for (let a = 0; a < 3; a++) SHOWN[a] = lerpNumber(LAB[a] as number, SHOWN[a] as number, w);
   }
-  const laid = linearOf(SHOWN[0] as number, SHOWN[1] as number, SHOWN[2] as number);
+  const laid = shownRgb(linearOf(SHOWN[0] as number, SHOWN[1] as number, SHOWN[2] as number));
   for (let a = 0; a < 3; a++) rgb[a] = laid[a] as number;
 }
 

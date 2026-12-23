@@ -3,7 +3,7 @@ import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
 import { blendMode, multiply, screen } from '../../../src/values/color/blend-modes.js';
-import { color, css, ink, oklab, toHex } from '../../../src/values/color/color.js';
+import { color, css, ink, layHex, oklab, toHex } from '../../../src/values/color/color.js';
 import { STACKED } from '../../../src/values/color/stack-blends.js';
 import {
   colorBurn,
@@ -426,6 +426,16 @@ it('converts layers between ordered and commuting modes', () => {
 
 it('hard mixes a fully saturated blue axis over black', () => {
   expect(toHex(pose(color(hardMix()), [[0x0000ff, 1]]), 0x000000)).toBe(0x0000ff);
+});
+
+it('keeps the full axes of a color for the blend laid over it next', () => {
+  const off = pose(color(hardMix()), [[0x000000, 1]]);
+  for (const rgb of [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x00ffff, 0xff00ff]) {
+    // Hard mix with black keeps a base axis only where it is all the way on.
+    for (const rule of [colorMode, luminosity])
+      expect(layHex([pose(color(rule()), [[rgb, 1]]), off], rgb)).toBe(rgb);
+    expect(layHex([pose(color(), [[rgb, 1]]), off])).toBe(rgb);
+  }
 });
 
 it('retains the highest in-gamut chroma of a blue luminosity blend', () => {

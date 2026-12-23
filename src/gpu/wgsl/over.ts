@@ -1,6 +1,6 @@
 import { type FreeMode, MODES } from '../../values/color/blend-modes.js';
 import { type OrderedMode, STACKED } from '../../values/color/stack-blends.js';
-import { LINEAR_WGSL } from './channels.js';
+import { LINEAR_WGSL, SHOWN_WGSL } from './channels.js';
 import { LAB_WGSL } from './lab.js';
 
 /** Each commuting mode's layer `p` laid over `under`, before it is clipped. */
@@ -76,6 +76,7 @@ const WHOLE_TAGS = (Object.keys(WHOLES) as WholeMode[])
  */
 export const OVER_WGSL = `${LINEAR_WGSL}
 ${LAB_WGSL}
+${SHOWN_WGSL}
 fn blits_decode(c: vec3f) -> vec3f {
   return select(pow((c + 0.055) / 1.055, vec3f(2.4)), c / 12.92, c <= vec3f(0.04045));
 }
@@ -89,9 +90,9 @@ fn blits_over_color(pose: vec4f, under: vec3f) -> vec3f {
   let w = pose.w;
   if (!(w > 0.0)) { return under; }
   let lab = pose.xyz / w;
-  if (w >= 1.0) { return blits_clip(blits_linear(lab.x, lab.y, lab.z)); }
+  if (w >= 1.0) { return blits_shown(blits_linear(lab.x, lab.y, lab.z)); }
   let u = mix(blits_lab(under), lab, w);
-  return blits_clip(blits_linear(u.x, u.y, u.z));
+  return blits_shown(blits_linear(u.x, u.y, u.z));
 }
 
 fn blits_over_free(pose: vec4f, under: vec3f) -> vec3f {
@@ -197,7 +198,7 @@ fn blits_put(L0: f32, A: f32, B: f32) -> vec3f {
     let at = blits_chroma(l, A, B, rgb);
     rgb = blits_linear(l, A * at, B * at);
   }
-  return blits_clip(rgb);
+  return blits_shown(rgb);
 }
 fn blits_hued(L: f32, hA: f32, hB: f32, cA: f32, cB: f32) -> vec3f {
   let h = length(vec2f(hA, hB));

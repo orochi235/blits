@@ -1,4 +1,4 @@
-import { clip, labOf, linearOf } from './oklab.js';
+import { clip, labOf, linearOf, shownRgb } from './oklab.js';
 
 /**
  * The blend modes whose pose keeps every layer, in voice order, for `toHex` to lay over `under`
@@ -85,9 +85,10 @@ function put(base: number[], L: number, A: number, B: number): void {
     const at = mostChroma(l, A, B, rgb.slice());
     rgb = linearOf(l, A * at, B * at);
   }
-  base[0] = clip(rgb[0] as number);
-  base[1] = clip(rgb[1] as number);
-  base[2] = clip(rgb[2] as number);
+  shownRgb(rgb);
+  base[0] = rgb[0] as number;
+  base[1] = rgb[1] as number;
+  base[2] = rgb[2] as number;
 }
 
 /**

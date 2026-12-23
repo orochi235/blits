@@ -27,6 +27,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A saturated color laid by `color()`, `colorMode()`, `luminosity()`, `hue()`, or `saturation()` keeps its full
+  red, green, and blue axes for the pose laid over it next, in `layHex` and in `OVER_WGSL`. Each came back
+  a rounding short of 1, so black `hardMix()` over pure blue gave black.
+
 - `min` and `norm` keep the `bounds` they were made with. Changing the array given moved the clamp while `min` went on
   fading toward its old top. They also refuse bounds that hold no range, as `sum` does.
 

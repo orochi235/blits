@@ -329,8 +329,8 @@ export function freeTravel(
   return add ? `blits_add_travel(${x}, ${y}, ${value})` : value;
 }
 
-/** Linear sRGB as a layer shows it, clipped and its axes by an edge set on it: `clippedOf` in `oklab.ts`. */
-const SHOWN_WGSL = `fn blits_shown(rgb: vec3f) -> vec3f {
+/** Linear sRGB as a layer shows it, clipped and its axes by an edge set on it: `shownRgb` in `oklab.ts`. */
+export const SHOWN_WGSL = `fn blits_shown(rgb: vec3f) -> vec3f {
   let clipped = clamp(rgb, vec3f(0.0), vec3f(1.0));
   let floor_rgb = ${RGB_ZERO} * max(clipped.x, max(clipped.y, clipped.z));
   return select(select(clipped, vec3f(0.0), clipped <= vec3f(floor_rgb)), vec3f(1.0), clipped >= vec3f(${RGB_WHITE}));
