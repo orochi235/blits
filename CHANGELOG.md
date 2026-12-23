@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `grid` cell begins where `next` says it does, on a grid of any size. One of a month began about 2.6 ms early, and on one
+  of a thousandth of a millisecond late in a long run, `next` answered the same edge again and `trace` threw its point limit.
+
 - `Mix.timing` answers with the placement the next sync will make: a voice anchored to a mark, or a span's child whose
   `earliest` is, moves as soon as a call moves what it follows, through a chain of anchors and other mixes on the transport,
   and a start given in host time moves with the mix's rate. It gave the start, `out` or `end` the last sync had placed.

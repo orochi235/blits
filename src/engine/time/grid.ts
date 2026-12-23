@@ -1,4 +1,6 @@
 import type { Mixer } from '../mix/mixer.js';
+import { timeRounding } from '../trace/trace-time.js';
+import { above } from './transport/stamps.js';
 
 /**
  * One grid setting on a timeline: from mix time `at`, set in frame `seq`, sampling reads round
@@ -165,13 +167,24 @@ class KeptLine extends GridLine {
   override shed(): void {}
 }
 
+/** Where cell `n` of `mark`'s grid starts. */
+function edgeOf(mark: GridMark, n: number): number {
+  return mark.origin + n * mark.grid;
+}
+
+/**
+ * The number of the cell of `mark`'s grid that `t` is in. A boundary the host lands on by a computed
+ * time can fall a few representable steps short of it, and is in the cell it starts.
+ */
+function cellOf(t: number, mark: GridMark): number {
+  const n = Math.floor((t - mark.origin) / mark.grid);
+  const slack = Math.min(2 * timeRounding(t, mark.origin), mark.grid / 4);
+  return t >= edgeOf(mark, n + 1) - slack ? n + 1 : n;
+}
+
 /** `t` rounded down onto `mark`'s grid; `t` itself where the grid is off. */
 export function snap(t: number, mark: GridMark): number {
-  const grid = mark.grid;
-  if (grid === 0) return t;
-  // A boundary the host lands on by a computed time can fall an ulp short of it.
-  const n = Math.floor((t - mark.origin) / grid + 1e-9);
-  return mark.origin + n * grid;
+  return mark.grid === 0 ? t : edgeOf(mark, cellOf(t, mark));
 }
 
 /**
@@ -208,8 +221,13 @@ export function gridOf<I, O>(mix: Mixer<I, O>): number {
 export function nextBoundary<I, O>(mix: Mixer<I, O>, t: number, way: 1 | -1): number {
   const mark = gridMarkOf(mix, t);
   if (mark === undefined || mark.grid === 0) return t;
-  const cell = snap(t, mark);
-  if (way > 0) return Math.min(cell + mark.grid, nextSettingAfter(mix, t));
+  const n = cellOf(t, mark);
+  if (way > 0) {
+    // A cell finer than the clock tells apart there ends at the next time it can read.
+    const top = edgeOf(mark, n + 1);
+    return Math.min(top > t ? top : above(t), nextSettingAfter(mix, t));
+  }
+  const cell = edgeOf(mark, n);
   // A time an ulp short of an edge samples from it, as if it were past it.
   return Math.min(t, Math.max(cell, settingAt(mix.clock.grids, t), settingAt(mix.grids, t)));
 }
