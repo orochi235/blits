@@ -25,6 +25,22 @@ export function markAt(
   return pace === null ? mark.at : pace.at(mark.at, now);
 }
 
+/** The mix clock while no rate has been set: host time itself. */
+const HOST: Clock = { anchorNow: 0, anchorElapsed: 0, rate: 1, ramp: null };
+
+/** The clock that ran the mix up to mix time `t`, not one set as it got there. */
+export function paceUpTo(pace: Pace | null, t: number): Clock {
+  return pace === null ? HOST : pace.upTo(t);
+}
+
+/** The rate a mix clock ran at as it read `t`, and whether a ramp was bending it there. */
+export function pacedAt(clock: Clock, t: number): { rate: number; bent: boolean } {
+  // One never anchored, set before the first sync, has yet to start its ramp.
+  const u = Number.isNaN(clock.anchorNow) ? Number.NaN : firstReadOn([clock], t);
+  if (Number.isNaN(u)) return { rate: clock.ramp?.from ?? clock.rate, bent: clock.ramp !== null };
+  return { rate: rateWith(clock, u), bent: rampOf(clock, u) !== null };
+}
+
 /** A clock in a pace's log, with the frame that set it, which a history store's cut goes by. */
 export interface Paced extends Clock {
   seq: number;
@@ -82,6 +98,13 @@ export class Pace {
     let i = this.log.length - 1;
     while (i > 0 && (this.log[i] as Paced).anchorNow > u) i--;
     return i;
+  }
+
+  /** The clock that ran up to mix time `t`: see `paceUpTo`. A logged clock never changes, so it can be kept. */
+  upTo(t: number): Clock {
+    let i = this.log.length - 1;
+    while (i > 0 && (this.log[i] as Paced).anchorElapsed >= t) i--;
+    return this.log[i] as Clock;
   }
 
   /**

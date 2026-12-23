@@ -31,6 +31,7 @@ import {
 import { lingers, refit } from '../time/spans.js';
 import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
+import { paceUpTo } from '../time/transport/pace.js';
 import { schedule } from './due.js';
 import type { Fade } from './fade-options.js';
 import { end } from './phase.js';
@@ -560,6 +561,7 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
   mix.markIx.touch(mix, voice);
   const now = nowSoFar(mix);
   voice.doneAt = at ?? now;
+  voice.leftOn = paceUpTo(mix.pace, voice.doneAt);
   voice.decidedAt = now;
   voice.doneSeq = mix.transport.seq;
   noteDone(voice, beforeRead(mix));

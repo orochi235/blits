@@ -146,6 +146,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   doneSeq: { back: 'clock', copy: 'share' },
   // Read only where `doneAt` is finite, and set with it.
   decidedAt: { back: 'clock', copy: 'share', stale: true },
+  leftOn: { back: 'clock', copy: 'share', stale: true },
   log: { back: 'logged', copy: 'blank' },
   // The controls its cue left it with; a wake moves their start to where the sleep ended.
   first: { back: 'fixed', copy: 'own' },

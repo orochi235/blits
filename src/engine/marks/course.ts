@@ -3,6 +3,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { type Clock, elapsedWith, rateWith } from '../time/clock.js';
 import { ownerReads, runsThrough } from '../time/map.js';
 import { inForce, type Stint } from '../time/stints.js';
+import { pacedAt, paceUpTo } from '../time/transport/pace.js';
 import type { Voice } from '../voice/voice.js';
 
 /**
@@ -341,16 +342,23 @@ function firstStart<I, O>(
 
 const ALWAYS: Span = [-Infinity, Infinity];
 
-/** How fast the voice's clock runs at mix time `t`, per host ms, and whether a ramp or a remap bends it from there on. */
+/**
+ * How fast the voice's clock runs at mix time `t`, per host ms, and whether a ramp or a remap bends it
+ * from there on. One that has `left` by `t` is read on every clock as it ran up to then, the mix's
+ * own included.
+ */
 export function paceAt<I, O>(
   mix: Mixer<I, O>,
   course: Course<I, O>,
   t: number,
+  left: boolean,
 ): { rate: number; bent: boolean } {
-  let rate = mix.clock.rate;
-  let bent = mix.clock.ramping !== null;
+  let { rate, bent } = left
+    ? pacedAt(course.voice.leftOn ?? paceUpTo(mix.pace, t), t)
+    : { rate: mix.clock.rate, bent: mix.clock.ramping !== null };
   // Each stage's leg is what its clock did over that stretch; the voice's live clock may since differ.
-  for (let s: Stage<I, O> | null = stageAt(course.stages, t); s !== null; s = s.under) {
+  const at = left ? course.stages.find((s) => t <= s.to) : stageAt(course.stages, t);
+  for (let s: Stage<I, O> | null = at ?? null; s !== null; s = s.under) {
     const { leg } = s;
     if (leg.curve !== null) bent = true;
     rate *= leg.curve === null ? leg.rate : rateWith(leg.curve, localAt(s, t));

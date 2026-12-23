@@ -82,14 +82,16 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   const marked = Number.isFinite(voice.start) ? startOf(voice, true) : Number.POSITIVE_INFINITY;
   const begun = Number.isFinite(marked) ? marked : opens;
   const start = hostOf(mix, begun);
+  // One that has left plays at the rate it left at, whatever its clocks have done since.
+  const left = voice.state === 'done';
   const pace = paceAt(
     mix,
     course,
     Math.max(
       Number.isFinite(opens) ? opens : Number.isFinite(begun) ? begun : 0,
-      // One that has left plays at the rate it left at, whatever a ramp on it would have reached.
-      voice.state === 'done' ? Math.min(now, voice.doneAt) : now,
+      left ? Math.min(now, voice.doneAt) : now,
     ),
+    left,
   );
   const pass =
     owns || pace.bent || !(voice.duration > 0 && voice.duration < Number.POSITIVE_INFINITY)

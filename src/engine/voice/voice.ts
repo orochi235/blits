@@ -405,6 +405,12 @@ export class Voice<I, O> {
   /** The mix time of that frame, later than `doneAt` for a leaving put behind now. */
   decidedAt = Number.NEGATIVE_INFINITY;
 
+  /**
+   * The mix's own clock that ran up to `doneAt`, which a rate set since does not change, and without
+   * history the mix lets go of. Null until it leaves, and for one put back from a history store.
+   */
+  leftOn: Clock | null = null;
+
   /** The latest mix time a seek or read back to finds it still playing. */
   get reachedTo(): number {
     return this.doneAt > this.decidedAt ? this.doneAt : this.decidedAt;

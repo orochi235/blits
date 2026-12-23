@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Mix.timing` of a voice that has left keeps the `rate` and `pass` it left at when the mix's own rate changes after. It
+  multiplied in the mix's rate now.
+
 - A mix with no history has a `horizon` of NaN once dropped as the last mix on its transport. It read -Infinity, as if it could
   seek anywhere, until another mix joined.
 

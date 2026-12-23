@@ -401,6 +401,28 @@ describe('writes made as it plays', () => {
     expect(m.timing(h)).toMatchObject({ rate: 1, pass: 100 });
   });
 
+  it.each([
+    ['a rate', (m: Mix<number, Pose>) => (m.rate = 2)],
+    ['a ramp', (m: Mix<number, Pose>) => m.ramp(3, 200)],
+  ])('give a voice that left the rate the mix ran at then, whatever %s sets after', (_, set) => {
+    for (const history of [false, true])
+      for (const owned of [false, true])
+        for (const synced of [false, true]) {
+          const m = made(history ? { history: { ms: 10_000, tape: createHistory } } : {});
+          m.sync(0);
+          m.rate = 0.5;
+          const owner = owned ? { owner: m.owns({ rate: 2 }) } : {};
+          const h = m.cue({ ...owner, patch: on(100) });
+          m.sync(owned ? 100 : 200);
+          expect(h.state).toBe('done');
+          const was = m.timing(h);
+          expect(was).toMatchObject(owned ? { rate: 1, pass: 100 } : { rate: 0.5, pass: 200 });
+          set(m);
+          if (synced) m.sync(300);
+          expect(m.timing(h)).toMatchObject({ rate: was.rate, pass: was.pass });
+        }
+  });
+
   it('keep what it showed before a seek past its end', () => {
     const m = made();
     const h = m.cue({ patch: on(), start: 100 });
