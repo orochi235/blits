@@ -100,13 +100,30 @@ describe('packing a keys patch', () => {
     ]);
     expect(pack(k)).toEqual({ why: 'its easing is a function, which the GPU cannot run' });
   });
-  it('keeps a linear easing on the CPU whose distinct inputs round to one f32', () => {
+  it('leaves a linear easing on the CPU where rounding its points to f32 bends a segment', () => {
     // 0.5 and 0.50000002 are one f32, so the packed curve would jump at 0.5 where the CPU's ramps.
     const blurred = {
       linear: [
         [0, 0],
         [0, 0.5],
         [1, 0.50000002],
+        [1, 1],
+      ],
+    } as const;
+    // Both inputs stay distinct, but the ramp between them starts and ends a third of its width off.
+    const bent = {
+      linear: [
+        [0, 0],
+        [0, 0.5],
+        [1, 0.50001],
+        [1, 1],
+      ],
+    } as const;
+    // Its first segment is held to no input at 0, so it runs on from 0.3 at the slope it packs with.
+    const run = {
+      linear: [
+        [0, 0.3],
+        [0.001, 0.30001],
         [1, 1],
       ],
     } as const;
@@ -118,15 +135,17 @@ describe('packing a keys patch', () => {
         [1, 1],
       ],
     } as const;
-    const why = 'its linear easing has distinct inputs that round to the same f32';
+    const why = 'its linear easing rounds to a different curve in f32';
     const eased = (ease: Easing) =>
       keys<unknown, O>(1000, [
         { at: 0, delta: { v: 0 } },
         { at: 1, delta: { v: 1 }, ease },
       ]);
     const tweened = (ease: Easing) => tween<unknown, O>('v', { from: 0, to: 1, ms: 1000, ease });
-    expect(pack(eased(blurred))).toEqual({ why });
-    expect(pack(tweened(blurred))).toEqual({ why });
+    for (const ease of [blurred, bent, run]) {
+      expect(pack(eased(ease))).toEqual({ why });
+      expect(pack(tweened(ease))).toEqual({ why });
+    }
     expect(pack(eased(doubled))).toHaveProperty('values');
     expect(pack(tweened(doubled))).toHaveProperty('values');
   });

@@ -1,4 +1,4 @@
-import { type Curve, curve } from '../values/motion/easing/easing.js';
+import { CURVE_WIDTH, CURVES, type Curve, curve } from '../values/motion/easing/easing.js';
 import { differs } from './twins.js';
 
 /** Even steps along a curve to compare it at. */
@@ -14,7 +14,7 @@ function flattest(x1: number, x2: number): number {
   return x1 <= 1 - x2 ? 0 : 1;
 }
 
-function measure(exact: Curve, points: readonly [number, number, number, number]): boolean {
+function bezierStrays(exact: Curve, points: readonly [number, number, number, number]): boolean {
   const rounded = points.map(Math.fround) as [number, number, number, number];
   if (rounded.every((p, i) => p === points[i])) return false;
   if (!rounded.every(Number.isFinite)) return true;
@@ -34,16 +34,42 @@ function measure(exact: Curve, points: readonly [number, number, number, number]
   return false;
 }
 
+/**
+ * Whether a `linear` easing's `points`, input then output, give a segment another line in f32. Two
+ * lines are furthest apart at an end, and the first and last segments run on to 0 and 1. A doubled
+ * input is a jump, which stays one, so it is no segment.
+ */
+function pointsStray(points: readonly number[]): boolean {
+  const last = points.length - 4;
+  for (let i = 0; i <= last; i += 2) {
+    const [a, ya, b, yb] = points.slice(i, i + 4) as [number, number, number, number];
+    if (a === b) continue;
+    const [pa, pya, pb, pyb] = [a, ya, b, yb].map(Math.fround) as [number, number, number, number];
+    if (pa === pb) return true;
+    const from = i === 0 ? Math.min(a, 0) : a;
+    const to = i === last ? Math.max(b, 1) : b;
+    for (const u of [from, to]) {
+      const exact = ya + (yb - ya) * ((u - a) / (b - a));
+      if (differs(pya + (pyb - pya) * ((u - pa) / (pb - pa)), exact)) return true;
+    }
+  }
+  return false;
+}
+
 const measured = new WeakMap<Curve, boolean>();
 
 /**
- * Whether the bezier `c`, packed as `data`, is another curve once its control points round to f32:
- * past the twin check's tolerances from `c` somewhere along it. Measured once per curve.
+ * Whether `c`, packed as `data`, is another curve once its numbers round to f32: past the twin
+ * check's tolerances from `c` somewhere along it. Only a bezier or a `linear` easing with points
+ * can be. Measured once per curve.
  */
 export function straysInF32(c: Curve, data: readonly number[]): boolean {
   let strays = measured.get(c);
   if (strays === undefined) {
-    strays = measure(c, data.slice(1, 5) as [number, number, number, number]);
+    strays =
+      data[0] === CURVES.bezier
+        ? bezierStrays(c, data.slice(1, 5) as [number, number, number, number])
+        : data[0] === CURVES.points && pointsStray(data.slice(CURVE_WIDTH));
     measured.set(c, strays);
   }
   return strays;

@@ -232,6 +232,8 @@ DevTools extension's are in their READMEs.
   - **A Bézier whose f32-packed curve strays from its f64 one runs on the CPU** (`core.gpu.wgsl.authored` D42):
     eligibility samples the packed curve against the exact one at the twin check's tolerances (`src/gpu/twins.ts`,
     1e-4 relative, 1e-3 absolute) and refuses it past them, rather than run a curve that is not the one asked for.
+    A `linear` easing goes by the same rule, a segment at a time (2026-12-22, `core.gpu.wgsl.authored` D54), so a doubled
+    input is still a jump the GPU takes.
   - **A mix forgets the primitive subjects read before its first sync once it first samples** (`core.mix.probe` D36):
     the set grew for the mix's whole life, and from the first sample the debugger's `knows` reads the chains.
 - **The kernel's `Subject` and `Out` structs name their members as the author did** (2026-12-22, the agent's call, scour

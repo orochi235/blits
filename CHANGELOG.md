@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `linear` easing with a steep ramp between two inputs so close that f32 bends it stays on the CPU, with a reason. Only
+  inputs that round to the same f32 did.
+
 - A Bézier easing flat partway, such as `bezier: [1, 0, 0, 1]` near its middle, eases on the GPU as on the CPU. It could
   be off by a few thousandths there.
 
