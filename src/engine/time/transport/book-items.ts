@@ -37,7 +37,10 @@ export function furthest<I, O>(voice: Voice<I, O>, from: number, to: number): nu
   return hi;
 }
 
-/** Reversals crossed since the last sync whose rising ramp has already been replaced. */
+/**
+ * The furthest a voice's clock read as it turned back between mix times `from` and `to`, both counted,
+ * where the ramp that turned it has already been replaced; -Infinity where none did.
+ */
 export function latePeak<I, O>(voice: Voice<I, O>, from: number, to: number): number {
   let hi = -Infinity;
   for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
@@ -46,7 +49,7 @@ export function latePeak<I, O>(voice: Voice<I, O>, from: number, to: number): nu
       const next = stints[i + 1] as Stint;
       if (next.since < from) break;
       const at = peak(c.owner, stints[i] as Stint, next.from);
-      if (at > from && at <= to) hi = Math.max(hi, elapsedAt(voice, at));
+      if (at >= from && at <= to) hi = Math.max(hi, elapsedAt(voice, at));
     }
   }
   return hi;

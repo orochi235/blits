@@ -120,6 +120,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   canceled notes already heard. A note a suspended clock stalled short of is now taken again, late. Where a voice's hit had
   passed but not yet sounded, seeking that voice cancels it.
 
+- A booker takes a hit exactly where a ramp turned its voice back, where the turn was as late as `late` allows.
+
 ## 3.0.0
 
 ### Breaking

@@ -308,6 +308,19 @@ it('books a late hit crossed just before a ramp reversed', () => {
   expect(hits()).toHaveLength(1);
 });
 
+it('takes a hit at the very turn of a ramp once, whether the turn is as late as may be or at the last sync', () => {
+  const turning = (late: number, frames: number[]) => {
+    const { m, hits, sync } = booked({ ahead: 20, late });
+    sync(0);
+    const h = m.cue({ patch: still, loop: false, hits: [{ at: 50, event: 'top' }] });
+    h.ramp(-1, 200);
+    for (const t of frames) sync(t);
+    return hits().map((t) => [t.when, t.lateBy]);
+  };
+  expect(turning(20, [0, 120, 136])).toEqual([[1120, 20]]);
+  expect(turning(100, [0, 100, 210, 226])).toEqual([[1100, 0]]);
+});
+
 it('finishes the outer hit batch when a take syncs again', () => {
   const m = mix<Part, Pose>(K);
   const takes: unknown[] = [];

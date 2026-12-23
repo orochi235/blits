@@ -1,6 +1,6 @@
 import type { BookedHit, Booker, BookOptions, Hit, Marked, Taken } from '../../../types.js';
 import type { Voice } from '../../voice/voice.js';
-import { crossing } from '../map.js';
+import { crossing, shortOf } from '../map.js';
 import { elapsedAt } from '../origin.js';
 import { turnedBack } from '../owner.js';
 import { furthest, keyOf, type Listed, latePeak, passStart } from './book-items.js';
@@ -517,8 +517,10 @@ export class Book<I, O> implements Booker {
     const elapsed = passStart(pass, voice.duration) + (hits[i] as Hit).at;
     let t = voice.backs && turnedBack(voice) ? voice.reaches(elapsed) : voice.timeAt(elapsed);
     if (since !== undefined && (voice.stints !== null || voice.owner !== null)) {
-      const crossed = crossing(voice, elapsed, since, this.host.now, 1, true);
-      if (crossed > since) t = crossed;
+      // Asked from just before, as a crossing at `since` itself counts.
+      const before = shortOf(since);
+      const crossed = crossing(voice, elapsed, before, this.host.now, 1, true);
+      if (crossed > before) t = crossed;
     }
     const stop = voice.state === 'done' ? Math.min(end ?? voice.doneAt, voice.doneAt) : end;
     if (!Number.isFinite(t) || (stop !== undefined && t >= stop)) return undefined;
