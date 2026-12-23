@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { createElement } from 'react';
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { MarkInfo } from '../src/protocol.js';
@@ -44,6 +45,48 @@ describe('ChannelPlot', () => {
     expect(rect?.getAttribute('width')).toBe('320');
     expect(rect?.getAttribute('height')).toBe('90');
   });
+});
+
+it('names every series whose line is under the pointer, in a shadow root too', async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const shadow = document.createElement('div').attachShadow({ mode: 'open' });
+  document.body.append(shadow.host);
+  const host = shadow.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        createElement(ChannelPlot, {
+          label: 'x',
+          times: [0, 1000],
+          series: [
+            { id: 'solo', label: 'fade', hue: 0, values: [0, 1] },
+            { id: 'cross', hue: 90, values: [1, 0] },
+            { id: 'mix', hue: 0, values: [0, 1], thick: true },
+          ],
+          playhead: 0,
+        }),
+      ),
+    );
+    const traces = [...host.querySelectorAll('g[clip-path] > path')];
+    const titles = () => traces.map((p) => p.querySelector('title')?.textContent);
+    // Topmost first, as a browser answers.
+    const move = (...hit: number[]) =>
+      act(async () => {
+        shadow.elementsFromPoint = () => hit.map((i) => traces[i] as Element);
+        traces[hit[0] as number]?.dispatchEvent(new Event('pointermove', { bubbles: true }));
+      });
+    expect(titles()).toEqual(['fade', 'cross', 'mix']);
+    await move(2, 0);
+    expect(titles()).toEqual(['fade\nmix', 'cross', 'fade\nmix']);
+    await move(2, 1, 0);
+    expect(titles()).toEqual(Array(3).fill('fade\ncross\nmix'));
+    await move(1);
+    expect(titles()).toEqual(['fade', 'cross', 'mix']);
+  } finally {
+    await act(async () => root.unmount());
+    shadow.host.remove();
+  }
 });
 
 describe('ColorStrip', () => {

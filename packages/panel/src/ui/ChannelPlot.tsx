@@ -1,5 +1,5 @@
 import { modelToPlot, Plot2D } from '@weasel-js/ui';
-import { useId } from 'react';
+import { type PointerEvent, useId, useState } from 'react';
 import { hueColor } from './hue.js';
 import { insetRange, pathOf, rangeOf, type Series, timeSpan } from './path.js';
 
@@ -52,6 +52,23 @@ export function ChannelPlot({
   const x = (t: number) => modelToPlot({ x: t, y: yMin }, range, size).x;
   const y = (v: number) => modelToPlot({ x: xMin, y: v }, range, size).y;
   const px = x(Math.min(xMax, Math.max(xMin, playhead)));
+  // The series whose strokes are under the pointer. The browser shows the title of the topmost alone,
+  // so each of them is titled with all their names.
+  const [under, setUnder] = useState<readonly string[]>([]);
+  const point = (e: PointerEvent<SVGGElement>) => {
+    const root = e.currentTarget.getRootNode() as Document | ShadowRoot;
+    const hit = root.elementsFromPoint(e.clientX, e.clientY);
+    const traces = e.currentTarget.children;
+    const ids = series.filter((_, i) => hit.includes(traces[i] as Element)).map((ser) => ser.id);
+    setUnder((was) =>
+      was.length === ids.length && was.every((id, i) => id === ids[i]) ? was : ids,
+    );
+  };
+  const nameOf = (ser: Series) => ser.label ?? ser.id;
+  const together = series
+    .filter((ser) => under.includes(ser.id))
+    .map(nameOf)
+    .join('\n');
   return (
     <figure className="bp-plot">
       <style>{CSS}</style>
@@ -73,7 +90,7 @@ export function ChannelPlot({
           </clipPath>
         </defs>
         {/* The surface lets ticks and labels overflow it; samples outside `range` must not. */}
-        <g clipPath={`url(#${clip})`}>
+        <g clipPath={`url(#${clip})`} onPointerMove={point} onPointerLeave={() => setUnder([])}>
           {series.map((ser) => (
             <path
               key={ser.id}
@@ -81,7 +98,7 @@ export function ChannelPlot({
               d={pathOf(times, ser.values, x, y)}
               stroke={ser.color ?? hueColor(ser.hue)}
             >
-              <title>{ser.label ?? ser.id}</title>
+              <title>{under.includes(ser.id) ? together : nameOf(ser)}</title>
             </path>
           ))}
         </g>

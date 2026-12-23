@@ -25,6 +25,7 @@ section here.
 - "read, not shown" marks only the channels the panel read itself. Pulling some of a subject's channels
   had it on them all, and it was on the `weightOf` plot, whose weights are never read that way. `Sample`
   carries an optional `readKeys`, and `Samples.series()` a `panelRead`.
+- Hovering a `ChannelPlot` where lines coincide or cross names them all, where it named only the top one.
 
 ## 3.0.0
 
