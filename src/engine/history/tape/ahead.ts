@@ -7,6 +7,7 @@ import { held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
 import { Store } from '../seek/store.js';
 import { copyAhead, standIn } from './copy.js';
+import { branchAhead } from './stagger-branches.js';
 import { hostAhead, nextStamp, type ReplayReads, replay, replayingTape } from './tape.js';
 
 /** A live mix's copies at each known event a read ahead stopped at, and the subjects read there. */
@@ -160,6 +161,7 @@ function playTo(
     };
     const last = replay(transport, due, c, stage, false, () => resting(c), reads);
     c.lag = 0;
+    c.branch = branchAhead(transport, nextStamp(transport), c.branch);
     if (!Number.isNaN(last)) c.u = last;
     // Put pinned starts on the replayed clock before deciding where the next frame lands.
     for (const m of c.members) if (m.pins !== null && m.pins.size > 0) repin(m);
@@ -187,6 +189,7 @@ export function restage(c: Transport): Transport {
   next.nextId = c.nextId;
   next.seq = c.seq;
   next.pausedReplay = c.pausedReplay;
+  next.branch = c.branch;
   next.ticked = c.ticked;
   next.now = c.now;
   // Shared until a call played on a stage sets the grid, which gives that stage its own: see `setGrid`.

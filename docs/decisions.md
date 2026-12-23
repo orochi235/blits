@@ -42,6 +42,10 @@ DevTools extension's are in their READMEs.
 
 ## Behavior
 
+- **A `stagger` answer kept for replay belongs to a branch of the tape** (2026-12-23, the agent's call, scour
+  `core.history.tape.tape` D34, D35, D37): each is kept with its place on the tape, and of the branches at one entry
+  exactly one has its answers in the live journals. What was answered before two branches parted serves both, and a
+  drop on a new branch ends the stay the answers ahead by then were for, so the next meeting asks.
 - **An unsubscribed listener is not called again, the dispatch under way included** (2026-12-23, the agent's call,
   scour `core.history.tape.tape` D36): `onSeek` and `onWake` return a function that takes the listener off, and a host
   calls it to tear something down, so one more call reaches what is gone. A listener added during a dispatch still

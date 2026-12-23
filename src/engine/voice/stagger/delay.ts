@@ -1,4 +1,5 @@
 import { Store } from '../../history/seek/store.js';
+import { placeOn, settleBranch } from '../../history/tape/stagger-branches.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { askIn } from '../../mix/refuse.js';
 import type { Voice } from '../voice.js';
@@ -44,6 +45,7 @@ export function staggerMet<I, O>(
     if (delay !== undefined) clearReserved(voice, subject);
     return delay ?? had ?? ask(mix, voice, subject);
   }
+  if (kept.wentBack) settleBranch(mix.transport);
   const delay = kept.take(subject) ?? had ?? ask(mix, voice, subject);
   kept.give(
     subject,
@@ -52,6 +54,7 @@ export function staggerMet<I, O>(
     delay,
     mix.transport.memoryFrom(),
     mix.transport.frames.first?.seq,
+    placeOn(mix.transport),
   );
   return delay;
 }
@@ -71,6 +74,7 @@ export function delayAhead<I, O>(
   const known = voice.named?.delayOf(subject);
   if (known !== undefined) return known;
   const kept = voice.staggers;
+  if (kept?.wentBack) settleBranch(mix.transport);
   const next = kept?.next(subject) ?? reservedDelay(voice, subject);
   if (next !== undefined) {
     if (hold === true) kept?.retainReservation(subject);
@@ -88,6 +92,7 @@ export function delayAhead<I, O>(
       mix.transport.frames.first?.seq,
       hold === 'trace' ? true : undefined,
       swept,
+      placeOn(mix.transport),
     );
   else if (hold && !mix.projecting && voice.spec.stagger !== undefined) {
     let waits = reserved.get(voice);

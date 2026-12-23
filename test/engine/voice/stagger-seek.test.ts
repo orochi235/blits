@@ -305,6 +305,137 @@ it('restores answers from a saved stagger branch', () => {
   expect(v.subjects.get(a)?.delay).toBe(20);
 });
 
+describe('two branches that each asked `stagger` after a drop', () => {
+  /** Dropped at 100 with answers of 20, then at 50 with 60, and sought back to 40, before either. */
+  function forked(reduce?: () => boolean) {
+    const says = { delay: 0 };
+    const m = mix<Part, Pose>(K, { ...kept(), ...(reduce === undefined ? {} : { reduce }) });
+    m.sync(0);
+    // Stateful, so a subject first met after the moment sought is met afresh.
+    const patch = drift() as unknown as Patch<Part, Pose>;
+    const v = voiceOf(m.cue({ patch, stagger: () => says.delay }));
+    m.sync(40);
+    m.probe(a);
+    const dropAt = (at: number, delay: number) => {
+      m.sync(m.timestamp + at - m.now);
+      m.drop(a);
+      says.delay = delay;
+      m.probe(a);
+      m.probe(b);
+      m.seek(40);
+    };
+    dropAt(100, 20);
+    dropAt(50, 60);
+    says.delay = 80;
+    // Recorded in this order, whichever is selected now.
+    const ids = (m.tape?.branches() ?? []).map(({ id }) => id).sort((x, y) => x - y);
+    const pick = (branch: 'first' | 'second') =>
+      m.tape?.switchBranch(ids[branch === 'first' ? 0 : 1] as number);
+    /** The answers the drop on a branch is met with again, sought from 40 and back. */
+    const met = (branch: 'first' | 'second') => {
+      pick(branch);
+      m.seek(100);
+      m.probe(a);
+      m.probe(b);
+      const delays = [a, b].map((s) => v.subjects.get(s)?.delay);
+      m.seek(40);
+      return delays;
+    };
+    return { m, v, says, pick, met };
+  }
+
+  it('gives each branch its own on every visit', () => {
+    const { met } = forked();
+    for (let i = 0; i < 2; i++) {
+      expect(met('first')).toEqual([20, 20]);
+      expect(met('second')).toEqual([60, 60]);
+    }
+  });
+
+  it('gives a branch the host starts straight after `switchBranch` neither, and keeps both', () => {
+    const { m, v, pick, met } = forked();
+    pick('first');
+    m.sync(m.timestamp + 5);
+    m.drop(a);
+    m.probe(a);
+    m.probe(b);
+    expect([a, b].map((s) => v.subjects.get(s)?.delay)).toEqual([80, 80]);
+    m.seek(40);
+    expect(met('first')).toEqual([20, 20]);
+    expect(met('second')).toEqual([60, 60]);
+  });
+
+  it('gives a probe or a read ahead straight after `switchBranch` the picked branch’s', () => {
+    const { m, v, pick, met } = forked();
+    pick('first');
+    const ahead = [100, 150, 190].map((t) => [a, b].map((s) => m.project(t).probe(s).x));
+    pick('second');
+    expect(met('second')).toEqual([60, 60]);
+    pick('first');
+    for (const [i, t] of [100, 150, 190].entries()) {
+      m.seek(t);
+      expect([a, b].map((s) => m.probe(s).x)).toEqual(ahead[i]);
+    }
+    m.seek(40);
+    pick('second');
+    m.probe(b);
+    expect(v.subjects.get(b)?.delay).toBe(60);
+  });
+
+  it('reads ahead past two forks with the answers of the branch picked at each', () => {
+    const { m, says, pick } = forked();
+    pick('first');
+    m.seek(100);
+    m.probe(a);
+    // Forks the first branch past its drop: dropped again at 150, then in its place at 130.
+    for (const [at, delay] of [
+      [150, 10],
+      [130, 30],
+    ] as const) {
+      m.sync(m.timestamp + at - m.now);
+      m.drop(a);
+      says.delay = delay;
+      m.probe(a);
+      m.seek(110);
+    }
+    says.delay = 80;
+    m.tape?.switchBranch(m.tape.branches().find((x) => !x.current)?.id as number);
+    m.seek(40);
+    pick('second');
+    m.seek(60);
+    m.seek(40);
+    pick('first');
+    const ahead = [110, 140, 180].map((t) => m.project(t).probe(a).x);
+    const live = [110, 140, 180].map((t) => {
+      m.seek(t);
+      return m.probe(a).x;
+    });
+    expect(ahead).toEqual(live);
+    expect(new Set(live).size).toBe(3);
+  });
+
+  it('leaves both as they were when a seek into the picked one throws', () => {
+    let fails = false;
+    const { m, met, pick } = forked(() => {
+      if (!fails) return false;
+      fails = false;
+      throw new Error('reduce');
+    });
+    for (const branch of ['first', 'second', 'first'] as const) {
+      pick(branch);
+      fails = true;
+      expect(() => m.seek(100)).toThrow('reduce');
+      expect(m.now).toBe(40);
+      expect(met(branch)).toEqual(branch === 'first' ? [20, 20] : [60, 60]);
+    }
+    pick('first');
+    fails = true;
+    expect(() => m.seek(100)).toThrow('reduce');
+    expect(met('second')).toEqual([60, 60]);
+    expect(met('first')).toEqual([20, 20]);
+  });
+});
+
 it.each([false, true])('discards an unprobed revival on drop (history=%s)', (history) => {
   const m = mix<Part, Pose>(K, history ? kept() : undefined);
   let delay = 0;

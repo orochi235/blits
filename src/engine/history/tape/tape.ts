@@ -9,6 +9,7 @@ import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transpo
 import type { Transport } from '../../time/transport/transport.js';
 import { beforeRead, replayedBeforeRead } from '../seek/cut.js';
 import type { PlacedIn } from '../seek/places.js';
+import { branchAhead, branchStarted, forkBranch, selectBranch } from './stagger-branches.js';
 
 /**
  * Where a recorded call is made again: on the mixes the host made it on, or, for a read ahead, on
@@ -111,55 +112,13 @@ export function taping(on: Recorder): boolean {
   return !calling.has((on as { transport?: Transport }).transport ?? (on as unknown as Transport));
 }
 
-/** Detached journals follow the branch's first stamp, whose lifetime follows tape eviction. */
-const branchStaggers = new WeakMap<Stamp, (() => void)[]>();
-
-function detachStaggers(t: Transport): (() => void)[] {
-  const restore: (() => void)[] = [];
-  for (const mix of t.members)
-    for (const journal of mix.staggerJournals) {
-      const putBack = journal.fork();
-      if (putBack !== undefined) restore.push(putBack);
-    }
-  return restore;
-}
-
-/** A branch change exchanges the detached journals with the outgoing branch's live ones. */
-function selectStaggers(t: Transport, next: Stamp): void {
-  const restore = branchStaggers.get(next);
-  const tape = t.tape;
-  if (restore === undefined || tape === undefined) return;
-  const prev = madeTo(tape);
-  for (const branch of tape.branches()) {
-    if (branch.current) continue;
-    const other = t.stamps.entry(
-      prev,
-      branch.timestamp,
-      tape.idAt === undefined ? undefined : branch.id,
-    )?.s;
-    if (other !== undefined && !branchStaggers.has(other)) {
-      branchStaggers.set(other, detachStaggers(t));
-      break;
-    }
-  }
-  branchStaggers.delete(next);
-  for (const putBack of restore) putBack();
-}
-
 /** Takes stagger answers off the future a host call will replace, keeping them with that branch. */
 export function forkStaggers(on: Recorder): void {
   if (!taping(on)) return;
   const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
   if (muteHeldTape.get(t)?.() || replayingTape(t)) return;
   const next = nextStamp(t);
-  // Calls recorded before the first sync have no independent stamp.
-  if (next === undefined) return;
-  const tape = t.tape as Tape;
-  if (stampEntry(t, tape, tape.undoDepth()) === undefined) {
-    detachStaggers(t);
-    return;
-  }
-  if (!branchStaggers.has(next)) branchStaggers.set(next, detachStaggers(t));
+  if (next !== undefined) forkBranch(t, t.tape as Tape, next);
 }
 
 /**
@@ -246,6 +205,7 @@ export function record(
   const evictions = t.stamps.evictions;
   const cutting = nextStamp(t) !== undefined;
   tape.recordEntry([op], label);
+  if (cutting) branchStarted(t);
   const id = tape.idAt?.(tape.undoDepth() - 1);
   if (made !== undefined) t.stamps.put(made, id);
   const oldest = tape.timestampAt(0);
@@ -453,7 +413,8 @@ export function replay(
       if (k === undefined) return last;
       const s = transport.stamps.of(madeTo(tape), k, tape.idAt?.(tape.undoDepth()));
       if (!due(s)) return last;
-      if (on === live) selectStaggers(transport, s);
+      if (on === live) selectBranch(transport, tape, s);
+      else onto.branch = branchAhead(transport, s, onto.branch);
       if (
         pausedStop !== undefined &&
         prev !== undefined &&

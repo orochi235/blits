@@ -1,4 +1,5 @@
 import { Store } from '../engine/history/seek/store.js';
+import { settleBranch } from '../engine/history/tape/stagger-branches.js';
 import type { Mixer } from '../engine/mix/mixer.js';
 import { askIn } from '../engine/mix/refuse.js';
 import type { Named } from '../engine/subject/named.js';
@@ -241,6 +242,7 @@ export class Answers<I> {
     let finite = true;
     const known = this.known.get(voice);
     const sought = (this.madeAt.get(voice) ?? this.backs) < this.backs;
+    if (named === null && voice.staggers?.wentBack) settleBranch(this.mix.transport);
     for (let i = 0; i < n; i++) {
       const s = list[i] as I;
       let delay: number | null;

@@ -496,6 +496,8 @@ export const transportFields: Readonly<Record<string, Field>> = {
   lag: { back: 'clock', copy: 'blank' },
   ticked: { back: 'clock', copy: 'blank' },
   pausedReplay: { back: 'scratch', copy: 'blank' },
+  // On a read ahead's own transport.
+  branch: { back: 'fixed', copy: 'blank' },
   // Of every call on the tape, those ahead included.
   stamps: { back: 'host', copy: 'blank' },
 };

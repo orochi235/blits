@@ -27,6 +27,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `stagger` answer kept for replay stays with the branch of the tape it was given on. After `tape.switchBranch`, a call
+  that started another branch could take the future just left's answers, `project` read them, and so did a probe before
+  the first replayed call. A forward seek that threw kept the exchange it had begun, so a branch lost its answers.
+  Answers given before two branches parted now serve both.
+
 - `project` reads a fade that came to rest on each mix of a shared transport before that mix's own late call in a paused
   frame. Only the mix with the frame's first late call had its read, so another mix's subject showed its voice again
   where the live mix had let it go.

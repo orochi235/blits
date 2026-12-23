@@ -5,6 +5,7 @@ import type { SeekEffects } from '../../history/seek/effects.js';
 import { seek } from '../../history/seek/entry.js';
 import { listen } from '../../history/tape/onseek.js';
 import { projectAll } from '../../history/tape/project.js';
+import type { BranchAhead } from '../../history/tape/stagger-branches.js';
 import {
   calling,
   deferHeldCall,
@@ -885,6 +886,11 @@ export class Transport implements TransportApi {
 
   /** The frame of the tape's a read ahead stopped partway through, and the stops it has left to make there. */
   pausedReplay: { readonly seq: number; readonly stops: readonly ReadStop[] } | null = null;
+  /**
+   * On a read ahead's own transport, the `stagger` answers of the branch it plays, where the live
+   * journals stand for another.
+   */
+  branch: BranchAhead | undefined = undefined;
   /** The stamps on its tape, and where each call was made. */
   readonly stamps = new Stamps();
 

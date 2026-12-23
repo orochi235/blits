@@ -18,6 +18,7 @@ import type { Voice } from '../../voice/voice.js';
 import { copyHeld, unread } from '../history.js';
 import { Masked } from '../seek/masked.js';
 import { Along, type Stand, Store } from '../seek/store.js';
+import { queuedOn } from './stagger-branches.js';
 
 /** Gives a projection's copy of `mix` what it takes of the mix before anything is copied into it. */
 export function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>): void {
@@ -198,7 +199,16 @@ class Link implements Asked<unknown> {
     const live = this.live;
     const h = live.subjects.get(subject) as Subject<unknown> | undefined;
     // A copy meets afresh a subject the live voice holds only once it has left on the way.
-    const next = live.staggers?.next(subject, h?.reaches === true, this.copy.sampled);
+    const { branch } = this.copy.transport;
+    const next =
+      live.staggers === null
+        ? undefined
+        : live.staggers.next(
+            subject,
+            h?.reaches === true,
+            this.copy.sampled,
+            branch === undefined ? undefined : queuedOn(live.staggers, subject, branch),
+          );
     if (next !== undefined) return next;
     if (h?.reaches) return h.delay;
     return (

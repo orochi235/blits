@@ -18,6 +18,7 @@ import { pageOut } from './paging.js';
 import { beforeRead, type Cut, within } from './seek/cut.js';
 import { Leavings } from './seek/leavings.js';
 import { last, lastIndex } from './sorted.js';
+import { placeOn } from './tape/stagger-branches.js';
 
 /**
  * The last entry of a list kept in the order it was made that falls inside `cut`, an entry made
@@ -602,6 +603,7 @@ export function leave<I, O>(
         transport.memoryFrom(),
         transport.frames.first?.seq,
         held?.reaches === true,
+        placeOn(transport),
       );
       if (journal.size > 0) trackStaggers(mix, journal);
     }
