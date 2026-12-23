@@ -1,6 +1,6 @@
 import type { Paged } from '@msb235/blits';
 import type { Goal, Placed } from './rapier.js';
-import { BRANCH, FRAMES, framesSubject, HOLDS, type Pages, SPLIT } from './store.js';
+import { BRANCH, FRAMES, framesSubject, HOLDS, type Pages, UPTO } from './store.js';
 
 /** Each pushed body's force, then torque, by key. */
 export type Pushes = Record<number, number[]>;
@@ -20,8 +20,8 @@ export interface Frame {
   pushes: Pushes;
   holds: Holds;
   goals: Goals;
-  /** Set on the part of a longer frame before a seek into it, which has that frame's `seq` too. */
-  split?: true;
+  /** Set where another frame may have its `seq` too: part of a longer frame, or passed by a seek forward. */
+  shared?: true;
 }
 
 /**
@@ -210,8 +210,19 @@ export class FrameLog implements Pages {
       return false;
     const step = this.stepAt(from);
     if (step <= (before.step ?? this.stepAt(before.at))) return false;
-    this.list.splice(start, 0, { ...old, at: from, step, split: true });
+    this.list.splice(start, 0, { ...old, at: from, step, shared: true });
     return true;
+  }
+
+  /**
+   * Numbers the frames after `from` a seek forward to `to` has played with the frame it ended in,
+   * `seq`. A store cuts by number on a seek back, and theirs are from before the frames `from` follows.
+   */
+  pass(from: number, to: number, seq: number): void {
+    const start = this.after(to);
+    let n = this.split(start, to) ? start : start - 1;
+    for (; n >= 0 && (this.list[n] as Frame).at > from; n--)
+      this.list[n] = { ...(this.list[n] as Frame), seq, shared: true };
   }
 
   /** Lets go of the branches aside that forked before `t`, which a seek from memory no longer reaches. */
@@ -280,13 +291,13 @@ export class FrameLog implements Pages {
 
   /**
    * Frames as the store keeps them. It has one record per subject and `seq`, so the subject of a
-   * split part, whose `seq` is another frame's too, ends in its time.
+   * one whose `seq` is another frame's too ends in its time.
    */
   paged(frames: readonly Frame[]): Paged[] {
     return frames.map(({ at, seq, ...data }) => ({
       mix: this.name,
       stream: 'host',
-      subject: data.split ? FRAMES + SPLIT + at : FRAMES,
+      subject: data.shared ? FRAMES + UPTO + at : FRAMES,
       at,
       seq,
       data,

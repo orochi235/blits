@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- With a history store, playing on from a seek back into a stretch an earlier seek forward had passed no longer
+  leaves that stretch's pushes in the store, which a later replay read in place of the new ones.
 - With a history store, a body no longer keeps the handle of every finished voice its `cue` played in the simulation's
   role, nor one more each time a replayed `mix.call` cued it again.
 - A host may sync between `prepare` and the `seek` it is for. The next sync let go of the pushes and goals `prepare` had

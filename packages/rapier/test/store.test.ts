@@ -362,6 +362,47 @@ it('pages both parts of a long frame sought into and then passed by a seek forwa
   }
 });
 
+it('cuts what a seek forward passed when a seek back plays that stretch anew', async () => {
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    gravity: [0, 0],
+    stepMs: 10,
+    name: 'world',
+    history: { ms: 100, every: 50, tape, store: jsonStore() },
+  });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5).setMass(1));
+  let force = 100;
+  ball.drive({
+    patch: patch<object, Pose2>(0, () => ({ force: [force, 0] }), { writes: ['force'] }),
+  });
+  const vx = () => (sim.world() as unknown as R2.World).getRigidBody(0).linvel().x;
+  let host = 0;
+  const play = (frames: number) => {
+    for (let n = 0; n < frames; n++) {
+      host += 10;
+      sim.sync(host);
+    }
+  };
+  sim.sync(0);
+  host = 50;
+  play(1);
+  sim.mix.seek(30);
+  play(1);
+  // Past the end of the frame logged to 60, whose push the steps from 40 take.
+  sim.mix.seek(100);
+  force = 0;
+  play(60);
+  await sim.mix.prepare(45);
+  sim.mix.seek(45);
+  force = 1000;
+  play(2);
+  const want = vx();
+  play(60);
+  await sim.mix.prepare(65);
+  sim.mix.seek(65);
+  expect(vx()).toBeCloseTo(want, 5);
+});
+
 it('reuses an existing physics store wrapper', () => {
   const wrapped = physicsStore(jsonStore());
   expect(physicsStore(wrapped)).toBe(wrapped);

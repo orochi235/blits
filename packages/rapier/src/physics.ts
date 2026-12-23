@@ -291,7 +291,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     if (s.back) {
       taped = standOf(m.tape);
       advanced = undefined;
-    } else reconcile();
+    } else {
+      reconcile();
+      frames.pass(from, s.at, s.frame);
+    }
     // What was logged after the frame kept is from a future the tape makes again.
     if (s.back) {
       for (let i = log.length - 1; i >= 0; i--)
