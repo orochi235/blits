@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A role whose voices weigh a `vec`'s axes apart (`axes`) clips an ordered blend mode's member to sRGB once, after its
+  last voice, as every other role does. It clipped after each one, so the color depended on their order.
+
 - A role on an ordered blend mode lays one layer for all its members when its first or only member holds a
   stack of several, as `StackOptions.layers` says it does. That member's layers each took one, so with
   `difference({ layers: 2 })` a voice beside the role was left off.

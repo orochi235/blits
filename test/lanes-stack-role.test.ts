@@ -159,3 +159,21 @@ it('lays one layer for a role folded from flat arrays', () => {
     expect(out[fold.axes - 9]).toBe(1);
   }
 });
+
+it('clips an ordered member of a vec once where a role weighs its axes apart', () => {
+  const cell = { x: 0 };
+  const hexes = [0x0000ff, 0x00ff00, 0x808080];
+  const pair = vec([sum(), color(hardLight())] as const) as unknown as typeof two;
+  const layer = (order: number[], axes: boolean) => {
+    const m = mix<Cell, Record<string, number[]>>(kit({ c: pair }));
+    m.sync(0);
+    for (const i of order) {
+      const c = [0, ...oklab(hexes[i] as number), ...new Array(14).fill(0)];
+      const weigh = axes ? { axes: { c: [0.5, ...new Array(18).fill(1)] } } : {};
+      m.cue({ patch: lay(c), role: 'paint', subjects: [cell], ...weigh });
+    }
+    return (m.probe(cell).c as number[]).slice(3, 7);
+  };
+  const want = layer([0, 1, 2], true);
+  for (const [i, x] of layer([2, 1, 0], true).entries()) expect(x).toBeCloseTo(want[i] as number, 9);
+});
