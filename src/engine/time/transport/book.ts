@@ -164,7 +164,7 @@ export class Book<I, O> implements Booker {
       const lateBy = d.time < now ? now - d.time : 0;
       if (lateBy > late) continue;
       const at = est + (d.time - now);
-      const played = at <= c || (lateBy > 0 && d.again !== true);
+      const played = at < c || (lateBy > 0 && d.again !== true);
       const booking: Booking<I> = {
         time: d.time,
         at,

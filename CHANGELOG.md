@@ -27,6 +27,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An item booked for exactly what the outside clock reads can be canceled until that clock moves on. It counted as played.
+
 - A booker goes by the outside clock's own reading when host time starts again. It took the step back for time gone by, and
   could move a booking the wrong way.
 
