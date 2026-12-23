@@ -32,7 +32,7 @@ const MAX_OFFSET = IK_REACH * OFFSET_SCALE;
 const REST_WIDTH = 2 * Math.max(...JOINTS.map(([x]) => Math.abs(x)));
 const near = (v: number) => Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, v * OFFSET_SCALE));
 
-/** Stick figures in a grid, each bone at its rest joint plus its animated `pos` in x and y. */
+/** Stick figures in a grid, each bone at its rest joint moved by its animated `pos`, whose y is height. */
 export function draw(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -54,7 +54,7 @@ export function draw(
       const j = (c * BONES + b) * 3;
       const [x, y] = JOINTS[b] as readonly number[] as [number, number];
       at[b * 2] = ox + (x + near(pos[j] as number)) * size;
-      at[b * 2 + 1] = oy + (y + near(pos[j + 1] as number)) * size;
+      at[b * 2 + 1] = oy + (y - near(pos[j + 1] as number)) * size;
     }
     for (let b = 1; b < BONES; b++) {
       const p = (JOINTS[b] as readonly number[])[2] as number;

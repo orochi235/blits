@@ -167,7 +167,7 @@ test('rig drawing distinguishes reach heights and keeps animated joints in their
     } as unknown as CanvasRenderingContext2D;
     const pose = new Float64Array(BONES * 3);
     pose[12 * 3 + 1] = raise;
-    pose[8 * 3 + 1] = 0.15;
+    pose[8 * 3 + 1] = -0.15;
     draw(ctx, 400, 80, 1, pose);
     return { xs, ys };
   }
@@ -176,8 +176,8 @@ test('rig drawing distinguishes reach heights and keeps animated joints in their
   const high = paint(1.5).ys;
   // The spine rests on the center line: one character takes the whole canvas.
   expect(xs.slice(0, 4)).toEqual([200, 200, 200, 200]);
-  expect(low[11]).toBeLessThan(mid[11] as number);
-  expect(mid[11]).toBeLessThan(high[11] as number);
+  expect(low[11]).toBeGreaterThan(mid[11] as number);
+  expect(mid[11]).toBeGreaterThan(high[11] as number);
   expect(Math.min(...high)).toBeGreaterThan(0);
   expect(Math.max(...high)).toBeLessThan(80);
 });
