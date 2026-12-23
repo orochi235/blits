@@ -1,0 +1,247 @@
+{
+ "run": 495,
+ "areas": [
+  {
+   "area": "apps.playground.widgets.ScoreLanes.index",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "96ae05a287b8945c6326e36ce661966b0fe39775",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/clip-edit.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/story-edits.ts",
+        "apps/playground/src/widgets/ScoreLanes/clip-edit.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/drag.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/drag.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] Shortening a clip leaves the old out mark holding its end (scour): fixed 7f1a2770d. The preview also moves the clip's hit count with its passes. When a cut-short fade-in loses its peak, the preview keeps the shortened fade-in until the recompile, because the clip doesn't hold the authored one.",
+       "sha": "7f1a2770d"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] An overlapping fade-in keeps its old slope while edited (scour): fixed 7f1a2770d",
+       "sha": "7f1a2770d"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] A header entering partway through its fade redraws it from zero (scour): fixed c5d26650b",
+       "sha": "c5d26650b"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] A link gesture picks the far side of a nested header (scour): fixed cf3d8ff41. It leaves one question. The ruling says to keep an open-ended group from choosing `end` \"as now\", but the old guard never worked: it tested the end after cutting it to the view, so an Alt-press near the view's end did choose `end`. I made the guard work, so an open group's bar now only starts a link from its `start`. Should an open group's end be linkable?",
+       "sha": "cf3d8ff41"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] A link dropped on a header's visible entry misses it (scour): fixed cf3d8ff41",
+       "sha": "cf3d8ff41"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] Moving a compiled clip previews its old fade timing (scour): fixed 7f1a2770d",
+       "sha": "7f1a2770d"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] Links to a pending header are drawn (scour): fixed cf3d8ff41",
+       "sha": "cf3d8ff41"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] A second pointer clears the selection mid-drag (scour): fixed ad39a805f",
+       "sha": "ad39a805f"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] A clipped end handle snaps at the wrong position when the clip fades out (scour): fixed d64282a02",
+       "sha": "d64282a02"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] Alt-drag links to a clip waiting for placement (scour): fixed cf3d8ff41",
+       "sha": "cf3d8ff41"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] Returning an open-loop drag to its origin truncates the loop (scour): fixed ed5ed5192",
+       "sha": "ed5ed5192"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] Choosing a hatch leaves the explicit hatch stale (scour): fixed 7f1a2770d",
+       "sha": "7f1a2770d"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] A clip dragged past its group's cut disappears, then jumps back (scour): fixed aa4c6db1e. The compiler now says which cuts move with the clip, so those don't block a move. Recorded in `docs/decisions.md`.",
+       "sha": "aa4c6db1e"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] Home can't clear a fade-in on an open-ended clip (scour): fixed e25a1af5a",
+       "sha": "e25a1af5a"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] Home can't clear a fade-out (scour): fixed e25a1af5a",
+       "sha": "e25a1af5a"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] The browser's touch pan cancels open-score scrubbing (scour): fixed 7727b9432. Chromium ignores `touch-action` on inline SVG shapes, so the rule also sets `display: block`. I checked it with a throwaway emulated-touch script in headless Chromium, using the real stylesheet on stand-in shapes rather than the running app. The ruler, clip body, handles, edge, arrow and label keep the pointer; blank lanes, header bars, and locked or skipped bodies still scroll. No permanent test. Recorded in `docs/decisions.md`.",
+       "sha": "7727b9432"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour495-apps.playground.widgets.ScoreLanes.index-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 56,
+       "total": 56
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.9438386000000003,
+     "minutes": 17.020266666666668
+    }
+   ]
+  }
+ ],
+ "commit": "96ae05a287b8945c6326e36ce661966b0fe39775",
+ "on": "main",
+ "started": "2026-12-23T17:49:52.807Z"
+}

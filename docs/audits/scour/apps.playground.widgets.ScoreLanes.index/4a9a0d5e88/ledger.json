@@ -2,11 +2,11 @@
  "area": "apps.playground.widgets.ScoreLanes.index",
  "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
  "files": [
-  "apps/playground/src/widgets/ScoreLanes/Ruler.tsx",
   "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
-  "apps/playground/src/widgets/ScoreLanes/Strips.tsx",
+  "apps/playground/src/widgets/ScoreLanes/clip-edit.ts",
   "apps/playground/src/widgets/ScoreLanes/drag.ts",
   "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+  "apps/playground/src/widgets/ScoreLanes/gesture.ts",
   "apps/playground/src/widgets/ScoreLanes/index.ts"
  ],
  "occasions": [
@@ -63,6 +63,61 @@
    "at": "2026-12-07T02:18:46.035Z",
    "matcher": "gpt-6.2-sol",
    "findings": 18
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2743724,
+   "minutes": 1.7291666666666665,
+   "at": "2026-12-23T05:05:09.201Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2421122,
+   "minutes": 1.3309,
+   "at": "2026-12-23T05:06:30.200Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2297326,
+   "minutes": 1.24615,
+   "at": "2026-12-23T05:07:46.121Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2557686,
+   "minutes": 1.484,
+   "at": "2026-12-23T05:09:16.207Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2508769,
+   "minutes": 1.4784833333333334,
+   "at": "2026-12-23T05:10:46.029Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -765,7 +820,11 @@
     ]
    },
    "sightings": [],
-   "sources": {}
+   "sources": {},
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "id": "D27"
+   }
   },
   {
    "id": "D29",
@@ -785,7 +844,11 @@
     ]
    },
    "sightings": [],
-   "sources": {}
+   "sources": {},
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "id": "D28"
+   }
   },
   {
    "id": "D30",
@@ -807,7 +870,11 @@
     ]
    },
    "sightings": [],
-   "sources": {}
+   "sources": {},
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "id": "D29"
+   }
   },
   {
    "id": "D31",
@@ -833,7 +900,11 @@
     ]
    },
    "sightings": [],
-   "sources": {}
+   "sources": {},
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "id": "D30"
+   }
   },
   {
    "id": "D32",
@@ -853,7 +924,11 @@
     ]
    },
    "sightings": [],
-   "sources": {}
+   "sources": {},
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "id": "D31"
+   }
   },
   {
    "id": "D33",
@@ -871,7 +946,11 @@
     "sightings": []
    },
    "sightings": [],
-   "sources": {}
+   "sources": {},
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "id": "D32"
+   }
   },
   {
    "id": "D34",
@@ -893,7 +972,11 @@
     "sightings": []
    },
    "sightings": [],
-   "sources": {}
+   "sources": {},
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "id": "D33"
+   }
   },
   {
    "id": "D35",
@@ -915,6 +998,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "id": "D34"
    }
   },
   {
@@ -939,6 +1026,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "id": "D35"
    }
   },
   {
@@ -961,6 +1052,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "id": "D36"
    }
   },
   {
@@ -986,11 +1081,404 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Alt-drag can link to a clip that is waiting for placement",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:120 (onUp)",
+   "severity": "medium",
+   "scenario": "Alt-drag a visible clip's start or end across the lane of a pending clip and release inside its nominal time span. The pending clip has no visible bar or link endpoint, yet the drop emits an edit targeting it. The equivalent drop on a pending header is rejected.",
+   "size": "line",
+   "cause": "clip hit spans include pending rows",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A link dropped on a header's visible entry can miss the header",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:123 (onUp)",
+   "severity": "medium",
+   "scenario": "Drop a link on a header whose clock can reach 500 ms but whose start is 1000 ms, in the visible part of its bar at 750 ms. The header is drawn from its entry, but the hit test starts at 1000 ms and silently discards the drop. The minimum-width bar for an instantaneous header similarly draws a region outside its hit span.",
+   "size": "function",
+   "cause": "drop spans use raw header times instead of the rendered extent",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "Choosing a hatch leaves the clip's explicit hatch and the rendered hatch out of sync",
+   "where": "apps/playground/src/widgets/ScoreLanes/clip-edit.ts:14 (clipEdit)",
+   "severity": "low",
+   "scenario": "Apply the story edit for “Hatch after” to a clip with explicit hatch `before`. The flags switch to after, but `hatchOf` still returns before from the preserved explicit field, so reopening the menu shows the old choice. Clearing the hatch has the same mismatch.",
+   "size": "line",
+   "cause": "hatch edit only updates the rendered flags",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Open-score scrubbing is canceled by the browser's touch pan",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx:124 (Lanes)",
+   "severity": "medium",
+   "scenario": "On a touch screen, begin scrubbing the open ruler and move diagonally far enough to start scrolling the page. The browser can claim the gesture and dispatch pointercancel even though the SVG captured the pointer. Scrubbing stops before the finger reaches its destination. The collapsed score already disables browser touch actions.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css"
+   ],
+   "size": "line",
+   "cause": "open score leaves native touch gestures enabled on its drag surfaces",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Shortening a clip during a drag can leave the old engine out mark pinning its end",
+   "where": "apps/playground/src/widgets/ScoreLanes/clip-edit.ts:8 (clipEdit)",
+   "severity": "medium",
+   "scenario": "Shorten a normal compiled two-pass clip with a placed out at 2000 ms to one 1000 ms pass. The preview retains the out mark at 2000 ms, and outOf takes the maximum of that mark and the new pass end, so the clip outline and end handle stay at the old end until the edit commits and recompiles. The preview should move the end as the pass count changes.",
+   "size": "function",
+   "cause": "preview preserves derived placement after changing the pass count",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Moving a compiled clip previews its old fade timing",
+   "where": "apps/playground/src/widgets/ScoreLanes/clip-edit.ts:7 (clipEdit)",
+   "severity": "medium",
+   "scenario": "Move an unanchored clip with a placed start at 1000 ms and a 300 ms fade-in to 2000 ms. The preview changes start but keeps marks.start at 1000 ms. fadeStart uses that old cue, so the outline begins at full weight instead of showing the same fade shifted with the clip. Links to placed marks already apply a move delta, so the link can move while the fade geometry still uses the old times.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+   ],
+   "size": "function",
+   "cause": "move preview translates only start",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A header entering partway through its fade redraws the fade from zero",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:126 (headerExtent)",
+   "severity": "medium",
+   "scenario": "A nested header cued at 1000 ms has a 400 ms fade-in and first becomes visible at 1200 ms. The header extent starts at entry but omits fadeFrom, so the polygon starts at zero weight at 1200 ms and reaches full weight at 1600 ms. The visible portion of a linear fade should start halfway up and finish at 1400 ms.",
+   "size": "line",
+   "cause": "visible entry is used as the fade origin",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A long fade-in cannot be cleared with Home while the clip is open-ended",
+   "where": "apps/playground/src/widgets/ScoreLanes/drag.ts:102 (limitEdit)",
+   "severity": "low",
+   "scenario": "Give the open-ended pulse in the Arrangement story a fade-in, focus that handle, and press Home. The control has a minimum of zero, but pressing Home emits no edit because the maximum is unbounded. A finite clip's fade-in resets to zero with the same key. The fade-out control has the same issue because its maximum is always unbounded.",
+   "size": "line",
+   "cause": "minimum edit incorrectly requires a finite maximum",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A secondary pointer can clear selection during an active drag",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx:136 (Lanes)",
+   "severity": "low",
+   "scenario": "Begin dragging a clip with one finger, then touch a blank part of the SVG with another. The move, up and cancel handlers ignore the second pointer, but the root pointerdown calls onSelect(null) unconditionally and removes the selection while the first pointer still holds the gesture.",
+   "size": "line",
+   "cause": "background press bypasses gesture ownership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A clip under a group cut disappears during a drag and jumps back on release",
+   "where": "apps/playground/src/widgets/ScoreLanes/drag.ts:15 (dragEdit)",
+   "severity": "medium",
+   "scenario": "In the Groups story, drag the movable settle clip from 3300 ms past its group's 4200 ms cut. The preview accepts a start after the visible end and its polygon disappears. Releasing clamps the start to 4199 ms in the story's commit handler, so the clip jumps back. The preview and commit should use the same move limit.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/story-edits.ts",
+    "apps/playground/src/widgets/ScoreLanes/clip-edit.ts"
+   ],
+   "size": "function",
+   "cause": "the group cut constrains committed moves only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Links to a pending header are drawn against a bar that is hidden",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx:103 (edgeAt)",
+   "severity": "low",
+   "scenario": "Open a composition with a group waiting on a start anchor and a display link from that group to a placed voice. HeaderLane hides the pending group's bar, yet edgeAt resolves the group through its nominal start and draws the link into the empty lane. A pending clip in the same state has its endpoint suppressed.",
+   "size": "line",
+   "cause": "endpoint visibility checks the clip but omits the header",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A clipped end handle snaps at the wrong pointer position when the clip fades out",
+   "where": "apps/playground/src/widgets/ScoreLanes/drag.ts:58 (endEdit)",
+   "severity": "medium",
+   "scenario": "In the Controls story set duration to 2000 ms, then drag wave's right-edge handle back to about 1600 ms. The one-pass bar ends at 1250 ms and the two-pass bar at 2250 ms, so the release is nearer the one-pass end. The calculation reads 1.6 passes and keeps two, because it converts the clipped bar end as though it were a pass boundary.",
+   "size": "function",
+   "cause": "clipped bar endpoint and pass endpoint use different origins",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "Returning an open-loop drag to its origin still truncates the loop",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:146 (useGesture)",
+   "severity": "medium",
+   "scenario": "Drag pulse's loop arrow left in the Arrangement story, move back to the exact starting pointer position, and release → an existing preview makes this a drag even with zero displacement, and the finite viewport snaps the infinite loop to eight passes. A drag returned to its origin should leave the loop open, while a press without a drag should still perform the button action.",
+   "size": "function",
+   "cause": "preview presence triggers a finite snap at zero displacement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Home cannot clear a fade out",
+   "where": "apps/playground/src/widgets/ScoreLanes/drag.ts:103 (limitEdit)",
+   "severity": "low",
+   "scenario": "Focus wave's fade-out control in the ScoreLanes story and press Home. Its 250 ms fade stays in place, although zero is the control's legal minimum and can be reached by ArrowLeft or a drag. Fade-in Home also becomes inert for an unbounded loop such as pulse.",
+   "size": "line",
+   "cause": "the lower limit is gated on a finite upper limit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A link gesture can choose the far side of a nested header",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:80 (useGesture)",
+   "severity": "medium",
+   "scenario": "When a nested group's owner opens after the group's cue, headerOf can supply an entry later than start. Alt-press just inside that group's visible left edge when the entry is past the midpoint between the cue and the end. The gesture originates at the end, although the press was beside the left edge of the bar. The drop hit test likewise uses the cue and can select the end from the visible left side, or accept a drop in the blank area before entry.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "function",
+   "cause": "link hit testing uses authored extent while the bar uses visible extent",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "An overlapping fade-in stays at its old slope while its handle is edited",
+   "where": "apps/playground/src/widgets/ScoreLanes/clip-edit.ts:12 (clipEdit)",
+   "severity": "medium",
+   "scenario": "The playground supplies fadePeak when a fade-out starts during the incoming fade. Drag that clip's fade-in handle toward zero. The preview changes fadeIn, but slopePolygon takes its entire rising segment from the original fadePeak.at and fadePeak.weight, so even a preview of zero retains the old gradual rise.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "function",
+   "cause": "fade edits preserve a derived peak that overrides the edited duration",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
    }
   }
  ],
  "lines": 777,
- "reviewAt": "3448fb7e218c2b207d0ff62f8d7d5f62f64622f7",
+ "reviewAt": "959aa8c2363ab846550de4299557c535cc7710d3",
  "fixMoves": [
   {
    "run": 10,
@@ -998,6 +1486,88 @@
    "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
    "to": "3448fb7e218c2b207d0ff62f8d7d5f62f64622f7",
    "changed": true
+  },
+  {
+   "run": 127,
+   "after": 5,
+   "from": "3448fb7e218c2b207d0ff62f8d7d5f62f64622f7",
+   "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "moved",
+   "after": 5,
+   "from": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "to": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
+   "changed": true
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
+   "to": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
+   "to": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
+   "to": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
+   "changed": false
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
+   "to": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
+   "changed": false
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
+   "to": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
+   "to": "959aa8c2363ab846550de4299557c535cc7710d3",
+   "kept": 1,
+   "gained": 2,
+   "lost": 2
   }
  ]
 }
