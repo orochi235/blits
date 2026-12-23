@@ -5,6 +5,8 @@ import { doneWatch } from './done';
 import { presenter, type Target } from './script';
 import { draw } from './view';
 
+/** Up to 200 slides, built whole before the first frame at a cost that grows faster than their count. */
+export const MAX_DECK_SIZE = 5;
 const CHECKPOINTS = 40;
 /** Frames sampled while the last target's build is playing, in slots no settled frame can take. */
 const MID_BUILD = 20;
@@ -30,6 +32,8 @@ const same = (a: number, b: number) =>
   Object.is(a, b) || Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b));
 
 export const deck: Make = ({ seed, size, lanes }) => {
+  if (!(size > 0 && size <= MAX_DECK_SIZE))
+    throw new RangeError(`deck size must be greater than 0 and at most ${MAX_DECK_SIZE}`);
   const d = build(seed, size, lanes);
   const pres = presenter(seed, d);
   const watch = doneWatch(d.handles);
