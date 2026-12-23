@@ -539,6 +539,28 @@ it('clears a delayed subject command from a mix that is no longer selected', () 
   expect(last('picked')).toMatchObject({ mix: mixId('agent-current-mix'), subject: null });
 });
 
+it('clears the outline on a delayed outline command from a mix that is no longer selected', () => {
+  const aMix = mix<unknown, Pose>(K, { name: 'agent-outline-former' });
+  const bMix = mix<unknown, Pose>(K, { name: 'agent-outline-current' });
+  disposers.push(
+    () => aMix.close(),
+    () => bMix.close(),
+  );
+  aMix.cue({ patch: clock, subjects: [{ name: 'former subject' }] });
+  bMix.cue({ patch: clock, subjects: [undefined] });
+  const { a, last } = setup({ outline: () => new DOMRect(1, 2, 3, 4) });
+  const pickMix = (name: string) =>
+    a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === name)?.id as number });
+  const box = () => document.querySelector('[data-blits-panel="outline"]');
+  pickMix('agent-outline-former');
+  const old = last('subjects')?.subjects[0]?.id as number;
+  pickMix('agent-outline-current');
+  a.send({ kind: 'outline', subject: last('subjects')?.subjects[0]?.id as number });
+  expect(box()).not.toBeNull();
+  a.send({ kind: 'outline', subject: old });
+  expect(box()).toBeNull();
+});
+
 it('picks from the current live mix when the old listed owner closes', () => {
   const el = document.createElement('i');
   document.body.appendChild(el);

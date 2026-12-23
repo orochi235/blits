@@ -342,10 +342,17 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     sendHold();
   };
 
+  /** The subject a command names, boxed since it can be undefined; null for one the picked mix does not know. */
+  const subjectOf = (id: number | null): { subject: unknown } | null => {
+    const e = current();
+    if (e === null || id === null || !ids.has(id)) return null;
+    const subject = ids.get(id);
+    return knows(e, subject) ? { subject } : null;
+  };
+
   const pickSubject = (id: number | null) => {
     const e = current();
-    const candidate = id === null || !ids.has(id) ? null : { subject: ids.get(id) };
-    picked = e !== null && candidate !== null && knows(e, candidate.subject) ? candidate : null;
+    picked = subjectOf(id);
     emit({ kind: 'picked', mix: e?.id ?? null, subject: picked === null ? null : id });
     emit({
       kind: 'samples',
@@ -442,7 +449,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         circle(c.on);
         return;
       case 'outline':
-        outline(c.subject === null || !ids.has(c.subject) ? null : { subject: ids.get(c.subject) });
+        outline(subjectOf(c.subject));
         return;
     }
   });

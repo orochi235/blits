@@ -44,6 +44,8 @@ section here.
   another mix meanwhile. It went on to watch the mix it was switching to, for good after a dispose.
 - When a held mix closes and `labelOf` throws for the mix left on its clock, the panel picks nothing and
   frees the clock. It stayed on the closed mix with the clock held.
+- An `outline` command that arrives after a switch to another mix clears the outline. It outlined a subject
+  of the mix before.
 
 ## 3.0.0
 
