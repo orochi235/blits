@@ -379,14 +379,6 @@ export function dataViewBytes(v: object): Uint8Array {
   return new Uint8Array(dataViewBuffer.call(v), dataViewOffset.call(v), dataViewLength.call(v));
 }
 
-/**
- * A value that starts a channel no fold writes into: only `merged` touches it after, and that
- * writes into indexed arrays alone, so other objects remain the patch's own.
- */
-export function first(v: unknown): unknown {
-  return Array.isArray(v) ? copy(v) : arrayCopy(v);
-}
-
 /** Whether `copy` can copy `v` faithfully, when it is an object. */
 export function copyable(v: object): boolean {
   return Array.isArray(v) || ArrayBuffer.isView(v) || plainObject(v);

@@ -275,7 +275,15 @@ export function rule(mode: OrderedMode, opts: StackOptions | undefined): Channel
       `${mode}() is a rule for color() or ink(), as color(${mode}()); a number has no base for it`,
     );
   };
-  const channel: Channel<number> = { kind: mode, merge: refuse, scale: refuse, lerp: refuse };
+  const channel: Channel<number> = {
+    kind: mode,
+    merge: refuse,
+    // Read by every check of a channel, so a kit that holds the rule bare hears this message.
+    get scale(): never {
+      return refuse();
+    },
+    lerp: refuse,
+  };
   const layers = opts?.layers;
   if (layers !== undefined) {
     if (!(Number.isInteger(layers) && layers >= 1 && layers <= MAX_LAYERS))

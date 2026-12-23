@@ -4,6 +4,7 @@ import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { rebuildMark } from '../../../src/engine/fold/step-sends.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../../src/engine/history/pack.js';
 import { lifeData } from '../../../src/engine/history/paging.js';
+import type { LivesLog } from '../../../src/engine/history/sent-pages.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -207,6 +208,93 @@ const sender = (pack: (state: { n: number }) => unknown = (state) => ({ ...state
     pack,
     unpack: (data) => ({ ...(data as { n: number }) }),
   });
+
+it('pages the sends of a pause’s earlier frames before memory lets go of them', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store },
+    stepMs: 10,
+    lanes: false,
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  const h = m.cue({ patch: sender() });
+  m.sync(50);
+  m.probe('a');
+  m.rate = 0;
+  // Two lives of one subject send in one paused frame, and the first pages its sends first.
+  m.sync(51);
+  h.seek(20);
+  m.probe('a');
+  m.drop('a');
+  m.probe('a');
+  const both = m.seq;
+  const counts = new Map<number, number>();
+  const log = () => {
+    const held = m.cued[0]?.subjects.get('a');
+    return (held && m.sends?.get(held)) ?? [];
+  };
+  let refuse = true;
+  const page = store.page;
+  store.page = (rows) => {
+    if (refuse && rows.some((r) => r.stream === 'sent' && r.seq > both)) throw new Error('full');
+    page(rows);
+  };
+  for (let i = 1; i <= 120; i++) {
+    m.sync(51 + i);
+    h.seek((i % 5) * 10);
+    if (refuse && i > 40) {
+      const before = [...log()];
+      let threw = false;
+      try {
+        m.probe('a');
+      } catch {
+        threw = true;
+      }
+      if (threw) {
+        // A store that refuses leaves every count where it was.
+        expect(log().slice(0, before.length)).toEqual(before);
+        refuse = false;
+        m.probe('a');
+      }
+    } else m.probe('a');
+    counts.set(m.seq, i % 5);
+    m.drain();
+  }
+  expect(refuse).toBe(false);
+  const rows = () => [...store.held.values()].filter((r) => r.stream === 'sent');
+  const inMemory = new Set(log().filter((_, i) => i % 3 === 0));
+  expect(rows().find((r) => r.seq === both)?.data).toMatchObject({ lives: [{}, {}] });
+  expect((log() as LivesLog).lives?.size ?? 0).toBe(0);
+  let paged = 0;
+  for (const [seq, n] of counts) {
+    if (inMemory.has(seq)) continue;
+    paged++;
+    const row = rows().find((r) => r.seq === seq);
+    expect(row && lifeData(row).data).toMatchObject({ n, rebuilt: { seq } });
+  }
+  expect(paged).toBeGreaterThan(50);
+  expect(log().length / 3).toBeLessThan(2 * 70);
+
+  // Back among the frames memory kept on either side of them, in order and once each.
+  m.rate = 1;
+  for (let t = 180; t <= 400; t += 10) {
+    m.sync(t);
+    m.probe('a');
+    m.drain();
+  }
+  await m.prepare(50);
+  m.seek(50);
+  const back = log();
+  const last = new Map<number, number>();
+  const order: number[] = [];
+  for (let i = 3; i < back.length; i += 3) {
+    const seq = back[i] as number;
+    if (order.at(-1) !== seq) order.push(seq);
+    last.set(seq, Math.max(0, back[i + 2] as number));
+  }
+  expect(order).toEqual([...new Set(order)].sort((x, y) => x - y));
+  for (const [seq, n] of counts) expect([seq, last.get(seq)]).toEqual([seq, n]);
+});
 
 it('packs each state apart when a patch’s pack hands back one object it reuses', () => {
   const store = memoryStore();

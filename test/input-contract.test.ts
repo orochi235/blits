@@ -5,15 +5,18 @@ import { shaderPatch } from '../src/gpu/shader-patch.js';
 import {
   angle,
   curve,
+  fold,
   gate,
   glide,
   keys,
   kit,
   lag,
+  last,
   level,
   max,
   mix,
   mul,
+  overlay,
   patch,
   scale,
   slew,
@@ -22,6 +25,7 @@ import {
   sum,
   ticker,
   tween,
+  vec,
   wave,
 } from '../src/index.js';
 
@@ -316,6 +320,28 @@ it('refuses a shared angle cue that would rewrite existing linear motion runs', 
   expect(() => turn.cue({ patch: moving })).toThrow(/different turns or motion space/);
   line.sync(50);
   expect(line.probe(part).x).toBeCloseTo(180);
+});
+
+it('refuses a channel whose scale could never run, having no rest to fade toward', () => {
+  type Loose = { x?: number; v?: number[] };
+  const scaled = { ...last<number>(), scale: (v: number, w: number) => v * w };
+  const x = /channel x has a scale but no rest to fade toward/;
+  const loose = kit<Loose>({ x: scaled, v: last<number[]>() });
+  const one = patch<Part, Loose>(0, () => ({ x: 1 }), { writes: ['x'] });
+  expect(() => mix<Part, Loose>(loose).cue({ patch: one })).toThrow(x);
+  expect(() => fold(loose, [{ x: 1 }], [0.5])).toThrow(x);
+  for (const v of [vec(2, scaled), vec([scaled, sum()]), vec([scaled, last<number>()])]) {
+    const wide = kit<Loose>({ x: last<number>(), v });
+    const make = () => fold(wide, [{ v: [1, 2] }], [0.5]);
+    if (v.scale === undefined) expect(make).not.toThrow();
+    else expect(make).toThrow(/channel v has a scale but no rest/);
+  }
+  // Stock channels with no rest have no scale, and a bare color rule says what it is for.
+  for (const v of [last<number[]>(), vec(2, last<number>()), vec([sum(), last<number>()])])
+    expect(v.scale).toBeUndefined();
+  expect(() =>
+    mix<Part, Loose>(kit<Loose>({ x: overlay(), v: last<number[]>() })).cue({ patch: one }),
+  ).toThrow('overlay() is a rule for color() or ink()');
 });
 
 it('refuses a shader helper named as one of its tables', () => {

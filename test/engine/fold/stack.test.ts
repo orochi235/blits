@@ -4,7 +4,7 @@ import { fold } from '../../../src/engine/fold/stack.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { ink, oklab } from '../../../src/values/color/color.js';
 import { quat } from '../../../src/values/geometry/rotation.js';
-import { patch } from '../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
   position: Vec<3>;
@@ -271,11 +271,31 @@ it('ignores an inherited value in a reused rest-less output', () => {
   type Pose = { pair?: [number, number] };
   const channels = kit<Pose>({ pair: vec([sum(), last<number>()]) });
   const m = mix<string, Pose>(channels, { lanes: false });
-  const outputs = [new Output(), Object.create({ pair: [10, 20] }) as Pose];
+  class Absent {
+    get pair(): [number, number] | undefined {
+      return undefined;
+    }
+  }
+  const outputs = [new Output(), new Absent(), Object.create({ pair: [10, 20] }) as Pose];
   for (const out of outputs) expect(m.probe('a', out).pair).toBeUndefined();
   m.cue({ patch: patch(0, () => ({ pair: [2, 30] }), { writes: ['pair'] }) });
   m.sync(0);
   for (const out of outputs) expect(m.probe('a', out).pair).toEqual([2, 30]);
+});
+
+it.each([true, false])('replaces an inherited getter that gives undefined, lanes %s', (lanes) => {
+  class Output {
+    get aim(): number | undefined {
+      return undefined;
+    }
+  }
+  const m = mix<string, { aim?: number }>(kit<{ aim?: number }>({ aim: last<number>() }), {
+    lanes,
+  });
+  m.cue({ patch: keys(100, [{ at: 0, delta: { aim: 3 } }]), loop: true });
+  m.sync(0);
+  const out = new Output();
+  for (let i = 0; i < 2; i++) expect(m.probe('a', out).aim).toBe(3);
 });
 
 it('preserves named array fields on a selected merge result', () => {
@@ -325,6 +345,60 @@ it('clamps signed and unsigned bigint arrays within storable bounds', () => {
   expect(() => fold(unfit, [{ x: BigInt64Array.of(0n) }])).toThrow(
     /no value this typed array can store/,
   );
+});
+
+it.each(['standalone', 'mixed'])(
+  'holds bigints outside a typed array to bigint bounds, %s',
+  (way) => {
+    type Pose = { one: bigint; many?: (bigint | number)[] };
+    const held = (bounds: readonly [number, number], one: bigint, many: (bigint | number)[]) => {
+      const channels = kit<Pose>({
+        one: {
+          rest: 0n,
+          bounds,
+          merge: (_a: bigint, b: bigint) => b,
+          scale: (v: bigint) => v,
+          lerp: (a: bigint) => a,
+        },
+        many: { ...last<(bigint | number)[]>(), bounds },
+      });
+      if (way === 'standalone') return fold(channels, [{ one, many }]);
+      const m = mix<string, Pose>(channels);
+      m.cue({ patch: patch(0, () => ({ one, many }), { writes: ['one', 'many'] }) });
+      m.sync(0);
+      return m.probe('a');
+    };
+    expect(held([-2.5, 10.5], 12n, [-12n, 12n, 4n, 12])).toEqual({
+      one: 10n,
+      many: [-2n, 10n, 4n, 10.5],
+    });
+    const vast = 1n << 80n;
+    expect(held([0, Infinity], vast, [vast, -vast])).toEqual({ one: vast, many: [vast, 0n] });
+    expect(held([-Infinity, 0], -vast, [vast])).toEqual({ one: -vast, many: [0n] });
+    for (const bounds of [
+      [Infinity, Infinity],
+      [-Infinity, -Infinity],
+      [0.25, 0.75],
+    ] as const) {
+      expect(() => held(bounds, 1n, [])).toThrow(/contain no bigint/);
+      expect(() =>
+        fold(kit<{ x?: BigInt64Array }>({ x: { ...last<BigInt64Array>(), bounds } }), [
+          { x: BigInt64Array.of(1n) },
+        ]),
+      ).toThrow(/no value this typed array can store/);
+    }
+  },
+);
+
+it('finds a bounded bigint rest at rest', () => {
+  const m = mix<null, { n: bigint }>(
+    kit<{ n: bigint }>({
+      n: { rest: 0n, bounds: [2, 10], merge: (_a, b) => b, scale: (v) => v, lerp: (a) => a },
+    }),
+  );
+  m.sync(0);
+  expect(m.probe(null)).toEqual({ n: 2n });
+  expect(m.atRest(null)).toBe(true);
 });
 
 it('keeps a replacement object’s nested arrays independent of both input deltas', () => {

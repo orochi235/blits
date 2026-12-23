@@ -4,7 +4,6 @@ import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
 import { Per } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
-import { first, hasArrayFields } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
@@ -13,7 +12,8 @@ import { clearAbsent, overwrite, owned } from './blank.js';
 import { currentScalar, foldNumber, isVec, numericGeometry } from './channels.js';
 import { foldMean } from './mean.js';
 import { indexed, near } from './rest-equality.js';
-import { clampIndexed } from './typed-bounds.js';
+import { closeLent, contributed, merged, openLent } from './take.js';
+import { clampBigInt, clampIndexed } from './typed-bounds.js';
 import { foldAxesApart } from './vec/axes.js';
 import { restsIn } from './vec/members.js';
 
@@ -68,13 +68,13 @@ export function restsAt(channel: Channel<unknown>, value: unknown, raw = false):
 function restingValue(channel: Channel<unknown>): unknown {
   const rest = channel.rest;
   if (channel.bounds === undefined) return rest;
-  if (typeof rest === 'number') return bound(channel, rest);
+  if (typeof rest === 'number' || typeof rest === 'bigint') return bound(channel, rest);
   if (indexed(rest)) {
     const [lo, hi] = channel.bounds;
     for (let i = 0; i < rest.length; i++) {
       const v = rest[i];
       if ((typeof v === 'number' || typeof v === 'bigint') && (v < lo || v > hi))
-        return bound(channel, first(rest));
+        return bound(channel, own(channel, rest));
     }
   }
   return rest;
@@ -100,27 +100,6 @@ export function axesRest(
   for (let a = 0; a < axes; a++)
     if (!nearRest(values[base + a] as number, sign * (rest[a] as number), 0)) return false;
   return true;
-}
-
-/**
- * An array returned by a pure merge may belong to the patch or the channel. Only the fold's
- * accumulator is available to overwrite when publishing that result in the pose.
- */
-export function merged(channel: Channel<unknown>, acc: unknown, b: unknown): unknown {
-  const r = channel.merge(acc, b);
-  if (r === acc) return r;
-  if (
-    r !== b ||
-    !Array.isArray(r) ||
-    !Array.isArray(acc) ||
-    acc.length !== r.length ||
-    hasArrayFields(r) ||
-    hasArrayFields(acc) ||
-    r.some((item) => typeof item === 'object' && item !== null)
-  )
-    return first(r);
-  for (let i = 0; i < r.length; i++) acc[i] = r[i];
-  return acc;
 }
 
 export type Values = Record<string, unknown>;
@@ -193,7 +172,7 @@ export function apply<I, O>(
               )
             : channel.fold
               ? channel.fold(pose[key], value, weight)
-              : merged(channel, pose[key], channel.scale(value, weight));
+              : merged(channel, key, pose[key], channel.scale(value, weight));
         continue;
       }
       if (this.means[slot]) {
@@ -208,8 +187,7 @@ export function apply<I, O>(
         bands[i] = next;
         banded = true;
       }
-      if (on)
-        pose[key] = pose[key] === undefined ? first(value) : merged(channel, pose[key], value);
+      if (on) pose[key] = contributed(channel, key, pose[key], value);
     }
   } finally {
     // A later channel can throw after an earlier one changed its live band.
@@ -230,12 +208,17 @@ export function clamp<I, O>(
   return pose;
 }
 
-/** A folded value held to its channel's bounds: a number clamped, an array clamped in place. */
+/**
+ * A folded value held to its channel's bounds: a number or a bigint clamped, and an array clamped in place, or
+ * where the channel's `copy` freezes the arrays it makes, into a new one.
+ */
 export function bound(channel: Channel<unknown>, v: unknown): unknown {
   const [lo, hi] = channel.bounds as readonly [number, number];
   if (typeof v === 'number') return v < lo ? lo : v > hi ? hi : v;
-  if (indexed(v)) clampIndexed(v, lo, hi);
-  return v;
+  if (typeof v === 'bigint') return clampBigInt(v, lo, hi);
+  if (!indexed(v)) return v;
+  const held = clampIndexed(v, lo, hi);
+  return held === v ? v : own(channel, held);
 }
 
 /**
@@ -360,7 +343,9 @@ export function foldWith<I, O>(
     if (l.owes(head.slot)) owed = head.slot;
     else if (l.alone(head.slot)) return pose as O;
   }
-  if (this.detours === 0) {
+  const outer = openLent();
+  try {
+    if (this.detours !== 0) return this.foldDetour(subject, pose, head, laned, dry, except, owed);
     const now = this.sampled;
     for (let held: Subject<unknown> | null = head; held !== null; held = held.next) {
       const voice = held.voice as Voice<I, O> | null;
@@ -373,8 +358,9 @@ export function foldWith<I, O>(
       this.apply(pose, voice, held, delta, this.w, subject);
     }
     return pose as O;
+  } finally {
+    closeLent(pose, outer);
   }
-  return this.foldDetour(subject, pose, head, laned, dry, except, owed);
 }
 
 /**

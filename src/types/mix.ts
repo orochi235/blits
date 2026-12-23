@@ -163,7 +163,8 @@ export interface Projection<I, O> {
   readonly timestamp: number;
   /**
    * The merged pose for one subject at this projection's timestamp. A channel without a rest is
-   * absent if no voice contributes to it. Declare its pose field optional.
+   * absent if no voice contributes to it. Declare its pose field optional. `out` is reset before any
+   * patch is read, as {@link Mix.probe | `Mix.probe`} says, so nothing in it may be read during the probe.
    */
   probe(subject: I, out?: O): O;
   /** How sure that pose is, per channel. The least sure voice that fed a channel decides. */
@@ -399,7 +400,9 @@ export interface Mix<I, O, H = unknown> {
    * reads by `pull`. An array `out` already holds for a `vec` channel, a `quat` that
    * runs on a lane, or a `color` that averages in OKLab or runs on a lane, is written in place where it is the channel's length, so a host that
    * kept one from an earlier probe into the same `out` sees it change: copy what has to outlast the
-   * next probe. An array in `out` must not also be a delta the probe reads.
+   * next probe. `out` is reset before any patch is read, so neither it nor an array in it may be something
+   * a patch, weight or signal reads during the probe, or a delta one gives. To apply a pose to its
+   * own subject, probe into a separate object and copy it over.
    * A channel without a rest is absent if no voice contributes to it. Declare its
    * pose field optional.
    *

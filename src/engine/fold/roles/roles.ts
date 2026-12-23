@@ -1,15 +1,15 @@
 import type { Channel } from '../../../types.js';
 import { recordBands, roleKept } from '../../history/history.js';
 import type { Lanes } from '../../lanes/lanes.js';
-import { first } from '../../mix/debug/clone.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { type RoleKey, roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Share } from '../../voice/records/everyone.js';
 import { isRested } from '../../voice/records/record.js';
 import type { Voice } from '../../voice/voice.js';
-import { merged, shareAfter, unband } from '../fold.js';
+import { shareAfter, unband } from '../fold.js';
 import { foldMean } from '../mean.js';
+import { closeLent, contributed, merged, openLent } from '../take.js';
 import { foldTaken } from '../vec/axes.js';
 import { keepDelta, roleScratch } from './role.js';
 
@@ -51,6 +51,7 @@ export function foldRoles<I, O>(
     this.roleScratch[this.roleDepth] = k;
   }
   this.roleDepth++;
+  const outer = openLent();
   try {
     k.n = 0;
     k.m = 0;
@@ -217,7 +218,7 @@ export function foldRoles<I, O>(
           // pose[key] is the copy of rest this fold made, so it is ours to write into.
           pose[key] = channel.fold
             ? channel.fold(pose[key], value, w)
-            : merged(channel, pose[key], channel.scale(value, w));
+            : merged(channel, key, pose[key], channel.scale(value, w));
           continue;
         }
         if (this.means[slot]) {
@@ -231,8 +232,7 @@ export function foldRoles<I, O>(
         const band = on[slot] as number;
         const passes = this.passes(band === 0 ? undefined : band === 1, w);
         on[slot] = passes ? 1 : 2;
-        if (passes)
-          pose[key] = pose[key] === undefined ? first(value) : merged(channel, pose[key], value);
+        if (passes) pose[key] = contributed(channel, key, pose[key], value);
       }
       if (logs) keepRole(this, subject, lead, on ?? null);
     }
@@ -257,6 +257,7 @@ export function foldRoles<I, O>(
     k.touched.length = 0;
     k.axial.fill(0);
     this.roleDepth--;
+    closeLent(pose, outer);
   }
 }
 

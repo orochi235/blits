@@ -41,6 +41,7 @@ import {
   type LerpInto,
   lerpInto,
   namesOf,
+  numericOf,
   reusesHeld,
   STOCK_BAND,
   type StockScalar,
@@ -626,7 +627,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.arrayRests = new Set(this.channels.map((c) => c.rest).filter(Array.isArray));
     this.arrayNames = this.names.filter((_, i) => {
       const c = this.channels[i] as Channel<unknown>;
-      return Array.isArray(c.rest) || c.rest === undefined;
+      // Any other channel's value may be an array, whatever its rest is.
+      return !(typeof c.rest === 'number' && numericOf(c)?.axes === 1);
     }) as string[];
     this.exclusive = createExclusive(this.arrayNames, this.arrayRests);
     this.pose = blanks(this.names as string[], this.channels);

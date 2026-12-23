@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kit, last, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import type { Channel, Mix } from '../src/types.js';
@@ -166,4 +166,48 @@ it('does not reset patch input shared with a rest-less output field', () => {
   const probe = m.probe(cell, { a: cell.points, b: cell.points });
   expect(probe).toEqual({ a: [0, 0], b: [3, 4] });
   expect(cell.points).toEqual([3, 4]);
+});
+
+describe.each([true, false])('an output array two channels name, lanes %s', (lanes) => {
+  type Shared = { point: number[]; payload: number | number[] };
+  const any: Channel<number | number[]> = {
+    rest: 0,
+    merge: (_a, b) => b,
+    scale: (v) => v,
+    lerp: (a, b, u) => (u < 0.5 ? a : b),
+  };
+  const play = () => {
+    const m = mix<string, Shared>(kit<Shared>({ point: vec(2, sum()), payload: any }), { lanes });
+    m.cue({ patch: keys<string, Shared>(100, [{ at: 0, delta: { point: [1, 2] } }]), loop: true });
+    m.sync(0);
+    const old = [8, 9];
+    expect(m.probe('a', { point: old, payload: old })).toEqual({ point: [1, 2], payload: 0 });
+    expect(old).toEqual([8, 9]);
+  };
+
+  it('is not written for one, whatever the other rests at', play);
+
+  it('nor where Function is refused', async () => {
+    vi.resetModules();
+    vi.stubGlobal('Function', function refuse() {
+      throw new EvalError('refused');
+    });
+    try {
+      const fresh = await import('../src/index.js');
+      const m = fresh.mix<string, Shared>(
+        fresh.kit<Shared>({ point: fresh.vec(2, fresh.sum()), payload: any }),
+        { lanes },
+      );
+      m.cue({
+        patch: fresh.keys<string, Shared>(100, [{ at: 0, delta: { point: [1, 2] } }]),
+        loop: true,
+      });
+      m.sync(0);
+      const old = [8, 9];
+      expect(m.probe('a', { point: old, payload: old })).toEqual({ point: [1, 2], payload: 0 });
+      expect(old).toEqual([8, 9]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

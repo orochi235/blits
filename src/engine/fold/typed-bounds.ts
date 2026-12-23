@@ -1,4 +1,4 @@
-import { typedArrayKind } from '../mix/debug/clone.js';
+import { copy, typedArrayKind } from '../mix/debug/clone.js';
 import type { Indexed } from './rest-equality.js';
 
 const bits32 = new Uint32Array(1);
@@ -31,43 +31,66 @@ function fitting(kind: string | undefined, limit: number, up: boolean): number {
   return up ? Math.ceil(limit) : Math.floor(limit);
 }
 
-function noFit(): never {
-  throw new RangeError('blits: channel bounds contain no value this typed array can store');
+function noFit(kind: string | undefined): never {
+  throw new RangeError(
+    `blits: channel bounds contain no ${kind === undefined ? 'bigint' : 'value this typed array can store'}`,
+  );
 }
 
-function clampBigInt(value: Indexed, lo: number, hi: number, unsigned: boolean): void {
-  const first = unsigned ? 0n : -(1n << 63n);
-  const last = unsigned ? (1n << 64n) - 1n : (1n << 63n) - 1n;
-  const min = Number.isFinite(lo) ? BigInt(Math.ceil(lo)) : first;
-  const max = Number.isFinite(hi) ? BigInt(Math.floor(hi)) : last;
-  if (min > max || min > last || max < first) noFit();
-  for (let i = 0; i < value.length; i++) {
-    const x = value[i] as bigint;
-    if (x < min) value[i] = min;
-    else if (x > max) value[i] = max;
-  }
+/** The least and greatest bigint a typed array stores; an array of any other kind stores them all. */
+const stored64: Record<string, readonly [bigint, bigint] | undefined> = {
+  BigInt64Array: [-(1n << 63n), (1n << 63n) - 1n],
+  BigUint64Array: [0n, (1n << 64n) - 1n],
+};
+
+/** The bigint a value below the bounds (`up`), or above them, is held to: the nearest inside them. */
+function bigEnd(lo: number, hi: number, up: boolean, kind?: string): bigint {
+  const limit = up ? lo : hi;
+  // The value is past this end, so an infinite one has every bigint on the same side of it.
+  if (!Number.isFinite(limit)) noFit(kind);
+  const end = BigInt(up ? Math.ceil(lo) : Math.floor(hi));
+  const range = kind === undefined ? undefined : stored64[kind];
+  if (up ? end > hi || (range && end > range[1]) : end < lo || (range && end < range[0]))
+    noFit(kind);
+  return end;
 }
 
-/** Clamp to the closest storable endpoint on the inside of the channel's bounds. */
-export function clampIndexed(value: Indexed, lo: number, hi: number): void {
+/** A bigint held to its channel's bounds. */
+export function clampBigInt(v: bigint, lo: number, hi: number): bigint {
+  return v < lo ? bigEnd(lo, hi, true) : v > hi ? bigEnd(lo, hi, false) : v;
+}
+
+/**
+ * Clamps to the closest storable endpoint on the inside of the channel's bounds, in place: a frozen
+ * array with a value to clamp is left as it is and a clamped copy given back.
+ */
+export function clampIndexed(given: Indexed, lo: number, hi: number): Indexed {
+  let value = given;
   const kind = ArrayBuffer.isView(value) ? typedArrayKind(value) : undefined;
-  if (kind === 'BigInt64Array' || kind === 'BigUint64Array') {
-    clampBigInt(value, lo, hi, kind === 'BigUint64Array');
-    return;
-  }
   const exact = kind === undefined || kind === 'Float64Array';
   let min: number | undefined;
   let max: number | undefined;
+  let bigMin: bigint | undefined;
+  let bigMax: bigint | undefined;
   for (let i = 0; i < value.length; i++) {
-    const x = value[i] as number;
+    const x = value[i] as number | bigint;
+    if (!(x < lo || x > hi)) continue;
+    if (value === given && Object.isFrozen(given)) value = copy(given) as Indexed;
+    if (typeof x === 'bigint') {
+      if (x < lo) bigMin ??= bigEnd(lo, hi, true, kind);
+      else bigMax ??= bigEnd(lo, hi, false, kind);
+      value[i] = x < lo ? bigMin : bigMax;
+      continue;
+    }
     if (x < lo) {
       min ??= exact ? lo : fitting(kind, lo, true);
       value[i] = min;
-    } else if (x > hi) {
+    } else {
       max ??= exact ? hi : fitting(kind, hi, false);
       value[i] = max;
-    } else continue;
+    }
     const stored = value[i] as number;
-    if (stored < lo || stored > hi) noFit();
+    if (stored < lo || stored > hi) noFit(kind);
   }
+  return value;
 }

@@ -8,6 +8,33 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A channel with a `scale` and no `rest` is refused, by `cue` and by `fold`.** The `scale` was never called, so a voice at
+  weight 0.5 contributed in full. Give the channel a `rest` to fade toward, or drop its `scale`. A blend rule
+  such as `overlay()` given to a kit bare, not inside `color()`, is now refused by `cue` too, not by the first probe of two voices.
+
+- `Mix.probe` and `Projection.probe` say that `out` is reset before any patch is read, so a patch can't read its input
+  from it: to apply a pose to its own subject, probe into a separate object.
+
+- A probe into an object whose fields share one array no longer writes a `vec` over the value of a custom channel that
+  rests at a number but can hold an array.
+
+- A probe into an object whose class has a getter for a channel with no rest no longer throws where the getter gives
+  `undefined`.
+
+- With a history store, a paused mix pages the step counts it lets go of, where it dropped them, and no longer keeps rows
+  of a subject's earlier lives for frames it has let go of.
+
+- Seeking a handle and probing over and over in one frame, under `history`, no longer grows memory with each seek.
+
+- Bounds hold every bigint to a bigint inside them. An array of bigints was given a number where one was clamped, a bigint
+  on its own wasn't clamped at all, and bounds of `[Infinity, Infinity]`, which hold no bigint, gave the largest a typed
+  array stores instead of throwing.
+
+- **Every value a pose takes from a patch or a channel is copied by one rule.** A plain object on a channel with no rest
+  was the patch's own, so editing a probed pose edited the patch. A channel's `copy` was asked only for its rest, so a
+  value it tells apart by the array it made lost what went with it. An array `copy` had frozen was written into, which threw.
+  `fold` copied an object before `merge` saw it, where a mix did not. A bounded rest is compared as `copy` makes it.
+
 - Grid changes made over recorded calls keep their original tape ownership when playback catches up during a debugger hold.
 
 - Watched subjects expire after two host frames during paused holds and across seeks.

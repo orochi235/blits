@@ -39,9 +39,10 @@ export interface Channel<V> {
    */
   fold?(into: V, v: V, w: number): V;
   /**
-   * A fresh copy of `v`. Optional. The mix makes one of `rest` for `fold` to write into. The mix
-   * copies arrays, typed arrays and plain objects itself. Every pose uses any other rest object,
-   * such as a class instance, as-is. Samples kept for velocity, retargets and history don't ask for
+   * A fresh copy of `v`. Optional. The mix makes one of `rest` for `fold` to write into, and one of
+   * each contribution or `merge` result a pose is given, which it never writes into except to clamp
+   * an array that isn't frozen. Without it the mix copies arrays, typed arrays and plain objects
+   * itself, and every pose uses any other object, such as a class instance, as-is. Samples kept for velocity, retargets and history don't ask for
    * it: they copy what the mix can copy itself and keep the rest by reference. A channel that mutates such values in place needs `copy`.
    * Without it, `cue` refuses a channel that has `fold`.
    */

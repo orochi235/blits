@@ -1,10 +1,10 @@
 import type { Channel, Kit } from '../../types.js';
 import { checkInkReplacement } from '../../values/color/color.js';
-import { copy } from '../mix/debug/clone.js';
 import { checkFold, owned } from './blank.js';
 import { namesOf, STOCK_BAND } from './channels.js';
-import { bound, merged } from './fold.js';
+import { bound } from './fold.js';
 import { foldMean, isMean } from './mean.js';
+import { closeLent, contributed, merged, openLent } from './take.js';
 
 /**
  * Folds deltas into one pose by a kit's arithmetic, with no mix and no clock. It folds them in
@@ -29,26 +29,31 @@ export function fold<O>(
     const rest = channel.rest;
     if (rest !== undefined) pose[key] = owned(channel, rest);
   }
-  for (let i = 0; i < deltas.length; i++) {
-    const given = weights?.[i] ?? 1;
-    const w = given > 1 ? 1 : given;
-    if (!(w > 0)) continue;
-    const delta = deltas[i] as Record<string, unknown>;
-    for (const key of names) {
-      const value = delta[key];
-      if (value === undefined) continue;
-      const channel = (kit as Record<string, Channel<unknown>>)[key] as Channel<unknown>;
-      if (channel.rest !== undefined && channel.scale)
-        pose[key] = channel.fold
-          ? channel.fold(pose[key], value, w)
-          : merged(channel, pose[key], channel.scale(value, w));
-      else if (isMean(channel))
-        foldMean(pose, key, names.indexOf(key), names.length, channel, value, w);
-      else if (w >= STOCK_BAND.on) {
-        if (channel.kind === 'ink(last)') checkInkReplacement(value);
-        pose[key] = copy(!Object.hasOwn(pose, key) ? value : channel.merge(pose[key], value));
+  const outer = openLent();
+  try {
+    for (let i = 0; i < deltas.length; i++) {
+      const given = weights?.[i] ?? 1;
+      const w = given > 1 ? 1 : given;
+      if (!(w > 0)) continue;
+      const delta = deltas[i] as Record<string, unknown>;
+      for (const key of names) {
+        const value = delta[key];
+        if (value === undefined) continue;
+        const channel = (kit as Record<string, Channel<unknown>>)[key] as Channel<unknown>;
+        if (channel.rest !== undefined && channel.scale)
+          pose[key] = channel.fold
+            ? channel.fold(pose[key], value, w)
+            : merged(channel, key, pose[key], channel.scale(value, w));
+        else if (isMean(channel))
+          foldMean(pose, key, names.indexOf(key), names.length, channel, value, w);
+        else if (w >= STOCK_BAND.on) {
+          if (channel.kind === 'ink(last)') checkInkReplacement(value);
+          pose[key] = contributed(channel, key, pose[key], value);
+        }
       }
     }
+  } finally {
+    closeLent(pose, outer);
   }
   for (const key of names) {
     const channel = (kit as Record<string, Channel<unknown>>)[key] as Channel<unknown>;
