@@ -13,7 +13,7 @@ export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed
   const out = marksOf(mix, from, to);
   const clock = mix.clock;
   for (const a of announcedMarks(clock, mix.transport.pager, from, to, mix.slot))
-    if (a.slot === mix.slot || (a.score !== undefined && (a.slot < 0 || clock.holds(a.slot))))
+    if (a.slot === mix.slot || (a.score !== undefined && clock.keeps(a)))
       out.push(a.listed);
   return sorted(out);
 }
@@ -23,9 +23,8 @@ export function listedAll(transport: Transport, from: number, to: number): Liste
   const out: Listed[] = [];
   // One at a time: a spread of a mix's marks can pass the engine's limit on arguments.
   for (const m of transport.members) for (const k of marksOf(m, from, to)) out.push(k);
-  // A mix's announcements leave with it; a read back to before its drop has it on again.
   for (const a of announcedMarks(transport, transport.pager, from, to))
-    if (a.slot < 0 || transport.holds(a.slot)) out.push(a.listed);
+    if (transport.keeps(a)) out.push(a.listed);
   return sorted(out);
 }
 

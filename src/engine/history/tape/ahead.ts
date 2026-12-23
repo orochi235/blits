@@ -135,7 +135,7 @@ function nextEvent(transport: Transport, c: Transport, t: number): number {
       if (inner !== undefined) for (const mark of Object.keys(inner)) sooner(markOf(m, v, mark));
     }
   for (const a of c.announced)
-    if (a.slot < 0 || c.members.some((m) => m.slot === a.slot)) sooner(markAt(c.pace, a, c.u));
+    if (c.keeps(a)) sooner(markAt(c.pace, a, c.u));
   return e < t ? e : Number.POSITIVE_INFINITY;
 }
 
@@ -183,6 +183,7 @@ function playTo(
 export function restage(c: Transport): Transport {
   const next = new Transport(undefined, true);
   next.offset = c.offset;
+  next.heard = c.heard;
   next.u = c.u;
   next.nextId = c.nextId;
   next.seq = c.seq;

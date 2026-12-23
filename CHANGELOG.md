@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An anchor no longer follows a mark announced by a mix that has since been dropped, as `Transport.marks` no longer lists it. A voice
+  placed on it before the drop keeps its time, and a seek back to before the drop has the mark answer again.
+
 - A `ticker` given `raf` without `now` goes by the frames' own timestamps alone. It slept toward a `grid` boundary by
   `performance.now()`, another clock, so it could wait in real time for a frame already there. Give `now` too to have it sleep.
 

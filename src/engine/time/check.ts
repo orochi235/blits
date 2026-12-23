@@ -66,15 +66,16 @@ export function checkPlacement<I, O>(
     return false;
   };
   const announcesTo = (asker: Waiting<I, O>, q: Query) =>
-    mix.announced.filter((a) =>
-      hears(
-        a,
-        q,
-        q.score ?? asker.spec.score,
-        q.score !== undefined,
-        asker.owner === null,
-        asker.slot,
-      ),
+    mix.announced.filter(
+      (a) =>
+        hears(
+          a,
+          q,
+          q.score ?? asker.spec.score,
+          q.score !== undefined,
+          asker.owner === null,
+          asker.slot,
+        ) && mix.clock.keeps(a),
     );
   const refuse = (): never => {
     throw new Error(`blits: ${spec.name ?? 'a voice'}'s placement waits on itself`);
