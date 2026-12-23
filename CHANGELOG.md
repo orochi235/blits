@@ -340,6 +340,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   now timed where the voice comes up to them: one it first ran back through was booked at that moment instead, and
   one already played could be taken again once a later hit moved.
 
+- `Watched.watch` reports each channel's own values for a `pull` whose arrays overlap. Every channel sharing an array
+  showed the numbers of the one written last.
+
 ## 3.0.0
 
 ### Breaking

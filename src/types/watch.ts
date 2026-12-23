@@ -218,7 +218,11 @@ export type Cloned<T> = T extends (...args: never[]) => unknown
  */
 export interface Pulled<I> {
   subjects: I[];
-  /** Copies of the columns it wrote, by channel. A channel the host pulled no array for is absent. */
+  /**
+   * Copies of the columns it wrote, by channel. Each has the channel's own values, even where the
+   * host gave two channels arrays that overlap, which keep only what was written last. A channel
+   * the host pulled no array for is absent.
+   */
   columns: { [channel: string]: Float64Array | undefined };
   /** Numbers per subject in each column. Older copies of blits may omit this. */
   axes?: { [channel: string]: number | undefined };

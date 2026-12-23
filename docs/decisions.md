@@ -309,6 +309,10 @@ DevTools extension's are in their READMEs.
   `core.marks.timing` D16, D17), not the one the last sync left: a host asks after it has made a call, and the old
   placement is one no frame will show. It places copies of the transport's mixes by the code a sync places them by, rather
   than work an anchor out a second time, and keeps them until something changes, since a panel asks of every voice.
+- **A watched pull reports what each channel wrote, not what its array was left holding** (2026-12-23, scour
+  `panel.index~b1` D48): `Pulled.columns` is keyed by channel, and a debugger plots channels. Two channels
+  given arrays that overlap leave only the last one's numbers there, so the pull keeps each channel's rows
+  apart while it is watched. An unwatched pull pays nothing for it.
 
 ## Source layout
 

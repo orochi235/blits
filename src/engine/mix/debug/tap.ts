@@ -162,9 +162,12 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       }),
       swap(mix, 'pull', (subjects: Iterable<unknown>, into: Record<string, Float64Array>) => {
         if (mix.readDepth > 0 || reading.mix !== null) return pull.call(mix, subjects, into);
-        pull.call(mix, subjects, into, (read, resolved) => {
+        pull.call(mix, subjects, into, (read, resolved, staged) => {
           const columns = Object.fromEntries(
-            resolved.map(({ key, out, axes }) => [key, written(out, read.length * axes)]),
+            resolved.map(({ key, out, axes }, c) => [
+              key,
+              written(staged?.[c] ?? out, read.length * axes),
+            ]),
           );
           const axes = Object.fromEntries(resolved.map(({ key, axes }) => [key, axes]));
           recordFrame(
