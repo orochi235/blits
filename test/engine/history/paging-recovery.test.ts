@@ -448,6 +448,23 @@ it('ages unread prepared pages by host time while the mix is paused', async () =
   expect(m.transport.pager?.loaded).not.toBeNull();
 });
 
+it('ages an unread prepared page while the mix is paused with nothing to page', async () => {
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, tape, store: memoryStore() },
+  }) as Mixer<string, { x: number }>;
+  for (const stamp of [0, 50, 100, 150]) m.sync(stamp);
+  m.rate = 0;
+  await m.prepare(0);
+  m.sync(170);
+  expect(m.project(0).timestamp).toBe(0);
+  await m.prepare(0);
+  m.sync(190);
+  expect(m.transport.pager?.loaded).not.toBeNull();
+  m.sync(201);
+  expect(m.transport.pager?.loaded).toBeNull();
+  expect(() => m.project(0)).toThrow(HistoryMiss);
+});
+
 it('archives an independent copy of stamped announcements', () => {
   const disk = memoryStore();
   const raw: Paged[] = [];

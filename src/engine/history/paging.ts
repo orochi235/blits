@@ -148,12 +148,8 @@ export function page(transport: Transport, records: Paged[], reach: number): voi
   const pager = transport.pager as Pager;
   pager.store.page(records);
   const loaded = pager.loaded;
-  if (loaded !== null) {
-    // While mix time is held the host clock still ages out the prepared copy.
-    if (loadedExpired(transport, loaded)) pager.loaded = null;
-    else for (const r of records) loaded.records.push(r);
-  }
   for (const r of records) {
+    loaded?.records.push(r);
     for (const pending of pager.pending) pending.records.push(r);
     if (r.stream === 'frame' && (pager.frame === null || r.seq > pager.frame.seq))
       pager.frame = { at: r.at, seq: r.seq };
@@ -176,6 +172,8 @@ export function pageTransport(transport: Transport): void {
   const history = transport.history;
   const pager = transport.pager;
   if (history === undefined || pager === null) return;
+  // While mix time is held the host clock still ages out the prepared copy.
+  if (pager.loaded !== null && loadedExpired(transport, pager.loaded)) pager.loaded = null;
   const reach = transport.now - history.ms;
   const records: Paged[] = [];
   const frames = transport.frames.outgoing(reach);
