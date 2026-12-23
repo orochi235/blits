@@ -509,8 +509,9 @@ export class Book<I, O> implements Booker {
       if (b.failed !== null) {
         // Behind the voice, the next pass over it is another to take.
         if (at <= voice.elapsedAt(this.host.now)) b.failed = null;
-      } else if (jumped && (played || b.past)) {
-        // The voice can come to it again from where the seek put it.
+      } else if (jumped && voice.state !== 'pending' && (played || b.past)) {
+        // The voice can come to it again from where the seek put it. One yet to start jumps only as its
+        // start moves.
         t.booked.delete(key);
         if (!played) retract(b);
       } else if (played) {

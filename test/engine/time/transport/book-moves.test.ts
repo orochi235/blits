@@ -99,6 +99,20 @@ describe('a mark the outside clock played before the mix got there', () => {
     expect(r.whens('mid')).toEqual([100]);
   });
 
+  it.each(['hit', 'mark'])(
+    'is not taken again as a voice yet to start has its start moved, a %s',
+    (kind) => {
+      const b = booked({ ahead: 150 });
+      b.sync(0);
+      b.m.cue({ ...cueOf(kind, 'mid', 20), start: 80 });
+      b.sync(0);
+      b.sync(16, 120);
+      b.m.rate = 0.9;
+      for (let t = 24; t <= 400; t += 8) b.sync(t, t + 104);
+      expect(b.whens('mid')).toEqual([100]);
+    },
+  );
+
   it('is let go of once its voice leaves', () => {
     for (const over of [0, 40]) {
       const b = played();

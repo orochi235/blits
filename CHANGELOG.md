@@ -27,6 +27,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A hit the outside clock played before its voice started is not taken again when that start moves.
+
 - **A voice's mark the outside clock played before the mix got there is not taken again when it moves later**, by a slowdown of
   its voice or an owner. It was, once host time passed the mark's old time. A seek that has the voice reach it again does take it
   again, in the booking window too.
