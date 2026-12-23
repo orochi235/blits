@@ -24,6 +24,7 @@ export function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>): void {
   copy.slot = mix.slot;
   standsFor(copy, mix);
   copy.projecting = true;
+  copy.unmoved = mix.unmoved;
   copy.gained = mix.gained;
   if (copy.lanes !== null) copy.lanes.gain = mix.gained;
   copy.holdsQuiet = mix.holdsQuiet;

@@ -28,7 +28,7 @@ export function wasReadEarly(mix: object, subject: unknown): boolean {
   return r !== undefined && (reference(subject) ? r.objects.has(subject) : r.values.has(subject));
 }
 
-/** Lets go of the reads every mix on a transport made before its clock first moved. */
-export function forgetEarly(mixes: readonly object[]): void {
-  for (const mix of mixes) reads.delete(mix);
+/** Lets go of the reads `mix` made before it first moved. */
+export function forgetEarly(mix: object): void {
+  reads.delete(mix);
 }

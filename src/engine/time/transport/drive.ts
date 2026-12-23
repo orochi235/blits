@@ -1,4 +1,4 @@
-import { seekNotice } from '../../history/seek/entry.js';
+import { seekUntold } from '../../history/seek/entry.js';
 import { preparedFloor } from '../../history/unpage.js';
 import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -41,7 +41,7 @@ export function driven(transport: Transport, timestamp: number): void {
     let tell: () => void;
     transport.driving = true;
     try {
-      tell = seekNotice(transport, t);
+      tell = seekUntold(transport, t);
     } finally {
       transport.driving = false;
     }

@@ -71,11 +71,7 @@ export function dropReplaced(t: Transport): void {
     takeOff(t, m, t.last);
     joins.delete(m);
     any = true;
-    if (m.bookers !== null)
-      for (const b of [...m.bookers]) {
-        if (!m.dropped) break;
-        b.sought();
-      }
+    t.unbook(m);
   }
   if (any && t.members.length === 0 && (t.rate !== 0 || t.ramping !== null)) t.woke();
 }

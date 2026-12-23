@@ -283,11 +283,55 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Watched subjects expire after two host frames during paused holds and across seeks.
 
+- A debugger's `knows` keeps the subjects a mix was read for before its first sync until that mix itself moves. A first sync that
+  threw after another mix on the transport had moved made it forget them.
+
+- The doc of a debugger's `knows` says that a `probe` given a `role` does not count as reading its subject.
+
+- A voice cued before the first sync that finds it already past its end is warned of on every mix on a transport, not only the
+  first to move.
+
+- A call a booker's `take` or `cancel`, or an `onSeek` listener, makes while a debugger's hold moves the clock is the host's: a cue is
+  recorded, and a rate or seek waits for `free`. A cue made in a held sync's `take` was lost on a seek back, and a rate set in a
+  held seek's `cancel` took effect at once.
+
+- A watched frame begins once its mixes have moved, before any callback made in it. A subject read by a booker's `take` or a wake
+  listener left `subjects()` a frame early, and so did one read as a mix running back came to rest.
+
+- A frame handed to a watcher stays closed. Another mix's watcher could reopen it by a read, and it came again on a later sync. A frame a
+  watcher began by its own sync is handed over once the outer sync is made, not a frame late, and is kept under a paused hold.
+
+- A seek to the frame a mix already stands at hands watchers nothing and expires no subjects.
+
+- A debugger's hold stops the clock however the host calls it. A `sync`, `seek`, `ramp` or `rebase` the host had bound before the hold
+  went past it and moved the paused mix.
+
+- Watching or holding a mix leaves a host's own wrapper on `transport.sync` in place. One made before the watch was skipped while it
+  lasted, and one made during it was lost when it stopped.
+
+- A seek to `{ frame }` made with a watched read pending goes to the frame it was given, on a mix or through a debugger's hold. A
+  watcher that changed the object, or sought back past that frame, sent it to another frame or had it throw.
+
+- A debugger's hold counts its first gap from the host's last sync. A second hold, taken before the host synced again,
+  counted from the time the first one stood at and leaped ahead.
+
+- A held sync or step that throws before the mix moves leaves the hold's clock where it was. The next `step` went on to
+  where the failed one was headed, and a mix whose first sync failed under a hold started at that sync's time.
+
+- `WatchedFrame.timestamp` is the host's timestamp at its last sync in every frame a debugger's hold makes, for a dropped mix, and for a
+  watch begun during the hold or after another stopped. It could give the hold's own clock or an older sync's timestamp.
+
 - Debug watches and holds refuse prohibited clock changes before delivering frames, changing state, or queueing host calls.
 
 - Watching a mix no longer keeps pre-sync subjects known after the first sync.
 
 - Dropped mixes report their stopped frame number and cap their watched history reach at the stopped time.
+
+- A debugger's `read(subject)` shows a mix as it stands after a sibling drops from its transport. It left out a change
+  made since the frame's read, such as an immediate `mute`.
+
+- A mix dropped from a transport with no history reports its `reach` as the time it stopped. It fell with the transport's
+  clock when that ran back.
 
 - Watched events retain the tags present when the host drained them.
 

@@ -2,15 +2,16 @@ import { release } from '../../../shared.js';
 import type { MixOptions, Registry, Watched } from '../../../types.js';
 import { axesOf } from '../../fold/channels.js';
 import { isVec } from '../../fold/vec/vec.js';
+import { reachOf } from '../../history/seek/entry.js';
 import { inspectPage } from '../../history/tape/inspect-page.js';
-import { projectStopped } from '../../history/tape/project.js';
+import { projectAll, projectStopped } from '../../history/tape/project.js';
 import { marksWithin } from '../../marks/within.js';
 import { sampleOf } from '../../time/grid.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
 import { refuseInAnyRead } from '../refuse.js';
 import { wasReadEarly } from './early-reads.js';
-import { hold, reachOf } from './hold.js';
+import { hold } from './hold.js';
 import { ctlOf, recentReads, tap, untap } from './tap.js';
 
 type Change = Parameters<Parameters<Registry['on']>[0]>[0];
@@ -152,8 +153,11 @@ export function register(mix: Any): void {
         : { ms: h.ms, tape: transport.tape !== undefined, added: added.has(transport) };
     },
     get reach() {
-      const reach = reachOf(transport, false);
-      return mix.dropped ? Math.min(mix.now, reach) : reach;
+      if (!mix.dropped) return reachOf(transport, false);
+      // Its transport's clock may run back past where it stopped, which only history follows.
+      return transport.history === undefined
+        ? mix.now
+        : Math.min(mix.now, reachOf(transport, false));
     },
     get sampled() {
       return mix.sampled;
@@ -188,6 +192,11 @@ export function register(mix: Any): void {
         return mix.bounded.length === 0 ? pose : mix.clamp(pose as Record<string, unknown>);
       }
       if (mix.dropped && time === mix.now) return projectStopped(mix).probe(subject);
+      // Live, so a sibling's drop in this frame does not have it read the frame as history kept it.
+      if (time === mix.now)
+        return projectAll(transport, time, undefined, undefined, undefined, true)
+          .of(mix)
+          .probe(subject);
       const archived = inspectPage(mix, subject, time);
       return archived === null ? mix.project(time).probe(subject) : archived.pose;
     },

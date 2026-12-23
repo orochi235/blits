@@ -1,182 +1,95 @@
 import type { Hold } from '../../../types.js';
-import { refuseSeek, seekUntold, validateSeek } from '../../history/seek/entry.js';
-import { checkSeek } from '../../history/seek/seek.js';
+import { reachOf, refuseSeek, seekUntold, seekWatched } from '../../history/seek/entry.js';
 import { deferHeldCall, hostAhead, muteHeldTape, nextStamp } from '../../history/tape/tape.js';
-import { seekable, seekableFrame } from '../../history/unpage.js';
-import { checkHostTime } from '../../time/clock.js';
-import { checkGrid } from '../../time/grid.js';
 import { commitGrids, setGrid as writeGrid } from '../../time/grid-set.js';
 import { above, jumpFrom } from '../../time/transport/stamps.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
 import { refuseInAnyRead } from '../refuse.js';
-import { ageEach, ctlOf, fit, flushEach, proto, swap } from './tap.js';
+import { ctlOf, fit } from './tap.js';
 
 type Any = Mixer<unknown, unknown>;
-
-/** The earliest mix time history reaches back to; a seek needs a tape besides. */
-export function reachOf(t: Transport, seeking: boolean): number {
-  const h = t.history;
-  if (h === undefined || (seeking && t.tape === undefined)) return t.now;
-  const kept = t.pager !== null ? Number.NEGATIVE_INFINITY : t.now - h.ms;
-  const memory = Math.max(t.born, t.floor, kept);
-  const prepared = seeking ? t.pager?.loaded?.t : undefined;
-  if (prepared !== undefined && prepared < memory) {
-    try {
-      seekable(t, prepared);
-      return prepared;
-    } catch {}
-  }
-  return memory;
-}
 
 export function hold(t: Transport): Hold {
   refuseInAnyRead(t.members, 'hold');
   const c = ctlOf(t);
   if (c.held !== null) throw new Error('blits: that mix is held already; free it first');
-  const p = proto(t);
-  const ramp = p.ramp as Transport['ramp'];
-  const rebase = p.rebase as Transport['rebase'];
-  const sync = p.sync as Transport['sync'];
-  const seekT = p.seek as Transport['seek'];
-  const setGrid = p.setGrid as Transport['setGrid'];
   const queue: (() => void)[] = [];
   const pending = t.takeDozedRamp();
-  if (pending !== null) queue.push(() => ramp.call(t, pending.rate, pending.over));
+  if (pending !== null) queue.push(() => t.ramp(pending.rate, pending.over));
   let rate = 0;
+  // The hold's own seeks and syncs under way. The host's callbacks run inside them, which
+  // `t.hosting` marks, and what those call is the host's.
   let quiet = false;
   let running = false;
   let freed = false;
-  // The host time the hold syncs the transport at, moved by the host's gaps at `rate`; the
-  // transport's own rate is left alone, so nothing the hold does lands in its history.
-  let line = t.last;
-  let host = t.last;
 
   const hushed = (fn: () => void) => {
     const was = quiet;
+    const { hosting } = t;
     quiet = true;
+    t.hosting = false;
     t.hushed++;
     try {
       fn();
     } finally {
       quiet = was;
+      t.hosting = hosting;
       t.unhush();
     }
   };
   /** The hold's own seek: hushed, but for its `onSeek` listeners, whose host calls wait as any do. */
-  const seekHeld = (to: number | { readonly frame: number }, beginsFrame = true) => {
+  const seekHeld = (to: number | { readonly frame: number }) => {
+    c.moves();
     let tell = () => {};
     hushed(() => {
-      tell = seekUntold(t, to, beginsFrame);
+      tell = seekUntold(t, to);
     });
     tell();
   };
   const defer = (fn: () => void) => {
-    if (t.replaying || quiet || freed) return false;
+    if (t.replaying || (quiet && !t.hosting) || freed) return false;
     queue.push(fn);
     return true;
   };
-  const later = (fn: () => void) => {
-    if (!defer(fn)) fn();
-  };
-  const at = (checked = false) => {
+  /**
+   * Syncs the transport at `line`, its own timestamp moved by the host's gaps at `rate`; its rate is
+   * left alone, so nothing the hold does lands in its history. `host` is the host's timestamp.
+   */
+  const at = (line: number, host = t.hostLast) => {
+    t.validateSync(line);
+    c.moves();
     const was = running;
+    const { hosting } = t;
     running = true;
+    t.hosting = false;
     try {
-      if (checked) t.syncChecked(line);
-      else sync.call(t, line);
+      t.syncChecked(line, host);
     } finally {
       running = was;
+      t.hosting = hosting;
     }
-  };
-
-  const timeKept = (to: number): number => {
-    const reach = reachOf(t, true);
-    if (to >= reach) return to;
-    // A prepared page can still cover the requested time before the in-memory reach.
-    try {
-      seekable(t, to);
-      return to;
-    } catch {
-      return reach;
-    }
-  };
-
-  /**
-   * Where a host's seek made now goes once it is made: a frame the hold's own seek let go
-   * meanwhile is gone, or numbers another, so it is sought by its time instead. A time outside
-   * the history still kept when the hold is freed lands at the earliest reachable time.
-   */
-  const pin = (to: number | { readonly frame: number }) => {
-    // Refused now, as an unheld seek is, rather than from `free`, where it would stop the rest.
-    validateSeek(t, to);
-    if (typeof to === 'number') return checkSeek(t, to) ? () => to : () => timeKept(to);
-    // Its number read now: the host may reuse the object it gave before the hold is freed.
-    const frame = { frame: to.frame };
-    const at = seekableFrame(t, frame.frame);
-    const f = t.frames.numbered(frame.frame);
-    if (f === undefined)
-      return () => {
-        try {
-          if (seekableFrame(t, frame.frame) === at) return frame;
-        } catch {}
-        return timeKept(at);
-      };
-    return () => {
-      if (t.frames.numbered(f.seq) === f) {
-        try {
-          seekableFrame(t, f.seq);
-          return frame;
-        } catch {}
-      }
-      return timeKept(f.at);
-    };
   };
 
   deferHeldCall.set(t, defer);
-  const puts: (() => void)[] = [() => deferHeldCall.delete(t)];
   const tape = t.tape;
-  if (tape !== undefined) {
-    // Behind its last call, leave the tape's future alone.
+  // Behind its last call, leave the tape's future alone.
+  if (tape !== undefined)
     muteHeldTape.set(
       t,
-      () => quiet || (running && !freed) || tape.timestampAt(tape.undoDepth()) !== undefined,
+      () =>
+        (!t.hosting && (quiet || (running && !freed))) ||
+        tape.timestampAt(tape.undoDepth()) !== undefined,
     );
-    puts.push(() => muteHeldTape.delete(t));
-  }
-  puts.push(
-    swap(t, 'ramp', (r: number, over: number) => {
-      refuseInAnyRead(t.members, 'ramp');
-      t.checkRamp(r, over);
-      later(() => ramp.call(t, r, over));
-    }),
-    swap(t, 'rebase', () => {
-      refuseInAnyRead(t.members, 'rebase');
-      later(() => rebase.call(t));
-    }),
-    swap(t, 'setGrid', (g: number, m: Any | null, origin?: number) => {
-      refuseInAnyRead(t.members, 'set the grid');
-      checkGrid(g);
-      later(() => setGrid.call(t, g, m, origin));
-    }),
-    swap(t, 'seek', (to: number | { readonly frame: number }) => {
-      const where = pin(to);
-      later(() => seekT.call(t, where()));
-    }),
-  );
-  for (const m of t.members) {
-    const mixSeek = proto(m).seek as Any['seek'];
-    puts.push(
-      swap(m, 'seek', (to: number | { readonly frame: number }) => {
-        if (t.shared) mixSeek.call(m, to);
-        else {
-          const where = pin(to);
-          later(() => mixSeek.call(m, where()));
-        }
-      }),
-    );
-  }
+  /** Gives the host's calls back to the transport. A handle kept after keeps none of those queued. */
+  const letGo = () => {
+    queue.length = 0;
+    deferHeldCall.delete(t);
+    muteHeldTape.delete(t);
+    c.held = null;
+    fit(t);
+  };
 
   /** Moves the held mixes `ms` of mix time on. */
   const stepBy = (ms: number) => {
@@ -188,24 +101,22 @@ export function hold(t: Transport): Hold {
       // Even a driver call can change the rate, so stop at its stamp before inverting the clock again.
       if (next !== undefined && boundary <= u && t.drive === null) {
         if (next.at > target) {
-          seekHeld(target, false);
+          seekHeld(target);
           break;
         }
         const depth = tape?.undoDepth();
-        line = Math.max(above(line), Math.max(boundary, above(t.u)) + t.offset);
-        at();
+        at(Math.max(above(t.last), Math.max(boundary, above(t.u)) + t.offset));
         if (freed || t.now === target) break;
         if (t.now > target || tape?.undoDepth() === depth) {
-          seekHeld(target, false);
+          seekHeld(target);
           break;
         }
         continue;
       }
       if (Number.isFinite(u)) {
-        line = Math.max(line, u + t.offset);
-        at();
+        at(Math.max(t.last, u + t.offset));
       } else if (tape !== undefined) {
-        seekHeld(target, false);
+        seekHeld(target);
       } else {
         throw new RangeError("blits: the mix's own rate is 0, so it never moves");
       }
@@ -219,18 +130,12 @@ export function hold(t: Transport): Hold {
       return !freed;
     },
     sync(ts) {
-      const next = Number.isNaN(line)
-        ? ts
-        : rate !== 0 && !Number.isNaN(host) && ts > host
-          ? line + (ts - host) * rate
-          : line;
-      checkHostTime(next);
-      line = next;
-      host = ts;
-      at(true);
+      const gap = rate !== 0 && ts > t.hostLast ? (ts - t.hostLast) * rate : 0;
+      at(Number.isNaN(t.last) ? ts : t.last + gap, ts);
     },
     free: () => handle.free(),
   };
+  fit(t);
 
   const live = () => {
     if (freed) throw new Error('blits: that hold was freed');
@@ -262,10 +167,9 @@ export function hold(t: Transport): Hold {
     },
     seek(to) {
       live();
-      validateSeek(t, to);
-      flushEach(t);
-      if (freed) return;
-      seekHeld(to);
+      seekWatched(t, to, (at) => {
+        if (!freed) seekHeld(at);
+      });
     },
     get grid() {
       return t.grid;
@@ -289,17 +193,13 @@ export function hold(t: Transport): Hold {
       if (!(ms >= 0 && ms < Number.POSITIVE_INFINITY))
         throw new RangeError(`blits: a hold steps a finite number of ms, 0 or more, not ${ms}`);
       if (ms === 0) return;
-      if (Number.isNaN(line))
+      if (Number.isNaN(t.last))
         throw new Error('blits: a mix that has never synced has nothing to step');
       if (t.tape === undefined && !Number.isFinite(hostAhead(t, t.now + ms)))
         throw new RangeError("blits: the mix's own rate is 0, so it never moves");
-      flushEach(t);
-      if (freed) return;
-      try {
-        stepBy(ms);
-      } finally {
-        ageEach(t);
-      }
+      c.frame(() => {
+        if (!freed) stepBy(ms);
+      });
     },
     free() {
       if (freed) return;
@@ -308,7 +208,7 @@ export function hold(t: Transport): Hold {
       const still = t.heldStill;
       t.heldStill = false;
       try {
-        rebase.call(t);
+        t.rebase();
         if (t.gridsHeld) commitGrids(t);
         // Still behind the guard on the tape, so a call made behind its last one cuts nothing.
         // One that throws now leaves the rest to run, and `free` to finish, as a ticker does.
@@ -319,12 +219,7 @@ export function hold(t: Transport): Hold {
             throwLater(err);
           }
       } finally {
-        // A handle kept after its free keeps none of the calls it made.
-        queue.length = 0;
-        for (const put of puts.reverse()) put();
-        puts.length = 0;
-        c.held = null;
-        fit(t);
+        letGo();
         t.woke();
         if (still) for (const m of [...t.members]) if (!m.dropped) m.wake();
       }
@@ -333,26 +228,21 @@ export function hold(t: Transport): Hold {
   // Last, once `handle` is made: a host woken here may close the mix, which frees the hold.
   t.heldStill = true;
   if (t.rebasing && !Number.isNaN(t.last)) {
-    flushEach(t);
-    if (freed) return handle;
     try {
-      at();
+      c.frame(() => {
+        if (!freed) at(t.last);
+      });
     } catch (error) {
       if (!freed) {
         freed = true;
-        queue.length = 0;
-        for (const put of puts.reverse()) put();
-        puts.length = 0;
-        c.held = null;
+        letGo();
         t.heldStill = false;
         t.restoreDozedRamp(pending);
-        fit(t);
       }
       throw error;
     }
   }
   if (freed) return handle;
-  fit(t);
   t.woke();
   // Each mix's own listeners too, as the hold's rate does; none where a woken host freed it.
   for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();

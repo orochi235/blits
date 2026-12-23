@@ -333,6 +333,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   general: { back: 'derived', copy: 'own' },
   sharers: { back: 'derived', copy: 'blank' },
   unshared: { back: 'derived', copy: 'blank' },
+  unmoved: { back: 'host', copy: 'share' },
   detours: { back: 'derived', copy: 'own' },
   roleVoices: { back: 'derived', copy: 'own' },
   roleTags: { back: 'fixed', copy: 'blank' },
@@ -431,6 +432,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   born: { back: 'fixed', copy: 'blank' },
   floor: { back: 'host', copy: 'blank' },
   last: { back: 'host', copy: 'blank' },
+  hostLast: { back: 'host', copy: 'blank' },
   // The host's clock still jumps at its next sync.
   rebasing: { back: 'host', copy: 'blank' },
   groupedRebase: { back: 'host', copy: 'blank' },
@@ -439,6 +441,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   grids: { back: 'logged', copy: 'own' },
   gridsHeld: { back: 'clock', copy: 'blank' },
   pace: { back: 'logged', copy: 'own' },
+  debug: { back: 'host', copy: 'blank' },
   heldStill: { back: 'host', copy: 'blank' },
   forgotTo: { back: 'host', copy: 'blank' },
   // Read only by a projection of a mix with no history.
@@ -464,6 +467,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   hushed: { back: 'scratch', copy: 'blank' },
   wakePending: { back: 'scratch', copy: 'blank' },
   syncing: { back: 'scratch', copy: 'blank' },
+  hosting: { back: 'scratch', copy: 'blank' },
   // Made before the seek, so none waits after it.
   dozedRamp: { back: 'clock', copy: 'blank' },
   seekEffects: { back: 'scratch', copy: 'blank' },
