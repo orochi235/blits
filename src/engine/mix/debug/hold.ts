@@ -1,5 +1,5 @@
 import type { Hold } from '../../../types.js';
-import { pin, reachOf, refuseSeek, seekUntold } from '../../history/seek/entry.js';
+import { reachOf, refuseSeek, seekUntold, seekWatched } from '../../history/seek/entry.js';
 import { deferHeldCall, hostAhead, muteHeldTape, nextStamp } from '../../history/tape/tape.js';
 import { commitGrids, setGrid as writeGrid } from '../../time/grid-set.js';
 import { above, jumpFrom } from '../../time/transport/stamps.js';
@@ -7,7 +7,7 @@ import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
 import { refuseInAnyRead } from '../refuse.js';
-import { ageEach, ctlOf, fit, flushEach } from './tap.js';
+import { ctlOf, fit } from './tap.js';
 
 type Any = Mixer<unknown, unknown>;
 
@@ -35,10 +35,11 @@ export function hold(t: Transport): Hold {
     }
   };
   /** The hold's own seek: hushed, but for its `onSeek` listeners, whose host calls wait as any do. */
-  const seekHeld = (to: number | { readonly frame: number }, beginsFrame = true) => {
+  const seekHeld = (to: number | { readonly frame: number }) => {
+    c.moves();
     let tell = () => {};
     hushed(() => {
-      tell = seekUntold(t, to, beginsFrame);
+      tell = seekUntold(t, to);
     });
     tell();
   };
@@ -53,6 +54,7 @@ export function hold(t: Transport): Hold {
    */
   const at = (line: number, host = t.hostLast) => {
     t.validateSync(line);
+    c.moves();
     const was = running;
     running = true;
     try {
@@ -89,14 +91,14 @@ export function hold(t: Transport): Hold {
       // Even a driver call can change the rate, so stop at its stamp before inverting the clock again.
       if (next !== undefined && boundary <= u && t.drive === null) {
         if (next.at > target) {
-          seekHeld(target, false);
+          seekHeld(target);
           break;
         }
         const depth = tape?.undoDepth();
         at(Math.max(above(t.last), Math.max(boundary, above(t.u)) + t.offset));
         if (freed || t.now === target) break;
         if (t.now > target || tape?.undoDepth() === depth) {
-          seekHeld(target, false);
+          seekHeld(target);
           break;
         }
         continue;
@@ -104,7 +106,7 @@ export function hold(t: Transport): Hold {
       if (Number.isFinite(u)) {
         at(Math.max(t.last, u + t.offset));
       } else if (tape !== undefined) {
-        seekHeld(target, false);
+        seekHeld(target);
       } else {
         throw new RangeError("blits: the mix's own rate is 0, so it never moves");
       }
@@ -155,10 +157,9 @@ export function hold(t: Transport): Hold {
     },
     seek(to) {
       live();
-      const where = pin(t, to);
-      flushEach(t);
-      if (freed) return;
-      seekHeld(where());
+      seekWatched(t, to, (at) => {
+        if (!freed) seekHeld(at);
+      });
     },
     get grid() {
       return t.grid;
@@ -186,13 +187,9 @@ export function hold(t: Transport): Hold {
         throw new Error('blits: a mix that has never synced has nothing to step');
       if (t.tape === undefined && !Number.isFinite(hostAhead(t, t.now + ms)))
         throw new RangeError("blits: the mix's own rate is 0, so it never moves");
-      flushEach(t);
-      if (freed) return;
-      try {
-        stepBy(ms);
-      } finally {
-        ageEach(t);
-      }
+      c.frame(() => {
+        if (!freed) stepBy(ms);
+      });
     },
     free() {
       if (freed) return;
@@ -221,10 +218,10 @@ export function hold(t: Transport): Hold {
   // Last, once `handle` is made: a host woken here may close the mix, which frees the hold.
   t.heldStill = true;
   if (t.rebasing && !Number.isNaN(t.last)) {
-    flushEach(t);
-    if (freed) return handle;
     try {
-      at(t.last);
+      c.frame(() => {
+        if (!freed) at(t.last);
+      });
     } catch (error) {
       if (!freed) {
         freed = true;

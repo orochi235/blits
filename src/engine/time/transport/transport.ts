@@ -91,10 +91,17 @@ export interface Frame {
   end?: number;
 }
 
-/** What a debugger watching or holding a transport does with the host's syncs. */
+/** What a debugger watching or holding a transport does with its syncs, and hears of its frames. */
 export interface Debugging {
   /** Takes a sync the transport has accepted, and calls `syncChecked` for it. */
   sync(timestamp: number): void;
+  /** Hands watchers the frame before `move`, a seek or step, and counts all `move` does as one frame. */
+  frame(move: () => void): void;
+  /**
+   * The mixes have moved into a new frame, before any host callback made in it. `back` is the frame a
+   * seek went back to, whose future is let go.
+   */
+  begins(back?: number): void;
 }
 
 /**
@@ -449,6 +456,7 @@ export class Transport implements TransportApi {
         throw error;
       }
       if (!Number.isNaN(before) && this.now > before) this.played(before, members);
+      this.debug?.begins();
       // Inside the sync, so it wakes no one and no sleep puts it off again; before the bookers, so a
       // rate one of their callbacks sets is the last word.
       this.unheld();
@@ -489,6 +497,7 @@ export class Transport implements TransportApi {
         this.u = stood.u;
         this.last = back;
       }
+      this.debug?.begins();
     }
     for (const m of this.members) m.stirred = true;
   }

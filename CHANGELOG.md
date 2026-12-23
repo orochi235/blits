@@ -271,6 +271,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Watched subjects expire after two host frames during paused holds and across seeks.
 
+- A watched frame begins once its mixes have moved, before any callback made in it. A subject read by a booker's `take` or a wake
+  listener left `subjects()` a frame early, and so did one read as a mix running back came to rest.
+
+- A frame handed to a watcher stays closed. Another mix's watcher could reopen it by a read, and it came again on a later sync. A frame a
+  watcher began by its own sync is handed over once the outer sync is made, not a frame late, and is kept under a paused hold.
+
+- A seek to the frame a mix already stands at hands watchers nothing and expires no subjects.
+
 - A debugger's hold stops the clock however the host calls it. A `sync`, `seek`, `ramp` or `rebase` the host had bound before the hold
   went past it and moved the paused mix.
 

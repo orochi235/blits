@@ -36,23 +36,19 @@ type Watcher = (frame: Frame) => void;
 
 /** Delivers frames in order when a watcher itself advances and reads the mix. */
 export class FrameDelivery {
-  private active?: number;
+  private sending = false;
   private backlog: {
     frame: Frame;
     active: ReadonlyMap<object, Watcher>;
     queued: [object, Watcher][];
   }[] = [];
 
-  delivering(seq: number): boolean {
-    return this.active === seq || this.backlog.some(({ frame }) => frame.seq === seq);
-  }
-
   send(frame: Frame, watchers: ReadonlyMap<object, Watcher>): void {
     this.backlog.push({ frame, active: watchers, queued: [...watchers] });
-    if (this.active !== undefined) return;
+    if (this.sending) return;
+    this.sending = true;
     try {
       for (let next = this.backlog.shift(); next !== undefined; next = this.backlog.shift()) {
-        this.active = next.frame.seq;
         const { frame, active, queued } = next;
         for (const [i, [id, fn]] of queued.entries())
           try {
@@ -62,7 +58,7 @@ export class FrameDelivery {
           }
       }
     } finally {
-      delete this.active;
+      this.sending = false;
     }
   }
 }

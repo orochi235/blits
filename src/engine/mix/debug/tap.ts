@@ -14,28 +14,55 @@ export interface Held {
   free(): void;
 }
 
-/** What watches and holds one transport, which hands it the host's syncs meanwhile. */
+/**
+ * What watches and holds one transport, which hands it the host's syncs meanwhile. A read is filed
+ * under the frame the transport says began last, its `visit`: `seq` alone cannot tell two apart, as
+ * a paused hold's syncs share one.
+ */
 class Ctl implements Debugging {
   tapped = 0;
-  frame = 0;
+  /** Counts the frames begun: one a sync, seek or held step, however many the engine plays in it. */
+  visit = 0;
+  /** The visit the move under way began, NaN before it has; null with none under way. */
+  private began: number | null = null;
   readonly pending = new Set<WeakRef<Any>>();
   held: Held | null = null;
 
   constructor(private readonly transport: Transport) {}
 
   sync(ts: number): void {
-    const t = this.transport;
-    flushEach(t);
-    const { held } = this;
-    const seq = t.seq;
+    this.frame(() => {
+      const { held } = this;
+      if (held?.active) held.sync(ts);
+      else this.transport.syncChecked(ts);
+    });
+  }
+
+  frame(move: () => void): void {
+    flushEach(this.transport);
+    const was = this.began;
+    this.began = Number.NaN;
     try {
-      if (!held?.active) t.syncChecked(ts);
-      else held.sync(ts);
-    } catch (error) {
-      if (t.seq !== seq) ageEach(t, this);
-      throw error;
+      move();
+    } finally {
+      this.began = was;
+      // What a watcher or callback read in a frame of its own meanwhile. Once, as a watcher that
+      // syncs and reads each time would never let it end.
+      flushEach(this.transport, this.visit);
     }
-    ageEach(t, this);
+  }
+
+  /** The move under way goes on: in a frame of its own where a callback has begun another since. */
+  moves(): void {
+    if (this.began !== null && this.began !== this.visit) this.began = Number.NaN;
+  }
+
+  begins(back?: number): void {
+    if (back !== undefined) cutReads(this.transport, back);
+    if (this.began !== null && !Number.isNaN(this.began)) return;
+    const visit = ++this.visit;
+    if (this.began !== null) this.began = visit;
+    if (this.tapped > 0) for (const m of this.transport.members) age(m, visit);
   }
 }
 
@@ -56,13 +83,8 @@ export function fit(t: Transport): void {
   t.debug = c.tapped > 0 || c.held !== null ? c : null;
 }
 
-/** Whether a mix on the transport, or dropped from it, has read a frame its watchers have yet to be handed. */
-export function owesFrames(t: Transport): boolean {
-  return (ctls.get(t)?.pending.size ?? 0) > 0;
-}
-
-/** Hands each watcher the frame its mix read, as one begins: a sync, or a hold's seek or step. */
-export function flushEach(t: Transport): void {
+/** Hands each watcher the frame its mix read, where it was read before the frame `before` began. */
+function flushEach(t: Transport, before = Number.POSITIVE_INFINITY): void {
   const pending = ctls.get(t)?.pending;
   if (!pending?.size) return;
   // A copy, as a watcher may drop its mix from the transport.
@@ -71,14 +93,7 @@ export function flushEach(t: Transport): void {
     const m = ref.deref();
     if (m !== undefined) members.add(m);
   }
-  for (const m of members) flush(m);
-}
-
-/** Lets go of the subjects each mix read that the frame just begun leaves behind. */
-export function ageEach(t: Transport, ctl = ctls.get(t)): void {
-  if (ctl === undefined || ctl.tapped === 0) return;
-  const frame = ++ctl.frame;
-  for (const m of t.members) age(m, frame);
+  for (const m of members) flush(m, before);
 }
 
 /**
@@ -103,12 +118,15 @@ interface Tap {
   /** Each subscription's watcher, so a stop removes its own though another shares the callback. */
   fns: Map<object, (frame: WatchedFrame<unknown, unknown>) => void>;
   frame: WatchedFrame<unknown, unknown> | null;
+  /** The visit `frame` was read in, and the last one handed over, which no later read reopens. */
+  visit: number;
+  handed: number;
   delivery: FrameDelivery;
   ref: WeakRef<Any>;
   /** The subjects the host read this frame and the one before, so a subject read once is not kept. */
   seen: Set<unknown>;
   was: Set<unknown>;
-  /** The frames `seen` and `was` were read in. */
+  /** The visits `seen` and `was` were read in. */
   seenAt: number;
   wasAt: number;
   seenSeq: number;
@@ -179,6 +197,8 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
     t = {
       fns: new Map(),
       frame: null,
+      visit: Number.NaN,
+      handed: Number.NaN,
       delivery: new FrameDelivery(),
       ref: new WeakRef(mix),
       seen: new Set(),
@@ -215,22 +235,22 @@ function stopper(ref: WeakRef<Any>, sub: object): () => void {
   };
 }
 
-/** Whether subjects read in frame `at` are recent where the mix stands: that frame or the one before. */
-const recent = (frame: number, at: number) => frame - at <= 1;
+/** Whether subjects read in visit `at` are recent in `visit`: that frame or the one before. */
+const recent = (visit: number, at: number) => visit - at <= 1;
 
 /** The subjects the host read in the frame the mix stands at and the one before. */
 export function recentReads(mix: Any): unknown[] {
   const t = taps.get(mix);
   const out: unknown[] = [];
   if (t === undefined) return out;
-  const frame = ctlOf(mix.transport).frame;
-  if (recent(frame, t.wasAt)) for (const s of t.was) out.push(s);
-  if (recent(frame, t.seenAt)) for (const s of t.seen) out.push(s);
+  const { visit } = ctlOf(mix.transport);
+  if (recent(visit, t.wasAt)) for (const s of t.was) out.push(s);
+  if (recent(visit, t.seenAt)) for (const s of t.seen) out.push(s);
   return out;
 }
 
 /** Forgets watched reads from the future a seek discarded. */
-export function cutReads(transport: Transport, seq: number): void {
+function cutReads(transport: Transport, seq: number): void {
   for (const m of transport.members) {
     const tap = taps.get(m);
     if (tap === undefined) continue;
@@ -247,12 +267,12 @@ export function retireTap(mix: Any): void {
   tap.was.clear();
 }
 
-/** Lets go of the subjects no longer recent, which the sync just made so with no read since. */
-function age(mix: Any, frame: number): void {
+/** Lets go of the subjects no longer recent, which the frame just begun made so. */
+function age(mix: Any, visit: number): void {
   const t = taps.get(mix);
   if (t === undefined) return;
-  if (t.was.size > 0 && !recent(frame, t.wasAt)) t.was.clear();
-  if (t.seen.size > 0 && !recent(frame, t.seenAt)) t.seen.clear();
+  if (t.was.size > 0 && !recent(visit, t.wasAt)) t.was.clear();
+  if (t.seen.size > 0 && !recent(visit, t.seenAt)) t.seen.clear();
 }
 
 /** Puts back what watching `mix` swapped, whoever is still watching. */
@@ -277,21 +297,24 @@ function recordFrame(
 ): void {
   const t = taps.get(mix);
   if (t === undefined) return;
-  const seq = mix.seq;
-  if (t.delivery.delivering(seq)) return;
-  const previous = t.frame;
-  if (previous === null || previous.seq !== seq) {
-    const ctl = ctlOf(mix.transport);
-    if (t.seenAt !== ctl.frame) {
+  const ctl = ctlOf(mix.transport);
+  const { visit } = ctl;
+  if (t.handed === visit) return;
+  const previous = t.visit === visit ? null : t.frame;
+  if (t.frame === null || previous !== null) {
+    const seq = mix.seq;
+    if (t.seenAt !== visit) {
       const old = t.was;
       old.clear();
       t.was = t.seen;
       t.wasAt = t.seenAt;
       t.wasSeq = t.seenSeq;
       t.seen = old;
-      t.seenAt = ctl.frame;
+      t.seenAt = visit;
     }
     t.seenSeq = seq;
+    if (previous !== null) t.handed = t.visit;
+    t.visit = visit;
     t.frame = {
       seq,
       now: mix.sampled,
@@ -305,14 +328,15 @@ function recordFrame(
   }
   write(t.frame as Frame);
   for (const subject of subjects) t.seen.add(subject);
-  if (previous !== null && previous !== t.frame) t.delivery.send(previous, t.fns);
+  if (previous !== null) t.delivery.send(previous, t.fns);
 }
 
-function flush(mix: Any): void {
+function flush(mix: Any, before: number): void {
   const t = taps.get(mix);
   const frame = t?.frame;
-  if (t === undefined || frame == null) return;
+  if (t === undefined || frame == null || !(t.visit < before)) return;
   t.frame = null;
+  t.handed = t.visit;
   ctlOf(mix.transport).pending.delete(t.ref);
   t.delivery.send(frame, t.fns);
   if (mix.dropped) retireTap(mix);

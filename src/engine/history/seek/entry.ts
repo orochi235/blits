@@ -1,5 +1,4 @@
 import type { Sought } from '../../../types/mix.js';
-import { ageEach, cutReads, flushEach, owesFrames } from '../../mix/debug/tap.js';
 import { refuseInAnyRead } from '../../mix/refuse.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { told } from '../tape/onseek.js';
@@ -17,23 +16,28 @@ export function seek(transport: Transport, to: number | { readonly frame: number
     const where = pin(transport, to);
     if (defer(() => seek(transport, where()))) return;
   }
-  seekNotice(transport, to)();
+  seekWatched(transport, to, (at) => seekUntold(transport, at)());
   // With no mix on it to stir, the transport itself was changed.
   if (transport.members.length === 0) transport.woke();
 }
 
-/** Validates and applies a seek, returning its listener notification. */
-export function seekNotice(
+/**
+ * Makes a seek as `made` does, handing each watcher the frame its mix read first. A frame the
+ * transport already stands at begins no other, so the one being read goes on.
+ */
+export function seekWatched(
   transport: Transport,
   to: number | { readonly frame: number },
-): () => void {
-  if (!owesFrames(transport)) {
+  made: (to: number | { readonly frame: number }) => void,
+): void {
+  const { debug } = transport;
+  if (debug === null || (typeof to !== 'number' && to.frame === transport.seq)) {
     validateSeek(transport, to);
-    return seekUntold(transport, to);
+    made(to);
+    return;
   }
   const where = pin(transport, to);
-  flushEach(transport);
-  return seekUntold(transport, where());
+  debug.frame(() => made(where()));
 }
 
 /** Refuses a seek that cannot begin, before delivering a pending watched frame. */
@@ -117,7 +121,6 @@ export function pin(
 export function seekUntold(
   transport: Transport,
   to: number | { readonly frame: number },
-  beginsFrame = true,
 ): () => void {
   transport.hushed++;
   let sought: Sought;
@@ -126,8 +129,6 @@ export function seekUntold(
     transport.unheld();
     sought = seekTo(transport, to);
     transport.replayRebaseGap = 0;
-    if (sought.back) cutReads(transport, sought.frame);
-    if (beginsFrame) ageEach(transport);
     n = ++transport.seeks;
   } finally {
     transport.unhush();

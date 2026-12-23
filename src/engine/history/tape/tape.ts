@@ -337,6 +337,7 @@ function begin(onto: Transport, at: number, now: number, lands: boolean): void {
   passDepartures(onto.members, now);
   // With no mix on it to move, its clock still moves.
   if (later) onto.now = now;
+  onto.debug?.begins();
 }
 
 /** The host time at which the mix clock reads `t`, under the rate it has now. */

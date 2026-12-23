@@ -316,6 +316,15 @@ DevTools extension's are in their READMEs.
   away a wrapper of the host's own. The cost is one null check a sync. `probe`, `pull` and `drain` are still swapped on a
   watched mix, since an unwatched one pays nothing for them.
 
+- **The engine says where a watched frame begins** (2026-12-23, scour `core.mix.debug.watch` D110, D114, D120, D129). A
+  transport counts a visit for its debugger at one place in a sync, after the mixes move and before the bookers, and one in a seek, before any
+  booker or listener. A sync that seeks, and a whole held `step`, is one visit, unless a callback in it begins another. A
+  sync that throws before the mixes move begins none, and so does a seek to the frame already stood at. An idle held sync
+  begins one though `seq` stands still. Watched reads are filed by visit, not `seq`, which a paused hold repeats.
+  A visit handed to a mix's watchers is closed: a later read in it is not recorded, even where the sync that handed it over then
+  threw. What a watcher read in a frame of its own is handed over once after the outer move, and what is read during that waits for the
+  next, or a watcher that syncs and reads each time would never let the sync end.
+
 ## Source layout
 
 - **`src/` has two levels** (Mike, 2026-12-06): `engine/` and `values/`, split into topical folders

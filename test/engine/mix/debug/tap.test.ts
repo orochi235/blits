@@ -568,3 +568,162 @@ it('reports the host’s timestamp for a mix dropped under a hold', () => {
   m.close();
   other.close();
 });
+
+describe('where a watched frame begins', () => {
+  /** Two mixes on one transport, and their entries. */
+  function pair() {
+    const t = transport({ history: { ms: 10_000, tape } });
+    const m = mix<Part, Pose>(K, { transport: t });
+    const other = mix<Part, Pose>(K, { transport: t });
+    m.cue({ patch: clock, start: 0 });
+    return { t, m, other, e: entryOf(m), second: entryOf(other) };
+  }
+  const read = (f: WatchedFrame<Part, Pose>) => f.probed.map((p) => p.subject.id).join();
+  /** A booker whose outside clock runs `probe` at each sync, as host code in the frame. */
+  const reads = (m: Mix<Part, Pose>, probe: () => void) =>
+    m.book({
+      ahead: 0,
+      late: 0,
+      clock: () => {
+        probe();
+        return 0;
+      },
+      take: () => {},
+    });
+
+  it.each(['playing', 'paused hold', 'running back'] as const)(
+    'files a booker’s read under the frame its sync made, %s',
+    (state) => {
+      const { t, m, other, e, second } = pair();
+      let armed = false;
+      e.watch(() => {});
+      second.watch(() => {});
+      t.sync(0);
+      t.sync(100);
+      if (state === 'running back') t.rate = -1;
+      const h = state === 'paused hold' ? e.hold() : null;
+      reads(m, () => {
+        if (!armed) return;
+        armed = false;
+        m.probe(a);
+        other.probe(b);
+      });
+      armed = true;
+      t.sync(116);
+      // One frame on, both are still listed, but for the reads a run back has since taken back.
+      t.sync(120);
+      expect([e.subjects(), second.subjects()]).toEqual(
+        state === 'running back' ? [[], []] : [[a], [b]],
+      );
+      t.sync(124);
+      expect([e.subjects(), second.subjects()]).toEqual([[], []]);
+      h?.free();
+      m.close();
+      other.close();
+    },
+  );
+
+  it('files a read a wake listener makes under the held step that woke it', () => {
+    const { t, m, other, e } = pair();
+    const frames: string[] = [];
+    e.watch((f) => frames.push(read(f)));
+    t.sync(0);
+    const h = e.hold();
+    t.sync(8);
+    m.onWake(() => m.probe(a));
+    h.step(16);
+    expect(e.subjects()).toEqual([a]);
+    t.sync(16);
+    expect(e.subjects()).toEqual([a]);
+    expect(frames).toEqual(['a']);
+    h.free();
+    m.close();
+    other.close();
+  });
+
+  it.each([false, true])('counts a sync that seeks as one frame, held %s', (held) => {
+    const { t, m, other, e } = pair();
+    e.watch(() => {});
+    for (const at of [0, 50, 100]) t.sync(at);
+    const early: Part = { id: 'early' };
+    t.rate = -1;
+    const h = held ? e.hold() : null;
+    if (h) h.rate = 1;
+    const stop = m.onSeek(() => m.probe(early));
+    t.sync(110);
+    expect(t.now).toBe(90);
+    stop();
+    // Standing still, so no seek back takes the read away: it was made one frame ago, then two.
+    if (h) h.rate = 0;
+    else t.rate = 0;
+    t.sync(120);
+    expect(e.subjects()).toEqual([early]);
+    t.sync(130);
+    expect(e.subjects()).toEqual([]);
+    h?.free();
+    m.close();
+    other.close();
+  });
+
+  it.each([false, true])('closes a handed-over frame to every watcher, held %s', (held) => {
+    const { t, m, other, e, second } = pair();
+    const frames: string[] = [];
+    e.watch((f) => frames.push(read(f)));
+    second.watch(() => m.probe(b));
+    t.sync(0);
+    const h = held ? e.hold() : null;
+    m.probe(a);
+    other.probe(a);
+    t.sync(16);
+    t.sync(32);
+    expect(frames).toEqual(['a']);
+    h?.free();
+    m.close();
+    other.close();
+  });
+
+  it.each([
+    [false, 'once'],
+    [true, 'once'],
+    [false, 'always'],
+    [true, 'always'],
+  ] as const)('hands over a frame a watcher’s own sync began, held %s, syncing %s', (held, how) => {
+    const { t, m, other, e } = pair();
+    const frames: number[] = [];
+    let host = 100;
+    e.watch((f) => {
+      frames.push(f.timestamp);
+      if (how === 'once' && frames.length > 1) return;
+      host++;
+      t.sync(host);
+      m.probe(a);
+    });
+    t.sync(host);
+    const h = held ? e.hold() : null;
+    m.probe(a);
+    t.sync(120);
+    expect(frames).toEqual([100, 101]);
+    h?.free();
+    m.close();
+    other.close();
+  });
+
+  it('goes on reading the frame a numbered seek leaves the mix in', () => {
+    const { t, m, other, e } = pair();
+    const frames: string[] = [];
+    e.watch((f) => frames.push(read(f)));
+    t.sync(0);
+    t.sync(100);
+    m.probe(a);
+    t.seek({ frame: t.seq });
+    const h = e.hold();
+    h.seek({ frame: t.seq });
+    m.probe(b);
+    expect(frames).toEqual([]);
+    h.step(10);
+    expect(frames).toEqual(['a,b']);
+    h.free();
+    m.close();
+    other.close();
+  });
+});

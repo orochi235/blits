@@ -466,6 +466,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
   transport.offset = transport.last - transport.u;
   transport.kept();
   transport.parked.settle(transport);
+  transport.debug?.begins(frame?.seq);
   for (const m of transport.members) {
     m.stir();
     const bookers = m.bookers;
@@ -488,6 +489,7 @@ function seekClock(transport: Transport, t: number): Sought {
   transport.offset = transport.last - transport.u;
   transport.tick(t);
   transport.now = t;
+  transport.debug?.begins();
   transport.sought(t);
   return { at: t, frame: transport.seq, back };
 }
