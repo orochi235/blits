@@ -90,6 +90,14 @@ export const deck: Make = ({ seed, size, lanes }) => {
     for (const cp of anytime) sampled.set(cp.frame, cp);
     for (const cp of [...sampled.values()].sort((a, b) => a.frame - b.frame)) {
       const runs = STEPS.flatMap((ms) => {
+        const failed = (how: string) => {
+          found.push({
+            kind: 'fail',
+            at: cp.frame,
+            what: `fresh replay of ${cp.label} at mix ${cp.now.toFixed(3)} and ${(1000 / ms).toFixed(0)} fps ${how}`,
+          });
+          return [];
+        };
         try {
           const fresh = build(seed, size, lanes);
           const got = new Float64Array(width);
@@ -97,6 +105,8 @@ export const deck: Make = ({ seed, size, lanes }) => {
           const n = Math.max(1, Math.ceil(delta / ms - 1e-9));
           try {
             fresh.m.seek(cp.start);
+            if (fresh.m.now !== cp.start)
+              return failed(`landed at mix ${fresh.m.now}, not ${cp.start}`);
             for (let j = 1; j <= n; j++) fresh.m.sync(j === n ? delta : j * ms);
             readInto(fresh, got);
           } finally {
@@ -104,12 +114,7 @@ export const deck: Make = ({ seed, size, lanes }) => {
           }
           return [{ ms, got }];
         } catch (e) {
-          found.push({
-            kind: 'fail',
-            at: cp.frame,
-            what: `fresh replay of ${cp.label} at mix ${cp.now.toFixed(3)} and ${(1000 / ms).toFixed(0)} fps threw ${String(e)}`,
-          });
-          return [];
+          return failed(`threw ${String(e)}`);
         }
       });
       const [base] = runs;

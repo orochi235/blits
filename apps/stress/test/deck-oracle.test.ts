@@ -75,6 +75,24 @@ test('a failed fresh replay preserves existing findings and checks later checkpo
   }
 });
 
+test('a fresh replay whose seek lands elsewhere is reported', async () => {
+  const real = vi.mocked(build).getMockImplementation();
+  if (!real) throw new Error('missing deck builder');
+  const live = make();
+  const off = real(0, 0.05, undefined);
+  const seek = off.m.seek.bind(off.m);
+  vi.spyOn(off.m, 'seek').mockImplementation((at) => seek((at as number) + FRAME_MS));
+  vi.mocked(build).mockReturnValueOnce(off);
+  try {
+    play(live);
+    expect(await live.check()).toEqual([
+      { kind: 'fail', at: 41, what: expect.stringContaining('60 fps landed at mix') },
+    ]);
+  } finally {
+    live.close();
+  }
+});
+
 test.each([NaN, Infinity])(
   'flags nonfinite poses produced by the live deck and fresh replays (%s)',
   async (bad) => {

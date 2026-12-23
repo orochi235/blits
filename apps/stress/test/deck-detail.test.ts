@@ -126,6 +126,34 @@ test('repeated failed presses coalesce by target and error', () => {
   }
 });
 
+type Seek = ReturnType<typeof build>['m']['seek'];
+test.each<[string, string, (seek: Seek, at: number) => void]>([
+  [
+    'throws',
+    'threw Error: no seek',
+    () => {
+      throw new Error('no seek');
+    },
+  ],
+  ['lands a frame off', 'landed at mix', (seek, at) => seek(Math.abs(at - FRAME_MS))],
+])('a press whose seek %s counts as no action and is reported', (_name, what, press) => {
+  const d = build(0, 0.05, undefined);
+  try {
+    const p = presenter(0, d);
+    p.act(41);
+    const before = p.latest();
+    expect(before).toBeDefined();
+    const seek = d.m.seek.bind(d.m);
+    vi.spyOn(d.m, 'seek').mockImplementation((at) => press(seek, at as number));
+    for (let frame = 42; frame < 5000; frame++) p.act(frame);
+    expect(p.stats()).toMatchObject({ seeks: 1, backs: 0, jumps: 0, mids: 0 });
+    expect(p.errors()[0]).toContain(what);
+    expect(p.latest()).toBe(what.startsWith('threw') ? before : undefined);
+  } finally {
+    d.m.close();
+  }
+});
+
 test('the deck draws only active builds and centers labels in short cards', () => {
   const d = build(0, 0.05, undefined);
   const fillText = vi.fn();
