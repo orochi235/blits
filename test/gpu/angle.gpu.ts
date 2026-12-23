@@ -1,7 +1,7 @@
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
-import { angle, kit, mix, mixer } from '../../src/index.js';
+import { angle, keys, kit, mix, mixer } from '../../src/index.js';
 import { close, readBack, test } from './harness.js';
 
 interface C {
@@ -17,7 +17,13 @@ const held = shaderPatch<C, P, { k: number }>(1000, {
   writes: ['hue'],
 });
 
-type Cue = { k: number; weight?: number; role?: string };
+type Cue = { k: number; weight?: number; role?: string; keyed?: boolean };
+/** The same angle as two stops the packer reads, rather than as a shader's parameter. */
+const stops = (hue: number) =>
+  keys<C, P>(1000, [
+    { at: 0, delta: { hue } },
+    { at: 1, delta: { hue } },
+  ]);
 
 /** Holds each cue's angle on the GPU and the CPU and compares them exactly. */
 async function agree(device: GpuDevice, cues: Cue[]) {
@@ -26,7 +32,7 @@ async function agree(device: GpuDevice, cues: Cue[]) {
     m.sync(0);
     for (const c of cues)
       m.cue({
-        patch: held.with({ k: c.k }),
+        patch: c.keyed ? stops(c.k) : held.with({ k: c.k }),
         subjects: cells,
         weight: c.weight ?? 1,
         loop: true,
@@ -76,3 +82,16 @@ for (const [a, b] of [
       { k: a, role: 'a' },
       { k: b, role: 'a' },
     ]));
+
+// Close to opposite, but still on one side of it as the keys pack them.
+for (const [a, b] of [
+  [0, 179.99999999],
+  [179.99999999, 0],
+  [10, 189.99],
+] as const)
+  for (const weight of [1, 0.5, 0.25])
+    test(`angle: keys at ${a} and ${b} in a role, the first at ${weight}, meet where the CPU has them`, (d) =>
+      agree(d, [
+        { k: a, role: 'a', weight, keyed: true },
+        { k: b, role: 'a', weight: 0.5, keyed: true },
+      ]));

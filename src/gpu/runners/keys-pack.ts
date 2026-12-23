@@ -22,6 +22,20 @@ export function numbersOf(
   return list as ArrayLike<number>;
 }
 
+/** A stop's `value` as the numbers a channel of `code` interpolates, or undefined where it has none. */
+export function stopOf(
+  value: unknown,
+  code: ChannelCode,
+  width: number,
+): ArrayLike<number> | undefined {
+  let v = value;
+  if (code.blend !== undefined && Array.isArray(v)) {
+    if (code.blend === 'free' && v.length !== 4) v = asColor(v);
+    else if (code.blend === 'stack' && (v.length === 4 || v.length === 5)) v = asColor(v);
+  }
+  return numbersOf(v, width, code.oneAxisVector);
+}
+
 /** Match constructor-supplied lerps across otherwise distinct kit instances. */
 function sameLerp(
   patch: Patch<unknown, Record<string, unknown>, unknown>,
@@ -48,7 +62,7 @@ function sameLerp(
 }
 
 /** Keeps a stop rounded to the same side of the half-turn cut as the authored angle. */
-function angleStop(value: number, turn: number): number {
+export function angleStop(value: number, turn: number): number {
   const wrapped = shortWay(value, turn);
   const half = Math.fround(turn) / 2;
   const rounded = Math.fround(wrapped);
@@ -92,13 +106,7 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
       // The first stop's easing shapes no segment, so the GPU never reads it.
       const curve = gpuCurve(k === 0 ? undefined : pt.ease);
       if ('why' in curve) return curve;
-      let value = pt.value;
-      if (code.blend !== undefined && Array.isArray(value)) {
-        if (code.blend === 'free' && value.length !== 4) value = asColor(value);
-        else if (code.blend === 'stack' && (value.length === 4 || value.length === 5))
-          value = asColor(value);
-      }
-      const v = numbersOf(value, width, code.oneAxisVector);
+      const v = stopOf(pt.value, code, width);
       if (v === undefined) return { why: 'a stop holds a value the GPU cannot read' };
       const packed = Math.fround(pt.at);
       if (k > 0 && packed === phase && pt.at !== track.all[k - 1]?.at)

@@ -13,7 +13,7 @@ import type { GpuBuffer, GpuDevice } from './webgpu.js';
 import type { Weighs } from './weight.js';
 
 /** Twin check tolerances: what f32 math and the order of its operations leave apart from f64. */
-const RELATIVE = 1e-4;
+export const RELATIVE = 1e-4;
 /** Absolute tolerance: a color's trip through linear sRGB and back leaves about 4e-4 in f32. */
 const ABSOLUTE = 1e-3;
 const SAMPLES = 16;

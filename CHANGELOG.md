@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Two `keys` voices of one role holding angles or `ink` hues almost exactly opposite each other blend on the CPU**, with a
+  reason, where f32 rounding would take them the other way round the wheel. They could show half a turn off.
+
 - A `linear` easing with a steep ramp between two inputs so close that f32 bends it stays on the CPU, with a reason. Only
   inputs that round to the same f32 did.
 
