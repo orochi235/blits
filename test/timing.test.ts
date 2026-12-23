@@ -706,6 +706,52 @@ describe('owners', () => {
     });
   });
 
+  it('that a ramp turns back just as they reach its start start it there', () => {
+    for (const lead of [0, 150]) {
+      const m = made();
+      const owner = m.owns({ seek: -lead });
+      const h = m.cue({ owner, patch: on(), start: 100 - lead, seek: 50 });
+      m.sync(0);
+      owner.ramp(-1, 400);
+      const said = m.timing(h);
+      expect(said.shows).toEqual({ from: 200, to: 341.4213562373095 });
+      for (const t of [100, 200]) m.sync(t);
+      expect(m.probe(0).x).toBe(1);
+      expect(m.timing(h).shows).toEqual(said.shows);
+      m.sync(341);
+      expect(m.probe(0).x).toBe(1);
+      m.sync(342);
+      expect(m.probe(0).x).toBe(0);
+    }
+  });
+
+  it('running back over a plateau held at its start start it there', () => {
+    const remap = {
+      window: [0, 400] as [number, number],
+      length: 400,
+      curve: (u: number) => (u < 0.25 ? u : u < 0.75 ? 0.25 : 3 * u - 2),
+    };
+    // Opened partway along the plateau, and just as it comes to it.
+    for (const seek of [200, 300]) {
+      const m = made();
+      const h = m.cue({
+        owner: m.owns({ rate: -1, seek, remap }),
+        patch: on(),
+        start: 100,
+        seek: 200,
+      });
+      const said = m.timing(h);
+      expect(said).toMatchObject({ state: 'shows', elapsed: 200 });
+      expect(said.shows?.from).toBe(0);
+      let last = 0;
+      for (let t = 0; t < 700; t++) {
+        m.sync(t);
+        if (m.probe(0).x !== 0) last = t;
+      }
+      expect(Math.abs((said.shows?.to as number) - last)).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('running back from at or before its start never start it', () => {
     for (const seek of [900, 1000])
       expect(under({ rate: -1, seek }, { start: 1000, seek: 250 }).state).toBe('never');

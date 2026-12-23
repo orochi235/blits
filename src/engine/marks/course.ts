@@ -350,13 +350,44 @@ function firstStart<I, O>(
       const b = Math.min(s.to, hi);
       if (!(b > a)) continue;
       const local = childTime(s, above.voice, a);
-      if (local > start || (local === start && s.way >= 0)) return a;
+      if (local > start || (local === start && opensOn(s, above.voice, start, a))) return a;
       if (s.way > 0) {
         const t = reachChild(s, above.voice, start);
-        if (t < b) return Math.max(a, t);
+        // It can get there just as the stage ends, where a ramp turns it back.
+        if (t < b || (t === b && childTime(s, above.voice, b) >= start)) return Math.max(a, t);
       } else if (s.way < 0 && !waits && childTime(s, above.voice, b) <= 0) return Infinity;
     }
   return Infinity;
+}
+
+/**
+ * Whether a child starts at mix time `t`, its owner's stage reading its very start then: as `startsOn`
+ * has it, on a clock not running back, or one held there a while before it does.
+ */
+function opensOn<I, O>(s: Stage<I, O>, owner: Voice<I, O>, start: number, t: number): boolean {
+  return s.way >= 0 || standsAt(s, owner, t) || reachChild(s, owner, start, true) > t + 1e-6;
+}
+
+/** Whether what the children of `owner`, on stage `s`, read stands still at mix time `t`: as a ramp turns, or on a remap's plateau. */
+function standsAt<I, O>(s: Stage<I, O>, owner: Voice<I, O>, t: number): boolean {
+  let voice = owner;
+  for (let on: Stage<I, O> | null = s; on !== null; on = on.under) {
+    if (voice.remap !== null && childSpeed(voice.remap, readStage(on, t)) === 0) return true;
+    const { curve, rate } = on.leg;
+    if (curve === null) {
+      if (rate === 0) return true;
+    } else {
+      // Rounding can leave the turn a hair off 0.
+      const { from, to } = curve.ramp ?? { from: rate, to: rate };
+      if (
+        Math.abs(rateWith(curve, localAt(on, t))) <=
+        1e-12 * Math.max(Math.abs(from), Math.abs(to))
+      )
+        return true;
+    }
+    if (on.owner !== null) voice = on.owner;
+  }
+  return false;
 }
 
 const ALWAYS: Span = [-Infinity, Infinity];

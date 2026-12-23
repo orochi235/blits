@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Mix.timing` of a child whose owner reaches its start just as a ramp turns it back, or runs back over a stretch its `remap`
+  holds there, says when it shows, as the mix starts it there. It said `never`.
+
 - `Mix.timing` of a child under an owner running back over a stretch its `remap` holds keeps the child's start, and a rate or
   seek written there, in force until the owner leaves the stretch. They ended as it reached it, so `shows` ended early or
   ran on a clock the child had already gone back from.
