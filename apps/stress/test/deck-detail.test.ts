@@ -160,22 +160,20 @@ function completion() {
   return { promise, resolve };
 }
 
+/** A handle whose state and promise the test sets, and the watcher over it. */
+function watched(state: Handle<never>['state'], done: Promise<void>) {
+  const handle = { id: 42, state, done };
+  return { handle, watch: doneWatch([handle as Handle<never>]) };
+}
+
 test('duplicate done findings identify the frame the duplicate resolved', async () => {
   const original = completion();
   const duplicate = completion();
-  let done = original.promise;
-  const handle = {
-    id: 42,
-    state: 'done',
-    get done() {
-      return done;
-    },
-  } as Handle<never>;
-  const watch = doneWatch([handle]);
+  const { handle, watch } = watched('done', original.promise);
   watch.scan(1);
   original.resolve();
   await null;
-  done = duplicate.promise;
+  handle.done = duplicate.promise;
   watch.scan(2);
   watch.scan(3);
   duplicate.resolve();
@@ -183,4 +181,47 @@ test('duplicate done findings identify the frame the duplicate resolved', async 
   expect(watch.findings()).toEqual([
     { kind: 'fail', at: 3, what: expect.stringContaining('resolved done a second time') },
   ]);
+});
+
+test('a replacement done promise gets a grace window of its own', async () => {
+  const original = completion();
+  const { handle, watch } = watched('done', original.promise);
+  original.resolve();
+  for (let f = 0; f <= 100; f++) {
+    watch.scan(f);
+    await null;
+  }
+  handle.done = Promise.resolve();
+  watch.scan(101);
+  await null;
+  watch.scan(102);
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 101, what: expect.stringContaining('resolved done a second time') },
+  ]);
+});
+
+test('a done that resolves a frame before its voice is done is flagged as early', async () => {
+  const c = completion();
+  const { handle, watch } = watched('live', c.promise);
+  watch.scan(1);
+  c.resolve();
+  await null;
+  watch.scan(2);
+  handle.state = 'done';
+  watch.scan(3);
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 1, what: expect.stringContaining('before it was done') },
+  ]);
+});
+
+test('a done whose voice a seek back revived before its handler ran is not early', async () => {
+  const c = completion();
+  const { handle, watch } = watched('done', c.promise);
+  watch.scan(1);
+  c.resolve();
+  handle.state = 'live';
+  handle.done = completion().promise;
+  await null;
+  watch.scan(2);
+  expect(watch.findings()).toEqual([]);
 });
