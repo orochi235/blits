@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A channel with a `scale` and no `rest` is refused, by `cue` and by `fold`.** The `scale` was never called, so a voice at
+  weight 0.5 contributed in full. Give the channel a `rest` to fade toward, or drop its `scale`. A blend rule
+  such as `overlay()` given to a kit bare, not inside `color()`, is now refused by `cue` too, not by the first probe of two voices.
+
 - `Mix.probe` and `Projection.probe` say that `out` is reset before any patch is read, so a patch can't read its input
   from it: to apply a pose to its own subject, probe into a separate object.
 

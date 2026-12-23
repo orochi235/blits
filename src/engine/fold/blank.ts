@@ -37,9 +37,13 @@ export function blanks<O>(
   return () => new P();
 }
 
-/** Checks a channel can weigh and copy its rest when folded. */
+/** Checks a channel can weigh and copy its rest when folded, and claims no fade without one. */
 export function checkFold(channel: Channel<unknown>, key: PropertyKey): void {
   const rest = channel.rest;
+  if (rest === undefined && channel.scale !== undefined)
+    throw new TypeError(
+      `blits: channel ${String(key)} has a scale but no rest to fade toward, so a weight would never scale it; give it a rest or drop the scale`,
+    );
   if (rest === undefined && channel.fold !== undefined)
     throw new TypeError(`blits: channel ${String(key)} needs a rest to fold into`);
   if (rest !== undefined && channel.scale === undefined)

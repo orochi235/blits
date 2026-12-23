@@ -255,10 +255,9 @@ describe('ordered blend modes on a color channel', () => {
 
   it('refuses to fold numbers on its own', () => {
     const m = mix<Part, { v: number }>(kit<{ v: number }>({ v: overlay() }));
-    m.cue({ patch: patch<Part, { v: number }>(0, () => ({ v: 0.5 }), { writes: ['v'] }) });
-    m.cue({ patch: patch<Part, { v: number }>(0, () => ({ v: 0.5 }), { writes: ['v'] }) });
-    m.sync(0);
-    expect(() => m.probe(part)).toThrow(/rule for color\(\) or ink\(\)/);
+    const half = patch<Part, { v: number }>(0, () => ({ v: 0.5 }), { writes: ['v'] });
+    // Refused as it is cued: a voice alone never merges, so a probe would play its number.
+    expect(() => m.cue({ patch: half })).toThrow(/rule for color\(\) or ink\(\)/);
   });
 });
 
