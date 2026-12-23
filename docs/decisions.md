@@ -56,6 +56,10 @@ DevTools extension's are in their READMEs.
   being undone at the next frame. A change written while the owner ran forward is still undone when the owner runs
   back over it. Once the owner turns forward past such a write, the child goes on with it (left to the agent,
   2026-12-18): going back to its older clock there would undo a write made just before the owner turned, at the next frame.
+- **A child fades in from no sooner than its owner starts** (2026-12-22, the agent's call, scour `core.time.map`
+  D52): an owner opened past the child's start, by a remap or a `seek` at its cue, used to spend the fade before
+  the first frame that could show it. It counts from the owner's start, not from its cue, so a child that joins
+  an owner cued late does not fade in again.
 - **A seek doesn't move the fade in of a waiting voice that already shows** (2026-12-16): nor does a
   fit. Whatever moves its start, it counts from when the voice first showed, for every subject, so
   one first read later matches the rest.

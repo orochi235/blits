@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A child whose owner opens past its start, by a remap or a `seek` at its cue, fades in from when the owner starts. It
+  used to appear at full weight, its fade in spent before it could show.
+
 - A subject frozen at the edge of a remap’s plateau, before its start or after its end, steps until its clock leaves the
   plateau, however far apart its reads are.
 

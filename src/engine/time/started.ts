@@ -20,7 +20,10 @@ export function copyStart(from: object, to: object): void {
   if (start !== undefined) started.set(to, start);
 }
 
-/** The mix time a voice started, or will by its owners' controls now: where its clock read 0. */
+/**
+ * The mix time a voice started, or will by its owners' controls now: where its owner's clock first read
+ * its start, and no sooner than its owner started, though that clock is read on from before then.
+ */
 export function startedAt<I, O>(voice: Voice<I, O>, now: number): number {
   const owner = voice.owner;
   if (owner === null) return voice.start;
@@ -39,6 +42,7 @@ export function startedAt<I, O>(voice: Voice<I, O>, now: number): number {
   // started no earlier than its cue, so its fade in counts from there.
   const at = Math.max(
     voice.startFloor,
+    startedAt(owner, now),
     t < voice.cuedAt && (voice.cueOwnerTime ?? ownerReadingAt(owner, voice.cuedAt)) === voice.start
       ? voice.cuedAt
       : t,
