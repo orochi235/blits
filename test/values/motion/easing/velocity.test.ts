@@ -580,3 +580,36 @@ it('lends none from a remapped subject past its passes, while a later one plays 
   frame(m, 1100, a);
   expect(next.read(a, 0)?.velocity).toBeCloseTo(0, 9);
 });
+
+it('hands a replacing voice what a function patch cued the same moment starts at', () => {
+  const linear = (
+    slope: Patch<Part, Pose, { n: number }>['velocity'],
+    state?: () => { n: number },
+  ) =>
+    patch<Part, Pose, { n: number }>(400, (u) => ({ x: 100 * u }), {
+      writes: ['x'],
+      state: state ?? (() => ({ n: 0 })),
+      velocity: slope,
+    });
+  const a = { id: 'a' };
+  const lent = (cue: (m: Mix<Part, Pose>) => unknown) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    cue(m);
+    expect(m.velocity(a, { tag: 'k' })).toBeUndefined();
+    const next = m.cue({ patch: flung(0), subjects: [a], replaces: 'k' });
+    m.probe(a);
+    return next.read(a, 0)?.velocity;
+  };
+  const tagged = { subjects: [a], tags: ['k'] };
+  expect(lent((m) => m.cue({ patch: ramp(400), ...tagged }))).toBe(250);
+  // At the time a seek puts it at, not at 0.
+  const speeding = linear((u) => ({ x: 1000 * u }));
+  expect(lent((m) => m.cue({ patch: speeding, ...tagged, seek: 100 } as never))).toBe(250);
+  let made = 0;
+  const stateful = linear(
+    (_u, _s, { state }) => ({ x: state.n }),
+    () => ({ n: 70 + made++ }),
+  );
+  expect(lent((m) => m.cue({ patch: stateful, ...tagged }))).toBe(70);
+});

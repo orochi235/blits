@@ -251,8 +251,9 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * velocity `2 conj(q) ⊗ q'`, and this voice turns at their sum `ω` from where it starts, at the
    * rate `½ q ⊗ [ω, 0]`. A voice of the tag that is
    * neither a motion nor a function patch with a {@link Patch.velocity | `velocity`}, writes another
-   * channel, or has not met the subject yet leaves and adds nothing. A motion that starts for
-   * that subject at the replacement cue can contribute its initial velocity before its first probe.
+   * channel, or has not met the subject yet leaves and adds nothing. A motion or such a
+   * function patch that starts for that subject at the replacement cue contributes the velocity it
+   * starts at, before its first probe.
    * Weights and fades do not scale inherited velocity. {@link Mix.velocity | `mix.velocity`} reads the same sum without
    * cueing. A replaced voice left reaching none of its
    * subjects leaves whole; one reaching others plays on for them. Where the subject starts stays the

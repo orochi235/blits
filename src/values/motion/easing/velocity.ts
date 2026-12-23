@@ -80,7 +80,7 @@ export function readOf<I, O>(
   const velocity = patch.velocity;
   if (velocity === undefined || !patch.writes.some((key) => sameChannel(key, channel)))
     return undefined;
-  return fnRead(mix, voice, subject, channel, at, velocity);
+  return fnRead(mix, voice, subject, channel, at, velocity, handoff);
 }
 
 /**
@@ -110,15 +110,19 @@ function fnRead<I, O>(
   channel: keyof O,
   at: number | undefined,
   velocity: NonNullable<Voice<I, O>['patch']['velocity']>,
+  handoff: boolean,
 ): Motion<Value> | undefined {
   if (voice.state === 'done' || voice.parked) return undefined;
   const patch = voice.patch;
   const held = voice.subjects.get(subject);
   if (!mix.aims(voice, subject) || held?.reaches === false) return undefined;
-  if (patch.state !== undefined && (held === undefined || unmet(held))) return undefined;
-  const raw = at ?? frameOf(mix, voice, subject);
+  const now = nowFor(mix, voice);
+  let raw = at ?? frameOf(mix, voice, subject);
+  const first = at === undefined && handoff && Number.isNaN(raw) && unframed(mix, voice, subject);
+  if (first) raw = voice.elapsedAt(now);
+  else if (patch.state !== undefined && (held === undefined || unmet(held))) return undefined;
   if (Number.isNaN(raw)) return undefined;
-  const elapsed = voice.shownAt(raw, mix.sampled);
+  const elapsed = voice.shownAt(raw, now);
   if (Number.isNaN(elapsed)) return undefined;
   const duration = voice.duration;
   const remap = voice.remap;
@@ -130,7 +134,7 @@ function fnRead<I, O>(
   const ended = raw >= voice.span && (voice.freezesAfter || remap !== null);
   let speed = !ended && elapsed === raw ? 1 : 0;
   if (remap !== null && speed !== 0) {
-    const back = voice.directionAt(nowFor(mix, voice)) < 0;
+    const back = voice.directionAt(now) < 0;
     // Running back onto a loop's seam, it goes on into the pass before.
     const on = back && u === 0 && (elapsed > 0 || voice.beginless) ? 1 : u;
     speed = !(duration > 0) ? 0 : remapSlope(remap, on, back) / duration;
@@ -145,10 +149,10 @@ function fnRead<I, O>(
       }),
     unsent,
   );
-  setting.timestamp = mix.sampled;
+  setting.timestamp = now;
   setting.place(voice, elapsed);
   setting.weight = held?.weight ?? (voice.sharing ? weightAt(voice, slotOf(mix, subject)) : 0);
-  setting.state = held?.state;
+  setting.state = first ? patch.state?.(subject) : held?.state;
   setting.lag = held?.delay ?? delayAhead(mix, voice, subject, true);
   const sampled = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
     channel

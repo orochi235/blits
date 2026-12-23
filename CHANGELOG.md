@@ -34,6 +34,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `replaces` takes the starting velocity of a function patch cued in the same moment, before any frame has played it, as it does a
+  motion's. It started from a standstill.
+
 - A subject past the end of a remapped function patch lends no velocity while a later subject's stagger keeps the voice playing. Its
   value stood still there, but `read`, `mix.velocity` and `replaces` still gave the speed it ended at.
 
