@@ -109,8 +109,9 @@ function writeGrid(
     reached = [mix];
   }
   // A call the tape plays again goes under a grid held over it, so the tape's own is what it changes.
-  const was = t.replaying ? line.made : line.current;
-  if (was.grid === grid) {
+  const was = recorded ? line.recordedAt(at) : line.at(at);
+  // A clock run back can stand before the latest setting, which this one then takes the place of.
+  if (was === (recorded ? line.made : line.current) && was.grid === grid) {
     // The host's write over a debugger's equal one is still made, on its cells, for the tape to keep.
     if (!debuggerWrite && was.debuggerWrite) origin ??= was.origin;
     else if (grid === 0 || origin === undefined || origin === was.origin) return;
