@@ -3,6 +3,9 @@ import { lastIndex } from '../sorted.js';
 import { type Cut, within } from './cut.js';
 import { Store } from './store.js';
 
+/** Where a paused mix stands: its mix time, and the oldest frame held there. */
+type Paused = { readonly at: number; readonly seq: number };
+
 /**
  * Under history, the records subjects left a voice with, while a seek or a read back may reach
  * them: in the order they left, the oldest let go of from the front, and each subject's found
@@ -32,57 +35,63 @@ export class Leavings<I> {
     else own.push(e);
   }
 
-  /** Visits the records that are about to expire, without changing the live lists. */
-  outgoing(
-    reach: number,
-    paused: { at: number; seq: number } | undefined,
-    out: (e: Left<I>) => void,
-  ): void {
+  /** Where the entries that left before `reach` end: they are at the front, in the order they left. */
+  private timedTo(reach: number): number {
     const list = this.list;
-    let head = this.head;
-    while (head < list.length && !((list[head] as Left<I>).at >= reach))
-      out(list[head++] as Left<I>);
+    let end = this.head;
+    while (end < list.length && !((list[end] as Left<I>).at >= reach)) end++;
+    return end;
+  }
+
+  /** Where, from `head` on, those that left at `paused.at` begin. */
+  private pausedFrom(paused: Paused, head: number): number {
+    return Math.max(head, lastIndex(this.list, paused.at, false, head) + 1);
+  }
+
+  /** Whether the entry at `i` left at `paused.at`, in a frame before the oldest still held there. */
+  private pausedOut(paused: Paused, i: number): boolean {
+    const e = this.list[i];
+    return e !== undefined && e.at === paused.at && e.seq < paused.seq;
+  }
+
+  /** Visits the records that are about to expire, without changing the live lists. */
+  outgoing(reach: number, paused: Paused | undefined, out: (e: Left<I>) => void): void {
+    const head = this.timedTo(reach);
+    for (let i = this.head; i < head; i++) out(this.list[i] as Left<I>);
     if (paused === undefined) return;
-    const from = Math.max(head, lastIndex(list, paused.at, false, head) + 1);
-    for (let i = from; i < list.length; i++) {
-      const e = list[i] as Left<I>;
-      if (e.at !== paused.at || e.seq >= paused.seq) break;
-      out(e);
-    }
+    for (let i = this.pausedFrom(paused, head); this.pausedOut(paused, i); i++)
+      out(this.list[i] as Left<I>);
   }
 
   /**
-   * Lets go of every entry that left before `reach`, handing each to `out` first. They are at the
-   * front: entries are in the order they left, and mix time does not run back along it.
+   * Lets go of what `outgoing` visits, handing each to `out` first. One `out` throws at stays, with
+   * those after it.
    */
-  expire(
-    reach: number,
-    out: ((e: Left<I>) => void) | null = null,
-    paused?: { at: number; seq: number },
-  ): void {
+  expire(reach: number, out: ((e: Left<I>) => void) | null = null, paused?: Paused): void {
     const list = this.list;
-    let head = this.head;
-    while (head < list.length && !((list[head] as Left<I>).at >= reach)) {
-      const e = list[head] as Left<I>;
-      if (out !== null) out(e);
-      this.unindex(e);
-      this.head = ++head;
+    const head = this.timedTo(reach);
+    while (this.head < head) {
+      this.release(list[this.head] as Left<I>, out);
+      this.head++;
     }
     if (paused !== undefined) {
-      const from = Math.max(head, lastIndex(list, paused.at, false, head) + 1);
+      const from = this.pausedFrom(paused, head);
       let end = from;
-      while (end < list.length) {
-        const e = list[end] as Left<I>;
-        if (e.at !== paused.at || e.seq >= paused.seq) break;
-        this.unindex(e);
-        end++;
+      try {
+        for (; this.pausedOut(paused, end); end++) this.release(list[end] as Left<I>, out);
+      } finally {
+        if (end > from) list.splice(from, end - from);
       }
-      if (end > from) list.splice(from, end - from);
     }
     if (head >= 32 && head * 2 >= list.length) {
       this.list = list.slice(head);
       this.head = 0;
     }
+  }
+
+  private release(e: Left<I>, out: ((e: Left<I>) => void) | null): void {
+    if (out !== null) out(e);
+    this.unindex(e);
   }
 
   private unindex(e: Left<I>): void {

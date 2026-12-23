@@ -74,3 +74,32 @@ it('retries a partial eviction at the leaving that failed to page', () => {
   expect(out).toEqual([first, second]);
   expect(l.empty).toBe(true);
 });
+
+it('hands on what a paused frame lets go of, as it lists it, and retries where that failed', () => {
+  const entries = [
+    left(a, 10, 1),
+    left(a, 100, 3),
+    left(b, 100, 4),
+    left(a, 100, 4),
+    left(b, 100, 5),
+  ];
+  const l = Leavings.from(entries) as Leavings<unknown>;
+  const paused = { at: 100, seq: 5 };
+  const listed: Left<unknown>[] = [];
+  l.outgoing(50, paused, (e) => listed.push(e));
+  expect(listed).toEqual(entries.slice(0, 4));
+  const out: Left<unknown>[] = [];
+  let fail = true;
+  const collect = (e: Left<unknown>) => {
+    if (fail && e === entries[2]) throw new Error('paging failed');
+    out.push(e);
+  };
+  expect(() => l.expire(50, collect, paused)).toThrow('paging failed');
+  expect(l.all()).toEqual(entries.slice(2));
+  expect(l.of(a)).toEqual([entries[3]]);
+  expect(l.of(b)).toEqual([entries[2], entries[4]]);
+  fail = false;
+  l.expire(50, collect, paused);
+  expect(out).toEqual(listed);
+  expect(l.all()).toEqual([entries[4]]);
+});
