@@ -179,6 +179,25 @@ test('checkpoints keep the measured read and pull nothing themselves', () => {
   }
 });
 
+test('keeps a checkpoint where a later frame returns to the reel head', async () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  const built = vi.spyOn(timelineBuild, 'build').mockReturnValueOnce(t);
+  const restore = scriptedEditor(1, [0.3, 0]);
+  const s = timeline({ seed: 1, size: 0.1, lanes: false });
+  restore();
+  built.mockRestore();
+  try {
+    for (let f = 0; f < 30; f++) s.step(f);
+    for (let f = 30; f < 40; f++) frame(s, f);
+    expect(t.m.now).toBe(0);
+    expect(timelineBuild.playhead(t)).toBe(0);
+    expect(await s.check()).toEqual([]);
+    expect(s.stats().checked).toBe(10);
+  } finally {
+    s.close();
+  }
+});
+
 test('does not keep a post-start checkpoint in preroll', async () => {
   const t = timelineBuild.build(1, 0.1, false);
   const built = vi.spyOn(timelineBuild, 'build').mockReturnValueOnce(t);

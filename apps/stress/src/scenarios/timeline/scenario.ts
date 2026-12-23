@@ -38,7 +38,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
   /** Keeps a uniform sample of `CHECKPOINTS` frames out of however many play, each as `read` just left it. */
   function sample(f: number): void {
     const at = playhead(t);
-    if (!Number.isFinite(at) || (f > 0 && at <= 0)) return;
+    if (!Number.isFinite(at) || at < 0) return;
     seen++;
     const slot = kept.length < CHECKPOINTS ? kept.length : pick.int(seen);
     if (slot >= CHECKPOINTS) return;
