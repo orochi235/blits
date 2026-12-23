@@ -51,8 +51,13 @@ export interface Transport {
   sync(timestamp: number): void;
   /** As `Mix.rebase`, for every mix on it. */
   rebase(): void;
-  /** As `Mix.rate`, multiplied into every voice of every mix on it. */
+  /**
+   * As `Mix.rate`, multiplied into every voice of every mix on it. With no history and no mix on it,
+   * a rate below 0 runs the transport's own clock backward, and needs no tape. A mix cannot join
+   * while that rate, or the one a ramp is going to, is below 0: turn the clock forward first.
+   */
   rate: number;
+  /** As `Mix.ramp`. A `rate` below 0 is held to what {@link Transport.rate | `rate`} says of one. */
   ramp(rate: number, over: number): void;
   /** As `Mix.ramping`. */
   readonly ramping: { readonly to: number; readonly left: number } | null;
