@@ -228,6 +228,17 @@ function additiveLayer(v: number[]): number[] {
 }
 
 /**
+ * An end of a travel as it stands, a layer still a layer and a color with its own coverage, or no
+ * color where an overshoot left that below 0.
+ */
+function endOf(v: number[]): number[] {
+  const layer = tagged(v) !== undefined;
+  const c = layer ? v : asColor(v);
+  const w = c[3] ?? 0;
+  return !layer && w < 0 ? [0, 0, 0, 0] : [c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, w];
+}
+
+/**
  * A color channel folding by `mode`, a value traveling between two colors by `lerp`. Its pose is
  * `[x, y, z, tag]`: the layer its voices add up to, in the mode's terms, and the mode's tag, so
  * `toHex` and `css` can read it without the channel.
@@ -249,6 +260,9 @@ export function blending(
     scale: (v, w) => foldInto(m, doubles(4, 0), v, w),
     fold: (into, v, w) => foldInto(m, into, v, w),
     lerp: (a, b, u) => {
+      // An overshoot passes an end, so only landing on one gives it back.
+      if (u === 0) return endOf(a);
+      if (u === 1) return endOf(b);
       const v = lerp(asColor(a), asColor(b), u);
       return m === MODES.add && (hasHeadroom(a) || hasHeadroom(b)) ? additiveLayer(v) : v;
     },

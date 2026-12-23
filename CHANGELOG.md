@@ -27,6 +27,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The `lerp` of a color blend mode gives back a key exactly at `u = 0` and `u = 1`: a stack with every layer it
+  holds, a folded `add()` layer with its headroom, and a color with its own coverage. A stack came back as its
+  layers' average, and beside a bright `add()` layer a half-covered color came back opaque. As before, a
+  stack becomes one layer once the travel starts.
+
 - A folded `ink()` pose reused as a layer or a key of a blend mode keeps the chroma it shows. It took the
   shorter average of its hues, so a red and blue mix came back duller than `toHex` drew it.
 

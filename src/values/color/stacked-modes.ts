@@ -148,8 +148,9 @@ export function orderedRoleTravel(
 /**
  * A color channel stacking by an ordered mode, `rule` the one its author gave, a value traveling
  * between two colors by `lerp`. Its pose has room for the rule's layers, so it runs on lanes; a
- * travel's value is a stack of one layer, the colors at its ends traveled between. Keys starting
- * from a multilayer stack snap to its blended single layer as soon as they start moving.
+ * travel's value is a stack of one layer, the colors at its ends traveled between, and at either
+ * end the layers that end holds. Keys starting from a multilayer stack snap to its blended single
+ * layer as soon as they start moving.
  */
 export function stacking(
   mode: OrderedMode,
@@ -169,7 +170,7 @@ export function stacking(
     merge: (a, b) => lay(lay(empty(tag, layers), a, 1), b, 1),
     scale: (v, w) => lay(empty(tag, layers), v, w),
     fold: lay,
-    lerp: (a, b, u) => lay(empty(tag, layers), travel(a, b, u), 1),
+    lerp: (a, b, u) => lay(empty(tag, layers), u === 0 ? a : u === 1 ? b : travel(a, b, u), 1),
   };
   vouch(channel, { op: 'own', axes: 2 + 4 * layers });
   foldsInto(channel);

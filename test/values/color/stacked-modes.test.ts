@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
-import { blendMode, multiply, screen } from '../../../src/values/color/blend-modes.js';
+import { add, blendMode, multiply, screen } from '../../../src/values/color/blend-modes.js';
 import { color, css, ink, layHex, oklab, toHex } from '../../../src/values/color/color.js';
 import { STACKED } from '../../../src/values/color/stack-blends.js';
 import {
@@ -501,6 +501,60 @@ it('reads coverage from the fifth axis when a folded ink feeds a blend', () => {
   expect(inkPose).toHaveLength(5);
   for (const channel of [color(screen()), color(difference())])
     expect(toHex(channel.scale?.(inkPose, 1) ?? [], 0)).toBe(0x808080);
+});
+
+it.each([color, ink])('gives back a key as it stands where a travel lands on it', (make) => {
+  const white = oklab(0xffffff);
+  const other = oklab(0x336699);
+  // Each stack inverts what is under it twice, which one averaged layer cannot.
+  const twice = make(difference());
+  const both = twice.merge(white, white);
+  expect(twice.lerp(both, other, 0)).toEqual(both);
+  expect(twice.lerp(other, both, 1)).toEqual(both);
+  expect(layersOf(twice.lerp(both, other, 1e-9))).toHaveLength(1);
+
+  const sum = make(add());
+  const bright = sum.merge(white, white);
+  const half = white.map((x) => x / 2);
+  expect(sum.lerp(bright, half, 0)).toEqual(bright);
+  expect(sum.lerp(bright, half, 1)).toEqual(half);
+  expect(sum.lerp(half, bright, 0)).toEqual(half);
+  expect(sum.lerp(half, bright, 1)).toEqual(bright);
+  // The end is the caller's own array, so the answer is a copy.
+  expect(sum.lerp(bright, half, 0)).not.toBe(bright);
+  expect(sum.lerp(bright, half, 1)).not.toBe(half);
+  const under = twice.scale?.(sum.lerp(bright, half, 1), 1) ?? [];
+  expect(toHex(under, 0xbcbcbc)).toBe(toHex(twice.scale?.(half, 1) ?? [], 0xbcbcbc));
+
+  const screened = make(screen());
+  const layer = screened.scale?.(other, 0.5) ?? [];
+  expect(screened.lerp(layer, white, 0)).toEqual(layer);
+  // An overshoot can leave an end with less than no coverage, which is no color.
+  expect(screened.lerp([0.1, 0.02, 0.01, -0.2], white, 0)).toEqual([0, 0, 0, 0]);
+  expect(twice.lerp([0.1, 0.02, 0.01, -0.2], white, 0)).toEqual(twice.rest);
+});
+
+it('keeps every layer of a first stop that keys run back to', () => {
+  const tint = color(difference());
+  const both = tint.merge(oklab(0xffffff), oklab(0xffffff));
+  const m = mix<Part, Pose>(kit<Pose>({ tint }));
+  const v = m.cue({
+    patch: keys<Part, Pose>(100, [
+      { at: 0, delta: { tint: both } },
+      // Halfway there it lets go of the first stop.
+      { at: 1, delta: { tint: oklab(0xffffff) }, ease: (u) => Math.max(0, 2 * u - 1) },
+    ]),
+  });
+  const at = (ms: number) => {
+    m.sync(ms);
+    return layersOf(m.probe(part).tint)?.length;
+  };
+  expect(at(0)).toBe(2);
+  expect(at(40)).toBe(2);
+  expect(at(80)).toBe(1);
+  v.rate = -1;
+  expect(at(90)).toBe(1);
+  expect(at(120)).toBe(2);
 });
 
 it('travels beyond an ordered key endpoint when the easing overshoots', () => {
