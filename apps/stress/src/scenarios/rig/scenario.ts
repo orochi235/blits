@@ -148,6 +148,8 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
               : (REACH.rise + REACH.hold + REACH.fall - s) / REACH.fall;
       if ((H[c] as number) > 0) held++;
     }
+    for (const weight of body) weight.touch();
+    for (const weight of armRot) weight.touch();
     ik.touch();
   }
 
