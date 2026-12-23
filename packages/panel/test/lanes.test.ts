@@ -44,6 +44,14 @@ describe('the plan', () => {
     expect(announced.map((m) => m.name)).toEqual(['beat']);
   });
 
+  it('keeps the marks before the first sample on the axis, as those to come on a mix running back', () => {
+    const marks = [mark(980, null, null, 'far'), mark(990, null, null, 'near')];
+    expect(axisOf(1000, [1000], marks)).toEqual([980, 1000 + AHEAD_MS]);
+    expect(axisOf(20_000, [20_000], [mark(5000, 1, 'end')])).toEqual([10_000, 20_000 + AHEAD_MS]);
+    // A clock held ahead of its samples keeps them all.
+    expect(axisOf(20_000, [5000, 9000], [mark(6000, 1, 'end')])).toEqual([5000, 20_000 + AHEAD_MS]);
+  });
+
   it('puts the voices that share a track on one lane, each its own span', () => {
     const { lanes } = lanesOf(
       [

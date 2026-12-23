@@ -28,6 +28,8 @@ section here.
 - Hovering a `ChannelPlot` where lines coincide or cross names them all, where it named only the top one.
 - `ChannelPlot` draws values past `1e300` where they lie on its axis. It drew them outside the plot, so a
   channel that stays at `1e308` showed nothing.
+- Picking a subject keeps the plan's marks from before its first sample on the axis. On a mix running
+  backward those are the marks to come, and they vanished.
 
 ## 3.0.0
 
