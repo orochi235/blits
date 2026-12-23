@@ -2,7 +2,7 @@
 // ahead, and once another branch has been cut.
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
-import { kit, type Mix, mix, mul, patch } from '../src/index.js';
+import { kit, type Mix, mix, mul, patch, transport } from '../src/index.js';
 import type { TapeMaker } from '../src/types.js';
 
 type Pose = { gain: number };
@@ -148,6 +148,44 @@ it('a replay past a drop history had let go of reuses its index, as the first ru
   m.seek(140);
   expect(m.place('a')).toBe(0);
   expect(m.probe('a').gain).toBe(2);
+});
+
+for (const via of ['a seek back', 'a read back'] as const)
+  it(`a grid coarser than history keeps a drop and a place for ${via}`, () => {
+    const t = transport({ grid: 100, history: { ms: 50, tape } });
+    const m = mix<string, Pose>(K, { transport: t });
+    m.place('a');
+    m.put('a', 0, 0);
+    light(m);
+    t.sync(0);
+    t.sync(70);
+    expect(m.probe('a').gain).toBe(2);
+    t.sync(90);
+    m.drop('a');
+    expect(m.place('b')).toBe(1);
+    m.put('b', 0, 0);
+    t.sync(105);
+    // Ages out nothing a frame in reach still shows.
+    m.drop('unknown');
+    if (via === 'a seek back') t.seek(70);
+    const p = via === 'a seek back' ? m : t.project(70).of(m);
+    expect([p.probe('a').gain, p.probe('b').gain]).toEqual([2, 1]);
+  });
+
+it('a grid lets go of the drops of paused frames no seek reaches', () => {
+  const t = transport({ grid: 100, history: { ms: 50, tape } });
+  const m = mix<string, Pose>(K, { transport: t });
+  t.sync(0);
+  t.sync(130);
+  t.rate = 0;
+  t.sync(140);
+  expect(m.place('a')).toBe(0);
+  m.drop('a');
+  for (let u = 150; u < 2000; u += 10) {
+    m.touch();
+    t.sync(u);
+  }
+  expect(m.place('b')).toBe(0);
 });
 
 it('a tape that lets a call go for good hands its index out again', () => {

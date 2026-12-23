@@ -79,7 +79,7 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
 
 /** A placement made on `mix` now, in the call `by`, by the frame and clock its history is kept by. */
 function placedAt<I, O>(mix: Mixer<I, O>, by: PlacedIn) {
-  return { seq: mix.seq, t: mix.sampled, early: beforeRead(mix), by };
+  return { seq: mix.seq, t: mix.transport.now, early: beforeRead(mix), by };
 }
 
 /**

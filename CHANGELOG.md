@@ -364,6 +364,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - An index held for a `place` that a seek back took back is handed out again once the tape discards the call, or at once with no
   tape. Seeking back and placing a new subject over and over took a new index each time.
 
+- With a `grid` coarser than `history.ms`, a seek or read back to a frame still in reach finds a subject dropped after it at its index,
+  and one placed after it at none. History let go of the two by the time the grid rounded them to, before the frame itself.
+
 ## 3.0.0
 
 ### Breaking
