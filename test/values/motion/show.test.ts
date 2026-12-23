@@ -550,14 +550,13 @@ describe('a show', () => {
       { patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }) },
       {
         patch: patch<Row, Pose>(300, () => ({ b: 1 }), { writes: ['b'] }),
-        freeze: 'after',
       },
     ];
     play(
       m,
       {
         cues: [
-          { name: 'intro', kind: 'layered' },
+          { name: 'intro', kind: 'layered', freeze: 'after' },
           { kind: 'fc', start: { of: 'intro', mark: 'coast' } },
         ],
       },
@@ -567,12 +566,12 @@ describe('a show', () => {
     expect(marksOf(m, 'intro').out).toBeUndefined();
     at(m, 200);
     expect(marksOf(m, 'intro').coast).toBe(300);
-    expect(at(m, 350)).toEqual([0, 1, 1]);
+    expect(at(m, 350)).toEqual([1, 1, 1]);
     // The host's clock is 300 ms ahead of the mix's from here.
     m.seek(50);
     expect(marksOf(m, 'intro').coast).toBe(600);
     expect(at(m, 360)).toEqual([1, 1, 0]);
-    expect(at(m, 610)).toEqual([0, 1, 1]);
+    expect(at(m, 610)).toEqual([1, 1, 1]);
   });
 
   it('follows a layer whose end moves after its cue was placed', () => {
