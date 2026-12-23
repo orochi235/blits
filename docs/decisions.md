@@ -250,6 +250,14 @@ DevTools extension's are in their READMEs.
   `keys` patches' stops, once. Values moving through the opposite point, those a shader or a motion makes for each subject,
   and a third color folded with what two before it made are not asked about, and stay on the GPU: the CPU cannot know them
   without folding the channel itself.
+- **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge**
+  (2026-12-22, the agent's call, scour `core.gpu.wgsl.authored` D52 and D58), both worked out in f64: one more number an
+  axis for a spring or glide, two for a bounded glide. The shader had them from the release and goal rounded apart, which can
+  be off by more than `settle`, or by the whole way left to an edge. A distance or speed an axis settles by is also kept on
+  its side of `settle` when it is packed. An exact answer is worth the wider row; one that settles as a length can still tie.
+- **Each GPU law gives how far an axis has come as well as how far it has left** (2026-12-22, same scour, D49, D51 and D55),
+  and the place is taken from the nearer end. `y - y0` has a form of its own in each law, with no subtraction of near
+  numbers, rather than a wider float for all of it.
 - **Bounds that change under a fling's drag leave the subject where it is held** (2026-12-21, the agent's call, scour
   `core.fling` D40, D41, D49). The drag starts over from there, at the pointer's last place. An edge that moves in past
   the subject brings it to the farthest a drag could hold it, not to where a drag of the same length would have put it,

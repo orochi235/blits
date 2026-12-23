@@ -15,6 +15,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Springs and glides far from their goals move on the GPU from their first moment as on the CPU.** A place was worked out from
+  the goal's side alone, so the first millisecond or so of a long move was rounded to the goal's f32 steps.
+
+- **A `glide` or `spring` on the GPU settles, and meets its bounds, when the CPU's does.** Far from 0, or released a hair past
+  `settle`, it could jump to its goal at release, and one axis stopped just short of its edge could settle the others.
+
 - **Two `keys` voices of one role holding angles or `ink` hues almost exactly opposite each other blend on the CPU**, with a
   reason, where f32 rounding would take them the other way round the wheel. They could show half a turn off.
 
