@@ -2,9 +2,8 @@
  "area": "core.fold.contribution",
  "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
  "files": [
-  "src/engine/fold/blank.ts",
   "src/engine/fold/contribution.ts",
-  "src/engine/fold/weigh.ts"
+  "src/engine/fold/step-sends.ts"
  ],
  "occasions": [
   {
@@ -71,6 +70,61 @@
    "at": "2026-12-08T23:36:27.394Z",
    "matcher": "claude-opus-5-5",
    "findings": 12
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2449937,
+   "minutes": 1.3138,
+   "at": "2026-12-22T01:02:22.004Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3909141,
+   "minutes": 2.6617166666666665,
+   "at": "2026-12-22T01:05:02.649Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2865124,
+   "minutes": 1.7271166666666669,
+   "at": "2026-12-22T01:06:47.254Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.252299,
+   "minutes": 1.5445666666666669,
+   "at": "2026-12-22T01:08:21.125Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5144672,
+   "minutes": 3.2817833333333333,
+   "at": "2026-12-22T01:11:38.972Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -108,21 +162,21 @@
    "sightings": [
     1,
     2,
-    3,
-    5,
-    6
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     5,
-     6
+     3
     ]
    },
    "fix": [
     "src/engine/fold/contribution.ts"
+   ],
+   "late": [
+    5,
+    6
    ]
   },
   {
@@ -141,16 +195,17 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
      1,
-     3,
-     4
+     3
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D4",
@@ -165,20 +220,21 @@
    "sightings": [
     1,
     2,
-    3,
-    6
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     6
+     3
     ]
    },
    "fix": [
     "src/engine/fold/contribution.ts",
     "src/values/motion/easing/remap.ts"
+   ],
+   "late": [
+    6
    ]
   },
   {
@@ -212,20 +268,20 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2,
-    4,
-    5
+    2
    ],
    "sources": {
     "codex": [
      1,
-     2,
-     4,
-     5
+     2
     ]
    },
    "fix": [
     "src/types/patch.ts"
+   ],
+   "late": [
+    4,
+    5
    ]
   },
   {
@@ -277,6 +333,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.fold.weigh",
+    "id": "D1"
    }
   },
   {
@@ -298,6 +358,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fold.weigh",
+    "id": "D2"
    }
   },
   {
@@ -605,19 +669,26 @@
    "severity": "medium",
    "scenario": "Adapt the nested-probe case in test/probes.test.ts to one off-lane patch reaching both subjects, with only the outer subject's callback calling `m.probe('inner')`. Give the two subjects different staggers so their elapsed times differ. After the nested probe, reading the still-active outer callback's `setting.elapsed` returns the inner subject's elapsed time. Calling `setting.keep` there also targets the inner record because `voice.keepOn` has been overwritten.",
    "fix": [
-    "src/engine/mix/probe.ts"
+    "src/engine/mix/probe.ts",
+    "src/engine/mix/signals/rests.ts"
    ],
    "size": "design",
    "cause": "reentrant sampling overwrites shared per-voice callback context",
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    8
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     8
     ]
+   },
+   "movedTo": {
+    "area": "core.fold.weigh",
+    "id": "D3"
    }
   },
   {
@@ -778,6 +849,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.fold.weigh",
+    "id": "D4"
    }
   },
   {
@@ -801,16 +876,495 @@
      6
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "A foreign floating-point array can throw when its bounds have valid endpoints",
+   "where": "src/engine/fold/typed-bounds.ts:28 (fitting)",
+   "severity": "low",
+   "scenario": "Use the bounded Float32Array channel pattern from test/engine/fold/stack.test.ts with bounds [-0.1, 0.1] and a custom merge that returns a fresh `delta.map(...)` from an iframe-provided Float32Array. That new array reaches the clamp in its original realm. Its value 1 takes the integer fallback, which writes -1 and throws. A local Float32Array clamps the same value to approximately 0.099999994.",
+   "size": "function",
+   "cause": "realm-sensitive float typed-array checks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.typed-bounds",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.fold",
+    "id": "D46"
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Fade-at-rest treats different foreign DataViews as equal",
+   "where": "src/engine/fold/rest-equality.ts:5 (indexed)",
+   "severity": "low",
+   "scenario": "Use the foreign DataView construction supported by test/engine/mix/debug/clone.test.ts for a custom channel whose rest is a one-byte view containing 0. A patch still contributing a distinct one-byte view containing 1 from that realm is accepted by the fade-at-rest check. Both views pass indexed(), their lengths are both undefined, and near() returns true without comparing any bytes.",
+   "size": "function",
+   "cause": "realm-sensitive DataView exclusion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.typed-bounds",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D2",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.fold",
+    "id": "D47"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Copying a DataView rest makes its channel report movement with no voices",
+   "where": "src/engine/fold/rest-equality.ts:27 (near)",
+   "severity": "medium",
+   "scenario": "Give a custom channel a local DataView rest, using the DataView value copied in test/engine/mix/debug/clone.test.ts. With no contributions and lanes disabled, atRest() compares the folded copy of that view with the original rest. The two views contain the same bytes, but near() rejects them once identity fails, so an idle pose reports false.",
+   "size": "design",
+   "cause": "copied DataViews have no value comparison",
+   "confidence": "sure",
+   "fix": [
+    "src/types/channel.ts",
+    "src/engine/fold/fold.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.typed-bounds",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.fold",
+    "id": "D48"
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Rest comparison ignores symbol-keyed channel fields, so differences in them go unnoticed",
+   "where": "src/engine/fold/rest-equality.ts:28 (near)",
+   "severity": "low",
+   "scenario": "Define a plain-object Channel<{ [offset]: number }> where offset is a unique symbol, the rest offset is 0, and copy, merge and scale preserve the symbol field. A patch contributing an offset of 1 produces a visibly different pose, but atRest returns true because both objects have zero Object.keys entries. A host that uses atRest to skip writes drops the change.",
+   "size": "function",
+   "cause": "Object.keys excludes enumerable symbol keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.typed-bounds",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D4",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.fold",
+    "id": "D49"
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A copied Date inside a resting value makes atRest return false",
+   "where": "src/engine/fold/rest-equality.ts:27 (near)",
+   "severity": "medium",
+   "scenario": "Define a custom resting object channel with a neutral value containing a Date, such as { time: new Date(0), offset: 0 } for a timeline marker. With no voices, the fold clones the plain object and its Date. The rest check rejects the two Dates because they are different objects and neither is plain, even though the folded value is a copy of the rest.",
+   "size": "function",
+   "cause": "rest equality cannot compare Date values that pose copying clones",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.fold",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D5",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.fold",
+    "id": "D50"
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Foreign floating-point typed arrays are clamped to integer endpoints",
+   "where": "src/engine/fold/typed-bounds.ts:27 (fitting)",
+   "severity": "low",
+   "scenario": "A bounded Float32Array channel uses a documented copy callback to allocate a fresh array in the same iframe realm as its rest. With rest [1] and bounds [0.2, 0.8], probe throws after storing 0 rather than the greatest Float32 value at or below 0.8. A local Float32Array from the same callback clamps successfully.",
+   "size": "function",
+   "cause": "realm-sensitive constructor tests send foreign floating arrays through integer rounding",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/debug/clone.ts",
+    "src/engine/fold/fold.ts",
+    "src/engine/fold/rest-equality.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.fold",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.fold",
+    "id": "D51"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Rest comparison ignores symbol-keyed fields of plain values",
+   "where": "src/engine/fold/rest-equality.ts:28 (near)",
+   "severity": "low",
+   "scenario": "A custom channel uses an immutable plain value with an enumerable symbol key for its amount, rests at amount 0, and merges a patch to amount 1. Both values have no string keys, so `atRest` reports true for the active pose and the same comparison can stop a fade-at-rest patch while it still contributes.",
+   "size": "line",
+   "cause": "Object.keys omits enumerable symbols",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.fold",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D9",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.fold",
+    "id": "D52"
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Rest comparison treats distinct iframe DataViews as empty arrays",
+   "where": "src/engine/fold/rest-equality.ts:5 (indexed)",
+   "severity": "low",
+   "scenario": "An editor's custom DataView channel uses a view from its preview iframe as rest. A patch emits another view from that iframe with a changed byte. During fade at rest, both views pass indexed, both have an undefined length, and near compares zero elements and declares the changed patch at rest. Local DataViews correctly stay outside the indexed comparison.",
+   "size": "function",
+   "cause": "the DataView exclusion uses a realm-local instanceof check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.fold",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.fold",
+    "id": "D53"
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A nested probe overwrites the outer fixed step's send cutoff",
+   "where": "src/engine/fold/contribution.ts:556 (tick)",
+   "severity": "medium",
+   "scenario": "Adapt the existing seek/replay sender test by having its step probe a second subject that also has fixed steps due, immediately before sending. On replay after a seek to 32, a step first executed in the frame at 48 can legitimately send an event stamped before 32. The inner tick finishes by setting heldTo to sentTo (32), replacing the outer tick’s negative-infinity cutoff. The outer send is suppressed even though its step is new to this branch. The same reset exists at line 237 for an inner variable step.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "nested steps restore a global default instead of their caller’s cutoff",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A fixed step that throws after sending can send the same event again on retry",
+   "where": "src/engine/fold/contribution.ts:544 (tick)",
+   "severity": "medium",
+   "scenario": "A fixed-step patch calls setting.send and then invokes a callback that throws once, such as a nested probe whose patch fails on its first call. The event has already entered the mix’s send queue, but the tick count and send log are only updated after the step returns. Catch the error and probe again. The same grid step runs and queues its event again. The failed attempt should leave no queued send for the retried step.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "send publication precedes successful step completion",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Capped seek restoration invents steps on frames that never sampled the subject",
+   "where": "src/engine/fold/contribution.ts:515 (tick)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, set stepMs to 10, maxDt to 20, and the snapshot interval to 200. Probe a subject whose state counts steps at time 0, sync every 10 ms, then first probe it again at 100. Its live state counts two steps. Advance beyond 100 and seek back to 100, then probe there. Restoration starts from the initial snapshot and treats every transport frame through 100 as a sample of this subject, running ten steps. It should restore the two steps the subject actually took.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "the transport frame log records syncs rather than per-subject step batches",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Active subjects retain expired send history after their last event",
+   "where": "src/engine/fold/step-sends.ts:45 (logSend)",
+   "severity": "low",
+   "scenario": "A long-lived fixed-step voice sends on every sample during a burst, then keeps stepping and contributing without sending. Once the burst is entirely older than history.ms, all rows from that burst remain attached to each still-live subject record. logSend only ages them out on another send or rebuild, and the leave-expiry path only runs for records that leave. The history window should release or archive expired rows even if the voice never sends again.",
+   "fix": [
+    "src/engine/fold/step-sends.ts",
+    "src/engine/history/leave-expiry.ts"
+   ],
+   "size": "design",
+   "cause": "send-log expiry is triggered by new send activity or subject departure",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A dry rest fold reuses a delta calculated at a different weight",
+   "where": "src/engine/fold/contribution.ts:829 (read)",
+   "severity": "medium",
+   "scenario": "With lanes disabled and numeric rest 0, cue a patch whose at returns x: 1 at setting.weight 1 and x: 0 at setting.weight 0.5. Probe at weight 1. Change the handle's weight to 0.5 and call atRest before probing again at the same mix time. On the dry path the voice weighs 0.5 but still contributes the cached x: 1, so atRest returns false. An ordinary probe recalculates x: 0 because deltaWeight changed.",
+   "size": "function",
+   "cause": "dry cache reuse omits the delta weight check",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A failed state initializer marks the record rebuilt before it has fresh state",
+   "where": "src/engine/fold/contribution.ts:41 (rebuild)",
+   "severity": "medium",
+   "scenario": "Seek a playing stateful voice and probe successfully to rebuild it. Seek the handle again without advancing the mix clock, then probe while a transient error makes its state initializer throw. The second seek starts the rebuild at the same mix time as the first. Catch the exception and retry the probe. The failed probe already set held.rebuilt to the voice's counter, so with the same origin the retry skips initialization and uses the state from the first seek.",
+   "size": "function",
+   "cause": "rebuild generation committed before invoking a fallible initializer",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "A bounded member can move its role ahead of an intervening voice before its stagger ends",
+   "where": "src/engine/fold/contribution.ts:97 (contribution)",
+   "severity": "medium",
+   "scenario": "Cue a bounded stateless member of a role with a subject stagger and no backwards fill, then a non-role voice, then a second member of the role. While the first member is still waiting for that subject, put the subject outside its bound. The early return supplies an empty contribution, so the fold places the role at the waiting member's position, ahead of the non-role voice. Inside the bound, the waiting member returns null and the role folds at the second member's position. Channels whose layering depends on order can show different poses even though the waiting member contributes nothing in either case.",
+   "size": "function",
+   "cause": "bound shortcut bypasses the visibility check for role membership",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A dry rest fold can weigh a subject with another subject's historical host",
+   "where": "src/engine/fold/contribution.ts:829 (read)",
+   "severity": "medium",
+   "scenario": "Project a history-enabled mix with subject-specific recorded host touches and a weight signal that reads a host field. Within the projection, read subject A from a callback so its delta is cached without a rest stamp, then read B through the same voice. Ask atRest for A at that time. The dry fold fills the shared setting's state and time for A but leaves its host set to B's historical view, so the signal can give A the wrong weight and change whether it appears at rest.",
+   "size": "line",
+   "cause": "dry setting setup omits the per-subject host",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "An atRest call from inside a step can replace that step's subject state",
+   "where": "src/engine/fold/contribution.ts:151 (contribution), src/engine/fold/contribution.ts:827 (read)",
+   "severity": "medium",
+   "scenario": "A two-subject patch calls mix.atRest(otherSubject) inside its step, with a guard against recursion, then reads setting.state or calls setting.keep. If the other subject has no rest stamp and the fold visits the same voice, the read primes that voice's shared setting for the other subject. atRest restores the sender identity but does not restore the voice setting, so the outer callback sees the other subject's state and can write to its keep map. It should resume with its original subject and timing.",
+   "fix": [
+    "src/engine/mix/signals/rests.ts"
+   ],
+   "size": "function",
+   "cause": "nested rest folds do not save and restore voice settings",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A nested subject's send is logged as a send from the outer step",
+   "where": "src/engine/fold/contribution.ts:543 (tick)",
+   "severity": "medium",
+   "scenario": "In subject A's fixed-step callback, call probe(B). B's patch sends, and A's callback sends nothing. The global queue grew during A's callback, so A's send log records A's interval as already sent. This can suppress events A would first emit on a later reconstruction, for example if A's patch now reads an updated live host field that enables its own events. A's send count should advance only for a send attributable to A's step.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "design",
+   "cause": "send detection uses growth of the shared event queue",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A remapped retarget can jump away from the current value on its first read",
+   "where": "src/engine/fold/contribution.ts:259 (contribution)",
+   "severity": "medium",
+   "scenario": "Probe a subject at x = 20, then cue a linear 100 ms keys transition with from: 'current', an end stop of x = 100, and remap: { window: [50, 100] }. The implementation captures 20 as the source-zero base, then immediately evaluates the track at source phase 0.5. The initial result is 60 instead of 20, even if the subject was stationary. The accepted combination should start at the sampled value or be excluded from the public options.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/voice/cue.ts",
+    "src/types/voice.ts"
+   ],
+   "size": "design",
+   "cause": "current-value capture and remapped playback use different starting phases",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 922,
- "reviewAt": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
+ "reviewAt": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
  "fixMoves": [
   {
    "run": 73,
    "after": 3,
    "from": "d35ab013ad3b99a621881aa28b44dc660972b16f",
    "to": "fd3d101add1c265eb7667e26d269ea1ee7ad2e51",
+   "changed": true
+  },
+  {
+   "run": 229,
+   "after": 6,
+   "from": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
+   "to": "36d631e840020829ac21ca5984b887d54ac0fad8",
    "changed": true
   }
  ],
@@ -823,6 +1377,16 @@
    "from": "fd3d101add1c265eb7667e26d269ea1ee7ad2e51",
    "to": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
    "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "36d631e840020829ac21ca5984b887d54ac0fad8",
+   "to": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "kept": 0.682,
+   "gained": 1,
+   "lost": 2
   }
  ]
 }

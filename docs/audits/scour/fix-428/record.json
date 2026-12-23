@@ -1,0 +1,278 @@
+{
+ "run": 428,
+ "areas": [
+  {
+   "area": "core.fold.contribution",
+   "ledgerCommit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3a961c120e69410f0311c38d869bb295bc9160e3",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts",
+        "src/engine/history/seek/seek.ts",
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts",
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-sends.ts",
+        "src/engine/history/leave-expiry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Retry failed rebuild initialization | scour | fixed `d92ce2364`",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Keep waiting bounded members out of role ordering | scour | fixed `13cda65f9`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Restore capped steps from actual subject reads | scour | fixed `f352066d8`",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Attribute nested sends to their own step | scour | fixed `3687fc53c`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Discard sends from a failed step | scour | fixed `3687fc53c`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Restore the outer step’s send cutoff after nested reads | scour | fixed `dd433014a`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Recompute dry rest deltas at the current weight | scour | fixed `1288238f2`",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Use the subject’s historical host in dry rest reads | scour | fixed `1288238f2`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Restore the calling step’s state after `atRest` | scour | fixed `dd433014a`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Expire send history after a subject goes quiet | scour | fixed `deec47526`",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour428-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 440,
+       "total": 440
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.4939324285714284,
+     "minutes": 15.570261904761901
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.table",
+   "ledgerCommit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3a961c120e69410f0311c38d869bb295bc9160e3",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/gpu/reads.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "src/gpu/reads.ts",
+        "src/engine/fold/contribution.ts",
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/gpu/reads.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/timing.ts",
+        "src/gpu/row-clock.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Coalesce drop snapshots between seekable frames | scour | fixed `67a471bdf`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Preserve the newer GPU clock after seeking back | scour | fixed `06e986aa4`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Recalculate future GPU step origins after rate changes | scour | fixed `06e986aa4`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Classify staggered pass edges before rounding the clock | scour | fixed `6a79e5f77`",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour428-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 440,
+       "total": 440
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5975729714285715,
+     "minutes": 6.228104761904762
+    }
+   ]
+  }
+ ],
+ "commit": "3a961c120e69410f0311c38d869bb295bc9160e3",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T23:05:48.735Z",
+ "landing": "left out: scour428-group-b1 is not in main; red: batch/2026-12-22-scour428 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-22-scour428; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-428",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 3,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 31,
+    "testFiles": {
+     "failed": 0,
+     "passed": 441,
+     "total": 441
+    }
+   },
+   "costUsd": 1.2102644,
+   "at": "2026-12-23T00:07:11.397Z"
+  }
+ ]
+}
