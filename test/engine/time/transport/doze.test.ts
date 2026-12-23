@@ -391,3 +391,35 @@ it('leaves a seek made at the mix time a sleep began, before it, where it was ma
   expect(voice.stints?.map((s) => s.since)).toEqual([Number.NEGATIVE_INFINITY, 1200, 1600]);
   expect(originOf(voice, 600, true)).toBe(dated);
 });
+
+for (const owned of [false, true])
+  for (const change of ['a rate', 'a seek'] as const)
+    it(`${change === 'a rate' ? 'leaves a rebuild made awake where it was, at the mix time of a rate' : 'moves the rebuild of a seek'} written in the sleep: ${owned ? 'an owner' : 'a voice'}`, () => {
+      const run = (seeksBack: boolean) => {
+        const m = mix<Part, Pose>(KIT, { history: { ms: 1e5, tape } }) as Mixer<Part, Pose>;
+        const child = { patch: climb(), freeze: 'after' } as const;
+        const h = owned ? m.owns({}) : m.cue(child);
+        if (owned) m.cue({ ...child, owner: h as ReturnType<typeof m.owns> });
+        for (let t = 0; t <= 1200; t += 100) {
+          m.sync(t);
+          m.probe(part);
+        }
+        h.seek(1500);
+        m.sync(1200);
+        m.probe(part);
+        expect(m.inert).toBe(true);
+        if (change === 'a rate') h.rate = 2;
+        else h.seek(1600);
+        for (const t of [1600, 1700]) m.sync(t);
+        const all = () => m.cued.map((v) => v.rebuiltAt);
+        const live = all();
+        if (!seeksBack) return live;
+        m.seek(1100);
+        for (const t of [1200, 1600, 1700]) m.seek(t);
+        return all();
+      };
+      const at = change === 'a rate' ? 1200 : 1600;
+      const want = owned ? [at, at] : [at];
+      expect(run(false)).toEqual(want);
+      expect(run(true)).toEqual(want);
+    });

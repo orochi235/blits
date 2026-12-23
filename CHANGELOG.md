@@ -15,6 +15,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A voice sought in the frame its mix went inert, then given a new rate while it slept, keeps its state from the seek. The wake
+  counted the state from the wake instead, so what it played in between was lost; so did the state of what an owner holds.
 - A child's rate can be written after its owner's was written over 100,000 times within the history kept. The write threw a
   `RangeError` as the child's oldest clocks were let go of.
 - A child waiting for its start stays while its owner's clock runs back but a ramp has yet to turn it forward again. It left
