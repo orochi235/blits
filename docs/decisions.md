@@ -289,6 +289,13 @@ DevTools extension's are in their READMEs.
   its `end` when the last leaves. Each is unknown while any layer's is. The earliest was as defensible for `out`, but
   would have the marks of one cue go by different layers. They are read from the layers and not from a copy of the cue's
   fade, since a layer can end early or be faded by its own handle.
+- **An outline gives a show cue's length, not the anchor that stands in for its end** (2026-12-23, the agent's call,
+  scour `core.types.place` D85, D89). `OutlineVoice.endLength` is a plain optional field, as `endLayers` is, and `anchor`
+  then has no `end`. A target that moves once the cue plays moves neither its start nor its end, which an `end` anchor
+  would tell a reader it does. A `start` given beside an anchored end is listed in `anchor` too, since both place the voice.
+- **A cue's name wins over a layer's of the same name** (2026-12-23, the agent's call, scour `core.types.place` D94):
+  `play` takes a cue's name off any voice a kind made, whichever is cued first, since a bare name in a cue's anchor
+  means another cue of the show. A layer name no cue has still answers.
 - **History options are fixed when the mix or transport is made** (2026-12-22, the agent's call, scour `core.types.mix`
   D64). The transport takes one frozen copy, builds its tape and pager from it, and every mix on it reads that copy.
   Replacing a live store was not built: what the old one holds would have to move, and nothing asks for it. The copy
@@ -326,6 +333,10 @@ DevTools extension's are in their READMEs.
   store has, where `marks` throws: a plot missing one old mark is still worth drawing, while a host asking
   `marks` acts on the answer. A mark already played past stays listed as the clock runs back, since it is
   still in history; one ahead that the clock never gets to is left out, as for a paused mix.
+- **A ticker given `raf` and no `now` never sleeps on a timer** (2026-12-23, the agent's call, scour `core.types.place`
+  D96). The frames' own stamps are the only reading of that clock, and `performance.now()` is another clock, so a wait
+  worked out from both could sleep past a frame already due. It asks for the next frame, and syncs nothing short of the
+  boundary. Requiring `now` beside `raf` was not chosen: `raf` alone is what a test gives.
 
 ## Source layout
 

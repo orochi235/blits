@@ -27,6 +27,38 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A cancel or a seek made while `book`'s outside clock still reads exactly a booking's time cancels it. One due at the time of the sync that
+  took it counted as played at once, so its `cancel` was never called and its sound played on.
+
+- `prepare({ frame })` loads nothing for a frame still in memory that shares its mix time with one the store has, as when paused. It went
+  to the store, so a store that failed rejected it.
+
+- `describe` gives a show cue anchored at its start with a `length` as `OutlineVoice.endLength`, and leaves `end` out of its `anchor`. It
+  gave an `end` that follows the cue's target, which the engine stops doing once the cue plays, so a graph drew the wrong end.
+
+- `describe` lists a voice's `start` in its `anchor` where only its end is anchored. It left the start out, so the voice read as placed
+  by its end alone.
+
+- A show played under an owner that freezes keeps its cues' last frames, as `KindCue.length` says. Only a `freeze` given to `play` itself
+  was looked at, so a cue with a `length` ended there under one its show's owner took from another.
+
+- A bare name in a show cue's anchor follows the cue of that name, even where a kind gave another cue's voice the same name. It
+  followed whichever of the two was cued last.
+
+- An anchor no longer follows a mark announced by a mix that has since been dropped, as `Transport.marks` no longer lists it. A voice
+  placed on it before the drop keeps its time, and a seek back to before the drop has the mark answer again.
+
+- A `ticker` given `raf` without `now` goes by the frames' own timestamps alone. It slept toward a `grid` boundary by
+  `performance.now()`, another clock, so it could wait in real time for a frame already there. Give `now` too to have it sleep.
+
+- Taking a `hold` on a `ticker` no longer has `after` called on a frame that shows nothing new, as `Ticker.hold` says. It counted as a `wake`.
+
+- A `ticker` calls `after` by what the mixes left need once one that needed every frame is removed. An inert mix added after it, or one
+  between the cells of its `grid`, had `after` called on a frame that showed nothing new.
+
+- An `after` callback unsubscribed from a `ticker` during a frame no longer runs in that frame. One that tore down a view had the
+  view's own callback called once more after it.
+
 - A transport with no `history` and no mix reads the `grid` in force at the time it runs or seeks back to. It read the last one set, or
   the one before it, by whether a sync had come between.
 

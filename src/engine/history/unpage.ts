@@ -4,7 +4,7 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Paced } from '../time/transport/pace.js';
 import type { Frame, Transport } from '../time/transport/transport.js';
-import { HistoryMiss, type Pager } from './paging.js';
+import { HistoryMiss, type Pager, residentFrame } from './paging.js';
 import { before, stageMix } from './unpage-voice.js';
 
 type Member = Mixer<unknown, unknown>;
@@ -114,10 +114,11 @@ export function seekable(transport: Transport, t: number): void {
 /** The mix time of frame `seq`, validated without loading it into the live history. */
 export function seekableFrame(transport: Transport, seq: number): number {
   whole(seq);
-  const frame = transport.frames.numbered(seq);
-  const at = frame?.at ?? preparedFrame(transport, seq)?.at;
+  const resident = residentFrame(transport, seq);
+  if (resident !== undefined) return resident.at;
+  const at = transport.frames.numbered(seq)?.at ?? preparedFrame(transport, seq)?.at;
   if (at === undefined) throw unheld(seq);
-  if (frame === undefined || !transport.reaches(at)) covering(transport, at, seq);
+  covering(transport, at, seq);
   return at;
 }
 

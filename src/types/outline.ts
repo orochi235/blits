@@ -62,10 +62,15 @@ export interface OutlineVoice {
   readonly target: boolean;
   readonly score: string | undefined;
   readonly tags: readonly string[];
-  /** Where it is placed by anchors or timestamps; undefined for one placed by `start` alone. */
+  /**
+   * Where it is placed by anchors or timestamps, a `start` given beside them included; undefined for
+   * one placed by `start` alone. It has no `end` where `endLayers` or `endLength` says what ends it.
+   */
   readonly anchor: Placement | undefined;
   /** A named layered show cue ends with these voice IDs. */
   readonly endLayers?: readonly number[];
+  /** An anchored show cue with a `length` ends this many ms after its start, on its owner's clock. */
+  readonly endLength?: number;
   /** The earliest time or anchor a span allows this child to start, when given. */
   readonly earliest?: number | Anchor;
   /** The marks it places inside itself, voice ms into a pass, which anchors can name. */
@@ -107,8 +112,8 @@ export type OutlineLane = { readonly on: true } | { readonly on: false; readonly
  * - `'path'`: a `keys` patch with a track that travels a path, by stop handles or a pace.
  * - `'last'`: it writes a `last` channel while playing a motion, in a role (a blend's members
  *   among them), or naming one subject.
- * - `'role'`: it plays a motion in a role, or another member of its role is off lanes, which
- *   takes every member with it.
+ * - `'role'`: it plays a motion in a role, it is a muted member of a blend, or another member of
+ *   its role is off lanes, which takes every member with it.
  * - `'calls'`: a voice whose patch a lane would call, writing only channels with array rests
  *   that do not fold by `last`. A lane fill walks the subjects again, so the voice stays off
  *   lanes unless one of its channels also has a qualifying voice of another kind or is shared

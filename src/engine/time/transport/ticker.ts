@@ -58,7 +58,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   /** Each mix's registration, and how many of the removes `add` handed out for it are uncalled. */
   const unwakes = new Map<Ticked, { unwake: () => void; adds: number }>();
   /** One entry a call to `after`, so its unsubscribe takes that one off and no other. */
-  const fns: { fn: (timestamp: number) => void }[] = [];
+  const fns: { fn: (timestamp: number) => void; on: boolean }[] = [];
   let holds = 0;
   let closed = false;
   const open = (what: string) => {
@@ -112,13 +112,18 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     if (timer !== null) g.clearTimeout(timer);
     timer = null;
   };
-  const wake = () => {
+  /** Asks for the next frame, and starts a stopped loop, without saying anything new shows on it. */
+  const rouse = () => {
     if (closed) return;
     stopped = false;
-    woken = true;
     until = Number.NEGATIVE_INFINITY;
     unsleep();
     schedule();
+  };
+  const wake = () => {
+    if (closed) return;
+    woken = true;
+    rouse();
   };
   /** Waits on what comes next: a frame, a timer to just before `until`, or nothing. */
   const settle = () => {
@@ -129,6 +134,11 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       return;
     }
     if (until === Number.POSITIVE_INFINITY) return;
+    // Frames given with no clock are the only reading of their time, so the next one is asked for.
+    if (byFrame && opts.raf !== undefined && opts.now === undefined) {
+      schedule();
+      return;
+    }
     const wait = until - now() - (byFrame ? LEAD : 0);
     if (wait <= 0) schedule();
     else timer = g.setTimeout(settle, Math.min(wait, LONGEST));
@@ -168,15 +178,17 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     for (const mix of mixes) if (!(t < (dues.get(mix) ?? t) - SLACK)) drawn = true;
     woken = false;
     if (drawn)
-      for (const { fn } of [...fns]) {
+      for (const entry of [...fns]) {
         if (closed) break;
+        if (!entry.on) continue;
         try {
-          fn(t);
+          entry.fn(t);
         } catch (err) {
           throwLater(err);
         }
       }
-    // Each awake mix's next frame; one with no grid, or no `next`, needs every frame.
+    // Each awake mix's next frame; one with no grid, or no `next`, needs every frame. All are asked,
+    // even past one that decides it: once that one is removed, the rest are judged by their answers.
     let at = Number.POSITIVE_INFINITY;
     for (const mix of mixes) {
       const due = mix.inert
@@ -186,8 +198,6 @@ export function ticker(opts: TickerOptions = {}): Ticker {
           : nextOf(mix, t);
       dues.set(mix, due);
       if (due < at) at = due;
-      // One mix needing every frame decides it: the rest are not asked, as before grids.
-      if (!(at > t)) break;
     }
     // One asked for meanwhile, by a wake or a hold, is not to be skipped as short of a boundary.
     if (pending === null && holds === 0 && at > t) until = at;
@@ -236,9 +246,10 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     },
     after(fn) {
       open('after');
-      const entry = { fn };
+      const entry = { fn, on: true };
       fns.push(entry);
       return () => {
+        entry.on = false;
         const i = fns.indexOf(entry);
         if (i >= 0) fns.splice(i, 1);
       };
@@ -246,7 +257,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     hold() {
       open('hold');
       holds++;
-      wake();
+      rouse();
       let released = false;
       return () => {
         if (released || closed) return;

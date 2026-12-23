@@ -207,6 +207,7 @@ function playKind<I, O, H>(
   kinds: Kinds<I, O, H>,
   where: string,
   inheritedFreeze: OwnerSpec<I, H>['freeze'],
+  cueNames: ReadonlySet<string>,
 ): Handle<I>[] {
   const start = cue.start ?? 0;
   const length = lengthOf(cue, show);
@@ -228,12 +229,13 @@ function playKind<I, O, H>(
         ? { start }
         : anchor;
     const spec: VoiceSpec<I, O, H> & CueLayer = { ...v, owner, anchor: placement };
+    // A cue's name means that cue to every anchor of the show, so no voice a kind made answers to one.
+    if (spec.name !== undefined && cueNames.has(spec.name)) delete spec.name;
     if (namedLayers) {
       const token = Symbol();
       const query: Query & CueLayer = { [cueLayer]: token };
       layers.push({ after: query });
       Object.assign(spec, { [cueLayer]: token });
-      if (spec.name === cue.name) delete spec.name;
     } else if (cue.name !== undefined) {
       spec.name = cue.name;
     }
@@ -325,10 +327,13 @@ export function play<I, O, H = unknown>(
     try {
       const cues: (Handle<I>[] | [ArcHandle<I>])[] = [];
       const played = Object.assign(owner, { cues });
+      // The engine's answer for the owner just made, which an owner above it may give its freeze.
+      const freeze = spec.owner === undefined ? spec.freeze : mix.timing(owner).freeze;
+      const cueNames = new Set(show.cues.flatMap((c) => (c.name === undefined ? [] : [c.name])));
       show.cues.forEach((cue, i) => {
         cues.push(
           isKindCue(cue)
-            ? playKind(mix, owner, cue, show, kinds, label(cue, i), spec.freeze)
+            ? playKind(mix, owner, cue, show, kinds, label(cue, i), freeze, cueNames)
             : [playArc(mix, owner, cue, kinds, label(cue, i))],
         );
       });

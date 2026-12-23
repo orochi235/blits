@@ -214,7 +214,18 @@ export class Transport implements TransportApi {
 
   /** Whether the mix in `slot` is on it, or was when a stopped copy stopped. */
   holds(slot: number): boolean {
-    return this.heard === null ? this.members.some((m) => m.slot === slot) : this.heard.has(slot);
+    if (this.heard !== null) return this.heard.has(slot);
+    // Asked of marks each frame, so with no closure made for it.
+    for (const m of this.members) if (m.slot === slot) return true;
+    return false;
+  }
+
+  /**
+   * Whether an announced mark is still on it: a mix's leave with the mix, and one the transport
+   * announced stays. A read back to before a mix's drop has the mix, and its marks, on again.
+   */
+  keeps(a: { readonly slot: number }): boolean {
+    return a.slot < 0 || this.holds(a.slot);
   }
 
   /** Takes a mix on, after every mix that joined before it; `slot` keeps one a seek puts back in place. */

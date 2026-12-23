@@ -372,3 +372,18 @@ it('waits until the next frame for a mix removed and re-added during a sync', ()
   step(32);
   expect(b.synced).toEqual([32]);
 });
+
+it('skips an after callback another one unsubscribed during the same frame', () => {
+  const { t, step } = harness();
+  t.add(fake(false));
+  const ran: string[] = [];
+  let offRender = () => {};
+  t.after(() => {
+    ran.push('teardown');
+    offRender();
+  });
+  offRender = t.after(() => ran.push('render'));
+  t.after(() => ran.push('last'));
+  step(16);
+  expect(ran).toEqual(['teardown', 'last']);
+});

@@ -712,4 +712,39 @@ describe('an outside clock apart from host time', () => {
     expect(canceled).toEqual(expect.arrayContaining(['hit#0', 'coast', 'out', 'end']));
     expect(canceled).not.toContain('mark');
   });
+
+  describe('reading exactly the time of what it was handed', () => {
+    const due = () => {
+      const b = apart({}, { history: { ms: 5000, tape } });
+      b.sync(0, 0);
+      b.m.announce('now', { at: 20 });
+      b.sync(20, 20);
+      return { ...b, now: () => b.took.filter((t) => t.name === 'now') };
+    };
+    const stops: [string, (b: ReturnType<typeof due>) => void][] = [
+      ['a cancel', ({ booker }) => booker.cancel()],
+      ['a seek', ({ m }) => m.seek(10)],
+    ];
+
+    it.each(stops)('has %s take it back', (_, stop) => {
+      const b = due();
+      stop(b);
+      expect(b.now()).toEqual([{ name: 'now', when: 20, lateBy: 0, canceled: true }]);
+    });
+
+    it.each(stops)('has %s leave it once the clock is past it', (_, stop) => {
+      const b = due();
+      b.clock.at = 21;
+      stop(b);
+      expect(b.now()).toEqual([{ name: 'now', when: 20, lateBy: 0, canceled: false }]);
+    });
+
+    it('keeps it queued while suspended, and takes it back on a cancel', () => {
+      const b = due();
+      for (const t of [30, 40, 50]) b.sync(t, 20);
+      expect(b.now()).toEqual([{ name: 'now', when: 20, lateBy: 0, canceled: false }]);
+      b.booker.cancel();
+      expect(b.now()).toEqual([{ name: 'now', when: 20, lateBy: 0, canceled: true }]);
+    });
+  });
 });

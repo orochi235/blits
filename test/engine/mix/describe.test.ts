@@ -147,6 +147,18 @@ describe('describe', () => {
     expect(JSON.parse(JSON.stringify(o))).toEqual(o);
   });
 
+  it('gives a start beside an anchored end, and no anchor for a start alone', () => {
+    const m = mix<Row, Pose>(K);
+    const end = { after: 'tail' };
+    m.cue({ name: 'both', patch: writing('a'), start: 200, anchor: { end } });
+    m.cue({ name: 'end', patch: writing('a'), anchor: { end } });
+    m.cue({ name: 'start', patch: writing('a'), start: 200 });
+    const { voices } = m.describe();
+    expect(byName(voices, 'both').anchor).toEqual({ start: 200, end });
+    expect(byName(voices, 'end').anchor).toEqual({ end });
+    expect(byName(voices, 'start').anchor).toBeUndefined();
+  });
+
   it('snapshots placement, anchors, and queries supplied by prototype getters', () => {
     const m = mix<Row, Pose>(K);
     class ByName {

@@ -29,6 +29,39 @@ it('prepares paged frames even when their paused time is still in memory', async
   expect(m.now).toBe(100);
 });
 
+it('loads nothing for a numbered frame in memory that shares its time with a paged one', async () => {
+  const disk = memoryStore();
+  let down = true;
+  const store = {
+    ...disk,
+    load: (t: number) => (down ? Promise.reject(new Error('store down')) : disk.load(t)),
+  };
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  m.sync(0);
+  m.sync(100);
+  m.rate = 0;
+  m.sync(110);
+  const older = m.seq;
+  m.sync(120);
+  m.rate = 1;
+  m.sync(220);
+  m.rate = 0;
+  m.sync(230);
+  const paged = [...disk.held.values()].filter((p) => p.stream === 'frame' && p.at === 100);
+  expect(paged.some((p) => p.seq === older)).toBe(true);
+  const resident = Math.max(...paged.map((p) => p.seq)) + 1;
+
+  await m.prepare({ frame: resident });
+  expect(m.project({ frame: resident }).timestamp).toBe(100);
+  await expect(m.prepare({ frame: older })).rejects.toThrow('store down');
+  await expect(m.prepare(100)).rejects.toThrow('store down');
+  down = false;
+  await m.prepare({ frame: older });
+  expect(m.project({ frame: older }).timestamp).toBe(100);
+  m.seek({ frame: resident });
+  expect(m.now).toBe(100);
+});
+
 it('keeps older prepared frames available after preparing a later time', async () => {
   const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store: memoryStore() } });
   for (const at of [0, 100, 200, 300, 500]) m.sync(at);

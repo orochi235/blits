@@ -19,7 +19,7 @@ export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed
 
 /** Whether `mix` sees a mark announced on `a`'s score from `a`'s slot. */
 export function sees<I, O>(mix: Mixer<I, O>, a: Pick<Announced, 'score' | 'slot'>): boolean {
-  return a.slot === mix.slot || (a.score !== undefined && (a.slot < 0 || mix.clock.holds(a.slot)));
+  return a.slot === mix.slot || (a.score !== undefined && mix.clock.keeps(a));
 }
 
 /** Every mark of every mix on a transport and every one announced on it, earliest first. */
@@ -27,9 +27,8 @@ export function listedAll(transport: Transport, from: number, to: number): Liste
   const out: Listed[] = [];
   // One at a time: a spread of a mix's marks can pass the engine's limit on arguments.
   for (const m of transport.members) for (const k of marksOf(m, from, to)) out.push(k);
-  // A mix's announcements leave with it; a read back to before its drop has it on again.
   for (const a of announcedMarks(transport, transport.pager, from, to))
-    if (a.slot < 0 || transport.holds(a.slot)) out.push(a.listed);
+    if (transport.keeps(a)) out.push(a.listed);
   return sorted(out);
 }
 

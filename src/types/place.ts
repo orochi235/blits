@@ -23,8 +23,11 @@ export type MarkName = Mark | (string & {});
  * Naming a score looks across owners and mixes on the transport, even when the named score is
  * already the asker's own. Where several match, the resolver picks one:
  * `last` cued (the default), `first` cued, `next` (the earliest whose mark is still to come),
- * `earliest` or `latest` by the mark's time. For departed voices, `next` includes marks within
- * history's reach. Without history it only includes marks the mix has yet to pass. Whatever the
+ * `earliest` or `latest` by the mark's time. `next` counts from the mix time as the asking voice
+ * looks, or from its own start where the mix has just passed that while it waited. An earlier mark
+ * never answers it, even one history still keeps, as a voice cued now finds. Of departed voices it
+ * meets those whose mark history still reaches, which a seek back can bring ahead again, and without
+ * history those whose mark the mix has yet to pass. Whatever the
  * resolver, a voice that left further back than history reaches, or left at all without history,
  * answers only where no voice or announcement the mix still knows matches, so `first` and `earliest`
  * can pass over an older one. Of those voices the mix keeps only some marks for each name, tag, and
@@ -224,7 +227,9 @@ export interface BookOptions<E = unknown, I = unknown> {
    * `lateBy` is how many host ms past the item was when first seen, which is then taken at the
    * clock's now; it is 0 for one booked ahead. Return a {@link Taken.cancel | `cancel`} to hear about a booking whose time moved by
    * more than 1 ms or that went away (a seek, a rate or ramp on the voice or the mix, a fade, a
-   * {@link Mix.rebase | `rebase`}, an anchor's target moving, the voice leaving). A moved item is
+   * {@link Mix.rebase | `rebase`}, an anchor's target moving, the voice leaving). One host time has
+   * passed but the outside clock has yet to play is due, so while the item itself stays put, only a shift of
+   * more than 50 ms between the two clocks cancels it. A moved item is
    * taken again at the same sync if still within the booking window, or later when it comes into
    * range. One the outside clock played is not taken again unless a seek has the mix or the voice reach
    * it again. A take that throws stops neither the sync nor the takes after it,
@@ -244,7 +249,7 @@ export interface BookOptions<E = unknown, I = unknown> {
  * @category score
  */
 export interface Taken {
-  /** Called when the booking's time moved by more than 1 ms, or it went away. */
+  /** Called when the booking's time moved or it went away, as {@link BookOptions.take | `take`} says. */
   cancel(): void;
 }
 

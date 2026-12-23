@@ -42,7 +42,8 @@ export interface CueBase {
   /**
    * What other cues' anchors call it by. A layered cue's `in`, `coast`, `out`, and `end` are its last
    * layer's: when every layer is in, has coasted, has begun to fade out, and has left. Each is
-   * unknown while any layer's is.
+   * unknown while any layer's is. It wins over a name a kind gave a voice it made: one that is any
+   * cue's name in the show is taken off that voice.
    */
   name?: string;
   /** Ms on the show's clock, or an anchor to another cue. Default 0. */
@@ -143,7 +144,8 @@ export interface Show {
   /**
    * The host's length for it, ms. For a kind cue with a numeric start and neither a `length` nor an
    * `end`, `play` reads it as the default end and as the {@link KindInput.length | `length`} its
-   * factory is given. A cue that freezes after gets that length and no end. It does not stop the show.
+   * factory is given. A voice that freezes after gets no end from it, unless it is a motion. It does not
+   * stop the show.
    */
   duration?: number;
   cues: readonly Cue[];
@@ -173,8 +175,8 @@ export type KindVoice<I, O, H = unknown> = Omit<
 export interface KindInput {
   /**
    * The length to build the patch to, ms: the cue's `length`; else, from a numeric start, the time
-   * to its numeric `end`, or with no `end`, to the show's `duration`. Undefined otherwise, as with
-   * an anchored `end`, or an anchored start and no `length`. For an arc's piece, the piece's
+   * to its numeric `end`, or with no `end`, to the show's `duration`, and 0 where that comes before
+   * the start. Undefined otherwise, as with an anchored `end`, or an anchored start and no `length`. For an arc's piece, the piece's
    * `length`. It does not say how long the cue plays: a voice that freezes after stays until the
    * show stops, unless it is a motion, and a patch may finish sooner.
    */

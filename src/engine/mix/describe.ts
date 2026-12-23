@@ -1,6 +1,7 @@
 import type { Anchor, Outline, OutlineLane, OutlineVoice, Placement, Query } from '../../types.js';
-import { anchorOf, type Placed, type Target } from '../time/anchor.js';
+import { anchorOf, type Cued, type Target } from '../time/anchor.js';
 import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
+import { endLengthOf } from '../time/place.js';
 import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
 
@@ -29,13 +30,21 @@ function copyTarget(t: Target): Target {
     : { ...t, query: copyQuery(t.query) };
 }
 
-function copyPlacement(placement: Placed): Placement {
-  const { start, in: fadeIn, out, end } = placement;
+/**
+ * Where the engine places a voice, from its whole spec: a `start` beside an anchored end is part of
+ * it, and an end that stands in for layers or a length is left to `endLayers` or `endLength`.
+ */
+function placementOf<I, O>(spec: Cued<I, O>): Placement | undefined {
+  const { anchor } = spec;
+  if (anchor === undefined) return undefined;
+  const { in: fadeIn, out, end } = anchor;
+  const start = anchor.start ?? (fadeIn === undefined ? spec.start : undefined);
+  const standsIn = cueLayersOf(end) !== undefined || endLengthOf(anchor) !== undefined;
   return {
     ...(start === undefined ? {} : { start: copyTime(start) }),
     ...(fadeIn === undefined ? {} : { in: copyTime(fadeIn) }),
     ...(out === undefined ? {} : { out: copyTime(out) }),
-    ...(end === undefined || cueLayersOf(end) !== undefined ? {} : { end: copyTime(end) }),
+    ...(end === undefined || standsIn ? {} : { end: copyTime(end) }),
   };
 }
 
@@ -64,6 +73,7 @@ function outlineOf<I, O>(
     const id = layers.get(token);
     return id === undefined ? [] : [id];
   });
+  const endLength = endLengthOf(spec.anchor);
   return {
     id: voice.id,
     name: spec.name,
@@ -79,8 +89,9 @@ function outlineOf<I, O>(
     target: spec.target !== undefined || spec.subjects !== undefined,
     score: spec.score,
     tags: [...(spec.tags ?? [])],
-    anchor: spec.anchor === undefined ? undefined : copyPlacement(spec.anchor),
+    anchor: placementOf(spec),
     ...(endLayers === undefined ? {} : { endLayers }),
+    ...(endLength === undefined ? {} : { endLength }),
     ...(earliest === undefined ? {} : { earliest: copyTime(earliest) }),
     marks: spec.marks === undefined ? undefined : { ...spec.marks },
     lane: laneOf(mix, voice),

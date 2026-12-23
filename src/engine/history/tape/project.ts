@@ -97,6 +97,8 @@ export function projectAll(
   } else if (!ahead) stands(transport, t);
   const c = new Transport(undefined, true);
   c.offset = transport.offset;
+  // A dropped mix's stopped clock hears the mixes that were on with it, which are not copied.
+  c.heard = transport.heard;
   c.u = u;
   c.nextId = transport.nextId;
   // Numbered on from the live frames, so a frame the copies play is none a copied voice was cued in.

@@ -94,6 +94,57 @@ it('omits a dropped sibling’s score announcements', () => {
   expect(t.marks(400, 400)).toEqual([]);
 });
 
+describe('an anchor on a mark another mix announced', () => {
+  const ready = { score: 'S', name: 'ready' };
+  /** `a` announced a mark at 200, and is dropped at 100 unless `cueFirst` has `b` cue on it before. */
+  function dropped(cueFirst: boolean) {
+    const t = transport({ history: { ms: 1000, tape } });
+    const a = mix<Row, Pose>(K, { transport: t, name: 'a' });
+    const b = mix<Row, Pose>(K, { transport: t, name: 'b' });
+    const cue = () =>
+      b.cue({ patch: part('b', 100), name: 'on', anchor: { start: { with: ready } } });
+    t.sync(0);
+    a.announce('ready', { score: 'S', at: 200 });
+    const early = cueFirst ? cue() : undefined;
+    t.sync(50);
+    t.sync(100);
+    t.drop(a);
+    return { t, b, cue, early };
+  }
+  const startOf = (b: Mixer<Row, Pose>) =>
+    b.marks(-1, 1e9).find((k) => k.name === 'on' && k.mark === 'start')?.timestamp;
+
+  it('waits when cued after that mix is dropped, until another mark answers', () => {
+    const { t, b, cue } = dropped(false);
+    const late = cue();
+    expect(startOf(b as Mixer<Row, Pose>)).toBeUndefined();
+    expect(b.project(250).probe({ id: 'r' })).toEqual(b.probe({ id: 'r' }));
+    t.sync(250);
+    expect(late.state).toBe('pending');
+    t.announce('ready', { score: 'S', at: 300 });
+    t.sync(310);
+    expect(late.state).toBe('live');
+  });
+
+  it('keeps the time it had when placed before the drop', () => {
+    const { t, b, early } = dropped(true);
+    t.sync(150);
+    expect(startOf(b as Mixer<Row, Pose>)).toBe(200);
+    t.sync(210);
+    expect(early?.state).toBe('live');
+  });
+
+  it('answers again on a seek back to before the drop', () => {
+    const { t, b, cue } = dropped(false);
+    t.sync(150);
+    t.seek(50);
+    cue();
+    // The seek left the mix clock 100 ms behind the host's.
+    expect(startOf(b as Mixer<Row, Pose>)).toBe(300);
+    expect(b.project(250).probe({ id: 'r' })).not.toEqual(b.probe({ id: 'r' }));
+  });
+});
+
 it('releases score membership when rewind parks the last voice, and restores it on replay', () => {
   const t = transport({ history: { ms: 1000, tape } }) as Transport;
   const a = mix<Row, Pose>(K, { transport: t, name: 'a' });

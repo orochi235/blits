@@ -290,7 +290,7 @@ function pickMark<I, O>(
     for (const v of fold.owned) picked.take(v.id, markOf(m, v, mark), true, sibling(v));
   }
   for (const a of mix.announced)
-    if (hears(a, q, score, anywhere, self.owner === null, mix.slot))
+    if (hears(a, q, score, anywhere, self.owner === null, mix.slot) && mix.clock.keeps(a))
       picked.take(a.order, Number.isNaN(a.at) ? undefined : markAt(mix.pace, a, mix.u));
   return picked.any ? picked : forgotten;
 }
@@ -339,7 +339,8 @@ export function nextPicks<I, O>(
 
 /**
  * Whether a mark the host announced answers `q` on `score`, asked from the mix in `slot` by a voice
- * no owner holds (`unowned`): a query naming no score hears only its own mix's.
+ * no owner holds (`unowned`): a query naming no score hears only its own mix's. It does not ask
+ * whether the mix that announced it is still on the transport, which `Transport.keeps` answers.
  */
 export function hears(
   a: Announced,
