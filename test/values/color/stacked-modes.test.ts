@@ -449,6 +449,35 @@ it('gives black and white no chroma for the blend laid over them next', () => {
   }
 });
 
+it('reuses a folded ink pose at the color it shows', () => {
+  for (const cov of [1, 0.4]) {
+    const mixed = pose(ink(), [
+      [0xff0000, cov / 2],
+      [0x0000ff, cov / 2],
+    ]);
+    // The same color as four numbers, its (a, b) already at the chroma the pose holds.
+    const [L = 0, a = 0, b = 0, C = 0, w = 0] = mixed;
+    const k = C / Math.hypot(a, b);
+    expect(k).toBeGreaterThan(1.2);
+    const plain = [L, a * k, b * k, w];
+    for (const wrap of [color, ink])
+      for (const rule of [screen, multiply, overlay, difference]) {
+        const ch = wrap(rule());
+        const near = (got: number[] | undefined, want: number[] | undefined) =>
+          got?.forEach((v, i) => {
+            expect(v).toBeCloseTo(want?.[i] as number, 12);
+          });
+        near(ch.scale?.(mixed, 0.5), ch.scale?.(plain, 0.5));
+        for (const u of [0, 0.5, 1])
+          near(ch.lerp?.(mixed, oklab(0x00ff00), u), ch.lerp?.(plain, oklab(0x00ff00), u));
+      }
+    if (cov === 1) expect(toHex(color(screen()).scale?.(mixed, 1) ?? [])).toBe(toHex(mixed));
+  }
+  // Hues that cancel show gray, and stay gray when reused.
+  const gray = ink().merge([0.5, 0.1, 0, 0.1, 0.5], [0.5, -0.1, 0, 0.1, 0.5]);
+  expect(toHex(color(screen()).scale?.(gray, 1) ?? [])).toBe(toHex(gray));
+});
+
 it('retains the highest in-gamut chroma of a blue luminosity blend', () => {
   expect(toHex(pose(color(luminosity()), [[0x505050, 1]]), 0x0000ff)).toBe(0x0000f0);
 });

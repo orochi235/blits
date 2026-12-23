@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A folded `ink()` pose reused as a layer or a key of a blend mode keeps the chroma it shows. It took the
+  shorter average of its hues, so a red and blue mix came back duller than `toHex` drew it.
+
 - `colorMode()` and `hue()` over black, and `luminosity()` with a black layer, give exact black, and with white
   exact white. A trace of the color's chroma was left on them, which a white `colorDodge()` laid next
   raised to a full axis.

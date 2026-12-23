@@ -75,6 +75,7 @@ const COLORS: Record<string, { wgsl: string } | { cpu: string }> = {
   fromLab: { cpu: 'writes a hex color' },
   fromLinear: { wgsl: 'blits_encode' },
   shortWay: { wgsl: 'blits_hue' },
+  heldChroma: { cpu: 'reads a folded ink pose, which a shader is given as OKLab' },
   lchPair: { wgsl: 'blits_lerp_lch' },
   releaseLch: { cpu: 'a color motion in LCH stays on the CPU' },
   releaseInk: { cpu: 'a color motion in LCH stays on the CPU' },

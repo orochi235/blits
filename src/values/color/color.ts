@@ -12,7 +12,7 @@ import {
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 import { blendCss, blendHex, blending, modeOf } from './blend-modes.js';
-import { CANCEL, HUES, lchPair, shortWay } from './lch.js';
+import { HUES, heldChroma, lchPair, shortWay } from './lch.js';
 import {
   clip,
   fromLab,
@@ -341,8 +341,7 @@ function shows(pose: ArrayLike<number>): number {
   const s = 1 / w;
   const a = (pose[1] ?? 0) * s;
   const b = (pose[2] ?? 0) * s;
-  const r = Math.sqrt(a * a + b * b);
-  const k = r < CANCEL ? 0 : ((pose[3] ?? 0) * s) / r;
+  const k = heldChroma(a, b, (pose[3] ?? 0) * s);
   SHOWN[0] = (pose[0] ?? 0) * s;
   SHOWN[1] = a * k;
   SHOWN[2] = b * k;
