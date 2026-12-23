@@ -23,11 +23,22 @@ test('sampled stops of the presenter, and frames mid-build, read as a fresh deck
   expect(found.filter((f) => f.kind === 'fail')).toEqual([]);
   const stats = s.stats();
   expect(stats.checked).toBeGreaterThan(5);
-  expect(stats.checkedMid).toBeGreaterThan(5);
+  // Every mid-build slot is filled, however many settled frames were offered.
+  expect(stats.checkedMid).toBe(20);
   expect(stats.backs).toBeGreaterThan(0);
   expect(stats.mids).toBeGreaterThan(0);
   expect(stats.resolutions).toBeGreaterThan(0);
   s.close();
+});
+
+test('a run that ends before the first press still checks the opening entrance', async () => {
+  const { s } = await play('deck', 0.05, 20);
+  try {
+    expect(await s.check()).toEqual([]);
+    expect(s.stats()).toMatchObject({ checked: 20, checkedMid: 20, seeks: 0, superseded: 0 });
+  } finally {
+    s.close();
+  }
 });
 
 test('the same seed plays the same bits, lanes on or off', async () => {
@@ -42,7 +53,7 @@ test('settled and anytime samples check each frame once, even on repeated checks
   const { s } = await play('deck', 0.05, 80, 0);
   try {
     expect(await s.check()).toEqual([]);
-    expect(s.stats().checked).toBe(39);
+    expect(s.stats().checked).toBe(40);
     const stats = s.stats();
     expect(await s.check()).toEqual([]);
     expect(s.stats()).toEqual(stats);

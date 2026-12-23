@@ -6,8 +6,10 @@ import { presenter, type Target } from './script';
 import { draw } from './view';
 
 const CHECKPOINTS = 40;
-/** Frames sampled anywhere after a press, mid-build or not. */
-const ANYTIME = 40;
+/** Frames sampled while the last target's build is playing, in slots no settled frame can take. */
+const MID_BUILD = 20;
+/** Frames sampled anywhere after that build, until the next press. */
+const AFTER_BUILD = 20;
 const TOLERANCE = 1e-6;
 /** The fresh decks' frame lengths; the first is the live one. */
 const STEPS = [FRAME_MS, 1000 / 45];
@@ -34,9 +36,11 @@ export const deck: Make = ({ seed, size, lanes }) => {
   const width = d.elems.length * 2;
   const pick = rng(seed + 0x2545f491);
   const kept: Checkpoint[] = [];
-  const anytime: Checkpoint[] = [];
+  const midBuild: Checkpoint[] = [];
+  const afterBuild: Checkpoint[] = [];
   let seen = 0;
-  let seenAny = 0;
+  let seenMid = 0;
+  let seenAfter = 0;
   let checked = 0;
   let checkedMid = 0;
   let framedAt = 0;
@@ -62,7 +66,9 @@ export const deck: Make = ({ seed, size, lanes }) => {
     const t = pres.settled();
     if (t) keep(kept, CHECKPOINTS, ++seen, f, t);
     const l = pres.latest();
-    if (l) keep(anytime, ANYTIME, ++seenAny, f, l);
+    if (!l) return;
+    if (d.m.now < buildEnd(l.build)) keep(midBuild, MID_BUILD, ++seenMid, f, l);
+    else keep(afterBuild, AFTER_BUILD, ++seenAfter, f, l);
   }
 
   function step(f: number): void {
@@ -92,7 +98,7 @@ export const deck: Make = ({ seed, size, lanes }) => {
     if (d.markIssue) found.push(d.markIssue);
     let framed: Finding | undefined;
     const sampled = new Map(kept.map((cp) => [cp.frame, cp]));
-    for (const cp of anytime) sampled.set(cp.frame, cp);
+    for (const cp of [...midBuild, ...afterBuild]) sampled.set(cp.frame, cp);
     for (const cp of [...sampled.values()].sort((a, b) => a.frame - b.frame)) {
       const runs = STEPS.flatMap((ms) => {
         const failed = (how: string) => {

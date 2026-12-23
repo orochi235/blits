@@ -29,8 +29,10 @@ export function presenter(seed: number, d: Deck) {
   let at = 0;
   let next = 20 + r.int(MIN_GAP);
   let second = -1;
-  let pending: Target | undefined;
-  let latest: (Target & { at: number }) | undefined;
+  /** Playback starts on the first build, so it is the target until a press; it is not a press itself. */
+  const opening: Target = { build: d.builds[0] as Build, recent: [] };
+  let pending: Target | undefined = opening;
+  let latest: Target | undefined = opening;
   let seeks = 0;
   let backs = 0;
   let jumps = 0;
@@ -65,19 +67,16 @@ export function presenter(seed: number, d: Deck) {
     }
     if (d.m.now !== b.start) {
       miss('landed', `landed at mix ${d.m.now}, not ${b.start}`);
-      if (pending) superseded++;
+      if (pending && pending !== opening) superseded++;
       pending = undefined;
       latest = undefined;
       return false;
     }
     seeks++;
-    if (pending) superseded++;
+    if (pending && pending !== opening) superseded++;
     at = to;
-    pending = {
-      build: b,
-      recent: recent.slice(),
-    };
-    latest = { ...pending, at: f };
+    pending = { build: b, recent: recent.slice() };
+    latest = pending;
     return true;
   }
 
@@ -109,7 +108,7 @@ export function presenter(seed: number, d: Deck) {
     }
   }
 
-  /** The press whose entrance has played out, handed over once. */
+  /** The target whose entrance has played out, handed over once. */
   function settled(): Target | undefined {
     if (!pending || d.m.now < buildEnd(pending.build)) return undefined;
     const t = pending;
@@ -120,7 +119,7 @@ export function presenter(seed: number, d: Deck) {
   return {
     act,
     settled,
-    /** The last press that went through, and the frame it was made at, settled or not. */
+    /** The build last sought to, or the opening one, settled or not; unset after a seek that missed. */
     latest: () => latest,
     recent: () => recent.slice(),
     errors: () => [...errors.values()],

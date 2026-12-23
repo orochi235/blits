@@ -66,10 +66,10 @@ test('a failed fresh replay preserves existing findings and checks later checkpo
     play(live);
     expect(await live.check()).toEqual([
       { kind: 'fail', what: 'missing start mark' },
-      { kind: 'fail', at: 41, what: expect.stringContaining('60 fps threw Error: bad seek') },
+      { kind: 'fail', at: 0, what: expect.stringContaining('60 fps threw Error: bad seek') },
     ]);
     expect(close).toHaveBeenCalledOnce();
-    expect(live.stats().checked).toBe(2);
+    expect(live.stats().checked).toBe(39);
   } finally {
     live.close();
   }
@@ -86,7 +86,7 @@ test('a fresh replay whose seek lands elsewhere is reported', async () => {
   try {
     play(live);
     expect(await live.check()).toEqual([
-      { kind: 'fail', at: 41, what: expect.stringContaining('60 fps landed at mix') },
+      { kind: 'fail', at: 0, what: expect.stringContaining('60 fps landed at mix') },
     ]);
   } finally {
     live.close();
@@ -131,10 +131,10 @@ test('a failed replay does not hide nonfinite values in the live pose', async ()
   try {
     play(live);
     playing = false;
-    const at41 = (await live.check()).filter((f) => f.at === 41);
-    expect(at41).toEqual([
-      { kind: 'fail', at: 41, what: expect.stringContaining('60 fps threw Error: bad seek') },
-      { kind: 'fail', at: 41, what: expect.stringMatching(/nonfinite pose .*: live .* is NaN$/) },
+    const opening = (await live.check()).filter((f) => f.at === 0);
+    expect(opening).toEqual([
+      { kind: 'fail', at: 0, what: expect.stringContaining('60 fps threw Error: bad seek') },
+      { kind: 'fail', at: 0, what: expect.stringMatching(/nonfinite pose .*: live .* is NaN$/) },
     ]);
   } finally {
     live.close();
