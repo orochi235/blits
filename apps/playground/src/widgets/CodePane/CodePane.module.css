@@ -11,6 +11,13 @@
   column-gap: var(--wzl-space-1);
 }
 
+.label,
+.hint {
+  font-family: var(--wzl-font-ui);
+  font-size: var(--wzl-font-size-xs);
+  color: var(--wzl-fg-muted);
+}
+
 /* Holds its place while hidden, so focus shifts nothing. */
 .hint {
   visibility: hidden;
@@ -18,13 +25,6 @@
 
 .pane:focus-within .hint {
   visibility: visible;
-}
-
-.label,
-.hint {
-  font-family: var(--wzl-font-ui);
-  font-size: var(--wzl-font-size-xs);
-  color: var(--wzl-fg-muted);
 }
 
 .body,
