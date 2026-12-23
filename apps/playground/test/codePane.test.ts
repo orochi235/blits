@@ -110,6 +110,21 @@ describe('CodePane', () => {
     expect(el.getAttribute('aria-invalid')).toBeNull();
   });
 
+  it('names the line of an error only while the text is the one it was found in', () => {
+    const value = 'a\r\nb';
+    const el = mount({ value, onCommit: () => {}, label: 'code', error: 'bad', errorLine: 2 });
+    const shown = () => [
+      Array.from(el.parentElement?.querySelectorAll('li[class]') ?? [], (li) => li.textContent),
+      document.querySelector('[role=alert]')?.textContent,
+      el.getAttribute('aria-invalid'),
+    ];
+    expect(shown()).toEqual([['2'], 'line 2: bad', 'true']);
+    type(el, '\na\nb');
+    expect(shown()).toEqual([[], 'bad', 'true']);
+    type(el, 'a\nb');
+    expect(shown()).toEqual([['2'], 'line 2: bad', 'true']);
+  });
+
   it('sends a draft the parent turned down once, not again on blur', () => {
     const onCommit = vi.fn();
     const el = mount({ value: 'x', onCommit, label: 'code', error: 'bad' });

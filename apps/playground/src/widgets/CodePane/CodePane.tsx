@@ -1,13 +1,15 @@
 import { type KeyboardEvent, useId, useLayoutEffect, useRef } from 'react';
 import { useDraft } from '../draft';
 import s from './CodePane.module.css';
-import { lineCount } from './lines';
+import { asShown, lineCount } from './lines';
 
 export interface CodePaneProps {
   value: string;
   onCommit(next: string): void;
   error?: string | null;
-  errorLine?: number | null; // null: the message shows without a gutter mark
+  /** The line of `value` the error is on, named only while the text still reads as `value`. Null: the
+   *  message shows without a line. */
+  errorLine?: number | null;
   label: string;
   rows?: number;
 }
@@ -56,6 +58,8 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
     e.preventDefault();
     insert(e.currentTarget, '  ');
   };
+  // The error was found in `value`, so an edit since can have moved its line.
+  const badLine = error && asShown(draft) === asShown(value) ? errorLine : null;
   const lines = Math.max(rows, lineCount(draft));
   return (
     <div className={s.pane}>
@@ -69,7 +73,7 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
         <ol ref={gutter} className={s.gutter} aria-hidden="true">
           {Array.from({ length: lines }, (_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the gutter is positional
-            <li key={i} className={error && i + 1 === errorLine ? s.marked : undefined}>
+            <li key={i} className={i + 1 === badLine ? s.marked : undefined}>
               {i + 1}
             </li>
           ))}
@@ -97,7 +101,7 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
       </div>
       {error && (
         <span id={errorId} className={s.error} role="alert">
-          {errorLine ? `line ${errorLine}: ` : ''}
+          {badLine ? `line ${badLine}: ` : ''}
           {error}
         </span>
       )}
