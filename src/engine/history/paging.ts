@@ -53,7 +53,7 @@ interface MarkGap {
 export class Pager {
   /**
    * What the last `prepare` loaded at mix time `now` and host time `u`, and every record paged since, until a seek or
-   * read takes it, or memory's length of mix time passes.
+   * read takes it, or more than memory's length of mix time or of host time passes.
    */
   loaded: { t: number; now: number; u: number; records: Paged[] } | null = null;
   /** The latest record paged, which a miss names. */

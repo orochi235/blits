@@ -78,8 +78,9 @@ export interface Transport {
    * Loads from the history {@link HistoryOptions.store | `store`} what a seek or projection to `time` will need. That is, what
    * `seek(time)` and `project(time)` need where it reaches past memory. Without a store, or while the requested time or frame remains
    * in memory, it loads nothing. An older numbered frame held at the same time may already be paged. What it loads is kept until a seek or read takes it, or until
-   * `history.ms` of mix time passes, after which the time needs `prepare` again. Use `{ frame }`
-   * to prepare a numbered frame when its time is unknown.
+   * more than `history.ms` of mix time or of host time has passed since the load, whichever comes
+   * first. So it can expire while the clock is paused, and the time then needs `prepare` again. Use
+   * `{ frame }` to prepare a numbered frame when its time is unknown.
    */
   prepare(time: number | { readonly frame: number }): Promise<void>;
   /**
