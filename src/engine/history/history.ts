@@ -1,6 +1,6 @@
 import { childTimeFor } from '../../values/motion/easing/remap.js';
 import { scoreTouched } from '../marks/scored.js';
-import { clone } from '../mix/debug/clone.js';
+import { clone, cloneApart } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { BandMark, Snap, Subject } from '../subject/subject.js';
 import { elapsedWith } from '../time/clock.js';
@@ -377,7 +377,7 @@ function hostFields<I, O>(mix: Mixer<I, O>): Record<string, unknown> {
   const fields: Record<string, unknown> = Object.create(null);
   for (const v of mix.cued)
     for (const f of v.patch.reads ?? none) if (!Object.hasOwn(fields, f)) fields[f] = host[f];
-  return Object.assign(Object.create(null), clone(fields));
+  return Object.assign(Object.create(null), cloneApart(fields));
 }
 
 /** Under `history` with `inputs`, keeps what an input signal read, each time it changes. */

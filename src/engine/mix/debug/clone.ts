@@ -12,6 +12,11 @@ export function clone<T>(v: T): T {
   return withScratch(v, false);
 }
 
+/** `clone`, with shared memory copied into buffers of its own, which later writes to `v` do not reach. */
+export function cloneApart<T>(v: T): T {
+  return withScratch(v, false, true);
+}
+
 /** Copies what it can, retaining opaque values and omitting fields a throwing getter refused. */
 export function clonePose<T>(v: T): T {
   return withScratch(v, true);
@@ -25,7 +30,9 @@ function withScratch<T>(v: T, loose: boolean, isolate = false): T {
   s.isolate = isolate;
   try {
     const quick = copied(v, 2, s);
-    return quick === slow ? structuredClone(v) : (quick as T);
+    if (quick !== slow) return quick as T;
+    const native = structuredClone(v);
+    return isolate ? (isolateShared(native) as T) : native;
   } finally {
     if (s.count > RETAINED) {
       s.from = [];
@@ -263,6 +270,16 @@ const growable =
     ? undefined
     : getter<boolean>(SharedArrayBuffer.prototype, 'growable');
 
+const maxLength =
+  typeof SharedArrayBuffer === 'undefined'
+    ? undefined
+    : getter<number>(SharedArrayBuffer.prototype, 'maxByteLength');
+/** ES2024's options, which the package's `lib` does not type. */
+type GrowableConstructor = new (
+  length: number,
+  options: { maxByteLength: number },
+) => SharedArrayBuffer;
+
 const typedArrayOffset = getter<number>(typedArray, 'byteOffset');
 
 function isShared(v: object): v is SharedArrayBuffer {
@@ -275,7 +292,11 @@ function isBuffer(v: object): v is ArrayBufferLike {
 
 function separateBuffer(v: SharedArrayBuffer): SharedArrayBuffer {
   const bytes = new Uint8Array(v);
-  const buffer = new SharedArrayBuffer(bytes.length);
+  const maxByteLength = growable?.call(v) === true ? maxLength?.call(v) : undefined;
+  const buffer =
+    maxByteLength === undefined
+      ? new SharedArrayBuffer(bytes.length)
+      : new (SharedArrayBuffer as GrowableConstructor)(bytes.length, { maxByteLength });
   new Uint8Array(buffer).set(bytes);
   return buffer;
 }
@@ -352,7 +373,13 @@ export function isolateShared(v: unknown, seen = new Map<object, unknown>()): un
     for (const x of items) v.add(isolateShared(x, seen));
   } else {
     const out = v as Record<string, unknown>;
-    for (const key of Object.keys(out)) out[key] = isolateShared(out[key], seen);
+    for (const key of Object.keys(out)) {
+      const x = isolateShared(out[key], seen);
+      // A boxed string's characters are read-only.
+      if (x !== out[key]) out[key] = x;
+    }
+    // Not enumerable, so not among its keys.
+    if (v instanceof Error && Object.hasOwn(v, 'cause')) v.cause = isolateShared(v.cause, seen);
   }
   return v;
 }

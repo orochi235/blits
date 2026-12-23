@@ -21,6 +21,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A probe into an object whose class has a getter for a channel with no rest no longer throws where the getter gives
   `undefined`.
 
+- History with `inputs` tells a host field that changed from one that didn't for every type `structuredClone` copies by
+  value. A read back called a channel `stepped` where a patch read an unchanged `Error`, boxed primitive, `DOMRect`, or
+  view of shared memory, and kept the old `maxByteLength` of a buffer the host replaced. Shared memory written in place is now recorded.
+
 - With a history store, a paused mix pages the step counts it lets go of, where it dropped them, and no longer keeps rows
   of a subject's earlier lives for frames it has let go of.
 
