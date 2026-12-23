@@ -34,6 +34,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Keys retargeted with a function for an `ease` leave at the speed the subject had however steeply the function starts, as with the same
+  curve written as `linear`. A start slope over 1000 was taken for a jump, and the keys set off at their own speed.
+
 - A `read` at a given time before a subject's first probe hands a function patch the weight a probe would: the voice's own, its signal's,
   its fades' and its owners'. It handed 0, so a patch reading `setting.weight` gave another value before the probe than after.
 

@@ -147,11 +147,13 @@ function bezierStart(x1: number, y1: number, x2: number, y2: number): number {
 export function startSlope(c: Curve): number {
   const known = starts.get(c);
   if (known !== undefined) return known;
-  const h = 1e-6;
-  const v = c(h);
-  // Past a thousandth of the way within a millionth of the time: a jump, not a slope.
-  if (v > 1e-3) return Number.POSITIVE_INFINITY;
-  return v < -1e-3 ? Number.NEGATIVE_INFINITY : v / h;
+  // One reading cannot tell a steep start from a jump, so two are taken, each nearer 0. A slope's
+  // shrinks with the distance; a jump's stays put, and a vertical start's shrinks more slowly.
+  const v = c(1e-9);
+  const nearer = c(1e-12);
+  // Nearer 0 than this, it may be the function's own rounding.
+  const real = Math.abs(nearer) > 1e-14;
+  return real && nearer / v > 1.2e-3 ? Math.sign(nearer) * Number.POSITIVE_INFINITY : v / 1e-9;
 }
 
 /** How far a curve known only as a function, or a bezier, is read either side of a point for its slope there. */
