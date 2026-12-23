@@ -34,6 +34,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A time read off an owner's remapped clock finds its way back to where it was read, running backward too, however the window rounds. On a
+  `steps` or flat curve over a window such as `[100, 101]`, a child's mark could be dated a whole step late.
+
 - A `wave` read as a plain callback writes a channel named `__proto__`, as `keys` does. Its `writes` listed the channel, but the
   delta left it out.
 

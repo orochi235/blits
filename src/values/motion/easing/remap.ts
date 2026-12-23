@@ -65,9 +65,10 @@ function sampledForward(ease: Curve): boolean {
   return true;
 }
 
-/** The source time a remap reads `u` of the way through a pass. */
+/** The source time a remap reads `u` of the way through a pass, exactly `to` where its curve is at 1. */
 export function sourceOf(r: Remapped, u: number): number {
-  return r.from + (r.curve === null ? u : r.curve(u)) * (r.to - r.from);
+  const c = r.curve === null ? u : r.curve(u);
+  return c === 1 ? r.to : r.from + c * (r.to - r.from);
 }
 
 /** How fast a remap's source time runs against its own phase `u`, in source ms per pass. */
@@ -111,8 +112,7 @@ export function ownTime(r: Remapped, s: number, backs = false): number {
   if (s < r.from || (!backs && s === r.from)) return (s - r.from) / slope(r);
   if (s > r.to) return r.length + (s - r.to) / slope(r);
   const c = r.curve;
-  const want = (s - r.from) / (r.to - r.from);
-  if (c === null) return want * r.length;
+  if (c === null) return ((s - r.from) / (r.to - r.from)) * r.length;
   // A nondecreasing cubic reaches its endpoint only at the end, even when rounded samples
   // immediately before the end look equal to it.
   if (s === r.to && (backs || curveData(c)?.[0] === 1)) return r.length;
@@ -120,8 +120,10 @@ export function ownTime(r: Remapped, s: number, backs = false): number {
   let hi = 1;
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
-    const at = c(mid);
-    if (at < want || (backs && at === want)) lo = mid;
+    // In source time, as the children read it: `s` taken back to a share of the window would round
+    // off a plateau it was read from.
+    const at = sourceOf(r, mid);
+    if (at < s || (backs && at === s)) lo = mid;
     else hi = mid;
   }
   return (backs ? lo : hi) * r.length;

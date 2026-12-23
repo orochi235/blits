@@ -1,10 +1,11 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import type { LinearPoint, Mix, MixOptions } from '../../../../src/types.js';
+import type { Easing, LinearPoint, Mix, MixOptions } from '../../../../src/types.js';
 import { curve } from '../../../../src/values/motion/easing/easing.js';
 import {
   childSpeed,
+  childTime,
   ownTime,
   remapFor,
   remapLength,
@@ -301,6 +302,32 @@ it('places the final owner time at the first point of an ending plateau', () => 
   expect(
     m.marks(0, 2000).find((mark) => mark.voice === child.id && mark.mark === 'start')?.timestamp,
   ).toBe(500);
+});
+
+it('finds both edges of a plateau from the time its children read there', () => {
+  const curves = [
+    { steps: 10 },
+    { steps: 7, jump: 'none' },
+    { linear: [0, [0.1, 0.1, 0.2], [0.3, 0.4, 0.6], 1] },
+  ] as const;
+  const windows = [
+    [100, 101],
+    [0.1, 0.7],
+    [-33.3, 1e6 / 7],
+  ] as const;
+  for (const c of curves)
+    for (const window of windows) {
+      const r = remapFor({ window, length: 1000, curve: c as Easing }, 0, true);
+      const edges =
+        'steps' in c ? Array.from({ length: c.steps }, (_, k) => k / c.steps) : [0.1, 0.4];
+      for (const from of edges) {
+        const to = 'steps' in c ? from + 1 / c.steps : from + (from === 0.1 ? 0.1 : 0.2);
+        const what = `${JSON.stringify(c)} over ${window} from ${from}`;
+        const s = childTime(r, ((from + to) / 2) * 1000);
+        expect(ownTime(r, s, true), what).toBeCloseTo(to * 1000, 6);
+        expect(ownTime(r, s), what).toBeCloseTo(from * 1000, 6);
+      }
+    }
 });
 
 it('gives a stepped owner no child speed at or beside a jump', () => {
