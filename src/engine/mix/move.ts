@@ -336,7 +336,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     // One with no first pass has no start to run back to, but goes where its owner's owner runs back
     // past that owner's start, and reads no time from then on.
     const atStart = voice.beginless
-      ? at === Number.NEGATIVE_INFINITY && heading(voice.owner?.owner as Voice<I, O>, now, true) < 0
+      ? at === Number.NEGATIVE_INFINITY && heading(voice.owner?.owner ?? null, now, true) < 0
       : at <= voice.soonest;
     // An owner run back to its start stays for what it holds, and leaves with its last child.
     const holds = voice.holding !== null && keeps(voice, now);

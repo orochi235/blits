@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import type { Easing } from '../../../../src/index.js';
+import type { Easing, Handle, Mix, Patch } from '../../../../src/index.js';
 import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
