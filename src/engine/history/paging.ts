@@ -2,7 +2,7 @@ import type { HistoryStore, Paged, PagedStream } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextPicks } from '../time/resolve.js';
 import type { Announced } from '../time/transport/announce.js';
-import type { Transport } from '../time/transport/transport.js';
+import type { Frame, Transport } from '../time/transport/transport.js';
 import { endMarks } from './paged-marks.js';
 import { lastIndex } from './sorted.js';
 
@@ -273,6 +273,12 @@ export function pageTransport(transport: Transport): void {
   }
 }
 
+/** The frame numbered `seq` where a seek or read to it needs nothing loaded, else undefined. */
+export function residentFrame(transport: Transport, seq: number): Frame | undefined {
+  const frame = transport.frames.numbered(seq);
+  return frame !== undefined && transport.reaches(frame.at) ? frame : undefined;
+}
+
 /** Loads what a seek or read to `t` needs where it reaches past memory. */
 export async function prepare(
   transport: Transport,
@@ -285,7 +291,13 @@ export async function prepare(
   const t = typeof to === 'number' ? to : (frame?.at ?? Number.NEGATIVE_INFINITY);
   if (Number.isNaN(t)) throw new RangeError('blits: prepare takes a mix time, not NaN');
   const pager = transport.pager;
-  if (pager === null || (transport.reaches(t) && (pager.frame === null || t > pager.frame.at)))
+  if (pager === null) return;
+  // A bare time shared with a paged frame may mean that one; a number says which.
+  if (
+    seq === undefined
+      ? transport.reaches(t) && (pager.frame === null || t > pager.frame.at)
+      : residentFrame(transport, seq) !== undefined
+  )
     return;
   const pending = {
     records: [] as Paged[],
