@@ -1,19 +1,32 @@
 import { type KeyboardEvent, useId, useLayoutEffect, useRef } from 'react';
 import { useDraft } from '../draft';
 import s from './CodePane.module.css';
+import { asShown, lineCount } from './lines';
 
 export interface CodePaneProps {
   value: string;
   onCommit(next: string): void;
   error?: string | null;
-  errorLine?: number | null; // null: the message shows without a gutter mark
+  /** The line of `value` the error is on, named only while the text still reads as `value`. Null: the
+   *  message shows without a line. */
+  errorLine?: number | null;
   label: string;
   rows?: number;
 }
 
+/** Puts `text` in place of the selection as typing does, so it can be undone and `onChange` hears it. */
+function insert(el: HTMLTextAreaElement, text: string) {
+  // Deprecated, but no other call leaves the browser an undo step.
+  if (document.execCommand?.('insertText', false, text)) return;
+  el.setRangeText(text, el.selectionStart, el.selectionEnd, 'end');
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }: CodePaneProps) {
   const { draft, setDraft, commit } = useDraft(value, onCommit);
-  const errorId = `${useId()}-error`;
+  const id = useId();
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
   const gutter = useRef<HTMLOListElement>(null);
   const code = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
@@ -38,24 +51,29 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
       e.preventDefault();
       commit();
     }
-    if (e.key !== 'Tab') return;
+    if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
     const released = release.current;
     release.current = false;
     if (released || e.shiftKey) return;
     e.preventDefault();
-    const el = e.currentTarget;
-    el.setRangeText('  ', el.selectionStart, el.selectionEnd, 'end');
-    setDraft(el.value);
+    insert(e.currentTarget, '  ');
   };
-  const lines = Math.max(rows, draft.split('\n').length);
+  // The error was found in `value`, so an edit since can have moved its line.
+  const badLine = error && asShown(draft) === asShown(value) ? errorLine : null;
+  const lines = Math.max(rows, lineCount(draft));
   return (
     <div className={s.pane}>
-      <span className={s.label}>{label}</span>
+      <div className={s.head}>
+        <span className={s.label}>{label}</span>
+        <span id={hintId} className={s.hint}>
+          Tab indents. Press Escape, then Tab, to move on.
+        </span>
+      </div>
       <div className={error ? s.bodyBad : s.body}>
         <ol ref={gutter} className={s.gutter} aria-hidden="true">
           {Array.from({ length: lines }, (_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the gutter is positional
-            <li key={i} className={error && i + 1 === errorLine ? s.marked : undefined}>
+            <li key={i} className={i + 1 === badLine ? s.marked : undefined}>
               {i + 1}
             </li>
           ))}
@@ -69,7 +87,7 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
           spellCheck={false}
           aria-label={label}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={error ? `${errorId} ${hintId}` : hintId}
           onScroll={(e) => {
             if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop;
           }}
@@ -83,7 +101,7 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
       </div>
       {error && (
         <span id={errorId} className={s.error} role="alert">
-          {errorLine ? `line ${errorLine}: ` : ''}
+          {badLine ? `line ${badLine}: ` : ''}
           {error}
         </span>
       )}

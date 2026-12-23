@@ -17,7 +17,7 @@ import {
 import { placesStart } from './anchor';
 import { isPackedRgb } from './color';
 import { type Expr, isExpr, type PatchSource, type Voice } from './composition';
-import { compileExpr, type Faults, type Scope } from './expr';
+import { type Compiled, compileExpr, compileNumberSignal, type Faults, type Scope } from './expr';
 import { FRAME } from './frame';
 import { type ChannelName, COLOR_WRITTEN, KIT, type Mixed, type Pose } from './kit';
 import type { Subject } from './stage';
@@ -39,6 +39,15 @@ export function specOf(
   kit: Kit<Mixed>,
 ): { spec: Spec } | { errors: FieldError[] } {
   const errors: FieldError[] = [];
+  /** What `r` compiled to, its faults kept for the voice, or its error reported on `field`. */
+  const take = <F>(field: string, r: Compiled<F>): F | undefined => {
+    if ('error' in r) {
+      errors.push({ voice: v.id, field, error: r.error, line: r.line });
+      return undefined;
+    }
+    faults.push(r.faults);
+    return r.fn;
+  };
   const fn = <F extends (...a: never[]) => unknown>(
     field: string,
     expr: Expr,
@@ -46,12 +55,8 @@ export function specOf(
     takes?: (out: unknown) => string | null,
   ): F | undefined => {
     const r = compileExpr<F>(expr, scope, fallback);
-    if ('error' in r) {
-      errors.push({ voice: v.id, field, error: r.error, line: r.line });
-      return undefined;
-    }
-    faults.push(r.faults);
-    if (!takes) return r.fn;
+    const made = take(field, r);
+    if (made === undefined || 'error' in r || !takes) return made;
     const inner = r.fn as unknown as (...a: unknown[]) => unknown;
     const checked = (...a: unknown[]) => {
       const out = inner(...a);
@@ -86,7 +91,7 @@ export function specOf(
       )
     : undefined;
   const weight = isExpr(v.weight)
-    ? fn<Signal<Subject>>('weight', v.weight, 0, (out) => (finite(out) ? null : 'takes a number'))
+    ? take('weight', compileNumberSignal(v.weight, scope, 'weight'))
     : v.weight;
   if (errors.length > 0 || made === undefined || weight === undefined) return { errors };
   const spec: Spec = {

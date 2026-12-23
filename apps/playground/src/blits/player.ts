@@ -338,7 +338,7 @@ export class Player {
   point(x: number, y: number): void {
     this.at = { x, y };
     this.built.pointer.move(x, y);
-    if (this.built.pointer.circles.length === 0) return;
+    if (!this.built.pointer.followed) return;
     for (const m of this.mixes()) m.touch();
     this.pull();
     this.record();
