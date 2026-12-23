@@ -63,6 +63,31 @@ section here.
   `history` default.
 - `HoldInfo.seek` is documented as counting every viewer's seeks, and `HoldInfo.seekAck` as the one
   that says whose was answered.
+- A subscriber to the page side that throws, replies or disposes from an event no longer lands inside a
+  half-made change. Every subscriber hears an event before the next one, a reply's events follow it, and
+  nothing arrives after a dispose. A subscriber that replied could leave another showing circles that
+  were off.
+- A subscriber that changes an event of its first snapshot no longer changes what others are sent.
+- Letting go of a hold cancels it while it waits for a closed mix to be made again, and while it is being
+  taken. Picking another mix cancels one that waits, so the rebuilt mix no longer takes the panel back.
+- Switching mixes from a held one stops where the app's `onWake` or `labelOf` disposes the panel or picks
+  another mix meanwhile. It went on to watch the mix it was switching to, for good after a dispose.
+- When a held mix closes and `labelOf` throws for the mix left on its clock, the panel picks nothing and
+  frees the clock. It stayed on the closed mix with the clock held.
+- An `outline` command that arrives after a switch to another mix clears the outline. It outlined a subject
+  of the mix before.
+- An `outline` or `pick` callback that disposes the panel leaves no outline on the page.
+- Circles, and the outline of what is under the pointer while picking, follow the page as it scrolls, lays
+  out or animates with the mix paused or not synced. They stayed where the last mix frame or pointer move
+  put them. While picking is armed with the pointer on the page, `pick` runs each animation frame.
+- An app's `pick`, `outline` or `screen` that throws leaves no outline or circles behind, and the panel still
+  hears of the change it was drawn for.
+- A voice's circle is drawn along its real boundary through any `screen`, a perspective camera's among them,
+  and left out where `screen` gives no finite point. It was an ellipse fitted to three points.
+- Picking on the page takes the element clicked and what holds it, and no longer a subject behind it: a click
+  on a menu or dialog open over a listed element is a miss.
+- Pressing a button from the keyboard while picking no longer asks `pick` about the page's top left corner. It
+  picks the subject the button is or is inside, and otherwise the button works and picking stays armed.
 
 ## 3.0.0
 

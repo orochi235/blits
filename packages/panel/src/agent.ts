@@ -1,6 +1,6 @@
 import { type Finder, type Hold, type Watched, type WatchedFrame, watched } from '@msb235/blits';
 import { Circles, type Ring, type Screen } from './circles.js';
-import { tellEach } from './deliver.js';
+import { Delivery } from './delivery.js';
 import { Ids, sameSubject } from './ids.js';
 import { marksOf } from './marks.js';
 import { offered } from './offer.js';
@@ -45,6 +45,16 @@ function ringOf(
   return { x: within.x, y: within.y, r: within.r };
 }
 
+/**
+ * The hold the user wants. `pending`: its mix closed with no other mix on its clock to keep it, and
+ * it waits for a mix of the same name to come back before the next frame, as an app's rebuild makes
+ * it again. `acquiring`: the clock is being held, which runs the app's `onWake`.
+ */
+type Wanted =
+  | { state: 'pending'; name: string; rate: number; cancel(): void }
+  | { state: 'acquiring' }
+  | { state: 'held'; handle: Hold };
+
 const knows = (e: Watched, subject: unknown): boolean =>
   e.knows?.(subject) ?? e.subjects().includes(subject);
 /** How often the subject list and the voices' weights are sent, ms. */
@@ -55,7 +65,7 @@ const VOICES_MS = 250;
  * and outlines subjects on the page. Speaks only in the protocol's plain data.
  */
 export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
-  const fns = new Set<(event: Event) => void>();
+  const delivery = new Delivery();
   const ids = new Ids();
   const registry = watched();
   // The picked mix by id, looked up each time: holding its entry would keep it alive.
@@ -64,13 +74,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let curName: string | null = null;
   let picked: { subject: unknown } | null = null;
   let unwatch: (() => void) | null = null;
-  let hold: Hold | null = null;
+  let wanted: Wanted | null = null;
   let holdFrontier = -Infinity;
-  /**
-   * A hold whose mix closed with no other mix on its clock to keep it, waiting for a mix of the
-   * same name to come back before the next frame, as an app's rebuild makes it again.
-   */
-  let rehold: { name: string; rate: number; cancel(): void } | null = null;
   /** The highest `seq` of the seeks handled. */
   let sought = 0;
   let seekAck: NonNullable<HoldInfo['seekAck']> | null = null;
@@ -94,11 +99,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let circling = false;
   let disposed = false;
 
-  const emit = (event: Event) => {
-    tellEach(fns, (fn) => {
-      if (fns.has(fn)) fn(structuredClone(event));
-    });
-  };
+  // Every way in here is a `delivery.unit`: what it emits waits for the change to be whole.
+  const emit = (event: Event) => delivery.emit(event);
   const entries = () => registry.entries();
   const byId = (id: number) => entries().find((e) => e.id === id);
   const current = (): Watched | null => (curId === null ? null : (byId(curId) ?? null));
@@ -121,7 +123,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     emit({ kind: 'mixes', mixes });
   };
 
+  const held = (): Hold | null => (wanted?.state === 'held' ? wanted.handle : null);
   const holdInfo = (): HoldInfo => {
+    const hold = held();
     const entry = current();
     const grid = entry === null ? 0 : gridOf(entry);
     if (hold !== null) {
@@ -217,11 +221,40 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     }
     circles.draw(rings, opts.screen ?? offered().screen);
   };
+
+  /**
+   * The one frame loop, for what is drawn over the page: the page scrolls, lays out and animates
+   * with no mix frame or event to tell of it. Runs only while something is drawn or hovered.
+   */
+  let following: number | undefined;
+  const follow = () => {
+    const wants = !disposed && ((circling && curId !== null) || page.following());
+    if (!wants && following !== undefined) {
+      cancelAnimationFrame(following);
+      following = undefined;
+    } else if (wants && following === undefined && typeof requestAnimationFrame === 'function')
+      following = requestAnimationFrame(refresh);
+  };
+  // One that throws, as the app's `screen` can, stops neither the other nor the loop.
+  const refresh = () => {
+    following = undefined;
+    try {
+      page.refresh();
+    } finally {
+      try {
+        if (circling) drawCircles();
+      } finally {
+        follow();
+      }
+    }
+  };
   const circle = (on: boolean) => {
     circling = on;
+    follow();
     sendVoices();
-    drawCircles();
     emit({ kind: 'circles', on });
+    // Last, as in every caller: the app's `screen` can throw.
+    drawCircles();
   };
 
   const sendMarks = () => {
@@ -238,6 +271,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   /** Sends the subject list where it changed, and notes which mix lists each subject. */
   const sendSubjects = (prepared?: SubjectInfo[]) => {
+    if (disposed) return;
     const next = new Map<unknown, number>();
     const e = current();
     for (const x of entries()) for (const s of x.subjects()) if (!next.has(s)) next.set(s, x.id);
@@ -246,13 +280,15 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     ids.prune((s) => next.has(s) || (picked !== null && sameSubject(s, picked.subject)));
     // With no mix picked, an empty list, as a new subscriber is sent.
     const list = e === null ? [] : (prepared ?? subjectList(e));
+    // The app's `labelOf` can dispose.
+    if (disposed) return;
     const text = JSON.stringify(list);
     if (text === lastList) return;
     lastList = text;
     emit({ kind: 'subjects', subjects: list });
   };
 
-  const onFrame = (frame: WatchedFrame<unknown, unknown>) => {
+  const onFrame = delivery.unit((frame: WatchedFrame<unknown, unknown>) => {
     const e = current();
     if (e === null) return;
     if (picked !== null) {
@@ -260,37 +296,69 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       if (s !== null) emit({ kind: 'samples', samples: [s], reset: false });
     }
     if (Date.now() - voicesAt >= VOICES_MS) sendVoices();
-    drawCircles();
     sendHold();
-  };
+    drawCircles();
+  });
 
+  /** Lets go of the hold wanted, whether it is held, being taken or waiting on a rebuild. */
   const freeHold = () => {
     // Let go of it first: a hold whose free throws is freed all the same.
-    const h = hold;
-    hold = null;
+    const was = wanted;
+    wanted = null;
     holdFrontier = -Infinity;
-    h?.free();
+    if (was?.state === 'pending') was.cancel();
+    else if (was?.state === 'held') was.handle.free();
+  };
+  /** The user chose a mix, so a hold waiting on a rebuild must not take the panel back to it. */
+  const forgetPending = () => {
+    if (wanted?.state === 'pending') freeHold();
   };
 
   const takeHold = (entry: Watched): Hold | null => {
-    const next = entry.hold();
-    if (disposed || curId !== entry.id || hold !== null) {
-      next.free();
+    forgetPending();
+    const asked: Wanted = { state: 'acquiring' };
+    wanted = asked;
+    let handle: Hold | null = null;
+    try {
+      handle = entry.hold();
+    } finally {
+      // Released, disposed or moved to another mix by the app's `onWake`.
+      if (wanted === asked) wanted = null;
+      else if (handle !== null) {
+        handle.free();
+        handle = null;
+      }
+    }
+    if (handle !== null && curId !== entry.id) {
+      handle.free();
       return null;
     }
-    hold = next;
+    if (handle !== null) wanted = { state: 'held', handle };
     holdFrontier = -Infinity;
-    return next;
+    return handle;
   };
 
+  /** How many picks have begun, so one the app's code interrupts can tell. */
+  let picks = 0;
   const pickMix = (id: number | null) => {
+    const pick = ++picks;
+    // `labelOf` and `onWake` are the app's: either can dispose, pick another mix or close this one.
+    const overtaken = () => disposed || pick !== picks;
     const e = id === null ? undefined : byId(id);
     const prepared = e === undefined ? undefined : subjectList(e);
+    if (overtaken()) return;
+    const hold = held();
     if (hold !== null && (e === undefined || !hold.mixes.includes(e.mix))) freeHold();
+    if (overtaken()) return;
+    if (e !== undefined && byId(e.id) === undefined) {
+      pickMix(null);
+      return;
+    }
     unwatch?.();
     unwatch = null;
     curId = e?.id ?? null;
     curName = e?.name ?? null;
+    follow();
     picked = null;
     lastList = '';
     lastMarks = '';
@@ -300,14 +368,21 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     emit({ kind: 'samples', samples: [], reset: true });
     sendSubjects(prepared);
     sendVoices();
-    drawCircles();
     sendHold();
+    drawCircles();
+  };
+
+  /** The subject a command names, boxed since it can be undefined; null for one the picked mix does not know. */
+  const subjectOf = (id: number | null): { subject: unknown } | null => {
+    const e = current();
+    if (e === null || id === null || !ids.has(id)) return null;
+    const subject = ids.get(id);
+    return knows(e, subject) ? { subject } : null;
   };
 
   const pickSubject = (id: number | null) => {
     const e = current();
-    const candidate = id === null || !ids.has(id) ? null : { subject: ids.get(id) };
-    picked = e !== null && candidate !== null && knows(e, candidate.subject) ? candidate : null;
+    picked = subjectOf(id);
     emit({ kind: 'picked', mix: e?.id ?? null, subject: picked === null ? null : id });
     emit({
       kind: 'samples',
@@ -320,6 +395,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const arming = (on: boolean): Event =>
     armSeq === undefined ? { kind: 'arming', on } : { kind: 'arming', on, seq: armSeq };
   const page = picking(opts, {
+    unit: (fn) => delivery.unit(fn),
+    follow,
     owner: (subject) => {
       const e = current();
       if (e !== null && knows(e, subject)) return e.id;
@@ -333,17 +410,23 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       emit(arming(on));
     },
     picked: (s, e) => {
-      if (curId !== e) pickMix(e);
+      if (curId !== e) {
+        forgetPending();
+        pickMix(e);
+      }
       sendSubjects();
+      if (disposed || curId !== e) return;
       pickSubject(ids.of(s));
     },
   });
   const { arm, outline } = page;
 
-  const send = (c: Command) => {
+  const send = delivery.unit((c: Command) => {
     if (disposed) return;
+    const hold = held();
     switch (c.kind) {
       case 'mix':
+        forgetPending();
         pickMix(c.id);
         return;
       case 'subject':
@@ -351,7 +434,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         return;
       case 'hold':
         if (!c.on) freeHold();
-        else if (hold === null)
+        else if (wanted === null || wanted.state === 'pending')
           try {
             const entry = current();
             if (entry !== null) takeHold(entry);
@@ -397,10 +480,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         circle(c.on);
         return;
       case 'outline':
-        outline(c.subject === null || !ids.has(c.subject) ? null : { subject: ids.get(c.subject) });
+        outline(subjectOf(c.subject));
         return;
     }
-  };
+  });
 
   /** With nothing picked and one mix on the page, there is nothing to choose: pick it. */
   const pickOnly = () => {
@@ -408,76 +491,84 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (curId === null && only !== undefined && rest.length === 0) pickMix(only.id);
   };
 
-  /** Puts the hold `rehold` remembers on mix `id`, the first of its name to come back. */
-  const adopt = (id: number) => {
-    const was = rehold;
+  /** Puts the pending hold `was` on mix `id`, the first of its name to come back. */
+  const adopt = (was: Wanted & { state: 'pending' }, id: number) => {
     const e = byId(id);
-    if (was === null || e === undefined || disposed) return;
-    was.cancel();
-    rehold = null;
+    if (e === undefined) return;
     pickMix(id);
-    if (disposed || curId !== id) return;
+    if (wanted !== was || curId !== id) return;
     try {
       const next = takeHold(e);
       if (next !== null) next.rate = was.rate;
     } catch {}
     sendHold();
   };
-  /** Remembers the hold on `name`'s mix, which just closed, until the next frame. */
-  const remember = (name: string, rate: number) => {
-    rehold?.cancel();
+  /** Swaps the hold on `name`'s mix, which just closed, for one pending until the next frame. */
+  const remember = (name: string, handle: Hold) => {
+    const expire = () => {
+      if (wanted === pending) wanted = null;
+    };
     const frame =
-      typeof requestAnimationFrame === 'function'
-        ? requestAnimationFrame(() => {
-            rehold = null;
-          })
-        : null;
-    const timer =
-      frame === null
-        ? setTimeout(() => {
-            rehold = null;
-          }, 0)
-        : null;
-    rehold = {
+      typeof requestAnimationFrame === 'function' ? requestAnimationFrame(expire) : null;
+    const timer = frame === null ? setTimeout(expire, 0) : null;
+    const pending: Wanted = {
+      state: 'pending',
       name,
-      rate,
+      rate: handle.rate,
       cancel: () => {
         if (frame !== null) cancelAnimationFrame(frame);
         if (timer !== null) clearTimeout(timer);
       },
     };
+    wanted = pending;
+    holdFrontier = -Infinity;
+    handle.free();
   };
 
-  const offRegistry = registry.on((change) => {
-    sendMixes();
-    if (disposed) return;
-    if (change.kind === 'gone' && curId === change.id) {
-      const members = hold?.mixes;
-      const replacement = members && entries().find((entry) => members.includes(entry.mix));
-      if (replacement === undefined && hold !== null && curName !== null)
-        remember(curName, hold.rate);
-      pickMix(replacement?.id ?? null);
-    }
-    // Adopted once the app's code that made it has run, so its first frames play unheld.
-    if (change.kind === 'add' && rehold !== null && change.entry.name === rehold.name) {
-      const { id } = change.entry;
-      const waiting = rehold;
-      queueMicrotask(() => {
-        if (rehold === waiting) adopt(id);
-      });
-    }
-    if (!disposed)
-      try {
-        pickOnly();
-      } catch {}
-  });
-  const timer = setInterval(sendSubjects, LIST_MS);
-  const dispose = () => {
+  const offRegistry = registry.on(
+    delivery.unit((change) => {
+      sendMixes();
+      if (disposed) return;
+      if (change.kind === 'gone' && curId === change.id) {
+        const hold = held();
+        const members = hold?.mixes;
+        const replacement = members && entries().find((entry) => members.includes(entry.mix));
+        if (replacement === undefined && hold !== null && curName !== null) remember(curName, hold);
+        // Unless letting go of the hold had the app pick another.
+        if (curId === change.id)
+          try {
+            pickMix(replacement?.id ?? null);
+          } catch (err) {
+            // The app's `labelOf` can throw, and the closed mix is no longer there to stay on.
+            if (curId === change.id) pickMix(null);
+            throw err;
+          }
+      }
+      // Adopted once the app's code that made it has run, so its first frames play unheld.
+      const was = wanted;
+      if (change.kind === 'add' && was?.state === 'pending' && change.entry.name === was.name) {
+        const { id } = change.entry;
+        queueMicrotask(
+          delivery.unit(() => {
+            if (wanted === was) adopt(was, id);
+          }),
+        );
+      }
+      if (!disposed)
+        try {
+          pickOnly();
+        } catch {}
+    }),
+  );
+  const timer = setInterval(
+    delivery.unit(() => sendSubjects()),
+    LIST_MS,
+  );
+  const dispose = delivery.unit(() => {
     if (disposed) return;
     disposed = true;
+    delivery.drop();
     clearInterval(timer);
-    rehold?.cancel();
-    rehold = null;
     offRegistry();
     const stop = unwatch;
     unwatch = null;
@@ -488,20 +579,21 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       stop,
       () => outline(null),
       () => circles.clear(),
+      follow,
+      () => delivery.end(),
     ])
       try {
         clean?.();
       } catch (err) {
         errors.push(err);
       }
-    fns.clear();
     owners.clear();
     named.clear();
     ids.prune(() => false);
     picked = null;
     curId = null;
     if (errors.length > 0) throw errors[0];
-  };
+  });
   // Picking the sole mix runs the app's code, its `labelOf` among it: a throw takes back every
   // hook made so far, since no one gets a dispose to call.
   try {
@@ -514,34 +606,26 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   return {
     subscribe(fn) {
       if (disposed) return () => {};
-      const sub = (event: Event) => fn(event);
-      fns.add(sub);
-      try {
-        fn({ kind: 'mixes', mixes: entries().map(mixInfo) });
-        fn({
+      return delivery.subscribe(fn, (first) => {
+        first({ kind: 'mixes', mixes: entries().map(mixInfo) });
+        first({
           kind: 'picked',
           mix: curId,
           subject: picked === null ? null : ids.of(picked.subject),
         });
-        fn({ kind: 'hold', hold: holdInfo() });
-        fn({ kind: 'circles', on: circling });
-        fn(arming(page.armed()));
+        first({ kind: 'hold', hold: holdInfo() });
+        first({ kind: 'circles', on: circling });
+        first(arming(page.armed()));
         const e = current();
-        fn({
+        first({
           kind: 'samples',
           samples: e !== null && picked !== null ? backfill(e, picked.subject) : [],
           reset: true,
         });
-        fn({ kind: 'subjects', subjects: e === null ? [] : subjectList(e) });
-        fn({ kind: 'voices', voices: voices() });
-        fn({ kind: 'marks', marks: e === null ? [] : marksOf(e, BACKFILL_MS) });
-      } catch (err) {
-        fns.delete(sub);
-        throw err;
-      }
-      return () => {
-        fns.delete(sub);
-      };
+        first({ kind: 'subjects', subjects: e === null ? [] : subjectList(e) });
+        first({ kind: 'voices', voices: voices() });
+        first({ kind: 'marks', marks: e === null ? [] : marksOf(e, BACKFILL_MS) });
+      });
     },
     send,
     dispose,

@@ -394,6 +394,16 @@ DevTools extension's are in their READMEs.
   D37). The engine lists such a voice's end and no start, which in a window of marks looks the same as a start before
   the window, so the page side asks the mix for the earlier marks and sends `unplayed` with each of the voice's own.
   Where those are paged out it still reads as a start before the window: the panel does not guess at a cancellation.
+- **The panel draws a voice's circle point by point through the app's `screen`** (2026-12-23, scour `panel.agent~b1`
+  D42), not as an ellipse fitted to three points: `screen` can be any mapping, and a perspective camera's is not affine.
+  An arc is halved until its middle is within half the stroke's width of its chord, eight times at most so a mapping
+  that jumps still ends, and the path breaks where `screen` gives no finite point. Affine mappings take the same path.
+- **What the panel draws over the page is followed by one frame loop** (2026-12-23, scour `panel.agent~b1` D53), which runs
+  while a subject is outlined, circles are on, or picking is armed with the pointer on the page. Scroll and resize events
+  and mix frames miss a page that lays out or animates with the mix paused. While picking, the app's `pick` runs each frame.
+- **A click with no pointer behind it picks only from its own path** (2026-12-23, scour `panel.agent~b2` D52). One from the
+  keyboard has `detail` 0 and reports 0,0, so the app's `pick` is not asked about it. With no subject on the path the
+  button keeps its activation and picking stays armed, rather than cancel both: the user has not pointed at anything.
 
 Pointer signals in the playground share a moving circle by radius. Custom easing functions
 are cached weakly by identity, so an inline closure does not consume a permanent cache slot.

@@ -1,0 +1,133 @@
+// @vitest-environment happy-dom
+
+import { kit, mix, patch, sum } from '@msb235/blits';
+import { afterEach, describe, expect, it } from 'vitest';
+import { messages, thrownLater } from '../../../test/later.js';
+import { agent } from '../src/agent.js';
+import type { Event } from '../src/protocol.js';
+
+const K = kit<{ x: number }>({ x: sum() });
+const still = patch<unknown, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] });
+
+const disposers: (() => void)[] = [];
+afterEach(() => {
+  for (const d of disposers.splice(0)) d();
+  document.body.innerHTML = '';
+});
+
+function made(name: string, subject: unknown = { name }) {
+  const m = mix<unknown, { x: number }>(K, { name });
+  disposers.push(() => m.close());
+  m.cue({ patch: still, subjects: [subject] });
+  return m;
+}
+
+function setup() {
+  const a = agent();
+  disposers.push(() => a.dispose());
+  const snapshot: Event[] = [];
+  a.subscribe((e) => snapshot.push(e))();
+  const mixes = snapshot.find((e) => e.kind === 'mixes')?.mixes ?? [];
+  return { a, idOf: (name: string) => mixes.find((m) => m.name === name)?.id as number };
+}
+
+const kinds = (events: Event[]) => events.map((e) => e.kind);
+
+describe("the agent's events", () => {
+  it('reach every subscriber when an earlier one throws, and the throw comes out later', () => {
+    made('throws-a');
+    made('throws-b');
+    const { a, idOf } = setup();
+    a.subscribe((e) => {
+      if (e.kind === 'picked' && e.mix !== null) throw new Error('render');
+    });
+    const seen: Event[] = [];
+    a.subscribe((e) => seen.push(e));
+    seen.length = 0;
+    const errors = thrownLater(() => a.send({ kind: 'mix', id: idOf('throws-b') }));
+    expect(messages(errors)).toEqual(['render']);
+    expect(seen[0]).toMatchObject({ kind: 'picked', mix: idOf('throws-b') });
+    expect(kinds(seen)).toEqual(expect.arrayContaining(['samples', 'subjects', 'voices', 'hold']));
+  });
+
+  it('finish going out before what a subscriber sends back does', () => {
+    const { a } = setup();
+    a.subscribe((e) => {
+      if (e.kind === 'circles' && e.on) a.send({ kind: 'circles', on: false });
+    });
+    const seen: boolean[] = [];
+    a.subscribe((e) => {
+      if (e.kind === 'circles') seen.push(e.on);
+    });
+    seen.length = 0;
+    a.send({ kind: 'circles', on: true });
+    expect(seen).toEqual([true, false]);
+  });
+
+  it('throw from a subscribe only what its own subscriber threw', () => {
+    const { a } = setup();
+    let inner: (() => void) | null = null;
+    let calls = 0;
+    a.subscribe((e) => {
+      if (e.kind !== 'circles' || !e.on || inner !== null) return;
+      // Its snapshot waits for the event going out, so its error cannot come from here.
+      inner = a.subscribe(() => {
+        calls++;
+        throw new Error('nested');
+      });
+    });
+    const seen: boolean[] = [];
+    a.subscribe((e) => {
+      if (e.kind === 'circles') seen.push(e.on);
+    });
+    seen.length = 0;
+    expect(messages(thrownLater(() => a.send({ kind: 'circles', on: true })))).toEqual(['nested']);
+    a.send({ kind: 'circles', on: false });
+    expect(calls).toBe(1);
+    expect(seen).toEqual([true, false]);
+  });
+
+  it('are each subscriber’s own, its first snapshot too', () => {
+    made('own-a');
+    made('own-b');
+    const { a, idOf } = setup();
+    a.send({ kind: 'mix', id: idOf('own-a') });
+    a.send({ kind: 'seek', to: 0, seq: 1, viewer: 'mine' });
+    a.subscribe((e) => {
+      if (e.kind === 'hold' && e.hold.seekAck) e.hold.seekAck.viewer = 'changed';
+    });
+    const seen: unknown[] = [];
+    a.subscribe((e) => {
+      if (e.kind === 'hold') seen.push(e.hold.seekAck);
+    });
+    a.send({ kind: 'hold', on: false });
+    expect(seen).toEqual([
+      { viewer: 'mine', seq: 1 },
+      { viewer: 'mine', seq: 1 },
+    ]);
+  });
+
+  it('stop once a subscriber disposes the agent from its first snapshot', () => {
+    const { a } = setup();
+    const seen: Event[] = [];
+    a.subscribe((e) => {
+      seen.push(e);
+      a.dispose();
+    });
+    expect(kinds(seen)).toEqual(['mixes']);
+  });
+
+  it('say a pick on the page ended only once the pick is made', () => {
+    const el = document.body.appendChild(document.createElement('i'));
+    const m = made('click-a', el);
+    made('click-b');
+    const { a } = setup();
+    a.send({ kind: 'arm', on: true });
+    a.subscribe((e) => {
+      if (e.kind === 'arming' && !e.on) a.dispose();
+    });
+    // The first snapshot said it was armed, so only the click's own disarm disposes.
+    el.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
+    expect(m.probe).toBe(Object.getPrototypeOf(m).probe);
+  });
+});
