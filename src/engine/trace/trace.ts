@@ -3,7 +3,7 @@ import { currentScalar } from '../fold/channels.js';
 import { Store } from '../history/seek/store.js';
 import type { Mixer } from '../mix/mixer.js';
 import { reading } from '../mix/signals/reading.js';
-import { boundariesIn } from '../time/grid.js';
+import { boundariesIn, griddedOver } from '../time/grid.js';
 import { type Bent, bowsOver, fitBent } from './trace-fit.js';
 import { type Plan, planOf } from './trace-plan.js';
 import { stepRun } from './trace-steps.js';
@@ -33,14 +33,17 @@ export function traceMix<I, O>(
   const bending = opts.bends === true;
   if (!(grid > 0 && grid < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: a trace's grid is a finite number of ms above 0, not ${grid}`);
-  if (Math.ceil((to - from) / grid) + 1 > MAX_POINTS)
+  // On a grid the mix holds each pose for a cell, so a trace asked for no grid of its own reads
+  // the steps exactly; one given a grid, or over a window the mix's is on for only part of, samples,
+  // as the plan knows nothing of the cells.
+  const gridded = griddedOver(mix, from, to);
+  const steps =
+    gridded === 'all' && opts.grid === undefined ? boundariesIn(mix, from, to, MAX_POINTS) : null;
+  if (steps === null && Math.ceil((to - from) / grid) + 1 > MAX_POINTS)
     throw new RangeError(
       `blits: a trace reads at most ${MAX_POINTS} points; ${to - from} ms on a ${grid} ms grid is more`,
     );
-  // On a grid the mix holds each pose for a cell, so a trace asked for no grid of its own reads
-  // the steps exactly; one given a grid samples on it, as the plan knows nothing of the cells.
-  const steps = boundariesIn(mix, from, to, MAX_POINTS);
-  const known = steps === null && knowable(mix, from);
+  const known = gridded === 'none' && knowable(mix, from);
   const poses = new Store<I, Map<number, O>>();
   const plans = new Store<I, Plan>();
   const firsts: NonNullable<typeof reading.traceRuns> = new Map();
@@ -93,7 +96,7 @@ export function traceMix<I, O>(
         const once = { at: [from], value: [value(from)], exact: true };
         return bending ? { ...once, bends: [] } : once;
       }
-      if (steps !== null && opts.grid === undefined) {
+      if (steps !== null) {
         const stepped = stepRun(from, to, steps, value);
         return bending ? { ...stepped, bends: [] } : stepped;
       }

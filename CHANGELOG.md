@@ -8,6 +8,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`trace` counts its point limit on the grid it reads.** A mix with a 100 ms `grid` refused a two-hour trace over the
+  5 ms default it doesn't use, and one with a very fine `grid` could refuse a trace given a coarse one of its own.
+- A `trace` over a window the mix's `grid` was on for only part of samples it. It gave the part with no grid as one flat
+  step and called it `exact`.
+
 - `Mix.blend` says that its signal is read again within a frame after an input changes.
 
 - `Transport.prepare` says that what it loads expires by host time too, so a paused clock can need it again.

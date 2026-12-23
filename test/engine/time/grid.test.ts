@@ -105,6 +105,31 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     expect(sampled.value.every((v) => v === 130 || v === 170)).toBe(true);
   });
 
+  it('limits a trace by the grid it reads on, the mix’s or its own', () => {
+    const m = made({ lanes });
+    m.sync(0);
+    const hours = m.trace(0, 7_200_000).of(dot, 'x');
+    expect(hours.exact).toBe(true);
+    expect(hours.at.length).toBeGreaterThan(72_000);
+    m.grid = 0.001;
+    expect(m.trace(0, 2000, { grid: 500 }).of(dot, 'x').at).toEqual([0, 500, 1000, 1500, 2000]);
+    expect(() => m.trace(0, 2000)).toThrow(RangeError);
+  });
+
+  it('samples a window the grid is on for only part of', () => {
+    const m = mix<Dot, Pose>(K, { lanes, history: { ms: 10_000, tape } });
+    m.cue({ patch: clock });
+    m.sync(0);
+    m.sync(100);
+    m.grid = 50;
+    m.sync(300);
+    const run = m.trace(0, 300).of(dot, 'x');
+    expect(run.exact).toBe(false);
+    expect(run.value[run.at.indexOf(60)]).toBe(60);
+    expect(run.value[run.at.indexOf(160)]).toBe(150);
+    expect(m.trace(100, 300).of(dot, 'x').exact).toBe(true);
+  });
+
   it('a seek back restores the grid in force then, and a seek on sets it again', () => {
     const m = mix<Dot, Pose>(K, { lanes, history: { ms: 10_000, tape } });
     m.cue({ patch: clock });
