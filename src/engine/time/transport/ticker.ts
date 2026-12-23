@@ -58,7 +58,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   /** Each mix's registration, and how many of the removes `add` handed out for it are uncalled. */
   const unwakes = new Map<Ticked, { unwake: () => void; adds: number }>();
   /** One entry a call to `after`, so its unsubscribe takes that one off and no other. */
-  const fns: { fn: (timestamp: number) => void }[] = [];
+  const fns: { fn: (timestamp: number) => void; on: boolean }[] = [];
   let holds = 0;
   let closed = false;
   const open = (what: string) => {
@@ -168,10 +168,11 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     for (const mix of mixes) if (!(t < (dues.get(mix) ?? t) - SLACK)) drawn = true;
     woken = false;
     if (drawn)
-      for (const { fn } of [...fns]) {
+      for (const entry of [...fns]) {
         if (closed) break;
+        if (!entry.on) continue;
         try {
-          fn(t);
+          entry.fn(t);
         } catch (err) {
           throwLater(err);
         }
@@ -236,9 +237,10 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     },
     after(fn) {
       open('after');
-      const entry = { fn };
+      const entry = { fn, on: true };
       fns.push(entry);
       return () => {
+        entry.on = false;
         const i = fns.indexOf(entry);
         if (i >= 0) fns.splice(i, 1);
       };

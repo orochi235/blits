@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An `after` callback unsubscribed from a `ticker` during a frame no longer runs in that frame. One that tore down a view had the
+  view's own callback called once more after it.
+
 - A transport with no `history` and no mix reads the `grid` in force at the time it runs or seeks back to. It read the last one set, or
   the one before it, by whether a sync had come between.
 
