@@ -124,7 +124,7 @@ function writeGrid(
   }
   // The host's latest write stands over one it held before; a debugger's leaves the host's to be taped.
   if (!recorded && (pending || !debuggerWrite)) line.release();
-  line.set(grid, at, t.seq, origin, debuggerWrite);
+  line.set(grid, at, t.seq, origin, debuggerWrite, t.history === undefined);
   t.hushed++;
   try {
     for (const m of reached) m.stir();

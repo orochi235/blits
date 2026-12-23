@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A transport with no `history` and no mix reads the `grid` in force at the time it runs or seeks back to. It read the last one set, or
+  the one before it, by whether a sync had come between.
+
 - `Transport.next` leaves out a mix at rest while another moves, so one with no `grid` no longer keeps a `ticker` running every frame
   between the cells of the mix that moves.
 

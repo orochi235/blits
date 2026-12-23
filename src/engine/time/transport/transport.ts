@@ -953,9 +953,12 @@ export class Transport implements TransportApi {
     return stop <= wall || at > stop ? Number.POSITIVE_INFINITY : at + this.last - drive.wall;
   }
 
-  /** Lets go of the grid settings no read at or after `reach` needs, its own and its mixes'. */
+  /**
+   * Lets go of the grid settings no read at or after `reach` needs, its own and its mixes'. A shared
+   * transport with no history keeps its own: with its last mix gone, its clock runs and seeks back anywhere.
+   */
   private shedGrids(reach: number): void {
-    this.grids?.shed(reach);
+    if (this.history !== undefined || !this.shared) this.grids?.shed(reach);
     for (const m of this.members) m.grids?.shed(reach);
   }
 

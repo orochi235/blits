@@ -202,6 +202,9 @@ DevTools extension's are in their READMEs.
   `core.time.grid~b1` D12), over the transport's always winning: `Mix.grid` says a grid written after a seek back stands
   over the recorded ones. A transport's grid the host holds too wins as it does live, as does one already on when the mix's
   equal one was written. A mix's held 0 only turns its own off. Past the last recorded call a recorded grid wins a conflict.
+- **A shared transport with no history keeps every grid it was set** (2026-12-23, the agent's call, scour
+  `core.time.grid~b1` D16), over trimming them to the clock as a mix's are: once its last mix is gone it runs and seeks back
+  anywhere, and which grid it read there turned on when it last synced. A new one replaces those at or after its own time.
 - **`grid` is a rounding layer, writable like `rate`** (2026-12-11), named over `snap`, `frames` and
   `quantize`. An ambiguous grid is an error. Steps follow the rounded gap, and a host call is stamped
   at the rounded time, so a cue between grid points shows from its cell's start. A grid write after a

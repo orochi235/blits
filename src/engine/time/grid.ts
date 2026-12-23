@@ -103,15 +103,24 @@ export class GridLine {
     return marks[i] as GridMark;
   }
 
-  /** Sets `grid` from mix time `at` in frame `seq`, counting its cells from `origin`. */
+  /**
+   * Sets `grid` from mix time `at` in frame `seq`, counting its cells from `origin`. With `cuts`, on
+   * a clock with no history, whose settings no seek takes back by frame, those from `at` on go.
+   */
   set(
     grid: number,
     at: number,
     seq: number,
     origin = Number.isNaN(at) ? 0 : at,
     debuggerWrite = false,
+    cuts = false,
   ): void {
     revision++;
+    if (cuts) {
+      let n = this.marks.length;
+      while (n > 1 && (this.marks[n - 1] as GridMark).at >= at) n--;
+      this.marks.length = n;
+    }
     const mark = {
       seq,
       at: Number.isNaN(at) ? Number.NEGATIVE_INFINITY : at,

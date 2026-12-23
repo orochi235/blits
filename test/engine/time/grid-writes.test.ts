@@ -355,4 +355,37 @@ describe('grid writes', () => {
     t.grid = 0;
     expect(t.next(30)).toBe(30);
   });
+
+  it.each([false, true])(
+    'keeps the grids a clock with no mix runs or seeks back to (%s)',
+    (had) => {
+      const t = transport({ grid: 100 });
+      const m = had ? on(t) : undefined;
+      t.sync(0);
+      t.sync(100);
+      t.grid = 50;
+      t.sync(130);
+      t.grid = 40;
+      t.grid = 30;
+      t.sync(150);
+      if (m !== undefined) t.drop(m);
+      t.rate = -1;
+      expect([t.grid, t.next(150)]).toEqual([30, 170]);
+      t.sync(180);
+      expect([t.now, t.grid, t.next(180)]).toEqual([120, 50, 200]);
+      t.sync(220);
+      expect([t.now, t.grid, t.next(220)]).toEqual([80, 100, 300]);
+      t.seek(140);
+      expect(t.grid).toBe(30);
+      t.seek(60);
+      expect(t.grid).toBe(100);
+      // Set behind the later ones, it stands from there on.
+      t.grid = 20;
+      t.rate = 1;
+      t.sync(300);
+      expect([t.now, t.grid]).toEqual([140, 20]);
+      t.seek(50);
+      expect(t.grid).toBe(100);
+    },
+  );
 });
