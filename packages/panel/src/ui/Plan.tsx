@@ -1,5 +1,5 @@
 import type { MarkInfo, VoiceInfo } from '../protocol.js';
-import { hueColor } from './hue.js';
+import { hueColor, voiceHue } from './hue.js';
 import { type Lane, lanesIn, lanesOf, type Span } from './lanes.js';
 import { clockText } from './time.js';
 
@@ -135,7 +135,6 @@ function LaneRow({
   xMin: number;
   xMax: number;
 }) {
-  const color = hueColor(lane.hue);
   const x0 = x(lane.from);
   const right = x(xMax);
   const labelX = Math.max(2, Math.min(x0, right - 60)) + 2;
@@ -161,12 +160,19 @@ function LaneRow({
       )}
       {bars.map(({ span, row }) => (
         <g key={span.voice} transform={`translate(0 ${row * BAR_STEP})`}>
-          <SpanBar span={span} color={color} x={x} xMax={xMax} />
+          <SpanBar span={span} x={x} xMax={xMax} />
         </g>
       ))}
       {ticks.map((g) => (
         <g key={g.at}>
-          <line className="bp-plan-tick" x1={g.at} x2={g.at} y1={10} y2={height - 9} stroke={color}>
+          <line
+            className="bp-plan-tick"
+            x1={g.at}
+            x2={g.at}
+            y1={10}
+            y2={height - 9}
+            stroke={g.voice === null ? 'var(--wzl-fg-muted)' : hueColor(voiceHue(g.voice))}
+          >
             <title>{g.title}</title>
           </line>
           {g.show && (
@@ -181,17 +187,7 @@ function LaneRow({
 }
 
 /** A voice's visible stretch: its bar, the last few pixels of it an arrow where it runs past the axis. */
-function SpanBar({
-  span,
-  color,
-  x,
-  xMax,
-}: {
-  span: Span;
-  color: string;
-  x: (t: number) => number;
-  xMax: number;
-}) {
+function SpanBar({ span, x, xMax }: { span: Span; x: (t: number) => number; xMax: number }) {
   const x0 = x(span.from);
   const open = span.to > xMax;
   const right = open ? x(xMax) : x(span.to);
@@ -203,6 +199,7 @@ function SpanBar({
       ? 'no end known: plays on'
       : `gone at ${clockText(span.to)}`;
   const title = `${span.label}: ${ends}`;
+  const color = hueColor(voiceHue(span.voice));
   return (
     <g aria-label={title}>
       <title>{title}</title>
@@ -221,33 +218,35 @@ function SpanBar({
 
 /**
  * The marks as ticks, left to right: marks that land on one pixel share a tick, its label and
- * title naming them all, and a tick shows its label where there is room beside it.
+ * title naming them all, and a tick shows its label where there is room beside it. `voice` is the
+ * one voice whose marks a tick holds, null for several or none.
  */
 export function ticksFor(
   marks: readonly MarkInfo[],
   x: (t: number) => number,
   right: number,
   inset: number,
-): { at: number; text: string; title: string; show: boolean }[] {
-  const ticks: { at: number; texts: string[]; titles: string[] }[] = [];
+): { at: number; voice: number | null; text: string; title: string; show: boolean }[] {
+  const ticks: { at: number; voice: number | null; texts: string[]; titles: string[] }[] = [];
   for (const m of [...marks].sort((a, b) => a.at - b.at)) {
     const at = Math.min(right, Math.round(x(m.at)));
     const text = (m.voice === null ? m.name : m.mark) ?? '';
     let tick = ticks.at(-1);
     if (tick?.at !== at) {
-      tick = { at, texts: [], titles: [] };
+      tick = { at, voice: m.voice, texts: [], titles: [] };
       ticks.push(tick);
     }
+    if (tick.voice !== m.voice) tick.voice = null;
     if (!tick.texts.includes(text)) tick.texts.push(text);
     tick.titles.push(markTitle(m));
   }
   let free = Number.NEGATIVE_INFINITY;
-  return ticks.map(({ at, texts, titles }) => {
+  return ticks.map(({ at, voice, texts, titles }) => {
     const text = texts.join('/');
     const end = at + inset + text.length * CHAR_PX;
     const show = at + inset >= free && end <= right;
     if (show) free = end + 4;
-    return { at, text, title: titles.join('\n'), show };
+    return { at, voice, text, title: titles.join('\n'), show };
   });
 }
 

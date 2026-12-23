@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { MarkInfo } from '../src/protocol.js';
 import { ChannelPlot } from '../src/ui/ChannelPlot.js';
 import { cellsOf } from '../src/ui/ColorStrip.js';
+import { hueColor, voiceHue } from '../src/ui/hue.js';
 import { Plan } from '../src/ui/Plan.js';
 
 const mark = (at: number, voice: number, m: string, name: string, track = 'lead'): MarkInfo => ({
@@ -156,4 +157,20 @@ describe('a voice that runs past the axis', () => {
     }) as [{ top: number; bottom: number }, { top: number; bottom: number }];
     expect(two.top).toBeGreaterThanOrEqual(one.bottom);
   });
+});
+
+it('draws each voice on a shared track in its own hue, as the weight plot does', () => {
+  const host = plan([
+    mark(10, 1, 'start', 'one'),
+    mark(100, 1, 'end', 'one'),
+    mark(100, 2, 'start', 'two'),
+    mark(200, 2, 'end', 'two'),
+  ]);
+  const hue = (id: number) => hueColor(voiceHue(id));
+  expect([...host.querySelectorAll('.bp-plan-bar')].map((bar) => bar.getAttribute('fill'))).toEqual(
+    [hue(1), hue(2)],
+  );
+  expect(
+    [...host.querySelectorAll('.bp-plan-tick')].map((tick) => tick.getAttribute('stroke')),
+  ).toEqual([hue(1), 'var(--wzl-fg-muted)', hue(2)]);
 });

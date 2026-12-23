@@ -1,6 +1,5 @@
 import type { MarkInfo, VoiceInfo } from '../protocol.js';
 import { AHEAD_CAP_MS, AHEAD_MS, WINDOW_MS } from '../store.js';
-import { voiceHue } from './hue.js';
 
 /** One voice's stretch of the plan. */
 export interface Span {
@@ -18,7 +17,6 @@ export interface Lane {
   /** Unique among the lanes: `track:` and the track's name, or `voice:` and the id of a voice with none. */
   key: string;
   label: string;
-  hue: number;
   spans: Span[];
   /** Where its earliest voice starts. */
   from: number;
@@ -73,7 +71,7 @@ export function lanesOf(
     const key = track === null ? `voice:${s.voice}` : `track:${track}`;
     let lane = byKey.get(key);
     if (lane === undefined) {
-      lane = { key, label: track ?? s.label, hue: voiceHue(s.voice), spans: [], from: s.from };
+      lane = { key, label: track ?? s.label, spans: [], from: s.from };
       byKey.set(key, lane);
     }
     lane.spans.push(s);

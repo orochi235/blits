@@ -18,6 +18,8 @@ section here.
 - The floating window fits the available height when mobile browser bars are visible.
 - A voice that runs past the plan's axis is drawn over the time it plays: its arrow no longer begins
   before the voice does, names the voice on hover, and stays clear of the arrow on the next row.
+- Voices that share a track each keep their own hue in the plan, the one their weight is plotted in. A
+  tick where marks of several voices land is gray.
 
 ## 3.0.0
 
