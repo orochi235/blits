@@ -25,6 +25,7 @@ function booked(opts: Partial<BookOptions> = {}, mixOpts: MixOptions = {}) {
   const m = mix<Part, Pose>(K, mixOpts);
   let outside = 0;
   const took: Took[] = [];
+  const onTake: { run?: (name: string) => void } = {};
   const booker = m.book({
     clock: () => outside,
     ahead: 100,
@@ -34,6 +35,7 @@ function booked(opts: Partial<BookOptions> = {}, mixOpts: MixOptions = {}) {
       if (['start', 'in', 'coast', 'out', 'end'].includes(name)) return;
       const t = { name, when, canceled: false };
       took.push(t);
+      onTake.run?.(name);
       return {
         cancel: () => {
           t.canceled = true;
@@ -49,7 +51,7 @@ function booked(opts: Partial<BookOptions> = {}, mixOpts: MixOptions = {}) {
   /** How many marks it remembers. */
   const held = () => (booker as unknown as { marked: Map<unknown, unknown> }).marked.size;
   const whens = (name: string) => took.filter((t) => t.name === name).map((t) => t.when);
-  return { m, took, sync, held, whens };
+  return { m, took, onTake, sync, held, whens };
 }
 
 /** A cue of an item called `name` at voice ms `at`, a hit or a mark. */
@@ -57,6 +59,65 @@ const cueOf = (kind: string, name: string, at: number): VoiceSpec<Part, Pose> =>
   patch: still,
   loop: false,
   ...(kind === 'hit' ? { hits: [{ at, event: name }] } : { marks: { [name]: at } }),
+});
+
+describe.each(['hit', 'mark'])('a take that moves a later %s of its batch', (kind) => {
+  const run = (change: (b: ReturnType<typeof booked>, late: Late) => void) => {
+    const b = booked();
+    b.sync(0);
+    const owner = b.m.owns({});
+    b.m.cue(cueOf(kind, 'first', 50));
+    const voice = b.m.cue({ owner, ...cueOf(kind, 'second', 60) });
+    b.onTake.run = (name) => {
+      if (name === 'first' && b.took.length === 1) change(b, { voice, owner });
+    };
+    b.sync(0);
+    return b;
+  };
+  type Late = {
+    voice: ReturnType<ReturnType<typeof booked>['m']['cue']>;
+    owner: ReturnType<ReturnType<typeof booked>['m']['owns']>;
+  };
+
+  it.each<[string, (b: ReturnType<typeof booked>, l: Late) => void, number]>([
+    ['its voice’s rate', (_, { voice }) => (voice.rate = 0.75), 80],
+    ['its owner’s rate', (_, { owner }) => (owner.rate = 0.75), 80],
+    ['the mix’s rate', ({ m }) => (m.rate = 0.75), 80],
+  ])('has it handed over at its new time after %s', (_, change, when) => {
+    const { took, whens, sync } = run(change);
+    expect(whens('second')).toEqual([when]);
+    for (let t = 10; t <= 200; t += 10) sync(t);
+    expect(whens('second')).toEqual([when]);
+    expect(took.some((t) => t.name === 'second' && t.canceled)).toBe(false);
+  });
+
+  it('leaves it for later where it left the window', () => {
+    const { whens, sync } = run((_, { voice }) => {
+      voice.rate = 0.5;
+    });
+    expect(whens('second')).toEqual([]);
+    for (let t = 10; t <= 200; t += 10) sync(t);
+    expect(whens('second')).toEqual([120]);
+  });
+
+  it.each<[string, (l: Late) => void]>([
+    ['fades it at once', ({ voice }) => voice.fade({ over: 0 })],
+    ['drops its owner', ({ owner }) => owner.fade({ over: 0 })],
+  ])('never hands it over where it %s', (_, change) => {
+    const { whens, sync } = run((__, late) => change(late));
+    for (let t = 0; t <= 200; t += 10) sync(t);
+    expect(whens('second')).toEqual([]);
+  });
+});
+
+it('never hands over a hit that a take before it in the batch seeks past', () => {
+  const b = booked();
+  b.sync(0);
+  b.m.cue(cueOf('hit', 'first', 50));
+  const voice = b.m.cue(cueOf('hit', 'second', 60));
+  b.onTake.run = () => voice.seek(70);
+  for (let t = 0; t <= 200; t += 10) b.sync(t);
+  expect(b.whens('second')).toEqual([]);
 });
 
 describe('a mark the outside clock played before the mix got there', () => {

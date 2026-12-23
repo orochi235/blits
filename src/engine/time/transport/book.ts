@@ -105,6 +105,9 @@ interface Due<I, O> {
   voice: Voice<I, O> | null;
   /** That voice's `jumps` as it was found. */
   jumps: number;
+  /** For a hit, its voice's track and the mix time its crossing was looked for from. */
+  track?: Track<I, O>;
+  since?: number;
   /** Queued until this sync, on time: late only once the outside clock is past where it now falls. */
   again?: true;
 }
@@ -181,8 +184,11 @@ export class Book<I, O> implements Booker {
     due.sort((a, b) => a.time - b.time);
     const late = this.opts.late;
     const est = this.est;
+    let took = false;
     for (const d of due) {
       if (d.into.has(d.key)) continue;
+      // A take before it may have changed when it falls.
+      if (took && d.time > now && !this.stillDue(d, now)) continue;
       const lateBy = d.time < now ? now - d.time : 0;
       if (lateBy > late) continue;
       const at = est + (d.time - now);
@@ -199,6 +205,7 @@ export class Book<I, O> implements Booker {
         past: d.time <= now,
       };
       d.into.set(d.key, booking);
+      took = true;
       try {
         const taken = this.opts.take(d.item, played ? c : at, played ? lateBy : 0);
         if (taken !== undefined) booking.taken = taken;
@@ -214,6 +221,38 @@ export class Book<I, O> implements Booker {
         return;
       }
     }
+  }
+
+  /**
+   * Whether an item found ahead is still to be taken this sync, put at the time it falls at now. One
+   * that left the window, or that its voice was sought past, is left for a later sync to find.
+   */
+  private stillDue(d: Due<I, O>, now: number): boolean {
+    const { voice, track } = d;
+    // Only a rebase moves an announced mark, at the next sync.
+    if (voice === null) return true;
+    let time: number | undefined;
+    let elapsed = 0;
+    if (track === undefined) time = this.host.markAt(voice, (d.item as Marked).mark as MarkName);
+    else {
+      const { hit, pass } = d.item as BookedHit<unknown, I>;
+      const hits = voice.spec.hits as readonly Hit[];
+      elapsed = passStart(pass, voice.duration) + (hits[hit] as Hit).at;
+      time = this.timeOfHit(voice, hits, pass, hit, this.host.endOf(voice), d.since);
+    }
+    if (
+      time !== undefined &&
+      time <= now + this.opts.ahead &&
+      (time > now || voice.jumps === d.jumps)
+    ) {
+      if (time !== d.time) {
+        d.time = time;
+        d.item = { ...d.item, timestamp: time };
+      }
+      return true;
+    }
+    if (track !== undefined) track.seenTo = Math.min(track.seenTo, shortOf(elapsed));
+    return false;
   }
 
   /** Whether the ticker still needs to reach a bookable item outside the filled window. */
@@ -562,7 +601,8 @@ export class Book<I, O> implements Booker {
         if (!(e > t.seenTo && e <= hi)) continue;
         const key = pass * n + i;
         if (t.booked.has(key)) continue;
-        const time = this.timeOfHit(voice, hits, pass, i, end, e <= peaked ? since : undefined);
+        const seen = e <= peaked ? since : undefined;
+        const time = this.timeOfHit(voice, hits, pass, i, end, seen);
         if (time === undefined || !Number.isFinite(time)) continue;
         const item: BookedHit<unknown, I> = {
           timestamp: time,
@@ -577,7 +617,7 @@ export class Book<I, O> implements Booker {
           subjects: voice.named?.list,
         };
         const { jumps } = voice;
-        due.push({ time, item, into: t.booked, key, voice, jumps });
+        due.push({ time, item, into: t.booked, key, voice, jumps, track: t, since: seen });
       }
     }
     t.seenTo = hi;

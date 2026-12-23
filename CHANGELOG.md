@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `take` that changes the mix has the items after it handed over at their new times**, or left for later where they no longer
+  fall within `ahead`. They were handed over at the old times.
+
 - A hit the outside clock played before its voice started is not taken again when that start moves.
 
 - **A voice's mark the outside clock played before the mix got there is not taken again when it moves later**, by a slowdown of
