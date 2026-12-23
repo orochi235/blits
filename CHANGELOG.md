@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `ticker` whose `caf` throws is still stopped by `stop`, and `close` lets go of every mix. The frame it had asked for ran on
+  and asked for more.
+
 - A transport with no `history` and no mix reads the `grid` in force at the time it runs or seeks back to. It read the last one set, or
   the one before it, by whether a sync had come between.
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ticker } from '../../../../src/engine/time/transport/ticker.js';
 import type { Ticked } from '../../../../src/types.js';
+import { messages, thrownLater } from '../../../later.js';
 
 /** A stand-in mix that never sleeps, and counts syncs. */
 function busy() {
@@ -178,5 +179,23 @@ describe('ticker', () => {
     off();
     for (const cb of queued.splice(0)) cb(16);
     expect(seen).toEqual([16]);
+  });
+
+  it('is stopped and closed though its cancel throws', () => {
+    const queued: ((t: number) => void)[] = [];
+    const caf = () => {
+      throw new Error('disposed');
+    };
+    const t = ticker({ raf: (cb) => queued.push(cb), caf });
+    let unwoken = 0;
+    const a = { ...busy(), onWake: () => () => unwoken++ };
+    t.add(a);
+    expect(() => t.stop()).toThrow('disposed');
+    t.wake();
+    expect(messages(thrownLater(() => t.close()))).toEqual(['disposed']);
+    expect(unwoken).toBe(1);
+    for (const cb of queued.splice(0)) cb(16);
+    expect(a.synced).toEqual([]);
+    expect(queued).toHaveLength(0);
   });
 });

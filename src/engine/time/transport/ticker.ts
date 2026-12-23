@@ -197,10 +197,12 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   const stop = () => {
     unsleep();
     until = Number.NEGATIVE_INFINITY;
-    if (pending !== null) cancel(pending as number);
+    const request = pending;
     pending = null;
     asked++;
     stopped = true;
+    // Last, so one that throws leaves the ticker stopped.
+    if (request !== null) cancel(request as number);
   };
 
   return {
@@ -259,8 +261,12 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     now,
     close() {
       if (closed) return;
-      stop();
       closed = true;
+      try {
+        stop();
+      } catch (err) {
+        throwLater(err);
+      }
       for (const { unwake } of unwakes.values())
         try {
           unwake();
