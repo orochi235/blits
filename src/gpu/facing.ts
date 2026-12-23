@@ -64,8 +64,9 @@ function stopsOf(patch: object, name: string, code: ChannelCode): ArrayLike<numb
   const p = patch as Patch<unknown, Record<string, unknown>, unknown>;
   if (p.form !== 'keys' || p.keys === undefined) return [];
   const track = builtOf(p).tracks.find((t) => t.channel === name && t.path === null);
+  if (track === undefined) return [];
   const stops = new Map<string, ArrayLike<number>>();
-  for (const { value } of track?.all ?? []) {
+  for (const { value } of track.all) {
     const stop = stopOf(value, code, widthOf(code));
     if (stop !== undefined) stops.set(Array.from(stop).join(), stop);
   }
