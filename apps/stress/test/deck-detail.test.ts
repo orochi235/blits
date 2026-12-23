@@ -1,11 +1,13 @@
-import type { Handle } from '@msb235/blits';
+import type { Handle, Marked } from '@msb235/blits';
 import { build, FRAME_MS, SLIDE_MS } from '@stress/scenarios/deck/build';
 import { doneWatch } from '@stress/scenarios/deck/done';
 import { presenter } from '@stress/scenarios/deck/script';
 import { draw } from '@stress/scenarios/deck/view';
 import { expect, test, vi } from 'vitest';
 
-const injected = vi.hoisted(() => ({ lateMark: false }));
+const injected = vi.hoisted(() => ({
+  marks: undefined as ((mark: Marked) => Marked[]) | undefined,
+}));
 
 vi.mock(import('@msb235/blits'), async (original) => {
   const real = await original();
@@ -13,13 +15,12 @@ vi.mock(import('@msb235/blits'), async (original) => {
     ...real,
     mix: <I, O, H = unknown>(...args: Parameters<typeof real.mix<I, O, H>>) => {
       const m = real.mix<I, O, H>(...args);
-      if (!injected.lateMark) return m;
+      const change = injected.marks;
+      if (!change) return m;
       const marks = m.marks.bind(m);
       vi.spyOn(m, 'marks').mockImplementation((...range) =>
-        marks(...range).map((mark) =>
-          mark.name === 's0b1' && mark.mark === 'start'
-            ? { ...mark, timestamp: mark.timestamp + 50 }
-            : mark,
+        marks(...range).flatMap((mark) =>
+          mark.name === 's0b1' && mark.mark === 'start' ? change(mark) : [mark],
         ),
       );
       return m;
@@ -27,21 +28,24 @@ vi.mock(import('@msb235/blits'), async (original) => {
   };
 });
 
-test('late start marks are reported without replacing the scheduled start', () => {
-  injected.lateMark = true;
+const moved = (mark: Marked) => ({ ...mark, timestamp: mark.timestamp + 50 });
+test.each<[string, string, (mark: Marked) => Marked[]]>([
+  ['a late start mark', 'start mark for slide 0 build 1', (k) => [moved(k)]],
+  ['a duplicate before the right one', '2 start marks for slide 0 build 1', (k) => [moved(k), k]],
+  ['a duplicate after the right one', '2 start marks for slide 0 build 1', (k) => [k, moved(k)]],
+  ['an omitted start mark', 'missing start mark for slide 0 build 1', () => []],
+])('%s fails without replacing the scheduled start', (_name, what, change) => {
+  injected.marks = change;
   try {
     const d = build(0, 0.05, undefined);
     try {
-      expect(d.markIssue).toMatchObject({
-        kind: 'fail',
-        what: expect.stringContaining('start mark for slide 0 build 1'),
-      });
+      expect(d.markIssue).toEqual({ kind: 'fail', what: expect.stringContaining(what) });
       expect(d.builds[1]?.start).toBe(d.builds[0]?.ms);
     } finally {
       d.m.close();
     }
   } finally {
-    injected.lateMark = false;
+    injected.marks = undefined;
   }
 });
 

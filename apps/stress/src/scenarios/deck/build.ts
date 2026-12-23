@@ -38,7 +38,7 @@ export interface Deck {
   builds: Build[];
   elems: Elem[];
   handles: Handle<Elem>[];
-  markIssue?: { kind: 'gap' | 'fail'; what: string };
+  markIssue?: { kind: 'fail'; what: string };
   x: Float64Array;
   opacity: Float64Array;
 }
@@ -116,24 +116,28 @@ export function build(seed: number, size: number, lanes: boolean | undefined): D
   };
 }
 
+/** Every build must be listed with exactly one `start` mark, at its scheduled time. */
 function checkStartMarks(m: Mix<Elem, Pose>, builds: Build[], slides: number): Deck['markIssue'] {
-  const byName = new Map<string, number>();
+  const byName = new Map<string, number[]>();
   for (const k of m.marks(0, slides * SLIDE_MS + 1)) {
-    if (k.mark === 'start' && k.name) byName.set(k.name, k.timestamp);
+    if (k.mark !== 'start' || !k.name) continue;
+    const times = byName.get(k.name);
+    if (times) times.push(k.timestamp);
+    else byName.set(k.name, [k.timestamp]);
   }
-  let missing: Deck['markIssue'];
   for (const b of builds) {
-    const t = byName.get(`s${b.slide}b${b.build}`);
-    if (t === undefined) {
-      missing ??= { kind: 'gap', what: `missing start mark for slide ${b.slide} build ${b.build}` };
-    } else if (t !== b.start) {
-      return {
-        kind: 'fail',
-        what: `start mark for slide ${b.slide} build ${b.build} is at ${t}, expected ${b.start}`,
-      };
-    }
+    const times = byName.get(`s${b.slide}b${b.build}`) ?? [];
+    if (times.length === 1 && times[0] === b.start) continue;
+    const at = `slide ${b.slide} build ${b.build}`;
+    const what =
+      times.length === 0
+        ? `missing start mark for ${at}, expected at ${b.start}`
+        : times.length === 1
+          ? `start mark for ${at} is at ${times[0]}, expected ${b.start}`
+          : `${times.length} start marks for ${at}, at ${times.join(', ')}, expected one at ${b.start}`;
+    return { kind: 'fail', what };
   }
-  return missing;
+  return undefined;
 }
 
 /** Writes every element's pose into `out`: all `x`, then all `opacity`. */

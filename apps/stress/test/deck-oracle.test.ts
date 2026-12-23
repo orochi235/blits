@@ -53,7 +53,7 @@ test('a failed fresh replay preserves existing findings and checks later checkpo
   const compare = vi.mocked(build);
   compare.mockImplementationOnce((...args) => ({
     ...real(...args),
-    markIssue: { kind: 'gap', what: 'missing start mark' },
+    markIssue: { kind: 'fail', what: 'missing start mark' },
   }));
   const live = make();
   const failed = real(0, 0.05, undefined);
@@ -65,7 +65,7 @@ test('a failed fresh replay preserves existing findings and checks later checkpo
   try {
     play(live);
     expect(await live.check()).toEqual([
-      { kind: 'gap', what: 'missing start mark' },
+      { kind: 'fail', what: 'missing start mark' },
       { kind: 'fail', at: 41, what: expect.stringContaining('60 fps threw Error: bad seek') },
     ]);
     expect(close).toHaveBeenCalledOnce();
