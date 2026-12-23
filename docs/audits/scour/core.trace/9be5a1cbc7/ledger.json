@@ -2,8 +2,11 @@
  "area": "core.trace",
  "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
  "files": [
+  "src/engine/trace/trace-envelope.ts",
   "src/engine/trace/trace-fit.ts",
   "src/engine/trace/trace-plan.ts",
+  "src/engine/trace/trace-steps.ts",
+  "src/engine/trace/trace-time.ts",
   "src/engine/trace/trace.ts"
  ],
  "occasions": [
@@ -71,6 +74,61 @@
    "at": "2026-12-09T03:19:24.140Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4724972,
+   "minutes": 3.4827500000000002,
+   "at": "2026-12-23T01:10:53.747Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2851286,
+   "minutes": 1.6891833333333333,
+   "at": "2026-12-23T01:12:38.954Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4843879,
+   "minutes": 3.8576333333333332,
+   "at": "2026-12-23T01:16:33.156Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3178728,
+   "minutes": 1.9796500000000001,
+   "at": "2026-12-23T01:18:38.961Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4300898000000001,
+   "minutes": 2.5953,
+   "at": "2026-12-23T01:21:16.920Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -333,22 +391,21 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3,
-    4,
-    5,
-    6
+    3
    ],
    "sources": {
     "codex": [
      1,
-     3,
-     4,
-     5,
-     6
+     3
     ]
    },
    "fix": [
     "src/engine/trace/trace.ts"
+   ],
+   "late": [
+    4,
+    5,
+    6
    ]
   },
   {
@@ -667,16 +724,417 @@
      6
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "Exact stepped traces miss changes at their final boundary",
+   "where": "src/engine/trace/trace-steps.ts:23 (stepRun)",
+   "severity": "medium",
+   "scenario": "Trace 0–100 ms on a 100 ms mix grid while a ramp is changing. The boundary list excludes 100, so the last point repeats the reading at 0 even though project(100) reads the next cell. The run should preserve the left limit and the actual endpoint, which can differ.",
+   "fix": [
+    "src/engine/time/grid.ts"
+   ],
+   "size": "function",
+   "cause": "exclusive boundary enumeration combined with a held terminal value",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A window with the mix grid enabled for only part of it is marked exact",
+   "where": "src/engine/trace/trace.ts:96 (traceMix)",
+   "severity": "medium",
+   "scenario": "Start a linear keys ramp with a 20 ms grid, disable the grid at 50 ms, and trace across 0–100 ms with history and no trace grid option. The trace takes the stepped path and extends the value at the grid change through 100 ms, even though subsequent projections follow the continuous ramp.",
+   "fix": [
+    "src/engine/time/grid.ts",
+    "src/engine/trace/trace-steps.ts"
+   ],
+   "size": "design",
+   "cause": "a non-null boundary list means some gridded time, but the caller assumes full coverage",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Trace caches retain every primitive subject queried",
+   "where": "src/engine/trace/trace.ts:44 (traceMix)",
+   "severity": "medium",
+   "scenario": "Keep one trace while inspecting successive string IDs in a virtualized list. Each distinct ID retains its sampled poses and, when shape planning is enabled, its plan for the trace's lifetime. The per-run point cap does not cap the number of IDs, and dropping an ID from the mix cannot release the trace's private entries.",
+   "size": "design",
+   "cause": "unbounded strong cache for primitive subject IDs",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A scheduled fade override changes the planned natural fade even when the schedule loses",
+   "where": "src/engine/trace/trace-envelope.ts:49 (envelopeOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms constant keys voice with a 100 ms natural fade-out, then schedule a zero-duration fade at 300 ms. Move skips the scheduled fade and starts the 100 ms natural fade when the voice ends. The planner uses the skipped override for the natural fade and omits the 200 ms breakpoint, so a trace across 0–300 ms returns a wrong line marked exact. With `freeze: 'before'`, the planner instead picks the scheduled fade even though the forward exit still does not freeze.",
+   "size": "function",
+   "cause": "scheduled fade duration leaks into the natural fade and the exit-freeze test checks both ends",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An explicit coarse trace grid can be rejected by the mix's finer grid",
+   "where": "src/engine/trace/trace.ts:42 (traceMix)",
+   "severity": "medium",
+   "scenario": "Trace a 20-minute window on a mix with a 1 ms grid, passing `{ grid: 1000 }` to request 1,201 projection samples. Trace enumerates the mix's 1.2 million cell boundaries and throws before it reaches the path that uses only the caller's grid.",
+   "fix": [
+    "src/engine/time/grid.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional cell enumeration for a sampling mode that discards the cell list",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Resuming a stopped voice with a rate ramp loses its current easing stretch",
+   "where": "src/engine/trace/trace-plan.ts:128 (shapeOf)",
+   "severity": "medium",
+   "scenario": "Pause a nonlinear tween partway through its segment by setting its handle rate to zero, then ramp the handle back to rate 1. Trace from the resume time through the end of the segment. The clock's next-crossing query returns Infinity for the already-passed segment start. The resulting bend has an infinite lower bound and never overlaps the trace window. Once the rate ramp ends, the trace draws a straight line marked exact through the remaining eased motion.",
+   "size": "function",
+   "cause": "a future crossing is used as the lower bound of an already-running bend",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A retained trace serves stale poses after a gain write",
+   "where": "src/engine/trace/trace.ts:79 (traceMix)",
+   "severity": "medium",
+   "scenario": "Read a constant contribution of 10 through a trace, set `mix.gain = 0` without syncing, and read the same subject and channel again. Cached poses still give 10 while fresh subjects and projections give the rest value. The gain setter promises to take effect on the next read and advances the mix frame without advancing the field revision used here.",
+   "size": "design",
+   "cause": "cache invalidation tracks input touches but omits the frame advanced by gain writes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/types/trace.ts",
+    "src/types/mix.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "A clipped fade can acquire an exact jump where its weight is still rising",
+   "where": "src/engine/trace/trace-envelope.ts:91 (envelopeOf)",
+   "severity": "medium",
+   "scenario": "Fade in a constant contribution over 100 ms with weight 1 and the supported easing `{ linear: [0, 2] }`. The actual weight rises to 1 at 50 ms and then stays there. Trace 49.5–100 ms. The easing's authored knots omit the clamp crossing, and every interior fit and check sample is on the plateau. The trace marks the run exact and shows an immediate jump from 0.99 to full weight at the window start instead of a rise over the next 0.5 ms.",
+   "fix": [
+    "src/engine/trace/trace-fit.ts"
+   ],
+   "size": "function",
+   "cause": "the envelope omits clamp crossings and the fit accepts a constant from interior samples",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A right-hand jump at the window start has no point to start its outgoing stretch",
+   "where": "src/engine/trace/trace.ts:142 (begin)",
+   "severity": "medium",
+   "scenario": "Trace a 100 ms square wave with phase 0.5 and cycles -1 from its start through 25 ms. At the start the wave is -1, and immediately afterward it holds +1. The run keeps the initial -1 but omits the +1 at the same timestamp, so it interpolates a ramp between -1 and +1 while reporting exactness.",
+   "size": "line",
+   "cause": "the start-time special case drops the right limit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A custom easing can be reported as an exact line when all fit samples precede its rise",
+   "where": "src/engine/trace/trace-fit.ts:115 (fitBent)",
+   "severity": "medium",
+   "scenario": "Ease a 1000 ms numeric keys segment with u => Math.max(0, 10 * (u - 0.9)). The three solve samples and the check all see zero. The edge probes still supply a bow because the curve approaches 1 at the right end, but its fitted coefficient is zero. The trace reports an exact flat stretch followed by an endpoint jump, missing the entire last 100 ms ramp.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "function",
+   "cause": "a finite interior fit certifies an opaque curve",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Trace fitting runs a user easing outside the mix's read guard",
+   "where": "src/engine/trace/trace.ts:155 (traceMix)",
+   "severity": "medium",
+   "scenario": "Trace numeric keys with a function easing that calls the same mix's touch() when evaluated. After the initial projection sample, bowsOver evaluates the easing directly via the planned bend, outside the projection and with the live mix's read depth at zero. The callback can invalidate the live mix instead of being refused. A returned Bend.off can also invoke the same easing directly later.",
+   "fix": [
+    "src/engine/trace/trace-plan.ts",
+    "src/engine/trace/trace-envelope.ts"
+   ],
+   "size": "design",
+   "cause": "direct evaluation of planned basis functions outside guarded reads",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A default trace can reject a long window whose mix grid has few points",
+   "where": "src/engine/trace/trace.ts:36 (traceMix)",
+   "severity": "low",
+   "scenario": "Give a mix a one-second grid and trace a two-hour window without a trace grid. About 7201 cell samples are needed, but the unused 5 ms fallback interval triggers the million-point check before the mix grid path is chosen.",
+   "size": "function",
+   "cause": "point cap applied to an unused fallback interval",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Reusing an options object can change how an already-created trace samples",
+   "where": "src/engine/trace/trace.ts:96 (traceMix)",
+   "severity": "low",
+   "scenario": "On a gridded mix create a trace with an empty TraceOptions object, then set its grid property to 25 to create another trace. Without any change to the mix, the first trace now takes the approximate path and uses its captured default interval of 5 ms. The first trace should still use the mix's cells.",
+   "size": "line",
+   "cause": "grid presence read lazily while the interval is captured",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A continuous easing with a vertical tangent is drawn with an endpoint jump",
+   "where": "src/engine/trace/trace-fit.ts:39 (bowsOver)",
+   "severity": "medium",
+   "scenario": "Trace keys from 0 to 100 with bends and cubic Bezier easing { bezier: [0, 1, 0, 1] }. At the start the ease is continuous and equals 0, but its progress at EDGE is about 0.003 because the Bezier's x parameter is cubed. The fit uses that interior sample to anchor its chord, then forces the bend to return 0 at u = 0. This makes the fitted starting point about 0.3, so trace emits a duplicate start point implying a jump and an off(u) with a nonzero right limit, while the projected voice starts continuously at 0.",
+   "size": "function",
+   "cause": "near-edge samples used as one-sided limits for a steep continuous bend",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An exact trace misses cells introduced by a grid change recorded ahead",
+   "where": "src/engine/trace/trace.ts:42 (traceMix)",
+   "severity": "medium",
+   "scenario": "With history and a tape, start a clock voice on a 100 ms mix grid, change the grid to 50 ms at mix time 100, sync through 300, and seek back to 0. Trace 0 through 300. The boundary list is built from the restored 100 ms grid, but projection replays the 50 ms setting. The trace holds the 100 ms sample through 150, where projection takes a new sample, and still reports exact.",
+   "size": "design",
+   "cause": "grid boundaries taken from the live timeline while sampled poses replay future calls",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A nonnumeric key track discards exact breakpoints for numeric sibling tracks",
+   "where": "src/engine/trace/trace-plan.ts:235 (shapeOf)",
+   "severity": "medium",
+   "scenario": "Key a numeric sum channel x and a string last channel label in the same 100 ms patch, with x changing slope at 32 ms. Tracing x on the default 5 ms grid loses the 32 ms corner because the label track aborts the entire plan. Its x run should keep the same exact corner it has when the label track is omitted.",
+   "size": "function",
+   "cause": "track eligibility applied to the whole voice",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A freeze-before voice's natural fade loses to a later scheduled fade in the trace plan",
+   "where": "src/engine/trace/trace-envelope.ts:42 (envelopeOf)",
+   "severity": "medium",
+   "scenario": "Cue a constant numeric keys voice for 100 ms with `freeze: 'before'` and a 100 ms fade out. Schedule another fade at 300 and trace 0–250. The forward-playing voice naturally fades at 100–200, but envelopeOf treats the before-freeze as grounds for selecting the 300 ms fade. The planner misses the fade endpoint and can claim an exact line across the fade and the subsequent rest.",
+   "size": "line",
+   "cause": "checks either freeze flag instead of freeze at the forward exit",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 603,
- "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "reviewAt": "b440f2e85eea58613c44132e2011865f479db5a4",
  "fixMoves": [
   {
    "run": 85,
    "after": 3,
    "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
    "to": "175e21540163828bdec07d122daae818a52ff21b",
+   "changed": true
+  },
+  {
+   "run": 224,
+   "after": 6,
+   "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "to": "acec9f5f457365b69886c9e4f1268658c3fec37d",
    "changed": true
   }
  ],
@@ -689,6 +1147,15 @@
    "from": "175e21540163828bdec07d122daae818a52ff21b",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "acec9f5f457365b69886c9e4f1268658c3fec37d",
+   "to": "b440f2e85eea58613c44132e2011865f479db5a4",
+   "kept": 0.867,
+   "gained": 3
   }
  ]
 }

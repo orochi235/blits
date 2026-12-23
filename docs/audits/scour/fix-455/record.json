@@ -1,0 +1,209 @@
+{
+ "run": 455,
+ "areas": [
+  {
+   "area": "core.trace",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d94ef00feb31e8b9058bcd12e2911103045be2d7",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace-envelope.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace-envelope.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace-plan.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace-plan.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace-plan.ts",
+        "src/engine/trace/trace-envelope.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace-fit.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace-fit.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/types/trace.ts",
+        "src/types/mix.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] a `freeze: 'before'` voice's own fade loses to a later scheduled one (scour): fixed acb4074ca",
+       "sha": "acb4074ca"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] a scheduled fade's length leaks into the voice's own fade (scour): fixed acb4074ca",
+       "sha": "acb4074ca"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] resuming a paused voice with a rate ramp loses its easing stretch (scour): fixed 3d0d77360",
+       "sha": "3d0d77360"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] a non-number key track drops its number siblings' breakpoints (scour): fixed 6938a7f32",
+       "sha": "6938a7f32"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] trace fitting runs a host easing outside the read guard (scour): fixed f9dbf8d14",
+       "sha": "f9dbf8d14"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] the point cap counts a 5 ms interval that is never used (scour): fixed efe24e321",
+       "sha": "efe24e321"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] a trace misses cells from a grid change recorded ahead (scour): fixed fc8e64500. With recorded calls ahead, making the trace costs one extra projection, and each subject reads every call time in the window twice; this is not on the `sync` path. The choice is recorded in `docs/decisions.md`.",
+       "sha": "fc8e64500"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] reusing an options object changes an earlier trace (scour): fixed efe24e321",
+       "sha": "efe24e321"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] a clipped fade gets an exact jump while its weight is still rising (scour): fixed 5946b91b3. Where an overshooting easing's fade was turned back or paused partway, or two fades overlap, that stretch is read on the grid.",
+       "sha": "5946b91b3"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] a vertical-tangent easing is drawn with an endpoint jump (scour): fixed c1a66aeed. A host function that starts or ends too steeply to tell from a jump is now read on the grid, not marked exact.",
+       "sha": "c1a66aeed"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] stepped traces miss a change at the window's end (scour): fixed 5bc31c70c. This is D14's promise on a different path: D14 covered the sampled path, this one the mix-grid path. `to` is now always read, however the window ends.",
+       "sha": "5bc31c70c"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] a coarse trace grid is refused because of the mix's finer grid (scour): fixed efe24e321",
+       "sha": "efe24e321"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] a kept trace serves stale poses after a gain write (scour): fixed 5d5ebf776. The choice is recorded in `docs/decisions.md`.",
+       "sha": "5d5ebf776"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour455-core.trace-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 439,
+       "total": 439
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 4.337771,
+     "minutes": 32.5251
+    }
+   ]
+  }
+ ],
+ "commit": "d94ef00feb31e8b9058bcd12e2911103045be2d7",
+ "on": "main",
+ "started": "2026-12-23T02:01:08.872Z"
+}
