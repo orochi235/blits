@@ -27,6 +27,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A cue is refused where its motion patch still plays on another mix's channel with different turns or motion space**, read yet
+  or not. Before the first read it was taken, and an angle channel turned the other mix's tween the short way round. Give each mix a patch of its own.
+
+- A motion patch cued on a channel with no rest value, as `last()` has none, no longer keeps the turns or space of a channel it was cued on before.
+  A tween from 350 to 10 went through 360.
+
 - A patch that `reads` a field of a primitive host, such as a string's `length`, can be cued. It was refused as if the host lacked it.
 
 - A `replaces` cue at time 0 under a backward owner cued in the same frame is taken, as it starts there. It threw that the voice does not

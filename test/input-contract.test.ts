@@ -322,6 +322,42 @@ it('refuses a shared angle cue that would rewrite existing linear motion runs', 
   expect(line.probe(part).x).toBeCloseTo(180);
 });
 
+it('refuses a shared motion cue on a channel of other arithmetic while a voice plays it unread', () => {
+  const part = { id: 'a' };
+  const kits = {
+    line: () => K,
+    turn: () => kit<Pose>({ x: angle() }),
+    bare: () => kit<{ x?: number }>({ x: last<number>() }) as unknown as typeof K,
+  };
+  const lines = ['line', 'bare'];
+  for (const first of ['line', 'turn', 'bare'] as const)
+    for (const second of ['line', 'turn', 'bare'] as const) {
+      const moving = tween<Part, Pose>('x', { from: 350, to: 10, ms: 100, ease: 'linear' });
+      const a = mix<Part, Pose>(kits[first]());
+      a.sync(0);
+      const h = a.cue({ patch: moving });
+      const cue = () => mix<Part, Pose>(kits[second]()).cue({ patch: moving });
+      if (first === second || (lines.includes(first) && lines.includes(second)))
+        expect(cue).not.toThrow();
+      else {
+        expect(cue).toThrow(/different turns or motion space/);
+        a.probe(part);
+        a.sync(50);
+        expect(a.probe(part).x).toBeCloseTo(first === 'turn' ? 0 : 180);
+        // Once its voice has left and it holds no run, it moves to the other.
+        a.drop(part);
+        h.fade({ over: 0 });
+        a.sync(60);
+        const b = mix<Part, Pose>(kits[second]());
+        b.sync(0);
+        b.cue({ patch: moving });
+        b.probe(part);
+        b.sync(50);
+        expect(b.probe(part).x).toBeCloseTo(second === 'turn' ? 0 : 180);
+      }
+    }
+});
+
 it('refuses a channel whose scale could never run, having no rest to fade toward', () => {
   type Loose = { x?: number; v?: number[] };
   const scaled = { ...last<number>(), scale: (v: number, w: number) => v * w };

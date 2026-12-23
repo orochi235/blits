@@ -9,7 +9,6 @@ import { transport } from '../src/engine/time/transport/transport.js';
 import { bind } from '../src/engine/voice/bind.js';
 import { fling, type PointerLike, type PointerTarget } from '../src/fling.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
-import { angle } from '../src/values/geometry/rotation.js';
 import { glide, spring, tween } from '../src/values/motion/motion.js';
 import { keys } from '../src/values/motion/patch.js';
 import { type Ended, holdsEnded, membersOf } from './ended.js';
@@ -836,7 +835,7 @@ describe('a cue its mix refuses', () => {
     const plays = mix<Part, Pose>(KIT);
     plays.cue({ patch, subjects: [part] });
     let fail = false;
-    const refuses: Any = mix<Part, Pose>(kit<Pose>({ x: angle(), y: sum() }), {
+    const refuses: Any = mix<Part, Pose>(KIT, {
       reduce: () => {
         if (fail) throw new Error('reduce failed');
         return false;

@@ -103,6 +103,11 @@ const wrongKind = (channel: string, holdsNumber: boolean): Error =>
 const notIn = (channel: string, space: Space): Error =>
   new Error(`blits: channel ${channel} ${space.is}, and a motion on it moves ${space.values}`);
 
+const differs = (channel: string): Error =>
+  new Error(
+    `blits: channel ${channel} has different turns or motion space from the patch’s existing runs`,
+  );
+
 function unwrapped(
   x: readonly number[],
   target: readonly number[],
@@ -192,9 +197,10 @@ export class Motions<I> {
    * same frame, which a store keeps one record of: paged again with them. Null until one is.
    */
   paged: Store<I, Map<number, Paging>> | null = null;
-  /** Whether the channel it was cued on holds a number; undefined until it is cued. */
+  /** Whether the channel it was cued on holds a number; undefined where that does not say. */
   private holdsNumber: boolean | undefined = undefined;
-  private channel = '';
+  /** The channel it was last cued on; null until it is cued. */
+  private channel: string | null = null;
   /**
    * The space the channel it was cued on keeps its values in, where that is no line, as round the
    * hue for `ink` or the sphere for `quat`: its stretches are solved there. Null for a line.
@@ -210,11 +216,13 @@ export class Motions<I> {
   /**
    * Records what the channel the patch is cued on holds, refusing a value of the other kind: at once
    * where every subject's value is one kind, else on the first sample of a subject whose value is not.
-   * `space` for a channel whose values lie in one, `turns` for one holding angles.
+   * `holdsNumber` undefined for a channel that does not say, `space` for one whose values lie in one,
+   * `turns` for one holding angles. One arithmetic serves every voice playing the patch, so one that
+   * differs is refused while any plays it, on whichever mix, or it holds a run.
    */
   checkChannel(
     channel: string,
-    holdsNumber: boolean,
+    holdsNumber: boolean | undefined,
     space: Space | null = null,
     turns: readonly number[] | null = null,
   ): void {
@@ -229,34 +237,47 @@ export class Motions<I> {
       );
     if (space !== null && this.n >= 0 && this.n !== space.axes) throw notIn(channel, space);
     const every = this.shape.scalarEvery();
-    if (every !== undefined && every !== holdsNumber) throw wrongKind(channel, holdsNumber);
+    if (every !== undefined && holdsNumber !== undefined && every !== holdsNumber)
+      throw wrongKind(channel, holdsNumber);
     const sameTurns =
       turns === this.turns ||
       (turns !== null &&
         this.turns !== null &&
         turns.length === this.turns.length &&
         turns.every((turn, i) => turn === this.turns?.[i]));
-    const compatible =
-      this.holdsNumber === undefined || (sameTurns && sameSpace(this.space, space));
+    const compatible = this.channel === null || (sameTurns && sameSpace(this.space, space));
+    if (this.voices() > 0) {
+      if (!compatible) throw differs(channel);
+      const kind = this.holdsNumber;
+      if (kind !== undefined && holdsNumber !== undefined && kind !== holdsNumber)
+        throw wrongKind(channel, holdsNumber);
+    }
     for (let s = 0; s < this.numbers.size; s++) {
       if (this.numbers.subject(s) === absent) continue;
-      if ((((this.runs[this.base(s) + RunField.FLAGS] as number) & SCALAR) !== 0) !== holdsNumber)
-        throw wrongKind(channel, holdsNumber);
-      if (!compatible)
-        throw new Error(
-          `blits: channel ${channel} has different turns or motion space from the patch’s existing runs`,
-        );
+      if (holdsNumber !== undefined) {
+        const scalar = ((this.runs[this.base(s) + RunField.FLAGS] as number) & SCALAR) !== 0;
+        if (scalar !== holdsNumber) throw wrongKind(channel, holdsNumber);
+      }
+      if (!compatible) throw differs(channel);
     }
+  }
+
+  /** How many voices play the patch, on every mix. */
+  private voices(): number {
+    let n = 0;
+    for (const player of this.players ?? []) n += player.playing(this);
+    return n;
   }
 
   /** Applies the channel configuration once its cue has passed validation. */
   cuedOn(
     channel: string,
-    holdsNumber: boolean,
+    holdsNumber: boolean | undefined,
     space: Space | null,
     turns: readonly number[] | null,
   ): void {
-    this.holdsNumber = holdsNumber;
+    // A channel that does not say leaves what another voice's told.
+    if (holdsNumber !== undefined || this.voices() <= 1) this.holdsNumber = holdsNumber;
     this.channel = channel;
     this.space = space;
     const previous = this.turns;
@@ -390,7 +411,7 @@ export class Motions<I> {
     this.check(v, n);
     this.check(to, n);
     if (this.holdsNumber !== undefined && scalar !== this.holdsNumber)
-      throw wrongKind(this.channel, this.holdsNumber);
+      throw wrongKind(this.channel ?? '', this.holdsNumber);
     if (this.n < 0) this.size(n);
     this.grow(1);
     return { flags: scalar ? SCALAR : 0, stretches: [seg], pending: undefined };
@@ -482,7 +503,7 @@ export class Motions<I> {
 
   /** Sets the axes every subject moves on, at the first. */
   size(n: number): void {
-    if (this.space !== null && n !== this.space.axes) throw notIn(this.channel, this.space);
+    if (this.space !== null && n !== this.space.axes) throw notIn(this.channel ?? '', this.space);
     if (this.lawBuf !== this.runs && n !== this.lodgedAxes) this.unlodge();
     this.n = n;
     this.stride = RunField.X0 + (this.hasEdges ? 5 : 3) * n;

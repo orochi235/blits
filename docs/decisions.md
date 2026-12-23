@@ -152,6 +152,10 @@ DevTools extension's are in their READMEs.
   (2026-12-08)) throws. Listeners that run between reads (`onWake`, `onSeek`, `Mix.call`'s `fn`, a
   booker's `take`, ticker callbacks, watchers) keep their documented freedoms. A callback that
   throws still leaves the mix usable: the repairs after a throw stay.
+- **A motion patch keeps one channel arithmetic while any voice plays it** (2026-12-23, scour `core.voice.due` D31, D32).
+  Its voices share one set of stretches, so a cue on a channel of other turns, space or known kind is refused
+  from the first cue, on any mix, not from the first read, and the last cue does not win. A channel with no rest is a line of a kind
+  it does not say. Once its voices have left and it holds no run, the patch may move to another channel.
 - **`keyOf` is asked for a subject's key once, and the mix keeps it** (2026-12-23, scour `core.voice.records.held` D15).
   Keys are unique for the session, so one answer stands. Paging and letting go of a subject file by the key it
   was met under, even where the host's registry has forgotten it since. A `keyOf` that throws is asked again.

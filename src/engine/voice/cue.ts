@@ -300,17 +300,14 @@ export function motionChannel<I, O, S, H>(
   const space = spaceOf(ch) ?? null;
   const turns = turnsOf(ch);
   const scalar = typeof rest === 'number';
-  if (
-    !scalar &&
-    !Array.isArray(rest) &&
-    !ArrayBuffer.isView(rest) &&
-    space === null &&
-    turns === null
-  )
-    return;
+  // One with no rest, space or turns does not say whether it holds a number. It is a line all the
+  // same, so a patch last cued on another kit's angle or space leaves that behind.
+  const says =
+    scalar || Array.isArray(rest) || ArrayBuffer.isView(rest) || space !== null || turns !== null;
+  const holdsNumber = says ? scalar : undefined;
   const ownSpace = scalar ? null : space;
-  if (apply) motion.cuedOn(String(channel), scalar, ownSpace, turns);
-  else motion.checkChannel(String(channel), scalar, ownSpace, turns);
+  if (apply) motion.cuedOn(String(channel), holdsNumber, ownSpace, turns);
+  else motion.checkChannel(String(channel), holdsNumber, ownSpace, turns);
 }
 
 function startsAtCue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, local: number): boolean {
