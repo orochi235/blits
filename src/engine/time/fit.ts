@@ -36,6 +36,8 @@ export interface Claim {
   ballast: boolean;
   /** Whether a jump can play this child’s last frame. */
   canSkip?: false;
+  /** Its rate was written on its handle, so it plays at its own rate whatever the plan gives it. */
+  pinned?: true;
   priority: Strength;
   /**
    * Span ms from now before which it may not start. From its {@link SpanHints.earliest | `earliest`}; absent for none. Below 0
@@ -119,13 +121,13 @@ export interface Layout {
   length: number;
 }
 
-/** Remaining time at the planned rate. An infinite claim cannot be sped up. */
+/** Remaining time at the rate it will play at. An infinite claim cannot be sped up. */
 export function plannedLength(kid: Claim, plan: FitPlan, i: number): number {
   return (kid.canSkip !== false && plan.skip[i]) || kid.natural === 0
     ? 0
     : kid.natural === Number.POSITIVE_INFINITY
       ? kid.natural
-      : kid.natural / (plan.rate[i] as number);
+      : kid.natural / (kid.pinned ? 1 : (plan.rate[i] as number));
 }
 
 /**
@@ -347,6 +349,7 @@ export function settle(
   const asked = fit(span, kids, rescale(span, kids, plain(span, kids)));
   const plan: FitPlan = {
     ...asked,
+    rate: kids.map((k, i) => (k.pinned ? 1 : (asked.rate[i] as number))),
     skip: kids.map((k, i) => k.canSkip !== false && asked.skip[i] === true),
   };
   if (fits(span, kids, plan) || rank[span.priority] === 0 || spill === 'overrun')

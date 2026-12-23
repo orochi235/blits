@@ -111,11 +111,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
   const local = clockOf(span, from, historical);
   if (ranBackOver(span, local)) return;
   const by = from < mix.sampled ? local : Number.NEGATIVE_INFINITY;
-  const { kids, waiting, claim, claims, plan: settled, fell } = planFit(mix, span, local, by);
-  const plan = {
-    ...settled,
-    rate: kids.map((c, i) => (c.rateWritten ? 1 : (settled.rate[i] as number))),
-  };
+  const { kids, waiting, claim, claims, plan, fell } = planFit(mix, span, local, by);
   const { at } = layout(claim, claims, plan);
   let length = 0;
   kids.forEach((c, i) => {

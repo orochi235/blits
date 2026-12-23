@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A span whose own `fit` speeds up a child with a rate written on its handle counts that child at the rate it keeps, so
+  it spills where it used to run past its budget with `fell: false`. The fit sees such a child as `Claim.pinned`.
+
 - `conclude()` jumps each child at its own floor. A child behind a nested span, or behind one with a later `earliest`,
   used to wait for it. A plan says so per child in the new optional `FitPlan.jump`, which a fit of your own can set.
 

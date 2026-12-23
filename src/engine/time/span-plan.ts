@@ -182,6 +182,7 @@ export function planFit<I, O>(
       overlap: s.overlap === true,
       ballast: s.ballast === true && canSkip,
       ...(canSkip ? {} : { canSkip: false as const }),
+      ...(c.rateWritten ? { pinned: true as const } : {}),
       priority: c.fitting?.parentPriority ?? s.priority ?? 'weak',
     };
   });
@@ -207,11 +208,7 @@ export function endOf(budget: number, reach: number): number {
 
 /** Where a span would end by `planned`, laid out as `fit` does. */
 function endBy<I, O>(span: Voice<I, O>, planned: Planned<I, O>, local: number): number {
-  const { kids, claim, claims, plan: settled } = planned;
-  const plan = {
-    ...settled,
-    rate: kids.map((c, i) => (c.rateWritten ? 1 : (settled.rate[i] as number))),
-  };
+  const { claim, claims, plan } = planned;
   return endOf((span.fitting as Fitting).budget, local + layout(claim, claims, plan).length);
 }
 
