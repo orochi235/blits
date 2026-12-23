@@ -63,6 +63,18 @@ describe("a booker's take that drops its own mix", () => {
 });
 
 describe('dropping a mix', () => {
+  it('leaves its horizon NaN without history, whoever is on the transport', () => {
+    const t = transport();
+    const a = mix<Part, Pose>(KIT, { transport: t, name: 'a' });
+    t.sync(0);
+    expect(a.horizon).toBeNaN();
+    t.drop(a);
+    expect(a.horizon).toBeNaN();
+    expect(t.horizon).toBe(Number.NEGATIVE_INFINITY);
+    mix<Part, Pose>(KIT, { transport: t, name: 'b' });
+    expect(a.horizon).toBeNaN();
+  });
+
   it('cancels what its bookers booked ahead', () => {
     const t = transport();
     const a = mix<Part, Pose>(KIT, { transport: t, name: 'a' });

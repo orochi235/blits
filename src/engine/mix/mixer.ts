@@ -962,7 +962,9 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   get horizon(): number {
-    return this.transport.horizon;
+    // A bare transport seeks anywhere; a mix with no history, dropped from it or not, goes nowhere back.
+    const t = this.transport;
+    return t.history === undefined ? Number.NaN : t.horizon;
   }
 
   prepare(time: number | { readonly frame: number }): Promise<void> {

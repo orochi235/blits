@@ -95,7 +95,7 @@ describe('a mix dropped from its transport', () => {
   /** Members that neither read nor change what it shows, and what they do instead. */
   const others: Record<string, string> = {
     tape: "the transport's, which a seek back to before the drop still plays",
-    horizon: "how far back the transport's history reaches, which moves on",
+    horizon: "how far back the transport's history reaches, which moves on; NaN without history",
     trace: 'reads a window of mix time through the transport, as `project` at another time does',
     onSeek: 'hears a seek that puts the mix back on',
     onWake: 'hears the mix wake once a seek has put it back on',

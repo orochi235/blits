@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix with no history has a `horizon` of NaN once dropped as the last mix on its transport. It read -Infinity, as if it could
+  seek anywhere, until another mix joined.
+
 - A show, or any owner, holding a named cue with several layers settles `played` true once they have played, and keeps its
   `coast`. It settled false, since the voice that carries the cue's name was counted as one that never finished.
 
