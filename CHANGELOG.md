@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An `onSeek` or `onWake` listener unsubscribed by an earlier listener of the same seek or wake is no longer called for
+  it. It ran once more, on whatever its owner had just torn down.
+
 - A cancel or a seek made while `book`'s outside clock still reads exactly a booking's time cancels it. One due at the time of the sync that
   took it counted as played at once, so its `cancel` was never called and its sound played on.
 

@@ -8,11 +8,21 @@ import { beforeRead } from '../seek/cut.js';
 import type { PlacedIn } from '../seek/places.js';
 import { calling, deferHeldCall, forkStaggers, record } from './tape.js';
 
-/** Adds `fn` to `fns`, answering the function that takes it off again. */
-export function listen<F extends (...args: never[]) => unknown>(fns: F[], fn: F): () => void {
-  const registration = ((...args: Parameters<F>) => fn(...args)) as F;
+/**
+ * Adds `fn` to `fns`, answering the function that takes it off again. Once off it is not called, even
+ * by a dispatch under way, which goes through a copy of the list.
+ */
+export function listen<A extends never[]>(
+  fns: ((...args: A) => void)[],
+  fn: (...args: A) => void,
+): () => void {
+  let on = true;
+  const registration = (...args: A): void => {
+    if (on) fn(...args);
+  };
   fns.push(registration);
   return () => {
+    on = false;
     const i = fns.indexOf(registration);
     if (i >= 0) fns.splice(i, 1);
   };

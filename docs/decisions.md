@@ -42,6 +42,10 @@ DevTools extension's are in their READMEs.
 
 ## Behavior
 
+- **An unsubscribed listener is not called again, the dispatch under way included** (2026-12-23, the agent's call,
+  scour `core.history.tape.tape` D36): `onSeek` and `onWake` return a function that takes the listener off, and a host
+  calls it to tear something down, so one more call reaches what is gone. A listener added during a dispatch still
+  waits for the next.
 - **A `pull`'s fill may commit a motion subject's due changes when the mix has no `history`**
   (2026-11-21), reopening `6510b1b8`'s rule that a fill changes no motion state for that case
   alone: only for a subject the pull is certain to read, and only changes already timed. Results
