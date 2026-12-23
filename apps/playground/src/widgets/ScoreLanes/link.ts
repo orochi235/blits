@@ -24,17 +24,16 @@ export function markAt(
 export const isBuiltIn = (name: string): name is keyof BuiltIn =>
   name === 'start' || name === 'in' || name === 'coast' || name === 'out' || name === 'end';
 
-/** The built mark when available, or the visible edge of its fade while previewing a clip. */
+/** The built mark when available, or the visible edge of its fade. */
 export function linkTime(
   lane: Clip | Header,
   edge: Edge,
   mark: string | undefined,
   duration: number,
-  shift: number,
 ): number | undefined {
   const name = mark ?? (edge === 'start' ? edge : undefined);
   const at = name === undefined ? undefined : markAt(lane, name);
-  if (at !== undefined) return at + shift;
+  if (at !== undefined) return at;
   if (mark !== undefined && !isBuiltIn(mark)) return undefined;
   const clip = 'pass' in lane;
   const end = Math.min(clip ? shownEnd(lane) : lane.end, duration);

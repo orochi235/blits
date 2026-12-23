@@ -101,8 +101,7 @@ function Lanes(props: ScoreLanesProps) {
     const h = c ? undefined : headers.find((x) => x.id === id);
     const lane = c ?? h;
     if (!lane || lane.pending) return null;
-    const shift = c && found ? c.start - found.start : 0;
-    const time = linkTime(lane, edge, mark, duration, shift);
+    const time = linkTime(lane, edge, mark, duration);
     if (time === undefined) return null;
     return {
       x: scale.x(time),
