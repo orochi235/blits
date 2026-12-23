@@ -330,6 +330,10 @@ DevTools extension's are in their READMEs.
   rebases stay off the tape. The callback's clock calls wait for `free`, and its others are recorded unless calls lie ahead on the
   tape, as those made between frames are.
 
+- **A debugger's `knows` leaves out what only a role probe read** (2026-12-23, scour `core.mix.debug.watch` D132). A probe
+  with a `role` is a side read that keeps nothing for later frames. Knowing its subject would mean linking a chain or
+  keeping a set for it, so `knows` says it does not count. `subjects()` lists it while watched, since the watch records the read.
+
 ## Source layout
 
 - **`src/` has two levels** (Mike, 2026-12-06): `engine/` and `values/`, split into topical folders

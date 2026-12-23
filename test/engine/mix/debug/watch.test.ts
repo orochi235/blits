@@ -890,6 +890,20 @@ it('knows a mix’s early reads until it samples itself, though a sibling moved 
   second.close();
 });
 
+it('lists a subject only a role probe read while watched, and does not know it', () => {
+  const m = mix<Part, Pose>(K);
+  const e = entryOf(m);
+  e.watch(() => {});
+  m.cue({ patch: clock, role: 'arm' });
+  for (const synced of [false, true]) {
+    if (synced) m.sync(0);
+    m.probe(a, undefined, { role: 'arm' });
+    expect(e.subjects()).toEqual([a]);
+    expect(e.knows?.(a)).toBe(false);
+  }
+  m.close();
+});
+
 it('reads the initial pose before syncing without discovering a live subject', () => {
   const m = mix<Part, Pose>(K);
   const e = entryOf(m);

@@ -1,5 +1,5 @@
 import type { HistoryOptions } from './history.js';
-import type { Mix } from './mix.js';
+import type { Mix, ProbeOptions } from './mix.js';
 import type { Sent } from './patch.js';
 import type { Ball, Finder, Handle } from './voice.js';
 
@@ -80,9 +80,11 @@ export interface Watched<I = unknown, O = unknown> {
   subjects(): I[];
   /**
    * Whether the mix has met `subject`: read it through `probe` or `pull`, or holds a voice naming
-   * it. A subject read only before the mix first synced is known until then, and after only if
-   * the mix reads it again or a voice reaches it. Unlike {@link Watched.subjects | `subjects`}, it knows a subject the host reads without
-   * the mix being watched. A copy of blits older than this one leaves it out.
+   * it. A `probe` given a {@link ProbeOptions | `role`} does not count, as it keeps nothing, though
+   * {@link Watched.subjects | `subjects`} lists what it read while watched. A subject read only before the mix
+   * first synced is known until then, and after only if the mix reads it again or a voice reaches
+   * it. Unlike `subjects`, it knows a subject the host reads without the mix being watched. A copy
+   * of blits older than this one leaves it out.
    */
   knows?(subject: I): boolean;
   /**

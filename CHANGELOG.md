@@ -274,6 +274,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A debugger's `knows` keeps the subjects a mix was read for before its first sync until that mix itself moves. A first sync that
   threw after another mix on the transport had moved made it forget them.
 
+- The doc of a debugger's `knows` says that a `probe` given a `role` does not count as reading its subject.
+
 - A voice cued before the first sync that finds it already past its end is warned of on every mix on a transport, not only the
   first to move.
 
