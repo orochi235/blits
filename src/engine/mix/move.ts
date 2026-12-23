@@ -21,7 +21,7 @@ import {
 import { place, repin, startAt, startOf } from '../time/place.js';
 import { unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses } from '../time/spans.js';
-import { startedAt } from '../time/started.js';
+import { holdStart, startedAt } from '../time/started.js';
 import { shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
 import { landAnnounced, stampAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
@@ -193,6 +193,11 @@ function ahead<I, O>(
   held: Voice<I, O>[] | null,
   now: number,
 ): void {
+  // Read before any of their clocks move, as one's start is worked out from those above it.
+  const began = back.map((o) => startedAt(o, now));
+  back.forEach((o, i) => {
+    holdStart(o, began[i]);
+  });
   const kept = back.map((o) => {
     const { anchorNow, anchorElapsed, rate, ramp, start } = o;
     const at = o.owner === null ? now : ownerReading(o.owner, now);
@@ -227,6 +232,7 @@ function ahead<I, O>(
     back.forEach((o, i) => {
       const { clock, start, stints, stint, logged } = kept[i] as (typeof kept)[number];
       o.start = start;
+      holdStart(o, undefined);
       // A seek moves a clock, never turns it: a fit made on the clock run forward is let go, as a
       // span's refit leaves a child its handle turned back alone.
       Object.assign(o, clock);

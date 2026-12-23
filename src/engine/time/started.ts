@@ -20,6 +20,15 @@ export function copyStart(from: object, to: object): void {
   if (start !== undefined) started.set(to, start);
 }
 
+/** When the owners a seek's frame runs forward for a while started, on the clocks they really have. */
+const really = new WeakMap<object, number>();
+
+/** Holds when an owner started while its clock and start stand in for its own; `undefined` lets go. */
+export function holdStart(owner: object, at: number | undefined): void {
+  if (at === undefined) really.delete(owner);
+  else really.set(owner, at);
+}
+
 /**
  * The mix time a voice started, or will by its owners' controls now: where its owner's clock first read
  * its start, and no sooner than its owner started, though that clock is read on from before then.
@@ -42,7 +51,7 @@ export function startedAt<I, O>(voice: Voice<I, O>, now: number): number {
   // started no earlier than its cue, so its fade in counts from there.
   const at = Math.max(
     voice.startFloor,
-    startedAt(owner, now),
+    really.get(owner) ?? startedAt(owner, now),
     t < voice.cuedAt && (voice.cueOwnerTime ?? ownerReadingAt(owner, voice.cuedAt)) === voice.start
       ? voice.cuedAt
       : t,
