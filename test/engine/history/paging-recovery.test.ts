@@ -559,6 +559,40 @@ it('archives distinct scoped snapshots and remembers the subject kind at the pro
   expect(lifeData(row).data).toEqual([{ x: 1 }, { x: 0 }]);
 });
 
+it('archives a touched subject’s host value once a key that threw can be read', () => {
+  const host = { x: 1 };
+  const store = memoryStore();
+  let fail = false;
+  const subject = { id: 'player' };
+  const m = mix<typeof subject, { x: number }, typeof host>(K, {
+    host,
+    keyOf: (s) => {
+      if (fail) throw new Error('no key yet');
+      return s.id;
+    },
+    history: { ms: 30, tape, store, inputs: true },
+  });
+  m.cue({
+    patch: patch<typeof subject, { x: number }, unknown, typeof host>(
+      1000,
+      (_phase, _subject, setting) => ({ x: setting.host.x }),
+      { writes: ['x'], reads: ['x'] },
+    ),
+  });
+  m.sync(0);
+  m.probe(subject);
+  host.x = 2;
+  m.touch(subject);
+  fail = true;
+  expect(() => m.probe(subject)).toThrow('no key yet');
+  fail = false;
+  expect(m.probe(subject).x).toBe(2);
+  for (const stamp of [50, 100]) m.sync(stamp);
+  const row = [...store.held.values()].find((r) => r.stream === 'host' && r.voice === 0);
+  expect(row?.subject).toBe('player');
+  expect(row && lifeData(row).data).toEqual([{ x: 2 }]);
+});
+
 it('restores writable pages and archives new scope seen after a seek', async () => {
   const host = { x: 1 };
   const store = memoryStore();

@@ -44,12 +44,13 @@ export function recordHostTouch<I, O>(mix: Mixer<I, O>, subject: I, read: () => 
   const frame = mix.hostTouches.get(mix.transport.seq);
   const touched = frame?.subjects.get(subject);
   if (frame === undefined || touched === undefined || !touched.dirty) return;
+  // The key first: a host's `keyOf` that throws leaves the touch waiting, so the next probe asks again.
+  const key = frame.pages === null ? undefined : mix.keys?.key(subject);
   const fields = read();
   const snapshots = [...(touched.snapshots ?? []).filter((was) => !same(was, fields)), fields];
   touched.snapshots = snapshots;
   touched.dirty = false;
-  if (frame.pages !== null)
-    frame.pages.set(mix.keys?.key(subject), { snapshots, objectSubject: isObjectSubject(subject) });
+  frame.pages?.set(key, { snapshots, objectSubject: isObjectSubject(subject) });
 }
 
 export function pruneHostTouches<I, O>(mix: Mixer<I, O>, reach: number): void {
