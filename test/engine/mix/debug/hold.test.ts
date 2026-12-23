@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 
 import type { Mix, Watched } from '../../../../src/types.js';
@@ -569,3 +569,243 @@ it.each(['debugger', 'host', 'equal host'] as const)(
     m.close();
   },
 );
+
+/** Has a mix's `reduce` throw while `fails.now` is set. */
+function failing(history: boolean) {
+  const fails = { now: false };
+  const m = mix<object, Pose>(K, {
+    ...(history ? { history: { ms: 10_000, tape } } : {}),
+    reduce: () => {
+      if (fails.now) throw new Error('reduce failed');
+      return false;
+    },
+  });
+  return { m, e: entryOf(m), fails };
+}
+
+it('counts a second hold’s first gap from the host’s last sync, not the first hold’s clock', () => {
+  const { m, e } = setup();
+  const first = e.hold();
+  m.sync(200);
+  first.free();
+  const second = e.hold();
+  second.rate = 1;
+  m.sync(216);
+  expect(m.now).toBe(116);
+  second.free();
+  m.close();
+});
+
+it('starts a hold’s clock at the first sync that succeeds', () => {
+  const { m, e, fails } = failing(false);
+  const h = e.hold();
+  fails.now = true;
+  expect(() => m.sync(100)).toThrow('reduce failed');
+  fails.now = false;
+  m.sync(116);
+  expect(m.now).toBe(116);
+  expect(m.timestamp).toBe(116);
+  h.free();
+  m.close();
+});
+
+it.each([false, true])(
+  'steps from where the mix stands after a failed step, history %s',
+  (kept) => {
+    const { m, e, fails } = failing(kept);
+    m.sync(100);
+    const h = e.hold();
+    fails.now = true;
+    expect(() => h.step(100)).toThrow('reduce failed');
+    fails.now = false;
+    h.step(20);
+    expect(m.now).toBe(120);
+    h.free();
+    m.close();
+  },
+);
+
+it('plays the whole host gap once a held sync that failed part way is made again', () => {
+  const { m, e } = setup();
+  let fail = false;
+  m.cue({ patch: clock, name: 'late' });
+  m.sync(150);
+  m.cue({ patch: clock, name: 'later' });
+  m.sync(200);
+  (m as unknown as { opts: { reduce: () => boolean } }).opts.reduce = () => {
+    if (fail && m.now > 100) throw new Error('reduce failed');
+    return false;
+  };
+  const h = e.hold();
+  h.seek(100);
+  h.rate = 0.5;
+  fail = true;
+  expect(() => m.sync(400)).toThrow('reduce failed');
+  expect(m.now).toBe(150);
+  fail = false;
+  m.sync(400);
+  expect(m.now).toBe(200);
+  h.free();
+  m.close();
+});
+
+describe.each([true, false])('a numbered seek a watcher runs before, held %s', (heldBy) => {
+  function pending(watcher: (m: Mix<object, Pose>, seek: (to: Target) => void) => void) {
+    const { m, e } = setup();
+    m.sync(200);
+    m.sync(300);
+    const h = heldBy ? e.hold() : null;
+    const seek = (to: Target) => (h ?? m).seek(to);
+    let ran = false;
+    e.watch(() => {
+      if (ran) return;
+      ran = true;
+      watcher(m, seek);
+    });
+    m.probe(a);
+    return { m, seek, ran: () => ran, free: () => h?.free() };
+  }
+  type Target = number | { frame: number };
+
+  it('goes to the frame it was given though the watcher reuses the object', () => {
+    const to = { frame: 0 };
+    const { m, seek, ran, free } = pending(() => {
+      to.frame--;
+    });
+    to.frame = m.seq - 1;
+    seek(to);
+    expect(ran()).toBe(true);
+    expect(m.now).toBe(200);
+    free();
+    m.close();
+  });
+
+  it('goes to that frame’s time though the watcher seeks back past it', () => {
+    const { m, seek, ran, free } = pending((_, back) => back(50));
+    seek({ frame: m.seq - 1 });
+    expect(ran()).toBe(true);
+    expect(m.now).toBe(200);
+    free();
+    m.close();
+  });
+});
+
+it('holds the clock however the host kept its calls to it', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const m = mix<object, Pose>(K, { transport: t });
+  const [sync, seek, ramp, rebase] = [
+    t.sync.bind(t),
+    t.seek.bind(t),
+    t.ramp.bind(t),
+    t.rebase.bind(t),
+  ];
+  sync(0);
+  sync(100);
+  const h = entryOf(m).hold();
+  sync(200);
+  ramp(2, 0);
+  rebase();
+  seek(50);
+  sync(300);
+  expect(t.now).toBe(100);
+  expect(t.rate).toBe(1);
+  h.free();
+  expect(t.now).toBe(50);
+  m.close();
+});
+
+it('leaves a host’s own sync wrapper running, made before the watch or during it', () => {
+  const t = transport();
+  const m = mix<object, Pose>(K, { transport: t });
+  const heard: string[] = [];
+  const wrap = (name: string) => {
+    const sync = t.sync.bind(t);
+    t.sync = (at) => {
+      heard.push(name);
+      sync(at);
+    };
+  };
+  wrap('before');
+  const stop = entryOf(m).watch(() => {});
+  t.sync(0);
+  wrap('during');
+  const h = entryOf(m).hold();
+  t.sync(16);
+  h.free();
+  stop();
+  t.sync(32);
+  expect(heard).toEqual(['before', 'during', 'before', 'during', 'before']);
+  m.close();
+});
+
+describe('a call host code makes while the hold moves the clock', () => {
+  /** A voice with a hit at 110, and a booker that hears of it 10 ms ahead. */
+  function booked(taken: (m: Mix<object, Pose>) => void, canceled = (_: Mix<object, Pose>) => {}) {
+    const t = transport({ history: { ms: 10_000, tape } });
+    const m = mix<object, Pose>(K, { transport: t });
+    let first = true;
+    m.cue({ patch: clock, start: 0, hits: [{ at: 110, event: 'hit' }] });
+    m.book({
+      ahead: 20,
+      late: 0,
+      clock: () => t.timestamp,
+      take: (item) => {
+        if (first && 'hit' in item) {
+          first = false;
+          taken(m);
+        }
+        return { cancel: () => canceled(m) };
+      },
+    });
+    t.sync(0);
+    return { t, m, e: entryOf(m) };
+  }
+
+  it('records a cue a take makes in a held sync, so a seek back plays it again', () => {
+    const { t, m, e } = booked((on) => on.cue({ patch: clock, name: 'taken' }));
+    t.sync(80);
+    const h = e.hold();
+    h.rate = 1;
+    t.sync(96);
+    expect(m.voices()).toHaveLength(2);
+    h.free();
+    t.seek(50);
+    expect(m.voices()).toHaveLength(1);
+    t.seek(100);
+    expect(m.voices()).toHaveLength(2);
+    m.close();
+  });
+
+  it('has a rate a cancel sets in a held seek wait for free', () => {
+    const { t, m, e } = booked(
+      () => {},
+      () => {
+        t.rate = 2;
+      },
+    );
+    t.sync(95);
+    const h = e.hold();
+    h.seek(50);
+    expect(t.rate).toBe(1);
+    h.free();
+    expect(t.rate).toBe(2);
+    m.close();
+  });
+
+  it('records a cue an onSeek listener makes in a held sync that seeks', () => {
+    const { m, e } = setup();
+    m.rate = -1;
+    m.sync(150);
+    m.rate = 2;
+    const h = e.hold();
+    h.rate = 1;
+    const depth = () => (m as Mixer<object, Pose>).transport.tape?.undoDepth() ?? 0;
+    const before = depth();
+    const stop = m.onSeek(() => m.cue({ patch: clock, name: 'sought' }));
+    m.sync(160);
+    stop();
+    expect(depth()).toBe(before + 1);
+    h.free();
+    m.close();
+  });
+});

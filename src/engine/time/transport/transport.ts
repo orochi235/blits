@@ -7,6 +7,7 @@ import { listen } from '../../history/tape/onseek.js';
 import { projectAll } from '../../history/tape/project.js';
 import {
   calling,
+  deferHeldCall,
   madeTo,
   nextStamp,
   pruneTape,
@@ -92,6 +93,19 @@ export interface Frame {
   end?: number;
 }
 
+/** What a debugger watching or holding a transport does with its syncs, and hears of its frames. */
+export interface Debugging {
+  /** Takes a sync the transport has accepted, and calls `syncChecked` for it. */
+  sync(timestamp: number): void;
+  /** Hands watchers the frame before `move`, a seek or step, and counts all `move` does as one frame. */
+  frame(move: () => void): void;
+  /**
+   * The mixes have moved into a new frame, before any host callback made in it. `back` is the frame a
+   * seek went back to, whose future is let go.
+   */
+  begins(back?: number): void;
+}
+
 /**
  * The clock its mixes play on: host time less what `rebase` took out, at the rate its `pace`
  * sets, moved by `sync` and `seek`, and the tape of calls a seek plays again. A mix made alone
@@ -130,7 +144,10 @@ export class Transport implements TransportApi {
   born = Number.NaN;
   /** The earliest mix time what history keeps in memory restores exactly. */
   floor = Number.NEGATIVE_INFINITY;
+  /** The timestamp of the last sync, the held clock's own while a debugger holds it. */
   last = Number.NaN;
+  /** The host's own timestamp at its last sync, which a debugger's hold leaves out of `last`. */
+  hostLast = Number.NaN;
   rebasing = false;
   private groupedRebase = false;
   replayRebaseGap = 0;
@@ -142,6 +159,8 @@ export class Transport implements TransportApi {
   gridsHeld = false;
   /** The rate; null while it has never been set, when mix time is host time. */
   pace: Pace | null = null;
+  /** Takes the host's syncs while a debugger watches a mix on it or holds it; null otherwise. */
+  debug: Debugging | null = null;
   /** A debugger holds the clock at rate 0, so mix time stands still however host time runs. */
   heldStill = false;
   /** The latest mix time a voice any mix on it let go of from `gone` had left at. */
@@ -265,11 +284,7 @@ export class Transport implements TransportApi {
       });
     } else this.settle();
     // Cancellation can call the transport, so the dropped state and its tape entry come first.
-    if (m.bookers !== null)
-      for (const b of [...m.bookers]) {
-        if (!m.dropped) break;
-        b.sought();
-      }
+    this.unbook(m);
     if (this.members.length === 0 && (this.rate !== 0 || this.ramping !== null)) this.woke();
   }
 
@@ -284,6 +299,7 @@ export class Transport implements TransportApi {
     c.now = this.now;
     c.u = this.u;
     c.last = timestamp;
+    c.hostLast = this.hostLast;
     c.seq = this.seq;
     c.offset = this.offset;
     c.pace = this.pace?.until(Number.POSITIVE_INFINITY) ?? null;
@@ -310,8 +326,6 @@ export class Transport implements TransportApi {
 
   seek(to: number | { readonly frame: number }): void {
     seek(this, to);
-    // With no mix on it to stir, the transport itself was changed.
-    if (this.members.length === 0) this.woke();
   }
 
   prepare(time: number | { readonly frame: number }): Promise<void> {
@@ -426,26 +440,32 @@ export class Transport implements TransportApi {
 
   sync(timestamp: number): void {
     this.validateSync(timestamp);
-    this.syncChecked(timestamp);
+    if (this.debug === null) this.syncChecked(timestamp);
+    else this.debug.sync(timestamp);
   }
 
-  /** Advances after the sync entry has accepted the host time and caller. */
-  syncChecked(timestamp: number): void {
+  /**
+   * Advances after the sync entry has accepted the host time and caller. A debugger's hold gives its
+   * own `timestamp`, and the host's as `host`.
+   */
+  syncChecked(timestamp: number, host = timestamp): void {
     const members = [...this.members];
     for (const m of members) m.syncing = true;
     this.syncing = true;
     const before = this.now;
-    const { u, last, rebasing } = this;
+    const { u, last, hostLast, rebasing } = this;
+    this.hostLast = host;
     this.parked.look(this);
     try {
       try {
         this.syncAt(timestamp);
         this.parked.note(this.tape);
       } catch (error) {
-        this.cutShort(before, { u, last, rebasing }, members);
+        this.cutShort(before, { u, last, hostLast, rebasing }, members);
         throw error;
       }
       if (!Number.isNaN(before) && this.now > before) this.played(before, members);
+      this.debug?.begins();
       // Inside the sync, so it wakes no one and no sleep puts it off again; before the bookers, so a
       // rate one of their callbacks sets is the last word.
       this.unheld();
@@ -465,7 +485,7 @@ export class Transport implements TransportApi {
    */
   private cutShort(
     before: number,
-    host: Pick<Transport, 'u' | 'last' | 'rebasing'>,
+    host: Pick<Transport, 'u' | 'last' | 'hostLast' | 'rebasing'>,
     members: readonly Member[],
   ): void {
     // No mix had moved, so the clock hadn't either: host time goes back, for the next to move both.
@@ -476,9 +496,17 @@ export class Transport implements TransportApi {
       // back to the last of their frames.
       const stood = this.frames.at(this.now);
       if (stood !== undefined && stood.at === this.now && stood.u < this.u) {
+        // A hold's clock runs at its own rate, so the host's timestamp goes back by its share.
+        const share =
+          !host.rebasing && this.last > host.last
+            ? (this.hostLast - host.hostLast) / (this.last - host.last)
+            : 1;
+        const back = stood.u + this.offset;
+        this.hostLast -= (this.last - back) * share;
         this.u = stood.u;
-        this.last = stood.u + this.offset;
+        this.last = back;
       }
+      this.debug?.begins();
     }
     for (const m of this.members) m.stirred = true;
   }
@@ -492,17 +520,46 @@ export class Transport implements TransportApi {
   /** True while a sync runs, whose changes are its frame's and wake no one. */
   private syncing = false;
 
+  /**
+   * True while a host callback the transport called runs, a booker's or an `onSeek` listener's. A
+   * debugger's hold takes its calls as the host's, though its own sync or seek made them.
+   */
+  hosting = false;
+
   /** Hands each booker the sync. */
   private book(): void {
-    // A take may drop a mix, splicing the list.
-    for (const m of [...this.members]) {
-      const bookers = m.bookers;
-      if (bookers !== null)
-        for (const b of [...bookers]) {
-          if (m.dropped) break;
-          b.sync();
-        }
-      if (m.unbooked.length > 0) m.unbooked = [];
+    const was = this.hosting;
+    this.hosting = true;
+    try {
+      // A take may drop a mix, splicing the list.
+      for (const m of [...this.members]) {
+        const bookers = m.bookers;
+        if (bookers !== null)
+          for (const b of [...bookers]) {
+            if (m.dropped) break;
+            b.sync();
+          }
+        if (m.unbooked.length > 0) m.unbooked = [];
+      }
+    } finally {
+      this.hosting = was;
+    }
+  }
+
+  /** Has the bookers of `mix` cancel what a seek or its drop left ahead, until one drops it or puts it back. */
+  unbook(mix: Member): void {
+    const { bookers, dropped } = mix;
+    if (bookers === null) return;
+    const was = this.hosting;
+    this.hosting = true;
+    try {
+      // Never changed in place, so one a cancel makes or takes off leaves this list as it was.
+      for (const b of bookers) {
+        if (mix.dropped !== dropped) break;
+        b.sought();
+      }
+    } finally {
+      this.hosting = was;
     }
   }
 
@@ -858,7 +915,7 @@ export class Transport implements TransportApi {
 
   rebase(): void {
     refuseInAnyRead(this.members, 'rebase');
-    if (this.replaying) return;
+    if (this.replaying || deferHeldCall.get(this)?.(() => this.rebase())) return;
     this.groupedRebase ||= calling.has(this);
     this.rebasing = true;
     this.settle();
@@ -994,6 +1051,9 @@ export class Transport implements TransportApi {
 
   /** Sets the grid, its own where `mix` is null, else `mix`'s: see `setGrid`. A debugger's hold defers it. */
   setGrid(g: number, mix: Member | null, origin?: number): void {
+    refuseInAnyRead(this.members, 'set the grid');
+    checkGrid(g);
+    if (deferHeldCall.get(this)?.(() => this.setGrid(g, mix, origin))) return;
     setGrid(this, g, mix, origin);
   }
 
@@ -1021,6 +1081,8 @@ export class Transport implements TransportApi {
 
   ramp(rate: number, over: number): void {
     refuseInAnyRead(this.members, 'ramp');
+    this.checkRamp(rate, over);
+    if (deferHeldCall.get(this)?.(() => this.ramp(rate, over))) return;
     this.setRamp(rate, over, true);
   }
 

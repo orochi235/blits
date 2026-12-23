@@ -41,10 +41,14 @@ export function told(transport: Transport, s: Sought): void {
 /** Calls each of `fns` with `s` until a listener seeks again, and answers whether it did. */
 function tell(fns: ((s: Sought) => void)[], s: Sought, transport: Transport, n: number): boolean {
   for (const fn of [...fns]) {
+    const was = transport.hosting;
+    transport.hosting = true;
     try {
       fn(s);
     } catch (err) {
       throwLater(err);
+    } finally {
+      transport.hosting = was;
     }
     if (transport.seeks !== n) return false;
   }

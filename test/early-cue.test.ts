@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
+import { transport } from '../src/engine/time/transport/transport.js';
 import { patch } from '../src/values/motion/patch.js';
 
 interface Pose {
@@ -19,6 +20,18 @@ describe('a voice cued before the first sync', () => {
     m.sync(5000);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]?.[0]).toMatch(/intro.*sync\(5000\)/);
+  });
+
+  it('warns for each mix on a transport, not the first to move alone', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t = transport();
+    for (const name of ['intro', 'outro'])
+      mix<string, Pose>(K, { name, transport: t }).cue({ patch: second, subjects: ['a'] });
+    t.sync(5000);
+    expect(warn.mock.calls).toEqual([
+      [expect.stringMatching(/intro/)],
+      [expect.stringMatching(/outro/)],
+    ]);
   });
 
   it('stays quiet while the first sync finds it still playing, or when it was given a start', () => {

@@ -117,6 +117,138 @@
    "at": "2026-12-22T01:14:09.915Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.45224870000000006,
+   "minutes": 2.7897666666666665,
+   "at": "2026-12-23T04:18:48.235Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.42228029999999994,
+   "minutes": 2.51655,
+   "at": "2026-12-23T04:21:26.497Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4369415,
+   "minutes": 2.9693666666666667,
+   "at": "2026-12-23T04:24:26.836Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3360927,
+   "minutes": 2.0854,
+   "at": "2026-12-23T04:26:42.591Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4330808,
+   "minutes": 2.6298,
+   "at": "2026-12-23T04:29:27.902Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3430201,
+   "minutes": 2.053166666666667,
+   "at": "2026-12-23T04:31:37.553Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3182029,
+   "minutes": 1.6799,
+   "at": "2026-12-23T04:33:22.533Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4699765,
+   "minutes": 2.611816666666667,
+   "at": "2026-12-23T04:36:02.017Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.2778056,
+   "minutes": 1.2348666666666666,
+   "at": "2026-12-23T04:37:18.046Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.40653459999999997,
+   "minutes": 2.36075,
+   "at": "2026-12-23T04:39:41.386Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.30702189999999996,
+   "minutes": 1.6490833333333335,
+   "at": "2026-12-23T04:41:22.399Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.35069340000000004,
+   "minutes": 2.0302333333333333,
+   "at": "2026-12-23T04:43:25.973Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -981,7 +1113,11 @@
     3,
     4,
     5,
-    9
+    9,
+    11,
+    17,
+    20,
+    22
    ],
    "sources": {
     "codex": [
@@ -990,7 +1126,11 @@
      3,
      4,
      5,
-     9
+     9,
+     11,
+     17,
+     20,
+     22
     ]
    },
    "fix": [
@@ -2854,6 +2994,550 @@
      10
     ]
    }
+  },
+  {
+   "id": "D110",
+   "claim": "A held step ages reads made by its wake listeners as if they came from the preceding frame",
+   "where": "src/engine/mix/debug/hold.ts:301 (hold)",
+   "severity": "medium",
+   "scenario": "Watch a live mix, take a hold, and register an onWake painter that probes an otherwise unnamed subject when step(16) moves the mix. The step stirs the mix and invokes the painter before ageEach advances the watcher frame counter, so the probe is filed under the preceding frame. At the next host sync the subject disappears from subjects(), even though that probe was only one frame ago.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "function",
+   "cause": "watcher frame advance follows synchronous wake notification",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "The first watched read after a drop can report the held clock as the host timestamp",
+   "where": "src/engine/mix/debug/tap.ts:305 (recordFrame)",
+   "severity": "low",
+   "scenario": "Watch two mixes on one transport, hold it at rate zero after a sync at 100, and let the host sync at 200. Drop one mix before its first probe of that frame, then probe it where it stopped. The next sync delivers a watched frame stamped 100 from the dropped mix's stopped clock. The same probe made immediately before the drop would have been stamped 200, the actual host timestamp for that frame.",
+   "fix": [
+    "src/engine/time/transport/joined.ts"
+   ],
+   "size": "function",
+   "cause": "stopped mix retains only the virtual timestamp used by the hold",
+   "confidence": "sure",
+   "recurs": "D80",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "Dropping a sibling can switch a live mix's current inspection to the historical pose",
+   "where": "src/engine/mix/debug/watch.ts:189 (register)",
+   "severity": "medium",
+   "scenario": "Sync two mixes on a transport with history and a tape, probe the first, then make a late change to it in the same frame, such as fading a voice to rest immediately with mute. Drop the second mix and use the first mix's watched read(subject). The presence of the drop makes mix.project(now) select a numbered historical frame with a strict cut, omitting late changes. The default watched read should inspect the first mix's current state and should not change merely because an unrelated sibling dropped.",
+   "size": "function",
+   "cause": "current inspection uses a projection entry point with historical drop semantics",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "A second hold counts time from the first hold's synthetic clock instead of the host's",
+   "where": "src/engine/mix/debug/hold.ts:54 (hold)",
+   "severity": "medium",
+   "scenario": "Sync at host timestamp 100, hold at rate 0, receive another host sync at 200, and free the hold. Take a second hold before the next host sync, set its rate to 1, and sync at 216. The second hold initializes its host baseline from the transport's held timestamp of 100, so it advances 116 ms instead of the 16 ms host frame gap.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic timestamp used as host baseline",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "Subjects read by a booker's take callback expire from the watched frame window one frame early",
+   "where": "src/engine/mix/debug/tap.ts:62 (fit)",
+   "severity": "medium",
+   "scenario": "Watch a mix and have a booker's take callback probe a subject that no voice names explicitly. Transport.syncChecked has already advanced to the new frame when it calls the booker, but recordFrame still stamps the subject with the previous watch frame counter. When the following host sync starts and does not read the subject again, subjects() drops it even though it was read in the immediately preceding frame.",
+   "size": "design",
+   "cause": "frame age advanced after in-frame callbacks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    22
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     22
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ]
+  },
+  {
+   "id": "D115",
+   "claim": "A booking canceled by a held seek can change the host rate immediately instead of having the change queued by the hold",
+   "where": "src/engine/mix/debug/hold.ts:75 (defer)",
+   "severity": "medium",
+   "scenario": "Book a future event whose cancellation callback sets the mix rate to 0, take a hold, then seek while the booking is still ahead. seekTo calls the booker's sought method, which cancels the booking synchronously inside the hold's quiet scope. The rate write bypasses the queue and changes the underlying rate before free, although host rate writes during a hold are supposed to wait.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "design",
+   "cause": "hold bypass remains enabled during host callbacks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "A partial first sync erases the early reads of a mix that has yet to sample",
+   "where": "src/engine/mix/debug/early-reads.ts:32 (forgetEarly)",
+   "severity": "low",
+   "scenario": "Join A then B to a shared transport and probe a subject through B before the first sync. Give B a reduce callback that throws on that sync. Moving A clears the early-read records for all members, then B's reduce callback aborts its move before it can sample. Once the failed sync returns, B's watched entry no longer knows the subject, although B has still never sampled and has no subject chain to answer from.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "transport-wide clearing before all members sample",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    16,
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     12,
+     16,
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "Watching drops reads made after a watcher callback seeks back to the frame being delivered",
+   "where": "src/engine/mix/debug/tap.ts:288 (recordFrame)",
+   "severity": "medium",
+   "scenario": "Watch a mix with a tape, then probe a subject after syncing. On delivery of that frame, have the watcher advance the mix with a sync, seek back to the delivered frame by number, and probe a second subject. The second probe is a fresh read after a successful clock move and seek, but it is silently discarded because the restored sequence number matches the delivery still on the stack. A subsequent sync should deliver the fresh read.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts"
+   ],
+   "size": "design",
+   "cause": "delivery guard identifies a frame visit by reusable history sequence",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16,
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16,
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "A first sync that fails still latches the paused hold's clock origin",
+   "where": "src/engine/mix/debug/hold.ts:222 (held.sync)",
+   "severity": "medium",
+   "scenario": "Acquire a rate-0 hold before the first sync on a mix whose reduce callback throws once. Call sync(100), catch the error, then sync(116). The engine rolls back its host time when reduce throws before the mix moves, but the hold has already latched line=100. The next successful sync initializes the unsynced mix at 100 instead of seeding the hold's clock at 116.",
+   "size": "function",
+   "cause": "held clock origin is committed before the first move succeeds",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "Dropping an unwatched mix throws halfway through detachment",
+   "where": "src/engine/mix/debug/tap.ts:252 (retireTap)",
+   "severity": "high",
+   "scenario": "Drop a mix that has never had a watcher, or stop its last watcher before dropping it. The transport removes and detaches the mix, then retireTap throws reading seen from undefined and skips the remaining cleanup, including unwait. Dropping should complete with or without a watcher.",
+   "size": "line",
+   "cause": "optional chaining produces undefined, which passes the null-only check",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    19
+   ],
+   "sources": {
+    "codex": [
+     14,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "A watcher can reopen a frame another mix already delivered",
+   "where": "src/engine/mix/debug/tap.ts:82 (flushEach)",
+   "severity": "medium",
+   "scenario": "Watch two mixes on one transport and probe both after sync(0). When the second mix's watcher runs during sync(16), have it probe the first mix. The first mix has already delivered sequence 1 and cleared its pending frame, yet the transport still stands at sequence 1 and its delivery guard has ended. The probe opens a second sequence-1 frame, which remains pending after sync(16) and can be published as an extra frame at sync(32). Delivery should close the old frame for both mixes across the whole handoff.",
+   "size": "design",
+   "cause": "frame closure covers only the active delivery for each mix",
+   "confidence": "sure",
+   "recurs": "D76",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17,
+    19,
+    22
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17,
+     19,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "Stopping the last watcher during delivery can seed stale timestamps for a later watch",
+   "where": "src/engine/mix/debug/tap.ts:49 (fit)",
+   "severity": "medium",
+   "scenario": "Watch and probe a mix, then stop the only subscription from its callback on sync(100) → stopping removes the sync wrapper and clears its timestamp, but the wrapper still on the stack writes 100 back. Sync the unwatched mix at 200, subscribe again, and probe before the next sync → the frame reports 100 where the sync that produced it was at 200.",
+   "size": "function",
+   "cause": "in-flight wrapper writes to the controller after teardown",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    20
+   ],
+   "sources": {
+    "codex": [
+     15,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "A pending frame watcher can change an in-flight held seek's selector",
+   "where": "src/engine/mix/debug/hold.ts:263 (hold)",
+   "severity": "low",
+   "scenario": "Keep an ordinary mutable frame selector object, set it to the number of an earlier retained frame, and call hold.seek(selector) with a watched read pending. The watcher reuses the selector for another retained frame while the pending read is delivered. The hold seeks to that second frame → the call should use the frame it accepted before delivery, as the deferred host seek path does.",
+   "size": "line",
+   "cause": "mutable selector reread after a listener runs",
+   "confidence": "sure",
+   "recurs": "D54",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "A transport sync callback bound before a hold keeps advancing the paused clock",
+   "where": "src/engine/mix/debug/tap.ts:44 (fit)",
+   "severity": "medium",
+   "scenario": "Give a driver transport.sync.bind(transport) before opening the debugger, as the transport setup in apps/playground/test/groups-compile.test.ts does with its saved sync. Take a hold at rate 0, then let the driver send the next timestamp through its saved callback → the original sync advances the transport because only subsequent property lookups find the hold wrapper.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "hold dispatch depends on replacing the public method",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "Starting a watch bypasses an existing transport sync wrapper",
+   "where": "src/engine/mix/debug/tap.ts:53 (fit)",
+   "severity": "medium",
+   "scenario": "Use the setup in apps/playground/test/groups-compile.test.ts, which wraps transport.sync to update the host clock used by the booker before forwarding. Watch a mix on that transport and call transport.sync with a new timestamp → the watcher wrapper calls syncChecked directly, so the booker sees the old external clock. An observational watch should preserve the driver's clock update.",
+   "size": "design",
+   "cause": "watch installation replaces the prior dispatch path",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "A dropped mix's reported reach can move backward when its transport is empty",
+   "where": "src/engine/mix/debug/watch.ts:152 (register, reach getter)",
+   "severity": "low",
+   "scenario": "Sync a transport without history to 100 and drop its only mix. Set the now-empty transport's rate to -1 and sync until the transport is at 50. The dropped mix still stands at 100, but its debugger entry reports reach 50 because it takes the minimum of the two clocks. With no history its reach should stay at its own now, 100.",
+   "size": "line",
+   "cause": "dropped reach derived from the live clock without history",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "Seeking a hold to the frame it is already on publishes that frame's reads and then expires them",
+   "where": "src/engine/mix/debug/hold.ts:263 (Hold.seek)",
+   "severity": "low",
+   "scenario": "With a taped mix held on a synced frame, watch it and probe a subject that no voice names. Call `hold.seek({ frame: mix.seq })` twice. The numbered seek to the current frame returns without moving or ticking, but the first call delivers the pending record and both calls age the watch. The subject disappears from `subjects()` even though the mix stayed on the frame where it was read. A same-frame seek should preserve the pending record and recent reads until a new frame begins.",
+   "fix": [
+    "src/engine/history/seek/entry.ts"
+   ],
+   "size": "function",
+   "cause": "watch frame transitions run for a no-op numbered seek",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "Probing a dropped mix can leave a watched frame pending forever",
+   "where": "src/engine/mix/debug/tap.ts:280 (recordFrame)",
+   "severity": "medium",
+   "scenario": "Watch a mix on a shared transport, sync and drop it, then have the host probe its stopped pose for a static display. The next transport sync delivers that read, but a probe after the last transport sync leaves a frame pending. If the debugger keeps the entry and the host continues reading distinct subjects on the stopped mix, its sequence never changes and the frame and subject set keep growing. The retired tap should stop accumulating new reads after the drop.",
+   "size": "design",
+   "cause": "retirement clears existing reads but leaves recording enabled",
+   "confidence": "sure",
+   "recurs": "D72",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "A shorter retry of a failed hold step overshoots",
+   "where": "src/engine/mix/debug/hold.ts:205 (stepBy)",
+   "severity": "medium",
+   "scenario": "Sync at 100 and hold an ordinary rate-1 mix. Have its reducer throw once before the mix moves during a 100 ms step. Transport sync restores its previous clock, but the hold keeps the attempted host time of 200. After the reducer recovers, step 20 ms. The Math.max against the stale line syncs at 200 and moves the mix to 200 instead of 120.",
+   "size": "function",
+   "cause": "hold clock is not reconciled with transport rollback",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "A sync leaves behind, undelivered, the watched frame begun by a reentrant watcher during its flush",
+   "where": "src/engine/mix/debug/tap.ts:47 (fit)",
+   "severity": "medium",
+   "scenario": "After a probe at host time 100, call sync(120). In the watcher for frame 100, call sync(110) and probe again. The outer sync then advances to 120 without delivering the pending frame from 110, because its only flush already visited this mix. Without another probe, the watcher hears about 110 only at a third sync. The watch contract delivers it when the frame at 120 begins.",
+   "size": "design",
+   "cause": "frame delivery can begin another frame during a single-pass flush",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "A watched frame begun by a held step is labeled with the timestamp of an earlier host sync",
+   "where": "src/engine/mix/debug/tap.ts:305 (recordFrame)",
+   "severity": "medium",
+   "scenario": "Start watching an ordinary mix, sync at 100, then hold and step 50 ms with the underlying clock running at 1. The step syncs the mix in a new frame at 150. Probe it and step again to deliver that frame. The watcher reports timestamp 100 because it still uses the last intercepted sync, although the stepped frame's sync was at 150. Starting the same watch just after the sync at 100 reports 150.",
+   "fix": [
+    "src/engine/mix/debug/hold.ts"
+   ],
+   "size": "function",
+   "cause": "host timestamp override survives debugger-generated frames",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "A held sync suppresses tape entries for host actions made by bookers",
+   "where": "src/engine/mix/debug/hold.ts:144 (hold)",
+   "severity": "medium",
+   "scenario": "At the live end of a taped mix, take a hold and run it at rate 1. When a booking comes due during a host sync, have its take callback cue a voice. The cue happens immediately, but record skips it because the held sync is running even though the host made the cue. Seeking back before the cue and replaying the tape cannot reproduce that call.",
+   "size": "design",
+   "cause": "the tape mute covers host callbacks along with debugger clock work",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "A host's role probe leaves its subject unknown to the debugger",
+   "where": "src/engine/mix/debug/watch.ts:179 (register)",
+   "severity": "low",
+   "scenario": "Cue an arm role with no fixed subjects, sync, and use probe(part, undefined, { role: 'arm' }) as the host's only read of that part, as in the role probe used by the watch tests. A watcher sees the probe and subjects() includes the part, but knows(part) is false because the role probe uses a projection and creates no live chain. The documented knows contract includes subjects read through probe, even without a watcher.",
+   "fix": [
+    "src/types/watch.ts",
+    "src/engine/mix/probe.ts",
+    "src/engine/mix/debug/early-reads.ts"
+   ],
+   "size": "design",
+   "cause": "the documented read coverage omits the role-probe exception",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "A hold seek can lose its validated frame while handing watchers the previous one",
+   "where": "src/engine/mix/debug/hold.ts:263 (seek)",
+   "severity": "medium",
+   "scenario": "On a held taped mix, read a frame and seek to a kept numbered frame through the hold. Have the pending frame's watcher seek the hold further back, removing the original target frame. The outer call validates the target before notifying the watcher, then passes the now-obsolete number into seekUntold, where it throws or seeks a replacement frame if the number was reused. The original target should retain its meaning across the notification, as with a queued host frame seek.",
+   "size": "function",
+   "cause": "numbered seek target resolved again after a reentrant notification",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "carried": {
@@ -2863,7 +3547,7 @@
   "after": 0
  },
  "lines": 782,
- "reviewAt": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+ "reviewAt": "3e15643276cd6b65d3b4dc15253d9973b27538c9",
  "fixMoves": [
   {
    "run": 89,
@@ -2877,6 +3561,13 @@
    "after": 5,
    "from": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
    "to": "03589f2684f046b64a2a446d703fbd9ec52943cd",
+   "changed": true
+  },
+  {
+   "run": 427,
+   "after": 10,
+   "from": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "to": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
    "changed": true
   }
  ],
@@ -2898,6 +3589,15 @@
    "from": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
    "to": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
    "changed": false
+  },
+  {
+   "id": "D92",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
+   "to": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
+   "changed": false
   }
  ],
  "drifts": [
@@ -2906,6 +3606,12 @@
    "from": "03589f2684f046b64a2a446d703fbd9ec52943cd",
    "to": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
    "kept": 0.962
+  },
+  {
+   "after": 10,
+   "from": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
+   "to": "3e15643276cd6b65d3b4dc15253d9973b27538c9",
+   "kept": 1
   }
  ]
 }
