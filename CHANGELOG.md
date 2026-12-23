@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An item whose `take` threw is not taken again when its time moves, as `BookOptions.take` says. It was when a retime, a
+  pause or a fade moved it before it came due. A seek that has the mix play past it again still books it again.
+
 - **A booking goes by the outside clock to say whether it has yet to play.** `Booker.cancel` and a seek back left alone one whose
   host time had passed while the outside clock, such as a suspended audio context, was still short of it, so it played
   after the cancel, or twice after the seek.
