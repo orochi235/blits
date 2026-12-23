@@ -1,0 +1,139 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { mix } from '../../../../src/engine/mix/mixer.js';
+import type { BookOptions, MixOptions, VoiceSpec } from '../../../../src/types.js';
+import { patch } from '../../../../src/values/motion/patch.js';
+
+interface Pose {
+  x: number;
+}
+interface Part {
+  id: string;
+}
+const K = kit<Pose>({ x: sum() });
+const still = patch<Part, Pose>(400, () => ({ x: 1 }), { writes: ['x'] });
+
+interface Took {
+  name: string;
+  when: number;
+  canceled: boolean;
+}
+
+/** A mix and a booker on an outside clock set by hand, which books hits and the inner marks alone. */
+function booked(opts: Partial<BookOptions> = {}, mixOpts: MixOptions = {}) {
+  const m = mix<Part, Pose>(K, mixOpts);
+  let outside = 0;
+  const took: Took[] = [];
+  const booker = m.book({
+    clock: () => outside,
+    ahead: 100,
+    late: 40,
+    take(item, when) {
+      const name = 'hit' in item ? String(item.event) : (item.mark ?? item.name ?? '');
+      if (['start', 'in', 'coast', 'out', 'end'].includes(name)) return;
+      const t = { name, when, canceled: false };
+      took.push(t);
+      return {
+        cancel: () => {
+          t.canceled = true;
+        },
+      };
+    },
+    ...opts,
+  });
+  const sync = (host: number, clock = host) => {
+    outside = clock;
+    m.sync(host);
+  };
+  /** How many marks it remembers. */
+  const held = () => (booker as unknown as { marked: Map<unknown, unknown> }).marked.size;
+  const whens = (name: string) => took.filter((t) => t.name === name).map((t) => t.when);
+  return { m, took, sync, held, whens };
+}
+
+/** A cue of an item called `name` at voice ms `at`, a hit or a mark. */
+const cueOf = (kind: string, name: string, at: number): VoiceSpec<Part, Pose> => ({
+  patch: still,
+  loop: false,
+  ...(kind === 'hit' ? { hits: [{ at, event: name }] } : { marks: { [name]: at } }),
+});
+
+describe('a mark the outside clock played before the mix got there', () => {
+  /** A mark at 100 played at host 16, then moved by `change`. */
+  const played = (mixOpts: MixOptions = {}) => {
+    const b = booked({ ahead: 150 }, mixOpts);
+    b.sync(0);
+    const owner = b.m.owns({});
+    const voice = b.m.cue({ owner, ...cueOf('mark', 'mid', 100) });
+    b.sync(0);
+    b.sync(16, 120);
+    const on = (from: number, to: number) => {
+      for (let t = from; t <= to; t += 8) b.sync(t, t + 104);
+    };
+    return { ...b, owner, voice, on };
+  };
+
+  it('is not taken again after a slowdown, of its voice or its owner', () => {
+    for (const by of ['voice', 'owner'] as const) {
+      const b = played();
+      b[by].rate = 0.2;
+      b.on(120, 600);
+      expect(b.whens('mid')).toEqual([100]);
+    }
+  });
+
+  it('is not taken again after a stop, or a rebase', () => {
+    const b = played();
+    b.voice.rate = 0;
+    b.on(24, 200);
+    b.voice.rate = 1;
+    b.on(208, 400);
+    expect(b.whens('mid')).toEqual([100]);
+
+    const r = played();
+    r.voice.rate = 0.2;
+    r.on(24, 48);
+    r.m.rebase();
+    r.on(500, 1100);
+    expect(r.whens('mid')).toEqual([100]);
+  });
+
+  it('is let go of once its voice leaves', () => {
+    for (const over of [0, 40]) {
+      const b = played();
+      b.voice.rate = 0.1;
+      b.on(24, 40);
+      expect(b.held()).toBeGreaterThan(0);
+      b.voice.fade({ over });
+      b.owner.fade({ over });
+      b.on(48, 200);
+      expect(b.held()).toBe(0);
+    }
+  });
+
+  it('is taken again once a seek has its voice or the mix reach it again', () => {
+    for (const rate of [1, 0.4]) {
+      const b = played();
+      b.voice.rate = rate;
+      b.on(24, 32);
+      b.voice.seek(0);
+      b.on(40, 500);
+      expect(b.whens('mid')).toHaveLength(2);
+    }
+    const s = played({ history: { ms: 5000, tape } });
+    s.m.seek(4);
+    s.on(24, 300);
+    expect(s.whens('mid')).toHaveLength(2);
+  });
+
+  it('is not taken again where its voice is sought once the mix has passed it, to past it', () => {
+    const b = booked({ ahead: 20 });
+    b.sync(0);
+    const voice = b.m.cue(cueOf('mark', 'mid', 30));
+    for (let t = 0; t <= 40; t += 8) b.sync(t);
+    voice.seek(60);
+    for (let t = 48; t <= 200; t += 8) b.sync(t);
+    expect(b.whens('mid')).toEqual([30]);
+  });
+});

@@ -305,6 +305,9 @@ DevTools extension's are in their READMEs.
   only about to play it. A booking the mix passed as
   planned stays queued when its voice then ends or it falls out of `late`; only one the timeline
   moved or took away is canceled.
+- **A booker remembers a played mark by where it falls now** (2026-12-23, scour `core.time.transport.book` D80, D89):
+  as long as its voice is on the mix and may yet reach it, and no longer. A seek of the voice that moves the mark
+  ahead has it taken again, as it has a hit. A pending voice's start moving is no seek, though it moves the clock.
 - **`timing` answers with the placement the next sync will make** (2026-12-22, the agent's call, scour
   `core.marks.timing` D16, D17), not the one the last sync left: a host asks after it has made a call, and the old
   placement is one no frame will show. It places copies of the transport's mixes by the code a sync places them by, rather

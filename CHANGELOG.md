@@ -27,6 +27,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A voice's mark the outside clock played before the mix got there is not taken again when it moves later**, by a slowdown of
+  its voice or an owner. It was, once host time passed the mark's old time. A seek that has the voice reach it again does take it
+  again, in the booking window too.
+
+- A booker lets go of a played mark once its voice leaves. It kept one for good where the voice was cut short before the mark.
+
 - A mark taken again late has the time it moved to. One that had moved by 1 ms or less kept its old `timestamp` and `lateBy`.
 
 - An item booked for exactly what the outside clock reads can be canceled until that clock moves on. It counted as played.

@@ -26,7 +26,7 @@ import {
 import { localNow } from '../time/resolve.js';
 import { unfit as restoreFitClock } from '../time/span-clock.js';
 import { shifts, stintCount, undozed } from '../time/stints.js';
-import { Book, type BookHost, RETIME_MS } from '../time/transport/book.js';
+import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes, redated } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
 import { beginRise, fadeVoice, retire } from '../voice/fade.js';
@@ -95,12 +95,10 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     },
     refuseCancel: () => refuseInRead(mix, 'cancel a booker'),
     marks: (from, to) => listed(mix, from, to),
-    reached: ({ voice: id, mark }, timestamp) => {
-      // Nothing but a seek takes back one announced.
-      if (id === undefined || mark === undefined) return true;
-      const voice = cuedById(mix, id) ?? mix.unbooked.find((v) => v.id === id);
-      const t = voice && listedMarkOf(mix, voice, mark);
-      return t !== undefined && Math.abs(hostOf(mix, t) - timestamp) <= RETIME_MS;
+    voiceOf: (id) => cuedById(mix, id) ?? mix.unbooked.find((v) => v.id === id) ?? null,
+    markAt: (voice, mark) => {
+      const t = listedMarkOf(mix, voice, mark);
+      return t === undefined ? Number.POSITIVE_INFINITY : hostOf(mix, t);
     },
     unhook: (b) => {
       const left = (mix.bookers ?? []).filter((x) => x !== b);
