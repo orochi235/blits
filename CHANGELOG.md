@@ -27,6 +27,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A patch that `reads` a field of a primitive host, such as a string's `length`, can be cued. It was refused as if the host lacked it.
+
 - A `replaces` cue at time 0 under a backward owner cued in the same frame is taken, as it starts there. It threw that the voice does not
   start at its cue.
 

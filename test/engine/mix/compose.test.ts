@@ -86,6 +86,21 @@ describe('patches that read the host', () => {
     );
   });
 
+  it('read a primitive host by its own fields', () => {
+    const long = patch<Part, Pose, void, string>(
+      0,
+      (_p, _s, setting) => ({ crawl: setting.host.length }),
+      { writes: ['crawl'], reads: ['length'] },
+    );
+    const m = mix<Part, Pose, string>(PART, { host: 'four' });
+    m.cue({ patch: long });
+    m.sync(0);
+    expect(m.probe(part).crawl).toBe(4);
+    expect(() => mix<Part, Pose, string>(PART, { host: 'four' }).cue({ patch: follows })).toThrow(
+      /host\.pointer/,
+    );
+  });
+
   it('run in a mix whose host has it', () => {
     const m = mix<Part, Pose>(PART, { host: { pointer: 7 } });
     m.cue({ patch: follows });

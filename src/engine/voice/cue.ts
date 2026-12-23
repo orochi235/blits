@@ -248,8 +248,10 @@ export function waveWrites<I, O, S, H>(patch: Patch<I, O, S, H>): void {
 export function hostLacks<I, O, S, H>(patch: Patch<I, O, S, H>, host: unknown): readonly string[] {
   const { reads } = patch;
   if (reads === undefined) return NONE;
-  if ((typeof host !== 'object' && typeof host !== 'function') || host === null) return reads;
-  return reads.filter((field) => !(field in host));
+  if (host === undefined || host === null) return reads;
+  // A primitive reads its wrapper's fields, as a string's `length`.
+  const fields = Object(host) as object;
+  return reads.filter((field) => !(field in fields));
 }
 
 const NONE: readonly string[] = [];
