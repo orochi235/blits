@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `min` and `norm` keep the `bounds` they were made with. Changing the array given moved the clamp while `min` went on
+  fading toward its old top. They also refuse bounds that hold no range, as `sum` does.
+
 - A `stagger` answer kept for replay stays with the branch of the tape it was given on. After `tape.switchBranch`, a call
   that started another branch could take the future just left's answers, `project` read them, and so did a probe before
   the first replayed call. A forward seek that threw kept the exchange it had begun, so a branch lost its answers.

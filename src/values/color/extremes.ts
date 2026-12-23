@@ -1,4 +1,10 @@
-import { kindOf, lerpNumber, type NumberOptions, times } from '../../engine/fold/channels.js';
+import {
+  keptBounds,
+  kindOf,
+  lerpNumber,
+  type NumberOptions,
+  times,
+} from '../../engine/fold/channels.js';
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 
@@ -45,7 +51,7 @@ export function extremeOf(channel: Channel<unknown>): Extreme | undefined {
  * @category channel
  */
 export function min(opts?: NumberOptions): Channel<number> {
-  const bounds = opts?.bounds;
+  const bounds = keptBounds('min', opts?.bounds);
   const top = bounds?.[1] ?? 1;
   if (!Number.isFinite(top))
     throw new RangeError(`blits: min rests at its top bound, which has to be finite, not ${top}`);
@@ -89,11 +95,12 @@ export function norm(opts?: NormOptions): Channel<number> {
   const p = opts?.power ?? 2;
   if (!(p >= 1 && Number.isFinite(p)))
     throw new RangeError(`blits: norm takes a finite power of at least 1, not ${p}`);
+  const bounds = keptBounds('norm', opts?.bounds);
   const q = 1 / p;
   const up = (v: number) => Math.sign(v) * Math.abs(v) ** p;
   const channel: Channel<number> = {
-    kind: kindOf(`norm(${p})`, opts?.bounds),
-    bounds: opts?.bounds,
+    kind: kindOf(`norm(${p})`, bounds),
+    bounds,
     rest: 0,
     merge: (a, b) => {
       if (a === 0) return b;
