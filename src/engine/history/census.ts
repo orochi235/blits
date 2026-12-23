@@ -466,6 +466,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   hushed: { back: 'scratch', copy: 'blank' },
   wakePending: { back: 'scratch', copy: 'blank' },
   syncing: { back: 'scratch', copy: 'blank' },
+  hosting: { back: 'scratch', copy: 'blank' },
   // Made before the seek, so none waits after it.
   dozedRamp: { back: 'clock', copy: 'blank' },
   seekEffects: { back: 'scratch', copy: 'blank' },

@@ -271,6 +271,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Watched subjects expire after two host frames during paused holds and across seeks.
 
+- A call a booker's `take` or `cancel`, or an `onSeek` listener, makes while a debugger's hold moves the clock is the host's: a cue is
+  recorded, and a rate or seek waits for `free`. A cue made in a held sync's `take` was lost on a seek back, and a rate set in a
+  held seek's `cancel` took effect at once.
+
 - A watched frame begins once its mixes have moved, before any callback made in it. A subject read by a booker's `take` or a wake
   listener left `subjects()` a frame early, and so did one read as a mix running back came to rest.
 

@@ -469,8 +469,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
   transport.debug?.begins(frame?.seq);
   for (const m of transport.members) {
     m.stir();
-    const bookers = m.bookers;
-    if (bookers !== null) for (const b of bookers) b.sought();
+    transport.unbook(m);
   }
   transport.sought(t);
   return { at: t, frame: frame?.seq ?? transport.seq, back: frame !== undefined };

@@ -19,18 +19,23 @@ export function hold(t: Transport): Hold {
   const pending = t.takeDozedRamp();
   if (pending !== null) queue.push(() => t.ramp(pending.rate, pending.over));
   let rate = 0;
+  // The hold's own seeks and syncs under way. The host's callbacks run inside them, which
+  // `t.hosting` marks, and what those call is the host's.
   let quiet = false;
   let running = false;
   let freed = false;
 
   const hushed = (fn: () => void) => {
     const was = quiet;
+    const { hosting } = t;
     quiet = true;
+    t.hosting = false;
     t.hushed++;
     try {
       fn();
     } finally {
       quiet = was;
+      t.hosting = hosting;
       t.unhush();
     }
   };
@@ -44,7 +49,7 @@ export function hold(t: Transport): Hold {
     tell();
   };
   const defer = (fn: () => void) => {
-    if (t.replaying || quiet || freed) return false;
+    if (t.replaying || (quiet && !t.hosting) || freed) return false;
     queue.push(fn);
     return true;
   };
@@ -56,11 +61,14 @@ export function hold(t: Transport): Hold {
     t.validateSync(line);
     c.moves();
     const was = running;
+    const { hosting } = t;
     running = true;
+    t.hosting = false;
     try {
       t.syncChecked(line, host);
     } finally {
       running = was;
+      t.hosting = hosting;
     }
   };
 
@@ -70,7 +78,9 @@ export function hold(t: Transport): Hold {
   if (tape !== undefined)
     muteHeldTape.set(
       t,
-      () => quiet || (running && !freed) || tape.timestampAt(tape.undoDepth()) !== undefined,
+      () =>
+        (!t.hosting && (quiet || (running && !freed))) ||
+        tape.timestampAt(tape.undoDepth()) !== undefined,
     );
   /** Gives the host's calls back to the transport. A handle kept after keeps none of those queued. */
   const letGo = () => {

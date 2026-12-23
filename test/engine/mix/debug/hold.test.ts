@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 
 import type { Mix, Watched } from '../../../../src/types.js';
@@ -736,4 +736,76 @@ it('leaves a host’s own sync wrapper running, made before the watch or during 
   t.sync(32);
   expect(heard).toEqual(['before', 'during', 'before', 'during', 'before']);
   m.close();
+});
+
+describe('a call host code makes while the hold moves the clock', () => {
+  /** A voice with a hit at 110, and a booker that hears of it 10 ms ahead. */
+  function booked(taken: (m: Mix<object, Pose>) => void, canceled = (_: Mix<object, Pose>) => {}) {
+    const t = transport({ history: { ms: 10_000, tape } });
+    const m = mix<object, Pose>(K, { transport: t });
+    let first = true;
+    m.cue({ patch: clock, start: 0, hits: [{ at: 110, event: 'hit' }] });
+    m.book({
+      ahead: 20,
+      late: 0,
+      clock: () => t.timestamp,
+      take: (item) => {
+        if (first && 'hit' in item) {
+          first = false;
+          taken(m);
+        }
+        return { cancel: () => canceled(m) };
+      },
+    });
+    t.sync(0);
+    return { t, m, e: entryOf(m) };
+  }
+
+  it('records a cue a take makes in a held sync, so a seek back plays it again', () => {
+    const { t, m, e } = booked((on) => on.cue({ patch: clock, name: 'taken' }));
+    t.sync(80);
+    const h = e.hold();
+    h.rate = 1;
+    t.sync(96);
+    expect(m.voices()).toHaveLength(2);
+    h.free();
+    t.seek(50);
+    expect(m.voices()).toHaveLength(1);
+    t.seek(100);
+    expect(m.voices()).toHaveLength(2);
+    m.close();
+  });
+
+  it('has a rate a cancel sets in a held seek wait for free', () => {
+    const { t, m, e } = booked(
+      () => {},
+      () => {
+        t.rate = 2;
+      },
+    );
+    t.sync(95);
+    const h = e.hold();
+    h.seek(50);
+    expect(t.rate).toBe(1);
+    h.free();
+    expect(t.rate).toBe(2);
+    m.close();
+  });
+
+  it('records a cue an onSeek listener makes in a held sync that seeks', () => {
+    const { m, e } = setup();
+    m.rate = -1;
+    m.sync(150);
+    m.rate = 2;
+    const h = e.hold();
+    h.rate = 1;
+    const depth = () => (m as Mixer<object, Pose>).transport.tape?.undoDepth() ?? 0;
+    const before = depth();
+    const stop = m.onSeek(() => m.cue({ patch: clock, name: 'sought' }));
+    m.sync(160);
+    stop();
+    expect(depth()).toBe(before + 1);
+    h.free();
+    m.close();
+  });
 });

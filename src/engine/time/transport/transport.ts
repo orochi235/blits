@@ -271,11 +271,7 @@ export class Transport implements TransportApi {
       });
     } else this.settle();
     // Cancellation can call the transport, so the dropped state and its tape entry come first.
-    if (m.bookers !== null)
-      for (const b of [...m.bookers]) {
-        if (!m.dropped) break;
-        b.sought();
-      }
+    this.unbook(m);
     if (this.members.length === 0 && (this.rate !== 0 || this.ramping !== null)) this.woke();
   }
 
@@ -511,17 +507,46 @@ export class Transport implements TransportApi {
   /** True while a sync runs, whose changes are its frame's and wake no one. */
   private syncing = false;
 
+  /**
+   * True while a host callback the transport called runs, a booker's or an `onSeek` listener's. A
+   * debugger's hold takes its calls as the host's, though its own sync or seek made them.
+   */
+  hosting = false;
+
   /** Hands each booker the sync. */
   private book(): void {
-    // A take may drop a mix, splicing the list.
-    for (const m of [...this.members]) {
-      const bookers = m.bookers;
-      if (bookers !== null)
-        for (const b of [...bookers]) {
-          if (m.dropped) break;
-          b.sync();
-        }
-      if (m.unbooked.length > 0) m.unbooked = [];
+    const was = this.hosting;
+    this.hosting = true;
+    try {
+      // A take may drop a mix, splicing the list.
+      for (const m of [...this.members]) {
+        const bookers = m.bookers;
+        if (bookers !== null)
+          for (const b of [...bookers]) {
+            if (m.dropped) break;
+            b.sync();
+          }
+        if (m.unbooked.length > 0) m.unbooked = [];
+      }
+    } finally {
+      this.hosting = was;
+    }
+  }
+
+  /** Has the bookers of `mix` cancel what a seek or its drop left ahead, until one drops it or puts it back. */
+  unbook(mix: Member): void {
+    const { bookers, dropped } = mix;
+    if (bookers === null) return;
+    const was = this.hosting;
+    this.hosting = true;
+    try {
+      // Never changed in place, so one a cancel makes or takes off leaves this list as it was.
+      for (const b of bookers) {
+        if (mix.dropped !== dropped) break;
+        b.sought();
+      }
+    } finally {
+      this.hosting = was;
     }
   }
 

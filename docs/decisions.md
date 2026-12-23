@@ -325,6 +325,11 @@ DevTools extension's are in their READMEs.
   threw. What a watcher read in a frame of its own is handed over once after the outer move, and what is read during that waits for the
   next, or a watcher that syncs and reads each time would never let the sync end.
 
+- **A host callback under a debugger's hold makes host calls** (2026-12-23, scour `core.mix.debug.watch` D131). The transport marks a
+  booker's or an `onSeek` listener's call as it makes it (`Transport.hosting`), so only the hold's own syncs, seeks and
+  rebases stay off the tape. The callback's clock calls wait for `free`, and its others are recorded unless calls lie ahead on the
+  tape, as those made between frames are.
+
 ## Source layout
 
 - **`src/` has two levels** (Mike, 2026-12-06): `engine/` and `values/`, split into topical folders
