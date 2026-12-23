@@ -613,3 +613,62 @@ it('hands a replacing voice what a function patch cued the same moment starts at
   );
   expect(lent((m) => m.cue({ patch: stateful, ...tagged }))).toBe(70);
 });
+
+describe('a read before the first probe', () => {
+  const weighed = patch<Part, Pose>(1000, (_u, _s, { weight }) => ({ x: weight }), {
+    writes: ['x'],
+    velocity: () => ({ x: 0 }),
+  });
+  const a = { id: 'a' };
+  const cues: Record<string, (m: Mix<Part, Pose>) => Handle<Part>> = {
+    'one subject': (m) => m.cue({ patch: weighed, subjects: [a], weight: 0.5 }),
+    'every subject': (m) => m.cue({ patch: weighed, weight: 0.5 }),
+    'a fade in': (m) => m.cue({ patch: weighed, subjects: [a], fade: { in: 200 } }),
+    'a signal': (m) =>
+      m.cue({
+        patch: weighed,
+        subjects: [a],
+        weight: (_s, { elapsed, dt }) => (elapsed + dt) / 400,
+      }),
+    'a signal over every subject': (m) =>
+      m.cue({ patch: weighed, weight: (_s, { elapsed }) => elapsed / 400 }),
+    'an owner': (m) => {
+      const owner = m.owns({ weight: (_s, { elapsed }) => elapsed / 200, fade: { in: 200 } });
+      return m.cue({ patch: weighed, subjects: [a], owner, weight: 0.5 });
+    },
+    'no weight at all': (m) => m.cue({ patch: weighed, subjects: [a], weight: () => 0 }),
+  };
+  for (const [name, cue] of Object.entries(cues))
+    for (const history of [false, true])
+      it(`gives its patch the weight a probe would, with ${name}${history ? ', under history' : ''}`, () => {
+        const m = mix<Part, Pose>(K, history ? { history: { ms: 1000 } } : {});
+        m.sync(0);
+        const h = cue(m);
+        m.sync(100);
+        const early = h.read(a, 0);
+        expect(h.weightOf(a)).toBe(0);
+        m.probe(a);
+        expect(early?.value).toBeCloseTo(h.weightOf(a), 12);
+        expect(h.read(a, 0)).toEqual(early);
+        if (name !== 'no weight at all') expect(early?.value).toBeGreaterThan(0);
+      });
+
+  it('leaves nothing behind: no state its signal keeps, and nothing sent', () => {
+    const m = mix<Part, Pose>(K);
+    const owner = {};
+    const h = m.cue({
+      patch: weighed,
+      subjects: [a],
+      weight: (_s, { keep, send }) => {
+        send('read');
+        return ++keep(owner, () => ({ n: 0 })).n / 10;
+      },
+    });
+    m.sync(0);
+    expect(h.read(a, 0)?.value).toBe(0.1);
+    expect(h.read(a, 0)?.value).toBe(0.1);
+    expect(m.drain()).toEqual([]);
+    m.probe(a);
+    expect(h.weightOf(a)).toBe(0.1);
+  });
+});

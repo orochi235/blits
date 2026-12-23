@@ -1,12 +1,12 @@
 import { rotationsOf } from '../../../engine/fold/vec/members.js';
-import { clone, isolateShared } from '../../../engine/mix/debug/clone.js';
+import { weightAhead } from '../../../engine/fold/weigh.js';
 import type { Mixer } from '../../../engine/mix/mixer.js';
 import { phaseOf } from '../../../engine/time/clock.js';
 import { nowFor } from '../../../engine/time/now.js';
 import { clockSpeed } from '../../../engine/time/owner.js';
 import { slotOf } from '../../../engine/voice/records/chain.js';
-import { weightAt } from '../../../engine/voice/records/everyone.js';
-import { keepIn, SampleSetting, unsent } from '../../../engine/voice/sample-setting.js';
+import { hasSample, weightAt } from '../../../engine/voice/records/everyone.js';
+import { keepAside, SampleSetting, unsent } from '../../../engine/voice/sample-setting.js';
 import { delayAhead } from '../../../engine/voice/stagger/delay.js';
 import { frameOf, unmet } from '../../../engine/voice/stagger/strays.js';
 import type { Voice } from '../../../engine/voice/voice.js';
@@ -139,21 +139,16 @@ function fnRead<I, O>(
     const on = back && u === 0 && (elapsed > 0 || voice.beginless) ? 1 : u;
     speed = !(duration > 0) ? 0 : remapSlope(remap, on, back) / duration;
   }
-  const own = keepIn();
-  const setting = new SampleSetting(
-    voice.setting.host,
-    <K>(owner: object, init: () => K): K =>
-      own(owner, () => {
-        const kept = held === undefined ? voice.ownKept : held.kept;
-        return kept?.has(owner) ? (isolateShared(clone(kept.get(owner))) as K) : init();
-      }),
-    unsent,
-  );
+  const keep = keepAside(held === undefined ? voice.ownKept : held.kept);
+  const lag = held?.delay ?? delayAhead(mix, voice, subject, true);
+  const setting = new SampleSetting(voice.setting.host, keep, unsent);
   setting.timestamp = now;
   setting.place(voice, elapsed);
-  setting.weight = held?.weight ?? (voice.sharing ? weightAt(voice, slotOf(mix, subject)) : 0);
-  setting.state = first ? patch.state?.(subject) : held?.state;
-  setting.lag = held?.delay ?? delayAhead(mix, voice, subject, true);
+  const state = first ? patch.state?.(subject) : held?.state;
+  setting.weight =
+    lastWeight(mix, voice, subject) ?? weightAhead(mix, voice, subject, lag, keep, state);
+  setting.state = state;
+  setting.lag = lag;
   const sampled = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
     channel
   ];
@@ -168,6 +163,14 @@ function fnRead<I, O>(
     value,
     velocity: typeof rate === 'number' ? rate * speed : rate.map((r) => r * speed),
   };
+}
+
+/** The weight `voice` gave `subject` when it last sampled it; undefined where it has yet to. */
+function lastWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number | undefined {
+  const held = voice.subjects.get(subject);
+  if (held !== undefined) return Number.isNaN(held.probed) ? undefined : held.weight;
+  const slot = voice.sharing ? slotOf(mix, subject) : -1;
+  return hasSample(voice, slot) ? weightAt(voice, slot) : undefined;
 }
 
 const isValue = (v: unknown): v is Value =>

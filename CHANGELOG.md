@@ -34,6 +34,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `read` at a given time before a subject's first probe hands a function patch the weight a probe would: the voice's own, its signal's,
+  its fades' and its owners'. It handed 0, so a patch reading `setting.weight` gave another value before the probe than after.
+
 - `replaces` takes the starting velocity of a function patch cued in the same moment, before any frame has played it, as it does a
   motion's. It started from a standstill.
 
