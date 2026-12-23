@@ -55,6 +55,22 @@ describe('the event tables', () => {
     ).toBe('[Unserializable event]');
   });
 
+  it('formats what JSON would draw empty by its contents, or by its name', () => {
+    expect(eventText(new Map([['beat', 3]]))).toBe('{"Map":[["beat",3]]}');
+    expect(eventText({ on: new Set([1, new Map([[{ at: 2 }, 'x']])]) })).toBe(
+      '{"on":{"Set":[1,{"Map":[[{"at":2},"x"]]}]}}',
+    );
+    const self = new Map<string, unknown>();
+    self.set('self', self);
+    expect(eventText(self)).toBe('{"Map":[["self","[Circular]"]]}');
+    expect(eventText({ error: new TypeError('late'), match: /b.at/g, level: Number.NaN })).toBe(
+      '{"error":"TypeError: late","match":"/b.at/g","level":"NaN"}',
+    );
+    expect(eventText(new ArrayBuffer(8))).toBe('[ArrayBuffer]');
+    expect(eventText({ none: {}, list: [] })).toBe('{"none":{},"list":[]}');
+    expect(eventText(new Date(0))).toBe('1970-01-01T00:00:00.000Z');
+  });
+
   it('keeps a just-announced mark visible beside a crowded future score', () => {
     const mark = (timestamp: number): Marked => ({
       timestamp,

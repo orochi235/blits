@@ -72,28 +72,42 @@ export function marksNear(marks: readonly Marked[], now: number, n = SHOWN * 2):
   ];
 }
 
+/** Whether `item` is made by a class and keeps nothing JSON can read, as a promise or an `ArrayBuffer` does. */
+function isOpaque(item: object): boolean {
+  const proto = Object.getPrototypeOf(item);
+  if (proto === null || proto === Object.prototype || Array.isArray(item)) return false;
+  return typeof item.valueOf() === 'object' && Object.keys(item).length === 0;
+}
+
+/** `value` as JSON can show it: what JSON leaves out or draws as `{}` or null, by its contents or its name. */
 const eventValue = (value: unknown): unknown => {
   if (typeof value === 'bigint') return `${value}n`;
+  if (typeof value === 'number' && !Number.isFinite(value)) return String(value);
   if (value === undefined || typeof value === 'symbol' || typeof value === 'function')
     return String(value);
-  return value;
+  if (typeof value !== 'object' || value === null) return value;
+  if (value instanceof Map) return { Map: [...value] };
+  if (value instanceof Set) return { Set: [...value] };
+  if (value instanceof Error || value instanceof RegExp) return String(value);
+  return isOpaque(value) ? `[${value.constructor?.name || 'object'}]` : value;
 };
 
 export function eventText(event: unknown): string {
+  if (typeof event === 'string') return event;
   try {
-    const value = eventValue(event);
-    if (typeof value === 'string') return value;
-    const parents: object[] = [];
-    return (
-      JSON.stringify(value, function (this: object, _key: string, item: unknown) {
-        if (typeof item === 'object' && item !== null) {
-          while (parents.length > 0 && parents.at(-1) !== this) parents.pop();
-          if (parents.includes(item)) return '[Circular]';
-          parents.push(item);
-        }
-        return eventValue(item);
-      }) ?? 'undefined'
-    );
+    // Each object being drawn, with what is drawn in its place, which its children come under.
+    const parents: { item: object; drawn: unknown }[] = [];
+    const text = JSON.stringify(event, function (this: object, _key: string, item: unknown) {
+      const drawn = eventValue(item);
+      if (typeof item === 'object' && item !== null) {
+        while (parents.length > 0 && parents.at(-1)?.drawn !== this) parents.pop();
+        if (parents.some((parent) => parent.item === item)) return '[Circular]';
+        parents.push({ item, drawn });
+      }
+      return drawn;
+    });
+    // An event drawn as one string needs no quotes.
+    return text.startsWith('"') ? JSON.parse(text) : text;
   } catch {
     return '[Unserializable event]';
   }
