@@ -440,6 +440,51 @@ describe('writes made as it plays', () => {
     expect(ahead.shows?.from).toBe(100);
   });
 
+  describe('under an owner running back over a plateau its remap holds, last until it leaves it', () => {
+    const curve = (u: number) => (u < 0.25 ? u : u < 0.75 ? 0.25 : 3 * u - 2);
+    const remap = { window: [0, 400] as [number, number], length: 400, curve };
+    /** What `cue` shows from mix time 330 on, its topmost owner running back from there: as said then, and as played. */
+    const back = (
+      deep: boolean,
+      cue: (m: Mix<number, Pose>, owner: Handle<number>) => Handle<number>,
+    ) => {
+      const m = made();
+      const outer = m.owns({ remap });
+      const h = cue(m, deep ? m.owns({ owner: outer }) : outer);
+      for (const t of [200, 330]) m.sync(t);
+      outer.rate = -1;
+      const said = m.timing(h);
+      let last = 0;
+      for (let t = 331; t < 1000; t++) {
+        m.sync(t);
+        if (m.probe(0).x !== 0) last = t;
+      }
+      expect(Math.abs((said.shows?.to as number) - last)).toBeLessThanOrEqual(1);
+      expect(m.timing(h).shows).toEqual(said.shows);
+    };
+
+    it.each([false, true])('a nested owner that starts on it (two owners up: %s)', (deep) => {
+      back(deep, (m, owner) =>
+        m.cue({ owner: m.owns({ owner, start: 100 }), patch: on(1000), seek: 300 }),
+      );
+    });
+
+    it.each([
+      ['a rate', (h: Handle<number>) => (h.rate = 4)],
+      ['a seek that keeps its state', (h: Handle<number>) => h.seek(60, { state: 'keep' })],
+      ['a seek past its end', (h: Handle<number>) => h.seek(1200, { state: 'keep' })],
+    ])('%s written on it', (_, write) => {
+      for (const deep of [false, true])
+        back(deep, (m, owner) => {
+          const h = m.cue({ owner, patch: on(1000), seek: 30, freeze: 'after' });
+          m.sync(0);
+          m.sync(200);
+          write(h);
+          return h;
+        });
+    });
+  });
+
   it('give a child that left the rate it left at, not one its owner took up after', () => {
     const m = made();
     const owner = m.owns({});

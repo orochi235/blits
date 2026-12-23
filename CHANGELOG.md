@@ -15,6 +15,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Mix.timing` of a child under an owner running back over a stretch its `remap` holds keeps the child's start, and a rate or
+  seek written there, in force until the owner leaves the stretch. They ended as it reached it, so `shows` ended early or
+  ran on a clock the child had already gone back from.
+
 - `Mix.timing`'s `shows` ends with a voice's last pass where a fade begins after it, over the frame a freeze holds. It ran to
   the end of the fade.
 

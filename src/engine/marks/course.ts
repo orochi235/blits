@@ -98,18 +98,31 @@ export function readStage<I, O>(s: Stage<I, O>, t: number): number {
   return readLeg(s.leg, localAt(s, t));
 }
 
-/** The mix time a stage that moves reads `e`, or would were it to run on past its ends. */
-export function reachStage<I, O>(s: Stage<I, O>, e: number): number {
+/**
+ * The mix time a stage that moves reads `e`, or would were it to run on past its ends. With `leaves`,
+ * where an owner's remap holds it there, as it moves on.
+ */
+export function reachStage<I, O>(s: Stage<I, O>, e: number, leaves = false): number {
   const local = reachLeg(s.leg, e);
-  return s.under === null ? local : reachChild(s.under, s.owner as Voice<I, O>, local);
+  return s.under === null ? local : reachChild(s.under, s.owner as Voice<I, O>, local, leaves);
 }
 
 /**
  * The mix time the children of `owner`, on stage `s`, read `t`: where a remap holds `t` over a
- * stretch of the owner's clock, the edge the stage comes to first, by the way it runs.
+ * stretch of the owner's clock, the edge the stage comes to first, by the way it runs, or with
+ * `leaves` the one it moves on from, as each owner above does.
  */
-function reachChild<I, O>(s: Stage<I, O>, owner: Voice<I, O>, t: number): number {
-  return reachStage(s, ownerReads(owner, t, s.turn < 0));
+function reachChild<I, O>(s: Stage<I, O>, owner: Voice<I, O>, t: number, leaves = false): number {
+  return reachStage(s, ownerReads(owner, t, s.turn < 0, leaves), leaves);
+}
+
+/**
+ * The mix time stage `s` takes the children of `owner` past the time `bound` that something of theirs
+ * applies from: as they get there running forward, and running back as they leave it, since it
+ * applies at `bound` itself.
+ */
+function crossBound<I, O>(s: Stage<I, O>, owner: Voice<I, O>, bound: number): number {
+  return reachChild(s, owner, bound, s.way < 0);
 }
 
 export function stageAt<I, O>(stages: readonly Stage<I, O>[], t: number): Stage<I, O> {
@@ -182,7 +195,7 @@ export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I,
     for (const st of stints) {
       if (st.since > s.from && st.since < s.to) cuts.push(st.since);
       if (s.way !== 0 && Number.isFinite(st.from)) {
-        const t = reachChild(s, owner, st.from);
+        const t = crossBound(s, owner, st.from);
         if (t > s.from && t < s.to) cuts.push(t);
       }
     }
@@ -245,7 +258,7 @@ export function pastStart<I, O>(voice: Voice<I, O>, above: Course<I, O>): Span[]
     if (s.way === 0) {
       if (!(childTime(s, above.voice, from === -Infinity ? to : from) >= voice.start)) continue;
     } else {
-      const t = reachChild(s, above.voice, voice.start);
+      const t = crossBound(s, above.voice, voice.start);
       if (s.way > 0) from = Math.max(from, t);
       else to = Math.min(to, t);
     }
