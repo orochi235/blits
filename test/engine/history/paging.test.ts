@@ -2,9 +2,14 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { HistoryMiss } from '../../../src/engine/history/paging.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { projectAll } from '../../../src/engine/history/tape/project.js';
+import { cover } from '../../../src/engine/history/unpage.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { slew } from '../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
+import type { Placed } from '../../../src/engine/time/anchor.js';
+import { outTarget } from '../../../src/engine/time/place.js';
+import { markAt } from '../../../src/engine/time/transport/pace.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import type { Handle, HistoryOptions, Mix, MixOptions, Patch } from '../../../src/types.js';
@@ -674,6 +679,131 @@ describe('history with a store', () => {
       expect({ ...p.probe(a) }).toEqual(seen.get(t));
       expect(p.assess(a)).toEqual({ x: 'exact', gain: 'exact' });
     }
+  });
+});
+
+describe.each(['alone', 'in a join', 'in an owner'])(
+  'a voice waiting %s at a mark that memory lets go of',
+  (how) => {
+    // The grid holds the mix's time at 200 while every mark passes.
+    const played = (paged: boolean) => {
+      const m = mix<string, P>(K, {
+        grid: 200,
+        history: { ms: paged ? 20 : 10000, tape, ...(paged && { store: memoryStore() }) },
+      }) as Mixer<string, P>;
+      const next = { after: { name: 'beat', score: 's', resolver: 'next' as const } };
+      m.sync(0);
+      m.sync(200);
+      for (const at of [190, 250, 350]) m.announce('beat', { at, score: 's' });
+      m.sync(220);
+      m.cue({
+        patch: ramp(1000),
+        anchor: { start: how === 'in a join' ? { all: [next] } : next },
+        owner: how === 'in an owner' ? m.owns({}) : undefined,
+      });
+      for (const t of [380, 390, 400]) m.sync(t);
+      return m;
+    };
+    const seen = (m: Mixer<string, P>) => [m.cued.at(-1)?.start, m.probe('a').x];
+
+    it('starts there', () => {
+      const expected = seen(played(false));
+      expect(expected[1]).toBe(15);
+      expect(seen(played(true))).toEqual(expected);
+    });
+
+    it('starts there again after a seek back to before it did', () => {
+      const again = (paged: boolean) => {
+        const m = played(paged);
+        for (const t of [401, 402]) m.sync(t);
+        m.seek(395);
+        m.sync(410);
+        return seen(m);
+      };
+      expect(again(true)).toEqual(again(false));
+    });
+  },
+);
+
+it('times a mark announced behind the clocks in memory as if none had been paged', async () => {
+  const played = async (paged: boolean) => {
+    const m = mix<string, P>(K, {
+      history: { ms: paged ? 50 : 10000, tape, ...(paged && { store: memoryStore() }) },
+    }) as Mixer<string, P>;
+    m.sync(0);
+    m.sync(100);
+    m.rate = 2;
+    m.sync(150);
+    m.sync(200);
+    m.sync(210);
+    m.announce('late', { at: 75, score: 's' });
+    m.cue({
+      patch: ramp(1000),
+      loop: true,
+      anchor: { start: { after: { name: 'late', score: 's' }, by: 300 } },
+    });
+    const seen: unknown[] = [];
+    // Twice, as the mark pages again once the clocks are loaded back.
+    for (const t of [250, 300, 350, 400, 450]) m.sync(t);
+    for (const [at, on] of [
+      [320, 500],
+      [400, 600],
+    ] as const) {
+      const time = (x: Mixer<string, P>) => x.announced.map((a) => markAt(x.pace, a, x.u)).join();
+      await m.prepare(paged ? 0 : at);
+      if (paged) cover(m.transport, 0);
+      seen.push(time(m), m.project(at).timestamp);
+      for (const t of [on, on + 50, on + 100]) m.sync(t);
+    }
+    await m.prepare(0);
+    m.seek(330);
+    seen.push(m.announced.map((a) => markAt(m.pace, a, m.u)).join(), m.now);
+    return seen;
+  };
+  const expected = await played(false);
+  expect(expected[0]).toBe('75');
+  expect(await played(true)).toEqual(expected);
+});
+
+describe('a read back and a seek to before a rate change, once a mark after it has paged', () => {
+  // The clock at 60 reads the mark as 100, and the one set at 80 reads it as 90.
+  async function played() {
+    const m = mix<string, { x: number }>(kit<{ x: number }>({ x: sum() }), {
+      history: { ms: 50, tape, store: memoryStore() },
+    }) as Mixer<string, { x: number }>;
+    m.sync(0);
+    m.announce('hit', { at: 100, score: 's' });
+    m.cue({
+      patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+      anchor: { out: { after: { name: 'hit', score: 's' } } },
+      name: 'until the hit',
+    });
+    let frame = 0;
+    for (let t = 20; t <= 400; t += 20) {
+      m.sync(t);
+      if (t === 60) frame = m.seq;
+      if (t === 80) m.rate = 0.5;
+      m.probe('a');
+    }
+    await m.prepare(0);
+    return { m, frame };
+  }
+  // What the voice's anchor answers there, which `place` puts its fade out by.
+  const outOf = (m: Mixer<string, { x: number }>) => {
+    const voice = m.cued.find((v) => v.spec.name === 'until the hit') as (typeof m.cued)[number];
+    return outTarget(m, voice, voice.spec.anchor as Placed, false);
+  };
+
+  it.each(['time', 'frame'])('answers the mark alike, by %s', async (by) => {
+    const { m, frame } = await played();
+    const to = by === 'time' ? 65 : { frame };
+    let read: number | null | undefined;
+    projectAll(m.transport, to, undefined, undefined, undefined, false, (copies) => {
+      read = outOf(copies.get(m as never) as never);
+    });
+    expect(read).toBe(100);
+    m.seek(to);
+    expect(outOf(m)).toBe(100);
   });
 });
 

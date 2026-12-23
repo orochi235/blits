@@ -1,8 +1,10 @@
 import type { HistoryStore, Paged, PagedStream } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
+import { nextPicks } from '../time/resolve.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Transport } from '../time/transport/transport.js';
 import { endMarks } from './paged-marks.js';
+import { lastIndex } from './sorted.js';
 
 export {
   GONE,
@@ -42,14 +44,14 @@ export class HistoryMiss extends Error {
   }
 }
 
-/** A transport's history store: what left memory, and what `prepare` loaded back. */
-interface MarkGap {
-  from: number;
-  to: number;
+/** An announced mark let go of from memory: its host time, mix time, and the frame it was announced in. */
+interface GoneMark {
+  at: number;
   time: number;
   seq: number;
 }
 
+/** A transport's history store: what left memory, and what `prepare` loaded back. */
 export class Pager {
   /**
    * What the last `prepare` loaded at mix time `now` and host time `u`, and every record paged since, until a seek or
@@ -71,7 +73,14 @@ export class Pager {
   order = 0;
   /** Announced marks paged but kept in memory, each the end of what some query could pick. */
   readonly marks = new WeakSet<Announced>();
-  markGaps = { scored: new Map<number, MarkGap>(), own: new Map<number, MarkGap>() };
+  /**
+   * The announced marks only the store has, by the slot that announced them, in order of host time:
+   * those on a named score, and those only their own mix sees.
+   */
+  readonly markGaps = {
+    scored: new Map<number, GoneMark[]>(),
+    own: new Map<number, GoneMark[]>(),
+  };
 
   constructor(readonly store: HistoryStore) {}
 }
@@ -148,12 +157,8 @@ export function page(transport: Transport, records: Paged[], reach: number): voi
   const pager = transport.pager as Pager;
   pager.store.page(records);
   const loaded = pager.loaded;
-  if (loaded !== null) {
-    // While mix time is held the host clock still ages out the prepared copy.
-    if (loadedExpired(transport, loaded)) pager.loaded = null;
-    else for (const r of records) loaded.records.push(r);
-  }
   for (const r of records) {
+    loaded?.records.push(r);
     for (const pending of pager.pending) pending.records.push(r);
     if (r.stream === 'frame' && (pager.frame === null || r.seq > pager.frame.seq))
       pager.frame = { at: r.at, seq: r.seq };
@@ -168,6 +173,13 @@ function loadedExpired(transport: Transport, loaded: NonNullable<Pager['loaded']
   return Math.max(transport.now - loaded.now, transport.u - loaded.u) > ms;
 }
 
+function noteGone(pager: Pager, { score, slot, at, seq }: Announced, time: number): void {
+  const bySlot = score === undefined ? pager.markGaps.own : pager.markGaps.scored;
+  const list = bySlot.get(slot);
+  if (list === undefined) bySlot.set(slot, [{ at, time, seq }]);
+  else list.splice(lastIndex(list, at, true) + 1, 0, { at, time, seq });
+}
+
 /**
  * With a store, hands it what the transport itself keeps from before memory's reach: announced
  * marks, changes of its rate, and frames, the last at or before the reach staying.
@@ -176,6 +188,8 @@ export function pageTransport(transport: Transport): void {
   const history = transport.history;
   const pager = transport.pager;
   if (history === undefined || pager === null) return;
+  // While mix time is held the host clock still ages out the prepared copy.
+  if (pager.loaded !== null && loadedExpired(transport, pager.loaded)) pager.loaded = null;
   const reach = transport.now - history.ms;
   const records: Paged[] = [];
   const frames = transport.frames.outgoing(reach);
@@ -189,10 +203,13 @@ export function pageTransport(transport: Transport): void {
     });
   const pace = transport.pace;
   const timeOf = (a: Announced) => a.t ?? (pace === null ? a.at : pace.reading(a.at));
-  const isPaged = (a: Announced) => a.t !== undefined && pager.marks.has(a);
+  // Whether that is its time for good, not a guess by a clock set since, the one then being paged.
+  const timed = (a: Announced) => a.t !== undefined || pace === null || pace.holds(a.at);
+  // One paged with a guess goes again once the clocks are back, now with its time.
+  const isPaged = (a: Announced) => pager.marks.has(a) && (a.t !== undefined || !timed(a));
   let kept: Announced[] | undefined;
   const marked: Announced[] = [];
-  let gaps: Pager['markGaps'] | undefined;
+  const pruned: { a: Announced; time: number }[] = [];
   if (transport.announced.some((a) => timeOf(a) < reach && (frames.length > 0 || !isPaged(a)))) {
     let late = 0;
     for (const m of transport.members) {
@@ -201,7 +218,11 @@ export function pageTransport(transport: Transport): void {
     }
     const bookFrom = transport.u - late;
     const first = transport.frames.at(reach) ?? transport.frames.first;
-    const ends = endMarks(transport.announced, timeOf, first?.seq ?? transport.seq);
+    const firstSeq = first?.seq ?? transport.seq;
+    const ends = endMarks(transport.announced, timeOf, firstSeq);
+    // `next` looks from a waiting voice's start, which can lie before memory's reach.
+    for (const m of transport.members)
+      if (m.anchored > 0) for (const v of m.cued) nextPicks(m, v, reach, firstSeq, timeOf, ends);
     kept = [];
     for (const a of transport.announced) {
       const t = timeOf(a);
@@ -211,7 +232,7 @@ export function pageTransport(transport: Transport): void {
       }
       // Kept endpoints also have a fixed time. Their live copy can be unfrozen by a seek.
       const paged = isPaged(a);
-      const saved = paged ? a : { ...a, t };
+      const saved = paged ? a : timed(a) ? { ...a, t } : { ...a };
       if (!paged)
         records.push({
           mix: '',
@@ -225,23 +246,7 @@ export function pageTransport(transport: Transport): void {
         marked.push(saved);
         kept.push(saved);
       } else {
-        gaps ??= {
-          scored: new Map(pager.markGaps.scored),
-          own: new Map(pager.markGaps.own),
-        };
-        const scope = a.score === undefined ? gaps.own : gaps.scored;
-        const prior = scope.get(a.slot);
-        scope.set(
-          a.slot,
-          prior === undefined
-            ? { from: a.at, to: a.at, time: t, seq: a.seq }
-            : {
-                from: Math.min(prior.from, a.at),
-                to: Math.max(prior.to, a.at),
-                time: Math.min(prior.time, t),
-                seq: Math.min(prior.seq, a.seq),
-              },
-        );
+        pruned.push({ a, time: t });
       }
     }
   }
@@ -262,7 +267,7 @@ export function pageTransport(transport: Transport): void {
   if (frames.length > 0) transport.frames.shed(reach);
   if (paces.length > 0) pace?.shed(reach, paces.length);
   if (kept !== undefined) {
-    if (gaps !== undefined) pager.markGaps = gaps;
+    for (const { a, time } of pruned) noteGone(pager, a, time);
     transport.announced = kept;
     for (const a of marked) pager.marks.add(a);
   }

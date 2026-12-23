@@ -202,9 +202,8 @@ function pickMark<I, O>(
   const score = q.score ?? self.spec.score;
   const anywhere = q.score !== undefined;
   const resolver = q.resolver ?? 'last';
-  let now = nowSoFar(mix);
   // A pending voice placed at a mark the frame just passed still starts from it, partway in.
-  if (resolver === 'next' && self.state === 'pending') now = Math.min(now, startOf(self));
+  const now = resolver === 'next' ? nextFrom(self, nowSoFar(mix)) : nowSoFar(mix);
   const picked = new Pick(resolver, now);
   const matches = (v: Voice<I, O>) =>
     v !== self &&
@@ -293,6 +292,48 @@ function pickMark<I, O>(
     if (hears(a, q, score, anywhere, self.owner === null, mix.slot))
       picked.take(a.order, Number.isNaN(a.at) ? undefined : markAt(mix.pace, a, mix.u));
   return picked.any ? picked : forgotten;
+}
+
+/** From when a pending voice's `next` looks: now, or its start where the frame just passed it. */
+function nextFrom<I, O>(self: Voice<I, O>, now: number): number {
+  return self.state === 'pending' ? Math.min(now, startOf(self)) : now;
+}
+
+/**
+ * Adds to `out` the announced marks that `next` can still pick from before mix time `reach`, dated by
+ * `timeOf`: for each such anchor of a voice pending now, or at frame `firstSeq` or later, which a seek
+ * can go back to, the earliest from the voice's start on.
+ */
+export function nextPicks<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  reach: number,
+  firstSeq: number,
+  timeOf: (a: Announced) => number,
+  out: Set<Announced>,
+): void {
+  const anchor = voice.spec.anchor;
+  if (anchor === undefined || (voice.state !== 'pending' && voice.begunSeq < firstSeq)) return;
+  const from = startOf(voice);
+  if (!(from < reach)) return;
+  const visit = (side: number | Target | undefined): void => {
+    if (side === undefined || typeof side === 'number') return;
+    if (side.form === 'all' || side.form === 'any') {
+      side.members.forEach(visit);
+      return;
+    }
+    const q = typeof side.query === 'string' ? { name: side.query } : side.query;
+    if (q.resolver !== 'next') return;
+    const score = q.score ?? voice.spec.score;
+    let pick: Announced | undefined;
+    for (const a of mix.announced) {
+      const t = timeOf(a);
+      if (!(t >= from) || (pick !== undefined && t >= timeOf(pick))) continue;
+      if (hears(a, q, score, q.score !== undefined, voice.owner === null, mix.slot)) pick = a;
+    }
+    if (pick !== undefined) out.add(pick);
+  };
+  for (const side of Object.values(anchor)) visit(side);
 }
 
 /**

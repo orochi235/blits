@@ -46,14 +46,18 @@ function whole(log: readonly Paced[], n: number): number {
  */
 export class Pace {
   private log: Paced[];
+  /** Its first clock, in force for every host time before the next: see `holds`. */
+  private first: Pick<Paced, 'anchorNow' | 'seq'>;
 
   constructor(
     private readonly keeps: boolean,
     log: Paced[] = [
       { anchorNow: 0, anchorElapsed: 0, rate: 1, ramp: null, seq: Number.NEGATIVE_INFINITY },
     ],
+    first?: Pick<Paced, 'anchorNow' | 'seq'>,
   ) {
     this.log = log;
+    this.first = first ?? (log[0] as Paced);
   }
 
   private get clock(): Paced {
@@ -67,7 +71,10 @@ export class Pace {
 
   /** Mix time at host time `u`, anchoring a clock set before the first sync there. */
   sync(u: number): number {
-    if (this.waiting) this.log = [{ ...this.clock, anchorNow: u, anchorElapsed: u }];
+    if (this.waiting) {
+      this.log = [{ ...this.clock, anchorNow: u, anchorElapsed: u }];
+      this.first = this.clock;
+    }
     return this.reading(u);
   }
 
@@ -75,6 +82,13 @@ export class Pace {
   reading(u: number): number {
     if (this.waiting) return u;
     return clampTime(elapsedWith(this.log[this.on(u)] as Clock, u));
+  }
+
+  /** Whether the log still has the clock in force at host time `u`, where `reading` guesses by a later one. */
+  holds(u: number): boolean {
+    const oldest = this.log[0] as Paced;
+    const { anchorNow, seq } = this.first;
+    return oldest.anchorNow <= u || (oldest.anchorNow === anchorNow && oldest.seq === seq);
   }
 
   /** Where in the log the clock in force at host time `u` is. */
@@ -289,6 +303,6 @@ export class Pace {
     const log = this.log;
     let n = 1;
     while (n < log.length && (log[n] as Paced).anchorNow < u) n++;
-    return new Pace(this.keeps, log.slice(0, whole(log, n)));
+    return new Pace(this.keeps, log.slice(0, whole(log, n)), this.first);
   }
 }

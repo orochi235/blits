@@ -5,6 +5,7 @@ import { Mixer } from '../../mix/mixer.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
+import { unfixAhead } from '../../time/transport/announce.js';
 import { motionWakeAt } from '../../time/transport/doze.js';
 import { type Frame, Transport } from '../../time/transport/transport.js';
 import { fadesThen } from '../../voice/fade.js';
@@ -13,7 +14,7 @@ import { freshOf, meet, origin, originate } from '../../voice/records/held.js';
 import { cuedById } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import { bandsAt, controlsAt, copyHeld, lastWithin, restedBy } from '../history.js';
-import { readHostTouches } from '../host-touches.js';
+import { touchedFields } from '../host-touches.js';
 import { begunEarly, type Cut, cuedEarly, doneEarly, noteBegun, within } from '../seek/cut.js';
 import { Store } from '../seek/store.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
@@ -109,6 +110,7 @@ export function projectAll(
   c.announced = (
     ahead ? transport.announced : transport.announced.filter((a) => within(cut, a.seq))
   ).map((a) => ({ ...a }));
+  if (!ahead && kept) unfixAhead(c.announced, u);
   const copies = new Map<Mixer<unknown, unknown>, Mixer<unknown, unknown>>();
   // Read back, a mix dropped after the cut is on, as a seek there puts it back.
   let members = stopped === undefined ? transport.members : [stopped];
@@ -270,11 +272,11 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       ? Object.create(host, ownFields(was.fields))
       : undefined;
   if (was) c.hostThen = was;
-  const touched = readHostTouches(mix, cut.seq);
+  const touched = mix.hostTouches.get(cut.seq);
   if (touched !== undefined && typeof host === 'object' && host !== null) {
     const scoped = new Store<I, object>();
     c.hostFor = (subject) => {
-      const fields = touched.get(subject)?.snapshots?.at(-1);
+      const fields = touchedFields(touched, subject);
       if (fields === undefined) return then ?? host;
       let view = scoped.get(subject);
       if (view === undefined) {
@@ -361,10 +363,10 @@ export function recall<I, O>(
   c?: Mixer<I, O>,
   copy?: Voice<I, O>,
 ): Subject<unknown> | undefined {
+  const left = voice.left?.at(subject, cut);
   const live =
-    voice.left?.at(subject, cut) ??
-    heldAt(voice, subject, recordOf(mix, voice, subject), t, cut.seq);
-  if (live === undefined) return undefined;
+    left === undefined ? heldAt(voice, subject, recordOf(mix, voice, subject), t, cut.seq) : left;
+  if (live == null) return undefined;
   const inputs = live.inputs;
   const replay =
     inputs !== undefined && (inputs[inputs.length - 1]?.seq ?? -1) > cut.seq

@@ -64,6 +64,39 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A probe into an object whose class has a getter for a channel with no rest no longer throws where the getter gives
   `undefined`.
 
+- History with `inputs` tells a host field that changed from one that didn't for every type `structuredClone` copies by
+  value. A read back called a channel `stepped` where a patch read an unchanged `Error`, boxed primitive, `DOMRect`, or
+  view of shared memory, and kept the old `maxByteLength` of a buffer the host replaced. Shared memory written in place is now recorded.
+
+- History with `inputs` keeps every host value read in a frame that `touch` was called more than once in. `touch()` dropped
+  the values `touch(subject)` had recorded in that frame, before and after it, so a read back could show another subject's value, or call a
+  channel `exact` whose step had read a value since replaced. A touch of one subject no longer shows in what another reads back.
+
+- A subject brought back into a voice it had faded out of reads as out of it after a seek or a read back to while it was
+  out, where a record from after it came back was shown.
+
+- A subject dropped after an earlier seek back keeps its state when a later seek goes back to before the drop. It was put
+  back as it stood at the earlier seek, or met afresh.
+
+- Seeking back over subjects keyed by a string or number, first read and dropped after the moment sought, no longer keeps
+  their records for the voice's life.
+
+- A voice anchored with `resolver: 'next'` starts at the mark it waited for once a grid coarser than `history.ms` lands it, where
+  a history store had taken that mark and the voice moved to a later one.
+
+- `Mix.marks` and `Transport.marks` throw `HistoryMiss` only for a range that holds an announcement memory let go of, not for one
+  between two of them.
+
+- A mark announced for a time before the oldest rate change memory still holds reads at its true mix time once `prepare`
+  loads the older changes back. A history store was given its time by the later rate, for good.
+
+- A read back to before a rate change times a paged mark still ahead of it by the rate then, as a seek there does, and both
+  tell a mark ahead by host time, so one behind a clock that later ran backward is timed right too.
+
+- Pages loaded by `prepare` and never read are let go of after `history.ms` of host time on a paused mix with nothing left to page, where they stayed for good.
+
+- A history store is given the host fields a touched subject read where `keyOf` threw at the first probe and answered at the next.
+
 - With a history store, a paused mix pages the step counts it lets go of, where it dropped them, and no longer keeps rows
   of a subject's earlier lives for frames it has let go of.
 

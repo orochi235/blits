@@ -1,5 +1,6 @@
 import type { MarkName } from '../../types.js';
 import { HistoryMiss, type Pager } from '../history/paging.js';
+import { lastIndex } from '../history/sorted.js';
 import { defaults, type Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Listed } from '../time/transport/book-items.js';
@@ -74,12 +75,17 @@ function announcements(
   if (pager === null || hi < lo) return live;
   let missing = Number.POSITIVE_INFINITY;
   for (const [scope, bySlot] of Object.entries(pager.markGaps)) {
-    for (const [origin, gap] of bySlot) {
+    for (const [origin, gone] of bySlot) {
       const visible =
         scope === 'own' && slot !== undefined
           ? origin === slot
           : origin < 0 || transport.holds(origin);
-      if (visible && hi >= gap.from && lo <= gap.to) missing = Math.min(missing, gap.time);
+      if (!visible) continue;
+      for (let i = lastIndex(gone, lo, false) + 1; i < gone.length; i++) {
+        const { at, time } = gone[i] as (typeof gone)[number];
+        if (at > hi) break;
+        if (time < missing) missing = time;
+      }
     }
   }
   if (missing === Number.POSITIVE_INFINITY) return live;

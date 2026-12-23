@@ -19,7 +19,7 @@ it('clears a compacted mark gap after restoring its independently keyed rows', a
   m.sync(0);
   for (const at of [10, 20, 30]) m.announce('beat', { at });
   for (const at of [50, 100, 150]) m.sync(at);
-  expect(m.transport.pager?.markGaps.own.get(m.slot)?.time).toBe(20);
+  expect(m.transport.pager?.markGaps.own.get(m.slot)?.[0]?.time).toBe(20);
   await m.prepare(50);
   expect(cover(m.transport, 50)).toBe(true);
   expect(

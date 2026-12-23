@@ -439,6 +439,8 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   }
   // In id order, which a voice cued again after later ones keeps by going in at its place.
   insertById(mix.cued, voice);
+  // A field no voice read before it is recorded from this frame on.
+  if (voice.patch.reads !== undefined) mix.hostRead = -1;
   if (!mix.anyCalls && calls(voice, mix.channels)) mix.anyCalls = true;
   mix.markIx.add(mix, voice);
   scoredAdd(mix, voice);

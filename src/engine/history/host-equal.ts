@@ -1,4 +1,8 @@
-/** Whether serialized host fields describe the same values and object references. */
+/**
+ * Whether serialized host fields describe the same values and object references. It tells apart
+ * every type `structuredClone` copies by value; one that cannot be read at once, as a `Blob`, reads
+ * as changed.
+ */
 export function same(a: unknown, b: unknown): boolean {
   return equal(a, b, new Map(), new Map());
 }
@@ -30,10 +34,29 @@ function equal(
       a.byteLength === b.byteLength &&
       equal(a.buffer, b.buffer, left, right)
     );
-  if (a instanceof ArrayBuffer && b instanceof ArrayBuffer) {
+  if (isBuffer(a) && isBuffer(b)) {
+    if (
+      a.byteLength !== b.byteLength ||
+      a.maxByteLength !== b.maxByteLength ||
+      a.resizable !== b.resizable ||
+      a.growable !== b.growable
+    )
+      return false;
     const bytes = new Uint8Array(b);
-    return a.byteLength === b.byteLength && new Uint8Array(a).every((n, i) => n === bytes[i]);
+    return new Uint8Array(a).every((n, i) => n === bytes[i]);
   }
+  if (a instanceof Error && b instanceof Error)
+    return (
+      a.name === b.name &&
+      a.message === b.message &&
+      a.stack === b.stack &&
+      Object.hasOwn(a, 'cause') === Object.hasOwn(b, 'cause') &&
+      equal(a.cause, b.cause, left, right)
+    );
+  if (isBoxed(a)) return Object.is(a.valueOf(), b.valueOf());
+  // A clone keeps this method only on a platform type such as `DOMRect`, which lists its fields by it.
+  const { toJSON } = a as { toJSON?: unknown };
+  if (typeof toJSON === 'function') return equal(toJSON.call(a), toJSON.call(b), left, right);
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return false;
   } else {
@@ -50,4 +73,22 @@ function equal(
         equal((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], left, right),
     )
   );
+}
+
+/** ES2024's fields of a buffer, which the package's `lib` does not type. */
+type Buffer = ArrayBufferLike & {
+  readonly maxByteLength?: number;
+  readonly resizable?: boolean;
+  readonly growable?: boolean;
+};
+
+function isBuffer(v: object): v is Buffer {
+  return (
+    v instanceof ArrayBuffer ||
+    (typeof SharedArrayBuffer !== 'undefined' && v instanceof SharedArrayBuffer)
+  );
+}
+
+function isBoxed(v: object): boolean {
+  return v instanceof Number || v instanceof String || v instanceof Boolean || v instanceof BigInt;
 }

@@ -242,6 +242,7 @@ const tables: Record<string, string[]> = {
   'a drop of the subject, or its collection where it is an object': [
     'engine/history/seek/places.ts: at',
     'engine/history/seek/places.ts: refs',
+    'engine/history/seek/restored.ts: went',
     'engine/mix/mixer.ts: chains',
     'engine/mix/mixer.ts: restStamps',
     'engine/subject/numbers.ts: refs',
@@ -255,6 +256,8 @@ const tables: Record<string, string[]> = {
     'engine/history/seek/places.ts: placed',
     'engine/history/seek/places.ts: unplaced',
     'engine/history/seek/restored.ts: at',
+    'engine/history/seek/restored.ts: later',
+    'engine/history/seek/restored.ts: standing',
     'engine/mix/mixer.ts: dozed',
     'engine/mix/mixer.ts: hostTouches',
     'engine/mix/mixer.ts: staggerJournals',

@@ -22,7 +22,8 @@ export interface Announced {
   mix: string | undefined;
   /**
    * Its mix time, fixed when a store takes the clocks before it out of memory, which reading `at`
-   * through the clocks left would misplace: see `markAt`.
+   * through the clocks left would misplace: see `markAt`. Unset for one announced behind the clocks
+   * memory still had, which reads by the oldest held until they are loaded back.
    */
   t?: number;
 }
@@ -52,6 +53,15 @@ export function announce(
     const to = stage.transport(transport);
     to.announced.push({ ...mark, seq: to.seq });
   });
+}
+
+/**
+ * Unfixes the marks still ahead of host time `u`, where a seek or a read back lands: they are read
+ * through the clocks in force there, not those a store fixed them by later. By host time, since a
+ * clock run backward can read an earlier mix time at a mark still ahead.
+ */
+export function unfixAhead(marks: readonly Announced[], u: number): void {
+  for (const a of marks) if (a.t !== undefined && a.at > u) a.t = undefined;
 }
 
 /** Lands marks announced as now before the first sync. */

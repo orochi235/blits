@@ -17,6 +17,7 @@ import { boundsCue } from '../../time/cue-layer.js';
 import { sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
 import { place } from '../../time/place.js';
+import { unfixAhead } from '../../time/transport/announce.js';
 import { changedAsleep } from '../../time/transport/doze.js';
 import { HELD } from '../../time/transport/stamps.js';
 import type { Frame, Transport } from '../../time/transport/transport.js';
@@ -40,6 +41,7 @@ import {
   restedBy,
   unread,
 } from '../history.js';
+import { watchLeavings } from '../leave-expiry.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
 import { hostAhead, hostAt, madeTo, nextStamp, record, replay } from '../tape/tape.js';
 import { cover, coverFrame, cut, seekable } from '../unpage.js';
@@ -283,25 +285,30 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
     const every = apart(mix.opts.history as { every?: number });
     const now = (subject: I, held: Subject<unknown> | undefined, at: Moment) =>
       heldAt(voice, subject, held, at.t, at.seq);
-    const restored: Restored<I> = new Restored(records, now, (live, at, mine) => {
-      const h = restore(mix, voice, live, at, every, mine);
-      if (h === undefined) return h;
-      if (h.reaches) voice.seen++;
-      if (voice.out?.rest && isRested(h)) {
-        voice.restedCount++;
-        voice.restedRecords ??= new Set();
-        voice.restedRecords.add(h);
-      } else {
-        h.restedAt = Number.NaN;
-        h.restedSeq = Number.POSITIVE_INFINITY;
-      }
-      if (!(h.since <= restored.top)) listEarly(voice, h);
-      return h;
-    });
+    const restored: Restored<I> = new Restored(
+      records,
+      now,
+      (live, at, mine) => {
+        const h = restore(mix, voice, live, at, every, mine);
+        if (h === undefined) return h;
+        if (h.reaches) voice.seen++;
+        if (voice.out?.rest && isRested(h)) {
+          voice.restedCount++;
+          voice.restedRecords ??= new Set();
+          voice.restedRecords.add(h);
+        } else {
+          h.restedAt = Number.NaN;
+          h.restedSeq = Number.POSITIVE_INFINITY;
+        }
+        if (!(h.since <= restored.top)) listEarly(voice, h);
+        return h;
+      },
+      (h) => voice.patch.state === undefined && h.snaps === undefined,
+    );
     records = restored;
     voice.subjects = records;
   }
-  (records as Restored<I>).back(t, cut, future);
+  if ((records as Restored<I>).back(t, cut, future)) watchLeavings(mix, voice);
 }
 
 /**
@@ -513,8 +520,7 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
   transport.undrop(seq, t === frame.at);
   // What history kept after the frame is let go; the tape holds the calls that made it.
   transport.announced = transport.announced.filter((a) => a.seq <= seq);
-  // A mark still ahead of the moment sought is read through the clocks played on from there.
-  for (const a of transport.announced) if (a.t !== undefined && a.t > t) a.t = undefined;
+  unfixAhead(transport.announced, u);
   transport.frames.set(transport.frames.all().filter((f) => f.seq <= seq));
   if (transport.pacedSeq > seq) {
     transport.pace = null;
@@ -623,6 +629,8 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
 
   // What history kept after `t` is let go; the tape holds the calls that made it.
   mix.hostLog = mix.hostLog.filter((e) => e.seq <= seq);
+  // A seek that fails gives the numbers of its frames out again.
+  mix.hostRead = -1;
   for (const frame of mix.hostTouches.keys()) if (frame > seq) mix.hostTouches.delete(frame);
   // An event stamped by `t` but first sent in a later frame goes too: playing on sends it again.
   sift(mix.sent, mix.sentIn, (e, frame) => e.timestamp <= t && frame <= seq);

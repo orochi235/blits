@@ -160,8 +160,12 @@ export function cut(transport: Transport, seq: number): void {
     load.records = load.records.filter((r) => r.seq <= seq);
     load.canceled ||= load.seq === undefined ? load.t > transport.now : load.seq > seq;
   }
-  for (const gaps of Object.values(pager.markGaps))
-    for (const [slot, gap] of gaps) if (seq < gap.seq) gaps.delete(slot);
+  for (const bySlot of Object.values(pager.markGaps))
+    for (const [slot, gone] of bySlot) {
+      const kept = gone.filter((g) => g.seq <= seq);
+      if (kept.length > 0) bySlot.set(slot, kept);
+      else bySlot.delete(slot);
+    }
   if (pager.frame !== null && pager.frame.seq > seq) pager.frame = { at: transport.now, seq };
   const loaded = pager.loaded;
   if (loaded !== null) loaded.records = loaded.records.filter((r) => r.seq <= seq);
