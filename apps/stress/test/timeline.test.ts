@@ -216,18 +216,23 @@ test('does not keep a post-start checkpoint in preroll', async () => {
   }
 });
 
-test('respects the retained history horizon after a rewind', () => {
+test.each([
+  ['jump', [0.1, 0, 0.9], 30],
+  ['scrub', [0.3, 0], 37],
+])('a %s back past what history keeps lands on the earliest time it does', (_, next, last) => {
   const t = timelineBuild.build(1, 0.1, false);
-  const restore = scriptedEditor(1, [0.1, 0, 0.9]);
+  const restore = scriptedEditor(1, next);
   const ed = editor(1, t);
   restore();
   try {
     t.m.sync(0);
-    t.m.sync(80_000);
-    t.m.seek(30_000);
-    expect(t.m.horizon).toBeGreaterThan(3000);
-    ed.act(30, 5000);
-    expect(ed.stats().seeks).toBe(0);
+    for (let at = 1000; at <= 80_000; at += 1000) t.m.sync(at);
+    t.m.seek(21_000);
+    const { horizon } = t.m;
+    expect(horizon).toBeGreaterThan(19_000);
+    for (let f = 30; f <= last; f++) ed.act(f, 5000);
+    expect(t.m.now).toBe(horizon);
+    expect(ed.stats().seeks).toBe(last - 29);
     expect(ed.findings()).toEqual([]);
   } finally {
     t.m.close();

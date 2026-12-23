@@ -36,22 +36,22 @@ export function editor(seed: number, t: Timeline) {
     if (recent.length > RECENT) recent.shift();
   };
 
+  /** Where a seek toward mix time `to` lands: no earlier than history reaches. */
+  const reachable = (to: number) => Math.max(t.m.horizon, to);
+
   function seek(f: number, to: number, what: string): void {
     const { m } = t;
-    const target = Math.max(0, to);
+    const target = reachable(to);
     const from = m.now;
-    const horizon = m.horizon;
     try {
       m.seek(target);
       seeks++;
     } catch (e) {
-      if (target >= horizon) {
-        found.push({
-          kind: 'fail',
-          at: f,
-          what: `${what} from mix time ${from.toFixed(3)} to ${target.toFixed(3)} threw ${String(e)}; recent: ${recent.join('; ')}`,
-        });
-      }
+      found.push({
+        kind: 'fail',
+        at: f,
+        what: `${what} from mix time ${from.toFixed(3)} to ${target.toFixed(3)} threw ${String(e)}; recent: ${recent.join('; ')}`,
+      });
     }
   }
 
@@ -79,7 +79,7 @@ export function editor(seed: number, t: Timeline) {
     const { m, reel } = t;
     switch (op.kind) {
       case 'seek':
-        log(f, `seek ${m.now.toFixed(1)} → ${Math.max(0, op.to).toFixed(1)}`);
+        log(f, `seek ${m.now.toFixed(1)} → ${reachable(op.to).toFixed(1)}`);
         seek(f, op.to, 'a jump');
         return;
       case 'scrub':
