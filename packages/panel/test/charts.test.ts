@@ -133,6 +133,10 @@ describe('ColorStrip', () => {
       [99, 100, 'c'],
     ]);
   });
+  it('leaves the last pixel to the sample before one that starts at the right edge and runs on', () => {
+    const cells = cellsOf([0, 100, 200], [['red'], ['green'], ['blue']], (t) => t, 100);
+    expect(cells).toEqual([{ x0: 0, x1: 100, colors: ['red'] }]);
+  });
   it('never paints two samples over one pixel', () => {
     const times = Array.from({ length: 720 }, (_, i) => i * (1000 / 60));
     const colors = times.map(() => half);

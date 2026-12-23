@@ -30,6 +30,8 @@ section here.
   channel that stays at `1e308` showed nothing.
 - Picking a subject keeps the plan's marks from before its first sample on the axis. On a mix running
   backward those are the marks to come, and they vanished.
+- `ColorStrip` keeps its last pixel for the color shown there when a later sample starts right at the end of
+  its `range`.
 
 ## 3.0.0
 
