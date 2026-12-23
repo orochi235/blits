@@ -38,6 +38,61 @@
    "at": "2026-12-20T01:23:49.588Z",
    "matcher": "gpt-6.2-sol",
    "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.25935470000000005,
+   "minutes": 1.6790666666666667,
+   "at": "2026-12-23T00:48:13.725Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.28577020000000003,
+   "minutes": 1.6874500000000001,
+   "at": "2026-12-23T00:50:04.394Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2256976,
+   "minutes": 1.31905,
+   "at": "2026-12-23T00:51:28.584Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2004197,
+   "minutes": 1.0419,
+   "at": "2026-12-23T00:52:35.037Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2383088,
+   "minutes": 1.3125,
+   "at": "2026-12-23T00:53:56.308Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -388,6 +443,200 @@
      3
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "A paused mix retains every distinct subject dropped during a stagger",
+   "where": "src/engine/voice/records/held.ts:203 (sweepMeetings)",
+   "severity": "medium",
+   "scenario": "Pause a mix with finite in-memory history and a general spring voice with a positive stagger. On each host sync, probe and drop a new object subject. The drop removes its live meeting, and held-frame expiration removes the middle frames, but the sweep keeps the newest removal of every distinct subject and trimMeetings only trims against the oldest frame, which stays fixed while paused. The log strongly retains every object until the clock advances, so its memory grows indefinitely even though only a bounded window of recent frames can be sought.",
+   "fix": [
+    "src/engine/history/frames.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "design",
+   "cause": "deduplication only compares removals of the same subject",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Dropping an object can lose its live record before its key lookup throws",
+   "where": "src/engine/voice/records/held.ts:275 (unkey)",
+   "severity": "medium",
+   "scenario": "Use a history store and a keyOf backed by an object registry that throws for unregistered objects, like the lookup-refusal pattern exercised in test/held-keys.test.ts. Probe a registered object during a staggered spring's delay, then unregister it and call drop. dropIn has already deleted the live record when unkey calls keyOf again, so the throw interrupts removal from met and release of motion state. Re-registering the object and retrying drop cannot clear its old paging key because dropIn now sees no live record and skips unkey. The key already assigned to the removed record should suffice for cleanup.",
+   "fix": [
+    "src/engine/voice/drop.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "design",
+   "cause": "teardown recomputes the subject key after deleting the record",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A failed first probe consumes the stagger answer for a replayed meeting",
+   "where": "src/engine/voice/records/held.ts:100 (held)",
+   "severity": "medium",
+   "scenario": "Record a stateful voice first meeting a subject with a 100 ms stagger, then seek to the frame before that meeting. On the next probe, let the patch's state initializer throw once. Retry the probe with the initializer working. The failed probe already took the saved 100 ms answer and logged it as given, but installed no record. The retry can ask the stagger callback again and use its current answer, such as 200 ms after a host setting changed. It should still use the saved answer for the meeting that never completed.",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts",
+    "src/engine/voice/stagger/staggers.ts"
+   ],
+   "size": "design",
+   "cause": "replay journal commits before record initialization succeeds",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A nested read in stagger can leave history with a different delay from the live record",
+   "where": "src/engine/voice/records/held.ts:101 (held)",
+   "severity": "medium",
+   "scenario": "With history enabled, have a stagger callback probe its own subject once under a reentrancy guard. Return 20 ms from the inner invocation and 100 ms from the outer invocation. The inner read publishes the record using 20 ms. The outer delayOf still writes 100 ms into the stagger ledger for that same meeting before held discovers the published record and discards its own answer. History should record the delay of the meeting that actually stood.",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts"
+   ],
+   "size": "function",
+   "cause": "stagger ledger is written before resolving which meeting stands",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An unreachable stagger origin can pin earlier records after its subject is dropped",
+   "where": "src/engine/voice/records/held.ts:394 (listEarly)",
+   "severity": "medium",
+   "scenario": "On a looping stateful voice decelerating to rate zero, probe one subject whose stagger runs out during the ramp and another whose stagger is beyond where the voice stops. The second record sets earlyUntil to Infinity. Drop that subject before the first origin passes. unrecord deletes the second record but leaves the cached deadline at Infinity while the finite-origin record remains. Subsequent visits still refuse to prune it, and the voice can keep the first subject's patch state alive through the early set even after the application releases the subject. The remaining record should be eligible for cleanup at its own origin.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "removing the maximum origin leaves the cached cleanup deadline unchanged",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A nested read in target can initialize the same patch state twice",
+   "where": "src/engine/voice/records/held.ts:102 (held)",
+   "severity": "medium",
+   "scenario": "Use a stateful patch and a target predicate that probes the same subject once under a reentrancy guard, then returns true. The nested read installs the record and calls patch.state. The outer read calls freshOf and patch.state again before checking whether the nested read installed the record. A state factory that instruments initialization sees two calls for the one live meeting, and a failure in that redundant call can throw out of a probe even though its record was already initialized.",
+   "size": "function",
+   "cause": "the record lookup happens after state initialization",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/voice/records/held.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Waiting records stay in the early list after their object subjects are garbage-collected while the clock is held",
+   "where": "src/engine/voice/records/held.ts:386 (listEarly)",
+   "severity": "medium",
+   "scenario": "Pause a mix with a looping stateful patch whose stagger is 500 ms, then probe transient object subjects without keeping them. The per-subject store is weak, but every probe puts its new record and patch state into voice.early. The objects can be collected while their records stay; unearly only removes records whose origin has passed, so replacing objects throughout the pause grows retained patch state without bound.",
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/voice/fade.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "the early-origin index owns records independently of their weak subject keys",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A nested read from keyOf can count the same reached subject twice",
+   "where": "src/engine/voice/records/held.ts:130 (held)",
+   "severity": "medium",
+   "scenario": "Use the same-subject nested lane probe pattern in test/callbacks.test.ts with a history store and put the one-shot nested probe in an object subject's keyOf callback, returning its stable ID both times. If the nested probe meets the subject, it publishes and counts the record during key lookup. The outer call then overwrites that record and increments seen again, leaving a fade at rest with a count higher than the number of subjects. The nested meeting should stand.",
+   "fix": [
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "function",
+   "cause": "key lookup can reenter after the last record check",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "carried": {
@@ -454,5 +703,23 @@
   "after": 5,
   "lines": 1026
  },
- "lines": 502
+ "lines": 502,
+ "reviewAt": "b8497cd8cbb9cb4daad6e09049e5b13a777ace17",
+ "fixMoves": [
+  {
+   "run": 398,
+   "after": 3,
+   "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "to": "8a9871515e3a1de8791f3a6907b6bca27ab574e6",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "8a9871515e3a1de8791f3a6907b6bca27ab574e6",
+   "to": "b8497cd8cbb9cb4daad6e09049e5b13a777ace17",
+   "kept": 0.984
+  }
+ ]
 }

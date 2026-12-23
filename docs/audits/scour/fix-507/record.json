@@ -1,0 +1,298 @@
+{
+ "run": 507,
+ "areas": [
+  {
+   "area": "core.voice.records.held",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "src/engine/history/frames.ts",
+        "src/engine/history/seek/seek.ts",
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/drop.ts",
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts",
+        "src/engine/voice/fade.ts",
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/delay.ts",
+        "src/engine/voice/stagger/staggers.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/delay.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] a nested read in `target` initializes the same patch state twice, scour: fixed d633a0dc8. I couldn't reach the ledger's exact route (a stateful patch, with a nested `probe`) through the public API, so the `state` test calls `mixer.held` directly.",
+       "sha": "d633a0dc8"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] a nested read from `keyOf` counts the same subject twice, scour: fixed d633a0dc8",
+       "sha": "d633a0dc8"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] a paused mix keeps every subject dropped during a stagger, scour: fixed 1ab51934d",
+       "sha": "1ab51934d"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] dropping an object loses its live record when its key lookup throws, scour: fixed 491139ddc. Behavior change: `keyOf` is now asked once per subject and its answer kept (documented in `src/types/mix.ts` and `docs/decisions.md`).",
+       "sha": "491139ddc"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] waiting records stay listed after their object subjects are collected while the clock is held, scour: fixed 95bae4ff6. Question: is one extra WeakRef per staggered object-subject meeting acceptable? A noisy microbench (two runs each) showed no slowdown: 3454/2627 ns per meeting before, 2018/2127 after.",
+       "sha": "95bae4ff6"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] an unreachable stagger origin pins earlier records after its subject is dropped, scour: fixed 95bae4ff6",
+       "sha": "95bae4ff6"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] a failed first probe uses up the stagger answer for a replayed meeting, scour: fixed d633a0dc8",
+       "sha": "d633a0dc8"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] a nested read in `stagger` leaves history with a different delay from the live record, scour: fixed d633a0dc8",
+       "sha": "d633a0dc8"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour507-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 461,
+       "total": 461
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.6165904000000006,
+     "minutes": 20.997623529411765
+    }
+   ]
+  },
+  {
+   "area": "core.voice.due",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts",
+        "src/engine/marks/arc-cue.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts",
+        "src/engine/time/span-plan.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "src/engine/voice/due.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] a replacement is refused at a backward owner's zero-time cue though the child starts there, scour: fixed 094db1711",
+       "sha": "094db1711"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] a patch declaring a string host's `length` cannot be cued, scour: fixed 9ee45604f",
+       "sha": "9ee45604f"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] a stagger error leaves a partial blend or arc playing without handles, scour: fixed c68203ee3. On replay the tape still cues a blend's members one at a time, so this covers the live cue only. The existing `it.fails` test, \"a cue the tape makes again is not lost where its callback throws\", still stands.",
+       "sha": "c68203ee3"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] a span fit that throws on the second blend member leaves the first playing, scour: fixed c68203ee3. The limit on D30 applies here too: on replay the fit is still asked about partial sets.",
+       "sha": "c68203ee3"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] a motion on a numeric channel with no rest value keeps the previous kit's angle arithmetic, scour: fixed a06e91ae2",
+       "sha": "a06e91ae2"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] cueing a shared tween on an angle channel changes an earlier linear cue of it, scour: fixed a06e91ae2. Behavior change: that second cue is now refused while any voice plays the tween (in the changelog and `docs/decisions.md`).",
+       "sha": "a06e91ae2"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] projecting across a parked cue asks again for a recorded stagger, scour: fixed 42efd50ff",
+       "sha": "42efd50ff"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] the every-frame due list keeps retired owners reachable once the mix goes idle, scour: fixed 49a4d417d. Question: is one scan of the every-frame list acceptable in a frame where a voice retired? `bench/frame.mjs` spans and churn showed no measurable slowdown over 10 interleaved runs on a noisy machine.",
+       "sha": "49a4d417d"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] ramping from rest after seeking past a finite voice's end leaves it live, scour: fixed 83cd630f2",
+       "sha": "83cd630f2"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour507-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 461,
+       "total": 461
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 4.068664200000001,
+     "minutes": 23.622326470588238
+    }
+   ]
+  }
+ ],
+ "commit": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T22:48:24.587Z"
+}

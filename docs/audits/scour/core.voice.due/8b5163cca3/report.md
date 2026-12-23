@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.voice.due` (3 files, 815 lines) at the 
 `8b5163cca3`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report core.voice.due` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D29 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.33. `skulkr scour report core.voice.due` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        4 |   4 |        4 |   4 |   0 |          – |      – |        – | $0.29 |    $0.07 |     2.0 |
 |   2 | codex  |        3 |   0 |        4 |   1 |   3 |        4.1 |    0.1 |     2.0% | $0.25 |    $0.14 |     1.4 |
 |   3 | codex  |        4 |   2 |        6 |   3 |   1 |        7.0 |    1.0 |    20.5% | $0.40 |    $0.16 |     2.4 |
+|   4 | codex  |        3 |   3 |        9 |   6 |   1 |       14.6 |    5.6 |    38.6% | $0.46 |    $0.16 |     2.7 |
+|   5 | codex  |        2 |   1 |       10 |   6 |   2 |       17.2 |    7.2 |    32.1% | $0.32 |    $0.17 |     1.6 |
+|   6 | codex  |        2 |   1 |       11 |   6 |   3 |       16.0 |    5.0 |    27.8% | $0.43 |    $0.19 |     2.2 |
+|   7 | codex  |        4 |   2 |       13 |   6 |   5 |       16.1 |    3.1 |    21.3% | $0.49 |    $0.20 |     2.4 |
+|   8 | codex  |        2 |   0 |       13 |   5 |   5 |       15.2 |    2.2 |    16.2% | $0.37 |    $0.23 |     2.3 |
+|   9 | codex  |        3 |   2 |       15 |   7 |   5 |       19.4 |    4.4 |    22.0% | $0.39 |    $0.23 |     2.4 |
+|  10 | codex  |        4 |   1 |       16 |   8 |   3 |       25.6 |    9.6 |    23.8% | $0.46 |    $0.24 |     2.4 |
 
 ## Estimates
 
@@ -26,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        10 |       27 |       67.6 |   40.6 |    46.5% |       – |
-| all sources | Chao2     |        10 |       27 |        3.0 |   40.6 |    46.5% |       – |
+| codex       | Chao2     |         7 |       10 |       15.4 |    5.4 |    22.1% |       – |
+| all sources | Chao2     |        17 |       37 |       10.0 |   45.2 |    39.4% |       – |
 
 ## Defects
 
@@ -62,3 +69,13 @@ Each source's column counts the occasions that found the defect.
 | D25 | An out-only anchor bypasses the documented replacement restriction                                                         | src/engine/voice/cue.ts:66 (cue)                |     1 |     1 | low      |
 | D26 | A replayed cue shares its spatial bound with the live voice during projection.                                             | src/engine/voice/cue.ts:346 (aheadOf)           |     3 |     1 | medium   |
 | D27 | A failed cue can leave a GPU timing buffer attached to an unreachable voice.                                               | src/engine/voice/cue.ts:91 (cue)                |     3 |     1 | medium   |
+| D28 | Ramping from rest after seeking past a finite voice's end can leave it live indefinitely                                   | src/engine/voice/due.ts:264 (dueOf)             |     4 |     3 | medium   |
+| D29 | The every-frame due list keeps retired owners reachable after the mix goes idle                                            | src/engine/voice/due.ts:20 (DueQueue)           |     4 |     5 | medium   |
+| D30 | A stagger error can leave a partial blend or arc playing without handles                                                   | src/engine/voice/cue.ts:76 (cue)                |     4 |     2 | medium   |
+| D31 | Cueing a shared tween on an angle channel changes an earlier linear cue of the same tween before its first probe           | src/engine/voice/cue.ts:317 (motionChannel)     |     5 |     3 | medium   |
+| D32 | A motion cued on a numeric channel with no rest value keeps the angle arithmetic of the kit it was previously cued on      | src/engine/voice/cue.ts:308 (motionChannel)     |     6 |     1 | medium   |
+| D33 | An anchored cue can remain in the mix after a span fit rejects it                                                          | src/engine/voice/cue.ts:454 (enter)             |     7 |     2 | medium   |
+| D34 | A patch declaring a string host's length cannot be cued                                                                    | src/engine/voice/cue.ts:255 (hostLacks)         |     7 |     1 | low      |
+| D35 | A replacement is refused at a backward-running owner's zero-time cue even when the child starts there                      | src/engine/voice/cue.ts:70 (cue)                |     9 |     1 | medium   |
+| D36 | A span fit that throws on the second blend member leaves the first member playing                                          | src/engine/voice/cue.ts:111 (cue)               |     9 |     1 | medium   |
+| D37 | Projecting across a parked cue asks again for an already recorded stagger                                                  | src/engine/voice/cue.ts:351 (aheadOf)           |    10 |     1 | medium   |

@@ -39,6 +39,83 @@
    "at": "2026-12-20T01:22:52.112Z",
    "matcher": "gpt-6.2-sol",
    "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.46070640000000007,
+   "minutes": 2.6644666666666668,
+   "at": "2026-12-23T01:21:29.044Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3178879,
+   "minutes": 1.6418833333333334,
+   "at": "2026-12-23T01:23:10.935Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.42817780000000005,
+   "minutes": 2.2403666666666666,
+   "at": "2026-12-23T01:25:29.206Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4880732,
+   "minutes": 2.375166666666667,
+   "at": "2026-12-23T01:27:54.742Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.37166450000000006,
+   "minutes": 2.302683333333333,
+   "at": "2026-12-23T01:30:15.402Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3881005,
+   "minutes": 2.44625,
+   "at": "2026-12-23T01:32:45.151Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4585745,
+   "minutes": 2.42135,
+   "at": "2026-12-23T01:35:12.946Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -672,6 +749,246 @@
      3
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "Ramping from rest after seeking past a finite voice's end can leave it live indefinitely",
+   "where": "src/engine/voice/due.ts:264 (dueOf)",
+   "severity": "medium",
+   "scenario": "Cue a finite voice at rate 0 on a synced mix. Between frames, seek it past its last pass and call `ramp(1, 100)`. The seek initially files an end visit, but the ramp invalidates that entry. At the new anchor the end is already behind the ramp, so `endsAt()` returns Infinity and the scheduler files nothing. A normal sync never makes the live-to-ended transition even though `visitOne` would find the passes exhausted.",
+   "size": "function",
+   "cause": "scheduling a future crossing instead of checking an already reached edge",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "The every-frame due list keeps retired owners reachable after the mix goes idle",
+   "where": "src/engine/voice/due.ts:20 (DueQueue)",
+   "severity": "medium",
+   "scenario": "Sync a plain owner and its last finite child through the child's natural end without history. The owner is visited first in cue order and scheduled again. The child then retires, taking its owner with it in the same sync. Pruning releases both voices, but the new every-frame entry still holds the owner directly. If the host stops syncing the now-inert mix, that entry keeps the departed voice and its state reachable indefinitely.",
+   "size": "design",
+   "cause": "strong voice references in the every-frame queue",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A stagger error can leave a partial blend or arc playing without handles",
+   "where": "src/engine/voice/cue.ts:76 (cue)",
+   "severity": "medium",
+   "scenario": "Blend two patches with one named subject and a stagger callback that throws on its second invocation, or give the callback to a later part of an arc. Preflight succeeds because it has yet to construct the voices' subject lists. The first cue enters the mix and the second throws while constructing its voice. The caller gets no handles, but the first blend member or the arc owner and its earlier parts remain in the mix.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/marks/arc-cue.ts"
+   ],
+   "size": "design",
+   "cause": "committing each member before preparing the rest",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Cueing a shared tween on an angle channel changes an earlier linear cue of the same tween before its first probe",
+   "where": "src/engine/voice/cue.ts:317 (motionChannel)",
+   "severity": "medium",
+   "scenario": "Cue a scalar tween from 350 to 10 on a linear sum channel and leave it unprobed. Cue the same patch on a scalar sum channel with a 360-degree turn in another mix. With no runs yet, checkChannel accepts the incompatible configuration and cuedOn installs angular turns on the shared motion. The first mix's initial stretch can now head for 370, although its channel calls for interpolation toward 10.",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "channel compatibility is enforced only after a subject run exists",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A motion cued on a numeric channel with no rest value keeps the angle arithmetic of the kit it was previously cued on",
+   "where": "src/engine/voice/cue.ts:308 (motionChannel)",
+   "severity": "medium",
+   "scenario": "Cue a numeric tween from 350 to 10 on an angle channel, retire its voice, then cue that patch on an optional numeric channel using last<number>(). Read a fresh subject in the second mix. Its channel has no rest, space or turns, so both validation and application skip the channel. The tween takes the angle's short route through 360 instead of interpolating linearly through 180.",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "function",
+   "cause": "rest-free channel skips arithmetic configuration",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An anchored cue can remain in the mix after a span fit rejects it",
+   "where": "src/engine/voice/cue.ts:454 (enter)",
+   "severity": "medium",
+   "scenario": "Give an existing span child an earliest anchor waiting for a named voice on an explicit score. Cue that voice on the score with a numeric anchor.start while the span's custom fit is set to throw. The new voice is inserted before place runs refloor, which calls the throwing fit. The cue throws before creating its handle or recording itself, but the voice stays in the mix and can play when the fit works again. The failed cue should leave no voice behind.",
+   "fix": [
+    "src/engine/time/place.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "global anchor placement invokes span callbacks after cue insertion",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A patch declaring a string host's length cannot be cued",
+   "where": "src/engine/voice/cue.ts:255 (hostLacks)",
+   "severity": "low",
+   "scenario": "Use a mix with a string host and a patch typed for that host that reads setting.host.length and declares reads: ['length']. The cue reports that host.length is missing even though the string exposes a numeric length, so the same patch only cues with a boxed host or without its read declaration.",
+   "size": "line",
+   "cause": "host field lookup excludes primitives with accessible properties",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A replacement is refused at a backward-running owner's zero-time cue even when the child starts there",
+   "where": "src/engine/voice/cue.ts:70 (cue)",
+   "severity": "medium",
+   "scenario": "After a sync, cue a backward owner at zero without an explicit seek, then cue a fresh glide on its clock at zero in the same frame. The ordinary glide starts immediately via the special case in startsAtCue. Give the same glide subjects and replaces and the earlier check rejects it because startsOn rejects equality on a backward clock. The replacement's documented start-at-cue condition is satisfied on this path.",
+   "size": "function",
+   "cause": "replacement validation uses a different start predicate",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A span fit that throws on the second blend member leaves the first member playing",
+   "where": "src/engine/voice/cue.ts:111 (cue)",
+   "severity": "medium",
+   "scenario": "Call mix.blend with two finite patches under a together span whose custom fit succeeds for one child and throws for two. The blend's preflight accepts both patches. The first cue commits its voice before the second cue reaches trialFit and throws. The failed blend call returns no handles, but its first member stays in the span and continues affecting the mix.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/time/span-plan.ts"
+   ],
+   "size": "design",
+   "cause": "per-member commit precedes the full blend fit",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Projecting across a parked cue asks again for an already recorded stagger",
+   "where": "src/engine/voice/cue.ts:351 (aheadOf)",
+   "severity": "medium",
+   "scenario": "On a taped mix, cue a voice without subjects whose stagger reads a host setting, then probe a subject while that setting gives a 50 ms delay. Seek back before the cue, change the host setting to 200 ms, and project across the cue and probe the same subject. The parked voice still has its recorded 50 ms answer, but its projection copy clears the stagger history and has no answer link to the original, so the projected probe uses 200 ms. A live replay of the cue uses the recorded 50 ms.",
+   "fix": [
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "function",
+   "cause": "parked cue copies bypass the projection stagger link",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "carried": {
@@ -759,5 +1076,23 @@
   "after": 7,
   "lines": 989
  },
- "lines": 815
+ "lines": 815,
+ "reviewAt": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
+ "fixMoves": [
+  {
+   "run": 397,
+   "after": 3,
+   "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "to": "06200e55ae58face8dd32b935cfcc18837c7e9df",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "06200e55ae58face8dd32b935cfcc18837c7e9df",
+   "to": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
+   "kept": 0.984
+  }
+ ]
 }
