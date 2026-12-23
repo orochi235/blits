@@ -14,6 +14,8 @@ const US = [
   ...Array.from({ length: 1025 }, (_, i) => i / 1024),
   // The edges of `steps(22)`, some of whose products with 22 round below the step.
   ...Array.from({ length: 23 }, (_, i) => i / 22),
+  // Just short of 5/11, whose product with 11 rounds up to the step.
+  0.45454543828964233,
   0,
   1,
   -0.1,
@@ -37,7 +39,7 @@ const CASES: Case[] = [
   },
   { name: 'bezier(0, 0.9, 0.2, 1)', easing: { bezier: [0, 0.9, 0.2, 1] }, branchy: false },
   { name: 'bezier(0, 1, 0, 1)', easing: { bezier: [0, 1, 0, 1] }, branchy: false },
-  ...[1, 4, 7, 22].flatMap((n) =>
+  ...[1, 4, 7, 11, 22].flatMap((n) =>
     (['start', 'end'] as const).map((jump) => ({
       name: `steps(${n}, ${jump})`,
       easing: { steps: n, jump } as Easing,
