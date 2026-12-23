@@ -31,6 +31,26 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A freed hold releases the restoration closures for former transport members.
 
 - Queued numbered seeks fall back to reachable time when their retained anchor expires.
+- A fractional stagger on the GPU stays in its current pass until the subject reaches the seam,
+  and is on the start, seam or end it lands on exactly.
+
+- Seeking back restores capped fixed steps from the frames that actually read each subject.
+
+- Fixed-step history attributes sends to their own step, and failed steps discard their own queued events.
+
+- Active fixed-step subjects age out send history even after their last event.
+
+- Rest checks use the function patch’s current weight and the subject’s historical host.
+
+- A bounded role member waiting for its stagger no longer changes the order of the blend.
+
+- Repeated GPU subject drops keep one snapshot for drops that a seek can only cross together.
+
+- GPU reads preserve newer timing after a seek and recalculate future stagger timing when the voice clock changes.
+
+- Nested reads preserve the calling step’s subject state, timing and replay send cutoff.
+
+- A probe retried after a state initializer throws during a seek rebuild initializes fresh state.
 
 - **A frame that numbers many subjects no longer asks every voice about each one.** Since 1.11.0, each subject a mix
   met for the first time was checked against every voice off lanes, so cueing 10,000 one-subject `fn` voices made the

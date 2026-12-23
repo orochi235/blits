@@ -280,6 +280,65 @@ it('restores pre-drop timing when seeking back across a registered subject drop'
   expect(frame(true, false)?.gpu[0]).toBe(25);
 });
 
+it('keeps the first drop snapshot when a GPU subject is reused within a frame', () => {
+  const { m, frame, reads, voice } = both({ history: { ms: 500, tape } });
+  const cell = FOUR[0] as C;
+  m.sync(20);
+  frame(true, false);
+  m.sync(40);
+  frame(true, false);
+  m.sync(50);
+  for (let i = 0; i < 5; i++) {
+    m.drop(cell);
+    frame(true, false);
+  }
+  // biome-ignore lint/complexity/useLiteralKeys: Inspect the private retention state.
+  expect(reads['drops'].get(voice)?.get(cell)).toHaveLength(1);
+  m.seek(45);
+  expect(frame(true, false)?.gpu[0]).toBe(25);
+});
+
+it('compacts GPU drops across expired frames while the clock is paused', () => {
+  const { m, frame, reads, voice } = both({ history: { ms: 50, tape } });
+  const cell = FOUR[0] as C;
+  m.sync(20);
+  frame(true, false);
+  m.sync(40);
+  frame(true, false);
+  m.sync(50);
+  m.rate = 0;
+  for (let i = 1; i <= 200; i++) {
+    m.sync(50 + i * 10);
+    m.drop(cell);
+    frame(true, false);
+  }
+  // biome-ignore lint/complexity/useLiteralKeys: Inspect the private retention state.
+  expect(reads['drops'].get(voice)?.get(cell)?.length).toBeLessThan(64);
+  m.seek(45);
+  expect(frame(true, false)?.gpu[0]).toBe(25);
+});
+
+it('keeps a more recent GPU clock across a seek back', () => {
+  const { m, frame } = both({ lanes: false, history: { ms: 500, tape } });
+  m.sync(20);
+  frame();
+  for (const t of [60, 100]) {
+    m.sync(t);
+    frame(true, false);
+  }
+  m.seek(75);
+  expect(frame(true, false)?.gpu).toEqual([15, 15, 15, 15]);
+});
+
+it('recounts a future stagger when the voice turns backward in the same frame', () => {
+  const { m, h, voice, frame } = both({ lanes: false }, { stagger: (c: C) => c.x * 20 });
+  m.sync(10);
+  voice.out = { from: 1, at: 10, over: 100, rest: false, back: true };
+  expect(frame(true, false)?.gpu).toEqual([10, -10, -30, -50]);
+  h.rate = -1;
+  expect(frame(true, false)?.gpu).toEqual([10, 0, 0, 0]);
+});
+
 it('imports the CPU clock of a subject added to an active GPU voice', () => {
   const { m, frame, relist } = both({});
   const [a, b] = FOUR as [C, C];

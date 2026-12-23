@@ -19,3 +19,22 @@ export function enter<I, O>(mix: Mixer<I, O>, subject: I): boolean {
 export function leave<I, O>(mix: Mixer<I, O>): void {
   mix.asking.pop();
 }
+
+/** Keeps the calling read's settings and send context across a nested read. */
+export function saveRead<I, O>(mix: Mixer<I, O>): (() => void) | undefined {
+  if (mix.readDepth === 0) return undefined;
+  const settings = mix.cued.map((voice) => voice.setting.save());
+  const { voice, subject } = mix.sending;
+  const { heldTo, resends, stepScope } = mix;
+  mix.heldTo = mix.sentTo;
+  mix.resends = 0;
+  mix.stepScope = 0;
+  return () => {
+    for (const restore of settings) restore();
+    mix.sending.voice = voice;
+    mix.sending.subject = subject;
+    mix.heldTo = heldTo;
+    mix.resends = resends;
+    mix.stepScope = stepScope;
+  };
+}

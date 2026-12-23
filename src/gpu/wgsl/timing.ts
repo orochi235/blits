@@ -22,21 +22,49 @@ export const enum Flag {
 export const NONE = 0xffffffff;
 
 /**
- * `blits_clock(raw, flags, start, span, duration, pass_base, last_pass)`: a subject's clock as
- * `Voice.before`, `Voice.shownTime` and `phaseOf`/`passAt` in `src/engine/fold/contribution.ts` read it, with
- * every time less B, the start of the voice's pass: `start` is -B, `span` is span - B (read only
- * under `FINITE`), `pass_base` is B / duration, `last_pass` is passes - 1. Needs nothing in scope.
+ * `blits_clock(raw, raw_low, slack, flags, start, start_low, span, span_low, duration, duration_low, pass_base, last_pass)`:
+ * a subject's clock as `Voice.before`, `Voice.shownTime` and `phaseOf`/`passAt` in
+ * `src/engine/fold/contribution.ts` read it, with every time less B, the start of the voice's pass:
+ * `start` is -B, `span` is span - B (read only under `FINITE`), `pass_base` is B / duration,
+ * `last_pass` is passes - 1. Each `_low` is what its f32 rounded away, so a clock on an edge reads as
+ * on it whatever the edge rounds to; one within `slack` of an edge, the pair's own error, is on it.
+ * Needs nothing in scope.
  */
 export const CLOCK_WGSL = /* wgsl */ `
 struct BlitsClock { shows: bool, elapsed: f32, phase: f32, pass_index: i32 }
 
-fn blits_clock(raw: f32, flags: u32, start: f32, span: f32, duration: f32, pass_base: i32, last_pass: i32) -> BlitsClock {
+// x itself, behind bits the compiler can't fold: a fast-math one reassociates a sum's rounding
+// error away. No flag is as high as the bit it tests, but the flags must come from a buffer.
+fn blits_keep(x: f32, flags: u32) -> f32 {
+  return bitcast<f32>(bitcast<u32>(x) ^ (flags & 0x80000000u));
+}
+
+// a - b, each in two parts.
+fn blits_apart(a: f32, a_low: f32, b: f32, b_low: f32, flags: u32) -> f32 {
+  return blits_keep(a - b, flags) + blits_keep(a_low - b_low, flags);
+}
+
+// How far the clock is past the start of pass q, counted from the row's own.
+fn blits_into(e: f32, e_low: f32, q: f32, duration: f32, duration_low: f32, flags: u32) -> f32 {
+  let seam = blits_keep(q * duration, flags);
+  // Fused: far from its base a pass's start is past what an f32 holds, and rounding it moves the phase.
+  let seam_low = fma(q, duration, -seam) + q * duration_low;
+  return blits_apart(e, e_low, seam, seam_low, flags);
+}
+
+fn blits_clock(raw: f32, raw_low: f32, slack: f32, flags: u32, start: f32, start_low: f32, span: f32, span_low: f32, duration: f32, duration_low: f32, pass_base: i32, last_pass: i32) -> BlitsClock {
   let hidden = BlitsClock(false, 0.0, 0.0, 0i);
   let beginless = (flags & ${Flag.BEGINLESS}u) != 0u;
   let holds = (flags & ${Flag.HOLDS_FIRST}u) != 0u;
   let finite = (flags & ${Flag.FINITE}u) != 0u;
   let no_clock = (flags & ${Flag.NO_CLOCK}u) != 0u;
-  let early = ((no_clock || raw < start) && !beginless) || (flags & ${Flag.UNSTARTED}u) != 0u;
+  let from_start = blits_apart(raw, raw_low, start, start_low, flags);
+  let from_span = blits_apart(raw, raw_low, span, span_low, flags);
+  let on_start = from_start == 0.0 || abs(from_start) < slack;
+  let on_span = from_span == 0.0 || abs(from_span) < slack;
+  let before_start = from_start < 0.0 && !on_start;
+  let after_span = from_span > 0.0 && !on_span;
+  let early = ((no_clock || before_start) && !beginless) || (flags & ${Flag.UNSTARTED}u) != 0u;
   if (early) {
     if (!holds) { return hidden; }
     if ((flags & ${Flag.HELD_CLOCK}u) == 0u) { return BlitsClock(true, start, 0.0, 0i); }
@@ -45,32 +73,29 @@ fn blits_clock(raw: f32, flags: u32, start: f32, span: f32, duration: f32, pass_
   var e = raw;
   var at_start = false;
   if (!beginless) {
-    if (no_clock || raw < start) {
+    if (no_clock || before_start) {
       e = start;
       at_start = true;
-    } else if (finite && raw > span) {
+    } else if (finite && after_span) {
       if ((flags & ${Flag.HIDES_PAST}u) != 0u) { return hidden; }
       if ((flags & ${Flag.FREEZES_AFTER}u) != 0u) { e = span; }
     }
   }
   if (!(duration > 0.0 && duration <= ${literal(MAX_F32)})) { return BlitsClock(true, e, 0.0, 0i); }
-  if (finite && e >= span) { return BlitsClock(true, e, 1.0, last_pass); }
-  // Voice time 0 exactly, which e - start in f32 can't promise once B is large.
-  // At a distant base the packed start may also round to the next pass.
-  let exact_start = e == start && abs(f32(pass_base)) < 8388608.0;
-  if (at_start || exact_start) { return BlitsClock(true, e, 0.0, 0i); }
+  if (finite && !at_start && (on_span || after_span)) { return BlitsClock(true, e, 1.0, last_pass); }
+  // Voice time 0 exactly, which a count of passes from B can't promise once B is large.
+  if (at_start || on_start) { return BlitsClock(true, e, 0.0, 0i); }
+  // Near the row's origin, a sub-ULP offset may have rounded away even on the f64 clock.
+  let origin = abs(f32(pass_base) * duration);
+  let exponent = bitcast<f32>(bitcast<u32>(origin) & 0x7f800000u);
+  let near = max(slack, exponent * 1.1102230246251565e-16);
+  // The f32 quotient may round over a seam either way, so place it by how far each seam is.
   var q = floor(e / duration);
-  // Fused: far from its base a pass's start is past what an f32 holds, and rounding it moves the phase.
-  var r = fma(-q, duration, e);
-  if (r < 0.0) { r += duration; q -= 1.0; }
-  if (r >= duration) {
-    let seam = (q + 1.0) * duration;
-    // At the row's origin, a sub-ULP offset may have rounded away even on the f64 clock.
-    let origin = abs(f32(pass_base) * duration);
-    let exponent = bitcast<f32>(bitcast<u32>(origin) & 0x7f800000u);
-    let half_ulp = exponent * 1.1102230246251565e-16;
-    if (e >= seam || (seam == 0.0 && abs(e) < half_ulp)) { r -= duration; q += 1.0; }
-  }
+  let into = blits_into(e, raw_low, q, duration, duration_low, flags);
+  let past = blits_into(e, raw_low, q + 1.0, duration, duration_low, flags);
+  if (into < 0.0 && -into >= near) { q -= 1.0; }
+  if (past >= 0.0 || -past < near) { q += 1.0; }
+  let r = clamp(blits_into(e, raw_low, q, duration, duration_low, flags), 0.0, duration);
   let offset = i32(q);
   let low = -2147483647i - 1i;
   let high = 2147483647i;
@@ -136,14 +161,26 @@ fn blits_take(o: u32, i: u32) -> BlitsTake {
   if (codes != ${NONE}u) { at = (bitcast<u32>(persub[codes + (i >> 1u)]) >> ((i & 1u) * 16u)) & 0xffffu; }
   let raw = ${col(Col.CLOCK)};
   let delay = persub[delays + at];
-  let diff = raw - delay;
-  let missing = raw - diff;
-  let rounding = (raw - (diff + missing)) + (missing - delay);
+  let diff = blits_keep(raw - delay, flags);
+  let missing = blits_keep(raw - diff, flags);
+  let whole = blits_keep(diff + missing, flags);
+  let rounding = blits_keep(raw - whole, flags) + blits_keep(missing - delay, flags);
   let low = ${col(Col.CLOCK_ERROR)} - persub[${u32At(Col.DELAY_ERROR)} + at];
-  // Recover the low bits before classifying the pass or the start.
+  // Normalize the clock as two parts so rounding the high part cannot move it across an edge.
   var subject_raw = diff;
-  if (abs(diff) <= ${literal(MAX_F32)}) { subject_raw = diff + (rounding + low); }
-  let c = blits_clock(subject_raw, flags, ${col(Col.START)}, ${col(Col.SPAN)}, ${col(Col.DURATION)}, ${i32At(Col.PASS_BASE)}, ${i32At(Col.LAST_PASS)});
+  var subject_low = 0.0;
+  if (abs(diff) <= ${literal(MAX_F32)}) {
+    let correction = rounding + low;
+    subject_raw = blits_keep(diff + correction, flags);
+    if (abs(subject_raw) <= ${literal(MAX_F32)}) {
+      let moved = blits_keep(subject_raw - diff, flags);
+      let kept = blits_keep(subject_raw - moved, flags);
+      subject_low = blits_keep(diff - kept, flags) + blits_keep(correction - moved, flags);
+    }
+  }
+  // Each input's pair is good to about 2^-48 of it.
+  let slack = (abs(raw) + abs(delay)) * 7.105427357601002e-15;
+  let c = blits_clock(subject_raw, subject_low, slack, flags, ${col(Col.START)}, ${col(Col.START_ERROR)}, ${col(Col.SPAN)}, ${col(Col.SPAN_ERROR)}, ${col(Col.DURATION)}, ${col(Col.DURATION_ERROR)}, ${i32At(Col.PASS_BASE)}, ${i32At(Col.LAST_PASS)});
   if (!c.shows) { return hidden; }
   var held = false;
   if ((flags & ${Flag.FADE}u) != 0u) {

@@ -1,4 +1,4 @@
-import type { Channel, Patch, Signal } from '../../types.js';
+import type { Channel, Signal } from '../../types.js';
 import { nearly } from '../../values/geometry/nearly.js';
 import { shortWay } from '../../values/geometry/turns.js';
 import { ownTime, remapSlope, sourceOf, sourcePhase } from '../../values/motion/easing/remap.js';
@@ -23,9 +23,10 @@ import { checkWrites, type Voice } from '../voice/voice.js';
 
 import { endsKept, numericGeometry } from './channels.js';
 import { type Key, restsAt } from './fold.js';
-import { logSend, rebuildMark } from './step-sends.js';
+import { batchEnds, noteBatch } from './step-batches.js';
+import { logSend, rebuildMark, trimSendLog } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
-import { frameGap, Primed } from './weigh.js';
+import { Primed, placeSetting } from './weigh.js';
 
 /**
  * A record after a seek that rebuilds: fresh state, stepped again from where the voice's clock now
@@ -38,6 +39,9 @@ function rebuild<I, O>(
   now: number,
   held: Subject<unknown>,
 ): void {
+  const patch = voice.patch;
+  const keeps = patchKeeps(patch) || held.kept !== null;
+  const state = keeps ? patch.state?.(subject) : undefined;
   held.rebuilt = voice.rebuilds;
   // Stepped afresh, it sends what it sends again: nothing of it was sent the first time. Put back
   // from a copy kept before play's own rebuild by the moment sought, its steps up to play's count
@@ -46,9 +50,9 @@ function rebuild<I, O>(
   if (redone !== undefined) (mix.redone as WeakMap<Subject<unknown>, number>).delete(held);
   const again = redone === voice.jumps;
   if (!again) mix.resent?.delete(held);
-  const patch = voice.patch;
-  if (!patchKeeps(patch) && held.kept === null) return;
-  held.state = patch.state ? (patch.state(subject) as unknown) : undefined;
+  if (!keeps) return;
+  mix.stepBatches?.delete(held);
+  held.state = state;
   held.kept = null;
   held.unkept = undefined;
   held.keepSpans = undefined;
@@ -94,13 +98,9 @@ export function contribution<I, O>(
   const recorded =
     outside && (voice.spec.weight as Signal<I>).input === true && !!this.opts.history?.inputs;
   if (voice.out?.rest && isRested(held)) return null;
-  if (outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current') {
-    // Not from inside its own finder, which has yet to say whether the subject is within.
-    if (voice.out?.rest && !this.stop && !voice.bound?.finding)
-      return settleAtRest(voice, held, now, this.seq);
-    this.w = 0;
-    return voice.spec.role === undefined ? null : NOTHING;
-  }
+  const skip =
+    outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current';
+  if (skip && voice.spec.role === undefined && !voice.out?.rest) return null;
   let afresh = false;
   // A seek rebuilt it, or sent it back before its start: it starts afresh, whatever state it kept,
   // and waits for its start where that is still ahead.
@@ -121,6 +121,13 @@ export function contribution<I, O>(
     if (held.snaps === undefined && this.opts.history !== undefined)
       remember(this, voice, subject, held);
     return null;
+  }
+  if (skip) {
+    // Not from inside its own finder, which has yet to say whether the subject is within.
+    if (voice.out?.rest && !this.stop && !voice.bound?.finding)
+      return settleAtRest(voice, held, now, this.seq);
+    this.w = 0;
+    return voice.spec.role === undefined ? null : NOTHING;
   }
   // A frozen subject's clock stands still at the edge it freezes at: -1 before, 1 after, 0 playing.
   const still = early ? -1 : voice.freezesAfter && raw > voice.span ? 1 : 0;
@@ -148,9 +155,8 @@ export function contribution<I, O>(
   primed[Primed.NOW] = now;
   primed[Primed.ELAPSED] = source;
   primed[Primed.PASS] = pass;
-  this.prime(voice, held);
+  this.prime(voice, held, subject);
   const setting = voice.setting;
-  if (this.hostFor !== null) setting.host = this.hostFor(subject);
   // Outside its bound nothing weighs it, which is where a send learns whose it is otherwise.
   this.sending.voice = voice;
   this.sending.subject = subject;
@@ -169,7 +175,7 @@ export function contribution<I, O>(
     held.probed === now &&
     held.delta &&
     held.seeks === voice.seeks &&
-    (voice.built !== null || voice.motion !== undefined || held.deltaWeight === weight)
+    sameDeltaWeight(voice, held, weight)
   ) {
     // Read by its own weight signal, it came to rest there.
     if (voice.out?.rest && isRested(held)) {
@@ -226,15 +232,16 @@ export function contribution<I, O>(
       if (tick !== undefined) this.tick(voice, subject, held, tick, to);
       else if (still === 0 ? now !== held.stepped : to > held.stepped) {
         if (still !== 0) setting.dt = this.capped(to - held.stepped);
+        const outerHeldTo = this.heldTo;
         this.heldTo = heldToFor(this, held);
         // Met or begun afresh in this frame, it steps again when the frame is played again.
         const { seq } = this.transport;
         const outer = this.resends;
         this.resends = afresh || held.metSeq === seq ? seq : 0;
         try {
-          voice.patch.step(held.state as never, setting.dt, subject, setting as never);
+          this.runStep(voice, subject, held, setting.dt);
         } finally {
-          this.heldTo = this.sentTo;
+          this.heldTo = outerHeldTo;
           this.resends = outer;
         }
         held.stepped = to;
@@ -285,8 +292,7 @@ export function contribution<I, O>(
       remap === null
         ? phaseOf(elapsed, duration, voice.passes)
         : sourcePhase(source, voice.patch.duration);
-    delta = voice.patch.at(phase, subject, setting as never) as Record<string, unknown>;
-    if (voice.unchecked) checkWrites(voice, delta);
+    delta = functionDelta(voice, subject, phase);
     held.deltaWeight = weight;
   }
   if (!provisional) {
@@ -448,10 +454,9 @@ function ahead<I, O>(
   const last = usable ? got.at : from.at;
   if (!(at < to) || at - last < apart(mix.opts.history as { every?: number })) return;
   own(voice, held);
-  const sends = mix.sent.length;
-  mix.tick(voice, subject, held, tick, at);
+  const sentDuring = mix.tick(voice, subject, held, tick, at, true);
   got.state = copyState(voice, held.state);
-  got.sentTicks = mix.sent.length !== sends ? held.ticks : usable ? got.sentTicks : 0;
+  got.sentTicks = sentDuring || (usable ? got.sentTicks : 0);
   got.ticks = held.ticks;
   got.at = at;
 }
@@ -481,7 +486,8 @@ export function tick<I, O>(
   held: Subject<unknown>,
   tick: number,
   to: number,
-): void {
+  reconstructing = false,
+): number {
   const now = this.sampled;
   const setting = voice.setting;
   const frameDt = setting.dt;
@@ -489,7 +495,6 @@ export function tick<I, O>(
   const framePass = setting.pass;
   const due = dueBy(held, tick, to);
   const most = Math.floor((this.opts.maxDt ?? Number.POSITIVE_INFINITY) / tick);
-  const frames = this.transport.frames;
   // A read of the sought frame reconstructs its recorded steps. Once play moves on, the next
   // probe is a new frame and takes only the steps its own cap allows.
   const restore =
@@ -497,38 +502,42 @@ export function tick<I, O>(
     due - held.ticks > most &&
     Number.isNaN(held.probed) &&
     this.resent?.has(held) === true;
-  let uncappedTo = held.ticks;
+  const started = held.ticks;
+  let uncappedTo = started;
   let ends: number[] | undefined;
   if (restore) {
     ends = [];
-    const first = frames.first;
-    if (first === undefined || first.at > held.stepped) {
-      warnOnce(
-        this,
-        'history lost frame times needed to restore fixed steps with maxDt',
-        'fixed steps',
-      );
-      uncappedTo = first === undefined ? due : Math.min(due, dueBy(held, tick, first.at));
-    }
-    if (uncappedTo > held.ticks) ends.push(uncappedTo);
-    for (const frame of frames.all()) {
-      if (frame.at >= to) break;
-      const end = dueBy(held, tick, frame.at);
-      if (end > (ends[ends.length - 1] ?? uncappedTo)) ends.push(end);
+    if (!batchEnds(this, held, reconstructing ? to : now, due, ends)) {
+      const frames = this.transport.frames;
+      const first = frames.first;
+      if (first === undefined || first.at > held.stepped) {
+        warnOnce(
+          this,
+          'history lost frame times needed to restore fixed steps with maxDt',
+          'fixed steps',
+        );
+        uncappedTo = first === undefined ? due : Math.min(due, dueBy(held, tick, first.at));
+      }
+      if (uncappedTo > held.ticks) ends.push(uncappedTo);
+      for (const frame of frames.all()) {
+        if (frame.at >= to) break;
+        const end = dueBy(held, tick, frame.at);
+        if (end > (ends[ends.length - 1] ?? uncappedTo)) ends.push(end);
+      }
     }
   }
-  const patch = voice.patch;
-  const step = patch.step as NonNullable<Patch<I, O, unknown>['step']>;
   setting.dt = tick;
   // Put back by a seek, its steps up to the count play had sent from were sent the first time,
   // whatever they stamp: a clock turned back or a start moved since can stamp a later one earlier.
   // Where history no longer knows the count, those stamped up to the moment sought were.
   const sent = this.resent?.get(held) ?? Number.NaN;
   const counted = !Number.isNaN(sent);
+  const outerHeldTo = this.heldTo;
   this.heldTo = counted ? Number.NEGATIVE_INFINITY : heldToFor(this, held);
   const logs = this.opts.history !== undefined && !this.projecting;
   const outer = this.resends;
   this.resends = this.transport.seq;
+  let sentDuring = 0;
   // Counted step by step, so a step that throws leaves those before it taken.
   try {
     let from = held.ticks;
@@ -540,22 +549,29 @@ export function tick<I, O>(
         setting.timestamp = at;
         setting.defer(at, held.delay);
         if (counted) this.heldTo = n <= sent ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
-        const before = this.sent.length;
-        step.call(patch, held.state as never, tick, subject, setting as never);
+        const sentNow = this.runStep(voice, subject, held, tick);
         held.ticks = n;
-        if (logs && this.sent.length !== before) logSend(this, voice, subject, held, n);
+        if (sentNow) {
+          sentDuring = n;
+          if (logs) logSend(this, voice, subject, held, n);
+        }
       }
       from = end;
     }
     if (counted && held.ticks > sent) this.resent?.delete(held);
+    const log = logs ? this.sends?.get(held) : undefined;
+    if (log !== undefined) trimSendLog(this, voice, subject, held, log);
   } finally {
     held.stepped = held.since + held.ticks * tick;
     setting.timestamp = now;
     setting.dt = frameDt;
     setting.setTimes(frameElapsed, framePass);
-    this.heldTo = this.sentTo;
+    this.heldTo = outerHeldTo;
     this.resends = outer;
+    if (logs && !reconstructing && most !== Number.POSITIVE_INFINITY && held.ticks > started)
+      noteBatch(this, held, started);
   }
+  return sentDuring;
 }
 
 /**
@@ -804,6 +820,24 @@ function outsideBound<I, O>(
   return voice.bound !== null && held.replay === undefined && !inBound(mix, voice.bound, subject);
 }
 
+function sameDeltaWeight<I, O>(
+  voice: Voice<I, O>,
+  held: Subject<unknown>,
+  weight: number,
+): boolean {
+  return voice.built !== null || voice.motion !== undefined || held.deltaWeight === weight;
+}
+
+function functionDelta<I, O>(
+  voice: Voice<I, O>,
+  subject: I,
+  phase: number,
+): Record<string, unknown> {
+  const delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
+  if (voice.unchecked) checkWrites(voice, delta);
+  return delta;
+}
+
 /** `contribution`, or for a dry fold a subject already probed this frame, without advancing it. */
 export function read<I, O>(
   this: Mixer<I, O>,
@@ -816,18 +850,36 @@ export function read<I, O>(
   if (dry) {
     if (voice.out?.rest && isRested(held)) return null;
     if (held.reaches && held.probed === now && held.delta && held.seeks === voice.seeks) {
-      const setting = voice.setting;
       // Reading rest does not publish a new weight for the already probed subject.
       const raw = voice.rawAt(now, held.delay);
-      setting.timestamp = now;
-      setting.dt = this.capped(frameGap(held, now));
-      setting.placeAt(voice.shownTime(raw, voice.before(raw, now), now));
-      setting.weight = 0;
-      setting.state = held.state;
-      setting.mark = 0;
-      voice.keepOn = held;
-      this.w = outsideBound(this, voice, subject, held) ? 0 : this.weigh(voice, subject, now, held);
-      if (voice.bound !== null && !Object.is(this.w, 0)) noteRead(this, voice, subject, held);
+      const elapsed = voice.shownTime(raw, voice.before(raw, now), now);
+      const phase = phaseOf(elapsed, voice.duration, voice.passes);
+      const source = voice.remap === null ? elapsed : sourceOf(voice.remap, phase);
+      const primed = this.primed;
+      primed[Primed.NOW] = now;
+      primed[Primed.ELAPSED] = source;
+      primed[Primed.PASS] = passAt(elapsed, voice.duration, voice.passes);
+      placeSetting(this, voice, held, subject);
+      const weight = outsideBound(this, voice, subject, held)
+        ? 0
+        : this.weigh(voice, subject, now, held);
+      this.w = weight;
+      if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject, held);
+      if (!sameDeltaWeight(voice, held, weight)) {
+        if (silent(voice, weight)) return voice.spec.role === undefined ? null : NOTHING;
+        voice.setting.weight = weight;
+        this.sending.voice = voice;
+        this.sending.subject = subject;
+        const keptBefore = reading.kept;
+        const delta = functionDelta(
+          voice,
+          subject,
+          voice.remap === null ? phase : sourcePhase(source, voice.patch.duration),
+        );
+        if (reading.kept !== keptBefore) stateful(this, voice, subject);
+        this.w = weight;
+        return delta;
+      }
       if (voice.holder !== held && voice.scratch.length > 0) this.keyed(voice, subject, held);
       return held.delta;
     }

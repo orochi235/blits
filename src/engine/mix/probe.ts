@@ -3,7 +3,7 @@ import { laneOwnerWeights } from '../fold/weigh.js';
 import { projectAll, projectStopped } from '../history/tape/project.js';
 import { type PullRead, pull as pullAll } from '../lanes/pull/pull.js';
 import type { Subject } from '../subject/subject.js';
-import { enter, leave } from './aside.js';
+import { enter, leave, saveRead } from './aside.js';
 import { readEarly } from './debug/early-reads.js';
 import { copyHeld, HeldPoses } from './held-poses.js';
 import type { Mixer } from './mixer.js';
@@ -29,7 +29,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
         );
     return projection.probe(subject, out);
   }
-  const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
+  const restore = saveRead(this);
   // A callback's read is not the host's: a change made after it still shows in this frame.
   if (opts?.role === undefined && restore === undefined) this.looked = true;
   const kept = reading.kept;
@@ -86,7 +86,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     this.aside = aside;
     if (restore !== undefined) {
       leave(this);
-      for (const setting of restore) setting();
+      restore();
     }
     reading.kept = kept;
     this.sending.voice = sentVoice;
@@ -133,7 +133,7 @@ export function pull<I, O>(
   into: Columns<O>,
   read?: PullRead<I>,
 ): void {
-  const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
+  const restore = saveRead(this);
   if (restore === undefined) this.looked = true;
   const kept = reading.kept;
   const outer = reading.mix;
@@ -144,9 +144,7 @@ export function pull<I, O>(
   try {
     pullAll(this, subjects, into, read);
   } finally {
-    if (restore !== undefined) {
-      for (const setting of restore) setting();
-    }
+    restore?.();
     reading.kept = kept;
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;

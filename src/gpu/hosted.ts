@@ -4,7 +4,7 @@ import { SampleSetting } from '../engine/voice/sample-setting.js';
 import { checkWrites, type Voice } from '../engine/voice/voice.js';
 import { type Answers, varies } from './answers.js';
 import { type Laid, lay } from './lay.js';
-import { fromOf, metAt } from './reads.js';
+import { stepFrom } from './reads.js';
 import { type ChannelLookup, cachedRunner, type Runner } from './runner.js';
 import { widthOf } from './runners/keys.js';
 import { numbersOf } from './runners/keys-pack.js';
@@ -175,13 +175,16 @@ export class Hosted<I> {
       const weight = weighed(reads?.[i] ?? weigh.base, weigh.faded, 1) * mix.gained;
       if (silent(voice, weight)) continue;
       const subject = list[i] as I;
-      const cpu = voice.subjects.get(subject);
-      let read = prior?.get(subject);
-      if (cpu?.reaches && (read === undefined || cpu.probed > read.probed)) read = cpu;
-      const stepped =
-        read === undefined || Number.isNaN(read.stepped)
-          ? metAt(voice, mix.sinceOf(voice, 0), now)
-          : fromOf(read.stepped, read.probed, now);
+      const read = prior?.get(subject);
+      const stepped = stepFrom(
+        mix,
+        voice,
+        0,
+        now,
+        read?.stepped ?? Number.NaN,
+        read?.probed ?? Number.NaN,
+        voice.subjects.get(subject),
+      );
       s.dt = mix.capped(now - stepped);
       s.weight = weight;
       let delta: Record<string, unknown>;

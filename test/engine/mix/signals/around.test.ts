@@ -497,3 +497,22 @@ it('keeps a nested live probe out of a historical spatial view', () => {
   expect(m.probe(dot).x).toBe(0);
   expect(m.project(0).probe(observer).x).toBe(0);
 });
+
+it('leaves a role at its first showing member while a bounded member waits', () => {
+  const m = plain<Dot, Pose>(K, { lanes: false });
+  const dot = { x: 0, y: 0, seed: 0 };
+  const color = (value: number) =>
+    patch<Dot, Pose>(100, () => ({ color: value }), { writes: ['color'] });
+  m.plot([dot], Float64Array.of(10, 0));
+  m.sync(0);
+  m.cue({
+    patch: color(0xff0000),
+    role: 'glow',
+    stagger: () => 30,
+    weight: m.around({ x: 0, r: 2 }),
+  });
+  m.cue({ patch: color(0x00ff00) });
+  m.cue({ patch: color(0x0000ff), role: 'glow' });
+  m.sync(10);
+  expect(m.probe(dot).color).toBe(0x0000ff);
+});

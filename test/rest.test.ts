@@ -2,7 +2,7 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { near } from '../src/engine/fold/rest-equality.js';
-import { mix } from '../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import type { Channel, Mix } from '../src/types.js';
 import { angle, quat } from '../src/values/geometry/rotation.js';
 import { keys, patch } from '../src/values/motion/patch.js';
@@ -362,6 +362,38 @@ it('reports the same rest result for repeated gap-dependent reads', () => {
   m.probe(part);
   m.sync(10);
   expect(m.atRest(part)).toBe(false);
+  expect(m.atRest(part)).toBe(false);
+});
+
+it('reads a function patch at its new weight when checking rest', () => {
+  const m = mix<Part, Pose>(PART, { lanes: false });
+  const h = m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      (_phase, _part, setting) => ({
+        crawl: setting.weight === 1 ? 1 : 0,
+      }),
+      { writes: ['crawl'] },
+    ),
+  });
+  m.sync(0);
+  expect(m.probe(part).crawl).toBe(1);
+  h.weight = 0.5;
+  expect(m.atRest(part)).toBe(true);
+  expect(m.probe(part).crawl).toBe(0);
+});
+
+it('reads the current subject’s historical host when checking rest', () => {
+  const m = mix<Part, Pose>(PART, { lanes: false }) as Mixer<Part, Pose>;
+  const other = { id: 'b' };
+  m.hostFor = (subject) => ({ active: subject === part });
+  m.cue({
+    patch: patch<Part, Pose>(100, () => ({ crawl: 1 }), { writes: ['crawl'] }),
+    weight: (_subject, setting) => ((setting.host as { active: boolean }).active ? 1 : 0),
+  });
+  m.sync(0);
+  expect(m.probe(part).crawl).toBe(1);
+  expect(m.probe(other).crawl).toBe(0);
   expect(m.atRest(part)).toBe(false);
 });
 

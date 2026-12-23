@@ -272,3 +272,18 @@ DevTools extension's are in their READMEs.
 
 Pointer signals in the playground share a moving circle by radius. Custom easing functions
 are cached weakly by identity, so an inline closure does not consume a permanent cache slot.
+
+## GPU stagger clock edges
+
+The GPU keeps the staggered subject clock in two parts when it classifies a start, pass seam or
+end. The residual breaks a tie at a rounded edge, preserving the CPU's pass until the subject
+actually reaches the seam. The start, span and duration carry their own residuals too: an edge at
+5 × 1000/60 ms is no f32, and a clock exactly on it would otherwise read as just short of it.
+Two f32s hold about 48 bits, so a clock closer to an edge than that counts as on it.
+
+## Capped fixed steps on seek
+
+A seek reconstructs each subject from the capped step batches taken when that subject was read.
+A seek between reads takes any remaining due steps as one new capped batch. The batch history stays
+in memory. When it cannot reach the restored state, including history loaded from a store, the mix
+falls back to transport frames and retains the existing warning for missing frame times.

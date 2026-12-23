@@ -155,6 +155,7 @@ const UNMOVED: string[] = [
   'mix.lanes',
   'mix.lastPoses',
   'mix.sends',
+  'mix.stepBatches',
   // Empty again by the end of every sync.
   'mix.retired',
   'mix.unbooked',
