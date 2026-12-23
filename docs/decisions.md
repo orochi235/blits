@@ -74,6 +74,9 @@ DevTools extension's are in their READMEs.
   asked rather than asking again. A subject dropped and met again live is asked again, as the docs
   promise, and its replay gets that second answer. Not until the voice ends: a long voice would
   keep an entry for every subject ever dropped.
+- **Memory keeps a few numbers for each announced mark a store took** (2026-12-22, the agent's call, scour
+  `core.history.paging` D68): its host time, mix time, and frame, so `marks` throws `HistoryMiss` only for a range that holds
+  one. An interval per mix was smaller, and threw for ranges between two marks that held none.
 - **A voice's past clocks are kept whole only so far back** (left to the agent, 2026-12-16): its
   latest 128 to 256, and every one a seek back within `history.ms` could return to. Of older ones it
   keeps those an origin can lie on, and past 256 of these joins neighbors, the shortest first. Times

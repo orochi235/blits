@@ -29,6 +29,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   the values `touch(subject)` had recorded in that frame, before and after it, so a read back could show another subject's value, or call a
   channel `exact` whose step had read a value since replaced. A touch of one subject no longer shows in what another reads back.
 
+- `Mix.marks` and `Transport.marks` throw `HistoryMiss` only for a range that holds an announcement memory let go of, not for one
+  between two of them.
+
 - A mark announced for a time before the oldest rate change memory still holds reads at its true mix time once `prepare`
   loads the older changes back. A history store was given its time by the later rate, for good.
 

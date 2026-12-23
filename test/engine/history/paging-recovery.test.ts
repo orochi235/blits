@@ -99,6 +99,25 @@ it('reads the later archived mark window and leaves unrelated mixes readable', a
   expect(first.marks(55, 65).map((mark) => mark.timestamp)).toEqual([60]);
 });
 
+it('misses only a range that holds an announcement memory let go of', async () => {
+  const m = mix<string, { x: number }>(K, { history: { ms: 30, tape, store: memoryStore() } });
+  m.sync(0);
+  // Out of order, as marks booked ahead can be.
+  for (const at of [10, 60, 20, 100]) m.announce('beat', { at });
+  for (const at of [150, 200]) m.sync(at);
+  expect(m.marks(30, 50)).toEqual([]);
+  expect(m.marks(5, 15).map((mark) => mark.timestamp)).toEqual([10]);
+  for (const [from, to, at] of [
+    [15, 50, 20],
+    [20, 20, 20],
+    [30, 60, 60],
+    [0, 100, 20],
+  ] as const)
+    expect(() => m.marks(from, to)).toThrow(expect.objectContaining({ at, stream: 'mark' }));
+  await m.prepare(0);
+  expect(m.marks(15, 60).map((mark) => mark.timestamp)).toEqual([20, 60]);
+});
+
 it('archives keyed booleans and restores the original subjects', async () => {
   const keys = new Keys((flag) => (flag ? 'enabled' : 'disabled'));
   expect(keys.key(true)).toBe('enabled');
