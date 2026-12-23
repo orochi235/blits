@@ -163,16 +163,16 @@ export class Book<I, O> implements Booker {
       const lateBy = d.time < now ? now - d.time : 0;
       if (lateBy > late) continue;
       const at = est + (d.time - now);
-      const played = at <= c || (lateBy > 0 && d.again !== true);
       const booking: Booking<I> = {
         time: d.time,
         at,
         taken: undefined,
         item: d.item,
-        played,
+        played: lateBy > 0 && d.again !== true,
         failed: null,
         past: d.time <= now,
       };
+      const played = playedBy(booking, c);
       d.into.set(d.key, booking);
       try {
         const taken = this.opts.take(d.item, played ? c : at, played ? lateBy : 0);

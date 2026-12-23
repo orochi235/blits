@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A cancel or a seek made while `book`'s outside clock still reads exactly a booking's time cancels it. One due at the time of the sync that
+  took it counted as played at once, so its `cancel` was never called and its sound played on.
+
 - `describe` gives a show cue anchored at its start with a `length` as `OutlineVoice.endLength`, and leaves `end` out of its `anchor`. It
   gave an `end` that follows the cue's target, which the engine stops doing once the cue plays, so a graph drew the wrong end.
 
