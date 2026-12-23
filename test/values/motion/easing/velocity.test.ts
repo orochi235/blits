@@ -636,6 +636,8 @@ describe('a read before the first probe', () => {
       const owner = m.owns({ weight: (_s, { elapsed }) => elapsed / 200, fade: { in: 200 } });
       return m.cue({ patch: weighed, subjects: [a], owner, weight: 0.5 });
     },
+    'a blend': (m) =>
+      m.blend([ramp(1000), weighed], (_s, { elapsed }) => elapsed / 400)[1] as Handle<Part>,
     'no weight at all': (m) => m.cue({ patch: weighed, subjects: [a], weight: () => 0 }),
   };
   for (const [name, cue] of Object.entries(cues))
