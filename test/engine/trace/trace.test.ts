@@ -299,10 +299,10 @@ describe('trace', () => {
   it('keeps a number channel exact beside one keyed with something else', () => {
     interface Labelled {
       x: number;
-      label: string;
+      label?: string;
     }
     const a = { id: 'a' };
-    const m = mix<Part, Labelled>(kit<Labelled>({ x: sum(), label: last('') }));
+    const m = mix<Part, Labelled>(kit<Labelled>({ x: sum(), label: last<string>() }));
     m.sync(0);
     m.cue({
       patch: keys<Part, Labelled>(100, [

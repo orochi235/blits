@@ -151,7 +151,7 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
       const run = m.trace(0, to).of(dot, 'x');
       expect(run.exact).toBe(exact);
       for (let t = 3; t < to; t += 9) {
-        const i = run.at.findLastIndex((at) => at <= t);
+        const i = run.at.filter((at) => at <= t).length - 1;
         expect(run.value[i]).toBe(x(t));
       }
       return run;
