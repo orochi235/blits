@@ -80,6 +80,31 @@ test('checks benchmark rotation columns after the measured read, without a secon
   }
 });
 
+test('checking a finished rig again returns the same findings and plays no further', async () => {
+  const pull = Mixer.prototype.pull;
+  const read = vi.spyOn(Mixer.prototype, 'pull').mockImplementation(function (
+    this: Mixer<unknown, unknown>,
+    subjects,
+    columns,
+  ) {
+    pull.call(this, subjects, columns);
+    (columns as { pos?: Float64Array }).pos?.fill(9);
+  });
+  const { s } = play('rig', 0.1, 1);
+  try {
+    const first = await s.check();
+    const kept = structuredClone(first);
+    const { checked } = s.stats();
+    expect(first.at(-1)?.what).toContain('more bones read a pos');
+    expect(await s.check()).toEqual(kept);
+    expect(first).toEqual(kept);
+    expect(s.stats().checked).toBe(checked);
+  } finally {
+    s.close();
+    read.mockRestore();
+  }
+});
+
 test('the angular oracle rejects malformed rotations even with a matching dot product', () => {
   const identity = [0, 0, 0, 1];
   expect(angle([0, 0, 0, -1], identity)).toBe(0);

@@ -123,6 +123,7 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
 
   const found: Finding[] = [];
   let last = -1;
+  let finalized = false;
   let held = 0;
   let threeWay = 0;
   let checked = 0;
@@ -243,6 +244,26 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
     m.pull(bones, { rot, pos });
   }
 
+  /** Plays on through the last checkpoints, then sums up the findings past the cap. */
+  function finish(): void {
+    for (let k = 0; k < CHECKS; k++) {
+      const gap = 1 + pick.int(12);
+      for (let g = 0; g < gap; g++) step(last + 1);
+      pulled();
+      checkpoint(last);
+    }
+    if (fails > MAX_FAILS)
+      found.push({
+        kind: 'fail',
+        what: `${fails - MAX_FAILS} more bones read a rot off their role's blend`,
+      });
+    if (posFails > MAX_FAILS)
+      found.push({
+        kind: 'fail',
+        what: `${posFails - MAX_FAILS} more bones read a pos off their role's blend`,
+      });
+  }
+
   const scenario: Scenario = {
     name: 'rig',
     frameMs: FRAME_MS,
@@ -270,23 +291,11 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
       posWorst,
     }),
     check: () => {
-      for (let k = 0; k < CHECKS; k++) {
-        const gap = 1 + pick.int(12);
-        for (let g = 0; g < gap; g++) step(last + 1);
-        pulled();
-        checkpoint(last);
+      if (!finalized) {
+        finalized = true;
+        finish();
       }
-      if (fails > MAX_FAILS)
-        found.push({
-          kind: 'fail',
-          what: `${fails - MAX_FAILS} more bones read a rot off their role's blend`,
-        });
-      if (posFails > MAX_FAILS)
-        found.push({
-          kind: 'fail',
-          what: `${posFails - MAX_FAILS} more bones read a pos off their role's blend`,
-        });
-      return found;
+      return found.slice();
     },
     draw: (ctx, w, h) => {
       pulled();
