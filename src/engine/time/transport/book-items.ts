@@ -31,16 +31,47 @@ export function checkHits(hits: readonly Hit[], duration: number): void {
  * of its own or an owner's crosses rate 0 between them, which can turn it back.
  */
 export function furthest<I, O>(voice: Voice<I, O>, from: number, to: number): number {
-  let hi = voice.elapsedAt(to);
+  return atTurns(voice, from, to, voice.elapsedAt(to), Math.max);
+}
+
+/** The least a voice's clock reads between mix times `from` and `to`, with `now` between them. */
+export function lowest<I, O>(voice: Voice<I, O>, from: number, now: number, to: number): number {
+  const ends = Math.min(elapsedAt(voice, from), voice.elapsedAt(now), voice.elapsedAt(to));
+  return atTurns(voice, from, to, ends, Math.min);
+}
+
+/** The least a voice's clock reads from `now` on, up to its last turn. */
+export function lowestAhead<I, O>(voice: Voice<I, O>, now: number): number {
+  return atTurns(voice, now, Number.POSITIVE_INFINITY, voice.elapsedAt(now), Math.min);
+}
+
+/**
+ * Voice ms a voice the mix was put at `now` in has played up to there: what it reads, or running back,
+ * the furthest it read before it turned, -Infinity where it never ran forward.
+ */
+export function playedTo<I, O>(voice: Voice<I, O>, now: number): number {
+  if (runsOn(voice) || !(voice.directionAt(now) < 0)) return voice.elapsedAt(now);
+  const start = Number.NEGATIVE_INFINITY;
+  return atTurns(voice, start, now, latePeak(voice, start, now), Math.max);
+}
+
+/** `got`, or what a voice reads where a ramp of its clocks turns between `from` and `to`, as `pick` picks. */
+function atTurns<I, O>(
+  voice: Voice<I, O>,
+  from: number,
+  to: number,
+  got: number,
+  pick: (a: number, b: number) => number,
+): number {
   for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
     const turn = turnOf(c);
     if (Number.isNaN(turn)) continue;
     const { owner } = c;
     const at =
       owner === null ? turn : runsOn(owner) ? mixTime(owner, turn) : nextTook(owner, turn, from);
-    if (at > from && at < to) hi = Math.max(hi, voice.elapsedAt(at));
+    if (at > from && at < to) got = pick(got, voice.elapsedAt(at));
   }
-  return hi;
+  return got;
 }
 
 /**

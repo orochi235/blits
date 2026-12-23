@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A hit of a voice running back and then forward is booked as its next forward crossing comes within `ahead`**, and once. It could be
+  booked early, or missed where the voice began or was sought on its way back.
+
 - **A `take` that changes the mix has the items after it handed over at their new times**, or left for later where they no longer
   fall within `ahead`. They were handed over at the old times.
 

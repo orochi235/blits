@@ -212,3 +212,82 @@ describe('a mark the outside clock played before the mix got there', () => {
     expect(b.whens('mid')).toEqual([30]);
   });
 });
+
+describe('a hit its voice first runs back over', () => {
+  const crossed = 50 + Math.sqrt(1500);
+  const hits = [{ at: 90, event: 'up' }];
+  /** The voice reads 100 at 0, 75 at 50, and 100 again at 100. */
+  const turning = (owned: boolean, ahead: number) => {
+    const b = booked({ ahead });
+    if (!owned) b.sync(0);
+    const place = owned ? { owner: b.m.owns({}), start: 0 } : {};
+    const h = b.m.cue({ ...place, patch: still, loop: false, rate: -1, seek: 100, hits });
+    h.ramp(1, 100);
+    return { ...b, h };
+  };
+
+  it.each([
+    [true, 10],
+    [true, 100],
+    [false, 10],
+    [false, 100],
+  ])('is booked once, as it comes into the window (owned %s, %i ahead)', (owned, ahead) => {
+    const { m, took, sync } = turning(owned, ahead);
+    for (let t = 0; t <= 300; t += 4) {
+      sync(t);
+      if (t + ahead < crossed) {
+        expect(took).toHaveLength(0);
+        // The ticker has to come back for it.
+        expect(m.inert).toBe(false);
+      }
+    }
+    expect(took).toHaveLength(1);
+    expect(took[0]?.when).toBeCloseTo(crossed, 6);
+  });
+
+  it('is booked where a rate turns the voice around, and one it had not come back over is not', () => {
+    const b = booked({ ahead: 10 });
+    b.sync(0);
+    const h = b.m.cue({
+      patch: still,
+      loop: false,
+      rate: -1,
+      seek: 100,
+      hits: [{ at: 70, event: 'below' }, ...hits],
+    });
+    for (let t = 0; t <= 20; t += 4) b.sync(t);
+    h.rate = 1;
+    for (let t = 24; t <= 200; t += 4) b.sync(t);
+    expect(b.took.map((t) => [t.name, t.when])).toEqual([['up', 30]]);
+  });
+
+  it('is booked after a seek of the voice or the mix puts it on the way back', () => {
+    const b = turning(false, 10);
+    for (let t = 0; t <= 160; t += 4) b.sync(t);
+    b.h.seek(100);
+    b.h.rate = -1;
+    b.h.ramp(1, 100);
+    for (let t = 164; t <= 400; t += 4) b.sync(t);
+    expect(b.took).toHaveLength(2);
+    expect(b.took[1]?.when).toBeCloseTo(160 + crossed, 6);
+
+    const s = booked({ ahead: 10 }, { history: { ms: 5000, tape } });
+    s.sync(0);
+    s.m.cue({ patch: still, loop: false, rate: -1, seek: 100, hits }).ramp(1, 100);
+    for (let t = 0; t <= 160; t += 4) s.sync(t);
+    s.m.seek(20);
+    for (let t = 164; t <= 400; t += 4) s.sync(t);
+    expect(s.took).toHaveLength(2);
+  });
+
+  it('is taken once by a voice that goes up, back and up over it', () => {
+    const b = booked({ ahead: 10 });
+    b.sync(0);
+    const h = b.m.cue({ patch: still, loop: false, seek: 85, hits });
+    h.ramp(-1, 20);
+    for (let t = 0; t <= 40; t += 4) b.sync(t);
+    h.ramp(1, 20);
+    for (let t = 44; t <= 200; t += 4) b.sync(t);
+    expect(b.took).toHaveLength(1);
+  });
+});
