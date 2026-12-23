@@ -66,6 +66,26 @@ describe('trace through fades', () => {
     matches(m, ahead, a, 'x');
   });
 
+  it("takes the voice's own fade where its end comes before one set ahead", () => {
+    const a = { id: 'a' };
+    for (const freeze of [undefined, 'before', 'after', 'both'] as const)
+      for (const over of [0, 30, 250]) {
+        const m = mix<Part, Pose>(K);
+        m.sync(0);
+        const h = m.cue({
+          patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 10 } }]),
+          freeze,
+          fade: { out: 100 },
+        });
+        h.fade({ at: 300, over });
+        const run = m.trace(0, 600).of(a, 'x');
+        expect(run.exact).toBe(true);
+        const freezes = freeze === 'after' || freeze === 'both';
+        expect(run.at).toContain(freezes ? 300 + over : 200);
+        matches(m, run, a, 'x', 7);
+      }
+  });
+
   it('samples a fade weighed above 1, which is held to 1 partway', () => {
     const a = { id: 'a' };
     const m = mix<Part, Pose>(K);

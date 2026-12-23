@@ -1,4 +1,5 @@
 import { curveData, pointsOf, stepsOf } from '../../values/motion/easing/easing.js';
+import { fadeOutMs, freezesAtExit, outrunsFade } from '../marks/marks.js';
 import type { Mixer } from '../mix/mixer.js';
 import { clampWeight, envelope, fadeMsFor, riseEnd } from '../time/clock.js';
 import type { Voice } from '../voice/voice.js';
@@ -39,18 +40,12 @@ export function envelopeOf<I, O>(
     if (o.deadline !== undefined) return false;
     out = o;
   } else {
-    const plain = !voice.freezesAfter && !voice.freezesBefore;
-    const fadeOut = (at: number, set: number): Out => ({
-      at,
-      over: fadeMsFor(mix, Number.isNaN(set) ? (voice.fade.out ?? 0) : set),
-      rest: false,
-    });
     // A fade set ahead begins then, unless the voice's own end comes first.
-    if (Number.isFinite(voice.outAt) && !(plain && ends < voice.outAt))
-      out = fadeOut(Math.max(voice.start, voice.outAt), voice.outOver);
+    const set = Number.isFinite(voice.outAt) && !outrunsFade(voice);
+    const at = set ? voice.outAt : freezesAtExit(voice) ? Number.POSITIVE_INFINITY : ends;
     // Ended before its start, as a seek past its end leaves it, it fades from its start.
-    else if (!voice.freezesAfter && Number.isFinite(ends))
-      out = fadeOut(Math.max(voice.start, ends), voice.outOver);
+    if (Number.isFinite(at))
+      out = { at: Math.max(voice.start, at), over: fadeOutMs(mix, voice, set), rest: false };
   }
 
   const ease = voice.ease;

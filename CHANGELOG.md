@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A trace plans a voice's own fade out where the voice ends before a fade set ahead, at its own length and under `freeze: 'before'` too.
+
 - Grid changes made over recorded calls keep their original tape ownership when playback catches up during a debugger hold.
 
 - Watched subjects expire after two host frames during paused holds and across seeks.
