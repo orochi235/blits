@@ -186,6 +186,9 @@ it('reads through a long line of masked views without nesting', () => {
   expect(view.get('gone')).toBeUndefined();
   expect(under.get('gone')).toBe(2);
 });
+  // A second clear hides what was set since the first.
+  view.clear();
+  expect(view.get('under')).toBeUndefined();
 
 it('keeps a masked view made off an older view apart from its later copies', () => {
   const under = new Store<string, number>();

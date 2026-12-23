@@ -11,7 +11,7 @@ interface Version<V> {
 /** The writes of a chain of views over one store, each made over the one before. */
 class Line<K, V> {
   readonly versions = new Store<K, Version<V>[]>();
-  /** Where a view cleared, by its place and the write count then; few, so a list. */
+  /** Where each view last cleared, by its place and the write count then; few, so a list. */
   readonly clears: { at: number; n: number }[] = [];
   n = 0;
   views = 0;
@@ -58,7 +58,12 @@ export class Masked<K, V> extends Store<K, V> {
   }
 
   override clear(): void {
-    this.line.clears.push({ at: this.at, n: ++this.line.n });
+    const { line, at } = this;
+    const n = ++line.n;
+    // Only a view's latest clear hides anything the ones before it did not.
+    const own = line.clears.find((c) => c.at === at);
+    if (own === undefined) line.clears.push({ at, n });
+    else own.n = n;
   }
 
   /** Versions stay ordered by view, one a view, so a reader's nearest is the last at or before it. */
