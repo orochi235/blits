@@ -43,6 +43,8 @@ section here.
   stayed so while the mix was idle.
 - A refresh whose snapshot cannot be sent, as while a wire reconnects, no longer stops `serve`
   listening. The next refresh is answered.
+- Mounting a panel before taking the last one off, over and over, no longer keeps every past panel's
+  `history` default.
 
 ## 3.0.0
 

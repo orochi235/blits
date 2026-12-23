@@ -38,16 +38,17 @@ function takeHistory(registry: ReturnType<typeof watched>, requested: number | f
   owned.users++;
   return () => {
     owned.users--;
-    if (owned.users !== 0 || registry.history !== history) return;
-    let back = owned.before;
-    while (back !== undefined) {
-      const previous = defaults.get(back);
-      if (previous === undefined || previous.users > 0) break;
-      back = previous.before;
-    }
-    registry.history = back;
+    const top = made(registry.history);
+    // Each default no panel uses comes out of the chain, so replacing panels cannot grow it.
+    for (let kept = top; kept !== undefined; kept = made(kept.before))
+      for (let under = made(kept.before); under?.users === 0; under = made(kept.before))
+        kept.before = under.before;
+    if (top?.users === 0) registry.history = top.before;
   };
 }
+
+/** What a panel keeps of a history it made; undefined for the app's own, and for none. */
+const made = (history: History) => (history === undefined ? undefined : defaults.get(history));
 
 /**
  * Puts the panel on the page: a pill in a corner that opens into a window over every blits mix

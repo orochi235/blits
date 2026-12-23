@@ -104,6 +104,36 @@ describe('mount', () => {
   });
 });
 
+it('keeps no default of a panel replaced before it was taken off', async () => {
+  const own = { ms: 3000 };
+  watched().history = own;
+  const all = (globalThis as unknown as Record<symbol, WeakMap<object, { before?: object }>>)[
+    Symbol.for('@msb235/blits-panel/history-defaults@1')
+  ];
+  /** The panels' defaults under the one in force, down to the app's own history. */
+  const depth = () => {
+    let n = 0;
+    let at: object | undefined = watched().history;
+    for (; at !== undefined && at !== own; n++) at = all?.get(at)?.before;
+    expect(at).toBe(own);
+    return n;
+  };
+  let off = () => {};
+  await act(async () => {
+    off = mount({ history: 1000 });
+  });
+  for (let i = 0; i < 4; i++)
+    await act(async () => {
+      const last = off;
+      off = mount({ history: 1000 + i });
+      expect(depth()).toBe(2);
+      last();
+      expect(depth()).toBe(1);
+    });
+  await act(async () => off());
+  expect(watched().history).toBe(own);
+});
+
 it('keeps shared panel history until both default panels are disposed', async () => {
   let one = () => {};
   let two = () => {};
