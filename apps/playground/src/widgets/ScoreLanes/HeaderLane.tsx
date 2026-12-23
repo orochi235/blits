@@ -1,7 +1,7 @@
 import { hueColor } from '@msb235/blits-panel';
 import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { headerExtent, INDENT, type Scale, slopePolygon, WIDTH } from './geometry';
+import { barOf, headerExtent, INDENT, type Scale, slopePolygon, WIDTH } from './geometry';
 import type { Header, Track } from './index';
 import { activates, seconds } from './keys';
 import { InnerMarks, Notches } from './Marks';
@@ -38,7 +38,7 @@ export function HeaderLane(p: HeaderLaneProps) {
   const mid = laneTop + laneH / 2;
   const foldX = 6 + INDENT * hd.depth;
   const bar = headerExtent(hd, scale);
-  const visible = !hd.pending && bar.start <= duration;
+  const visible = barOf(hd, scale, duration) !== undefined;
   const label = hd.pending
     ? `${hd.label}, waiting`
     : `${hd.label}, starts ${seconds(bar.start)}${hd.fell ? ', fell' : ''}`;

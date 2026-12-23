@@ -100,7 +100,7 @@ function Lanes(props: ScoreLanesProps) {
     const c = found && shown(found);
     const h = c ? undefined : headers.find((x) => x.id === id);
     const lane = c ?? h;
-    if (!lane || c?.pending) return null;
+    if (!lane || lane.pending) return null;
     const shift = c && found ? c.start - found.start : 0;
     const time = linkTime(lane, edge, mark, duration, shift);
     if (time === undefined) return null;

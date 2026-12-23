@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { type Clip, ScoreLanes, type ScoreLanesProps } from '@pg/widgets/ScoreLanes';
+import { type Clip, type Header, ScoreLanes, type ScoreLanesProps } from '@pg/widgets/ScoreLanes';
 import { linkTime } from '@pg/widgets/ScoreLanes/link';
 import { tickTimes } from '@pg/widgets/ScoreLanes/Marks';
 import { Controls, Groups } from '@pg/widgets/ScoreLanes/ScoreLanes.stories';
@@ -365,6 +365,69 @@ it('hides the hit ticks that lie before a clip cued partway through its pass', (
     ticks: [250, 750],
   });
   expect(tickTimes(sought, 3000)).toEqual([2250]);
+});
+
+describe('links and the bars they are dragged between', () => {
+  const header = (h: Partial<Header>): Header => ({
+    id: 'h',
+    lane: 1,
+    depth: 0,
+    label: 'h',
+    hue: 40,
+    start: 1000,
+    end: 3000,
+    ...h,
+  });
+  /** Score ms to a pointer's x, with no label column. */
+  const at = (ms: number) => ms / 4;
+  const drop = (rows: Partial<ScoreLanesProps>, ms: number) => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const a = clip({ pass: 1000, passes: 1 });
+    const svg = mount({ labelWidth: 0, onEdit, ...rows, clips: [a, ...(rows.clips ?? [])] });
+    pointer(svg.querySelector('polygon[aria-label^="a,"]') as Element, 'pointerdown', 10, {
+      altKey: true,
+    });
+    pointer(svg, 'pointerup', at(ms), { clientY: 85 });
+    return onEdit.mock.calls[0]?.[0]?.link?.to;
+  };
+
+  it('takes a drop where a row’s bar is drawn, at the nearer edge of it', () => {
+    expect(drop({ headers: [header({ entry: 500 })] }, 750)).toEqual({ clip: 'h', edge: 'start' });
+    act(() => root?.unmount());
+    const late = { headers: [header({ entry: 2400 })] };
+    expect(drop(late, 2500)).toEqual({ clip: 'h', edge: 'start' });
+    act(() => root?.unmount());
+    expect(drop(late, 1500)).toBeUndefined();
+    act(() => root?.unmount());
+    expect(drop({ headers: [header({ end: 1000 })] }, 1012)).toEqual({ clip: 'h', edge: 'end' });
+  });
+
+  it('takes no drop on a row waiting for its placement', () => {
+    const b = { id: 'b', label: 'b', lane: 1 };
+    expect(drop({ clips: [clip(b)] }, 200)).toEqual({ clip: 'b', edge: 'start' });
+    act(() => root?.unmount());
+    expect(drop({ clips: [clip({ ...b, pending: true })] }, 200)).toBeUndefined();
+  });
+
+  it('drags a link from the nearer edge of a header’s drawn bar', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const clips = [clip({ pass: 1000, passes: 1 })];
+    const svg = mount({ labelWidth: 0, onEdit, clips, headers: [header({ entry: 2400 })] });
+    const bar = svg.querySelector('polygon[aria-label^="h,"]') as Element;
+    pointer(bar, 'pointerdown', at(2450), { altKey: true });
+    pointer(svg, 'pointerup', 10);
+    expect(onEdit.mock.calls[0]?.[0]?.link.from).toEqual({ clip: 'h', edge: 'start' });
+  });
+
+  it('draws no link to a header waiting for its placement', () => {
+    const link = { from: { clip: 'h', edge: 'start' }, to: { clip: 'a', edge: 'end' } } as const;
+    const svg = mount({ clips: [clip({})], links: [link], headers: [header({})] });
+    expect(svg.querySelector('path[d^="M"]')).not.toBeNull();
+    act(() => updateScore({ headers: [header({ pending: true })] }));
+    expect(svg.querySelector('path[d^="M"]')).toBeNull();
+  });
 });
 
 it('draws preview links at fade boundaries before a compiled mark is available', () => {

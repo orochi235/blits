@@ -136,6 +136,24 @@ export function headerExtent(h: Header, scale: Scale): Extent {
   };
 }
 
+/** Where the bar of clip or header `row` is drawn, score ms cut to the view; undefined where it has
+ *  none in view, or waits for its placement. */
+export function barOf(
+  row: Clip | Header,
+  scale: Scale,
+  duration: number,
+): { start: number; end: number } | undefined {
+  if (row.pending) return undefined;
+  let bar: { start: number; end: number };
+  if ('pass' in row) {
+    if (row.empty) return undefined;
+    bar = { start: bodyStart(row), end: shownEnd(row) };
+  } else bar = headerExtent(row, scale);
+  const start = Math.max(0, bar.start);
+  const end = Math.min(bar.end, duration);
+  return end >= start ? { start, end } : undefined;
+}
+
 /** A bar over `e` with its fades as slopes, drawn from 0 to `viewEnd`: a side past either is cut
  *  there at the height the bar has reached, so an open end runs flat to it. Where the fades
  *  overlap, the bar rises only as high as the two meet. Empty when no part of `e` is in view. */
