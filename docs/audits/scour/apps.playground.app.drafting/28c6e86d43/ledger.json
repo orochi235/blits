@@ -2,13 +2,14 @@
  "area": "apps.playground.app.drafting",
  "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
  "files": [
-  "apps/playground/src/app/FileButtons.tsx",
+  "apps/playground/src/app/Events.module.css",
+  "apps/playground/src/app/EventsPanel.tsx",
   "apps/playground/src/app/FitSteps.tsx",
-  "apps/playground/src/app/RulesPanel.tsx",
-  "apps/playground/src/app/VoiceColumn.tsx",
+  "apps/playground/src/app/ReadBack.tsx",
   "apps/playground/src/app/WeightField.tsx",
   "apps/playground/src/app/drafting.ts",
   "apps/playground/src/app/edits.ts",
+  "apps/playground/src/app/ms.ts",
   "apps/playground/src/app/useComposition.ts"
  ],
  "occasions": [
@@ -44,6 +45,105 @@
    "at": "2026-12-07T19:32:20.041Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.25774759999999997,
+   "minutes": 1.5748333333333333,
+   "at": "2026-12-23T04:59:06.388Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2939855,
+   "minutes": 1.98005,
+   "at": "2026-12-23T05:01:06.888Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.34734319999999996,
+   "minutes": 2.1824500000000002,
+   "at": "2026-12-23T05:03:19.861Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3517220999999999,
+   "minutes": 1.92135,
+   "at": "2026-12-23T05:05:16.349Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.34582860000000004,
+   "minutes": 2.0440666666666667,
+   "at": "2026-12-23T05:07:19.997Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.25740969999999996,
+   "minutes": 1.5112666666666665,
+   "at": "2026-12-23T05:08:52.063Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.39031859999999996,
+   "minutes": 2.22775,
+   "at": "2026-12-23T05:11:07.323Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.32890590000000003,
+   "minutes": 1.85025,
+   "at": "2026-12-23T05:12:59.951Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3197048,
+   "minutes": 2.056916666666667,
+   "at": "2026-12-23T05:15:06.046Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -833,6 +933,515 @@
      2
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "Reloading the drafting module during development leaves its old window listeners active",
+   "where": "apps/playground/src/app/drafting.ts:28 (module initialization)",
+   "severity": "low",
+   "scenario": "Run the playground in Vite and edit the drafting module during a hot update that preserves the document. Each evaluation installs a fresh set of capture listeners on the same window. The old listeners keep their gesture and key state alive and still process input on every subsequent event. Each active module instance should own one listener set and release it on disposal.",
+   "size": "function",
+   "cause": "module listeners have no disposal path",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The pulse weight preset computes periodic motion in a frame-sampled callback instead of using blits voices",
+   "where": "apps/playground/src/app/WeightField.tsx:12 (PRESETS)",
+   "severity": "low",
+   "scenario": "Change a weight to signal and insert pulse. The shipped example calculates its oscillation from the current frame timestamp inside the weight function. CLAUDE.md requires examples to express looping motion through blits voices and loop controls.",
+   "size": "design",
+   "cause": "example implements its own oscillator",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     10
+    ]
+   },
+   "fix": [
+    "apps/playground/src/app/WeightField.tsx"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "Canceling a project-back slider drag leaves the preview selected",
+   "where": "apps/playground/src/app/ReadBack.tsx:70 (ReadBack)",
+   "severity": "medium",
+   "scenario": "After playback reaches two seconds, drag project back from 500 ms to about one second and press Escape while holding the pointer down. The range cancels the drag and suppresses its final commit, but each preview has already overwritten ago. The slider and projected values retain the preview instead of returning to the 500 ms selection.",
+   "size": "function",
+   "cause": "previews overwrite committed state without cancellation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     4,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "apps/playground/src/app/ReadBack.tsx"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "A slow keyboard repeat splits one held spinner press into multiple undo steps",
+   "where": "apps/playground/src/app/drafting.ts:82 (settleOnEnd)",
+   "severity": "low",
+   "scenario": "Hold ArrowUp in the weight number field with the system keyboard repeat delay configured above one second. The first increment settles after one second while ArrowUp is still down. The repeats then start a new undo entry, so one Undo cannot reverse the whole press.",
+   "size": "function",
+   "cause": "the inactivity timer runs during a tracked key press",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Releasing a second pointer settles a spinner that is still held",
+   "where": "apps/playground/src/app/drafting.ts:97 (settleOnEnd)",
+   "severity": "low",
+   "scenario": "On a touchscreen, hold a finger on a weight spinner and tap an inert area with a second finger while the spinner is repeating. The second finger's pointerup settles the draft while the first finger is still down. Subsequent repeats create a second undo entry for the same spinner press.",
+   "size": "function",
+   "cause": "pointer gestures and end listeners do not track pointer IDs",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     5,
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Returning the book-ahead field to its starting value can discard redo",
+   "where": "apps/playground/src/app/edits.ts:33 (createEdits.set)",
+   "severity": "medium",
+   "scenario": "Change book ahead from 100 to 110 ms, undo, then wheel one step up and one step down in the focused field before the burst settles. withAhead creates a new composition when it removes the 110 ms override, so settlement records an edit from the default to the same default. Undo spends a step without changing the booker and the earlier redo is lost.",
+   "fix": [
+    "apps/playground/src/app/useComposition.ts"
+   ],
+   "size": "design",
+   "cause": "reference equality for a composition restored through immutable edits",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Window focus loss can join two separate spinner gestures into one undo step",
+   "where": "apps/playground/src/app/drafting.ts:31 (keydown gesture tracking)",
+   "severity": "low",
+   "scenario": "Focus a weight field and step it with ArrowUp, switch away from the browser while holding the key, release it in the other app and switch back before the one-second fallback. When the browser delivers window blur without an input focusout, the key stays in the map. Pressing ArrowUp again reuses the same gesture object and its pending draft, so one undo reverses both gestures. Window blur should end the original gesture when its keyup is lost.",
+   "size": "function",
+   "cause": "window blur does not retire held gestures",
+   "confidence": "likely",
+   "recurs": "D21",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The project-back slider offers a range it cannot display",
+   "where": "apps/playground/src/app/ReadBack.tsx:38 (ReadBack)",
+   "severity": "low",
+   "scenario": "Pause at the start of a score and drag the enabled project-back slider. The slider offers up to one frame of lookback, but the displayed value and projection always clamp to zero. In the first partial frame the same slider advertises a full frame even though only part of it is available. Its range and availability should reflect how far back the readout can go.",
+   "size": "line",
+   "cause": "slider range and projection clamp use different bounds",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Event payloads with different collection contents look identical",
+   "where": "apps/playground/src/app/EventsPanel.tsx:88 (eventText)",
+   "severity": "low",
+   "scenario": "Use the documented fn patch send call with an ordinary Map payload such as `set.send(new Map([['beat', 3]]))`, then send one with value 4. Both sent rows show `{}`. The diagnostic should display the entries or indicate that their contents could not be rendered.",
+   "size": "function",
+   "cause": "JSON stringify ignores Map and Set entries",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     12
+    ]
+   },
+   "fix": [
+    "apps/playground/src/app/EventsPanel.tsx"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "Returning a draft to its original value can leave Undo enabled",
+   "where": "apps/playground/src/app/edits.ts:29 (set)",
+   "severity": "low",
+   "scenario": "With a fresh numeric history as in the playground's edits tests, draft 2 from 1, draft 1, then settle. The last draft notifies the subscriber while canUndo is true. Settling clears the held draft, making canUndo false, but emits no notification, so a subscribed Undo control can keep showing the old state.",
+   "size": "line",
+   "cause": "settling a no-op clears the undo baseline silently",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Unmounting mid-edit leaves a burst timer and window handlers active",
+   "where": "apps/playground/src/app/drafting.ts:78 (settleOnEnd)",
+   "severity": "low",
+   "scenario": "Start a spinner edit and unmount the playground before the release event. The timer and window listeners retain the old composition edits and can still call settle, which emits to the retired React state setter. They should be disposed with the editor.",
+   "fix": [
+    "apps/playground/src/app/drafting.ts",
+    "apps/playground/src/app/useComposition.ts"
+   ],
+   "size": "function",
+   "cause": "burst cleanup is tied only to gesture events and the idle timeout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The booker demo keeps a second clock outside blits",
+   "where": "apps/playground/src/app/EventsPanel.tsx:215 (EventsPanel)",
+   "severity": "medium",
+   "scenario": "Enable “own clock” and click “jump 500 ms.” The control advances an offset in EventLog, whose clock callback computes host time times rate plus that offset. Seeking the playground transport back leaves the accumulated jump in force. CLAUDE.md requires demos to keep time and change playback through blits.",
+   "fix": [
+    "apps/playground/src/blits/events.ts",
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "design",
+   "cause": "booker rate and jump state live outside the transport",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The marks table makes same-named announcements on different scores indistinguishable",
+   "where": "apps/playground/src/app/EventsPanel.tsx:248 (EventsPanel)",
+   "severity": "low",
+   "scenario": "Author two announcements called “beat” at 500 ms with the same tags, one on score A and one on score B. The engine reports their different scores and anchors can target either, but the table renders two identical rows. The display should preserve the score that distinguishes them.",
+   "size": "function",
+   "cause": "displayed mark rows omit the score",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Keyboard users can be unable to reach rows inside the event tables",
+   "where": "apps/playground/src/app/EventsPanel.tsx:125 (Table)",
+   "severity": "low",
+   "scenario": "With enough recorded events to overflow the 180 px region, tab through the panel in Safari using only the keyboard. The section and its static, unsortable rows offer no tab stop, so keyboard focus cannot enter the scroll region to reach the remaining rows.",
+   "size": "line",
+   "cause": "scroll region has no focus target",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A constant weight changes when switched back to number",
+   "where": "apps/playground/src/app/WeightField.tsx:47 (WeightRow)",
+   "severity": "low",
+   "scenario": "Set a voice's weight to 0, switch its form to signal, then switch it back without editing the generated `() => 0` expression. The voice gets weight 1 and starts contributing. A round trip through the two forms of the same constant should preserve its value.",
+   "size": "function",
+   "cause": "switching to number always writes 1",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "An unrelated key splits a single held spinner into multiple undo steps",
+   "where": "apps/playground/src/app/drafting.ts:33 (keydown gesture tracking)",
+   "severity": "low",
+   "scenario": "Hold the pointer on a weight spinner until it repeats, then press and release Shift while keeping the pointer down and let it repeat again. The key replaces the pointer gesture, and keyup cannot restore the pointer gesture. The next repeat settles the prior draft and starts another, so one undo no longer rolls back the whole hold.",
+   "size": "function",
+   "cause": "keyboard events overwrite the active pointer gesture",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A pending spinner burst timeout can fire while another control is mid-draft and record that control's unfinished draft as an undo step",
+   "where": "apps/playground/src/app/drafting.ts:92 (settleOnEnd)",
+   "severity": "low",
+   "scenario": "Change a custom numeric field with the wheel, then start drafting in a ControlPanel control before the wheel's quiet timeout, with no intervening focusout, click or pointerup → the wheel timer calls settle on the shared composition and records the new control's intermediate value. Finishing the new edit creates another undo step and Undo can stop at the intermediate value.",
+   "fix": [
+    "apps/playground/src/app/edits.ts"
+   ],
+   "size": "design",
+   "cause": "pending settlement owns no draft identity",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Canceling a voice rate edit leaves a phantom undo step",
+   "where": "apps/playground/src/app/drafting.ts:16 (useDraft)",
+   "severity": "medium",
+   "scenario": "Start with an empty undo history, type 2 into a voice's rate field at 1×, then press Escape before it commits. ControlPanel restores 1 through draftConfig, which creates a new composition equivalent to the original. The held baseline survives because the restore is routed as another draft. Undo is now enabled despite the cancellation. If there were a prior edit, the first Undo would consume this invisible draft instead of undoing that edit.",
+   "fix": [
+    "apps/playground/src/app/drafting.ts",
+    "apps/playground/src/app/edits.ts"
+   ],
+   "size": "design",
+   "cause": "draft restoration has no cancellation path to clear its undo baseline",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Live announcement changes the name an anchor is waiting for",
+   "where": "apps/playground/src/app/EventsPanel.tsx:231 (EventsPanel)",
+   "severity": "low",
+   "scenario": "Set a top-level voice's start anchor to {\"with\":\"beat \"} and type the same name with its trailing space into the live announce field. The live action sends \"beat\", so the voice stays pending. An authored announcement with the same entered name preserves the space and resolves that anchor.",
+   "fix": [
+    "apps/playground/src/app/EventsPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "only live announcement trims exact mark names",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Scrolling the wheel elsewhere while a spinner is held splits the one held edit into multiple undo steps",
+   "where": "apps/playground/src/app/drafting.ts:55 (wheel listener)",
+   "severity": "low",
+   "scenario": "Hold ArrowUp on a weight number field and scroll over the surrounding panel while key repeats are still changing the weight. The window's wheel listener replaces the active key gesture even though the wheel never edited the field. The next ArrowUp repeat settles the first part of the hold and starts another undo step. One Undo should restore the weight from before the hold.",
+   "size": "function",
+   "cause": "unrelated wheel input replaces the gesture owning the draft",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The booker tag field does not match tags made by pasting their padded text",
+   "where": "apps/playground/src/app/EventsPanel.tsx:184 (EventsPanel)",
+   "severity": "low",
+   "scenario": "Author the tag `sound` in the tags field, then paste `sound ` into the booker filter. The composition's tag editor trims its input, but this field passes the trailing space into the exact-match subscription, so both booked and sent rows disappear. Preserve exact matching for imported tags with significant spaces while making it possible to select the authored tag unambiguously.",
+   "size": "function",
+   "cause": "inconsistent tag entry normalization",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A narrow marks list can omit the next mark entirely",
+   "where": "apps/playground/src/app/EventsPanel.tsx:68 (marksNear)",
+   "severity": "low",
+   "scenario": "Call the exported helper with marks at 0 and 200, now 100, and a one-row budget. The future allocation is zero and the result contains only the old mark, though the helper promises to show the next mark. With one slot it needs a defined priority that can surface the upcoming item.",
+   "size": "line",
+   "cause": "future allocation rounds down to zero",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Undo and redo can carry score folds into a different composition",
+   "where": "apps/playground/src/app/useComposition.ts:64 (useComposition)",
+   "severity": "low",
+   "scenario": "Open a file containing group id `g` over a composition that also has a group with id `g`. Fold the new group and undo the open. The old composition comes back with its unrelated group folded because the open counter only advances on the initial open and `useScore` prunes folds by id. Redo can carry a fold across the same boundary in the other direction.",
+   "fix": [
+    "apps/playground/src/app/edits.ts",
+    "apps/playground/src/app/useScore.ts"
+   ],
+   "size": "design",
+   "cause": "composition identity changes only on the initial open",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "carried": {
@@ -898,7 +1507,7 @@
   "after": 0
  },
  "lines": 964,
- "reviewAt": "9615bff2696939b7dcfdc4d61b249f0c680ea353",
+ "reviewAt": "959aa8c2363ab846550de4299557c535cc7710d3",
  "fixMoves": [
   {
    "run": 81,
@@ -906,6 +1515,23 @@
    "from": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
    "to": "9615bff2696939b7dcfdc4d61b249f0c680ea353",
    "changed": true
+  },
+  {
+   "run": 161,
+   "after": 3,
+   "from": "9615bff2696939b7dcfdc4d61b249f0c680ea353",
+   "to": "adc509489c10b966be63b8be225a91e57d40ac14",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "adc509489c10b966be63b8be225a91e57d40ac14",
+   "to": "959aa8c2363ab846550de4299557c535cc7710d3",
+   "kept": 0.956,
+   "gained": 4,
+   "lost": 3
   }
  ]
 }

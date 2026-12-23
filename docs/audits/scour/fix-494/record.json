@@ -1,0 +1,337 @@
+{
+ "run": 494,
+ "areas": [
+  {
+   "area": "apps.playground.app.drafting",
+   "ledgerCommit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "96ae05a287b8945c6326e36ce661966b0fe39775",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/drafting.ts",
+        "apps/playground/src/app/edits.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/drafting.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/drafting.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/drafting.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/drafting.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/drafting.ts",
+        "apps/playground/src/app/useComposition.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/drafting.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/edits.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/drafting.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/edits.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/useComposition.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/edits.ts",
+        "apps/playground/src/app/useScore.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/ReadBack.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/ReadBack.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/WeightField.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] canceled rate edit leaves a phantom undo step (scour): fixed 17401147c. In the running app, dragging a voice's rate slider from 1 to 3.8 and pressing Escape wrote 1 back, and Undo then went straight to the edit before it.",
+       "sha": "17401147c"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] hot reload leaves the old window listeners active (scour): fixed 88c4e1041. Tested by stopping and restarting the tracker, not by a live hot update.",
+       "sha": "88c4e1041"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] window blur joins two spinner gestures (scour, recurs D21): fixed 88c4e1041. This replaces what decided it: a burst now belongs to the press that began it.",
+       "sha": "88c4e1041"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] an unrelated key splits a held spinner (scour, recurs D6): fixed 88c4e1041. Same replacement. The playground's number fields draw no stepper buttons today, so the held-pointer case is tested on a stand-in field only.",
+       "sha": "88c4e1041"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] wheel elsewhere splits a held spinner (scour): fixed 88c4e1041.",
+       "sha": "88c4e1041"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] unmounting mid-edit leaves a timer and handlers (scour): fixed 88c4e1041. Cleanup settles the open burst, then removes the timer and listeners.",
+       "sha": "88c4e1041"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] a slow key repeat splits a held press (scour): fixed 88c4e1041. In the running app, holding ArrowUp on a weight through a 1.3 s gap came back with one Undo.",
+       "sha": "88c4e1041"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] a burst's timer settles another control's draft (scour): fixed 88c4e1041. Another control drafting or setting now settles the burst first, as its own step.",
+       "sha": "88c4e1041"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] releasing a second pointer settles a held spinner (scour, recurs D6): fixed 88c4e1041. Same replacement as D38, and the same stand-in-field limit as D47.",
+       "sha": "88c4e1041"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] a draft back at its start leaves Undo enabled (scour): fixed 17401147c.",
+       "sha": "17401147c"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] returning book-ahead to its start discards redo (scour): fixed 17401147c.",
+       "sha": "17401147c"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] undo and redo carry folds into another composition (scour): fixed 7547f470b. Opening the composition already showing still records no step, and starts its folds over.",
+       "sha": "7547f470b"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] project-back offers a range it cannot show (scour): fixed 187a18634. The slider now ends at the time played, and is disabled at 0.",
+       "sha": "187a18634"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] canceling a project-back drag keeps the preview (scour): fixed 187a18634. The case as reported (2 s played, 500 ms chosen) did not reproduce, since the slider already sends the old value back on Escape. The same defect did show when less had played than the chosen reach: canceling cut 500 ms to 200 ms, and that is what the fix and its test cover.",
+       "sha": "187a18634"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] a constant weight changes when switched back to number (scour): fixed 1d0e2e64a. A signal that is not a plain `() => <number>` still becomes 1.",
+       "sha": "1d0e2e64a"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour494-apps.playground.app.drafting-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 20,
+       "total": 20
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.9456098000000006,
+     "minutes": 16.247716666666665
+    },
+    {
+     "n": 2,
+     "on": "9e3f78b8c8fd218415b52d369427133410d359fc",
+     "defects": [
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D53",
+       "verdict": "not a defect",
+       "line": "- [D53] a narrow marks list omits the next mark (scour): not a defect (input the types exclude). `marksNear` has one caller in the app, which always uses the default 120 rows, and its one test does too. Half of 120 always leaves room for the next mark; only a one-row budget rounds to zero, and nothing passes one.",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] event payloads with different collection contents look identical (scour): fixed 6293b44f0. Anything JSON draws as `{}` or null now shows its contents or its name: Map, Set, Error, RegExp, NaN and infinities, and opaque objects such as an `ArrayBuffer`. Cycles through a Map are caught too.",
+       "sha": "6293b44f0"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] keyboard users cannot reach rows in the event tables (scour): fixed bd99a130d. Each table's scroll region is now a tab stop. There is no permanent test, and I did not try it in Safari.",
+       "sha": "bd99a130d"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] the booker tag field misses tags pasted with padding (scour): fixed 21e48bbf8. It follows the ruling through a new `tagIn`: the exact tag first, then the trimmed one, else the text as typed. All the cases the ruling lists are tested, and the choice is recorded in `docs/decisions.md`.",
+       "sha": "21e48bbf8"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] a live announcement changes the name an anchor waits for (scour): fixed 11ca66662. The name is sent exactly as typed, and the button is disabled only when the field is empty, so a name of only spaces can now be announced, as an authored one can.",
+       "sha": "11ca66662"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] same-named announcements on different scores look identical (scour): fixed 027eb24a9. The marks table has a score column. The booked table had the same fault and got one too.",
+       "sha": "027eb24a9"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour494-apps.playground.app.drafting-b2",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 20,
+       "total": 20
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.8969774,
+     "minutes": 4.068116666666667
+    }
+   ]
+  }
+ ],
+ "commit": "96ae05a287b8945c6326e36ce661966b0fe39775",
+ "on": "main",
+ "started": "2026-12-23T17:49:36.400Z"
+}
