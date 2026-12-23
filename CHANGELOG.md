@@ -277,6 +277,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Dropped mixes report their stopped frame number and cap their watched history reach at the stopped time.
 
+- A debugger's `read(subject)` shows a mix as it stands after a sibling drops from its transport. It left out a change
+  made since the frame's read, such as an immediate `mute`.
+
+- A mix dropped from a transport with no history reports its `reach` as the time it stopped. It fell with the transport's
+  clock when that ran back.
+
 - Watched events retain the tags present when the host drained them.
 
 - Watched frames omit probes and pulls made from inside another read.

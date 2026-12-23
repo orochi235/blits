@@ -941,3 +941,35 @@ it('reads a paged motion release without restoring it to the live patch', async 
   expect(e.read('a', 40).x).toBe(at40);
   m.close();
 });
+
+it('reads a mix as it stands though a sibling dropped in the same frame', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const m = mix<Part, Pose>(K, { transport: t });
+  const other = mix<Part, Pose>(K, { transport: t });
+  const e = entryOf(m);
+  m.cue({ patch: clock, start: 0 });
+  t.sync(0);
+  t.sync(100);
+  expect(m.probe(a).x).toBe(100);
+  m.mute({ over: 0 });
+  expect(e.read(a).x).toBe(0);
+  t.drop(other);
+  expect(e.read(a).x).toBe(0);
+  expect(e.read(a, m.now).x).toBe(0);
+  m.close();
+  other.close();
+});
+
+it('keeps a dropped mix’s reach where it stopped while its empty transport runs back', () => {
+  const t = transport();
+  const m = mix<Part, Pose>(K, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  const e = entryOf(m);
+  t.drop(m);
+  t.rate = -1;
+  t.sync(150);
+  expect(t.now).toBe(50);
+  expect(e.reach).toBe(100);
+  m.close();
+});
