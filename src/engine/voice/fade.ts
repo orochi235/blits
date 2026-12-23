@@ -266,6 +266,7 @@ export function beginFade<I, O>(
     opening?: boolean;
     stays?: boolean;
     authored?: boolean;
+    ran?: boolean;
   },
   at?: number,
 ): void {
@@ -308,6 +309,7 @@ export function beginFade<I, O>(
     voice.out.late = voice.latest;
   }
   if (opts.authored) voice.out.authored = true;
+  if (opts.ran) voice.out.ran = true;
   noted(mix, voice);
   // A fade at rest, from a voice's start, or of a voice yet to start takes it off its lane.
   if (opts.at === 'rest' || opts.back || waiting) mix.lanes?.invalidate();
@@ -344,7 +346,7 @@ export function stay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): vo
 export function release<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>, at: number): void {
   if (owner.owner !== null && owner.state === 'live' && mix.holdsQuiet) {
     closed(mix, owner);
-    beginFade(mix, owner, { over: 0, stays: true }, at);
+    beginFade(mix, owner, { over: 0, stays: true, ran: true }, at);
   } else retire(mix, owner, at);
 }
 

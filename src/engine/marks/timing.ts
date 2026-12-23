@@ -280,11 +280,7 @@ function delaysOf<I, O>(
  * Whether the fade a voice is in, or left by, began as its passes ran out. It is put where its clock
  * now says they did, which a seek past its end puts before frames it showed.
  */
-const ranOut = <I, O>(voice: Voice<I, O>): boolean =>
-  voice.passed &&
-  voice.out !== null &&
-  voice.out.at === Math.max(startOf(voice), voice.endsAt()) &&
-  voice.out.at !== voice.outAt;
+const ranOut = <I, O>(voice: Voice<I, O>): boolean => voice.out?.ran === true;
 
 /** Whether a fit jumped a voice to its end, where the host has not moved its clock since. */
 const jumped = <I, O>(voice: Voice<I, O>): boolean =>
@@ -466,7 +462,8 @@ function outOf<I, O>(
 /**
  * The mix time at which a voice is gone for another reason than its passes running out: a fade
  * set or under way, its arc's blend, or its leaving, or the same of any owner. With `other`, asked as
- * if it looped otherwise, one that left as its passes ran out has not.
+ * if it looped otherwise, one that left as its passes ran out, or its children's did, has not; one
+ * whose passes ran out during another fade still leaves by that.
  */
 function cutAt<I, O>(
   mix: Mixer<I, O>,
@@ -490,10 +487,13 @@ function cutAt<I, O>(
     if (v.arc !== null && v !== voice) by(markOf(mix, v, 'end'));
     if (v.part >= 0) by(partEnd(mix, v));
     const out = v.out;
-    const ran = other && v.passed;
-    const faded = out !== null && !ran && !ranOut(v);
+    const ran = other && (out === null ? v.passed : ranOut(v));
+    const faded = out !== null && !ranOut(v);
     // It showed until the frame that decided it, though a seek can put its leaving further back.
-    if (v.state === 'done' && !ran) by(Number.isFinite(v.decidedAt) ? v.decidedAt : v.doneAt);
+    // An owner the host fades leaves early with its last child, and that child might play on.
+    const early = other && v.passed && faded && !out.rest;
+    if (v.state === 'done' && !ran && !early)
+      by(Number.isFinite(v.decidedAt) ? v.decidedAt : v.doneAt);
     if (faded) {
       // One kept past its passes is brought back by its clock, and one out of them has left already.
       if (!out.stays) fades(v, out.at, out.at + (out.rest ? (out.deadline ?? Infinity) : out.over));

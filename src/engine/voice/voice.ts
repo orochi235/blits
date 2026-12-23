@@ -159,6 +159,8 @@ export interface Ramp {
   restEmptied?: boolean;
   /** The arc part this fade first interrupted, before later clock changes. */
   arcPart?: 0 | 1 | 2;
+  /** Begun as its passes ran out, not by the host or its placement; absent from an older store. */
+  ran?: boolean;
   /** Begun while the mix slept: `at` becomes the next sync's time. */
   waking?: boolean;
   deadline?: number;

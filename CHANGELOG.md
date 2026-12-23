@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Mix.timing` with `{ loop }` keeps a fade the host set, on the voice or an owner of it, once the voice's own passes run out
+  during that fade. It dropped the fade then, and said the voice showed to the end of the passes asked about.
+
 - `Mix.timing` with `{ loop }` of a voice a ramp turns back before its owner opens looks for its end in the passes asked
   about. It looked in the voice's own, so a longer loop still in its passes could read `never`.
 

@@ -271,6 +271,24 @@ describe('loop', () => {
     }
   });
 
+  it('leaves a fade the host set, on the voice or its owner, to end it, its passes over or not', () => {
+    for (const on_ of ['voice', 'owner'])
+      for (const jumps of [false, true]) {
+        const m = made();
+        const owner = m.owns({});
+        const h = m.cue({ owner, patch: on(100) });
+        m.sync(0);
+        (on_ === 'voice' ? h : owner).fade({ at: 80, over: 100 });
+        for (const t of jumps ? [120, 180] : [80, 100, 170, 180, 250]) {
+          m.sync(t);
+          expect(m.timing(h, { loop: 2 }).shows, JSON.stringify({ on_, t })).toEqual({
+            from: 0,
+            to: 180,
+          });
+        }
+      }
+  });
+
   it('answers for one whose passes were over as it started, or have run out since', () => {
     for (const spec of [{ seek: 500 }, { seek: 500, fade: { out: 50 } }, {}])
       for (const owned of [false, true])
