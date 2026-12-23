@@ -373,6 +373,9 @@ DevTools extension's are in their READMEs.
 - **What the panel draws over the page is followed by one frame loop** (2026-12-23, scour `panel.agent~b1` D53), which runs
   while a subject is outlined, circles are on, or picking is armed with the pointer on the page. Scroll and resize events
   and mix frames miss a page that lays out or animates with the mix paused. While picking, the app's `pick` runs each frame.
+- **A click with no pointer behind it picks only from its own path** (2026-12-23, scour `panel.agent~b2` D52). One from the
+  keyboard has `detail` 0 and reports 0,0, so the app's `pick` is not asked about it. With no subject on the path the
+  button keeps its activation and picking stays armed, rather than cancel both: the user has not pointed at anything.
 
 Pointer signals in the playground share a moving circle by radius. Custom easing functions
 are cached weakly by identity, so an inline closure does not consume a permanent cache slot.

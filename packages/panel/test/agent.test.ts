@@ -284,7 +284,9 @@ describe('the agent', () => {
     const { a, last } = setup();
     a.send({ kind: 'arm', on: true });
     expect(last('arming')?.on).toBe(true);
-    inner.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 5, clientY: 5 }));
+    inner.dispatchEvent(
+      new MouseEvent('click', { detail: 1, bubbles: true, clientX: 5, clientY: 5 }),
+    );
     expect(last('arming')?.on).toBe(false);
     const picked = last('picked');
     expect(picked?.mix).toBe(last('mixes')?.mixes.find((x) => x.name === 'agent-f')?.id);
@@ -329,7 +331,9 @@ describe('the agent', () => {
     m.cue({ patch: clock, subjects: [mesh] });
     const { a, last } = setup({ pick: () => mesh });
     a.send({ kind: 'arm', on: true });
-    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 1, clientY: 1 }));
+    document.body.dispatchEvent(
+      new MouseEvent('click', { detail: 1, bubbles: true, clientX: 1, clientY: 1 }),
+    );
     expect(last('subjects')?.subjects.find((s) => s.id === last('picked')?.subject)?.label).toBe(
       'mesh',
     );
@@ -346,7 +350,9 @@ describe('the agent', () => {
     const ids = last('mixes')?.mixes ?? [];
     a.send({ kind: 'mix', id: ids.find((x) => x.name === 'agent-meshes')?.id as number });
     a.send({ kind: 'arm', on: true });
-    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 1, clientY: 1 }));
+    document.body.dispatchEvent(
+      new MouseEvent('click', { detail: 1, bubbles: true, clientX: 1, clientY: 1 }),
+    );
     expect(last('picked')?.mix).toBe(ids.find((x) => x.name === 'agent-field')?.id);
     expect(last('picked')?.subject).not.toBeNull();
   });
@@ -616,7 +622,7 @@ it('picks from the current live mix when the old listed owner closes', () => {
   a.send({ kind: 'mix', id });
   a.send({ kind: 'arm', on: true });
   old.close();
-  el.click();
+  el.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
   expect(last('picked')).toMatchObject({ mix: id, subject: expect.any(Number) });
 });
 
@@ -676,7 +682,7 @@ it('picks a registered child in an open shadow root', () => {
   const id = last('mixes')?.mixes.find((x) => x.name === 'agent-shadow')?.id as number;
   a.send({ kind: 'mix', id });
   a.send({ kind: 'arm', on: true });
-  button.dispatchEvent(new MouseEvent('click', { composed: true, bubbles: true }));
+  button.dispatchEvent(new MouseEvent('click', { detail: 1, composed: true, bubbles: true }));
   expect(last('picked')).toMatchObject({ mix: id, subject: expect.any(Number) });
 });
 
@@ -706,11 +712,37 @@ it('disarms and leaves the click alone if custom picking throws', () => {
   a.send({ kind: 'arm', on: true });
   const click = vi.fn();
   el.addEventListener('click', click);
-  expect(el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))).toBe(true);
+  expect(
+    el.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true })),
+  ).toBe(true);
   expect(last('arming')?.on).toBe(false);
   el.click();
   expect(click).toHaveBeenCalledTimes(2);
   expect(pick).toHaveBeenCalledTimes(1);
+});
+
+it('leaves a keyboard click alone while picking, unless it lands on a subject', () => {
+  const card = document.body.appendChild(document.createElement('section'));
+  const inside = card.appendChild(document.createElement('button'));
+  const other = document.body.appendChild(document.createElement('button'));
+  const mesh = { name: 'mesh' };
+  const m = mix<unknown, Pose>(K, { name: 'agent-keyboard' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: [card, mesh] });
+  const pick = vi.fn(() => mesh);
+  const { a, last } = setup({ pick });
+  a.send({ kind: 'arm', on: true });
+  // As Enter on a focused button: no `detail`, and 0,0 for a place.
+  const press = (el: Element) =>
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  expect(press(other)).toBe(true);
+  expect(last('arming')?.on).toBe(true);
+  expect(press(inside)).toBe(false);
+  expect(last('arming')?.on).toBe(false);
+  expect(last('subjects')?.subjects.find((s) => s.id === last('picked')?.subject)?.label).toBe(
+    'section',
+  );
+  expect(pick).not.toHaveBeenCalled();
 });
 
 it('outlines a projected rectangle with flipped axes', () => {

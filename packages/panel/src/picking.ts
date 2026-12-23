@@ -87,9 +87,9 @@ export function picking(
       (el) => el === opts.ignore || (el instanceof Element && el.hasAttribute('data-blits-panel')),
     );
 
-  /** The subject under a point, and the mix that lists it. */
-  const at = ({ x, y }: Point, path: readonly EventTarget[]): [unknown, number] | undefined => {
-    const custom = (opts.pick ?? offered().pick)?.(x, y);
+  /** The subject under a point, or on the path alone where there is none, and the mix that lists it. */
+  const at = (p: Point | null, path: readonly EventTarget[]): [unknown, number] | undefined => {
+    const custom = p === null ? undefined : (opts.pick ?? offered().pick)?.(p.x, p.y);
     if (custom !== undefined) {
       const e = hooks.owner(custom);
       if (e !== undefined) return [custom, e];
@@ -132,13 +132,16 @@ export function picking(
   const onClick = hooks.unit((ev: MouseEvent) => {
     const path = ev.composedPath();
     if (inPanel(path)) return;
+    // A click from the keyboard, or a script's `click()`, points nowhere and reports 0,0.
+    const pointed = ev.detail !== 0;
     let hit: ReturnType<typeof at>;
     try {
-      hit = at({ x: ev.clientX, y: ev.clientY }, path);
+      hit = at(pointed ? { x: ev.clientX, y: ev.clientY } : null, path);
     } catch {
       arm(false);
       return;
     }
+    if (!pointed && hit === undefined) return;
     ev.preventDefault();
     ev.stopPropagation();
     arm(false);

@@ -102,7 +102,7 @@ describe("the agent's events", () => {
       if (e.kind === 'arming' && !e.on) a.dispose();
     });
     // The first snapshot said it was armed, so only the click's own disarm disposes.
-    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    el.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
     expect(m.probe).toBe(Object.getPrototypeOf(m).probe);
   });
 });

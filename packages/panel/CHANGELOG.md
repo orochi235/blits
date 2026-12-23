@@ -56,6 +56,8 @@ section here.
   and left out where `screen` gives no finite point. It was an ellipse fitted to three points.
 - Picking on the page takes the element clicked and what holds it, and no longer a subject behind it: a click
   on a menu or dialog open over a listed element is a miss.
+- Pressing a button from the keyboard while picking no longer asks `pick` about the page's top left corner. It
+  picks the subject the button is or is inside, and otherwise the button works and picking stays armed.
 
 ## 3.0.0
 
