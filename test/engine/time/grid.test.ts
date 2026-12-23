@@ -93,8 +93,9 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     expect(m.project(150).probe(dot).x).toBe(100);
     const run = m.trace(0, 300).of(dot, 'x');
     expect(run.exact).toBe(true);
-    expect(run.at).toEqual([0, 100, 100, 200, 200, 300]);
-    expect(run.value).toEqual([0, 0, 100, 100, 200, 200]);
+    expect(run.at).toEqual([0, 100, 100, 200, 200, 300, 300]);
+    expect(run.value).toEqual([0, 0, 100, 100, 200, 200, 300]);
+    expect(m.trace(0, 250).of(dot, 'x').at).toEqual([0, 100, 100, 200, 200, 250]);
     // Ahead of the clock too, and across a grid set partway, counted from where it was set.
     expect(m.project(380).probe(dot).x).toBe(300);
     m.sync(130);

@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `trace` on a mix's `grid` ends with the value at its last time where that falls on a boundary, after the value held up to it,
+  as `Run` says. It gave only the held one.
+
 - **`trace` counts its point limit on the grid it reads.** A mix with a 100 ms `grid` refused a two-hour trace over the
   5 ms default it doesn't use, and one with a very fine `grid` could refuse a trace given a coarse one of its own.
 - A `trace` over a window the mix's `grid` was on for only part of samples it. It gave the part with no grid as one flat
