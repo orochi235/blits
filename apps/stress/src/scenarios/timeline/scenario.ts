@@ -67,6 +67,8 @@ export const timeline: Make = ({ seed, size, lanes }) => {
    * differ from each other by frame length alone.
    */
   function check(): Finding[] {
+    checked = 0;
+    framedAt = 0;
     const found: Finding[] = [...ed.findings()];
     const order = kept.slice().sort((a, b) => a.at - b.at || a.frame - b.frame);
     const runs = STEPS.map((ms) => {

@@ -193,6 +193,8 @@ test('keeps a checkpoint where a later frame returns to the reel head', async ()
     expect(timelineBuild.playhead(t)).toBe(0);
     expect(await s.check()).toEqual([]);
     expect(s.stats().checked).toBe(10);
+    await s.check();
+    expect(s.stats().checked).toBe(10);
   } finally {
     s.close();
   }
