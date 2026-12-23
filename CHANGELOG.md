@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `Probed.role` names the role a watched probe asked for alone, and `Probed.order` and `Pulled.order` number a frame's
   reads together, so a debugger can tell a side read from the pose and which read came last.
 
+- `Watched.sampledAt` answers the time the mix samples at when its clock reads a given mix time, by the grid in force
+  then.
+
 ### Fixed
 
 - A transport with no `history` and no mix reads the `grid` in force at the time it runs or seeks back to. It read the last one set, or

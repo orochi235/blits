@@ -21,6 +21,9 @@ section here.
 - A probe of one `role` no longer replaces the subject's own pose in the plots.
 - A `pull` made after a `probe` in the same frame plots the values it read. The probe's always
   showed.
+- The history plotted for a newly picked subject carries the times a mix with a `grid` sampled at,
+  one sample for each. It carried the times asked for, so one pose showed at several times and the
+  next live sample erased the newest of them.
 
 ## 3.0.0
 

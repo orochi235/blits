@@ -4,6 +4,7 @@ import { axesOf } from '../../fold/channels.js';
 import { isVec } from '../../fold/vec/vec.js';
 import { inspectPage } from '../../history/tape/inspect-page.js';
 import { projectStopped } from '../../history/tape/project.js';
+import { sampleOf } from '../../time/grid.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
 import { refuseInAnyRead } from '../refuse.js';
@@ -156,6 +157,7 @@ export function register(mix: Any): void {
     get sampled() {
       return mix.sampled;
     },
+    sampledAt: (at) => sampleOf(mix, at),
     channels: mix.names as string[],
     kinds: mix.channels.map((c) => c.kind ?? (isVec(c) ? `vec(${axesOf(c)})` : undefined)),
     voice: (handle) => {

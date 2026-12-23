@@ -55,10 +55,12 @@ export const backfill = (e: Watched, subject: unknown): Sample[] => {
   for (let i = 0; i <= BACKFILL_MS / BACKFILL_STEP_MS; i++) {
     const t = from + i * BACKFILL_STEP_MS;
     if (!(t < now)) break;
-    if (t === prev) continue;
-    prev = t;
+    // Stamped as a live sample is, by the time it reads at: steps inside one grid cell are one sample.
+    const at = e.sampledAt?.(t) ?? t;
+    if (at <= prev) continue;
+    prev = at;
     try {
-      out.push({ now: t, ...readPose(e.read(subject, t), e), weights: {}, read: true });
+      out.push({ now: at, ...readPose(e.read(subject, t), e), weights: {}, read: true });
     } catch {}
   }
   return out;

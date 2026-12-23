@@ -317,6 +317,9 @@ DevTools extension's are in their READMEs.
   `panel.index~b1` D46, D47): a probe with `role` is a side read, so with nothing else read the panel reads
   the subject itself. A later pull replaces only the channels it wrote. The watched frame says which kind each
   read was and in what order, so the panel does not guess.
+- **Backfilled samples carry the time the mix sampled at, not the time asked for** (2026-12-23, scour
+  `panel.index~b1` D39), as live samples do. The panel asks the engine for it through `Watched.sampledAt`,
+  since the grid has an origin and may have changed since.
 
 ## Source layout
 

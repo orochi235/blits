@@ -651,6 +651,40 @@ describe('what a host ended itself', () => {
       quiet: { close: (t) => t.close(), stop: (t) => t.stop(), wake: (t) => t.wake() },
       answers: { now: (t) => t.now() },
     },
+    'the entry of a closed mix, dropped where it stood': {
+      members: () => membersOf(types('watch'), 'Watched'),
+      make: () => {
+        const t: Any = transport({ history: { ms: 1000, tape } });
+        const m: Any = mix<Part, Pose>(KIT, { transport: t, grid: 20 });
+        const entry = entryOf(m);
+        t.sync(0);
+        m.cue({ patch: line(), subjects: [part], name: 'v' });
+        t.sync(50);
+        t.drop(m);
+        m.close();
+        t.sync(90);
+        return entry;
+      },
+      refuses: { watch: (e) => e.watch(() => {}), hold: (e) => e.hold() },
+      answers: {
+        id: (e) => e.id,
+        release: (e) => e.release,
+        name: (e) => String(e.name),
+        mix: (e) => e.mix.now,
+        history: (e) => e.history.ms,
+        reach: (e) => e.reach,
+        sampled: (e) => e.sampled,
+        sampledAt: (e) => [30, 50, 90].map((at) => e.sampledAt(at)),
+        channels: (e) => e.channels,
+        kinds: (e) => e.kinds.length,
+        voice: (e) => e.voice(e.mix.voices()[0]).name,
+        label: (e) => e.label(part),
+        subjects: (e) => e.subjects(),
+        knows: (e) => e.knows(part),
+        read: (e) => e.read(part),
+        held: (e) => e.held,
+      },
+    },
     'a freed hold': {
       members: () => membersOf(types('watch'), 'Hold'),
       make: () => {

@@ -9,8 +9,9 @@ import {
   type WatchedFrame,
   watched,
 } from '@msb235/blits';
+import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it } from 'vitest';
-import { sampleOf } from '../src/samples.js';
+import { backfill, sampleOf } from '../src/samples.js';
 
 interface Pose {
   x: number;
@@ -137,5 +138,58 @@ describe('the reads of one frame', () => {
       voices: [],
     } as unknown as WatchedFrame<unknown, unknown>;
     expect(sampleOf(e, frame, s)?.values).toEqual({ x: 1, y: 2 });
+  });
+});
+
+describe('the history a pick is plotted from', () => {
+  const stage = (grid: number) => {
+    const { m, e } = made({ history: { ms: 10_000, tape }, grid });
+    m.cue({
+      patch: patch<string, Pose>(10_000, (p) => ({ x: p * 10_000, y: 0 }), { writes: ['x', 'y'] }),
+      start: 0,
+    });
+    return { m, e };
+  };
+  /** Each sample's time and its x, which is the time it was read at. */
+  const filled = (e: Watched) => backfill(e, s).map((p) => [p.now, p.values.x]);
+  const at = (...times: number[]) => times.map((t) => [t, expect.closeTo(t, 6)]);
+
+  it('has one sample for each cell of a grid coarser than its step', () => {
+    const { m, e } = stage(250);
+    m.sync(0);
+    m.sync(950);
+    expect(filled(e)).toEqual(at(0, 250, 500, 750));
+  });
+
+  it('stamps each step with the cell a finer grid puts it in', () => {
+    const { m, e } = stage(30);
+    m.sync(0);
+    m.sync(400);
+    expect(filled(e)).toEqual(at(0, 90, 180, 300));
+  });
+
+  it('follows a grid changed partway, and set off a multiple of itself', () => {
+    const { m, e } = stage(250);
+    m.sync(0);
+    m.sync(430);
+    m.grid = 200;
+    m.sync(1000);
+    const times = backfill(e, s).map((p) => p.now);
+    expect(times).toEqual([...new Set(times)].sort((a, b) => a - b));
+    for (const p of backfill(e, s)) {
+      expect(p.now).toBe(e.sampledAt?.(p.now));
+      expect(p.values.x).toBeCloseTo(p.now, 6);
+    }
+    expect(times.slice(0, 2)).toEqual([0, 250]);
+    expect(times.at(-1)).toBeLessThanOrEqual(e.sampled);
+    expect(times.length).toBeGreaterThan(3);
+  });
+
+  it('keeps the time asked for from a copy of blits that does not say', () => {
+    const { m, e } = stage(0);
+    m.sync(0);
+    m.sync(250);
+    const old = Object.create(e, { sampledAt: { value: undefined } }) as Watched;
+    expect(backfill(old, s).map((p) => p.now)).toEqual([0, 100, 200]);
   });
 });

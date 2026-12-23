@@ -54,6 +54,12 @@ export interface Watched<I = unknown, O = unknown> {
    * `mix.now` itself with none.
    */
   readonly sampled: number;
+  /**
+   * The time the mix samples at when its clock reads mix time `at`: `at` rounded down onto the grid in
+   * force then, which {@link Watched.read | `read`} reads at. A copy of blits older than this one
+   * leaves it out.
+   */
+  sampledAt?(at: number): number;
   /** The kit's channel names, in kit order. */
   readonly channels: readonly string[];
   /** Each channel's `kind`, in kit order, undefined for a channel with none. */
