@@ -16,6 +16,7 @@ import {
   courseOf,
   type Leg,
   meet,
+  movedBy,
   onceTurned,
   opening,
   paceAt,
@@ -142,7 +143,8 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
     (other || !playing) &&
     !(voice.out !== null && fades < opens) &&
     // A ramp that took its clock out of its passes and turned before its owner opened counts too.
-    (spentAt(course, opens, span, endless) || exitBeforeTurn(voice, opens) !== undefined);
+    (spentAt(course, opens, span, endless) ||
+      exitBeforeTurn(voice, opens, span, endless, movedBy(voice.stints?.at(-1), by)) !== undefined);
   // A fade begun in its passes, which it shows through to the end.
   let fadesOn = false;
   if (!owns && !spent && Number.isFinite(opens)) {

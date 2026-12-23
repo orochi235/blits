@@ -257,6 +257,20 @@ describe('loop', () => {
       }
   });
 
+  it('answers as a voice cued with the loop would, for one a ramp turned before its owner opened', () => {
+    for (const rate of [1, -1]) {
+      const m = made();
+      const owner = m.owns({ start: 1000, seek: 400 });
+      const cue = (loop: number) => m.cue({ owner, patch: on(100), start: 100, rate, loop });
+      const [h, like] = [cue(1), cue(3)];
+      for (const v of [h, like]) v.ramp(-rate, 800);
+      const t = m.timing(h, { loop: 3 });
+      expect(t).toEqual(m.timing(like));
+      expect(t.state).toBe('shows');
+      expect(m.timing(h).state).toBe('never');
+    }
+  });
+
   it('answers for one whose passes were over as it started, or have run out since', () => {
     for (const spec of [{ seek: 500 }, { seek: 500, fade: { out: 50 } }, {}])
       for (const owned of [false, true])
