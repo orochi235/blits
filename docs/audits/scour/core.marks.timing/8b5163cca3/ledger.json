@@ -37,6 +37,61 @@
    "at": "2026-12-20T01:16:23.511Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2437477,
+   "minutes": 1.4912333333333332,
+   "at": "2026-12-23T00:20:12.991Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.41967040000000005,
+   "minutes": 3.0441833333333332,
+   "at": "2026-12-23T00:23:23.333Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.26270170000000004,
+   "minutes": 1.7108333333333334,
+   "at": "2026-12-23T00:25:18.638Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.337042,
+   "minutes": 2.364,
+   "at": "2026-12-23T00:27:49.957Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.33775679999999997,
+   "minutes": 2.2826666666666666,
+   "at": "2026-12-23T00:30:17.392Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -221,7 +276,368 @@
      3
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "A reversing remap closes a nested owner's window at the first edge of a plateau",
+   "where": "src/engine/marks/course.ts:241 (pastStart)",
+   "severity": "medium",
+   "scenario": "Use the remap plateau at child time 100 from test/timing.test.ts, with a nested owner starting at 100 and a child still playing under it. Run the outer clock backward from above the plateau. The nested owner remains at its start throughout the plateau, but pastStart ends its running span on entry at outer elapsed 300 instead of on departure at 100. timing can cut the descendant's shows early.",
+   "size": "function",
+   "cause": "first-arrival inverse used for an inclusive closing boundary",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/time/map.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Stated pass windows lose the return leg after a natural exit",
+   "where": "src/engine/marks/timing.ts:177 (work, visit)",
+   "severity": "medium",
+   "scenario": "Run a top-level 100 ms patch to elapsed 80, then ramp from +1 to -1 over 200 ms and ask timing before the patch exits. Its elapsed peaks at 130 and then traverses the whole pass backward. The first exit at elapsed 100 clips both plays and each subject's to, although those describe all passes of the clock and Stretch explicitly allows a gap from a reversal. The natural exit should cut shows only.",
+   "size": "function",
+   "cause": "shared exit clamp for raw and visible pass bounds",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Owned clock edits revert too early when the owner reverses across a plateau",
+   "where": "src/engine/marks/course.ts:178 (courseOf)",
+   "severity": "medium",
+   "scenario": "Use the plateau at child time 100 from test/timing.test.ts. Write a child's rate while its forward-running owner reads 100, then reverse the owner above the plateau. On the return, the stint should remain in force while local time still equals 100, as inForce requires local time at or above its lower bound. The course splits only at plateau entry and samples the long interval afterward below 100, selecting the old rate throughout the plateau.",
+   "size": "function",
+   "cause": "stint cuts omit departure from an inclusive plateau",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Timing with a loop override can erase an explicit fade",
+   "where": "src/engine/marks/timing.ts:491 (cutAt)",
+   "severity": "medium",
+   "scenario": "Play a 100 ms patch, schedule its fade at 80 for 100 ms, sync through 100 while it fades and then through 180. move records passed when the patch crosses 100 during the authored fade. Asking timing with loop 2 sets ran from passed, drops the recorded fade and retirement, and can report shows through 200 when an explicit fade at 80 still ends it at 180. The predicate also applies to ancestors whose pass counts the override never changes.",
+   "size": "function",
+   "cause": "passed flag conflates natural retirement with completing passes during another exit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Timing retains unbounded stagger reservations for subjects that never play",
+   "where": "src/engine/marks/timing.ts:268 (delaysOf)",
+   "severity": "medium",
+   "scenario": "On a mix without history, use timing on a long-lived staggered voice to inspect batches of string subject IDs from a changing list without probing those subjects. Even after the first frame, the trace mode passed to delayAhead falls through to a strong Store per voice. Each new ID adds an entry with no expiry until that subject meets or leaves the voice. Query-only subjects can accumulate for the voice's lifetime.",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts"
+   ],
+   "size": "design",
+   "cause": "read-ahead reservation cache retains query-only primitive keys",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A fade scheduled after frozen passes extends the reported pass visibility",
+   "where": "src/engine/marks/timing.ts:149 (work)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms patch with freeze 'after' and anchor out 500 with a 100 ms fade. The forward exit is Infinity because the freeze keeps the voice, so fadesOn becomes true and extends shows.to from 400 to 600. The documented shows boundary is 400 because the fade starts after the last pass. The end mark can still give 600.",
+   "size": "function",
+   "cause": "the fade is compared with the lifetime exit instead of the pass boundary",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "A pending child can start on a descending remap plateau that timing says it will never show on",
+   "where": "src/engine/marks/course.ts:333 (firstStart)",
+   "severity": "medium",
+   "scenario": "Cue an owner at rate -1 with seek 200 and a remap that reads 100 throughout its own times 100 to 300. Give it a pending 400 ms child at start 100 with seek 200. On the first frame the owner's remapped heading is zero, so startsOn accepts equality and the child's middle frame plays. Timing treats the plateau as descending, rejects equality, and finds no later opening because the owner only moves below 100.",
+   "size": "function",
+   "cause": "start eligibility uses the direction of the owner's unremapped stage",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/time/owner.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Timing uses a stale end anchor for a voice on the mix clock after its target is retimed",
+   "where": "src/engine/marks/timing.ts:442 (outOf)",
+   "severity": "medium",
+   "scenario": "Cue a named 1000 ms target at 0 and give it an internal mark at 600. Cue a second root voice with a long pass and an end anchor at that mark. After syncing through 100, set the target's rate to 2 and query the follower's timing before the next sync. The mark moves to 350, and placement will use 350 at the next sync, but timing keeps the old cut at 600. The owned equivalent calls outTarget against the changed clock.",
+   "size": "function",
+   "cause": "root voices skip live out-anchor resolution",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Timing uses a stale start anchor after its target is retimed",
+   "where": "src/engine/marks/timing.ts:80 (work)",
+   "severity": "medium",
+   "scenario": "Cue a named 1000 ms root voice with an internal mark at 600 and a pending follower with its start anchored to that mark. Sync through 100, then set the target's rate to 2. A timing query before the next sync dates the follower and its pass from 600. The target mark now resolves to 350, which the next sync uses to place and anchor the follower's clock.",
+   "fix": [
+    "src/engine/time/place.ts",
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "design",
+   "cause": "pending start placement is read from the last sync",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A weight write changes the loop estimate of a backward voice without changing its clock",
+   "where": "src/engine/marks/timing.ts:313 (clockFor)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms patch at rate -1, sync at 0 and 100, and ask timing with loop: 2. The implicit starting elapsed moves from 400 to 800. Set the handle's weight to 0.5 and ask again at the same mix time. The weight setter sets written and the already-started voice now keeps its old anchor at 400, making the predicted span end at 400 instead of 800. Both nonzero weights leave its clock and loop override unchanged.",
+   "size": "function",
+   "cause": "any handle write is used as evidence of a clock write",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A completed voice reports its host pace using later mix rate changes",
+   "where": "src/engine/marks/course.ts:350 (paceAt)",
+   "severity": "medium",
+   "scenario": "Play a 400 ms voice at mix rate 1, sync until it leaves, then set the mix rate to 2. Timing selects the voice stage at its departure but multiplies it by the mix rate now, reporting rate 2 and pass 200 for a play that took place entirely at rate 1 with a 400 ms pass. Retiming the voice's owner after departure already has test coverage and is dated at departure.",
+   "size": "function",
+   "cause": "historical voice pace is multiplied by the live transport rate",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/pace.ts",
+    "src/engine/marks/timing.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Timing keeps a child's written clock after its owner backs off a plateau, when the write should have been reverted",
+   "where": "src/engine/marks/course.ts:178 (courseOf)",
+   "severity": "medium",
+   "scenario": "Use the same remap plateau at child time 100. While the owner moves forward on the plateau, seek a long child with `state: 'keep'`, then let the owner pass the plateau and reverse back onto it. The seek's clock still applies at local 100 under `inForce`. With a steady reverse rate, timing cuts at reverse entry and samples one millisecond into the unbounded remaining interval, still on the plateau. It assigns the seek clock even after the owner drops below 100. A seek to elapsed 60 makes the projected backward exit occur 60 local milliseconds below the plateau instead of where the original clock reaches zero.",
+   "size": "function",
+   "cause": "stint cuts use reverse arrival instead of departure from the inclusive boundary",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "src/engine/time/map.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A loop override inherits the original pass limit at a turn before the owner opens",
+   "where": "src/engine/marks/timing.ts:143 (work)",
+   "severity": "medium",
+   "scenario": "Cue an owner at mix time 1000 with seek 400 and rate 1. Cue a child at owner time 100 with a 100 ms pass and ramp its rate from 1 to -1 over 800 ms while pending. At the owner's opening, the child's projected elapsed is 187.5 ms. Ask for three passes. The three-pass course is still within its passes at opening and never reaches its upper edge on the forward leg, whose peak is 200. The separate exitBeforeTurn check still finds the original 100 ms edge before opening and timing reports no shows.",
+   "fix": [
+    "src/engine/mix/turn-exit.ts"
+   ],
+   "size": "function",
+   "cause": "early exit check uses the original voice span",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Timing projects a subject past its explicitly scheduled fade",
+   "where": "src/engine/marks/timing.ts:217 (work)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms voice naming just subject 0, sync until it is playing, and at mix time 100 call fade with subject 0 and over 50. Ask for timing before the fade completes. The subject's pass still runs to 400, but its contribution falls to zero at 150. Timing uses its delay alone in the shows calculation and reports shows through 400.",
+   "size": "function",
+   "cause": "per-subject fade state omitted from the shown interval",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Timing misses a child that starts at the exact peak of an owner's reversing ramp",
+   "where": "src/engine/marks/course.ts:333 (firstStart)",
+   "severity": "low",
+   "scenario": "Starting an owner at elapsed 0, ramp it from 1 to -1 over 400 ms. Give its child start 100, seek 50, and a 400 ms pass. At mix time 200 the owner reads exactly 100 and has rate zero. A sync there can begin the child because startsOn accepts equality at zero rate. The seek leaves the child inside its pass as the owner takes it backward. Timing before the turn skips the crossing at the end of the forward stage and rejects equality at the start of the backward stage, so it reports no shows.",
+   "size": "function",
+   "cause": "stage direction substituted for heading at the turn",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 909
+ "lines": 909,
+ "reviewAt": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+ "fixMoves": [
+  {
+   "run": 394,
+   "after": 3,
+   "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "to": "6b91c6b52adba414c5c4994b25e936fed51b20fe",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "6b91c6b52adba414c5c4994b25e936fed51b20fe",
+   "to": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "kept": 1
+  }
+ ]
 }

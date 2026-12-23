@@ -1,0 +1,209 @@
+{
+ "run": 460,
+ "areas": [
+  {
+   "area": "core.marks.timing",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "21e597415ba41c02b0f8271e634eddcff0a47058",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/pace.ts",
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/course.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/course.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/place.ts",
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/turn-exit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] a completed voice reports its host pace from later mix rate changes (scour): fixed bd54879d2. It stores one reference per voice as it leaves, on the sync path. Question: is that acceptable?",
+       "sha": "bd54879d2"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] a fade scheduled after frozen passes extends the reported visibility (scour): fixed 13a28fca3",
+       "sha": "13a28fca3"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] timing projects a subject past its explicitly scheduled fade (scour): fixed 13a28fca3",
+       "sha": "13a28fca3"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] a weight write changes the loop estimate of a backward voice (scour): fixed 0c232c55c",
+       "sha": "0c232c55c"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] stale end anchor after its target is retimed (scour): fixed 13aa5d8c7. Cost, in `timing` only: a query after a change scans the anchored voices, and copies the transport's mixes if one would move; the copies are cached until the next change. 300 queries over 300 anchored voices took about 4 ms, or 20 ms after a move. On the sync path it adds one integer increment per mark touch or clock move. Question: is that increment acceptable?",
+       "sha": "13aa5d8c7"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] a loop override can erase an explicit fade (scour): fixed 5c0c28670 and a987ae23b. The second commit repairs a regression in the first: a natural fade was ignored after a seek back into the passes.",
+       "sha": "5c0c28670"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] a child's written clock is kept after its owner backs off a plateau (scour): fixed 1de83d0e2",
+       "sha": "1de83d0e2"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] a reversing remap closes a nested owner's window at the plateau's first edge (scour): fixed 1de83d0e2",
+       "sha": "1de83d0e2"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] owned clock edits revert too early when the owner reverses across a plateau (scour): fixed 1de83d0e2",
+       "sha": "1de83d0e2"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] timing misses a child that starts at the exact peak of an owner's reversing ramp (scour): fixed 6544c915b",
+       "sha": "6544c915b"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] a pending child can start on a descending plateau where timing says it never shows (scour): fixed 6544c915b",
+       "sha": "6544c915b"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] stale start anchor after its target is retimed (scour): fixed 13aa5d8c7, same change and cost as D16",
+       "sha": "13aa5d8c7"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] a loop override inherits the original pass limit at a turn before the owner opens (scour): fixed 8e6d93fa2",
+       "sha": "8e6d93fa2"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour460-core.marks.timing-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 440,
+       "total": 440
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 6.439669200000001,
+     "minutes": 35.953133333333334
+    }
+   ]
+  }
+ ],
+ "commit": "21e597415ba41c02b0f8271e634eddcff0a47058",
+ "on": "main",
+ "started": "2026-12-23T03:14:35.716Z"
+}
