@@ -1,6 +1,7 @@
 import type { Bend, Channel, NumberChannel, Run, Trace, TraceOptions } from '../../types.js';
 import { currentScalar } from '../fold/channels.js';
 import { Store } from '../history/seek/store.js';
+import { HeldPoses } from '../mix/held-poses.js';
 import type { Mixer } from '../mix/mixer.js';
 import { reading } from '../mix/signals/reading.js';
 import { boundariesIn, griddedIn } from '../time/grid.js';
@@ -35,18 +36,32 @@ export function traceMix<I, O>(
   const bending = opts.bends === true;
   if (!(grid > 0 && grid < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: a trace's grid is a finite number of ms above 0, not ${grid}`);
-  // On a grid the mix holds each pose for a cell, so a trace asked for no grid of its own reads
-  // the steps exactly; one given a grid samples on it, as the plan knows nothing of the cells.
-  const steps = asked === undefined ? boundariesIn(mix, from, to, MAX_POINTS) : null;
-  if (steps === null && Math.ceil((to - from) / grid) + 1 > MAX_POINTS)
-    throw new RangeError(
-      `blits: a trace reads at most ${MAX_POINTS} points; ${to - from} ms on a ${grid} ms grid is more`,
-    );
-  const known = steps === null && !griddedIn(mix, from, to) && knowable(mix, from);
+  let steps: number[] | null = null;
+  let known = false;
   const poses = new Store<I, Map<number, O>>();
   const plans = new Store<I, Plan>();
   const firsts: NonNullable<typeof reading.traceRuns> = new Map();
-  let revision = mix.fieldRevision;
+  const stamp = new HeldPoses();
+  let epoch = Number.NaN;
+
+  /** Lets go of all it has read once anything a read depends on has moved, as a `gain` write does. */
+  const refresh = (): void => {
+    const now = stamp.epochOf(mix);
+    if (now === epoch) return;
+    epoch = now;
+    poses.clear();
+    plans.clear();
+    firsts.clear();
+    // On a grid the mix holds each pose for a cell, so a trace asked for no grid of its own reads
+    // the steps exactly; one given a grid samples on it, as the plan knows nothing of the cells.
+    steps = asked === undefined ? boundariesIn(mix, from, to, MAX_POINTS) : null;
+    if (steps === null && Math.ceil((to - from) / grid) + 1 > MAX_POINTS)
+      throw new RangeError(
+        `blits: a trace reads at most ${MAX_POINTS} points; ${to - from} ms on a ${grid} ms grid is more`,
+      );
+    known = steps === null && !griddedIn(mix, from, to) && knowable(mix, from);
+  };
+  refresh();
 
   const poseAt = (subject: I, t: number): O => {
     let mine = poses.get(subject);
@@ -78,12 +93,7 @@ export function traceMix<I, O>(
     from,
     to,
     of: withRuns((subject, channel) => {
-      if (revision !== mix.fieldRevision) {
-        revision = mix.fieldRevision;
-        poses.clear();
-        plans.clear();
-        firsts.clear();
-      }
+      refresh();
       const name = String(channel);
       const slot = mix.slotOf.get(name);
       if (slot === undefined) throw new Error(`blits: the mix has no channel ${name}`);

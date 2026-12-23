@@ -939,6 +939,36 @@ it('does not claim an exact line across a sleeping retarget’s unknown release'
   expect(m.trace(1000, 1200).of('a', 'x').exact).toBe(false);
 });
 
+it('reads a new gain for cached and fresh subjects, and reads each time once between', () => {
+  for (const grid of [0, 50]) {
+    let asked = 0;
+    const still = patch<Part, Pose>(
+      100,
+      () => {
+        asked++;
+        return { x: 10 };
+      },
+      { writes: ['x'] },
+    );
+    const m = mix<Part, Pose>(K, { grid });
+    m.sync(0);
+    m.cue({ patch: still, loop: true });
+    m.cue({ patch: keys<Part, Pose>(100, [{ at: 0, delta: { gain: 0.5 } }]), loop: true });
+    const cached = { id: 'cached' };
+    const trace = m.trace(0, 200, { bends: true });
+    expect(trace.of(cached, 'x').value[0]).toBe(10);
+    expect(trace.of(cached, 'gain').value[0]).toBeCloseTo(0.5, 9);
+    const once = asked;
+    trace.of(cached, 'x');
+    expect(asked).toBe(once);
+    m.gain = 0;
+    for (const s of [cached, { id: 'fresh' }]) {
+      expect(trace.of(s, 'x').value.every((v) => v === 0)).toBe(true);
+      expect(trace.of(s, 'gain').value.every((v) => v === 1)).toBe(true);
+    }
+  }
+});
+
 it('reads the same input revision for cached and fresh subjects after touch', () => {
   const m = mix<Part, Pose>(K);
   const a = { id: 'a' };

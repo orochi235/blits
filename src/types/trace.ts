@@ -74,7 +74,7 @@ export type NumberChannel<O> = {
 
 /**
  * The mix read over a window of mix time, with nothing in the live mix moved. Valid until the mix
- * is next synced, cued, or touched.
+ * is next synced, cued, or touched. A `gain` write does not end it: the next run is read at the new gain.
  *
  * @category mix
  */

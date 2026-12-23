@@ -167,6 +167,9 @@ DevTools extension's are in their READMEs.
 - **The lane cases of "unmet since the seek" (`metSeq`) are dropped** (2026-12-11): they did not
   reproduce, and every lane read that computes a delta stamps the mark through `remember`.
 
+- **A trace kept across a `gain` write reads the new gain** (2026-12-22, the agent's call, scour `core.trace` D33). A gain
+  takes effect from the next read on every path, and is not among the things that end a trace. It goes by the epoch held
+  poses go by (`mix/held-poses.ts`), so it lets go of its poses and plans together whenever a read could answer otherwise.
 - **`grid` is a rounding layer, writable like `rate`** (2026-12-11), named over `snap`, `frames` and
   `quantize`. An ambiguous grid is an error. Steps follow the rounded gap, and a host call is stamped
   at the rounded time, so a cue between grid points shows from its cell's start. A grid write after a
