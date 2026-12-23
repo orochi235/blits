@@ -38,6 +38,50 @@
    "at": "2026-12-10T03:02:22.924Z",
    "matcher": "gpt-6.2-sol",
    "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.174511,
+   "minutes": 0.9433,
+   "at": "2026-12-23T05:11:47.964Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.15676439999999997,
+   "minutes": 0.6923499999999999,
+   "at": "2026-12-23T05:12:30.442Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1564192,
+   "minutes": 0.9860666666666666,
+   "at": "2026-12-23T05:13:30.616Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1607691,
+   "minutes": 0.7884666666666666,
+   "at": "2026-12-23T05:14:18.936Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -203,12 +247,90 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A saturated blue color blend loses its full blue channel before hard mix",
+   "where": "src/values/color/stack-blends.ts:81 (put)",
+   "severity": "medium",
+   "scenario": "Use `layHex` over `0x0000ff` with two opaque poses, a blue `color(colorMode())` pose followed by a black `color(hardMix())` pose. The first pose combines blue's lightness with its own chroma and hue, so the base should still be pure blue. The OKLab round trip gives a linear blue axis of about 0.99999992, which `put` leaves below 1. The second pose then switches blue off and returns black. Rendering the first pose to bytes before applying hard mix gives blue, exposing the lost endpoint.",
+   "fix": [
+    "src/gpu/wgsl/over.ts",
+    "src/values/color/oklab.ts"
+   ],
+   "size": "function",
+   "cause": "whole-color conversion leaves saturated axes below their exact endpoints",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Color mode puts nonzero light onto black that color dodge can blow out",
+   "where": "src/values/color/stack-blends.ts:97 (mostChroma)",
+   "severity": "medium",
+   "scenario": "Use `layHex` over black with an opaque red `color(colorMode())` pose followed by an opaque white `color(colorDodge())` pose. At the base's OKLab lightness of zero, black is the only in-gamut result. The gamut search accepts a nonzero fraction of red's chroma because its negative linear RGB axes fit within the edge tolerance. Clipping those axes to zero leaves the positive red axis intact. White dodge maps that positive red axis to 1, so the result has a full red channel where it should stay black.",
+   "fix": [
+    "src/gpu/wgsl/over.ts",
+    "src/values/color/oklab.ts"
+   ],
+   "size": "function",
+   "cause": "gamut tolerance admits chroma at the black lightness endpoint",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The zero-axis roundoff floor in clippedOf zeroes a real dim channel, so Divide saturates it",
+   "where": "src/values/color/oklab.ts:92 (clippedOf)",
+   "severity": "low",
+   "scenario": "Use `layHex` over black with a white Difference layer at weight `2.5e-7`, followed by an opaque Divide layer whose OKLab value represents linear RGB `[1, 5e-7, 0]` (a red with a small positive green component, as on a tween off pure red toward yellow). The first layer leaves linear green at `2.5e-7`. The second layer's green should divide it to about `0.5` (sRGB byte 188). The relative floor in `clippedOf` sends the positive green to zero, so Divide returns 1 instead (byte 255). The effect survives byte rounding because `layHex` keeps the intermediate base in linear light. This is the zero-axis floor on a positive divisor, independent of the intended white-axis tolerance for Hard Mix.",
+   "fix": [
+    "src/values/color/stacked-modes.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "zero-axis roundoff correction discards real positive divisors",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
@@ -253,5 +375,23 @@
   ],
   "after": 0
  },
- "lines": 350
+ "lines": 350,
+ "reviewAt": "92156c71634993f1421533d2fcc1c1210c683f6d",
+ "fixMoves": [
+  {
+   "run": 340,
+   "after": 3,
+   "from": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+   "to": "3d983e404583b1eef6bec6472c24b6d04b16a449",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "3d983e404583b1eef6bec6472c24b6d04b16a449",
+   "to": "92156c71634993f1421533d2fcc1c1210c683f6d",
+   "kept": 1
+  }
+ ]
 }

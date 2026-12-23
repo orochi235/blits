@@ -3,8 +3,8 @@
  "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
  "files": [
   "src/values/color/blend-modes.ts",
-  "src/values/color/oklab.ts",
-  "src/values/color/stack-blends.ts",
+  "src/values/color/extremes.ts",
+  "src/values/color/stack-rules.ts",
   "src/values/color/stacked-modes.ts"
  ],
  "occasions": [
@@ -39,6 +39,61 @@
    "minutes": 3.3447999999999998,
    "at": "2026-12-10T01:29:27.450Z",
    "matcher": "gpt-6.2-sol",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.23243139999999998,
+   "minutes": 1.3062666666666667,
+   "at": "2026-12-23T00:54:48.747Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2586792,
+   "minutes": 1.3907666666666667,
+   "at": "2026-12-23T00:56:16.998Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2318273,
+   "minutes": 1.5550666666666666,
+   "at": "2026-12-23T00:57:54.749Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.25244520000000004,
+   "minutes": 1.6203,
+   "at": "2026-12-23T00:59:38.028Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2337025,
+   "minutes": 1.1793333333333333,
+   "at": "2026-12-23T01:00:54.150Z",
+   "matcher": "claude-opus-5-6",
    "findings": 3
   }
  ],
@@ -233,13 +288,21 @@
    "id": "D9",
    "claim": "Interpolating an additive pose with itself can halve its light output.",
    "where": "src/values/color/blend-modes.ts:214 (blending.lerp)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Build p by merging two opaque white contributions with color(add()), then use channel.scale(channel.lerp(p, p, 0.5), 0.25) over black → the interpolation strips the additive tag, so the scale clips the layer's linear intensity from 2 to 1 before weighting it. The result is about 0x898989, while scaling the unchanged pose yields about 0xbcbcbc.",
-   "size": "function",
+   "size": "design",
    "cause": "interpolation loses additive headroom before weighting",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   },
    "carried": {
     "area": "core.color.blend-modes",
     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
@@ -247,7 +310,14 @@
     "sightings": [
      2
     ]
-   }
+   },
+   "firstOccasion": 4,
+   "fix": [
+    "src/gpu/wgsl/channels.ts",
+    "src/engine/fold/roles/role.ts",
+    "src/engine/fold/roles/rolefold.ts",
+    "src/engine/lanes/pull/gather.ts"
+   ]
   },
   {
    "id": "D10",
@@ -508,6 +578,305 @@
      3
     ]
    }
+  },
+  {
+   "id": "D21",
+   "claim": "The pin light description gives the wrong threshold for light layers",
+   "where": "src/values/color/stack-rules.ts:113 (pinLight)",
+   "severity": "low",
+   "scenario": "For an opaque layer channel of 0.75 over a base channel of 0.3 in linear sRGB, the published twice-the-layer rule predicts lightening against 1.5, which would clip to white. The code lightens against 2 × 0.75 − 1 = 0.5.",
+   "size": "line",
+   "cause": "the light branch's minus-one term is missing from the description",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.color",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D5",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The color dodge description promises white over a black base",
+   "where": "src/values/color/stack-rules.ts:41 (colorDodge)",
+   "severity": "low",
+   "scenario": "Render an opaque white colorDodge() layer over black. The base-zero branch in dodge returns black, although the description says white blows out to white. The same exception applies to any zero channel of a saturated base.",
+   "size": "line",
+   "cause": "the documentation omits the zero-base exception",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.color",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The color burn description promises black over a white base",
+   "where": "src/values/color/stack-rules.ts:50 (colorBurn)",
+   "severity": "low",
+   "scenario": "Render an opaque black colorBurn() layer over white. The base-one branch in burn returns white, although the description says black burns to black. The same exception applies to any full channel of a saturated base.",
+   "size": "line",
+   "cause": "the documentation omits the full-base exception",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.color",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Norm overflows or underflows for finite inputs with large powers",
+   "where": "src/values/color/extremes.ts:78 (norm)",
+   "severity": "medium",
+   "scenario": "`norm({ power: 1024 }).merge(2, 2)` returns Infinity because each power overflows, though the result should be about 2.00135. With the same power, merging two contributions of 0.25 returns 0 instead of about 0.25017.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "exponentiation before normalizing by the larger magnitude",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.color",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A large top bound can round away fully weighted min values.",
+   "where": "src/values/color/extremes.ts:38 (min)",
+   "severity": "low",
+   "scenario": "With min({ bounds: [0, 1e18] }), a fully weighted contribution of 1 → scale subtracts the top, rounding 1 - 1e18 to -1e18, then adds the top and returns 0. Full weight should preserve 1.",
+   "size": "line",
+   "cause": "cancellation in scaling toward rest",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.color",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D8",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A quiet norm voice is lost when two louder voices cancel in the merge",
+   "where": "src/values/color/extremes.ts:79 (norm.merge)",
+   "severity": "medium",
+   "scenario": "Cue three full-weight voices on `norm({ power: 40 })` in the order 2, 0.5, -2. The first merge adds `0.25 ** 40` to 1 in normalized power space, which rounds to 1. The last merge then cancels to 0. The documented signed-power sum cancels the two loud voices and leaves 0.5, which also comes out of the current implementation when those voices are cued first.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "intermediate folds discard small signed-power terms before cancellation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.color",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D14",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Refolding a summed ink pose loses its displayed chroma",
+   "where": "src/values/color/blend-modes.ts:191 (inkColor)",
+   "severity": "medium",
+   "scenario": "Fold opaque red and blue with equal weights in ink(), then reuse the resulting pose as a layer in color(add()) or as a key in ink(overlay()). The conversion uses the averaged a and b coordinates and discards the separately averaged chroma. The reused layer is duller than the original ink pose rendered by toHex, which restores the averaged chroma at the resultant hue.",
+   "fix": [
+    "src/values/color/color.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "dropping the folded ink chroma axis",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Changing a reused bounds tuple splits an extreme channel's bounds from its arithmetic",
+   "where": "src/values/color/extremes.ts:48 (min), src/values/color/extremes.ts:95 (norm)",
+   "severity": "low",
+   "scenario": "Build min({ bounds }) from a mutable tuple [0, 100] for a reveal radius, then reuse that tuple to configure a second channel with a top of 50. The first channel now exposes bounds [0, 50] while still fading toward 100 and carrying the original kind. A half-weight contribution of 0 saturates that first channel at 50, and a quarter-weight one also reads 50 instead of 75. The original channel should keep the bounds it was constructed with, as the stock number constructors do. A norm channel likewise acquires the changed clamp while keeping its old kind.",
+   "fix": [
+    "src/engine/fold/channels.ts"
+   ],
+   "size": "function",
+   "cause": "extreme constructors retain the caller's bounds tuple while computing kind and rest once",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Interpolating an ordered stack at its exact endpoint discards layers",
+   "where": "src/values/color/stacked-modes.ts:172 (stacking)",
+   "severity": "medium",
+   "scenario": "Merge two full-opacity white values in color(difference()) and call the channel's lerp from that stack to any other color at u = 0. The original stack inverts the base twice, but lerp returns one white layer that inverts it once. For a black backdrop this changes black to white before the travel starts. The endpoint should retain its layers, with the documented collapse taking effect once it moves.",
+   "size": "function",
+   "cause": "travel collapses both arguments before checking for an exact endpoint",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A one-member role can consume multiple ordered layer slots",
+   "where": "src/values/color/stacked-modes.ts:92 (layOn)",
+   "severity": "medium",
+   "scenario": "Set color(difference({ layers: 2 })), cue a single role member holding a two-layer difference pose, then cue a separate voice with a bright color. The role's first value goes straight through, so layOn expands it into both slots and drops the separate voice. The documented one-layer allocation for the whole role should leave a slot for that voice, as it does when the role interpolates two ordinary color contributions.",
+   "fix": [
+    "src/engine/fold/roles/role.ts",
+    "src/engine/fold/roles/rolefold.ts",
+    "src/engine/lanes/pull/gather.ts"
+   ],
+   "size": "function",
+   "cause": "role color conversion runs only when interpolating another member",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An additive key with headroom changes the other key's opacity at the endpoint",
+   "where": "src/values/color/blend-modes.ts:251 (blending)",
+   "severity": "medium",
+   "scenario": "In color(add()), merge two opaque whites for the first key and use oklab(0xffffff) with all four axes halved for the second. Take lerp(first, second, 1) and lay it with color(difference()) over 0xbcbcbc. The endpoint becomes opaque linear 0.5 gray and nearly cancels the base to black. The second key used directly lays half-opacity white and stays approximately 0xbcbcbc. The endpoint should preserve that key's layer when reused.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "additive packing premultiplies the axes and replaces coverage with an opaque blend tag based on either key having headroom",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Ordered blend rules typecheck as scalar mix channels",
+   "where": "src/values/color/stacked-modes.ts:278 (rule)",
+   "severity": "medium",
+   "scenario": "Declare a numeric tint with kit({ tint: overlay() }), cue two ordinary patches that write numeric tint, then probe their shared subject. The kit type accepts Channel<number> and folding calls its throwing merge. The type should require wrapping the ordered rule with color() or ink() before using it as a kit channel.",
+   "fix": [
+    "src/values/color/stack-rules.ts",
+    "src/values/color/color.ts"
+   ],
+   "size": "design",
+   "cause": "a color-only mode selector exposes the same type as a working number channel",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "carried": {
@@ -582,5 +951,25 @@
   ],
   "after": 6
  },
- "lines": 932
+ "lines": 932,
+ "reviewAt": "0cf7b41a3516dff5f3e69b68d89fd56bae918130",
+ "fixMoves": [
+  {
+   "run": 333,
+   "after": 3,
+   "from": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+   "to": "c7b9a710353dcc9cb0fee944b593c8a447c0be7a",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "c7b9a710353dcc9cb0fee944b593c8a447c0be7a",
+   "to": "0cf7b41a3516dff5f3e69b68d89fd56bae918130",
+   "kept": 0.964,
+   "gained": 2,
+   "lost": 2
+  }
+ ]
 }

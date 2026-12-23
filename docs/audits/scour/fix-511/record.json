@@ -1,0 +1,336 @@
+{
+ "run": 511,
+ "areas": [
+  {
+   "area": "core.history.tape.tape",
+   "ledgerCommit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/staggers.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts",
+        "src/engine/voice/stagger/staggers.ts",
+        "src/engine/history/tape/ahead.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts",
+        "src/engine/voice/stagger/staggers.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/ahead.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/onseek.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/each.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed b6609f4bb8 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b6609f4bb8"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed b6609f4bb8 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b6609f4bb8"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed b6609f4bb8 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b6609f4bb8"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 53401369c9 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "53401369c9"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed ecceb804ec (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ecceb804ec"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed d6befd5e6d (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d6befd5e6d"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed d6befd5e6d (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d6befd5e6d"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed d6befd5e6d (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d6befd5e6d"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour511-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 464,
+       "total": 464
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.17722020000000002,
+     "minutes": 23.491216666666666
+    }
+   ]
+  },
+  {
+   "area": "core.color.stack-blends",
+   "ledgerCommit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/over.ts",
+        "src/values/color/oklab.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/over.ts",
+        "src/values/color/oklab.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 67333e362b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "67333e362b"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 4cd38a9d73 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4cd38a9d73"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour511-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 464,
+       "total": 464
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.044305050000000006,
+     "minutes": 5.872804166666667
+    }
+   ]
+  },
+  {
+   "area": "core.color.stacked-modes",
+   "ledgerCommit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "src/values/color/color.ts",
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/values/color/stack-rules.ts",
+        "src/values/color/color.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/channels.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/role.ts",
+        "src/engine/fold/roles/rolefold.ts",
+        "src/engine/lanes/pull/gather.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/values/color/stacked-modes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 4b8cf9cdf9 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4b8cf9cdf9"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed b81eba40a1 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b81eba40a1"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed a949de3363 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a949de3363"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 5f60e7d942 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5f60e7d942"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 911b97bedb (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "911b97bedb"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed b81eba40a1 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b81eba40a1"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour511-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 464,
+       "total": 464
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.13291515,
+     "minutes": 17.618412499999998
+    }
+   ]
+  }
+ ],
+ "commit": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T22:48:54.631Z",
+ "landing": "left out: scour511-group-b1 is not in main; red: batch/2026-12-23-scour511 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-23-scour511; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-511",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 2,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 56,
+    "testFiles": {
+     "failed": 0,
+     "passed": 465,
+     "total": 465
+    }
+   },
+   "costUsd": 0.27523359999999997,
+   "at": "2026-12-23T23:58:24.140Z"
+  }
+ ]
+}
