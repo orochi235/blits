@@ -137,9 +137,8 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   let exit = Number.POSITIVE_INFINITY;
   const playing = voice.state === 'live' || voice.state === 'frozen';
   const since = other || !playing ? opens : Math.max(opens, now);
-  const fades = ranOut(voice)
-    ? Number.POSITIVE_INFINITY
-    : (voice.out?.at ?? outOf(mix, course)?.at ?? Number.POSITIVE_INFINITY);
+  const fading = ranOut(voice) || (other && spentOnly(voice)) ? undefined : voice.out?.at;
+  const fades = fading ?? outOf(mix, course)?.at ?? Number.POSITIVE_INFINITY;
   const spent =
     (other || !playing) &&
     !(voice.out !== null && fades < opens) &&
@@ -308,7 +307,17 @@ function delaysOf<I, O>(
  * Whether the fade a voice is in, or left by, began as its passes ran out. It is put where its clock
  * now says they did, which a seek past its end puts before frames it showed.
  */
-const ranOut = <I, O>(voice: Voice<I, O>): boolean => voice.out?.ran === true;
+const ranOut = <I, O>(voice: Voice<I, O>): boolean =>
+  voice.out?.ran === true &&
+  voice.out.at === Math.max(startOf(voice), voice.endsAt()) &&
+  voice.out.at !== voice.outAt;
+
+/**
+ * Whether a voice is leaving, or left, only as its passes ran out, or its children's did, which one
+ * asked about as if it looped otherwise has not. One fading for another reason as they ran out leaves by that.
+ */
+const spentOnly = <I, O>(voice: Voice<I, O>): boolean =>
+  voice.out === null ? voice.passed : voice.out.ran === true;
 
 /** Whether a fit jumped a voice to its end, where the host has not moved its clock since. */
 const jumped = <I, O>(voice: Voice<I, O>): boolean =>
@@ -515,8 +524,8 @@ function cutAt<I, O>(
     if (v.arc !== null && v !== voice) by(markOf(mix, v, 'end'));
     if (v.part >= 0) by(partEnd(mix, v));
     const out = v.out;
-    const ran = other && (out === null ? v.passed : ranOut(v));
-    const faded = out !== null && !ranOut(v);
+    const ran = other && spentOnly(v);
+    const faded = out !== null && !ran && !ranOut(v);
     // It showed until the frame that decided it, though a seek can put its leaving further back.
     // An owner the host fades leaves early with its last child, and that child might play on.
     const early = other && v.passed && faded && !out.rest;

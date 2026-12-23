@@ -4,6 +4,7 @@ import {
   type Handle,
   type Mix,
   mix,
+  type OwnerHandle,
   type Patch,
   sum,
   tween,
@@ -446,7 +447,7 @@ describe('writes made as it plays', () => {
     /** What `cue` shows from mix time 330 on, its topmost owner running back from there: as said then, and as played. */
     const back = (
       deep: boolean,
-      cue: (m: Mix<number, Pose>, owner: Handle<number>) => Handle<number>,
+      cue: (m: Mix<number, Pose>, owner: OwnerHandle<number>) => Handle<number>,
     ) => {
       const m = made();
       const outer = m.owns({ remap });
@@ -518,6 +519,20 @@ describe('writes made as it plays', () => {
           if (synced) m.sync(300);
           expect(m.timing(h)).toMatchObject({ rate: was.rate, pass: was.pass });
         }
+  });
+
+  it('leave it by the fade its passes had run into, though a seek puts its clock back in them', () => {
+    const m = made();
+    const h = m.cue({ patch: on(), seek: 400, fade: { out: 60 } });
+    const like = m.cue({ patch: on(), seek: 400, loop: 2 });
+    m.sync(0);
+    for (const v of [h, like]) v.seek(100);
+    expect(m.timing(h).shows).toEqual({ from: 0, to: 60 });
+    expect(m.timing(h, { loop: 2 }).shows).toEqual(m.timing(like).shows);
+    m.sync(59);
+    expect(h.state).toBe('fading');
+    m.sync(60);
+    expect(h.state).toBe('done');
   });
 
   it('keep what it showed before a seek past its end', () => {
