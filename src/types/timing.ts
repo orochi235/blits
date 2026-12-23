@@ -6,7 +6,11 @@ import type { VoiceSpec } from './voice.js';
  * @category score
  */
 export interface TimingOptions<I> {
-  /** Work out each of these subjects' times. Default: those the voice names, else none. */
+  /**
+   * Answer for these subjects alone: each one's times, and the voice's `state`, `plays`, `shows` and
+   * `elapsed` over them. Default: those the voice names. Where it names none, no subject is listed, and
+   * the rest covers those the voice has met. An owner, span or arc has none, and ignores it.
+   */
   subjects?: readonly I[];
   /**
    * Answer as if the voice played this many passes, as {@link VoiceSpec.loop | `loop`} counts them.
@@ -43,7 +47,9 @@ export interface SubjectTiming<I> extends Stretch {
 }
 
 /**
- * When a voice plays its passes and when they show, as {@link Mix.timing | `timing`} answers.
+ * When a voice plays its passes and when they show, as {@link Mix.timing | `timing`} answers. Its
+ * `state`, `plays`, `shows` and `elapsed` are for the subjects asked about, so another the voice
+ * staggers later can play on past them.
  *
  * @category score
  */
@@ -64,8 +70,8 @@ export interface Timing<I> {
    */
   readonly pass: number | undefined;
   /**
-   * All its passes from its start on, the first subject's entry to the last one's end, as if no
-   * owner, anchor or fade cut them. For an owner, span or arc, when its clock runs what it holds.
+   * All its passes from its start on, the entry of the first subject asked about to the end of the
+   * last, as if no owner, anchor or fade cut them. For an owner, span or arc, when its clock runs what it holds.
    * Undefined while waiting.
    */
   readonly plays: Stretch | undefined;
