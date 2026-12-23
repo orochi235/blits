@@ -1,6 +1,7 @@
 import { scenarios } from '@stress/registry';
 import { BONES } from '@stress/scenarios/rig/clips';
 import { angle } from '@stress/scenarios/rig/expect';
+import { crossfade } from '@stress/scenarios/rig/gait';
 import { draw } from '@stress/scenarios/rig/view';
 import { expect, test, vi } from 'vitest';
 import { Mixer } from '../../../src/engine/mix/mixer.js';
@@ -113,4 +114,18 @@ test('rig drawing distinguishes reach heights and keeps animated joints in their
   expect(mid[11]).toBeLessThan(high[11] as number);
   expect(Math.min(...high)).toBeGreaterThan(0);
   expect(Math.max(...high)).toBeLessThan(80);
+});
+
+test.each([
+  ['one gait', [1, 0, 0]],
+  ['two gaits', [0.5, 0.5, 0]],
+])('a gait fades in over the whole crossfade as %s leave', (_, start) => {
+  const weights = Float64Array.from(start);
+  for (let tick = 1; tick <= 24; tick++) {
+    crossfade(weights, 0, 3, 2, 1 / 24);
+    expect(weights[2]).toBeCloseTo(tick / 24, 12);
+    expect((weights[0] as number) + (weights[1] as number)).toBeCloseTo(1 - tick / 24, 12);
+  }
+  crossfade(weights, 0, 3, 2, 1 / 24);
+  expect(Array.from(weights)).toEqual([0, 0, 1]);
 });

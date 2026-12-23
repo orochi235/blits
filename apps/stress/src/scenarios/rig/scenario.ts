@@ -16,6 +16,7 @@ import {
   unitAxis,
 } from './clips';
 import { angle, type Member, meanBlend, posBlend, roleBlend, sample, samplePos } from './expect';
+import { crossfade } from './gait';
 import { draw } from './view';
 
 const FRAME_MS = 1000 / 60;
@@ -124,23 +125,14 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
   let rotWorst = 0;
 
   function drive(t: number): void {
-    const fall = FRAME_MS / CROSSFADE_MS;
+    const rise = FRAME_MS / CROSSFADE_MS;
     for (let c = 0; c < chars; c++) {
       if (t >= (nextGait[c] as number)) {
         gait[c] = ((gait[c] as number) + 1 + rand.int(CLIPS.length - 1)) % CLIPS.length;
         const quick = rand.next() < 0.4;
         nextGait[c] = t + (quick ? 100 + rand.next() * 150 : 1200 + rand.next() * 2000);
       }
-      let total = 0;
-      for (let k = 0; k < CLIPS.length; k++) {
-        const j = c * CLIPS.length + k;
-        const goal = k === gait[c] ? 1 : 0;
-        const w = W[j] as number;
-        W[j] = w + Math.max(-fall, Math.min(fall, goal - w));
-        total += W[j] as number;
-      }
-      for (let k = 0; k < CLIPS.length; k++)
-        W[c * CLIPS.length + k] = (W[c * CLIPS.length + k] as number) / total;
+      crossfade(W, c * CLIPS.length, CLIPS.length, gait[c] as number, rise);
       let s = t - (reachAt[c] as number);
       if (s >= REACH.rise + REACH.hold + REACH.fall) {
         reach(c, t + 1000 + rand.next() * 2000);
