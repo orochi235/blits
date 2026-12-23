@@ -355,6 +355,9 @@ are cached weakly by identity, so an inline closure does not consume a permanent
   D41, D49): a drag returned to its start, or a typed number Escape puts back, leaves undo and redo as they were.
   Compositions compare by what they save as, since every edit builds a new object. Recording it would spend an undo on
   nothing and lose the redo stack.
+- **A burst of commits belongs to the key, button or wheel that began it** (2026-12-23, scour
+  `apps.playground.app.drafting` D32, D35, D36, D38, D42, D47, D48, D51): only that press ending, focus leaving its
+  field, the window losing focus, or another edit makes it an undo step. It rests on a timer only while nothing is held.
 
 ## GPU stagger clock edges
 

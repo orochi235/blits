@@ -2,7 +2,7 @@ import type { Composition } from '@pg/blits/composition';
 import { fromHash, load, toHash } from '@pg/blits/load';
 import { sameJson } from '@pg/blits/same';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Draftable } from './drafting';
+import { createBursts, type Drafts } from './drafting';
 import { createEdits } from './edits';
 
 const KEY = 'blits-playground:composition';
@@ -55,16 +55,18 @@ export function useComposition(initial: Composition) {
   const [comp, setComp] = useState<Composition>(() => kept(initial));
   const [refusedLink, setRefusedLink] = useState(false);
   const [edits] = useState(() => createEdits(comp, setComp, { same: sameJson }));
-  const set = edits.set;
+  const [bursts] = useState(() => createBursts(edits));
+  useEffect(() => bursts.listen(), [bursts]);
+  const set = bursts.set;
   // Counts whole compositions opened, so views kept beside one (the score's folds) start over.
   const [opened, setOpened] = useState(0);
   const open = useMemo(() => {
-    const asEdit = openAsEdit(edits);
+    const asEdit = openAsEdit(bursts);
     return (c: Composition) => {
       asEdit(c);
       setOpened((n) => n + 1);
     };
-  }, [edits]);
+  }, [bursts]);
   // A shared link opens as an edit, so undo brings back the work it replaced, and leaves the
   // address bar, where it would overrule every edit on reload. One that fails stays to retry.
   useEffect(() => {
@@ -89,8 +91,8 @@ export function useComposition(initial: Composition) {
     open,
     /** How many whole compositions `open` has loaded: a link, a file, or a preset. */
     opened,
-    /** Edits shown but not yet recorded, for the controls that pass through values on the way to one. */
-    drafts: edits satisfies Draftable,
+    /** For the controls that pass through values on the way to one, or commit a burst of them. */
+    drafts: bursts satisfies Drafts,
     /** For `useTrialHistory`: the lab's Undo and Redo step it. */
     history: edits.source,
     share,
