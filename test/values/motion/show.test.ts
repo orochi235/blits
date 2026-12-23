@@ -776,6 +776,24 @@ describe('a show', () => {
     expect(at(m, 150)).toEqual([1, 0, 0]);
   });
 
+  it.each([1, 2])('lets a cue keep its last frame under a freeze %s owners up', (deep) => {
+    const m = make({ history: { ms: 1000, tape } });
+    let owner = m.owns({ freeze: 'after' });
+    for (let i = 1; i < deep; i++) owner = m.owns({ owner });
+    // Its patch runs past the cue's length, so an end placed there would cut it.
+    const kinds = { long: () => ramp('a', 200)({}, { length: undefined } as never) };
+    play(m, { cues: [{ kind: 'long', length: 100 }] }, kinds, { owner });
+    play(m, { cues: [{ kind: 'fb', length: 100 }] }, KINDS, { owner, freeze: 'before' });
+    expect(at(m, 50)).toEqual([0.25, 1, 0]);
+    // The second show's own freeze stands over the owner's, so its cue ends.
+    expect(at(m, 150)).toEqual([0.75, 0, 0]);
+    expect(at(m, 300)).toEqual([1, 0, 0]);
+    m.seek(50);
+    expect([m.probe(r).a, m.probe(r).b]).toEqual([0.25, 1]);
+    m.seek(300);
+    expect([m.probe(r).a, m.probe(r).b]).toEqual([1, 0]);
+  });
+
   it('refuses an engine handle that cannot carry cues before playing its children', () => {
     const m = make();
     const owns = m.owns.bind(m);

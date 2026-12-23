@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A show played under an owner that freezes keeps its cues' last frames, as `KindCue.length` says. Only a `freeze` given to `play` itself
+  was looked at, so a cue with a `length` ended there under one its show's owner took from another.
+
 - A bare name in a show cue's anchor follows the cue of that name, even where a kind gave another cue's voice the same name. It
   followed whichever of the two was cued last.
 

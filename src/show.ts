@@ -327,11 +327,13 @@ export function play<I, O, H = unknown>(
     try {
       const cues: (Handle<I>[] | [ArcHandle<I>])[] = [];
       const played = Object.assign(owner, { cues });
+      // The engine's answer for the owner just made, which an owner above it may give its freeze.
+      const freeze = spec.owner === undefined ? spec.freeze : mix.timing(owner).freeze;
       const cueNames = new Set(show.cues.flatMap((c) => (c.name === undefined ? [] : [c.name])));
       show.cues.forEach((cue, i) => {
         cues.push(
           isKindCue(cue)
-            ? playKind(mix, owner, cue, show, kinds, label(cue, i), spec.freeze, cueNames)
+            ? playKind(mix, owner, cue, show, kinds, label(cue, i), freeze, cueNames)
             : [playArc(mix, owner, cue, kinds, label(cue, i))],
         );
       });
