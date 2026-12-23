@@ -1,5 +1,6 @@
 import type { Composition } from '@pg/blits/composition';
 import { fromHash, load, toHash } from '@pg/blits/load';
+import { sameJson } from '@pg/blits/same';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Draftable } from './drafting';
 import { createEdits } from './edits';
@@ -53,7 +54,7 @@ export const shareUrl = (
 export function useComposition(initial: Composition) {
   const [comp, setComp] = useState<Composition>(() => kept(initial));
   const [refusedLink, setRefusedLink] = useState(false);
-  const [edits] = useState(() => createEdits(comp, setComp));
+  const [edits] = useState(() => createEdits(comp, setComp, { same: sameJson }));
   const set = edits.set;
   // Counts whole compositions opened, so views kept beside one (the score's folds) start over.
   const [opened, setOpened] = useState(0);

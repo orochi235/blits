@@ -349,6 +349,13 @@ DevTools extension's are in their READMEs.
 Pointer signals in the playground share a moving circle by radius. Custom easing functions
 are cached weakly by identity, so an inline closure does not consume a permanent cache slot.
 
+## Playground
+
+- **An edit that comes back to where it began is no undo step** (2026-12-23, scour `apps.playground.app.drafting` D37,
+  D41, D49): a drag returned to its start, or a typed number Escape puts back, leaves undo and redo as they were.
+  Compositions compare by what they save as, since every edit builds a new object. Recording it would spend an undo on
+  nothing and lose the redo stack.
+
 ## GPU stagger clock edges
 
 The GPU keeps the staggered subject clock in two parts when it classifies a start, pass seam or

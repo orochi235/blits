@@ -6,9 +6,14 @@ const DEPTH = 200;
 /**
  * A value's undo history. `set` records a step; `draft` shows a value a control is passing
  * through (a slider's drag, a number being typed) without recording it, and the `set` that
- * settles it records one step from the value before the first draft.
+ * settles it records one step from the value before the first draft. An edit that comes back to a
+ * value `same` as where it began is no step: it leaves undo and redo as they were.
  */
-export function createEdits<T>(start: T, emit: (x: T) => void, depth = DEPTH) {
+export function createEdits<T>(
+  start: T,
+  emit: (x: T) => void,
+  { depth = DEPTH, same = Object.is }: { depth?: number; same?: (a: T, b: T) => boolean } = {},
+) {
   const history = createHistory(null, { historyLimit: depth });
   let now = start;
   /** The value from before the drafts on screen, while there are any. */
@@ -21,21 +26,6 @@ export function createEdits<T>(start: T, emit: (x: T) => void, depth = DEPTH) {
     emit(x);
     for (const l of listeners) l();
   };
-  const draft = (next: T) => {
-    if (next === now) return;
-    held ??= { before: now };
-    show(next);
-  };
-  const set = (next: T) => {
-    if (routed) return draft(next);
-    const before = held ? held.before : now;
-    held = null;
-    if (next === before) {
-      if (now !== before) show(before);
-      return;
-    }
-    history.apply(createSwapOp({ name: 'edit', label: 'edit', before, after: next, emit: show }));
-  };
   /** Puts back the value from before the drafts, if any are on screen. */
   const drop = () => {
     if (!held) return false;
@@ -43,6 +33,25 @@ export function createEdits<T>(start: T, emit: (x: T) => void, depth = DEPTH) {
     held = null;
     show(before);
     return true;
+  };
+  const draft = (next: T) => {
+    if (held && same(next, held.before)) {
+      drop();
+      return;
+    }
+    if (same(next, now)) return;
+    held ??= { before: now };
+    show(next);
+  };
+  const set = (next: T) => {
+    if (routed) return draft(next);
+    const before = held ? held.before : now;
+    held = null;
+    if (same(next, before)) {
+      if (now !== before) show(before);
+      return;
+    }
+    history.apply(createSwapOp({ name: 'edit', label: 'edit', before, after: next, emit: show }));
   };
   const edits = {
     now: () => now,

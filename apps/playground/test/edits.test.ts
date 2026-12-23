@@ -1,5 +1,8 @@
 import { createEdits } from '@pg/app/edits';
+import { withAhead } from '@pg/blits/edit';
+import { sameJson } from '@pg/blits/same';
 import { describe, expect, it } from 'vitest';
+import { comp } from './helpers';
 
 const track = (start: number) => {
   const shown: number[] = [];
@@ -121,4 +124,35 @@ it('notifies the history source when clearing a draft with no recorded edits', (
   e.source.clear?.();
   expect(undo).toEqual([true, false]);
   off();
+});
+
+it('says a draft is over as soon as it comes back to where it began', () => {
+  const { e } = track(1);
+  const undo: boolean[] = [];
+  const off = e.source.subscribe(() => undo.push(e.canUndo()));
+  e.draft(2);
+  e.draft(1);
+  e.settle();
+  expect(undo).toEqual([true, false]);
+  off();
+});
+
+it('keeps undo and redo as they were through an edit that rebuilds the value it began from', () => {
+  // `withAhead` rebuilds the composition with `book` moved to its end.
+  const start = { book: { ahead: 100 }, ...comp([]) };
+  const e = createEdits(start, () => {}, { same: sameJson });
+  e.set(withAhead(start, 110) as typeof start);
+  e.undo();
+  const there = () => withAhead(e.now(), 120) as typeof start;
+  const back = () => withAhead(e.now(), 100) as typeof start;
+  e.draft(there());
+  e.draft(back());
+  expect(e.now()).toBe(start);
+  expect(e.canUndo()).toBe(false);
+  e.draft(there());
+  e.set(back());
+  expect(e.now()).toBe(start);
+  expect(e.canUndo()).toBe(false);
+  e.redo();
+  expect(e.now().book.ahead).toBe(110);
 });
