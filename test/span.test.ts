@@ -731,3 +731,62 @@ it('offers a nested span to its parent’s fit at the priority it holds against 
   m.cue({ owner, patch: write(100) });
   expect(seen).toEqual(['strong', 'required', 'weak', 'weak']);
 });
+
+describe('a child whose handle turns it back, or on again, as its span fits', () => {
+  type Turn = [name: string, elapsed: number, rate: number, to: number | null, left: number];
+  // A ramp of 200 ms between 1 and -1 runs 50 ms of clock out before it turns, and is back after 200.
+  const turns: Turn[] = [
+    ['back from its end', 200, -1, null, 200],
+    ['back from partway', 80, -1, null, 80],
+    ['back at its start', 0, -1, null, 0],
+    ['on past its end', 250, 1, null, 0],
+    ['turning back at its start', 0, 1, -1, 200],
+    ['turning back near its end', 190, 1, -1, 100 - Math.sqrt(100 ** 2 - 2000)],
+    ['turning on at its end', 200, -1, 1, 200],
+    ['turning on near its start', 10, -1, 1, 100 - Math.sqrt(100 ** 2 - 2000)],
+    ['stopped at its end', 200, 0, null, 0],
+  ];
+  it.each(turns)('waits out one playing, %s', (_, elapsed, rate, to, left) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({});
+    const c = m.cue({ patch: write(200), owner: s });
+    m.sync(50);
+    c.rate = rate;
+    c.seek(elapsed);
+    if (to !== null) c.ramp(to, 200);
+    m.cue({ patch: write(50), owner: s, name: 'next' });
+    expect(startOf(m, 'next')[0]).toBeCloseTo(50 + left, 3);
+  });
+
+  it.each([
+    ['back', -1, null, 200],
+    ['turning back', 1, -1, 200],
+    ['turning on', -1, 1, 200],
+  ] as const)('waits out one still waiting, %s', (_, rate, to, left) => {
+    for (const order of ['queue', 'stagger'] as const) {
+      const m = mix<Row, Pose>(K);
+      m.sync(0);
+      const s = m.span({ order });
+      m.cue({ patch: write(100), owner: s });
+      const c = m.cue({ patch: write(200), owner: s });
+      c.rate = rate;
+      if (to !== null) c.ramp(to, 200);
+      m.cue({ patch: write(50), owner: s, name: 'third' });
+      const share = order === 'queue' ? 1 : 0.5;
+      expect(startOf(m, 'third')[0]).toBeCloseTo((100 + left) * share, 3);
+    }
+  });
+
+  it('waits for the last of a staggered child running back', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({});
+    const c = m.cue({ patch: write(200), owner: s, stagger: (r) => (r.id === 'b' ? -40 : 0) });
+    m.probe({ id: 'b' });
+    m.sync(100);
+    c.rate = -1;
+    m.cue({ patch: write(50), owner: s, name: 'next' });
+    expect(startOf(m, 'next')).toEqual([240]);
+  });
+});

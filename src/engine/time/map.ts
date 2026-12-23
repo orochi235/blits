@@ -112,11 +112,22 @@ export function firstReadOn(log: readonly Clock[], elapsed: number): number {
   return next !== undefined && at > next.anchorNow ? next.anchorNow : at;
 }
 
-/** How long after `now` `clock` runs up to `top` or down to `bottom`, whichever is sooner. */
-export function untilEither(clock: Clock, top: number, bottom: number, now: number): number {
-  const up = crossingWith(clock, top, 1);
-  const down = crossingWith(clock, bottom, -1);
-  return Math.min(up >= now ? up - now : Infinity, down >= now ? down - now : Infinity);
+/**
+ * How long after `now` `clock` leaves by running up to `top` or back to `bottom`; Infinity where it
+ * never does. It leaves at once at or past the edge it runs toward now, or last ran toward where it
+ * stands still, and as a ramp turns it where that is toward an edge it is past.
+ */
+export function untilOut(clock: Clock, top: number, bottom: number, now: number): number {
+  const out = (at: number, way: number): boolean => (way > 0 ? at >= top : at <= bottom);
+  const c = rebased(clock, now);
+  const r = c.ramp;
+  if (out(elapsedWith(c, now), rateWith(c, now) || r?.to || c.lastWay || 1)) return 0;
+  let at = Math.min(crossingWith(c, top, 1), crossingWith(c, bottom, -1));
+  if (r !== null && r.from * r.to < 0) {
+    const turn = c.anchorNow + (r.over * r.from) / (r.from - r.to);
+    if (turn < at && out(elapsedWith(c, turn), r.to)) at = turn;
+  }
+  return at - now;
 }
 
 /**
