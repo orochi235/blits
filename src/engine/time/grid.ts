@@ -197,7 +197,11 @@ export function gridMarkOf<I, O>(mix: Mixer<I, O>, t: number): GridMark | undefi
 }
 
 /** `gridMarkOf` by the grid lines of a transport and of a mix on it, null for one with none. */
-function gridMarkOn(shared: GridLine | null, own: GridLine | null, t: number): GridMark | undefined {
+function gridMarkOn(
+  shared: GridLine | null,
+  own: GridLine | null,
+  t: number,
+): GridMark | undefined {
   if (shared !== null) {
     const mark = shared.at(t);
     if (own === null) return mark;

@@ -333,15 +333,19 @@ export class Transport implements TransportApi {
   get inert(): boolean {
     // With no mix, the clock itself: stopped, with nothing changed since the last sync.
     if (this.members.length === 0) return !this.woken && this.rate === 0 && this.ramping === null;
-    const drive = this.drive;
-    if (
-      drive !== null &&
-      (rateWith(drive.clock, drive.wall) !== 0 || rampOf(drive.clock, drive.wall))
-    )
-      return false;
+    if (this.driveMoves) return false;
     // Each mix's own `inert` puts it to sleep, which only a transport answering true may.
     if (!this.members.every((m) => !m.stirred && m.restful())) return false;
     return this.members.every((m) => m.inert);
+  }
+
+  /** Whether a drive is moving the clock, or will as its ramp runs, so every mix on it needs frames. */
+  get driveMoves(): boolean {
+    const drive = this.drive;
+    return (
+      drive !== null &&
+      (rateWith(drive.clock, drive.wall) !== 0 || rampOf(drive.clock, drive.wall) !== null)
+    );
   }
 
   get ramping(): { to: number; left: number } | null {

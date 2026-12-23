@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Transport.next` leaves out a mix at rest while another moves, so one with no `grid` no longer keeps a `ticker` running every frame
+  between the cells of the mix that moves.
+
 - `Transport.next` with no mix on the transport goes by its own `grid` and rate. It answered the timestamp it was given, even
   paused, so a `ticker` ran every frame. Before the first sync, `next` on a grid answers the timestamp it is given, as that sync
   is what the mix waits for.

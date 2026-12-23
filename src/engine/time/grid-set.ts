@@ -177,17 +177,26 @@ function nextStepAt(t: Transport, own: GridLine | null, timestamp: number): numb
 }
 
 /**
- * `nextFrameAt` for every mix on a transport: the soonest any of them needs. With no mix, the
- * transport's own clock on its own grid.
+ * `nextFrameAt` for every mix on a transport: the soonest any of them needs, one at rest needing
+ * none while another does. With no mix, the transport's own clock on its own grid.
  */
 export function nextFrameOn(t: Transport, timestamp: number): number {
   if (t.members.length === 0) return byReplay(t, nextStepAt(t, null, timestamp), timestamp);
+  const moves = t.driveMoves;
   let next = Number.POSITIVE_INFINITY;
+  let resting = Number.POSITIVE_INFINITY;
+  let awake = false;
   for (const m of t.members) {
     const at = nextStepAt(t, m.grids, timestamp);
-    if (at < next) next = at;
+    // Whether it rests matters only where it would be the soonest. Not `inert`, which puts it to sleep.
+    if (awake && !(at < next)) continue;
+    if (!moves && !m.stirred && m.restful()) resting = Math.min(resting, at);
+    else {
+      awake = true;
+      next = at;
+    }
   }
-  return byReplay(t, next, timestamp);
+  return byReplay(t, awake ? next : resting, timestamp);
 }
 
 /** The setting held on `line` that is to be made for real now: a debugger's hold keeps the host's back. */
