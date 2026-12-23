@@ -243,9 +243,9 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
               <PropertyRow group layout="inline" label="">
                 <Button
                   size="sm"
-                  disabled={name.trim() === ''}
+                  disabled={name === ''}
                   onClick={() => {
-                    player.liveMix((m) => m.announce(name.trim()));
+                    player.liveMix((m) => m.announce(name));
                     onActed();
                   }}
                 >

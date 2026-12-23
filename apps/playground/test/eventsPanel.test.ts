@@ -33,7 +33,7 @@ function shown(c: Composition) {
       Object.fromEntries([...r.querySelectorAll('td')].map((d, i) => [heads[i], d.textContent])),
     );
   };
-  return { rows };
+  return { player, host, rows };
 }
 
 it('tells announcements of one name on different scores apart, in the marks and the bookings', () => {
@@ -52,4 +52,20 @@ it('tells announcements of one name on different scores apart, in the marks and 
     ['beat', 'B'],
     ['beat', 'A'],
   ]);
+});
+
+it('announces the name as typed, as an authored mark does, so an anchor on it hears it', () => {
+  const { player, host } = shown(comp([]));
+  const field = [...host.querySelectorAll('input')].find((i) => i.value === 'beat');
+  if (!field) throw new Error('missing announce field');
+  act(() => {
+    field.focus();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'beat ');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  act(() => field.blur());
+  const now = [...host.querySelectorAll('button')].find((b) => b.textContent === 'announce now');
+  act(() => now?.click());
+  const marks = player.built.mix.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY);
+  expect(marks.map((m) => m.name)).toEqual(['beat ']);
 });
