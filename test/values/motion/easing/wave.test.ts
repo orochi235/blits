@@ -61,6 +61,19 @@ describe('wave', () => {
     wave<unknown, Sprite>(1000, { depth: { label: 1 } });
   });
 
+  it('takes a depth for a numbered channel, and none for a symbol', () => {
+    const level: unique symbol = Symbol('level');
+    type Odd = { [level]: number; 0: number };
+    expect(wave<unknown, Odd>(1000, { depth: { 0: 1 } }).writes).toEqual(['0']);
+    // @ts-expect-error: a kit has no symbol channels.
+    const make = () => wave<unknown, Odd>(1000, { depth: { [level]: 2 } });
+    expect(make).toThrow(/cannot swing a symbol channel, got Symbol\(level\)/);
+    const depth = { x: 1, [level]: 2 };
+    const copy = { ...wave<unknown, Bob>(1000, { depth: { x: 1 } }), wave: { depth } };
+    const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
+    expect(() => m.cue({ patch: copy })).toThrow(/cannot swing a symbol channel/);
+  });
+
   it('writes only the channels depth names', () => {
     const p = wave<unknown, Bob>(1000, { shape: 'square', depth: { y: 3 } });
     expect(p.writes).toEqual(['y']);

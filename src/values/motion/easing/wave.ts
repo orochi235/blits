@@ -22,8 +22,12 @@ export interface WaveOptions<O> {
   /** Where in its cycle the wave starts, 0..1. Default 0. */
   phase?: number;
   /** Peak swing per channel, either side of the channel's rest. Defined entries are the patch's writes,
-   *  and only a channel holding a number can take one. */
-  depth: { [K in keyof O as NonNullable<O[K]> extends number ? K : never]?: number | undefined };
+   *  and only a channel holding a number can take one. No kit has a channel named by a symbol. */
+  depth: {
+    [K in keyof O as K extends symbol ? never : NonNullable<O[K]> extends number ? K : never]?:
+      | number
+      | undefined;
+  };
   /** The channels this wave was written against, which `cue` checks a mix's kit against. Each
    *  channel swings around its rest here, so a `mul` channel pulses around 1; without it, around 0. */
   kit?: PatchKit<O>;
@@ -68,6 +72,9 @@ function planOf<O>(opts: WaveOptions<O>): WavePlan {
     const entries = Object.entries(depth).filter(
       (entry): entry is [string, number] => entry[1] !== undefined,
     );
+    for (const key of Object.getOwnPropertySymbols(depth))
+      if (depth[key as never] !== undefined)
+        throw new TypeError(`blits: a wave cannot swing a symbol channel, got ${String(key)}`);
     const writes = entries.map(([channel]) => channel);
     plan = {
       shape: opts.shape ?? 'sine',

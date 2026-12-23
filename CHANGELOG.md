@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- **A `wave`'s `depth` takes no symbol channel.** The types let one through, and the wave then left it out of its `writes` and its
+  delta without a word. It is now a type error, and `wave`, or `cue` for a copy, throws.
+
 - **A mix or transport keeps its `history` options as they were given, and `Transport.history` is read-only.** Changing the
   object given, or writing through `transport.history`, was half taken: a new `store` was reported but never paged to, and
   one added later had marks looked for as if it held them. A write through `transport.history` now throws, and a change to the host's

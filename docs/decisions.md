@@ -376,6 +376,9 @@ DevTools extension's are in their READMEs.
 - **A debugger's `knows` leaves out what only a role probe read** (2026-12-23, scour `core.mix.debug.watch` D132). A probe
   with a `role` is a side read that keeps nothing for later frames. Knowing its subject would mean linking a chain or
   keeping a set for it, so `knows` says it does not count. `subjects()` lists it while watched, since the watch records the read.
+- **A `wave` refuses a depth for a symbol channel** (2026-12-23, the agent's call, scour
+  `core.motion.easing.easing` D36), in its types and as its plan is made. No kit has such a channel, so no mix could play
+  it, and leaving it out hides the mistake.
 
 ## Source layout
 
