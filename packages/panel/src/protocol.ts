@@ -86,7 +86,11 @@ export interface HoldInfo {
   reach: number;
   /** Furthest time visited during this hold, including across mixes on its clock. */
   frontier?: number;
-  /** The highest `seq` of the seeks handled so far, so a panel knows its seek was answered. */
+  /**
+   * The highest `seq` of the seeks handled so far, whichever viewer sent them. It says a seek was
+   * answered only where one viewer sends them all, and only from an agent that omits `seekAck`;
+   * read `seekAck` for whose seek was answered.
+   */
   seek?: number;
   /** The picked mix's grid, ms; 0 for none. Older agents omit this. */
   grid?: number;
@@ -94,7 +98,10 @@ export interface HoldInfo {
   shown?: number;
   /** Whether a held clock can step forward. Older agents omit this. */
   canStep?: boolean;
-  /** The most recently answered viewer seek. Null when the agent has no viewer to report. */
+  /**
+   * The seek answered last, by the `viewer` and `seq` it was sent with. Null where none has been, or
+   * the last named no viewer. Older agents omit this.
+   */
   seekAck?: { viewer: string; seq: number } | null;
 }
 

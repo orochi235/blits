@@ -2,7 +2,7 @@ import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { kit, sum, vec } from '../../../../src/engine/fold/channels.js';
 import { seekTo } from '../../../../src/engine/history/seek/seek.js';
 import { taps } from '../../../../src/engine/mix/debug/tap.js';
 
@@ -96,10 +96,10 @@ describe('watching', () => {
       m.pull([b], { x: new Float64Array(1) });
       m.sync(20);
 
-      expect(frames[0]?.probed).toEqual([{ subject: a, pose: { x: 10 } }]);
+      expect(frames[0]?.probed).toEqual([{ subject: a, pose: { x: 10 }, order: 0 }]);
       expect(frames[0]?.probed[0]?.subject).toBe(a);
       expect(frames[0]?.pulled).toEqual([
-        { subjects: [b], columns: { x: new Float64Array([10]) }, axes: { x: 1 } },
+        { subjects: [b], columns: { x: new Float64Array([10]) }, axes: { x: 1 }, order: 1 },
       ]);
       expect(frames[0]?.pulled[0]?.subjects[0]).toBe(b);
     } finally {
@@ -480,6 +480,23 @@ it('records the requested role pose and forwards role weights to the host', () =
   expect(weights).toEqual(expectedWeights);
   m.sync(20);
   expect(frames[0]?.probed[0]?.pose).toEqual(expected);
+  expect(frames[0]?.probed[0]?.role).toBe('arm');
+  m.close();
+});
+
+it('numbers probes and pulls together, in the order the host made them', () => {
+  const m = mix<Part, Pose>(K);
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  entryOf(m).watch((frame) => frames.push(frame));
+  // The frame each but the last watcher gets is a copy, which keeps the numbers.
+  entryOf(m).watch(() => {});
+  m.sync(0);
+  m.pull([a], { x: new Float64Array(1) });
+  m.probe(a);
+  m.pull([a], { x: new Float64Array(1) });
+  m.sync(10);
+  expect(frames[0]?.probed.map((p) => p.order)).toEqual([1]);
+  expect(frames[0]?.pulled.map((p) => p.order)).toEqual([0, 2]);
   m.close();
 });
 
@@ -513,4 +530,66 @@ it('omits nested probe and pull calls on the same or another watched mix', () =>
   expect(second.subjects()).toEqual([]);
   m.close();
   other.close();
+});
+
+describe('a watched pull into arrays that overlap', () => {
+  interface Wide {
+    x: number;
+    y: number;
+    at: readonly [number, number];
+  }
+  const wide = kit<Wide>({ x: sum(), y: sum(), at: vec(2, sum()) });
+  const values = patch<Part, Wide>(100, () => ({ x: 1, y: 2, at: [3, 4] }), {
+    writes: ['x', 'y', 'at'],
+  });
+  const pulled = (
+    opts: Parameters<typeof mix<Part, Wide>>[1],
+    into: () => Record<string, Float64Array>,
+    read: (m: Mix<Part, Wide>) => void = (m) => m.pull([a, b], into()),
+  ) => {
+    const m = mix<Part, Wide>(wide, opts);
+    const frames: WatchedFrame<Part, Wide>[] = [];
+    entryOf(m).watch((frame) => frames.push(frame));
+    m.cue({ patch: values });
+    m.sync(0);
+    read(m);
+    m.sync(10);
+    m.close();
+    return frames[0]?.pulled[0]?.columns;
+  };
+  const same = () => {
+    const out = new Float64Array(2);
+    return { x: out, y: out };
+  };
+
+  it.each([undefined, { retargets: true }, { lanes: false }])(
+    "keeps each channel's own values, with %o",
+    (opts) => {
+      expect(pulled(opts, same)).toEqual({
+        x: new Float64Array([1, 1]),
+        y: new Float64Array([2, 2]),
+      });
+    },
+  );
+
+  it('keeps them for a partial overlap and a vec channel', () => {
+    const out = new Float64Array(5);
+    const into = () => ({ x: out.subarray(0, 2), y: out.subarray(1, 3), at: out.subarray(1) });
+    expect(pulled(undefined, into)).toEqual({
+      x: new Float64Array([1, 1]),
+      y: new Float64Array([2, 2]),
+      at: new Float64Array([3, 4, 3, 4]),
+    });
+  });
+
+  it('keeps them once a retarget has asked for poses', () => {
+    const read = (m: Mix<Part, Wide>) => {
+      (m as unknown as { wantsPose: boolean }).wantsPose = true;
+      m.pull([a, b], same());
+    };
+    expect(pulled(undefined, same, read)).toEqual({
+      x: new Float64Array([1, 1]),
+      y: new Float64Array([2, 2]),
+    });
+  });
 });

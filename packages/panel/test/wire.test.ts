@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
 import { kit, mix, patch, sum } from '@msb235/blits';
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import { messages, thrownLater } from '../../../test/later.js';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
+import { Samples } from '../src/store.js';
 import { decode, encode, serve, type Wire, wireSource } from '../src/wire.js';
 
 /** Two wire ends joined in memory, each delivering what the other sends. */
@@ -85,7 +88,8 @@ it('starts every wire subscriber with the current state, then resets samples on 
   try {
     source.subscribe((e) => initial.push(e));
     source.subscribe((e) => next.push(e));
-    expect(next).toEqual(initial.filter((e) => e.kind !== 'samples'));
+    expect(next).toHaveLength(initial.length);
+    expect(next).toEqual(expect.arrayContaining(initial));
     next.length = 0;
     source.refresh();
     expect(next).toContainEqual({ kind: 'samples', reset: true, samples: [] });
@@ -93,6 +97,71 @@ it('starts every wire subscriber with the current state, then resets samples on 
     source.close();
     stop();
     a.dispose();
+  }
+});
+
+it('sends a later subscriber the samples plotted so far, as a seek back left them', () => {
+  const m = mix<unknown, { x: number }>(kit<{ x: number }>({ x: sum() }), {
+    name: 'plotted',
+    history: { ms: 10_000, tape },
+  });
+  m.cue({
+    patch: patch<unknown, { x: number }>(1000, (p) => ({ x: p }), { writes: ['x'] }),
+    subjects: ['s'],
+  });
+  const [near, far] = joined();
+  const page = agent();
+  const stop = serve(page, near);
+  const source = wireSource(far);
+  /** The times a panel hearing `events` plots, by the rules `Panel` keeps its samples by. */
+  const times = (events: Event[]) => {
+    const kept = new Samples();
+    let pick = '';
+    for (const e of events) {
+      if (e.kind === 'picked' && pick !== `${e.mix} ${e.subject}`) {
+        pick = `${e.mix} ${e.subject}`;
+        kept.reset();
+      }
+      if (e.kind !== 'samples') continue;
+      if (e.reset) kept.reset();
+      for (const s of e.samples) kept.push(s);
+    }
+    return kept.all().map((s) => s.now);
+  };
+  const listen = () => {
+    const events: Event[] = [];
+    source.subscribe((e) => events.push(e));
+    return events;
+  };
+  try {
+    const first = listen();
+    const mixes = first.find((e) => e.kind === 'mixes');
+    const id = mixes?.kind === 'mixes' ? mixes.mixes.find((x) => x.name === 'plotted')?.id : 0;
+    source.send({ kind: 'mix', id: id as number });
+    const listed = [...first].reverse().find((e) => e.kind === 'subjects');
+    const subject = listed?.kind === 'subjects' ? listed.subjects[0]?.id : 0;
+    source.send({ kind: 'subject', id: subject as number });
+    const play = (...ts: number[]) => {
+      for (const t of ts) {
+        m.sync(t);
+        m.probe('s');
+      }
+    };
+    play(0, 100, 200, 300, 400);
+    expect(times(first)).toEqual([0, 100, 200, 300]);
+    expect(times(listen())).toEqual([0, 100, 200, 300]);
+    m.seek(150);
+    play(450);
+    m.sync(500);
+    expect(times(first)).toEqual([0, 100, 200]);
+    expect(times(listen())).toEqual([0, 100, 200]);
+    source.send({ kind: 'subject', id: null });
+    expect(times(listen())).toEqual([]);
+  } finally {
+    source.close();
+    stop();
+    page.dispose();
+    m.close();
   }
 });
 
@@ -246,4 +315,131 @@ it('keeps a new registration when old cleanup is called again', () => {
   page.send(encode({ e: { kind: 'circles', on: true } }));
   expect(seen).toEqual([{ kind: 'circles', on: true }]);
   source.close();
+});
+
+it('tells every subscriber what a command raised, past one that throws', () => {
+  const [page, panel] = joined();
+  const m = mix<unknown, { x: number }>(kit<{ x: number }>({ x: sum() }), { name: 'wire-throws' });
+  m.sync(0);
+  const a = agent();
+  const stop = serve(a, page);
+  const source = wireSource(panel);
+  try {
+    let id = 0;
+    source.subscribe((e) => {
+      if (e.kind === 'mixes') id = e.mixes.find((x) => x.name === 'wire-throws')?.id ?? 0;
+      if (e.kind !== 'circles' || !e.on) return;
+      source.send({ kind: 'hold', on: true });
+      throw new Error('listener');
+    });
+    const heard: string[] = [];
+    source.subscribe((e) => {
+      if (e.kind === 'circles') heard.push(`circles ${e.on}`);
+      if (e.kind === 'hold') heard.push(e.hold.state);
+    });
+    source.send({ kind: 'mix', id });
+    heard.length = 0;
+    const errors = thrownLater(() => source.send({ kind: 'circles', on: true }));
+    expect(heard).toEqual(['circles true', 'held']);
+    expect(messages(errors)).toEqual(['listener']);
+  } finally {
+    source.close();
+    stop();
+    a.dispose();
+    m.close();
+  }
+});
+
+it('throws a subscriber its own error from the state it opens with, and drops it', () => {
+  const [page, panel] = joined();
+  const a = agent();
+  const stop = serve(a, page);
+  const source = wireSource(panel);
+  const throwing = () => {
+    let calls = 0;
+    const fn = () => {
+      calls++;
+      throw new Error('opening');
+    };
+    expect(() => source.subscribe(fn)).toThrow('opening');
+    return () => calls;
+  };
+  try {
+    const first = throwing();
+    source.subscribe(() => {});
+    const second = throwing();
+    source.send({ kind: 'circles', on: true });
+    expect([first(), second()]).toEqual([1, 1]);
+  } finally {
+    source.close();
+    stop();
+    a.dispose();
+  }
+});
+
+it('keeps two subscriptions of one handler apart', () => {
+  const [page, panel] = joined();
+  const a = agent();
+  const stop = serve(a, page);
+  const source = wireSource(panel);
+  try {
+    let circles = 0;
+    const handler = (e: Event) => {
+      if (e.kind === 'circles') circles++;
+    };
+    const off = source.subscribe(handler);
+    source.subscribe(handler);
+    expect(circles).toBe(2);
+    off();
+    source.send({ kind: 'circles', on: true });
+    expect(circles).toBe(3);
+  } finally {
+    source.close();
+    stop();
+    a.dispose();
+  }
+});
+
+it('answers the next refresh after one whose snapshot could not be sent', () => {
+  const [page, panel] = joined();
+  let down = false;
+  const flaky: Wire = {
+    send(text) {
+      if (down) throw new Error('disconnected');
+      page.send(text);
+    },
+    listen: page.listen,
+  };
+  const subscribers = new Set<(event: Event) => void>();
+  const sent: string[] = [];
+  const stop = serve(
+    {
+      send: (c) => sent.push(c.kind),
+      subscribe(fn) {
+        // Held on to past a throw, as a source may.
+        subscribers.add(fn);
+        fn({ kind: 'mixes', mixes: [] });
+        return () => subscribers.delete(fn);
+      },
+    },
+    flaky,
+  );
+  const source = wireSource(panel);
+  const heard: Event[] = [];
+  try {
+    source.subscribe((e) => heard.push(e));
+    down = true;
+    expect(() => source.refresh()).toThrow('disconnected');
+    down = false;
+    heard.length = 0;
+    for (const fn of subscribers) fn({ kind: 'circles', on: true });
+    expect(heard).toEqual([]);
+    source.send({ kind: 'circles', on: true });
+    expect(sent).toEqual(['circles']);
+    source.refresh();
+    expect(heard).toEqual([{ kind: 'mixes', mixes: [] }]);
+  } finally {
+    source.close();
+    stop();
+  }
 });

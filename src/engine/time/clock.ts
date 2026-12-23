@@ -1,4 +1,5 @@
 import type { Curve } from '../../values/motion/easing/easing.js';
+import { timeRounding } from '../trace/trace-time.js';
 
 /** Refuses a ramp's length that is not a finite time of 0 or more, which would poison the clock. */
 export function rampTime(over: number): void {
@@ -302,6 +303,14 @@ export function rampOf(c: Clock, now: number): { to: number; left: number } | nu
   if (Number.isNaN(left)) return { to: r.to, left: r.over };
   if (ended(c, now)) return null;
   return { to: r.to, left: left > r.over ? r.over : left };
+}
+
+/** Whether `c` stands still for good from before `at`, a time ahead: at rate 0, or past the end of a ramp to it. */
+export function restsBefore(c: Clock, at: number): boolean {
+  const r = c.ramp;
+  if (r === null) return c.rate === 0;
+  const end = c.anchorNow + r.over;
+  return r.to === 0 && at > end + timeRounding(at, end);
 }
 
 /** Mix time kept finite, so a clock run past the largest number stops there rather than at Infinity. */

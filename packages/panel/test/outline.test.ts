@@ -193,10 +193,20 @@ it('leaves no draw queued after an unmount whose disarming throws', async () => 
       if (e.kind === 'arming' && !e.on) throw new Error('disarm');
     });
     expect(queued.size).toBe(1);
-    const unmount = async () => {
-      await act(async () => root.unmount());
-    };
-    await expect(unmount()).rejects.toThrow('disarm');
+    // The subscriber's error is thrown again on a microtask, past the unmount.
+    const later: unknown[] = [];
+    const real = globalThis.queueMicrotask;
+    vi.stubGlobal('queueMicrotask', (fn: () => void) =>
+      real(() => {
+        try {
+          fn();
+        } catch (err) {
+          later.push(err);
+        }
+      }),
+    );
+    await act(async () => root.unmount());
+    expect(later).toEqual([new Error('disarm')]);
     expect(queued.size).toBe(0);
   } finally {
     page.dispose();

@@ -3,6 +3,7 @@
 import { kit, mix, patch, sum, transport, vec, watched } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { messages, thrownLater } from '../../../test/later.js';
 import { agent } from '../src/agent.js';
 import { flatten } from '../src/pose.js';
 import type { Event } from '../src/protocol.js';
@@ -578,6 +579,34 @@ it('removes a subscriber when its initial snapshot fails', () => {
   expect(callback).toHaveBeenCalledTimes(1);
 });
 
+it('tells every subscriber, and finishes a command, past a subscriber that throws', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-tells-all' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, start: 0, subjects: ['s'] });
+  m.sync(0);
+  const a = agent();
+  disposers.push(() => a.dispose());
+  let throws = false;
+  a.subscribe(() => {
+    if (throws) throw new Error('listener');
+  });
+  const heard: Event[] = [];
+  a.subscribe((e) => heard.push(e));
+  const listed = heard.find((e) => e.kind === 'mixes');
+  const id =
+    listed?.kind === 'mixes' ? listed.mixes.find((x) => x.name === 'agent-tells-all') : null;
+  a.send({ kind: 'mix', id: null });
+  heard.length = 0;
+  throws = true;
+  const errors = thrownLater(() => a.send({ kind: 'mix', id: id?.id as number }));
+  throws = false;
+  const kinds = heard.map((e) => e.kind);
+  expect(kinds).toEqual(
+    expect.arrayContaining(['picked', 'samples', 'subjects', 'voices', 'hold']),
+  );
+  expect(messages(errors)).toEqual(kinds.map(() => 'listener'));
+});
+
 it('completes disposal when a disarming subscriber throws', () => {
   const m = mix<unknown, Pose>(K, { name: 'agent-dispose-throws' });
   disposers.push(() => m.close());
@@ -593,7 +622,7 @@ it('completes disposal when a disarming subscriber throws', () => {
   a.subscribe((e) => {
     if (e.kind === 'arming' && !e.on) throw new Error('disarm');
   });
-  expect(() => a.dispose()).toThrow('disarm');
+  expect(messages(thrownLater(() => a.dispose()))).toEqual(['disarm']);
   expect(m.probe).toBe(Object.getPrototypeOf(m).probe);
   expect(document.querySelector('[data-blits-panel="circles"]')).toBeNull();
   expect(last('hold')?.hold.state).toBe('held');

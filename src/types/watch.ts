@@ -1,6 +1,7 @@
 import type { HistoryOptions } from './history.js';
-import type { Mix } from './mix.js';
+import type { Mix, ProbeOptions } from './mix.js';
 import type { Sent } from './patch.js';
+import type { Marked } from './place.js';
 import type { Ball, Finder, Handle } from './voice.js';
 
 /**
@@ -54,6 +55,12 @@ export interface Watched<I = unknown, O = unknown> {
    * `mix.now` itself with none.
    */
   readonly sampled: number;
+  /**
+   * The time the mix samples at when its clock reads mix time `at`: `at` rounded down onto the grid in
+   * force then, which {@link Watched.read | `read`} reads at. A copy of blits older than this one
+   * leaves it out.
+   */
+  sampledAt?(at: number): number;
   /** The kit's channel names, in kit order. */
   readonly channels: readonly string[];
   /** Each channel's `kind`, in kit order, undefined for a channel with none. */
@@ -93,12 +100,32 @@ export interface Watched<I = unknown, O = unknown> {
    */
   read(subject: I, at?: number): O;
   /**
+   * Every mark from mix time `from` to `to`, inclusive, earliest first, as {@link Mix.marks | `marks`}
+   * lists those between two host timestamps, each with its mix time. A mark ahead is listed only
+   * where the clock as it now runs gets there, so one past the end of a ramp to 0 is left out.
+   * Where `marks` throws a `HistoryMiss`, an announced mark only the store has is left out until
+   * {@link Mix.prepare | `prepare`} loads it. Empty before the first sync. A copy of blits older than
+   * this one leaves it out.
+   */
+  marks?(from: number, to: number): WatchedMark[];
+  /**
    * Takes the clock from the host. See `Hold`. Throws while another hold has it, and for a mix
    * dropped from its transport, whose clock a hold there would not move.
    */
   hold(): Hold;
   /** Whether a debugger holds this mix’s transport clock. Older copies of blits may omit this. */
   readonly held?: boolean;
+}
+
+/**
+ * A mark as `Watched.marks` lists it, with where it falls on the mix clock. That clock can read one
+ * mix time at several host times, and stands at another for many.
+ *
+ * @category mix
+ */
+export interface WatchedMark extends Marked {
+  /** Mix time. */
+  at: number;
 }
 
 /**
@@ -163,6 +190,13 @@ export interface Probed<I, O> {
    * channel value that is a class instance comes back without its methods.
    */
   pose: Cloned<O>;
+  /** The role it asked for alone, as {@link ProbeOptions | `role`} gives it; absent for a probe of the whole pose. */
+  role?: string;
+  /**
+   * Its place among the frame's reads, which {@link WatchedFrame.probed | `probed`} and
+   * {@link WatchedFrame.pulled | `pulled`} number together. Older copies of blits may omit this.
+   */
+  order?: number;
 }
 
 /**
@@ -218,10 +252,16 @@ export type Cloned<T> = T extends (...args: never[]) => unknown
  */
 export interface Pulled<I> {
   subjects: I[];
-  /** Copies of the columns it wrote, by channel. A channel the host pulled no array for is absent. */
+  /**
+   * Copies of the columns it wrote, by channel. Each has the channel's own values, even where the
+   * host gave two channels arrays that overlap, which keep only what was written last. A channel
+   * the host pulled no array for is absent.
+   */
   columns: { [channel: string]: Float64Array | undefined };
   /** Numbers per subject in each column. Older copies of blits may omit this. */
   axes?: { [channel: string]: number | undefined };
+  /** Its place among the frame's reads, as {@link Probed.order | `Probed.order`} numbers them. */
+  order?: number;
 }
 
 /**

@@ -309,6 +309,23 @@ DevTools extension's are in their READMEs.
   `core.marks.timing` D16, D17), not the one the last sync left: a host asks after it has made a call, and the old
   placement is one no frame will show. It places copies of the transport's mixes by the code a sync places them by, rather
   than work an anchor out a second time, and keeps them until something changes, since a panel asks of every voice.
+- **A watched pull reports what each channel wrote, not what its array was left holding** (2026-12-23, scour
+  `panel.index~b1` D48): `Pulled.columns` is keyed by channel, and a debugger plots channels. Two channels
+  given arrays that overlap leave only the last one's numbers there, so the pull keeps each channel's rows
+  apart while it is watched. An unwatched pull pays nothing for it.
+- **The panel plots the last read of a frame, and never a probe of one role** (2026-12-23, scour
+  `panel.index~b1` D46, D47): a probe with `role` is a side read, so with nothing else read the panel reads
+  the subject itself. A later pull replaces only the channels it wrote. The watched frame says which kind each
+  read was and in what order, so the panel does not guess.
+- **Backfilled samples carry the time the mix sampled at, not the time asked for** (2026-12-23, scour
+  `panel.index~b1` D39), as live samples do. The panel asks the engine for it through `Watched.sampledAt`,
+  since the grid has an origin and may have changed since.
+- **A debugger asks the engine which marks lie in a window of mix time** (2026-12-23, scour `panel.index~b1`
+  D35, D37, D38), through `Watched.marks`. The panel worked host times out from `when`, `rate`, and `ramping`,
+  and each fix there covered one more course of the clock. The query leaves out an announced mark only the
+  store has, where `marks` throws: a plot missing one old mark is still worth drawing, while a host asking
+  `marks` acts on the answer. A mark already played past stays listed as the clock runs back, since it is
+  still in history; one ahead that the clock never gets to is left out, as for a paused mix.
 
 ## Source layout
 

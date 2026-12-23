@@ -13,6 +13,18 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   one added later had marks looked for as if it held them. A write through `transport.history` now throws, and a change to the host's
   own object does nothing. Make the mix or transport again to change its history.
 
+### Added
+
+- `Probed.role` names the role a watched probe asked for alone, and `Probed.order` and `Pulled.order` number a frame's
+  reads together, so a debugger can tell a side read from the pose and which read came last.
+
+- `Watched.sampledAt` answers the time the mix samples at when its clock reads a given mix time, by the grid in force
+  then.
+
+- `Watched.marks` lists the marks between two mix times, each with its mix time, on every stretch of the host's clock
+  that reads them. It leaves out an announced mark only a history store has, where `Mix.marks` throws a `HistoryMiss`,
+  and one ahead that the clock as it now runs never gets to.
+
 ### Fixed
 
 - A transport with no `history` and no mix reads the `grid` in force at the time it runs or seeks back to. It read the last one set, or
@@ -339,6 +351,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   while its owner does run back, and where the owner turned, the hits nearest its furthest reading were never taken. Hits are
   now timed where the voice comes up to them: one it first ran back through was booked at that moment instead, and
   one already played could be taken again once a later hit moved.
+
+- `Watched.watch` reports each channel's own values for a `pull` whose arrays overlap. Every channel sharing an array
+  showed the numbers of the one written last.
 
 ## 3.0.0
 

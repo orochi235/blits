@@ -1,4 +1,6 @@
+import { tellEach, throwLater } from './deliver.js';
 import type { Command, Event, Source } from './protocol.js';
+import { Samples } from './store.js';
 
 /**
  * One end of a channel that carries strings: a `chrome.runtime.Port`, a window bridge, a
@@ -58,17 +60,59 @@ function message(text: string): Message | null {
  * panel was listening is missed. Additional subscribers get the latest state immediately.
  */
 export function wireSource(wire: Wire): Source & { refresh(): void; close(): void } {
-  type Listener = (event: Event) => void;
-  const fns = new Map<Listener, Listener>();
+  /** One subscription. While it is `opening`, what it throws is kept for its `subscribe` to throw. */
+  interface Subscriber {
+    fn: (event: Event) => void;
+    opening: boolean;
+    failed?: { error: unknown };
+  }
+  const subscribers = new Set<Subscriber>();
+  /** The latest event of each kind but `samples`, which add up: `plotted` keeps those of the pick. */
   const latest = new Map<Event['kind'], Event>();
+  const plotted = new Samples();
+  const forget = () => {
+    latest.clear();
+    plotted.reset();
+  };
+  /** Takes `event` into what an additional subscriber is sent. */
+  const keep = (event: Event) => {
+    if (event.kind === 'samples') {
+      if (event.reset) plotted.reset();
+      for (const s of event.samples) plotted.push(s);
+      return;
+    }
+    if (event.kind === 'picked') {
+      const was = latest.get('picked');
+      if (was?.kind !== 'picked' || was.mix !== event.mix || was.subject !== event.subject)
+        plotted.reset();
+    }
+    latest.set(event.kind, event);
+  };
+  /** The state as it stands, the samples after the pick they are of, which resets a panel's own. */
+  const state = (): Event[] =>
+    [...latest.values()].flatMap((event): Event[] =>
+      event.kind === 'picked'
+        ? [event, { kind: 'samples', samples: plotted.all(), reset: true }]
+        : [event],
+    );
   const pending: (() => void)[] = [];
   let closed = false;
   let delivering = false;
-  const deliver = (events: readonly Event[], to: readonly [Listener, Listener][]) => {
+  const failed = (error: unknown, to: Subscriber) => {
+    if (!to.opening) return throwLater(error);
+    to.failed ??= { error };
+    subscribers.delete(to);
+  };
+  const deliver = (events: readonly Event[], to: readonly Subscriber[]) => {
     pending.push(() => {
       for (const event of events)
-        for (const [fn, registration] of to)
-          if (fns.get(fn) === registration) registration(structuredClone(event));
+        tellEach(
+          to,
+          (one) => {
+            if (subscribers.has(one)) one.fn(structuredClone(event));
+          },
+          failed,
+        );
     });
     if (delivering) return;
     delivering = true;
@@ -83,28 +127,31 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
     const m = message(text);
     if (closed || m === null || !('e' in m) || !record(m.e)) return;
     const event = m.e;
-    if (event.kind !== 'samples') latest.set(event.kind, event);
-    deliver([event], [...fns]);
+    keep(event);
+    deliver([event], [...subscribers]);
   });
   const refresh = () => {
     if (closed) return;
-    latest.clear();
+    forget();
     wire.send(encode({ hello: true }));
   };
   return {
     subscribe(fn) {
-      if (closed || fns.has(fn)) return () => {};
-      const registration: Listener = (event) => fn(event);
+      if (closed) return () => {};
+      const own: Subscriber = { fn, opening: true };
       const off = () => {
-        if (fns.get(fn) === registration) fns.delete(fn);
+        subscribers.delete(own);
       };
-      fns.set(fn, registration);
+      subscribers.add(own);
       try {
-        if (fns.size === 1) refresh();
-        else deliver([...latest.values()], [[fn, registration]]);
+        if (subscribers.size === 1) refresh();
+        else deliver(state(), [own]);
+        if (own.failed !== undefined) throw own.failed.error;
       } catch (error) {
         off();
         throw error;
+      } finally {
+        own.opening = false;
       }
       return off;
     },
@@ -117,8 +164,8 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
     close() {
       if (closed) return;
       closed = true;
-      fns.clear();
-      latest.clear();
+      subscribers.clear();
+      forget();
       stop();
     },
   };
@@ -130,6 +177,8 @@ export function serve(source: Source, wire: Wire): () => void {
   let stop: (() => void) | undefined;
   let epoch = 0;
   let closed = false;
+  /** Whether `serve` has returned, so its caller can close what a failure leaves. */
+  let served = false;
   const close = () => {
     if (closed) return;
     closed = true;
@@ -152,7 +201,10 @@ export function serve(source: Source, wire: Wire): () => void {
       if (!closed && version === epoch) off = unsubscribe;
       else unsubscribe();
     } catch (error) {
-      close();
+      // A later snapshot can fail for a moment, as while the wire reconnects: the next hello has to
+      // find someone listening. Events wait for the state that hello brings.
+      if (!served) close();
+      else if (version === epoch) epoch++;
       throw error;
     }
   };
@@ -165,5 +217,6 @@ export function serve(source: Source, wire: Wire): () => void {
   });
   if (closed) stop();
   else if (epoch === 0) listen();
+  served = true;
   return close;
 }

@@ -8,6 +8,10 @@ section here.
 
 ## Unreleased
 
+### Added
+
+- `Samples.all` reads the samples kept, oldest first.
+
 ### Fixed
 
 - Short docked panels scroll to expose wrapped controls, history notes, and both content panes.
@@ -32,6 +36,33 @@ section here.
   backward those are the marks to come, and they vanished.
 - `ColorStrip` keeps its last pixel for the color shown there when a later sample starts right at the end of
   its `range`.
+- Channels pulled into one shared array each plot their own values, not those of the one written
+  last.
+- A probe of one `role` no longer replaces the subject's own pose in the plots.
+- A `pull` made after a `probe` in the same frame plots the values it read. The probe's always
+  showed.
+- The history plotted for a newly picked subject carries the times a mix with a `grid` sampled at,
+  one sample for each. It carried the times asked for, so one pose showed at several times and the
+  next live sample erased the newest of them.
+- Marks stay on the plots as a mix turns to run backward, and on the way back down a rate ramp
+  through 0. Marks the mix had already played vanished as it turned, and one on the return leg never
+  showed.
+- An announced mark that only a history store has no longer hides every other mark. The rest show,
+  those ahead among them.
+- A subscriber that throws no longer keeps an event from the others, or cuts short the command that
+  raised it, in `agent` and in `wireSource`. Its error is thrown again on a microtask, so `dispose`
+  and an unmount no longer throw it. One that throws from the state it is first sent still throws
+  from `subscribe`.
+- Two subscriptions of one handler to a `wireSource` are two, as with `agent`. The second heard
+  nothing of its own, and the first one's cleanup stopped both.
+- A second subscriber to a `wireSource` gets the samples plotted so far. Its plots opened empty, and
+  stayed so while the mix was idle.
+- A refresh whose snapshot cannot be sent, as while a wire reconnects, no longer stops `serve`
+  listening. The next refresh is answered.
+- Mounting a panel before taking the last one off, over and over, no longer keeps every past panel's
+  `history` default.
+- `HoldInfo.seek` is documented as counting every viewer's seeks, and `HoldInfo.seekAck` as the one
+  that says whose was answered.
 
 ## 3.0.0
 

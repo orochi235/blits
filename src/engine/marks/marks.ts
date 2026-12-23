@@ -8,10 +8,10 @@ import { clockAt } from '../time/origin.js';
 import { ownerReading, turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
 import type { Stint } from '../time/stints.js';
-import { inPass } from '../time/transport/book-items.js';
+import { inPass, type Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import { type Departed, departedMark } from '../voice/gone/departed.js';
-import type { Voice } from '../voice/voice.js';
+import { none, type Voice } from '../voice/voice.js';
 import { arcMark, partEnd } from './arcs.js';
 
 /** A voice's marks, in the order `marks` lists those at one time. */
@@ -56,6 +56,26 @@ export function listedMarkOf<I, O>(
   if (mark === 'start' && voice.state === 'done' && !Number.isFinite(voice.begunSeq))
     return undefined;
   return markOf(mix, voice, mark);
+}
+
+/** A voice's mark at a host timestamp, as `marks` lists it. */
+export function listedVoice<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  mark: MarkName,
+  timestamp: number,
+): Listed {
+  return {
+    timestamp,
+    mark,
+    voice: voice.id,
+    score: voice.spec.score,
+    name: voice.spec.name,
+    tags: voice.spec.tags ?? none,
+    track: voice.spec.track,
+    mix: mix.name,
+    order: voice.id,
+  };
 }
 
 /** When a voice reaches a mark, mix time, or undefined while nothing has fixed it. */

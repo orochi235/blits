@@ -79,7 +79,15 @@ export function keep<I, O>(
   }
 }
 
-export type PullRead<I> = (subjects: readonly I[], columns: readonly Column[]) => void;
+/**
+ * Hears each subject a pull read and the columns it wrote. `staged` holds each column's own rows where
+ * the output arrays alias, as those keep only the last column's numbers where they overlap.
+ */
+export type PullRead<I> = (
+  subjects: readonly I[],
+  columns: readonly Column[],
+  staged?: readonly Float64Array[],
+) => void;
 
 export function pull<I, O>(
   mix: Mixer<I, O>,
@@ -186,8 +194,12 @@ function pullBatch<I, O>(
   if (keepsTrail) mix.pullTrail ??= new Trail();
   const trail = keepsTrail ? mix.pullTrail : null;
   trail?.begin();
-  // Aliased columns keep only the last write: the trail takes each row as it is written.
-  const staged = overlapping ? trail?.stage(columns, size) : undefined;
+  // Aliased columns keep only the last write: the trail and `read` take each row as it is written.
+  let staged: readonly Float64Array[] | undefined;
+  if (overlapping) {
+    staged = trail?.stage(columns, size);
+    if (read !== undefined) staged ??= columns.map((c) => new Float64Array(size * c.axes));
+  }
   const nestedRead = mix.readDepth > 0;
   if (nestedRead) mix.asking.push(mix.sending.subject);
   mix.aside = inside;
@@ -224,7 +236,7 @@ function pullBatch<I, O>(
     mix.pulledVersion = unchanged ? version : Number.NaN;
     mix.pulledRelinks = relinks;
   }
-  if (readSubjects !== undefined) read?.(readSubjects, columns);
+  if (readSubjects !== undefined) read?.(readSubjects, columns, staged);
 }
 
 /**
