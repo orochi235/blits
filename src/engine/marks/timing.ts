@@ -1,5 +1,6 @@
 import { refuse } from '../../refuse.js';
 import type { Handle, Stretch, SubjectTiming, Timing, TimingOptions } from '../../types.js';
+import { asPlaced, type Placed } from '../history/tape/placed.js';
 import type { Mixer } from '../mix/mixer.js';
 import { exitBeforeTurn } from '../mix/turn-exit.js';
 import { fadeMsFor, passesOf, spanOf } from '../time/clock.js';
@@ -43,7 +44,7 @@ export function timingOf<I, O>(
     refuse('timing', 'loop', 'true or a whole number of passes', loop);
   mix.readDepth++;
   try {
-    return work(mix, voice, opts);
+    return work(asPlaced(mix, voice), opts, { mix, voice });
   } finally {
     mix.endRead();
   }
@@ -61,7 +62,15 @@ function voiceIn<I, O>(mix: Mixer<I, O>, handle: Handle<I>): Voice<I, O> {
   return voice;
 }
 
-function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>): Timing<I> {
+/**
+ * What `timing` answers for a voice as the next sync will place it. Its `live` self is asked its
+ * subjects' staggers, which keeps the answers for when it meets them, and its mix the rate it runs at.
+ */
+function work<I, O>(
+  { mix, voice }: Placed<I, O>,
+  opts: TimingOptions<I>,
+  live: Placed<I, O>,
+): Timing<I> {
   const owner = voice.owner;
   const now = nowSoFar(mix);
   const still = {
@@ -87,7 +96,7 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   // One that has left plays at the rate it left at, whatever its clocks have done since.
   const left = voice.state === 'done';
   const pace = paceAt(
-    mix,
+    live.mix,
     course,
     Math.max(
       Number.isFinite(opens) ? opens : Number.isFinite(begun) ? begun : 0,
@@ -121,7 +130,7 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   if (opens < least) least = opens;
 
   const asked = owns ? undefined : (opts.subjects ?? voice.named?.list);
-  const met = asked === undefined ? undefined : delaysOf(mix, voice, asked);
+  const met = asked === undefined ? undefined : delaysOf(live.mix, live.voice, asked);
   // One its owner keeps quiet past its passes has met none it would come back for.
   const quiet = voice.state === 'live' && voice.out?.stays === true && voice.quietAt(now);
   let soon = voice.soonest;
@@ -460,10 +469,8 @@ function returns<I, O>(
 }
 
 /**
- * The fade out set for a voice and not begun: where the host or its anchor puts it. An anchor is
- * resolved to a time on its owner's clock, a number or another voice's mark alike, and put by that
- * clock as it stands, as the next sync will. While a ramp has yet to turn an owner back, such a time
- * can have none, and is put where the turn will.
+ * The fade out set for a voice and not begun, where the host or its anchor puts it. While a ramp has
+ * yet to turn its owner back, an anchored one can have no time, and is put where the turn will.
  */
 function outOf<I, O>(
   mix: Mixer<I, O>,
@@ -471,29 +478,22 @@ function outOf<I, O>(
 ): { at: number; end: number } | undefined {
   const { outAt, outOver } = voice;
   const over = fadeMsFor(mix, voice.fade.out ?? 0);
+  if (Number.isFinite(outAt))
+    return { at: outAt, end: outAt + (Number.isNaN(outOver) ? over : fadeMsFor(mix, outOver)) };
   const anchor = voice.spec.anchor;
-  // What was set stands: by the host, by a fade begun, or by a target that has left.
-  const t =
-    anchor === undefined || above === null || voice.outSet || voice.out !== null
-      ? null
-      : outTarget(mix, voice, anchor, false);
-  if (t === null)
-    return Number.isFinite(outAt)
-      ? { at: outAt, end: outAt + (Number.isNaN(outOver) ? over : fadeMsFor(mix, outOver)) }
-      : undefined;
-  // A target with no time now leaves the voice without one, as the next sync will.
-  if (t === undefined || above === null) return undefined;
-  let by = mixTime(above.voice, t);
-  let start = startOf(voice);
-  if (!Number.isFinite(by)) {
-    const turned = onceTurned(above, [t, voice.start]);
-    if (turned === undefined) return undefined;
-    [by, start] = turned as [number, number];
-  }
+  // What was set stands: by the host, by a fade begun, or by leaving.
+  if (anchor === undefined || above === null || voice.outSet || voice.out !== null)
+    return undefined;
+  if (voice.state === 'done') return undefined;
+  const t = outTarget(mix, voice, anchor, false);
+  if (t === undefined || t === null) return undefined;
+  const turned = onceTurned(above, [t, voice.start]);
+  if (turned === undefined) return undefined;
+  const [by, begins] = turned as [number, number];
   // As `place` sets it: no earlier than the start, and an `end` is where the fade is over.
-  if (!Number.isFinite(start)) start = by;
-  const at = Math.max(start, anchor?.out === undefined ? by - over : by);
-  return { at, end: anchor?.out === undefined ? Math.max(by, start) : at + over };
+  const start = Number.isFinite(begins) ? begins : by;
+  const at = Math.max(start, anchor.out === undefined ? by - over : by);
+  return { at, end: anchor.out === undefined ? Math.max(by, start) : at + over };
 }
 
 /**

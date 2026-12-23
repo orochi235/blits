@@ -62,8 +62,9 @@ export function resolveStart<I, O>(
   mix: Mixer<I, O>,
   a: number | Target,
   self: Voice<I, O>,
+  keep = true,
 ): Answer {
-  return answer(mix, a, self, undefined, 'start');
+  return answer(mix, a, self, undefined, 'start', keep);
 }
 
 function answer<I, O>(

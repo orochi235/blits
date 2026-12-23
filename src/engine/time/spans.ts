@@ -260,25 +260,36 @@ function unbegin<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
 }
 
 /**
- * Fits again each span with a child still to start whose anchored `earliest` answers differently
- * than at its last fit: an anchor that has come to have an answer, or moved. Whether it fit any.
+ * Whether a span has a child still to start whose anchored `earliest` answers differently than at its
+ * last fit: an anchor that has come to have an answer, or moved. Without `keep`, as `resolve` has it.
  */
-export function refloor<I, O>(mix: Mixer<I, O>): boolean {
-  if (mix.projecting) return false;
+function floorMoved<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, keep: boolean): boolean {
+  if (span.fitting === null || span.state === 'done') return false;
+  return (span.holding?.children ?? []).some((c) => {
+    const e = c.spec.earliest;
+    if (c.state !== 'pending' || e === undefined || typeof e === 'number') return false;
+    const t = resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest', keep) ?? Number.NaN;
+    return !Object.is(t, c.floorSeen);
+  });
+}
+
+/** Whether the next sync would fit a span again for a child's `earliest`. Asking changes nothing. */
+export function misfitted<I, O>(mix: Mixer<I, O>): boolean {
+  return (mix.owners ?? []).some((span) => floorMoved(mix, span, false));
+}
+
+/**
+ * Fits again each span `floorMoved` finds. Whether it fit any. A read ahead leaves its copies' spans
+ * as they were fitted, but for one that asks where the next sync puts them, with `ahead`.
+ */
+export function refloor<I, O>(mix: Mixer<I, O>, ahead = false): boolean {
+  if (mix.projecting && !ahead) return false;
   let any = false;
-  for (const span of mix.owners ?? []) {
-    if (span.fitting === null || span.state === 'done') continue;
-    const moved = (span.holding?.children ?? []).some((c) => {
-      const e = c.spec.earliest;
-      if (c.state !== 'pending' || e === undefined || typeof e === 'number') return false;
-      const t = resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest') ?? Number.NaN;
-      return !Object.is(t, c.floorSeen);
-    });
-    if (moved) {
+  for (const span of mix.owners ?? [])
+    if (floorMoved(mix, span, true)) {
       refit(mix, span);
       any = true;
     }
-  }
   return any;
 }
 

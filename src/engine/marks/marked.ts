@@ -59,9 +59,12 @@ export class MarkIndex<I, O> {
   private reduced = false;
   private sampledReduced = false;
   private readonly boundaries = new Map<symbol, Voice<I, O>>();
+  /** Counts the touches, asked or not: while it stands, no voice's times have moved. */
+  moves = 0;
 
   /** A voice's times may have moved, and with them its owners', which read their children's. */
   touch(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+    this.moves++;
     if (!this.on || this.all) return;
     // A dirty voice's owners are dirty too, so the walk up stops at the first.
     for (let v: Voice<I, O> | null = voice; v !== null && !v.markDirty; v = v.owner) this.soil(v);
@@ -85,6 +88,7 @@ export class MarkIndex<I, O> {
 
   /** Descendants read the owner’s new clock, including gone voices it no longer lists. */
   clockMoved(mix: Mixer<I, O>, owner: Voice<I, O>): void {
+    this.moves++;
     if (!this.on || this.all || owner.holding === null) return;
     descendants(owner, (child) => this.touch(mix, child));
     for (const gone of mix.gone)

@@ -7,6 +7,7 @@ import {
   type OwnerHandle,
   type Patch,
   sum,
+  transport,
   tween,
   type VoiceSpec,
 } from '../src/index.js';
@@ -243,7 +244,13 @@ describe('loop', () => {
     ['a rate', (h: Handle<number>) => (h.rate = -2)],
     ['a turn', (h: Handle<number>) => (h.rate = 1)],
     ['a seek', (h: Handle<number>) => h.seek(300)],
-    ['a seek and a rate', (h: Handle<number>) => void (h.seek(300), (h.rate = -0.5))],
+    [
+      'a seek and a rate',
+      (h: Handle<number>) => {
+        h.seek(300);
+        h.rate = -0.5;
+      },
+    ],
   ])('answers as a voice cued with the loop would, given %s written as it played', (_, write) => {
     for (const rate of [-1, 1])
       for (const owned of [false, true]) {
@@ -685,6 +692,161 @@ it('an end anchored to a sibling under an owner a ramp is turning back ends wher
     if (m.probe(1).x !== 0) last = t;
   }
   expect(Math.abs(said - last)).toBeLessThanOrEqual(1);
+});
+
+describe('a placement a host call has moved is answered as the next sync will make it', () => {
+  type M = Mix<number, Pose>;
+  type Spec = Partial<VoiceSpec<number, Pose>>;
+  const mark = { of: 'a', mark: 'm' } as const;
+  const target = (m: M, spec: Spec = {}) =>
+    m.cue({ patch: on(1000), name: 'a', marks: { m: 600 }, ...spec });
+  const at = (h: { rate: number }, rate: number) => () => {
+    h.rate = rate;
+  };
+  const faster = (h: Handle<number>) => at(h, 2);
+  /** By name: cues some voices, and gives those to ask of and the call that moves them. */
+  const cases: Record<string, (m: M) => { ask: Handle<number>[]; call: () => void }> = {
+    'an end, an out and a start': (m) => {
+      const a = target(m);
+      const ask = [
+        { anchor: { end: mark } },
+        { anchor: { out: mark }, fade: { out: 50 } },
+        { anchor: { start: mark } },
+        { anchor: { in: mark }, fade: { in: 40 } },
+        { anchor: { start: mark, end: { of: 'a', mark: 'end' } } },
+      ].map((spec) => m.cue({ patch: on(5000), ...(spec as Spec) }));
+      return { ask, call: faster(a) };
+    },
+    'a chain': (m) => {
+      const a = target(m);
+      // Cued before what it waits on, so one round places it by where that was.
+      const c = m.cue({ patch: on(), anchor: { start: { after: 'b' } } });
+      const b = m.cue({ patch: on(200), name: 'b', anchor: { start: mark } });
+      const d = m.cue({ patch: on(5000), anchor: { end: { with: 'b' } } });
+      return { ask: [b, c, d], call: faster(a) };
+    },
+    'a start with no time any more': (m) => {
+      const a = target(m);
+      return {
+        ask: [m.cue({ patch: on(), anchor: { start: mark } })],
+        call: at(a, 0),
+      };
+    },
+    'voices with an owner': (m) => {
+      const owner = m.owns({ rate: 0.5 });
+      const a = target(m, { owner });
+      const ask = [{ start: mark }, { end: mark }].map((anchor) =>
+        m.cue({ patch: on(5000), owner, anchor }),
+      );
+      return { ask, call: faster(a) };
+    },
+    'an owner that moves': (m) => {
+      const a = target(m);
+      const owner = m.owns({ anchor: { start: mark } });
+      return {
+        ask: [owner, m.cue({ patch: on(), owner, start: 50 })],
+        call: faster(a),
+      };
+    },
+    'an owner retimed': (m) => {
+      const owner = m.owns({});
+      target(m, { owner });
+      return {
+        ask: [m.cue({ patch: on(5000), owner, anchor: { end: mark } })],
+        call: at(owner, 3),
+      };
+    },
+    'a start pinned to host time': (m) => ({
+      ask: [
+        m.cue({ patch: on(), start: 500 }),
+        m.cue({ patch: on(), start: 550, name: 'p' }),
+        m.cue({ patch: on(), anchor: { start: { after: 'p' } } }),
+      ],
+      call: at(m, 2),
+    }),
+    'a span child whose floor moves': (m) => {
+      const a = target(m, { score: 's' });
+      const owner = m.span({ duration: 1500 });
+      const earliest = { of: { score: 's', name: 'a' }, mark: 'm' };
+      return {
+        ask: [m.cue({ owner, patch: on(200), earliest }), m.cue({ owner, patch: on(100) })],
+        call: faster(a),
+      };
+    },
+    'a target that leaves': (m) => {
+      const a = target(m);
+      return {
+        ask: [m.cue({ patch: on(), anchor: { start: { after: 'a' } } })],
+        call: () => a.fade({ over: 0 }),
+      };
+    },
+  };
+
+  it.each(Object.keys(cases))('%s', (name) => {
+    for (const history of [false, true]) {
+      const m = made(history ? { history: { ms: 10_000, tape: createHistory } } : {});
+      const { ask, call } = (cases[name] as (m: M) => ReturnType<(typeof cases)[string]>)(m);
+      for (const t of [0, 100]) m.sync(t);
+      const before = ask.map((h) => m.timing(h));
+      call();
+      const marks = m.marks(0, 1e5);
+      const said = ask.map((h) => m.timing(h));
+      expect(said).not.toEqual(before);
+      // Asking placed nothing in the live mix.
+      expect(m.marks(0, 1e5)).toEqual(marks);
+      m.sync(100);
+      expect(ask.map((h) => m.timing(h))).toEqual(said);
+    }
+  });
+
+  it('through a voice in another mix on the transport', () => {
+    const clock = transport();
+    const [m, n] = [made({ transport: clock }), made({ transport: clock })];
+    const a = target(m, { score: 's' });
+    const h = n.cue({
+      patch: on(),
+      anchor: { start: { of: { score: 's', name: 'a' }, mark: 'm' } },
+    });
+    for (const t of [0, 100]) clock.sync(t);
+    a.rate = 2;
+    const said = n.timing(h);
+    expect(said.shows).toEqual({ from: 350, to: 750 });
+    clock.sync(100);
+    expect(n.timing(h)).toEqual(said);
+  });
+
+  it('after each call, though nothing has synced since the last answer', () => {
+    const m = made();
+    const a = target(m);
+    const h = m.cue({ patch: on(), anchor: { start: mark } });
+    const k = m.cue({ patch: on(), anchor: { start: { with: 'cut' } } });
+    for (const t of [0, 100]) m.sync(t);
+    const from = () => [h, k].map((v) => m.timing(v).shows?.from);
+    expect(from()).toEqual([600, undefined]);
+    a.rate = 2;
+    expect(from()).toEqual([350, undefined]);
+    a.seek(400);
+    expect(from()).toEqual([200, undefined]);
+    m.announce('cut', { at: 150 });
+    expect(from()).toEqual([200, 150]);
+    m.sync(100);
+    expect(from()).toEqual([200, 150]);
+  });
+
+  it('with each stagger asked once', () => {
+    const m = made();
+    const a = target(m);
+    let asked = 0;
+    const h = m.cue({ patch: on(), anchor: { start: mark }, stagger: () => 10 * ++asked });
+    for (const t of [0, 100]) m.sync(t);
+    a.rate = 2;
+    const said = m.timing(h, { subjects: [0, 1] });
+    expect(m.timing(h, { subjects: [0, 1] })).toEqual(said);
+    for (const t of [110, 400]) m.sync(t);
+    for (const s of [1, 0]) m.probe(s);
+    expect(asked).toBe(2);
+    expect(m.timing(h, { subjects: [0, 1] })).toEqual(said);
+  });
 });
 
 it('waits while the mix stands still before its start', () => {

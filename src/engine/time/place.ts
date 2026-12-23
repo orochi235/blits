@@ -10,7 +10,7 @@ import { mixTime, untilFromStart } from './map.js';
 import { ownerAnchor } from './origin.js';
 import { descendants } from './owner.js';
 import { mixAt, resolve, resolveStart } from './resolve.js';
-import { refloor } from './spans.js';
+import { misfitted, refloor } from './spans.js';
 import { unlisted } from './stints.js';
 
 const END_LENGTH = Symbol('anchored show cue length');
@@ -75,12 +75,12 @@ export function startAt<I, O>(
  * Fixes every anchored voice's start and out from what its anchors answer now. A start is fixed
  * while the voice waits and an out until its fade begins; one whose target has no time now waits
  * again, and a target that has left keeps the time it last gave. Repeated so a chain of anchors
- * settles in one sync.
+ * settles in one sync. `ahead` as `refloor` takes it.
  */
-export function place<I, O>(mix: Mixer<I, O>): void {
+export function place<I, O>(mix: Mixer<I, O>, ahead = false): void {
   settle(mix);
   // A span child newly placed by a refit is followed in this same sync.
-  for (let round = 0; round < mix.cued.length && refloor(mix); round++) settle(mix);
+  for (let round = 0; round < mix.cued.length && refloor(mix, ahead); round++) settle(mix);
 }
 
 /**
@@ -100,6 +100,86 @@ export function outTarget<I, O>(
   return by === undefined ? null : resolve(mix, by, voice, undefined, 'out', keep);
 }
 
+/**
+ * Where `startNext` and `outNext` put a voice, for whoever asked to read at once: one for them all,
+ * since every anchored voice is asked each frame.
+ */
+const spot = { start: Number.NaN, floor: 0, out: 0, over: 0, early: false };
+
+/**
+ * Works out into `spot` where a waiting voice's anchor puts its start and its floor now, a start of
+ * NaN for one left as it is; false where nothing places it. Without `keep`, as `resolve` has it.
+ */
+function startNext<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  anchor: Placed,
+  keep: boolean,
+): boolean {
+  const by = anchor.start ?? anchor.in;
+  if (!voice.placing || voice.state !== 'pending' || by === undefined) return false;
+  const result = resolveStart(mix, by, voice, keep);
+  const t = result.time;
+  if (t === null) return false;
+  const o = voice.owner;
+  let start = t ?? Infinity;
+  let floor = result.floor ?? -Infinity;
+  if (anchor.start === undefined && t !== undefined && Number.isFinite(t)) {
+    const fade = fadeMsFor(mix, voice.fade.in ?? 0);
+    const enter =
+      voice.arc === null || voice.arc.enter <= voice.anchorElapsed
+        ? 0
+        : untilFromStart(voice, voice.arc.enter);
+    if (Number.isFinite(floor)) floor -= fade;
+    if (o === null) start = t - Math.max(fade, enter);
+    else {
+      const fadeStart = fade === 0 ? t : ownerAnchor(o, mixTime(o, t) - fade);
+      const arcStart = t - enter;
+      start = enter === 0 || mixTime(o, fadeStart) <= mixTime(o, arcStart) ? fadeStart : arcStart;
+    }
+  }
+  // Infinity is a host time the mix may never reach: the voice waits for it again.
+  spot.start = Number.isFinite(start) || start === Infinity ? start : Number.NaN;
+  spot.floor = floor;
+  return true;
+}
+
+/**
+ * Works out into `spot` where a voice's anchored `out` or `end` puts its fade out now, and `early`
+ * where it ends before it starts; false where nothing moves it. Without `keep`, as `resolve` has it.
+ */
+function outNext<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  anchor: Placed,
+  keep: boolean,
+): boolean {
+  if (voice.state === 'fading' || voice.outSet) return false;
+  const t = outTarget(mix, voice, anchor, keep);
+  if (t === null) return false;
+  let at = Number.POSITIVE_INFINITY;
+  let over = Number.NaN;
+  let early = false;
+  if (t !== undefined && !(anchor.end !== undefined && voice.placing && voice.start === Infinity)) {
+    const m = voice.owner === null ? t : mixTime(voice.owner, t);
+    const start = startOf(voice);
+    at = anchor.out !== undefined ? m : m - fadeMsFor(mix, voice.fade.out ?? 0);
+    // A fade out begins no earlier than its voice starts, and one that has to end by `m`
+    // is shortened to; an end before the start leaves the voice an instant at its start.
+    if (at < start && Number.isFinite(start)) {
+      at = start;
+      if (anchor.end !== undefined) {
+        over = m > start ? m - start : 0;
+        early = m < start;
+      }
+    }
+  }
+  spot.out = at;
+  spot.over = over;
+  spot.early = early;
+  return true;
+}
+
 /** Places every anchored voice, in rounds until none moves. */
 function settle<I, O>(mix: Mixer<I, O>): void {
   for (let round = 0; round <= mix.cued.length; round++) {
@@ -107,82 +187,61 @@ function settle<I, O>(mix: Mixer<I, O>): void {
     for (const voice of mix.cued) {
       const anchor = voice.spec.anchor;
       if (anchor === undefined || voice.state === 'done') continue;
-      if (voice.placing && voice.state === 'pending') {
-        const by = anchor.start ?? anchor.in;
-        const result = by === undefined ? { time: null } : resolveStart(mix, by, voice);
-        const t = result.time;
-        if (t !== null) {
-          const o = voice.owner;
-          let start = t ?? Infinity;
-          let floor = result.floor ?? -Infinity;
-          if (anchor.start === undefined && t !== undefined && Number.isFinite(t)) {
-            const fade = fadeMsFor(mix, voice.fade.in ?? 0);
-            const enter =
-              voice.arc === null || voice.arc.enter <= voice.anchorElapsed
-                ? 0
-                : untilFromStart(voice, voice.arc.enter);
-            if (Number.isFinite(floor)) floor -= fade;
-            if (o === null) start = t - Math.max(fade, enter);
-            else {
-              const fadeStart = fade === 0 ? t : ownerAnchor(o, mixTime(o, t) - fade);
-              const arcStart = t - enter;
-              start =
-                enter === 0 || mixTime(o, fadeStart) <= mixTime(o, arcStart) ? fadeStart : arcStart;
-            }
-          }
-          const floorChanged = floor !== voice.startFloor;
-          voice.startFloor = floor;
-          // Infinity is a host time the mix may never reach: the voice waits for it again.
-          if (Number.isFinite(start) || start === Infinity) {
-            if (startAt(mix, voice, start)) moved = true;
-            else if (floorChanged) {
-              mix.markIx.clockMoved(mix, voice);
-              noted(mix, voice);
-              moved = true;
-            }
+      if (startNext(mix, voice, anchor, true)) {
+        const { start, floor } = spot;
+        const floorChanged = floor !== voice.startFloor;
+        voice.startFloor = floor;
+        if (!Number.isNaN(start)) {
+          if (startAt(mix, voice, start)) moved = true;
+          else if (floorChanged) {
+            mix.markIx.clockMoved(mix, voice);
+            noted(mix, voice);
+            moved = true;
           }
         }
       }
-      if (voice.state !== 'fading' && !voice.outSet) {
-        const t = outTarget(mix, voice, anchor);
-        if (
-          t === undefined ||
-          (anchor.end !== undefined && voice.placing && voice.start === Infinity)
-        ) {
-          if (voice.outAt !== Number.POSITIVE_INFINITY || !Number.isNaN(voice.outOver)) {
-            voice.outAt = Number.POSITIVE_INFINITY;
-            voice.outOver = Number.NaN;
-            noted(mix, voice);
-            moved = true;
-          }
-        } else if (t !== null) {
-          const m = voice.owner === null ? t : mixTime(voice.owner, t);
-          const start = startOf(voice);
-          let at = anchor.out !== undefined ? m : m - fadeMsFor(mix, voice.fade.out ?? 0);
-          let over = Number.NaN;
-          // A fade out begins no earlier than its voice starts, and one that has to end by `m`
-          // is shortened to; an end before the start leaves the voice an instant at its start.
-          if (at < start && Number.isFinite(start)) {
-            at = start;
-            if (anchor.end !== undefined) {
-              over = m > start ? m - start : 0;
-              if (m < start && !mix.projecting)
-                warnOnce(
-                  voice,
-                  `${voice.spec.name ?? `voice ${voice.id}`}'s placement ends before it starts, so it plays as an instant`,
-                  'ends before start',
-                );
-            }
-          }
-          if (at !== voice.outAt || !same(over, voice.outOver)) {
-            voice.outAt = at;
-            voice.outOver = over;
-            noted(mix, voice);
-            moved = true;
-          }
+      if (outNext(mix, voice, anchor, true)) {
+        const { out, over } = spot;
+        if (spot.early && !mix.projecting)
+          warnOnce(
+            voice,
+            `${voice.spec.name ?? `voice ${voice.id}`}'s placement ends before it starts, so it plays as an instant`,
+            'ends before start',
+          );
+        if (out !== voice.outAt || !same(over, voice.outOver)) {
+          voice.outAt = out;
+          voice.outOver = over;
+          noted(mix, voice);
+          moved = true;
         }
       }
     }
     if (!moved) break;
   }
+}
+
+/**
+ * Whether the next sync would put any voice's start or out elsewhere than it stands, by its pin or
+ * its anchors as they answer now. Asking changes nothing.
+ */
+export function misplaced<I, O>(mix: Mixer<I, O>): boolean {
+  if (mix.pins !== null)
+    for (const [voice, u] of mix.pins)
+      if (voice.state === 'pending' && mixAt(mix, u) !== voice.start) return true;
+  if (mix.anchored === 0) return false;
+  for (const voice of mix.cued) {
+    const anchor = voice.spec.anchor;
+    if (anchor === undefined || voice.state === 'done') continue;
+    if (
+      startNext(mix, voice, anchor, false) &&
+      (spot.floor !== voice.startFloor || !(Number.isNaN(spot.start) || spot.start === voice.start))
+    )
+      return true;
+    if (
+      outNext(mix, voice, anchor, false) &&
+      (spot.out !== voice.outAt || !same(spot.over, voice.outOver))
+    )
+      return true;
+  }
+  return misfitted(mix);
 }

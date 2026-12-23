@@ -15,6 +15,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Mix.timing` answers with the placement the next sync will make: a voice anchored to a mark, or a span's child whose
+  `earliest` is, moves as soon as a call moves what it follows, through a chain of anchors and other mixes on the transport,
+  and a start given in host time moves with the mix's rate. It gave the start, `out` or `end` the last sync had placed.
+
 - `Mix.timing` of a child whose owner reaches its start just as a ramp turns it back, or runs back over a stretch its `remap`
   holds there, says when it shows, as the mix starts it there. It said `never`.
 
