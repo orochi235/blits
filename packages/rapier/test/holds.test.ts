@@ -1,9 +1,10 @@
 import R2 from '@dimforge/rapier2d-compat';
-import { type HistoryStore, kit, type Paged, patch } from '@msb235/blits';
+import { type HistoryStore, kit, patch } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FrameLog } from '../src/frames.js';
 import { channels2, type Pose2, physics } from '../src/index.js';
+import { memory } from './scenes.js';
 
 await R2.init();
 
@@ -22,21 +23,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
-
-/** A store in memory, which gives back everything it has. */
-function memory(): HistoryStore {
-  const held = new Map<string, Paged>();
-  return {
-    page(out) {
-      for (const r of out)
-        held.set(JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]), r);
-    },
-    load: async () => [...held.values()],
-    cut(seq) {
-      for (const [k, r] of held) if (r.seq > seq) held.delete(k);
-    },
-  };
-}
 
 /** A ball shown and held at `[x, 0]`, as an authored voice reads `x` each frame. */
 function posed(ms: number, store?: HistoryStore) {

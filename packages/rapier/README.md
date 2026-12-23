@@ -152,6 +152,7 @@ machines with the same inputs, pass Rapier's deterministic build.
   patch reads no other subject. A seek is shown at once, before the next `sync`.
 - **Growth with a store.** Each `impulse`, `drop` and `body` call is kept for the session, since
   a seek past memory replays it and a body's description is a Rapier object, not data a store
-  takes. Without a store they go once history can no longer reach them. Every body made keeps its
+  takes. So is the id of each voice a body's `cue` plays in the simulation's role, which tells the
+  voice from others when a seek brings it back. Without a store they go once history can no longer reach them. Every body made keeps its
   voices in the mix for the session, dropped or not.
 - Soft bodies, cloth and ropes.

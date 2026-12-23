@@ -239,6 +239,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const authored = new Authored<Body<O, H>>({
     keep,
     paged: store !== undefined,
+    voices: () => m.voices(),
     bodyOf: (key) => bodies.get(key),
     present: (body) => live?.handles.has(body.key) ?? false,
     shownOf: (body) => m.probe(body, shown, { role: ROLE, roleWeights }) as unknown as Placed,
@@ -265,23 +266,25 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         : madeSince(m.tape, was, taped, (id) => frames.kept(id), advanced === 'host');
     advanced = undefined;
     const made = since.made;
+    // A tape that reports its steps tells of each call it makes again below.
+    if (since.to !== undefined || (unobserve === undefined && made !== 'none')) authored.move();
     // A host call since the last frame starts a future the frames logged ahead are not from, and
     // picking another branch brings that branch's back. Those ahead go aside with the branch they
     // came from, for `switchBranch` to bring back; a future with no calls has no branch.
     if (was !== undefined && (made === 'host' || since.to !== undefined)) {
       if (was.branch === undefined) frames.cut(from);
       else frames.stash(was.branch, from);
-      if (since.to !== undefined) {
-        frames.unstash(since.to, from);
-        authored.revive();
-      }
+      if (since.to !== undefined) frames.unstash(since.to, from);
     }
     return made;
   };
   const unobserve = observeTape(m.tape, ({ kind }) => {
     if (kind === 'branch') reconcile();
-    else if (kind === 'redo') advanced ??= 'tape';
-    else if (kind === 'push') advanced = 'host';
+    else if (kind === 'redo') {
+      advanced ??= 'tape';
+      // The host may make a call in the same frame, which `reconcile` answers for instead.
+      authored.move();
+    } else if (kind === 'push') advanced = 'host';
   });
   const unseek = m.onSeek((s) => {
     if (closed) return;
@@ -296,7 +299,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       frames.back(s.frame);
     }
     from = s.at;
-    authored.revive();
+    authored.move();
     // The holds and their speed as the frame sought left them, logged by the frame after it.
     const list = frames.list;
     let n = 0;

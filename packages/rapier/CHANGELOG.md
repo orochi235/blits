@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- With a history store, a body no longer keeps the handle of every finished voice its `cue` played in the simulation's
+  role, nor one more each time a replayed `mix.call` cued it again.
 - A host may sync between `prepare` and the `seek` it is for. The next sync let go of the pushes and goals `prepare` had
   loaded, and the seek replayed the world with later ones.
 - Authored holds `prepare` loaded are kept for the seek as long as the mix keeps what it loaded, and then let go of.

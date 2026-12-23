@@ -17,6 +17,8 @@ export interface AuthoredOptions<B> {
   keep: number;
   /** Whether history keeps a store, from which a seek can bring back a voice memory let go of. */
   paged: boolean;
+  /** Every voice waiting or playing in the mix. */
+  voices(): readonly Handle<object>[];
   bodyOf(key: number): B | undefined;
   /** Whether the live world has the body. */
   present(body: B): boolean;
@@ -30,40 +32,65 @@ export interface AuthoredOptions<B> {
  * where each held body is shown, and was the frame before, for the next frame's steps to apply.
  */
 export class Authored<B extends Held> {
-  private readonly voices = new Map<B, Handle<object>[]>();
+  // By voice id, which a replayed cue and a voice paged back in keep, where their handles may be new.
+  // The mix knows which of them play, so none of their handles is kept once it has finished.
+  private readonly cued = new Map<number, B>();
+  /** The voices of `cued` in the mix, by body. */
+  private readonly playing = new Map<B, Handle<object>[]>();
+  /** Whether the mix may have voices of `cued` back, or have lost some, that `playing` does not show. */
+  private moved = false;
   /** Each body's pose the last frame its voices held it. */
   private readonly held = new Map<B, { pose: Placed; at: number }>();
-  // When each finished authored voice was first seen done. A seek back can make it play again, so
-  // it is let go only once history can no longer reach its end.
-  private readonly doneAt = new Map<Handle<object>, number>();
-  // Finished voices memory no longer reaches, kept for a seek past memory that revives them behind
-  // their handles. Apart from `voices`, so a frame does not go through them.
-  private readonly parked = new Map<Handle<object>, B>();
+  // When each voice of `cued` was first seen out of the mix, with no store. A seek back can make it
+  // play again, so its id is let go only once history can no longer reach its end.
+  private readonly doneAt = new Map<number, number>();
   /** Read at the end of each frame, for the next frame's steps to apply. */
   holding: Holds = {};
 
   constructor(private readonly opts: AuthoredOptions<B>) {}
 
   track(body: B, voice: Handle<object>): void {
-    this.voices.set(body, [...(this.voices.get(body) ?? []), voice]);
+    this.cued.set(voice.id, body);
+    const playing = this.playing.get(body);
+    if (playing === undefined) this.playing.set(body, [voice]);
+    else playing.push(voice);
   }
 
-  /** Takes back the parked voices a seek has made play again. */
-  revive(): void {
-    for (const [v, body] of this.parked)
-      if (v.state !== 'done') {
-        this.parked.delete(v);
-        this.track(body, v);
-      }
+  /** Notes that a seek, a branch pick or the tape has changed which voices play. */
+  move(): void {
+    this.moved = true;
   }
 
   /** Lets go of every voice and hold. */
   clear(): void {
-    this.voices.clear();
-    this.parked.clear();
+    this.cued.clear();
+    this.playing.clear();
     this.held.clear();
     this.doneAt.clear();
     this.holding = {};
+  }
+
+  /** Reads from the mix which voices play, at the end of the frame at `at`. */
+  private find(at: number): void {
+    this.moved = false;
+    if (this.cued.size === 0) return;
+    this.playing.clear();
+    const ids = new Set<number>();
+    for (const v of this.opts.voices()) {
+      const body = this.cued.get(v.id);
+      if (body === undefined) continue;
+      this.track(body, v);
+      ids.add(v.id);
+    }
+    for (const body of this.held.keys()) if (!this.playing.has(body)) this.held.delete(body);
+    if (this.opts.paged) return;
+    for (const id of this.cued.keys())
+      if (ids.has(id)) this.doneAt.delete(id);
+      else this.finished(id, at);
+  }
+
+  private finished(id: number, at: number): void {
+    if (!this.opts.paged) this.doneAt.set(id, Math.min(this.doneAt.get(id) ?? at, at));
   }
 
   /** Takes up the holds a logged frame applies, read at the end of the frame at `at`. */
@@ -80,29 +107,17 @@ export class Authored<B extends Held> {
   /** The holds the frame at `at` leaves for the steps after it, which become `holding`. */
   hold(at: number): void {
     const { keep } = this.opts;
+    if (this.moved) this.find(at);
     const holds: Holds = {};
-    for (const [body, voices] of this.voices) {
-      const playing: Handle<object>[] = [];
-      const kept: Handle<object>[] = [];
-      for (const v of voices) {
-        if (v.state !== 'done') {
-          this.doneAt.delete(v);
-          playing.push(v);
-          kept.push(v);
-          continue;
-        }
-        const end = Math.min(this.doneAt.get(v) ?? at, at);
-        if (end < at - keep || keep === 0) {
-          this.doneAt.delete(v);
-          if (this.opts.paged) this.parked.set(v, body);
-        } else {
-          this.doneAt.set(v, end);
-          kept.push(v);
-        }
+    for (const [body, voices] of this.playing) {
+      let playing = voices;
+      if (voices.some((v) => v.state === 'done')) {
+        for (const v of voices) if (v.state === 'done') this.finished(v.id, at);
+        playing = voices.filter((v) => v.state !== 'done');
+        this.playing.set(body, playing);
       }
-      if (kept.length === 0) this.voices.delete(body);
-      else if (kept.length < voices.length) this.voices.set(body, kept);
       if (playing.length === 0) {
+        this.playing.delete(body);
         this.held.delete(body);
         continue;
       }
@@ -132,5 +147,10 @@ export class Authored<B extends Held> {
       this.held.set(body, { pose: now, at });
     }
     this.holding = holds;
+    for (const [id, end] of this.doneAt)
+      if (end < at - keep || keep === 0) {
+        this.doneAt.delete(id);
+        this.cued.delete(id);
+      }
   }
 }
