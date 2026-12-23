@@ -1,0 +1,334 @@
+{
+ "run": 498,
+ "areas": [
+  {
+   "area": "apps.stress.scenarios.rig",
+   "ledgerCommit": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c5dbe819abe168bd61786897d53b2a9726529536",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/rig/scenario.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/rig/scenario.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/rig/scenario.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/rig/scenario.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/rig/scenario.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/rig/scenario.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "apps/stress/src/scenarios/rig/view.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/rig/view.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- `[D13]` duplicate draws lose in-run checkpoints (scour): fixed 0e4e53b97. The README's rig row now says 30 frames, or every frame of a shorter run.",
+       "sha": "0e4e53b97"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- `[D15]` an interrupted gait change ends short of the crossfade (scour): fixed 139747613. The weight step now lives in `rig/gait.ts`, where it is tested directly.",
+       "sha": "139747613"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- `[D11]` gait and arm weights change without being reported (scour): fixed 5ecb9065f. I did not reproduce a wrong reading and added no test for it; the fix rests on `input`'s contract. It adds six `touch()` calls per frame, whatever the size, and the lanes on/off trace test still agrees to the bit.",
+       "sha": "5ecb9065f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- `[D14]` a non-finite position spoils the worst-error statistic (scour): fixed d427249a3. Only the new `offset` helper is tested, not `stats().posWorst`.",
+       "sha": "d427249a3"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- `[D12]` rechecking a rig mutates earlier findings (scour): fixed c938dd2c3",
+       "sha": "c938dd2c3"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- `[D17]` drawing pulls the whole rig a second time (scour): fixed ec6054133",
+       "sha": "ec6054133"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- `[D10]` the grid reserves columns for characters that don't exist (scour): fixed 7096cc51b",
+       "sha": "7096cc51b"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- `[D16]` a raised IK arm is drawn lower (scour): fixed 2d5a28016",
+       "sha": "2d5a28016"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour498-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 14,
+      "testFiles": {
+       "failed": 0,
+       "passed": 9,
+       "total": 9
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6395144888888888,
+     "minutes": 4.273133333333333
+    }
+   ]
+  },
+  {
+   "area": "apps.stress.scenarios",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c5dbe819abe168bd61786897d53b2a9726529536",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/heatmap/scenario.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/heatmap/view.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- `[D12]` the heatmap draws the previous frame or the caller's edits (scour): fixed 90ec38b82",
+       "sha": "90ec38b82"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- `[D14]` dense heatmaps skip rows or columns (scour): fixed 15053d370. Tested with a mock canvas, not looked at in a browser. Recorded in `docs/decisions.md`.",
+       "sha": "15053d370"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour498-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 14,
+      "testFiles": {
+       "failed": 0,
+       "passed": 9,
+       "total": 9
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.1598786222222222,
+     "minutes": 1.0682833333333333
+    }
+   ]
+  },
+  {
+   "area": "apps.stress.scenarios.timeline",
+   "ledgerCommit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c5dbe819abe168bd61786897d53b2a9726529536",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/timeline/scenario.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "apps/stress/src/scenarios/timeline/scenario.ts",
+        "apps/stress/src/scenarios/timeline/build.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/timeline/scenario.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/timeline/scenario.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/timeline/scenario.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "apps/stress/src/scenarios/timeline/script.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/timeline/script.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/timeline/script.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` the exact-time reader says reel time but takes mix time (scour): fixed faa04cf2b",
+       "sha": "faa04cf2b"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- `[D16]` the frame-rate check also changes how it reads (scour): fixed ede64db14. Recorded in `docs/decisions.md`.",
+       "sha": "ede64db14"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- `[D17]` checkpoints leave out returns to the reel head (scour): fixed 161ff3ab3",
+       "sha": "161ff3ab3"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- `[D15]` checkpoint sampling is charged to the timed step and warms the read (scour): fixed ad014d781",
+       "sha": "ad014d781"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- `[D19]` rechecking inflates the checkpoint counts (scour): fixed d12904cc3",
+       "sha": "d12904cc3"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- `[D18]` backward scrubs stall short of the history horizon (scour): fixed 46238c84c. Jumps follow the same rule: one past the horizon now lands on it, where it used to be refused. I replaced the old test that expected the refusal.",
+       "sha": "46238c84c"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` a canceled ramp counts as a reversal (scour): fixed 766baf34b. Recorded in `docs/decisions.md`.",
+       "sha": "766baf34b"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- `[D20]` one shuttle duration runs on two clocks (scour): fixed 8ef689452. Recorded in `docs/decisions.md`.",
+       "sha": "8ef689452"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour498-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 14,
+      "testFiles": {
+       "failed": 0,
+       "passed": 9,
+       "total": 9
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6395144888888888,
+     "minutes": 4.273133333333333
+    }
+   ]
+  }
+ ],
+ "commit": "c5dbe819abe168bd61786897d53b2a9726529536",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T18:10:31.751Z"
+}

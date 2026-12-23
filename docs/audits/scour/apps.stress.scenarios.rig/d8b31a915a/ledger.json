@@ -39,6 +39,61 @@
    "at": "2026-12-07T02:33:07.620Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2159068,
+   "minutes": 1.3205,
+   "at": "2026-12-23T04:53:28.430Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1677415,
+   "minutes": 0.8513166666666667,
+   "at": "2026-12-23T04:54:22.023Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1800023,
+   "minutes": 0.9749166666666667,
+   "at": "2026-12-23T04:55:21.935Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.14919,
+   "minutes": 0.7140666666666666,
+   "at": "2026-12-23T04:56:06.529Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1937506,
+   "minutes": 1.2261166666666665,
+   "at": "2026-12-23T04:57:22.950Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -82,13 +137,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4
     ]
    }
   },
@@ -105,13 +162,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4
     ]
    }
   },
@@ -251,7 +310,200 @@
      3
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "The rig drawing reserves columns for characters that do not exist",
+   "where": "apps/stress/src/scenarios/rig/view.ts:42 (draw)",
+   "severity": "low",
+   "scenario": "Run at size 0.1 for one character on a 400 by 80 canvas, as in the drawing test → the grid creates two columns, puts the character's rest center at x=100, and leaves the right half empty. A one-character grid should use one cell centered at x=200.",
+   "size": "line",
+   "cause": "column count is uncapped by population",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/rig/view.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "The rig updates its gait and arm weight inputs without reporting their changes to the mix",
+   "where": "apps/stress/src/scenarios/rig/scenario.ts:159 (drive)",
+   "severity": "low",
+   "scenario": "During a gait crossfade drive changes W and therefore changes the values returned by body and armRot. During a reach it also changes armRot through H. Only ik receives touch, so the other signals have no change stamp. The next advancing sync normally conceals the omission, but a held transport or a read triggered by the IK notification can observe changes to the notified input without invalidating same-frame cached readings of the other inputs.",
+   "size": "function",
+   "cause": "only one of the independently wrapped inputs is notified",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Rechecking a rig mutates the previous findings and can duplicate its summaries",
+   "where": "apps/stress/src/scenarios/rig/scenario.ts:270 (check)",
+   "severity": "low",
+   "scenario": "Use the existing rig test's pull fault injection and call check twice after playback, retaining the first result. The fault exceeds the detail cap, so the second check steps another 30 checkpoints and appends another overflow summary to the same array already returned to the caller. The first result retroactively changes and the second contains both the old and updated summaries. A completed run's findings should remain a stable result when read again.",
+   "size": "function",
+   "cause": "finalization mutates and returns the shared findings array on every call",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Short runs lose in-run checkpoints because duplicate draws collapse them",
+   "where": "apps/stress/src/scenarios/rig/scenario.ts:37 (rig)",
+   "severity": "low",
+   "scenario": "Run 30 frames with the headless runner. Every duplicate among the 30 random draws is discarded by the Set, so only about 19 distinct frames are checked on average even though all 30 are available. A pose error confined to one of the omitted frames can escape both the in-run checks and the checks after the run.",
+   "size": "function",
+   "cause": "checkpoint selection samples with replacement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A non-finite position makes the run's worst-error statistic unusable",
+   "where": "apps/stress/src/scenarios/rig/scenario.ts:210 (checkpoint)",
+   "severity": "low",
+   "scenario": "If a sampled pull writes NaN to one position component for an ordinary finite rig pose, the checker records the mismatch but sets posWorst to NaN. Even later samples with finite errors cannot update that statistic, and JSON run records serialize it as null. The oracle should retain an explicit worst-error result for malformed output, as the rotation oracle does.",
+   "size": "line",
+   "cause": "NaN propagates through the accumulated maximum",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Interrupted gait transitions can finish well short of the configured crossfade duration",
+   "where": "apps/stress/src/scenarios/rig/scenario.ts:136 (drive)",
+   "severity": "low",
+   "scenario": "A character that starts a second transition about 200 ms into a fade can have weights [0.5, 0.5, 0] when it switches to the third gait. The next tick subtracts 1/24 from each outgoing clip, adds 1/24 to the incoming clip, then divides by 23/24. Repeating this increases the incoming weight faster every tick and reaches full weight after 17 ticks, about 283 ms instead of the configured 400 ms for a transition to a previously inactive gait. The quick-change branch and three-way gait selection produce this state in the workload.",
+   "size": "function",
+   "cause": "normalization accelerates the incoming ramp when two clips are fading out",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The IK arm is drawn moving downward when the hold raises it",
+   "where": "apps/stress/src/scenarios/rig/view.ts:57 (draw)",
+   "severity": "low",
+   "scenario": "During a full IK hold, an arm bone's positive height offset of 0.5 to 1.5 increases its canvas y coordinate. Canvas y increases downward, so the held arm is drawn lower than its rest joint instead of raised.",
+   "fix": [
+    "apps/stress/src/scenarios/rig/view.ts"
+   ],
+   "size": "line",
+   "cause": "world height added to downward canvas coordinate",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Browser drawing pulls the entire rig a second time",
+   "where": "apps/stress/src/scenarios/rig/scenario.ts:290 (draw)",
+   "severity": "low",
+   "scenario": "At the default size, a browser callback that plays one frame already pulls rotations and positions for 1,000 bones through read before it calls draw. Draw pulls both channels for all 1,000 bones again to render only the positions. The headless runner makes one pull for that frame, and the browser can render the positions already sampled by read.",
+   "fix": [
+    "apps/stress/src/scenarios/rig/scenario.ts"
+   ],
+   "size": "line",
+   "cause": "draw resamples the current pose",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
- "lines": 566
+ "lines": 566,
+ "reviewAt": "18f2258e63a239f52a2fdb5efc55264f54635e21",
+ "fixMoves": [
+  {
+   "run": 145,
+   "after": 3,
+   "from": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+   "to": "b306783f78ff0c7bd9f23393b47b4674c5a361c8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "b306783f78ff0c7bd9f23393b47b4674c5a361c8",
+   "to": "18f2258e63a239f52a2fdb5efc55264f54635e21",
+   "kept": 1
+  }
+ ]
 }
