@@ -27,7 +27,7 @@ export function writePlaces(
   for (const s of subjects) {
     const at = fn(s, t);
     const ok =
-      Array.isArray(at) && at.length >= 2 && Number.isFinite(at[0]) && Number.isFinite(at[1]);
+      Array.isArray(at) && at.length === 2 && Number.isFinite(at[0]) && Number.isFinite(at[1]);
     xy[s.index * 2] = ok ? (at[0] as number) : s.col;
     xy[s.index * 2 + 1] = ok ? (at[1] as number) : s.row;
   }

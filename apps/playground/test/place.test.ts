@@ -31,6 +31,12 @@ describe('a composition placing its dots', () => {
     expect(p.places?.[0]).toBe(0);
   });
 
+  it('keeps a dot at its grid place where the answer is not a pair', () => {
+    const c = { ...placed, place: { code: '(s) => [s.col + 2, s.row, 0]' } };
+    const p = new Player(() => compile(c, subjects, { listed: false }), subjects);
+    expect(Array.from(p.places ?? [])).toEqual(subjects.flatMap((s) => [s.col, s.row]));
+  });
+
   it('is refused by load past MAX_PLACE characters', () => {
     expect(load(placed)).not.toBeNull();
     expect(load({ ...placed, place: { code: 'x'.repeat(MAX_PLACE + 1) } })).toBeNull();
