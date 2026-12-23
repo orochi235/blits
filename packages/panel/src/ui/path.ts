@@ -10,10 +10,14 @@ export interface Series {
   thick?: boolean;
 }
 
+/**
+ * A y-axis for the series: its ends in units of `unit`, which each value is divided by before it is
+ * placed. `unit` is 1 unless a value is so large that the span or its padding could overflow.
+ */
 export function rangeOf(
   series: readonly Series[],
   window?: { times: readonly number[]; span: readonly [number, number] },
-): [number, number] {
+): { range: [number, number]; unit: number } {
   let lo = Number.POSITIVE_INFINITY;
   let hi = Number.NEGATIVE_INFINITY;
   const include = (v: number) => {
@@ -29,17 +33,17 @@ export function rangeOf(
       visibleValues(window.times, values, window.span, include);
     }
   }
-  if (!Number.isFinite(lo)) return [-0.5, 0.5];
-  // Bounded so the span and its padding stay finite; padded by at least a part in a million of the
-  // values, so it stays wider than a value's rounding.
-  lo = Math.min(Math.max(lo, -VALUE_LIMIT), VALUE_LIMIT);
-  hi = Math.min(Math.max(hi, -VALUE_LIMIT), VALUE_LIMIT);
+  if (!Number.isFinite(lo)) return { range: [-0.5, 0.5], unit: 1 };
+  const unit = Math.max(-lo, hi) > VALUE_LIMIT ? HUGE_UNIT : 1;
+  lo /= unit;
+  hi /= unit;
+  // Padded by at least a part in a million of the values, so it stays wider than a value's rounding.
   const pad = Math.max(
     (hi - lo) * 0.05,
     Math.max(Math.abs(lo), Math.abs(hi)) * 1e-6,
     hi - lo < 1e-9 ? 0.5 : 0,
   );
-  return [lo - pad, hi + pad];
+  return { range: [lo - pad, hi + pad], unit };
 }
 
 /** Values drawn in the window, including the intersections where a segment crosses an edge. */
@@ -70,6 +74,14 @@ function visibleValues(
 }
 
 const VALUE_LIMIT = 1e300;
+const HUGE_EXPONENT = 10;
+const HUGE_UNIT = 10 ** HUGE_EXPONENT;
+
+/** The label of a tick at `value` on an axis in units of `HUGE_UNIT`; the value itself can overflow. */
+export function hugeTick(value: number): string {
+  const [digits, exponent] = value.toExponential(9).split('e');
+  return value === 0 ? '0' : `${Number(digits)}e${Number(exponent) + HUGE_EXPONENT}`;
+}
 
 /**
  * The time span a plot shows, in ms: `span` where it is given and not empty, else the samples', at

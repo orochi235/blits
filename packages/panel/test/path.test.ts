@@ -3,9 +3,9 @@ import { insetRange, pathOf, rangeOf, timeSpan } from '../src/ui/path.js';
 
 describe('ChannelPlot paths', () => {
   it('pads the range and never collapses it', () => {
-    expect(rangeOf([{ id: 'a', hue: 0, values: [0, 10] }])).toEqual([-0.5, 10.5]);
-    expect(rangeOf([{ id: 'a', hue: 0, values: [3, 3] }])).toEqual([2.5, 3.5]);
-    expect(rangeOf([])).toEqual([-0.5, 0.5]);
+    expect(rangeOf([{ id: 'a', hue: 0, values: [0, 10] }]).range).toEqual([-0.5, 10.5]);
+    expect(rangeOf([{ id: 'a', hue: 0, values: [3, 3] }]).range).toEqual([2.5, 3.5]);
+    expect(rangeOf([])).toEqual({ range: [-0.5, 0.5], unit: 1 });
   });
   it('leaves px pixels of room beyond each end of the range', () => {
     const [lo, hi] = insetRange([0, 1], 10, 100);
@@ -71,8 +71,8 @@ it('lifts the trace at a non-finite timestamp and continues with the next segmen
 
 it('scales to the values and segment intersections drawn in the window', () => {
   const series = [{ id: 'x', hue: 0, values: [10_000, 0, 1, 2] }];
-  expect(rangeOf(series, { times: [0, 1, 2, 3], span: [1, 3] })).toEqual([-0.1, 2.1]);
-  const [lo, hi] = rangeOf(series, { times: [0, 1, 2, 3], span: [1.25, 1.75] });
+  expect(rangeOf(series, { times: [0, 1, 2, 3], span: [1, 3] }).range).toEqual([-0.1, 2.1]);
+  const [lo, hi] = rangeOf(series, { times: [0, 1, 2, 3], span: [1.25, 1.75] }).range;
   expect(lo).toBeCloseTo(0.225);
   expect(hi).toBeCloseTo(0.775);
 });

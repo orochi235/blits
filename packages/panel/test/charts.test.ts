@@ -47,6 +47,40 @@ describe('ChannelPlot', () => {
   });
 });
 
+it('draws values of any finite size inside the plot, on an axis labeled in their own size', () => {
+  const max = Number.MAX_VALUE;
+  for (const [values, tick] of [
+    [[-1e308, 0, 1e308], /^-?[\d.]+e30[78]$/],
+    [[1e308, 1e308, 1e308], /^[\d.]+e30[78]$/],
+    [[-max, 0, max], /^-?[\d.]+e30[78]$/],
+    [[1e300, 0, 2e300], /^[\d.]+e(299|300)$/],
+  ] as const) {
+    const host = parse(
+      renderToStaticMarkup(
+        createElement(ChannelPlot, {
+          label: 'x',
+          times: [0, 500, 1000],
+          series: [{ id: 'x', hue: 0, values }],
+          playhead: 0,
+        }),
+      ),
+    );
+    const d = host.querySelector('path.bp-plot-thin')?.getAttribute('d') ?? '';
+    const ys = d
+      .split(/[ML]/)
+      .slice(1)
+      .map((p) => Number(p.split(' ')[1]));
+    expect(ys).toHaveLength(3);
+    for (const y of ys) expect(y > 0 && y < 90).toBe(true);
+    if (values[1] === 0 && values[0] < 0) expect(ys[1]).toBeCloseTo(45);
+    const ticks = [...host.querySelectorAll('[data-plot-element="tick-label"][data-axis="y"]')].map(
+      (t) => t.textContent ?? '',
+    );
+    expect(ticks.length).toBeGreaterThan(0);
+    for (const t of ticks) if (t !== '0') expect(t).toMatch(tick);
+  }
+});
+
 it('names every series whose line is under the pointer, in a shadow root too', async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const shadow = document.createElement('div').attachShadow({ mode: 'open' });

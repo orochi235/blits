@@ -26,6 +26,8 @@ section here.
   had it on them all, and it was on the `weightOf` plot, whose weights are never read that way. `Sample`
   carries an optional `readKeys`, and `Samples.series()` a `panelRead`.
 - Hovering a `ChannelPlot` where lines coincide or cross names them all, where it named only the top one.
+- `ChannelPlot` draws values past `1e300` where they lie on its axis. It drew them outside the plot, so a
+  channel that stays at `1e308` showed nothing.
 
 ## 3.0.0
 

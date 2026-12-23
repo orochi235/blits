@@ -1,7 +1,7 @@
 import { modelToPlot, Plot2D } from '@weasel-js/ui';
 import { type PointerEvent, useId, useState } from 'react';
 import { hueColor } from './hue.js';
-import { insetRange, pathOf, rangeOf, type Series, timeSpan } from './path.js';
+import { hugeTick, insetRange, pathOf, rangeOf, type Series, timeSpan } from './path.js';
 
 export interface ChannelPlotProps {
   label: string;
@@ -42,15 +42,12 @@ export function ChannelPlot({
 }: ChannelPlotProps) {
   const clip = `bp-clip${useId().replace(/[^\w-]/g, '')}`;
   const [xMin, xMax] = timeSpan(times, span);
-  const [yMin, yMax] = insetRange(
-    rangeOf(series, { times, span: [xMin, xMax] }),
-    LABEL_ROOM,
-    height,
-  );
+  const { range: values, unit } = rangeOf(series, { times, span: [xMin, xMax] });
+  const [yMin, yMax] = insetRange(values, LABEL_ROOM, height);
   const range = { xMin, xMax, yMin, yMax };
   const size = { width, height };
   const x = (t: number) => modelToPlot({ x: t, y: yMin }, range, size).x;
-  const y = (v: number) => modelToPlot({ x: xMin, y: v }, range, size).y;
+  const y = (v: number) => modelToPlot({ x: xMin, y: v / unit }, range, size).y;
   const px = x(Math.min(xMax, Math.max(xMin, playhead)));
   // The series whose strokes are under the pointer. The browser shows the title of the topmost alone,
   // so each of them is titled with all their names.
@@ -81,7 +78,7 @@ export function ChannelPlot({
         className="bp-plot-surface"
         axes={false}
         xTicks={{ labels: 'outside' }}
-        yTicks={{ labels: 'inside' }}
+        yTicks={unit === 1 ? { labels: 'inside' } : { labels: 'inside', format: hugeTick }}
         aria-label={label}
       >
         <defs>
