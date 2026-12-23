@@ -133,7 +133,7 @@ const i32At = (c: Col) => `bitcast<i32>(${col(c)})`;
 
 /**
  * `blits_take(o, i)`: subject `i`'s take of the voice whose row starts at `o`: whether it shows,
- * its weight, phase and pass. `lag` includes its stagger, relative to the voice's delay anchor;
+ * its weight, phase and pass. `lag` is its stagger whatever its clock does, relative to the voice's delay anchor;
  * `clock_lag` is what holding the clock adds beyond the stagger itself.
  * Needs `table`, `persub`, `CLOCK_WGSL`, `FADE_WGSL` and `EASING_WGSL` (so `values`) in scope.
  */
@@ -193,6 +193,6 @@ fn blits_take(o: u32, i: u32) -> BlitsTake {
     held = true;
   }
   if (held) { w = clamp(w, 0.0, 1.0) * ${col(Col.GAIN)}; }
-  return BlitsTake(true, w, c.phase, c.pass_index, raw - c.elapsed, subject_raw - c.elapsed);
+  return BlitsTake(true, w, c.phase, c.pass_index, delay, subject_raw - c.elapsed);
 }
 `;

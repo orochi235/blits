@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A shader's `lag` is its subject's stagger while the voice is held before its start or after its end, as `at` is given it.
+  It changed every frame there.
+
 - Two `shaderPatch`es whose helpers give an `override` the same `@id` can play at once. The shader failed to compile.
   The `@id` is dropped, since blits sets no override by it.
 
