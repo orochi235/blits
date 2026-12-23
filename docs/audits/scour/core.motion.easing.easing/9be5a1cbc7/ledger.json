@@ -3,6 +3,7 @@
  "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
  "files": [
   "src/values/motion/easing/easing.ts",
+  "src/values/motion/easing/monotone.ts",
   "src/values/motion/easing/remap.ts",
   "src/values/motion/easing/tweened.ts",
   "src/values/motion/easing/velocity.ts",
@@ -73,6 +74,61 @@
    "at": "2026-12-09T01:49:43.851Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3707294,
+   "minutes": 2.4802,
+   "at": "2026-12-23T01:24:03.116Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.21055620000000003,
+   "minutes": 1.2904,
+   "at": "2026-12-23T01:25:22.810Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3242484,
+   "minutes": 2.20275,
+   "at": "2026-12-23T01:27:38.185Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3195475,
+   "minutes": 1.9599833333333334,
+   "at": "2026-12-23T01:29:38.217Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.31925079999999995,
+   "minutes": 2.001516666666667,
+   "at": "2026-12-23T01:31:40.899Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -154,17 +210,18 @@
    "sightings": [
     1,
     2,
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4
+     3
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D5",
@@ -269,16 +326,17 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2,
-    4
+    2
    ],
    "sources": {
     "codex": [
      1,
-     2,
-     4
+     2
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D10",
@@ -316,20 +374,21 @@
    "sightings": [
     1,
     2,
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4
+     3
     ]
    },
    "fix": [
     "src/engine/voice/cue.ts",
     "src/types/patch.ts"
+   ],
+   "late": [
+    4
    ]
   },
   {
@@ -343,21 +402,20 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    4,
-    5,
-    6
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     4,
-     5,
-     6
+     1
     ]
    },
    "fix": [
     "src/values/motion/easing/easing.ts"
+   ],
+   "late": [
+    4,
+    5,
+    6
    ]
   },
   {
@@ -418,15 +476,16 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2,
-    4
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     4
+     2
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D16",
@@ -480,15 +539,16 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     4
+     3
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D19",
@@ -501,17 +561,11 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    4,
-    5,
-    6
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     4,
-     5,
-     6
+     3
     ]
    },
    "fix": [
@@ -519,6 +573,11 @@
     "src/values/motion/easing/tweened.ts",
     "src/values/motion/easing/velocity.ts",
     "src/values/motion/easing/remap.ts"
+   ],
+   "late": [
+    4,
+    5,
+    6
    ]
   },
   {
@@ -720,10 +779,380 @@
      6
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "A 22-step easing takes its fifteenth jump late",
+   "where": "src/values/motion/easing/easing.ts:175 (stepsCurve)",
+   "severity": "medium",
+   "scenario": "Read `curve({ steps: 22 })(15 / 22)` at the fifteenth step boundary. Multiplying that progress by 22 gives 14.999999999999998, so jump-end still returns 14/22 instead of 15/22 at the representable boundary.",
+   "size": "function",
+   "cause": "floor of rounded product without checking the boundary",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "src/gpu/wgsl/easing.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "An owner rejects linear curves that only reverse outside its pass",
+   "where": "src/values/motion/easing/monotone.ts:9 (forwardCurve)",
+   "severity": "low",
+   "scenario": "Use an owner remap with `curve: { linear: [[1, -0.5], [0, 0], [1, 1]] }`. Its children see exactly straight progress through the entire pass and continue at average speed outside it, but the monotonicity check rejects the descending pair before phase 0.",
+   "size": "function",
+   "cause": "monotonicity checked outside the clock's progress interval",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Owner clock speed reports movement on a flat segment near a corner",
+   "where": "src/values/motion/easing/remap.ts:138 (childSpeed)",
+   "severity": "medium",
+   "scenario": "Use a 1000 ms owner remap of `[0, 1000]` with `curve: { linear: [[0, 0, 0.5], [1, 1]] }`. At owner time 499.95 ms its child clock is parked at 0, but the centered sample reaches past the corner at 500 ms and returns a speed of about 0.5. A tagged child can therefore lend velocity while its clock stands still.",
+   "size": "function",
+   "cause": "centered difference crosses a piecewise-linear breakpoint",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "src/values/motion/easing/easing.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Tween velocity spikes before a jump in a linear easing",
+   "where": "src/values/motion/easing/tweened.ts:54 (eased)",
+   "severity": "medium",
+   "scenario": "Read a tween from 0 to 100 over 1 second with `{ linear: [[0, 0, 0.5], [1, 0.5, 1]] }` at 499.95 ms. Its value is still on the flat zero segment, but the centered sample straddles the jump and reports 500,000 units/sec instead of zero.",
+   "size": "function",
+   "cause": "numerical slope crosses a discontinuity in a known curve",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/values/motion/easing/easing.ts",
+    "src/values/motion/easing/remap.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Function patch velocity spikes before a jump in its remap",
+   "where": "src/values/motion/easing/remap.ts:81 (remapSlope)",
+   "severity": "medium",
+   "scenario": "Remap a 1000 ms function patch that writes its source time and reports 1000 units/sec through `{ linear: [[0, 0, 0.5], [1, 0.5, 1]] }`. Read it at 499.9995 ms of a 1000 ms remap. The source clock still reads zero on its plateau, but the finite difference sees the upcoming jump and the function patch's read reports about 500 million units/sec.",
+   "size": "function",
+   "cause": "numerical slope crosses a discontinuity in a known curve",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/values/motion/easing/easing.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "A remapped subject lends velocity after its own final pass",
+   "where": "src/values/motion/easing/velocity.ts:130 (fnRead)",
+   "severity": "medium",
+   "scenario": "Cue a 1000 ms function patch that outputs `setting.elapsed` and declares 1000 units/sec, with a straight remap and two named subjects staggered by 0 and 500 ms. Sample both, then read the first at 1100 ms while the second is still playing. The first subject's remapped phase and source time stay at their final values, but its read still returns 1000 units/sec because the voice has no explicit `freeze: 'after'`.",
+   "size": "line",
+   "cause": "remap velocity ignores phase saturation for a finished subject in a live staggered voice",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Explicit function reads before the first probe report a zero weight for a named subject",
+   "where": "src/values/motion/easing/velocity.ts:146 (fnRead)",
+   "severity": "low",
+   "scenario": "Cue a stateless patch with `subjects: [a]` and the default weight, whose `at` returns `{ x: setting.weight }` and whose velocity on x is zero. Sync at the start, and call `handle.read(a, 0)` before probing a. This supported explicit read returns x = 0. Probing a and reading that same time returns x = 1, even though no clock or weight changed.",
+   "size": "function",
+   "cause": "unsampled nonsharing weights default to zero in the read setting",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A wave's accepted symbol depth silently produces no output",
+   "where": "src/values/motion/easing/wave.ts:26 (WaveOptions.depth)",
+   "severity": "low",
+   "scenario": "Construct `wave<unknown, { [level]: number }>(1000, { depth: { [level]: 2 } })` with a unique symbol `level`. The call typechecks, but the patch declares no writes and returns no delta for that depth because the plan enumerates string keys only. Kits already exclude symbol channels, so the wave options should reject that depth at compile time.",
+   "size": "design",
+   "cause": "wave depth's mapped type includes unsupported symbol keys",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A wave's exposed options can disagree with the CPU plan and with a copy",
+   "where": "src/values/motion/easing/wave.ts:114 (wave at)",
+   "severity": "low",
+   "scenario": "Build a square wave with depth x = 2. Set `p.wave!.depth.x = 5`, an ordinary assignment accepted by the declared options type. The original patch still outputs 2 at phase 0.25, while a copy with `wave: { ...p.wave!, depth: { ...p.wave!.depth } }` outputs 5 at the same phase. The patch's exposed options should either be read-only or describe what the patch actually plays.",
+   "size": "design",
+   "cause": "exposed mutable options are cached by identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "src/types/patch.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "A backward remap inverse can return the entrance of a step plateau",
+   "where": "src/values/motion/easing/remap.ts:109 (ownTime)",
+   "severity": "medium",
+   "scenario": "Remap [100, 101] over 1000 ms with `{ steps: 10 }`. Read child time at owner time 150 ms, obtaining 100.1, then invert that reading backward. The children read that value throughout [100, 200) ms, so the backward edge is 200 ms. Subtracting 100 from the rounded reading yields about 0.09999999999999432, below the curve's plateau value of 0.1. The inverse therefore returns about 100 ms, dating the crossing a whole step late in reverse.",
+   "size": "function",
+   "cause": "normalization changes equality with a rounded source-time plateau",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A velocity callback can overwrite the sampled vector value",
+   "where": "src/values/motion/easing/velocity.ts:149 (fnRead)",
+   "severity": "medium",
+   "scenario": "A vector function patch reuses a two-element scratch array for its callbacks, writing [3, 4] in at and [1, 2] in velocity. Ordinary play consumes at's [3, 4]. The paired read retains the array reference across the velocity callback and copies it afterward, returning [1, 2] as both the value and the velocity at unit clock speed.",
+   "size": "function",
+   "cause": "value snapshot is taken after the second callback",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Same-moment replacements lose a function patch's starting velocity",
+   "where": "src/values/motion/easing/velocity.ts:65 (readOf)",
+   "severity": "medium",
+   "scenario": "Cue a tagged stateless `patch(400, …)` with a linear value and `velocity: () => ({ x: 250 })`, then cue a spring with `replaces` for that tag at the same time before the first probe → `readOf` handles the unframed handoff only for motion patches. The function path reaches `fnRead`, which gets NaN from `frameOf` and lends nothing. The replacement should inherit 250, as it does after a probe at time zero.",
+   "size": "function",
+   "cause": "unframed handoff only implemented for motion patches",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A custom easing's steep finite start is treated as a jump",
+   "where": "src/values/motion/easing/easing.ts:155 (startSlope)",
+   "severity": "low",
+   "scenario": "Retarget keys using a custom easing `u => u <= 0.00025 ? 2000 * u : 0.5 + 0.5 * (u - 0.00025) / 0.99975`. The first probe is 0.002, so the helper returns Infinity and the retarget skips its velocity-matching bend. The equivalent `{ linear: [0, [0.5, 0.00025], 1] }` produces the finite slope of 2000 and gets the bend.",
+   "size": "function",
+   "cause": "sample magnitude used as a jump test",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Owner validation rejects forward linear curves that contain an invisible duplicate stop",
+   "where": "src/values/motion/easing/monotone.ts:10 (forwardCurve)",
+   "severity": "low",
+   "scenario": "Use `{linear: [0, [0.25, 0.5], [0.1, 0.5], [0.75, 0.5], 1]}` for an owner remap. The curve approaches 0.25 from the left, jumps to 0.75 at the tie and increases afterward. The middle 0.1 is never observable, but the monotonicity check compares it with 0.25 and refuses the remap.",
+   "size": "function",
+   "cause": "tests every authored stop instead of the evaluated edges of each equal-input run",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A wave advertises a __proto__ write that its standalone callback omits",
+   "where": "src/values/motion/easing/wave.ts:117 (wave)",
+   "severity": "low",
+   "scenario": "Construct `wave<null, { __proto__: number }>(100, { depth: { ['__proto__']: 5 } })` and read the patch at phase 0.25 as a standalone callback. Its writes list contains the key, but assignment to a plain output object hits the inherited prototype setter and the numeric output is lost. The standalone keys test in test/values/motion/keys.test.ts covers the same channel spelling.",
+   "size": "line",
+   "cause": "dynamic output key assigned over an inherited setter",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A stepped owner reports average clock speed exactly when its initial plateau starts",
+   "where": "src/values/motion/easing/remap.ts:131 (childSpeed)",
+   "severity": "medium",
+   "scenario": "Cue a moving tagged child at time 0 under a forward owner with a 1000 ms remap over [0, 1000] and `{ steps: 2 }`. After probing at the owner's start, a mix-time velocity read takes the owner's speed as 1 at time 0 and 0 at time 1. The child clock is at source time 0 from the owner's start through the first 500 ms, so the forward velocity at the start should already be zero.",
+   "fix": [
+    "src/engine/time/owner.ts"
+   ],
+   "size": "function",
+   "cause": "boundary speed always uses the exterior extension",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 828,
- "reviewAt": "5ca99c034f97115d76443cc7b212f8fcc83f2892",
+ "reviewAt": "6c60aee26638b99936e402d15494b3aaa4acdd37",
  "fixMoves": [
   {
    "run": 52,
@@ -731,6 +1160,22 @@
    "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
    "to": "5ca99c034f97115d76443cc7b212f8fcc83f2892",
    "changed": true
+  },
+  {
+   "run": 281,
+   "after": 6,
+   "from": "5ca99c034f97115d76443cc7b212f8fcc83f2892",
+   "to": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
+   "to": "6c60aee26638b99936e402d15494b3aaa4acdd37",
+   "kept": 0.886,
+   "gained": 1
   }
  ]
 }

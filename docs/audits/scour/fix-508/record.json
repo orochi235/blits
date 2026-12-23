@@ -1,0 +1,247 @@
+{
+ "run": 508,
+ "areas": [
+  {
+   "area": "core.motion.easing.easing",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/remap.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "src/values/motion/easing/easing.ts",
+        "src/values/motion/easing/remap.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/monotone.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/monotone.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/wave.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/wave.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/easing.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/types/patch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] steep custom easing start taken for a jump (scour): fixed 367065fe3, with 197fe2d66 keeping it to one ease call unless the start is steep. A start slope over 1000 now costs one extra ease call per read, because a single reading can't tell a steep slope from a jump.",
+       "sha": "367065fe3"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] function patch velocity spikes before a jump in its remap (scour): fixed 832c987e4",
+       "sha": "832c987e4"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] backward remap inverse returns a plateau's entrance (scour): fixed a0ef947a6",
+       "sha": "a0ef947a6"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] owner clock speed reports movement on a flat segment near a corner (scour): fixed 832c987e4",
+       "sha": "832c987e4"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] tween velocity spikes before a jump in a linear easing (scour): fixed 832c987e4",
+       "sha": "832c987e4"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] same-moment replacement loses a function patch's starting velocity (scour): fixed eddcbc948",
+       "sha": "eddcbc948"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] remapped subject lends velocity after its own final pass (scour): fixed fa006786d",
+       "sha": "fa006786d"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] read before the first probe reports a zero weight (scour): fixed 90db23db5",
+       "sha": "90db23db5"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] velocity callback overwrites the sampled vector value (scour): fixed dfe3e236b",
+       "sha": "dfe3e236b"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] owner rejects linear curves that reverse only outside its pass (scour): fixed 4e647a7cc",
+       "sha": "4e647a7cc"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] owner rejects a linear curve with an invisible middle stop (scour): fixed 4e647a7cc",
+       "sha": "4e647a7cc"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] wave accepts a symbol depth and drops it (scour): fixed 62363d2e4. This breaks a public type; it is in the changelog and `docs/decisions.md`.",
+       "sha": "62363d2e4"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] wave's `__proto__` write is lost standalone (scour): fixed 471efec79",
+       "sha": "471efec79"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] 22-step easing takes its fifteenth jump late (scour): fixed 47f61930e, on the CPU and in the GPU shader. d7a86a19a adds a GPU test for the rounding-up case.",
+       "sha": "47f61930e"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] stepped owner reports average speed as its first plateau starts (scour): fixed 832c987e4, with 66232b910 repairing a null-owner crash that commit introduced",
+       "sha": "832c987e4"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] wave's exposed options disagree with what it plays (scour): fixed f5633d9d6. `Patch.wave` is now read-only and frozen, which breaks a public type; it is in the changelog and `docs/decisions.md`.",
+       "sha": "f5633d9d6"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour508-core.motion.easing.easing-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 467,
+       "total": 467
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 4.892853800000001,
+     "minutes": 33.358383333333336
+    }
+   ]
+  }
+ ],
+ "commit": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+ "on": "main",
+ "started": "2026-12-23T22:48:35.366Z"
+}
