@@ -168,6 +168,7 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
     const t = f * FRAME_MS;
     drive(t);
     m.sync(t);
+    fresh = false;
   }
 
   const phaseOf = (b: Bone, k: number, t: number) => {
@@ -240,8 +241,11 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
 
   const rot = new Float64Array(n * 4);
   const pos = new Float64Array(n * 3);
+  /** Whether `rot` and `pos` hold the frame last stepped. */
+  let fresh = false;
   function pulled(): void {
     m.pull(bones, { rot, pos });
+    fresh = true;
   }
 
   /** Plays on through the last checkpoints, then sums up the findings past the cap. */
@@ -298,7 +302,7 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
       return found.slice();
     },
     draw: (ctx, w, h) => {
-      pulled();
+      if (!fresh) pulled();
       draw(ctx, w, h, chars, pos);
     },
     close: () => m.close(),

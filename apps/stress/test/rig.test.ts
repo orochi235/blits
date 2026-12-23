@@ -80,6 +80,37 @@ test('checks benchmark rotation columns after the measured read, without a secon
   }
 });
 
+test('drawing a rig pulls only a frame that was not read', () => {
+  const pull = vi.spyOn(Mixer.prototype, 'pull');
+  const { s } = play('rig', 0.1, 1);
+  try {
+    const paint = () => {
+      const points: number[] = [];
+      s.draw?.(
+        {
+          beginPath() {},
+          moveTo() {},
+          lineTo: (x: number, y: number) => points.push(x, y),
+          stroke() {},
+          arc() {},
+          fill() {},
+        } as unknown as CanvasRenderingContext2D,
+        400,
+        80,
+      );
+      return points;
+    };
+    const first = paint();
+    expect(pull).toHaveBeenCalledOnce();
+    s.step(1);
+    expect(paint()).not.toEqual(first);
+    expect(pull).toHaveBeenCalledTimes(2);
+  } finally {
+    s.close();
+    pull.mockRestore();
+  }
+});
+
 test('checking a finished rig again returns the same findings and plays no further', async () => {
   const pull = Mixer.prototype.pull;
   const read = vi.spyOn(Mixer.prototype, 'pull').mockImplementation(function (
