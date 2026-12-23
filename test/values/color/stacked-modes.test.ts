@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
 import { add, blendMode, multiply, screen } from '../../../src/values/color/blend-modes.js';
@@ -27,7 +27,7 @@ import {
   subtract,
   vividLight,
 } from '../../../src/values/color/stack-rules.js';
-import { layersOf } from '../../../src/values/color/stacked-modes.js';
+import { layersOf, type OrderedRule } from '../../../src/values/color/stacked-modes.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -254,10 +254,16 @@ describe('ordered blend modes on a color channel', () => {
   });
 
   it('refuses to fold numbers on its own', () => {
-    const m = mix<Part, { v: number }>(kit<{ v: number }>({ v: overlay() }));
-    const half = patch<Part, { v: number }>(0, () => ({ v: 0.5 }), { writes: ['v'] });
-    // Refused as it is cued: a voice alone never merges, so a probe would play its number.
-    expect(() => m.cue({ patch: half })).toThrow(/rule for color\(\) or ink\(\)/);
+    // Refused as the kit is made, not at the first cue that writes it.
+    const refusal = /rule for color\(\) or ink\(\)/;
+    // @ts-expect-error: an ordered rule is no channel.
+    expect(() => kit<{ v: number }>({ v: overlay() })).toThrow(refusal);
+    // @ts-expect-error: nor one a mix takes without `kit`.
+    expect(() => mix<Part, { v: number }>({ v: overlay() })).toThrow(refusal);
+    // @ts-expect-error: nor an axis of a vec.
+    expect(() => vec(2, overlay())).toThrow(refusal);
+    // @ts-expect-error: nor one of its members.
+    expect(() => vec([sum(), overlay()])).toThrow(refusal);
   });
 });
 
@@ -266,7 +272,7 @@ describe('blend modes that lay a whole color', () => {
     const [L = 0, a = 0, b = 0] = oklab(hex);
     return { L, C: Math.hypot(a, b), h: Math.atan2(b, a) };
   };
-  const one = (rule: () => Channel<number>, layer: number, under: number) =>
+  const one = (rule: () => OrderedRule, layer: number, under: number) =>
     toHex(pose(color(rule()), [[layer, 1]]), under) as number;
   // Muted colors, so each result stays inside sRGB and nothing is clipped.
   const BASE = 0x8a7a6a;

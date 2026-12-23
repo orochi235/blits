@@ -486,10 +486,13 @@ export function namesOf<O>(channels: Kit<O>): string[] {
     proto = parent;
   }
   const names = Object.getOwnPropertyNames(channels);
-  for (const name of names)
+  for (const name of names) {
     if (name in Object.prototype)
       throw new TypeError(
         `blits: a channel cannot be named "${name}", which every object inherits; rename it`,
       );
+    // An ordered blend mode's rule is no channel, and says so when this is read.
+    void (channels as Record<string, Channel<unknown> | undefined>)[name]?.scale;
+  }
   return names;
 }

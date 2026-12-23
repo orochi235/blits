@@ -24,6 +24,16 @@ export interface StackOptions {
   layers?: number;
 }
 
+/**
+ * An ordered blend mode, as `overlay()` and the rest give it, for {@link color} or {@link ink} to
+ * take. It is no channel: a number has no base to lay a layer over, so no kit holds one bare.
+ *
+ * @category channel
+ */
+export interface OrderedRule {
+  readonly kind: OrderedMode;
+}
+
 const LAYERS = 4;
 const MAX_LAYERS = Math.floor((2 ** 32 - 1 - 2) / 4);
 
@@ -281,17 +291,20 @@ export function stackMode(pose: ArrayLike<number>): string | undefined {
   return s?.css;
 }
 
-/** A rule only a color channel takes, for `mode`: a number has no base to lay a layer over. */
-export function rule(mode: OrderedMode, opts: StackOptions | undefined): Channel<number> {
+/**
+ * The rule for `mode`. Its type keeps it out of a kit; one that gets there untyped throws as the kit
+ * is made, by the parts of a channel it carries only to refuse.
+ */
+export function rule(mode: OrderedMode, opts: StackOptions | undefined): OrderedRule {
   const refuse = (): never => {
     throw new Error(
       `${mode}() is a rule for color() or ink(), as color(${mode}()); a number has no base for it`,
     );
   };
-  const channel: Channel<number> = {
+  const channel = {
     kind: mode,
     merge: refuse,
-    // Read by every check of a channel, so a kit that holds the rule bare hears this message.
+    // Read by `namesOf` and `vec`, so a kit or a vec that holds the rule bare hears this message.
     get scale(): never {
       return refuse();
     },

@@ -24,7 +24,7 @@ import {
   linearOf,
   shownRgb,
 } from './oklab.js';
-import { blends } from './stacked-modes.js';
+import { blends, type OrderedRule } from './stacked-modes.js';
 
 /**
  * Colors already turned into OKLCH, direct-mapped on a byte of their hash: a mix reads the same
@@ -235,7 +235,7 @@ function replacing(kind: string, lerp: Channel<number[]>['lerp']): Channel<numbe
  *
  * @category channel
  */
-export function color(of?: Channel<number> | Channel<unknown>): Channel<number[]> {
+export function color(of?: Channel<number> | Channel<unknown> | OrderedRule): Channel<number[]> {
   if (averages(of as Channel<unknown> | undefined)) {
     const channel = vec(4, sum());
     channel.kind = 'color(sum)';
@@ -273,7 +273,7 @@ const WIDE = doubles(5, 0);
  *
  * @category channel
  */
-export function ink(of?: Channel<number> | Channel<unknown>): Channel<number[]> {
+export function ink(of?: Channel<number> | Channel<unknown> | OrderedRule): Channel<number[]> {
   if (!averages(of as Channel<unknown> | undefined)) {
     const own = of as Channel<unknown>;
     if (own.kind === 'last') return replacing('ink(last)', lerpInkReplacement);

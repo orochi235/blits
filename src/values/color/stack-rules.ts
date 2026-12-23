@@ -1,12 +1,11 @@
-import type { Channel } from '../../types.js';
-import { rule, type StackOptions } from './stacked-modes.js';
+import { type OrderedRule, rule, type StackOptions } from './stacked-modes.js';
 
 /**
  * Overlay, for `color(overlay())` or `ink(overlay())`: each layer multiplies where what is under it is dark and screens where it is light, so it lifts contrast and keeps the base's lights and darks.
  *
  * @category channel
  */
-export function overlay(opts?: StackOptions): Channel<number> {
+export function overlay(opts?: StackOptions): OrderedRule {
   return rule('overlay', opts);
 }
 
@@ -15,7 +14,7 @@ export function overlay(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function softLight(opts?: StackOptions): Channel<number> {
+export function softLight(opts?: StackOptions): OrderedRule {
   return rule('softLight', opts);
 }
 
@@ -24,7 +23,7 @@ export function softLight(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function hardLight(opts?: StackOptions): Channel<number> {
+export function hardLight(opts?: StackOptions): OrderedRule {
   return rule('hardLight', opts);
 }
 
@@ -33,7 +32,7 @@ export function hardLight(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function difference(opts?: StackOptions): Channel<number> {
+export function difference(opts?: StackOptions): OrderedRule {
   return rule('difference', opts);
 }
 
@@ -42,7 +41,7 @@ export function difference(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function colorDodge(opts?: StackOptions): Channel<number> {
+export function colorDodge(opts?: StackOptions): OrderedRule {
   return rule('colorDodge', opts);
 }
 
@@ -51,7 +50,7 @@ export function colorDodge(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function colorBurn(opts?: StackOptions): Channel<number> {
+export function colorBurn(opts?: StackOptions): OrderedRule {
   return rule('colorBurn', opts);
 }
 
@@ -60,7 +59,7 @@ export function colorBurn(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function exclusion(opts?: StackOptions): Channel<number> {
+export function exclusion(opts?: StackOptions): OrderedRule {
   return rule('exclusion', opts);
 }
 
@@ -69,7 +68,7 @@ export function exclusion(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function subtract(opts?: StackOptions): Channel<number> {
+export function subtract(opts?: StackOptions): OrderedRule {
   return rule('subtract', opts);
 }
 
@@ -78,7 +77,7 @@ export function subtract(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function divide(opts?: StackOptions): Channel<number> {
+export function divide(opts?: StackOptions): OrderedRule {
   return rule('divide', opts);
 }
 
@@ -87,7 +86,7 @@ export function divide(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function linearBurn(opts?: StackOptions): Channel<number> {
+export function linearBurn(opts?: StackOptions): OrderedRule {
   return rule('linearBurn', opts);
 }
 
@@ -96,7 +95,7 @@ export function linearBurn(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function vividLight(opts?: StackOptions): Channel<number> {
+export function vividLight(opts?: StackOptions): OrderedRule {
   return rule('vividLight', opts);
 }
 
@@ -105,7 +104,7 @@ export function vividLight(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function linearLight(opts?: StackOptions): Channel<number> {
+export function linearLight(opts?: StackOptions): OrderedRule {
   return rule('linearLight', opts);
 }
 
@@ -114,7 +113,7 @@ export function linearLight(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function pinLight(opts?: StackOptions): Channel<number> {
+export function pinLight(opts?: StackOptions): OrderedRule {
   return rule('pinLight', opts);
 }
 
@@ -123,7 +122,7 @@ export function pinLight(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function hardMix(opts?: StackOptions): Channel<number> {
+export function hardMix(opts?: StackOptions): OrderedRule {
   return rule('hardMix', opts);
 }
 
@@ -132,7 +131,7 @@ export function hardMix(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function hue(opts?: StackOptions): Channel<number> {
+export function hue(opts?: StackOptions): OrderedRule {
   return rule('hue', opts);
 }
 
@@ -141,7 +140,7 @@ export function hue(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function saturation(opts?: StackOptions): Channel<number> {
+export function saturation(opts?: StackOptions): OrderedRule {
   return rule('saturation', opts);
 }
 
@@ -150,7 +149,7 @@ export function saturation(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function colorMode(opts?: StackOptions): Channel<number> {
+export function colorMode(opts?: StackOptions): OrderedRule {
   return rule('colorMode', opts);
 }
 
@@ -159,7 +158,7 @@ export function colorMode(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function luminosity(opts?: StackOptions): Channel<number> {
+export function luminosity(opts?: StackOptions): OrderedRule {
   return rule('luminosity', opts);
 }
 
@@ -168,7 +167,7 @@ export function luminosity(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function darkerColor(opts?: StackOptions): Channel<number> {
+export function darkerColor(opts?: StackOptions): OrderedRule {
   return rule('darkerColor', opts);
 }
 
@@ -177,6 +176,6 @@ export function darkerColor(opts?: StackOptions): Channel<number> {
  *
  * @category channel
  */
-export function lighterColor(opts?: StackOptions): Channel<number> {
+export function lighterColor(opts?: StackOptions): OrderedRule {
   return rule('lighterColor', opts);
 }

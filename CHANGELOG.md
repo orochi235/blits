@@ -8,6 +8,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- **`overlay()`, `softLight()`, `hardLight()`, `difference()`, and the other ordered blend modes return an
+  `OrderedRule`, not a `Channel<number>`.** `color()` and `ink()` take it as before.
+  A number has no base to lay a layer over, yet `kit({ x: overlay() })` passed the type check, and `kit()` and `mix()` took it:
+  nothing threw until the first cue that wrote it. It is now a type error, and where the types are bypassed `kit()` and
+  `mix()` throw. Type a variable that holds one as `OrderedRule`.
+
 - **A mix or transport keeps its `history` options as they were given, and `Transport.history` is read-only.** Changing the
   object given, or writing through `transport.history`, was half taken: a new `store` was reported but never paged to, and
   one added later had marks looked for as if it held them. A write through `transport.history` now throws, and a change to the host's
