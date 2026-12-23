@@ -202,6 +202,11 @@ DevTools extension's are in their READMEs.
   `core.time.grid~b1` D12), over the transport's always winning: `Mix.grid` says a grid written after a seek back stands
   over the recorded ones. A transport's grid the host holds too wins as it does live, as does one already on when the mix's
   equal one was written. A mix's held 0 only turns its own off. Past the last recorded call a recorded grid wins a conflict.
+- **An index a seek back takes from a subject is held while the tape can make its `place` again** (2026-12-23, the
+  agent's call, scour `core.history.seek.store` D36): on the branch it stands on or any `switchBranch` can pick, and no
+  longer. Freed as soon as a new branch starts, it could go to another subject, whose `put` would move the first one's
+  position before the host picked its branch back. Held for as long as history reaches, a host that keeps seeking back and
+  placing within the window takes a new index each time. With no tape nothing is made again, so it is freed at once.
 - **A shared transport with no history keeps every grid it was set** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D16), over trimming them to the clock as a mix's are: once its last mix is gone it runs and seeks back
   anywhere, and which grid it read there turned on when it last synced. A new one replaces those at or after its own time.

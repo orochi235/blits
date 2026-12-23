@@ -64,6 +64,7 @@ export interface Made {
   prev: number;
   s: Stamp;
   key?: string | number;
+  /** Set once the tape has let the call go for good, off every branch. */
   evicted?: true;
 }
 
@@ -153,7 +154,15 @@ export class Stamps {
       m.evicted = true;
       if (m.key !== undefined && this.made.get(m.key) === m) this.made.delete(m.key);
     }
-    this.made.delete(id);
+    this.discard(id);
+  }
+
+  /** Lets go of the call kept under `key`, which the tape no longer holds. */
+  private discard(key: string | number): void {
+    const m = this.made.get(key);
+    if (m === undefined) return;
+    m.evicted = true;
+    this.made.delete(key);
   }
 
   /** Re-keys every surviving head from the old predecessor to the tape's new floor. */
@@ -168,7 +177,7 @@ export class Stamps {
         !reported &&
         (m.k < from || (m.prev < from && m.prev !== Number.NEGATIVE_INFINITY))
       )
-        this.made.delete(key);
+        this.discard(key);
     }
   }
 }

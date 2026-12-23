@@ -1,0 +1,187 @@
+// The index and position a placement has where the tape makes it again: on a seek forward, in a read
+// ahead, and once another branch has been cut.
+import { createHistory as tape } from '@weasel-js/history';
+import { expect, it } from 'vitest';
+import { kit, type Mix, mix, mul, patch } from '../src/index.js';
+import type { TapeMaker } from '../src/types.js';
+
+type Pose = { gain: number };
+const K = kit<Pose>({ gain: mul() });
+const glow = patch<string, Pose>(600, () => ({ gain: 2 }), { writes: ['gain'] });
+const near = { x: 0, y: 0, r: 2 };
+
+const taped = (ms = 100_000, make: TapeMaker = tape) =>
+  mix<string, Pose>(K, { history: { ms, tape: make } });
+/** Lights whatever is within the ball around the origin: gain 2 at its center, 1 outside. */
+const light = (m: Mix<string, Pose>) => m.cue({ patch: glow, loop: true, weight: m.around(near) });
+
+it('a placement replayed inside a call keeps the position its subject has since', () => {
+  const m = taped();
+  light(m);
+  m.sync(0);
+  m.sync(16);
+  m.call('add a', () => {
+    m.place('a');
+  });
+  m.put('a', 0, 0);
+  m.sync(32);
+  expect(m.probe('a').gain).toBe(2);
+  for (let k = 0; k < 2; k++) {
+    m.seek(0);
+    expect(m.probe('a').gain).toBe(1);
+    m.seek(32);
+    expect(m.probe('a').gain).toBe(2);
+  }
+});
+
+it('a call that places a subject twice is answered the same indices again', () => {
+  const m = taped();
+  m.sync(0);
+  m.sync(16);
+  const got: number[] = [];
+  m.call('twice', () => {
+    got.push(m.place('a'));
+    m.drop('a');
+    got.push(m.place('a'));
+  });
+  m.sync(32);
+  expect(got).toEqual([0, 1]);
+  for (let k = 0; k < 2; k++) {
+    m.seek(0);
+    got.length = 0;
+    m.seek(32);
+    expect(got).toEqual([0, 1]);
+  }
+});
+
+/** Each subject's gain at 100 by a read ahead from 0, then by a seek there. */
+function aheadAndThere(m: Mix<string, Pose>, subjects: string[]): [number[], number[]] {
+  const p = m.project(100);
+  const ahead = subjects.map((s) => p.probe(s).gain);
+  m.seek(100);
+  return [ahead, subjects.map((s) => m.probe(s).gain)];
+}
+
+for (const by of ['around', 'within'] as const) {
+  const bound = (m: Mix<string, Pose>, at: number[]) =>
+    by === 'around'
+      ? light(m)
+      : m.cue({
+          patch: glow,
+          loop: true,
+          weight: () => 1,
+          within: {
+            find(out: Int32Array) {
+              at.forEach((i, k) => {
+                out[k] = i;
+              });
+              return at.length;
+            },
+          },
+        });
+
+  it(`a read ahead places a subject past one a new plot gave its index (${by})`, () => {
+    const m = taped();
+    m.plot([], new Float64Array(0));
+    bound(m, [0]);
+    m.sync(0);
+    m.sync(16);
+    expect(m.place('a')).toBe(0);
+    m.sync(100);
+    m.seek(0);
+    m.plot(['b'], new Float64Array(8));
+    expect(aheadAndThere(m, ['a', 'b'])).toEqual([
+      [1, 2],
+      [1, 2],
+    ]);
+  });
+
+  it(`a read ahead gives placements in a row, and one after a drop, their own indices (${by})`, () => {
+    const m = taped();
+    m.plot(['x'], new Float64Array(2));
+    bound(m, [0, 3]);
+    m.sync(0);
+    m.sync(16);
+    m.place('a');
+    m.sync(32);
+    m.place('b');
+    m.sync(48);
+    m.drop('x');
+    m.place('c');
+    m.sync(100);
+    m.seek(0);
+    m.plot(['x', 'y', 'z'], new Float64Array(20));
+    const all = ['a', 'b', 'c', 'x', 'y', 'z'];
+    const [ahead, there] = aheadAndThere(m, all);
+    expect(ahead).toEqual(there);
+    expect(all.map((s) => m.place(s))).toEqual([3, 4, 5, 6, 1, 2]);
+  });
+}
+
+it('a read ahead gives an index appended past a new plot no position from its spare room', () => {
+  const m = taped();
+  m.plot(['x'], new Float64Array([9, 9]));
+  light(m);
+  m.sync(0);
+  m.sync(16);
+  expect(m.place('a')).toBe(1);
+  m.sync(100);
+  m.seek(0);
+  m.plot(['x'], new Float64Array([9, 9, 0, 0]));
+  expect(aheadAndThere(m, ['a'])).toEqual([[1], [1]]);
+});
+
+it('a replay past a drop history had let go of reuses its index, as the first run did', () => {
+  const m = taped(100);
+  m.sync(0);
+  m.place('x');
+  m.sync(20);
+  m.drop('x');
+  m.sync(90);
+  m.sync(130);
+  expect(m.place('a')).toBe(0);
+  m.put('a', 0, 0);
+  light(m);
+  m.sync(140);
+  m.seek(90);
+  expect(m.project(140).probe('a').gain).toBe(2);
+  m.seek(140);
+  expect(m.place('a')).toBe(0);
+  expect(m.probe('a').gain).toBe(2);
+});
+
+it('a tape that lets a call go for good hands its index out again', () => {
+  const limited: TapeMaker = (adapter, opts) => tape(adapter, { ...opts, historyLimit: 2 });
+  const m = taped(100_000, limited);
+  m.sync(0);
+  m.sync(16);
+  const seen = new Set<number>();
+  for (let k = 1; k < 40; k++) {
+    seen.add(m.place(`branch ${k}`));
+    m.sync(16 * (k + 1));
+    m.seek({ frame: 1 });
+  }
+  expect(seen.size).toBeLessThan(6);
+});
+
+it('a branch picked back finds its subject at its index and position', () => {
+  const m = taped();
+  light(m);
+  m.sync(0);
+  m.sync(16);
+  const a = m.place('a');
+  m.put('a', 0, 0);
+  m.sync(32);
+  m.seek({ frame: 1 });
+  const b = m.place('b');
+  expect(b).not.toBe(a);
+  m.put('b', 9, 9);
+  m.sync(48);
+  m.seek({ frame: 1 });
+  const old = m.tape?.branches().find((x) => !x.current);
+  m.tape?.switchBranch(old?.id as number);
+  m.sync(80);
+  expect(m.place('a')).toBe(a);
+  expect(m.probe('a').gain).toBe(2);
+  expect(m.place('c')).not.toBe(b);
+});

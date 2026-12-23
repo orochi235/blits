@@ -1,22 +1,42 @@
 import { Grid } from '../../../values/geometry/grid.js';
+import type { Made } from '../../time/transport/stamps.js';
 import { type Cut, within } from './cut.js';
 import { isReference, Store } from './store.js';
 
-/** An index held for a subject dropped under history, and the frame and mix time of the drop. */
-interface Parked<I> {
-  ref: { subject: I } | WeakRef<object>;
-  i: number;
+/** The host call a placement was made in: a `Mix.place`, or the `Mix.call` around it. */
+export interface PlacedIn {
+  /** Where the tape recorded it; undefined until it has, and where it keeps no such call. */
+  made: Made | undefined;
+}
+
+/** The frame and mix time of a place or drop, on the transport's own clock, as frames are kept by. */
+interface When {
   seq: number;
   t: number;
   /** Made before its frame was read. */
   early: boolean;
 }
 
+/** An index held for a subject dropped under history. */
+interface Parked<I> extends When {
+  ref: { subject: I } | WeakRef<object>;
+  i: number;
+}
+
+/** A placement a seek back can undo. */
+interface Placed<I> extends Parked<I> {
+  /** The calls that place its subject here, one a tape branch, and `n`, the order they were first made in. */
+  readonly calls: readonly { readonly by: PlacedIn; readonly n: number }[];
+}
+
 type Placement = { version: number; index: number | undefined };
+/** What a projection did to one index: gave it to a subject, or took it back at mix time `t`. */
+type Seat = { version: number; held: boolean; positioned: boolean; t: number };
 interface Changes<I> {
   base: Places<I>;
   last: number;
   bySubject: Map<I, Placement[]>;
+  byIndex: Map<number, Seat[]>;
 }
 
 const collected = Symbol('collected placement');
@@ -25,25 +45,55 @@ function reference<I>(subject: I): Parked<I>['ref'] {
   return isReference(subject) ? new WeakRef(subject) : { subject };
 }
 
+/** Whether `place` is `subject`'s, by a Map's key equality. */
+function isOf<I>(place: Parked<I>, subject: I): boolean {
+  const own = subjectOf(place);
+  return own === subject || Object.is(own, subject);
+}
+
 function subjectOf<I>(place: Parked<I>): I | typeof collected {
   const ref = place.ref;
   return ref instanceof WeakRef ? ((ref.deref() as I | undefined) ?? collected) : ref.subject;
 }
 
-/** The latest change to one subject at a version, if that stage has seen one. */
-function placementAt(
-  log: readonly Placement[] | undefined,
+/** Whether the tape can still make the call, on the branch it stands on or another. */
+function playable({ by }: { by: PlacedIn }): boolean {
+  return by.made !== undefined && by.made.evicted !== true;
+}
+
+/** The latest change to one subject or index at a version, if that stage has seen one. */
+function changeAt<C extends { version: number }>(
+  log: readonly C[] | undefined,
   version: number,
-): Placement | undefined {
+): C | undefined {
   if (log === undefined) return undefined;
   let lo = 0;
   let hi = log.length;
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    if ((log[mid] as Placement).version <= version) lo = mid + 1;
+    if ((log[mid] as C).version <= version) lo = mid + 1;
     else hi = mid;
   }
   return log[lo - 1];
+}
+
+/** Each log of `logs` as it stood at `version`. */
+function changesTo<K, C extends { version: number }>(
+  logs: ReadonlyMap<K, readonly C[]>,
+  version: number,
+): Map<K, C[]> {
+  const out = new Map<K, C[]>();
+  for (const [key, log] of logs) {
+    const prefix = log.filter((c) => c.version <= version);
+    if (prefix.length > 0) out.set(key, prefix);
+  }
+  return out;
+}
+
+function note<K, C>(logs: Map<K, C[]>, key: K, change: C): void {
+  const log = logs.get(key);
+  if (log === undefined) logs.set(key, [change]);
+  else log.push(change);
 }
 
 /**
@@ -75,9 +125,11 @@ export class Places<I> extends Grid {
   /** Indices held for subjects dropped while a seek back may still reach the drop. */
   private parked: Parked<I>[] = [];
   /** Placements the current history window can rewind. */
-  private placed: Parked<I>[] = [];
-  /** Rewound indices reserved for the tape calls that placed them. */
-  private readonly unplaced = new Map<number, Parked<I>>();
+  private placed: Placed<I>[] = [];
+  /** Counts placements, so a call's can be told in the order it made them. */
+  private made = 0;
+  /** Rewound indices reserved for the calls that placed them, while the tape can make those again. */
+  private readonly unplaced = new Map<number, Placed<I>>();
   /** Whether `xy` is the mix's own, grown as `place` hands out indices, rather than the array `plot` was given. */
   owned = true;
   /**
@@ -128,64 +180,157 @@ export class Places<I> extends Grid {
     this.dirty = true;
   }
 
-  /** `subject`'s index: the one it has, or a new one, a freed index first. */
-  place(subject: I): number {
+  /**
+   * `subject`'s index: the one it has, one a seek back took from it, or a new one, a freed index
+   * first. `when` is given under history, for a seek back to undo the placement.
+   */
+  place(subject: I, when?: When & { by: PlacedIn }): number {
     const had = this.at.get(subject);
     if (had !== undefined) return had;
-    for (const p of this.unplaced.values()) {
-      const reserved = subjectOf(p);
-      if (reserved === collected) {
-        this.unplaced.delete(p.i);
-        this.release(p.i);
-      } else if (reserved === subject || Object.is(reserved, subject)) {
-        const index = this.replayPlace(subject, p.i);
-        if (this.owned) this.put(index, NaN, NaN, NaN);
-        return index;
+    let i: number | undefined;
+    for (const p of this.unplaced.values())
+      if (isOf(p, subject)) {
+        i = p.i;
+        break;
+      }
+    i ??= this.vacant(Number.NEGATIVE_INFINITY);
+    this.take(subject, i, when);
+    if (this.owned) this.put(i, Number.NaN, Number.NaN, Number.NaN);
+    return i;
+  }
+
+  /**
+   * As `place`, for a call the tape makes again: the index that call gave `subject`, at the position
+   * the host has for it since. `wanted` is the index recorded, where the call was the placement
+   * alone, and drops made before mix time `reach` hold theirs no longer.
+   */
+  replayPlace(
+    subject: I,
+    wanted: number | undefined,
+    when: When & { by: PlacedIn },
+    reach: number,
+  ): number {
+    const had = this.at.get(subject);
+    if (had !== undefined) return had;
+    const i = this.seat(subject, wanted, when.by, reach);
+    this.take(subject, i, when);
+    return i;
+  }
+
+  /** A view with `subject` placed as `replayPlace` would place it, private to a projection's stage. */
+  withPlace(subject: I, wanted: number, by: PlacedIn, reach: number): Places<I> {
+    const i = this.seat(subject, wanted, by, reach);
+    // As `take` leaves it: a reserved one keeps its position, and one handed out again reads what
+    // the host's own array holds there, or nothing in the mix's.
+    const reserved = this.unplaced.has(i) && this.changed(i) === undefined;
+    const positioned = reserved ? this.positioned(i) : !this.owned && i < this.n;
+    return this.viewChange(subject, i, { held: true, positioned, t: 0 });
+  }
+
+  /**
+   * The index a call made again gives `subject`: the one held for that call, its first for the
+   * subject where it made several, else the one recorded where it is open, else a vacant one.
+   */
+  private seat(subject: I, wanted: number | undefined, by: PlacedIn, reach: number): number {
+    let first: number | undefined;
+    let n = Number.POSITIVE_INFINITY;
+    const orderOf = (p: Placed<I>): number =>
+      (isOf(p, subject) ? p.calls.find((c) => c.by === by)?.n : undefined) ??
+      Number.POSITIVE_INFINITY;
+    if (this.unplaced.size > 0) {
+      const reserved = wanted === undefined ? undefined : this.unplaced.get(wanted);
+      // A call that is a placement alone made one.
+      if (reserved !== undefined && orderOf(reserved) < n && !this.changed(reserved.i))
+        return reserved.i;
+      for (const p of this.unplaced.values()) {
+        const order = orderOf(p);
+        if (order >= n || this.changed(p.i)) continue;
+        n = order;
+        first = p.i;
       }
     }
-    const reused = this.free.pop();
-    const i = reused ?? this.n++;
-    this.room(i + 1);
-    this.at.set(subject, i);
-    this.hold(subject, i);
-    if (this.owned) this.put(i, Number.NaN, Number.NaN, Number.NaN);
-    else if (reused === undefined) this.unpositioned.add(i);
-    else if (this.unpositioned.delete(i)) this.dirty = true;
-    return i;
+    if (first !== undefined) return first;
+    return wanted !== undefined && this.opens(wanted, subject, reach) ? wanted : this.vacant(reach);
   }
 
-  /** Tracks a place made after the frame history started keeping. */
-  notePlace(subject: I, i: number, when: Omit<Parked<I>, 'ref' | 'i'>): void {
-    this.placed.push({ ref: reference(subject), i, ...when });
-    this.viewed = null;
+  /** What a projection did to index `i` by this view's stage; undefined on the live places. */
+  private changed(i: number): Seat | undefined {
+    const c = this.changes;
+    return c === undefined ? undefined : changeAt(c.state.byIndex.get(i), c.version);
   }
 
-  replayPlace(subject: I, i: number): number {
-    const had = this.at.get(subject);
-    if (had !== undefined) return had;
-    const reservation = this.unplaced.get(i);
-    const reserved = reservation === undefined ? collected : subjectOf(reservation);
-    const free = this.free.indexOf(i);
-    if (reserved !== subject && !Object.is(reserved, subject) && free < 0 && i < this.n)
-      return this.place(subject);
-    if (reservation !== undefined) this.unplaced.delete(i);
-    if (free >= 0) {
-      this.free.splice(free, 1);
+  /** Whether index `i` can be given to `subject`, a drop before mix time `reach` holding none. */
+  private opens(i: number, subject: I, reach: number): boolean {
+    const seat = this.changed(i);
+    if (seat !== undefined) return !seat.held && seat.t < reach;
+    if (i >= this.n) return true;
+    const reserved = this.unplaced.get(i);
+    if (reserved !== undefined) return isOf(reserved, subject);
+    return this.free.includes(i) || this.parked.some((p) => p.i === i && p.t < reach);
+  }
+
+  /** The index a new subject takes: the one let go of last, else one past the list. */
+  private vacant(reach: number): number {
+    if (reach > Number.NEGATIVE_INFINITY) {
+      const changes = this.changes;
+      if (changes !== undefined) {
+        let last: number | undefined;
+        let version = 0;
+        for (const i of changes.state.byIndex.keys()) {
+          const seat = this.changed(i);
+          if (seat === undefined || seat.held || !(seat.t < reach) || seat.version < version)
+            continue;
+          last = i;
+          version = seat.version;
+        }
+        if (last !== undefined) return last;
+      }
+      for (let k = this.parked.length - 1; k >= 0; k--) {
+        const { i, t } = this.parked[k] as Parked<I>;
+        if (t < reach && this.changed(i) === undefined) return i;
+      }
+    }
+    for (let k = this.free.length - 1; k >= 0; k--) {
+      const i = this.free[k] as number;
+      if (this.changed(i) === undefined) return i;
+    }
+    return this.n;
+  }
+
+  /** Gives `subject` index `i`, which `seat` or `place` chose, wherever it was held. */
+  private take(subject: I, i: number, when: (When & { by: PlacedIn }) | undefined): void {
+    const reserved = this.unplaced.get(i);
+    let calls = reserved?.calls ?? [];
+    if (reserved !== undefined) this.unplaced.delete(i);
+    else if (i >= this.n) {
+      this.n = i + 1;
+      if (!this.owned) this.unpositioned.add(i);
+    } else {
+      const { free, parked } = this;
+      let k = free.lastIndexOf(i);
+      if (k < 0) {
+        // Still held for a drop out of reach, which no sync has let go of yet.
+        parked.splice(
+          parked.findIndex((p) => p.i === i),
+          1,
+        );
+        this.release(i);
+        k = free.length - 1;
+      }
+      if (k === free.length - 1) free.pop();
+      else free.splice(k, 1);
       if (this.unpositioned.delete(i)) this.dirty = true;
     }
-    const grows = i >= this.n;
-    this.n = Math.max(this.n, i + 1);
     this.room(i + 1);
-    if (grows && !this.owned) this.unpositioned.add(i);
     this.at.set(subject, i);
     this.hold(subject, i);
     this.viewed = null;
-    return i;
-  }
-
-  /** A replayed place is private to this projection stage. */
-  withPlace(subject: I, i: number): Places<I> {
-    return this.viewChange(subject, i);
+    if (when === undefined) return;
+    const { by, seq, t, early } = when;
+    // Another branch's call that placed it here still finds it here.
+    calls = calls.filter((c) => c.by === by || playable(c));
+    if (!calls.some((c) => c.by === by)) calls = [...calls, { by, n: ++this.made }];
+    this.placed.push({ ref: reference(subject), i, seq, t, early, calls });
   }
 
   private hold(subject: I, i: number): void {
@@ -246,7 +391,7 @@ export class Places<I> extends Grid {
    * The host dropped `subject`: its index is freed. Given the drop's frame and mix time, under
    * history, the index and its position are held for it instead, while a seek back may reach it.
    */
-  drop(subject: I, when?: { seq: number; t: number; early: boolean }): void {
+  drop(subject: I, when?: When): void {
     const i = this.at.get(subject);
     if (i === undefined) return;
     this.at.delete(subject);
@@ -261,7 +406,10 @@ export class Places<I> extends Grid {
     this.clearIndex(i);
   }
 
-  /** Frees the indices held for drops made before mix time `reach`, which no seek back reaches. */
+  /**
+   * Frees the indices held for drops made before mix time `reach`, which no seek back reaches, and
+   * those reserved for calls no seek forward makes again.
+   */
   prune(reach: number, paused?: { at: number; seq: number }): void {
     const past = (p: Parked<I>): boolean =>
       p.t < reach || (paused !== undefined && p.t === paused.at && p.seq < paused.seq);
@@ -273,8 +421,16 @@ export class Places<I> extends Grid {
         return false;
       });
     if (this.placed.length > 0) this.placed = this.placed.filter((p) => !past(p));
+    this.lapse(reach);
+  }
+
+  /**
+   * Frees each reserved index placed before mix time `reach`, or whose subject or calls are gone. Its
+   * frame was cut by the seek that took it back, so no frame held at a paused time speaks for it.
+   */
+  private lapse(reach: number): void {
     for (const p of this.unplaced.values())
-      if (past(p) || subjectOf(p) === collected) {
+      if (p.t < reach || subjectOf(p) === collected || !p.calls.some(playable)) {
         this.release(p.i);
         this.unplaced.delete(p.i);
       }
@@ -283,7 +439,7 @@ export class Places<I> extends Grid {
   /** A seek back to the end of frame `seq`: a subject dropped after it has its index again. */
   back(seq: number): void {
     for (let i = this.placed.length - 1; i >= 0; i--) {
-      const p = this.placed[i] as Parked<I>;
+      const p = this.placed[i] as Placed<I>;
       if (p.seq <= seq) break;
       const subject = subjectOf(p);
       this.placed.pop();
@@ -312,6 +468,7 @@ export class Places<I> extends Grid {
       this.hold(subject, p.i);
     }
     this.parked = parked.filter((p) => p.seq <= seq);
+    this.lapse(Number.NEGATIVE_INFINITY);
     this.viewed = null;
   }
 
@@ -353,39 +510,51 @@ export class Places<I> extends Grid {
 
   private changes?: { state: Changes<I>; version: number };
 
-  /** A projected drop masks one key while leaving earlier stages' lookups intact. */
-  without(subject: I): Places<I> {
-    return this.viewChange(subject, undefined);
+  /** A drop projected at mix time `t` masks one key while leaving earlier stages' lookups intact. */
+  without(subject: I, t: number): Places<I> {
+    return this.viewChange(subject, undefined, { held: false, positioned: false, t });
   }
 
-  private viewChange(subject: I, index: number | undefined): Places<I> {
+  private viewChange(
+    subject: I,
+    index: number | undefined,
+    seat: Omit<Seat, 'version'>,
+  ): Places<I> {
     const previous = this.changes;
     const version = previous?.version ?? 0;
-    let state = previous?.state ?? { base: this, last: 0, bySubject: new Map<I, Placement[]>() };
-    const was = placementAt(state.bySubject.get(subject), version);
+    let state: Changes<I> = previous?.state ?? {
+      base: this,
+      last: 0,
+      bySubject: new Map(),
+      byIndex: new Map(),
+    };
+    const was = changeAt(state.bySubject.get(subject), version);
     if (was !== undefined && was.index === index) return this;
     // An earlier stage can branch without inheriting the later stage's placements or drops.
-    if (state.last > version) {
-      const bySubject = new Map<I, Placement[]>();
-      for (const [s, log] of state.bySubject) {
-        const prefix = log.filter((p) => p.version <= version);
-        if (prefix.length > 0) bySubject.set(s, prefix);
-      }
-      state = { base: state.base, last: version, bySubject };
-    }
-    const { base, bySubject } = state;
+    if (state.last > version)
+      state = {
+        base: state.base,
+        last: version,
+        bySubject: changesTo(state.bySubject, version),
+        byIndex: changesTo(state.byIndex, version),
+      };
+    const { base, bySubject, byIndex } = state;
     const next = ++state.last;
-    const change = { version: next, index };
-    const log = bySubject.get(subject);
-    if (log === undefined) bySubject.set(subject, [change]);
-    else log.push(change);
+    const i = index ?? this.at.get(subject);
+    note(bySubject, subject, { version: next, index });
+    if (i !== undefined) note(byIndex, i, { version: next, ...seat });
     const at = Object.create(base.at) as Store<I, number>;
     at.get = (s: I) => {
-      const p = placementAt(bySubject.get(s), next);
+      const p = changeAt(bySubject.get(s), next);
       return p === undefined ? base.at.get(s) : p.index;
     };
     const view = Object.create(base) as Places<I>;
     view.at = at;
+    view.n = index === undefined ? this.n : Math.max(this.n, index + 1);
+    view.positioned = (i: number) => {
+      const seat = changeAt(byIndex.get(i), next);
+      return seat?.held === true ? seat.positioned && base.hasRoom(i) : base.positioned(i);
+    };
     view.changes = { state, version: next };
     return view;
   }

@@ -37,7 +37,8 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
       maskedPoses.add(this);
     }
     // A read's copy shares its indices, so it hides the subject from its own view instead.
-    if (this.projecting && this.places !== null) this.places = this.places.without(subject);
+    if (this.projecting && this.places !== null)
+      this.places = this.places.without(subject, transport.now);
     if (!this.projecting) {
       const places = this.places;
       if (places !== null) {

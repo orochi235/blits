@@ -1,8 +1,8 @@
 import type { PlotOptions } from '../../types.js';
 import { production } from '../../warn.js';
 import { beforeRead } from '../history/seek/cut.js';
-import { Places } from '../history/seek/places.js';
-import { record } from '../history/tape/tape.js';
+import { type PlacedIn, Places } from '../history/seek/places.js';
+import { calling, record } from '../history/tape/tape.js';
 import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
 import { refuseInRead } from './refuse.js';
@@ -46,33 +46,40 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
   if (this.transport.tape !== undefined) places.prune(this.transport.keepsFrom());
   const existing = places.at.get(subject);
   if (existing !== undefined) return existing;
-  const i = places.place(subject);
-  this.placeRevision++;
-  if (this.opts.history !== undefined && !Number.isNaN(this.sampled)) {
-    places.notePlace(subject, i, { seq: this.seq, t: this.sampled, early: beforeRead(this) });
-    record(this, 'place', (stage) => {
+  let i: number;
+  if (this.opts.history === undefined || Number.isNaN(this.sampled)) i = places.place(subject);
+  else {
+    const by: PlacedIn = calling.get(this.transport) ?? { made: undefined };
+    const when = placedAt(this, by);
+    i = this.replaying
+      ? places.replayPlace(subject, undefined, when, this.transport.keepsFrom())
+      : places.place(subject, when);
+    const made = record(this, 'place', (stage) => {
       const target = stage.mix(this);
       if (target === undefined) return;
       const to = placesOf(target);
       if (to.at.has(subject)) return;
-      if (target.projecting) target.places = to.withPlace(subject, i);
-      else {
-        const index = to.replayPlace(subject, i);
-        to.notePlace(subject, index, {
-          seq: target.seq,
-          t: target.sampled,
-          early: beforeRead(target),
-        });
-      }
+      // A copy's transport keeps no history: it reads as far back as the live one will from there.
+      const live = this.transport;
+      const reach = target.transport.now - (live.now - live.keepsFrom());
+      if (target.projecting) target.places = to.withPlace(subject, i, by, reach);
+      else to.replayPlace(subject, i, placedAt(target, by), reach);
       target.placeRevision++;
       target.lanes?.refill();
       target.stir();
     });
+    if (made !== undefined) by.made = made;
   }
+  this.placeRevision++;
   // A paused sync needs to open the next finder frame even when mix time stands still.
   this.lanes?.refill();
   this.stir();
   return i;
+}
+
+/** A placement made on `mix` now, in the call `by`, by the frame and clock its history is kept by. */
+function placedAt<I, O>(mix: Mixer<I, O>, by: PlacedIn) {
+  return { seq: mix.seq, t: mix.sampled, early: beforeRead(mix), by };
 }
 
 /**

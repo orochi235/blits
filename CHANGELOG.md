@@ -355,6 +355,15 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `Watched.watch` reports each channel's own values for a `pull` whose arrays overlap. Every channel sharing an array
   showed the numbers of the one written last.
 
+- A `place` made inside `Mix.call` gives its subject the same index and leaves its position alone when a seek forward makes the call
+  again. The subject lost the position `put` had given it since, and one placed, dropped and placed in the call had its indices swapped.
+
+- A read ahead past a recorded `place` gives the subject the index a seek there does, after a new `plot` too. It could share one
+  with another subject, so an `around` or `within` voice showed on both, or read a position from spare room in the plot's array.
+
+- An index held for a `place` that a seek back took back is handed out again once the tape discards the call, or at once with no
+  tape. Seeking back and placing a new subject over and over took a new index each time.
+
 ## 3.0.0
 
 ### Breaking

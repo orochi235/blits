@@ -9,6 +9,7 @@ import type { Pace } from '../../time/transport/pace.js';
 import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { beforeRead, replayedBeforeRead } from '../seek/cut.js';
+import type { PlacedIn } from '../seek/places.js';
 
 /**
  * Where a recorded call is made again: on the mixes the host made it on, or, for a read ahead, on
@@ -80,8 +81,11 @@ interface Recorder {
 /** Tapes a replay is walking. */
 const walking = new Set<Tape>();
 
-/** Transports running a `Mix.call` callback, whose calls are the call's own, not taped apart. */
-export const calling = new Set<Transport>();
+/**
+ * Transports running a `Mix.call` callback, whose calls are the call's own, not taped apart, each with
+ * that call, for the placements it makes.
+ */
+export const calling = new Map<Transport, PlacedIn>();
 
 /** Queues a live driver call until the debugger releases the transport. */
 export const deferHeldCall = new WeakMap<Transport, (run: () => void) => boolean>();
@@ -149,6 +153,7 @@ export function forkStaggers(on: Recorder): void {
 /**
  * Records a host call, which `again` makes once more when the mix plays past it after a seek, or
  * when a read ahead does, on the stage it is given. `jump` marks a seek's jump, which replays as one.
+ * Answers where it was made; undefined where the tape keeps none, or before the first sync.
  */
 export function record(
   on: Recorder,
@@ -158,11 +163,11 @@ export function record(
   sleeping?: readonly Mixer<unknown, unknown>[],
   groupBefore?: ReadonlySet<Member>,
   recorded?: (tape: Tape, id: number | undefined, stamp: number) => void,
-): void {
+): Made | undefined {
   const tape = on.tape;
-  if (tape === undefined || !taping(on)) return;
+  if (tape === undefined || !taping(on)) return undefined;
   const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
-  if (muteHeldTape.get(t)?.()) return;
+  if (muteHeldTape.get(t)?.()) return undefined;
   forkStaggers(on);
   const mixes =
     sleeping === undefined ? [...(on.members ?? [on as unknown as Member])] : [...t.members];
@@ -239,6 +244,7 @@ export function record(
     dropReplaced(t);
     t.parked.settle(t);
   }
+  return made;
 }
 
 /** A call made in a sleep, made again as counting from the sync that ended the sleep. */
