@@ -15,6 +15,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **In a `shaderPatch`, a copy of `subject` or `out` has the fields and channels it was declared with**, as in
+  `let s = subject; out.v = s.x;`. The shader failed to compile. One named by a WGSL keyword is still read only as
+  `subject.loop`. `params` read as a value is refused where the patch is made, not when the shader compiles.
+
 - A mix with no history has a `horizon` of NaN once dropped as the last mix on its transport. It read -Infinity, as if it could
   seek anywhere, until another mix joined.
 

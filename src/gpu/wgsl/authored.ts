@@ -1,5 +1,6 @@
 import { type Diagnostic, shaderDirectives } from './directives.js';
 import { EASING_WGSL } from './easing.js';
+import { memberOf } from './members.js';
 import {
   callOf,
   declaredAt,
@@ -198,12 +199,12 @@ function boundMembers(
     const { owner, start, nameAt } = receiver;
     if (!BOUND.has(owner)) continue;
     receivers.add(nameAt);
-    const into = owner === 'out' ? 'out.o_' : owner === 'subject' ? 'subject.s_' : params;
+    const bound = owner === 'params' ? `${params}${field}` : `${owner}.${memberOf(field)}`;
     const from = tokens[start]?.index as number;
     const to = (tokens[i + 1]?.index as number) + field.length;
     // Its parentheses stay, so the receiver never runs into the token before it, as `if(subject).x`.
     const groups = nameAt - start;
-    edits.push({ from, to, text: `${'('.repeat(groups)}${into}${field}${')'.repeat(groups)}` });
+    edits.push({ from, to, text: `${'('.repeat(groups)}${bound}${')'.repeat(groups)}` });
   }
   return { edits, receivers };
 }
@@ -244,13 +245,17 @@ function boundBody(
       );
       // An input is a value, so where a function or a type goes its name is the helpers' own.
     } else if (INPUTS.has(word) && !called && !types.has(i)) continue;
+    else if (word === 'params' && meaning === 'free')
+      throw new Error(
+        'blits: a shader body reads params as a value; read each parameter by name, as params.<name>',
+      );
     else if (meaning === 'module') edits.push({ from: start(i), to: start(i), text: scope });
     else if (engine(word)) engines(word);
   }
   return edited(src, edits);
 }
 
-/** Prefixes a stock runner's inputs and outputs, leaving fields of its own structs alone. */
+/** Binds a stock runner's inputs and outputs, leaving fields of its own structs alone. */
 export const prefixed = (wgsl: string): string => {
   const tokens = wgslTokens(wgsl);
   const words = tokens.map(([word]) => word);

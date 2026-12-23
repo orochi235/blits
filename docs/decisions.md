@@ -234,6 +234,10 @@ DevTools extension's are in their READMEs.
     1e-4 relative, 1e-3 absolute) and refuses it past them, rather than run a curve that is not the one asked for.
   - **A mix forgets the primitive subjects read before its first sync once it first samples** (`core.mix.probe` D36):
     the set grew for the mix's whole life, and from the first sample the debugger's `knows` reads the chains.
+- **The kernel's `Subject` and `Out` structs name their members as the author did** (2026-12-22, the agent's call, scour
+  `core.gpu.wgsl.authored` D50), so a copy of either works as WGSL says it does. They had prefixes, which only a member
+  read straight from `subject` or `out` was given. Following aliases through the source would have been a second type
+  checker, and refusing a copy would have refused valid WGSL. A name WGSL reserves keeps a prefix, and works read directly.
 - **Bounds that change under a fling's drag leave the subject where it is held** (2026-12-21, the agent's call, scour
   `core.fling` D40, D41, D49). The drag starts over from there, at the pointer's last place. An edge that moves in past
   the subject brings it to the farthest a drag could hold it, not to where a drag of the same length would have put it,
