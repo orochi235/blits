@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Writing `grid` the value it already has starts its cells at the clock's time, as any other write does. It did nothing, so the
+  mix kept sampling from the old cells.
+
 - A mix on a shared transport keeps a `grid` it asks for that equals the transport's, so turning the transport's off leaves the
   mix on its own. It was forgotten, and the mix then sampled every frame. As that mix has now set one for itself, giving
   the transport a different grid throws, as it did for any other mix with its own.

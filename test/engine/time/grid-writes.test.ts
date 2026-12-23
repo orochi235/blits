@@ -48,4 +48,23 @@ describe('grid writes', () => {
     t.seek(270);
     expect([x(a), x(b), x(c)]).toEqual([200, 230, 270]);
   });
+
+  it('counts the cells of an equal grid from where it is written, and a replay does too', () => {
+    const m = on(undefined, { grid: 100, history });
+    // Before the first sync the cells already count from 0, so this one changes nothing.
+    m.grid = 100;
+    m.sync(0);
+    m.sync(130);
+    m.grid = 100;
+    expect(x(m)).toBe(130);
+    expect(m.next(130)).toBe(230);
+    m.sync(240);
+    expect(x(m)).toBe(230);
+    m.seek(110);
+    expect(x(m)).toBe(100);
+    m.grid = 100;
+    expect([x(m), m.project(215).probe(dot).x]).toEqual([110, 210]);
+    m.seek(240);
+    expect(x(m)).toBe(230);
+  });
 });

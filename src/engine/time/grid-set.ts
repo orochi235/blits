@@ -109,7 +109,7 @@ function writeGrid(
   if (was.grid === grid) {
     // The host's write over a debugger's equal one is still made, on its cells, for the tape to keep.
     if (!debuggerWrite && was.debuggerWrite) origin ??= was.origin;
-    else if (grid === 0 || origin === undefined || origin === was.origin) return;
+    else if (grid === 0 || (origin ?? (Number.isNaN(at) ? 0 : at)) === was.origin) return;
   }
   if (!t.replaying && (t.callsAhead || t.drive !== null)) {
     line.hold(grid, at, t.seq, origin ?? at, debuggerWrite);

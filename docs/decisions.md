@@ -191,6 +191,10 @@ DevTools extension's are in their READMEs.
   end were made on, a host's grid held over the tape winning there as it does in `project`, and steps at each call too,
   since one can cue or drop a voice inside a cell. A window behind the mix, where a host touch is no call, or with the
   grid off for part of it, is not called exact.
+- **Writing a grid the interval it already has starts its cells anew** (2026-12-23, the agent's call, scour
+  `core.time.grid~b1` D15), over ignoring the write: `Mix.grid` says a write counts its cells from the clock's time, and a
+  host that writes one means a cell to start there. Only a write that changes neither interval nor origin, or turns off
+  a grid already off, does nothing.
 - **`grid` is a rounding layer, writable like `rate`** (2026-12-11), named over `snap`, `frames` and
   `quantize`. An ambiguous grid is an error. Steps follow the rounded gap, and a host call is stamped
   at the rounded time, so a cue between grid points shows from its cell's start. A grid write after a
