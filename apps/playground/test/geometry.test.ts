@@ -1,11 +1,13 @@
 import type { Clip, Header } from '@pg/widgets/ScoreLanes';
 import {
+  barOf,
   blockEnd,
   clearTicks,
   clipEnd,
   clipPolygon,
   factorText,
   groupBrackets,
+  headerExtent,
   laneCount,
   passLines,
   rulerTicks,
@@ -181,6 +183,35 @@ describe('slopePolygon', () => {
   it('cuts a fade-out that straddles the view end at the height it has reached', () => {
     const e = { start: 100, end: 1100, fadeIn: 0, fadeOut: 400 };
     expect(slopePolygon(e, s, 0, 8, 1000)).toBe('100,8 100,0 700,0 1000,6 1000,8');
+  });
+});
+
+it('fades a header from its cue when it first shows partway up the fade', () => {
+  const s = scaleOf(2000, 1000, 0);
+  const late = header({ start: 1000, entry: 1200, end: 2000, fadeIn: 400 });
+  expect(slopePolygon(headerExtent(late, s), s, 0, 8, 2000)).toBe(
+    '600,8 600,4 700,0 1000,0 1000,8',
+  );
+});
+
+describe('barOf', () => {
+  const s = scaleOf(4000, 1000, 0);
+  it('is where a header is drawn: from its entry, at least as wide as its least bar', () => {
+    const at = (h: Partial<Header>) => barOf(header(h), s, 4000);
+    expect(at({ start: 1000, entry: 1500, end: 2000 })).toEqual({ start: 1500, end: 2000 });
+    expect(at({ start: 1000, entry: 500, end: 2000 })).toEqual({ start: 500, end: 2000 });
+    expect(at({ start: 1000, end: 1000 })).toEqual({ start: 1000, end: 1016 });
+    expect(at({ start: 5000, end: 6000 })).toBeUndefined();
+  });
+  it('is a clip’s body, cut to the view', () => {
+    const at = (c: Partial<Clip>) => barOf(clip(c), s, 4000);
+    expect(at({ start: 100, lead: 200, fadeOut: 50 })).toEqual({ start: 300, end: 1350 });
+    expect(at({ start: -200, passes: Number.POSITIVE_INFINITY })).toEqual({ start: 0, end: 4000 });
+    expect(at({ empty: true })).toBeUndefined();
+  });
+  it('is nothing while a row waits for its placement', () => {
+    expect(barOf(clip({ pending: true }), s, 4000)).toBeUndefined();
+    expect(barOf(header({ pending: true }), s, 4000)).toBeUndefined();
   });
 });
 

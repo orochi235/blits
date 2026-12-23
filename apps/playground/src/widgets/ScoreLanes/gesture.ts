@@ -1,11 +1,11 @@
 import { type PointerEvent, type RefObject, useState } from 'react';
 import { dragEdit, endLoop, groupDrop, type Handle } from './drag';
-import { RULER, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
+import { barOf, RULER, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
 import type { Clip, ClipEdit, Edge, Header } from './index';
 
 /** A gesture in progress, and the pointer that holds it. */
 export type Drag = { pointerId: number } & (
-  | { clip: Clip; handle: Handle; x0: number }
+  | { clip: Clip; handle: Handle; x0: number; moved: boolean } // `moved` ever, even if back at x0
   | { link: { clip: string; edge: Edge }; x: number; y: number }
   | { scrub: true }
   | { group: string; label: string; x: number; y: number }
@@ -52,6 +52,10 @@ export function useGesture(o: GestureOptions) {
 
   // The score holds the pointer, not the handle pressed: a drag can unmount that handle.
   const capture = (e: PointerEvent) => o.svg.current?.setPointerCapture(e.pointerId);
+  /** A press that only selects, `null` for the background: nothing while a gesture is held. */
+  const select = (id: string | null) => {
+    if (!drag) o.onSelect(id);
+  };
   const begin = (e: PointerEvent, clip: Clip, handle: Handle) => {
     e.stopPropagation();
     if (!primary(e) || drag) return;
@@ -66,18 +70,18 @@ export function useGesture(o: GestureOptions) {
         x: p.x,
         y: p.y,
       });
-    else setDrag({ pointerId: e.pointerId, clip, handle, x0: p.x });
+    else setDrag({ pointerId: e.pointerId, clip, handle, x0: p.x, moved: false });
   };
   /** An Alt-press on a group's bar: a link from its nearer edge, which writes the group's anchor. */
   const beginHeaderLink = (e: PointerEvent, header: Header) => {
     e.stopPropagation();
-    if (!primary(e) || drag || header.pending) return;
+    const bar = barOf(header, scale, duration);
+    if (!primary(e) || drag || !bar) return;
     o.onSelect(header.id);
     capture(e);
     const p = local(e);
     const t = scale.t(p.x);
-    const end = Math.min(header.end, duration);
-    const edge: Edge = Number.isFinite(end) && end - t < t - header.start ? 'end' : 'start';
+    const edge: Edge = Number.isFinite(header.end) && bar.end - t < t - bar.start ? 'end' : 'start';
     setDrag({ pointerId: e.pointerId, link: { clip: header.id, edge }, x: p.x, y: p.y });
   };
   const beginScrub = (e: PointerEvent) => {
@@ -105,7 +109,10 @@ export function useGesture(o: GestureOptions) {
     if ('scrub' in drag) scrubTo(p.x);
     else if ('link' in drag) setDrag({ ...drag, x: p.x, y: p.y });
     else if ('group' in drag) setDrag({ ...drag, x: p.x, y: p.y });
-    else setPreview(editAt(drag, p.x));
+    else {
+      if (!drag.moved && p.x !== drag.x0) setDrag({ ...drag, moved: true });
+      setPreview(editAt(drag, p.x));
+    }
   };
   const editAt = (d: { clip: Clip; handle: Handle; x0: number }, x: number) =>
     dragEdit(d.clip, d.handle, scale.t(x) - scale.t(d.x0), duration);
@@ -116,25 +123,19 @@ export function useGesture(o: GestureOptions) {
       const p = local(e);
       const lane = laneAt(p.y);
       const t = scale.t(p.x);
-      const spans = [
-        ...clips.map((c) => ({ id: c.id, lane: c.lane, start: c.start, end: shownEnd(c) })),
-        ...(o.headers ?? [])
-          .filter((h) => !h.pending)
-          .map((h) => ({ id: h.id, lane: h.lane, start: h.start, end: h.end })),
-      ];
-      const hit = spans.find(
-        (c) =>
-          c.lane === lane &&
-          c.id !== drag.link.clip &&
-          t >= c.start &&
-          t <= Math.min(c.end, duration),
-      );
+      let hit: { id: string; edge: Edge } | undefined;
+      for (const row of [...clips, ...(o.headers ?? [])]) {
+        if (row.lane !== lane || row.id === drag.link.clip) continue;
+        const bar = barOf(row, scale, duration);
+        if (!bar || t < bar.start || t > bar.end) continue;
+        hit = { id: row.id, edge: t - bar.start < bar.end - t ? 'start' : 'end' };
+        break;
+      }
       if (hit) {
-        const edge: Edge = t - hit.start < Math.min(hit.end, duration) - t ? 'start' : 'end';
         o.onEdit({
           clip: drag.link.clip,
           kind: 'link',
-          link: { from: drag.link, to: { clip: hit.id, edge } },
+          link: { from: drag.link, to: { clip: hit.id, edge: hit.edge } },
         });
       }
     } else if (drag && 'group' in drag) {
@@ -143,7 +144,7 @@ export function useGesture(o: GestureOptions) {
       if (edit) o.onEdit(edit);
     } else if (drag) {
       const x = local(e).x;
-      const moved = preview !== null || x !== drag.x0;
+      const moved = drag.moved || x !== drag.x0;
       // An open loop's end is a button: pressed without a drag, it ends the loop as Enter does.
       const loop = drag.handle === 'end' && !Number.isFinite(shownEnd(drag.clip));
       const edit = moved ? editAt(drag, x) : loop ? endLoop(drag.clip) : null;
@@ -165,6 +166,7 @@ export function useGesture(o: GestureOptions) {
     drag,
     preview,
     dropLane,
+    select,
     begin,
     beginScrub,
     beginGroup,

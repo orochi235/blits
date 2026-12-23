@@ -102,11 +102,12 @@ export function Strips(props: ScoreLanesProps) {
             />
           );
         const track = props.tracks?.get(r.id);
-        const fallback = track
-          ? undefined
-          : 'pass' in r
-            ? clipPolygon(r, scale, y, STRIP, duration)
-            : slopePolygon(headerExtent(r, scale), scale, y, STRIP, duration);
+        const fallback =
+          track || r.pending
+            ? undefined
+            : 'pass' in r
+              ? clipPolygon(r, scale, y, STRIP, duration)
+              : slopePolygon(headerExtent(r, scale), scale, y, STRIP, duration);
         return (
           <TrackLayers
             key={r.id}

@@ -1,7 +1,7 @@
 import { hueColor } from '@msb235/blits-panel';
 import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { headerExtent, INDENT, type Scale, slopePolygon, WIDTH } from './geometry';
+import { barOf, headerExtent, INDENT, type Scale, slopePolygon, WIDTH } from './geometry';
 import type { Header, Track } from './index';
 import { activates, seconds } from './keys';
 import { InnerMarks, Notches } from './Marks';
@@ -27,6 +27,8 @@ export interface HeaderLaneProps {
   played: string;
   ahead: string;
   onSelect(id: string): void;
+  /** A pointer press that selects it, unlike a key, only while no gesture is held. */
+  onPress(id: string): void;
   onFold?(id: string, folded: boolean): void;
   /** An Alt-press on its bar, which starts a link from the group's edge. */
   onLink?(e: PointerEvent, header: Header): void;
@@ -38,14 +40,14 @@ export function HeaderLane(p: HeaderLaneProps) {
   const mid = laneTop + laneH / 2;
   const foldX = 6 + INDENT * hd.depth;
   const bar = headerExtent(hd, scale);
-  const visible = !hd.pending && bar.start <= duration;
+  const visible = barOf(hd, scale, duration) !== undefined;
   const label = hd.pending
     ? `${hd.label}, waiting`
     : `${hd.label}, starts ${seconds(bar.start)}${hd.fell ? ', fell' : ''}`;
   const selected = p.selected ? 'true' : undefined;
   const select = (e: PointerEvent) => {
     e.stopPropagation();
-    p.onSelect(hd.id);
+    p.onPress(hd.id);
   };
   const key = (e: KeyboardEvent, act: () => void) => {
     if (!activates(e)) return;

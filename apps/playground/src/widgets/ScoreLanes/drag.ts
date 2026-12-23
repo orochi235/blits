@@ -1,4 +1,4 @@
-import { bodyStart, fadeStart, MAX_PASSES, outOf } from './geometry';
+import { bodyStart, fadeStart, MAX_PASSES, outOf, passEnd, shownEnd } from './geometry';
 import type { Clip, ClipEdit, Hatch } from './index';
 
 export type Handle = 'body' | 'fadeIn' | 'fadeOut' | 'end';
@@ -11,13 +11,22 @@ export function dragEdit(
   viewEnd = Number.POSITIVE_INFINITY,
 ): ClipEdit | null {
   if (c.skipped) return null;
-  if (handle === 'body')
-    return c.locked ? null : { clip: c.id, kind: 'move', start: Math.max(0, c.start + dt) };
+  if (handle === 'body') {
+    if (c.locked) return null;
+    const start = Math.min(c.start + dt, Math.max(c.start, moveRoom(c)));
+    return { clip: c.id, kind: 'move', start: Math.max(0, start) };
+  }
   if (handle === 'end') return endEdit(c, dt, viewEnd);
   const was = handle === 'fadeIn' ? c.fadeIn : c.fadeOut;
   const ms = Math.min(fadeRoom(c, handle), Math.max(0, was + dt));
   return { clip: c.id, kind: handle, ms };
 }
+
+/** The latest a clip can start and still show 1 ms of its first pass before a cut that stays put. */
+const moveRoom = (c: Clip): number =>
+  c.cut
+    ? (c.cut.moves?.until ?? c.cut.at) - 1 - (bodyStart(c) - c.start)
+    : Number.POSITIVE_INFINITY;
 
 /** An open loop made finite: its first stop, or one pass. */
 export const endLoop = (c: Clip): ClipEdit | null => dragEdit(c, 'end', 0);
@@ -28,9 +37,11 @@ function nearest(c: Clip, x: number): number {
   return c.stops.reduce((best, s) => (Math.abs(s - x) < Math.abs(best - x) ? s : best));
 }
 
-/** The group's cut as a position in passes, or Infinity for a clip without one. */
-const endRoom = (c: Clip): number =>
-  c.cut ? (c.cut.at - bodyStart(c)) / c.pass : Number.POSITIVE_INFINITY;
+/** Where the cut holds the clip's end, as a position in passes; Infinity where nothing does. */
+function endRoom(c: Clip): number {
+  if (!c.cut) return Number.POSITIVE_INFINITY;
+  return ((c.cut.moves?.grows ? c.cut.moves.until : c.cut.at) - bodyStart(c)) / c.pass;
+}
 
 function atCut(c: Clip, room: number): number {
   return c.stops
@@ -47,6 +58,17 @@ export function endRange(c: Clip): { min: number; max: number; value: number } {
 }
 
 /**
+ * The passes that would draw the clip's end at `viewEnd`, less its fade out and any wait before
+ * that, or its first stop where none would; Infinity for a clip that ends in view.
+ */
+function clippedAt(c: Clip, viewEnd: number): number {
+  if (shownEnd(c) <= viewEnd) return Number.POSITIVE_INFINITY;
+  const wait = Number.isFinite(c.passes) ? outOf(c) - passEnd(c) : 0;
+  const passes = (viewEnd - c.fadeOut - wait - bodyStart(c)) / c.pass;
+  return Math.max(c.stops?.[0] ?? 1, passes);
+}
+
+/**
  * The end dragged `dt` from where it is drawn (its own end, its group's cut, or `viewEnd`), snapped
  * to whole passes, or to the clip's `stops`. Under a group's cut it snaps to the cut too, and no
  * further: reaching the cut keeps passes that already reach it, or takes the fewest that do.
@@ -55,8 +77,9 @@ function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
   if (c.pass <= 0 || c.stops?.length === 0) return null;
   const passes = (n: number): ClipEdit => ({ clip: c.id, kind: 'passes', passes: n });
   const room = endRoom(c);
-  const from = Math.min(c.passes, room, (viewEnd - bodyStart(c)) / c.pass);
+  const from = Math.min(c.passes, room, clippedAt(c, viewEnd));
   if (!Number.isFinite(from)) return passes(c.stops?.[0] ?? 1);
+  if (dt === 0) return null;
   const target = from + dt / c.pass;
   const near = nearest(c, target);
   // Past MAX_PASSES the snap can land behind where it began: never move against the drag.
@@ -98,8 +121,8 @@ export function limitEdit(c: Clip, handle: Handle, last: boolean): ClipEdit | nu
     const { min, max } = endRange(c);
     return { clip: c.id, kind: 'passes', passes: last ? max : min };
   }
-  const room = fadeRoom(c, handle);
-  return Number.isFinite(room) ? { clip: c.id, kind: handle, ms: last ? room : 0 } : null;
+  const ms = last ? fadeRoom(c, handle) : 0;
+  return Number.isFinite(ms) ? { clip: c.id, kind: handle, ms } : null;
 }
 
 export function hatchOf(c: Clip): Hatch {

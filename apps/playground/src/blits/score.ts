@@ -19,7 +19,7 @@ import { rowsOf, underSpan } from './groups';
 import { without } from './keyed';
 import { clockOf, placedOf } from './placed';
 import { sameJson } from './same';
-import { cutUnder, headerOf, type Laying } from './scoreHeaders';
+import { cutUnder, headerOf, heldUnder, type Laying } from './scoreHeaders';
 import { linksOf } from './scoreLinks';
 import { type Subject, subjectsOf } from './stage';
 
@@ -77,24 +77,35 @@ export function clipsOf(c: Composition, subjects: readonly Subject[], opts: Scor
             lane,
             o.placed.get(v.id) ?? {},
             fitted,
+            o.reduce,
           )
-        : authoredClip(v, lane);
+        : authoredClip(v, lane, o.reduce);
       if (row.depth > 0) clip.depth = row.depth;
       if (fitted) clip.locked = true;
       if (blendOf(c, v)) clip.label += ' · blend';
-      if (o.reduce) [clip.fadeIn, clip.fadeOut] = [0, 0];
+      if (clip.cut && endMoves(c, v, built)) clip.cut.moves = { until: heldUnder(above) };
       const cut = cutUnder(above);
-      if (
-        cut &&
-        (!clip.cut || cut.at < clip.cut.at || (cut.at === clip.cut.at && cut.fade > clip.cut.fade))
-      )
-        clip.cut = cut;
+      if (cut && (!clip.cut || cut.at < clip.cut.at)) clip.cut = cut;
+      else if (cut && cut.at === clip.cut?.at) {
+        clip.cut.fade = Math.max(cut.fade, clip.cut.fade);
+        if (!cut.moves) delete clip.cut.moves;
+      }
       clips.push(clip);
     }
   }
   const links = linksOf(c, built);
   const marks = (c.announced ?? []).map((a) => ({ at: a.at, label: a.name }));
   return { clips, links, headers, marks };
+}
+
+/** Whether voice `v`'s end moves with its start: no anchor sets it, or one that waits on that start. */
+function endMoves(c: Composition, v: Voice, built: Built): boolean {
+  const ends = [v.anchor?.out, v.anchor?.end].filter((a) => a !== undefined);
+  const cued = (id: string) => built.handles.has(id) || built.groupHandles.has(id);
+  return (
+    ends.length === 0 ||
+    ends.some((a) => typeof a === 'object' && waitsOnSelf(c, v, { start: a }, cued))
+  );
 }
 
 /** A role no voice holds and no saved blend is keyed by. */

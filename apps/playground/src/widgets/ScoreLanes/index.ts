@@ -27,7 +27,7 @@ export interface Clip {
   depth?: number; // headers above it; the label indents per step
   factor?: number; // its rate over its own, shown after the label when not 1
   skipped?: boolean; // jumped to its end: an outline at its natural length
-  cut?: { at: number; fade: number }; // ms where a group above ends it, and that group's fade out
+  cut?: Cut;
   into?: number; // ms of its first pass already behind its start; default 0
   lead?: number; // ms after its start before its first pass, while blits hides it; default 0
   tickPasses?: number; // authored passes on the clock that books hits
@@ -36,6 +36,18 @@ export interface Clip {
   stops?: readonly number[]; // the passes its end snaps to, ascending; default every whole number
   inner?: readonly ScoreMark[]; // named times inside it, ms on the score
   marks?: BuiltIn; // where blits put its in, coast and out
+}
+
+/** Where something other than its passes ends a clip, with the fade out there: a group above it, or
+ *  an anchor on its own end. */
+export interface Cut {
+  at: number; // ms
+  fade: number;
+  /** Set where moving the clip moves the cut too, up to `until`, the ms a group's own end holds it at. */
+  moves?: {
+    until: number; // Infinity = nothing holds it
+    grows?: true; // more passes push it later too: a group that ends with its last member
+  };
 }
 
 /** A voice's or group's own marks between its start and end, ms on the score; unfixed is absent. */
@@ -51,6 +63,7 @@ export interface Header {
   start: number; // ms
   entry?: number; // earliest time its clock can reach
   end: number; // ms; Infinity = open-ended
+  endsWithMembers?: true; // its end is its last member's, so an edit there moves it
   fadeIn?: number;
   /** A fade-out that began while the incoming weight was still rising. */
   fadePeak?: { at: number; weight: number };

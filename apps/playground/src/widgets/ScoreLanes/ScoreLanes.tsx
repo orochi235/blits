@@ -100,9 +100,8 @@ function Lanes(props: ScoreLanesProps) {
     const c = found && shown(found);
     const h = c ? undefined : headers.find((x) => x.id === id);
     const lane = c ?? h;
-    if (!lane || c?.pending) return null;
-    const shift = c && found ? c.start - found.start : 0;
-    const time = linkTime(lane, edge, mark, duration, shift);
+    if (!lane || lane.pending) return null;
+    const time = linkTime(lane, edge, mark, duration);
     if (time === undefined) return null;
     return {
       x: scale.x(time),
@@ -133,7 +132,7 @@ function Lanes(props: ScoreLanesProps) {
       onPointerUp={g.onUp}
       onPointerCancel={g.reset}
       onLostPointerCapture={g.reset}
-      onPointerDown={() => onSelect(null)}
+      onPointerDown={() => g.select(null)}
     >
       <defs>
         <pattern
@@ -239,6 +238,7 @@ function Lanes(props: ScoreLanesProps) {
           played={played}
           ahead={ahead}
           onSelect={onSelect}
+          onPress={g.select}
           onFold={props.onFold}
           onLink={g.beginHeaderLink}
         />

@@ -124,14 +124,34 @@ export interface Extent {
 
 /** A header's bar, with a small minimum width so an instantaneous group is visible. */
 export function headerExtent(h: Header, scale: Scale): Extent {
-  const start = Math.max(0, h.entry ?? h.start);
+  const entry = h.entry ?? h.start;
+  const start = Math.max(0, entry);
   return {
     start,
     end: Math.max(h.end, scale.t(scale.x(start) + 4)),
     fadeIn: h.fadeIn ?? 0,
     fadeOut: h.fadeOut ?? 0,
     fadePeak: h.fadePeak,
+    fadeFrom: Math.min(h.start, entry),
   };
+}
+
+/** Where the bar of clip or header `row` is drawn, score ms cut to the view; undefined where it has
+ *  none in view, or waits for its placement. */
+export function barOf(
+  row: Clip | Header,
+  scale: Scale,
+  duration: number,
+): { start: number; end: number } | undefined {
+  if (row.pending) return undefined;
+  let bar: { start: number; end: number };
+  if ('pass' in row) {
+    if (row.empty) return undefined;
+    bar = { start: bodyStart(row), end: shownEnd(row) };
+  } else bar = headerExtent(row, scale);
+  const start = Math.max(0, bar.start);
+  const end = Math.min(bar.end, duration);
+  return end >= start ? { start, end } : undefined;
 }
 
 /** A bar over `e` with its fades as slopes, drawn from 0 to `viewEnd`: a side past either is cut

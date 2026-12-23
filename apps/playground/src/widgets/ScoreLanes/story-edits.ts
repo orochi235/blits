@@ -63,9 +63,5 @@ function group(clips: Clip[], edit: Extract<ClipEdit, { kind: 'group' }>): Clip[
 
 export function editClips(clips: Clip[], edit: ClipEdit): Clip[] {
   if (edit.kind === 'group') return group(clips, edit);
-  return clips.map((clip) => {
-    if (clip.id === edit.clip && edit.kind === 'move' && clip.cut !== undefined)
-      return clipEdit(clip, { ...edit, start: Math.min(edit.start, clip.cut.at - 1) });
-    return clipEdit(clip, edit);
-  });
+  return clips.map((clip) => clipEdit(clip, edit));
 }
