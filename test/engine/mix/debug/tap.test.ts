@@ -96,10 +96,10 @@ describe('watching', () => {
       m.pull([b], { x: new Float64Array(1) });
       m.sync(20);
 
-      expect(frames[0]?.probed).toEqual([{ subject: a, pose: { x: 10 } }]);
+      expect(frames[0]?.probed).toEqual([{ subject: a, pose: { x: 10 }, order: 0 }]);
       expect(frames[0]?.probed[0]?.subject).toBe(a);
       expect(frames[0]?.pulled).toEqual([
-        { subjects: [b], columns: { x: new Float64Array([10]) }, axes: { x: 1 } },
+        { subjects: [b], columns: { x: new Float64Array([10]) }, axes: { x: 1 }, order: 1 },
       ]);
       expect(frames[0]?.pulled[0]?.subjects[0]).toBe(b);
     } finally {
@@ -480,6 +480,23 @@ it('records the requested role pose and forwards role weights to the host', () =
   expect(weights).toEqual(expectedWeights);
   m.sync(20);
   expect(frames[0]?.probed[0]?.pose).toEqual(expected);
+  expect(frames[0]?.probed[0]?.role).toBe('arm');
+  m.close();
+});
+
+it('numbers probes and pulls together, in the order the host made them', () => {
+  const m = mix<Part, Pose>(K);
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  entryOf(m).watch((frame) => frames.push(frame));
+  // The frame each but the last watcher gets is a copy, which keeps the numbers.
+  entryOf(m).watch(() => {});
+  m.sync(0);
+  m.pull([a], { x: new Float64Array(1) });
+  m.probe(a);
+  m.pull([a], { x: new Float64Array(1) });
+  m.sync(10);
+  expect(frames[0]?.probed.map((p) => p.order)).toEqual([1]);
+  expect(frames[0]?.pulled.map((p) => p.order)).toEqual([0, 2]);
   m.close();
 });
 

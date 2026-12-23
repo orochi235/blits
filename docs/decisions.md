@@ -313,6 +313,10 @@ DevTools extension's are in their READMEs.
   `panel.index~b1` D48): `Pulled.columns` is keyed by channel, and a debugger plots channels. Two channels
   given arrays that overlap leave only the last one's numbers there, so the pull keeps each channel's rows
   apart while it is watched. An unwatched pull pays nothing for it.
+- **The panel plots the last read of a frame, and never a probe of one role** (2026-12-23, scour
+  `panel.index~b1` D46, D47): a probe with `role` is a side read, so with nothing else read the panel reads
+  the subject itself. A later pull replaces only the channels it wrote. The watched frame says which kind each
+  read was and in what order, so the panel does not guess.
 
 ## Source layout
 

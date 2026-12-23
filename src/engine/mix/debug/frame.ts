@@ -6,8 +6,9 @@ import { clonePose } from './clone.js';
 export function copyFrame<I, O>(frame: WatchedFrame<I, O>): WatchedFrame<I, O> {
   return {
     ...frame,
-    probed: frame.probed.map(({ subject, pose }) => ({ subject, pose: copyPose(pose) })),
-    pulled: frame.pulled.map(({ subjects, columns, axes }) => ({
+    probed: frame.probed.map((p) => ({ ...p, pose: copyPose(p.pose) })),
+    pulled: frame.pulled.map(({ subjects, columns, axes, ...rest }) => ({
+      ...rest,
       subjects: subjects.slice(),
       ...(axes === undefined ? {} : { axes: { ...axes } }),
       columns: Object.fromEntries(

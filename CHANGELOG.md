@@ -13,6 +13,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   one added later had marks looked for as if it held them. A write through `transport.history` now throws, and a change to the host's
   own object does nothing. Make the mix or transport again to change its history.
 
+### Added
+
+- `Probed.role` names the role a watched probe asked for alone, and `Probed.order` and `Pulled.order` number a frame's
+  reads together, so a debugger can tell a side read from the pose and which read came last.
+
 ### Fixed
 
 - A transport with no `history` and no mix reads the `grid` in force at the time it runs or seeks back to. It read the last one set, or

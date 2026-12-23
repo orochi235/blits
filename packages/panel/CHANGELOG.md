@@ -18,6 +18,9 @@ section here.
 - The floating window fits the available height when mobile browser bars are visible.
 - Channels pulled into one shared array each plot their own values, not those of the one written
   last.
+- A probe of one `role` no longer replaces the subject's own pose in the plots.
+- A `pull` made after a `probe` in the same frame plots the values it read. The probe's always
+  showed.
 
 ## 3.0.0
 

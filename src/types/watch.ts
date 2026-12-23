@@ -1,5 +1,5 @@
 import type { HistoryOptions } from './history.js';
-import type { Mix } from './mix.js';
+import type { Mix, ProbeOptions } from './mix.js';
 import type { Sent } from './patch.js';
 import type { Ball, Finder, Handle } from './voice.js';
 
@@ -163,6 +163,13 @@ export interface Probed<I, O> {
    * channel value that is a class instance comes back without its methods.
    */
   pose: Cloned<O>;
+  /** The role it asked for alone, as {@link ProbeOptions | `role`} gives it; absent for a probe of the whole pose. */
+  role?: string;
+  /**
+   * Its place among the frame's reads, which {@link WatchedFrame.probed | `probed`} and
+   * {@link WatchedFrame.pulled | `pulled`} number together. Older copies of blits may omit this.
+   */
+  order?: number;
 }
 
 /**
@@ -226,6 +233,8 @@ export interface Pulled<I> {
   columns: { [channel: string]: Float64Array | undefined };
   /** Numbers per subject in each column. Older copies of blits may omit this. */
   axes?: { [channel: string]: number | undefined };
+  /** Its place among the frame's reads, as {@link Probed.order | `Probed.order`} numbers them. */
+  order?: number;
 }
 
 /**

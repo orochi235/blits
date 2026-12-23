@@ -12,21 +12,31 @@ export const sampleOf = (
   frame: WatchedFrame<unknown, unknown>,
   subject: unknown,
 ): Sample | null => {
-  let pose: unknown;
-  for (const p of frame.probed) if (sameSubject(p.subject, subject)) pose = p.pose;
+  let probe: (typeof frame.probed)[number] | undefined;
+  // A probe of one role reads that role alone, not the pose the subject shows.
+  for (const p of frame.probed)
+    if (p.role === undefined && p.pose !== undefined && sameSubject(p.subject, subject)) probe = p;
+  // After a probe, only the pulls made since count, each over the channels it wrote. An older copy
+  // of blits numbers no read, so its probe stands.
+  const since = probe?.order;
+  const pulls =
+    probe === undefined
+      ? frame.pulled
+      : frame.pulled.filter((p) => since !== undefined && (p.order ?? since) > since);
+  const pulled = pulledPose(e, pulls, subject);
+  let pose: unknown = probe?.pose;
   let read = false;
-  if (pose === undefined) {
-    const pulled = pulledPose(e, frame.pulled, subject);
-    pose = pulled;
-    if (pulled === undefined || e.channels.some((name) => !Object.hasOwn(pulled, name)))
-      try {
-        const whole = e.read(subject);
-        pose = pulled === undefined ? whole : { ...(whole as object), ...pulled };
-        read = true;
-      } catch {
-        if (pulled === undefined) return null;
-      }
-  }
+  if (
+    probe === undefined &&
+    (pulled === undefined || e.channels.some((name) => !Object.hasOwn(pulled, name)))
+  )
+    try {
+      pose = e.read(subject);
+      read = true;
+    } catch {
+      if (pulled === undefined) return null;
+    }
+  if (pulled !== undefined) pose = { ...(pose as object | undefined), ...pulled };
   const weights: Record<number, number> = {};
   for (const h of frame.voices)
     try {

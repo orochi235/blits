@@ -155,9 +155,18 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       swap(mix, 'probe', (subject: unknown, out?: unknown, opts?: Parameters<Any['probe']>[2]) => {
         if (mix.readDepth > 0 || reading.mix !== null) return probe.call(mix, subject, out, opts);
         const pose = probe.call(mix, subject, out, opts);
-        recordFrame(mix, (frame) => frame.probed.push({ subject, pose: copyPose(pose) }), [
-          subject,
-        ]);
+        const role = opts?.role;
+        recordFrame(
+          mix,
+          (frame) =>
+            frame.probed.push({
+              subject,
+              pose: copyPose(pose),
+              order: readsIn(frame),
+              ...(role === undefined ? {} : { role }),
+            }),
+          [subject],
+        );
         return pose;
       }),
       swap(mix, 'pull', (subjects: Iterable<unknown>, into: Record<string, Float64Array>) => {
@@ -172,7 +181,8 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
           const axes = Object.fromEntries(resolved.map(({ key, axes }) => [key, axes]));
           recordFrame(
             mix,
-            (frame) => frame.pulled.push({ subjects: [...read], columns, axes }),
+            (frame) =>
+              frame.pulled.push({ subjects: [...read], columns, axes, order: readsIn(frame) }),
             read,
           );
         });
@@ -278,6 +288,9 @@ export function untap(mix: Any): void {
   ctl.tapped--;
   fit(mix.transport);
 }
+
+/** How many reads a frame holds, which numbers the next. */
+const readsIn = (frame: Frame): number => frame.probed.length + frame.pulled.length;
 
 /** Records the read before publishing an older frame that can reenter the mix. */
 function recordFrame(

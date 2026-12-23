@@ -1,0 +1,141 @@
+import {
+  type Channel,
+  kit,
+  type Mix,
+  mix,
+  patch,
+  sum,
+  type Watched,
+  type WatchedFrame,
+  watched,
+} from '@msb235/blits';
+import { afterEach, describe, expect, it } from 'vitest';
+import { sampleOf } from '../src/samples.js';
+
+interface Pose {
+  x: number;
+  y: number;
+}
+const K = kit<Pose>({ x: sum() as Channel<number>, y: sum() as Channel<number> });
+const s = 's';
+
+const closing: (() => void)[] = [];
+afterEach(() => {
+  for (const close of closing.splice(0)) close();
+});
+
+function made(opts: Parameters<typeof mix<string, Pose>>[1] = {}) {
+  const m = mix<string, Pose>(K, opts);
+  closing.push(() => m.close());
+  const e = watched()
+    .entries()
+    .find((entry) => entry.mix === (m as unknown)) as Watched;
+  return { m, e };
+}
+
+/** What the panel plots for `s` in each frame a host read by `read`, as `x`, `y` and `read`. */
+function plotted(reads: ((m: Mix<string, Pose>, set: (v: number) => void) => void)[]) {
+  const { m, e } = made();
+  let value = 1;
+  const set = (v: number) => {
+    value = v;
+  };
+  m.cue({
+    patch: patch<string, Pose>(1000, () => ({ x: value, y: value * 10 }), { writes: ['x', 'y'] }),
+    role: 'arm',
+  });
+  m.cue({
+    patch: patch<string, Pose>(1000, () => ({ x: 100, y: 100 }), { writes: ['x', 'y'] }),
+    role: 'leg',
+  });
+  const out: (number | boolean | undefined)[][] = [];
+  e.watch((frame) => {
+    const sample = sampleOf(e, frame as WatchedFrame<unknown, unknown>, s);
+    out.push([sample?.values.x, sample?.values.y, sample?.read]);
+  });
+  m.sync(0);
+  for (const read of reads) {
+    read(m, set);
+    m.sync(10);
+  }
+  return out;
+}
+
+const pullX = (m: Mix<string, Pose>) => m.pull([s], { x: new Float64Array(1) });
+
+describe('the reads of one frame', () => {
+  it('plots a pull made after a probe, over the channels it wrote', () => {
+    const read = (m: Mix<string, Pose>, set: (v: number) => void) => {
+      m.probe(s);
+      set(2);
+      m.touch(s);
+      pullX(m);
+    };
+    expect(plotted([read])).toEqual([[102, 110, false]]);
+  });
+
+  it('plots a probe made after a pull whole', () => {
+    const read = (m: Mix<string, Pose>, set: (v: number) => void) => {
+      pullX(m);
+      set(2);
+      m.touch(s);
+      m.probe(s);
+    };
+    expect(plotted([read])).toEqual([[102, 120, false]]);
+  });
+
+  it('leaves out a probe of one role', () => {
+    const role = (m: Mix<string, Pose>) => m.probe(s, undefined, { role: 'arm' });
+    expect(
+      plotted([
+        (m) => {
+          m.probe(s);
+          role(m);
+        },
+        role,
+      ]),
+    ).toEqual([
+      [101, 110, false],
+      [101, 110, true],
+    ]);
+  });
+
+  it('goes by the last read of each frame while the clock stands still', () => {
+    const { m, e } = made();
+    let value = 1;
+    m.cue({
+      patch: patch<string, Pose>(1000, () => ({ x: value, y: 0 }), { writes: ['x', 'y'] }),
+    });
+    const seen: [number, number | undefined][] = [];
+    e.watch((frame) => {
+      const sample = sampleOf(e, frame, s);
+      seen.push([frame.now, sample?.values.x]);
+    });
+    m.sync(0);
+    m.rate = 0;
+    for (const t of [10, 20, 30]) {
+      m.sync(t);
+      m.probe(s);
+      value++;
+      m.touch(s);
+      pullX(m);
+    }
+    m.sync(40);
+    expect(seen).toEqual([
+      [0, 2],
+      [0, 3],
+      [0, 4],
+    ]);
+  });
+
+  it('keeps the probe of a copy of blits that numbers no read', () => {
+    const { e } = made();
+    const frame = {
+      now: 0,
+      probed: [{ subject: s, pose: { x: 1, y: 2 } }],
+      pulled: [{ subjects: [s], columns: { x: new Float64Array([9]) }, axes: { x: 1 } }],
+      voices: [],
+    } as unknown as WatchedFrame<unknown, unknown>;
+    expect(sampleOf(e, frame, s)?.values).toEqual({ x: 1, y: 2 });
+  });
+});
