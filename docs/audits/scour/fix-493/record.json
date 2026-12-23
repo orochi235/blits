@@ -1,0 +1,213 @@
+{
+ "run": 493,
+ "areas": [
+  {
+   "area": "core.time.grid",
+   "ledgerCommit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "96ae05a287b8945c6326e36ce661966b0fe39775",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "test/engine/time/grid.test.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "test/engine/time/grid.test.ts",
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts",
+        "test/engine/time/grid.test.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts",
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts",
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "test/engine/time/grid.test.ts",
+        "src/engine/time/grid.ts",
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "test/engine/time/transport/ticker-grid.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] a member grid equal to the transport's is discarded (scour): fixed 45d4b6fb5",
+       "sha": "45d4b6fb5"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] writing the same grid interval does not restart its cells (scour): fixed 7f01a2a18",
+       "sha": "7f01a2a18"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] a wake listener can make a held transport grid write skip the next member (scour): fixed d4fa946bf. `commitGrids` can also run with wakes not held back, when a debugger's hold is freed, so ccc78021a guards it the same way. `dropGrids` only runs inside a seek, which already holds wakes back.",
+       "sha": "d4fa946bf"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] the next wake can skip a recorded grid change after a seek (scour): fixed 40e14fa22. `next` is now capped at the next recorded call of any kind. Cost: on a gridded mix, one lookup of that call per `next` query, or one per transport for `Transport.next`; nothing is added to `sync`.",
+       "sha": "40e14fa22"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] an empty transport ignores its own grid when answering next (scour): fixed 66e739983. On a grid, `Mix.next` before the first sync now also answers the timestamp it is given.",
+       "sha": "66e739983"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] a seek can restore a dropped member with its untaped grid still held (scour): fixed cf5b878e4. As the ruling directs, any host seek releases a dropped mix's held grid. A mix that stays dropped after that seek then reads its recorded grid, not the held one it was dropped with.",
+       "sha": "cf5b878e4"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] a compatible pair of held grid writes loses the transport grid at promotion (scour): fixed ccc78021a. Where both levels change over a recorded transport grid, promotion also tapes an extra \"off\" write, so each step is valid when replayed.",
+       "sha": "ccc78021a"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] a held grid can become active earlier than its write when a reverse drive stops (scour): fixed 933d0ad10",
+       "sha": "933d0ad10"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] a bare transport loses the grid it needs when it reverses (scour): fixed 5d4eab817. Cost: a shared transport with no history now keeps every grid it is set while playing forward, so its list grows with each `grid` write. It does not grow per frame.",
+       "sha": "5d4eab817"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] the grid starts the next cell early and next reports a different time (scour): fixed e749e5282",
+       "sha": "e749e5282"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] a recorded transport grid masks a member grid held over the tape (scour): fixed c06d80f51. A held grid equal to a transport grid that was already on when it was written still reads the transport's cells, as it does live.",
+       "sha": "c06d80f51"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] a trace can count the same boundary repeatedly on a fine grid (scour): fixed e749e5282",
+       "sha": "e749e5282"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] an inert ungridded member prevents a ticker from waiting for active grid boundaries (scour): fixed 300f183ec. Cost: `Transport.next` runs the at-rest check on a member only when that member would be the soonest.",
+       "sha": "300f183ec"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour493-core.time.grid-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 445,
+       "total": 445
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.7218152,
+     "minutes": 16.294283333333333
+    }
+   ]
+  }
+ ],
+ "commit": "96ae05a287b8945c6326e36ce661966b0fe39775",
+ "on": "main",
+ "started": "2026-12-23T17:49:25.090Z"
+}

@@ -1,0 +1,680 @@
+{
+ "area": "core.time.grid",
+ "commit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+ "files": [
+  "src/engine/time/grid-set.ts",
+  "src/engine/time/grid.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.247187,
+   "minutes": 1.4934333333333334,
+   "at": "2026-12-23T05:14:31.107Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2572294,
+   "minutes": 1.7434,
+   "at": "2026-12-23T05:16:18.360Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.22789479999999998,
+   "minutes": 1.37355,
+   "at": "2026-12-23T05:17:42.922Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.18401230000000002,
+   "minutes": 1.0069666666666668,
+   "at": "2026-12-23T05:18:44.580Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2383331,
+   "minutes": 1.6212,
+   "at": "2026-12-23T05:20:22.974Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.20553129999999997,
+   "minutes": 1.5341,
+   "at": "2026-12-23T05:21:56.390Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2247418,
+   "minutes": 1.3133666666666666,
+   "at": "2026-12-23T05:23:16.342Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A held member grid can make a recorded transport grid throw during replay.",
+   "where": "src/engine/time/grid-set.ts:54 (setGrid)",
+   "severity": "medium",
+   "scenario": "On a taped shared transport with an ungridded member, record a transport grid of 40 ms. Seek to before that write and set the member grid to 20 ms, which is allowed and held over the tape. Play across the recorded write. Its conflict check sees the held member grid and throws, although both writes succeeded and the held write is supposed to preserve playback of the tape.",
+   "size": "design",
+   "cause": "replay validates recorded settings against host overrides",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/grid-set.ts",
+    "src/engine/time/grid.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D17",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Committing a held grid can discard its cell origin.",
+   "where": "src/engine/time/grid-set.ts:72 (setGrid)",
+   "severity": "medium",
+   "scenario": "With an initial 100 ms grid, record a switch to 50 ms at time 500, seek back to 200, and set 50 ms at time 225. The held grid counts from 225 while playing the tape. When it commits after the recorded 50 ms write, releasing it exposes the same interval with origin 500. The setter returns early, so sampling jumps to a different alignment instead of retaining the held cells.",
+   "size": "line",
+   "cause": "interval-only equality check drops the explicit origin",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D18",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Next-frame scheduling misses grid changes before the next cell.",
+   "where": "src/engine/time/grid.ts:172 (nextBoundary)",
+   "severity": "medium",
+   "scenario": "With history and 100 ms cells, disable the grid at mix time 150 and sync to 175. Ask next for the retained host timestamp corresponding to mix time 125. At unit speed the next sample change is at 150, when the grid turns off. The answer extrapolates the old grid to 200.",
+   "size": "function",
+   "cause": "next boundary ignores upcoming grid marks",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/grid-set.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D19",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The next-frame query looks toward larger mix times during reverse playback.",
+   "where": "src/engine/time/grid-set.ts:106 (nextFrameAt)",
+   "severity": "medium",
+   "scenario": "Run a taped mix with a 100 ms grid backward at rate -1 from mix time 250. Ask next at the current wall time. The sample will change from 200 to 100 as the drive crosses below 200, but the query asks when the reverse drive will reach 300 and answers Infinity. A ticker can sleep while the mix should keep changing.",
+   "fix": [
+    "src/engine/time/grid.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/time/grid-set.ts"
+   ],
+   "size": "design",
+   "cause": "boundary search assumes increasing mix time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D20",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A grid transition makes a trace hold values across ungridded time.",
+   "where": "src/engine/time/grid.ts:193 (boundariesIn)",
+   "severity": "medium",
+   "scenario": "Trace a linear voice from 0 to 300 with a 100 ms mix grid disabled at time 150. The returned boundary list contains 100 and 150, so trace uses the exact step path for the whole window. It shows the value at 150 all the way to 300, even though the voice runs continuously once the grid is off.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "src/engine/trace/trace-steps.ts",
+    "src/engine/time/grid.ts"
+   ],
+   "size": "design",
+   "cause": "boundary list cannot represent continuously sampled stretches",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D21",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A trace ending on a grid edge returns the preceding cell's value at the endpoint",
+   "where": "src/engine/time/grid.ts:242 (boundariesIn)",
+   "severity": "medium",
+   "scenario": "With a rising voice on a 20 ms grid, trace from 0 to 40 without a trace grid. The collector emits 20 but excludes 40, and stepRun appends the value at 20 at the endpoint while claiming exactness. At 40 the mix samples the cell starting at 40.",
+   "fix": [
+    "src/engine/trace/trace-steps.ts",
+    "src/engine/time/grid.ts"
+   ],
+   "size": "function",
+   "cause": "the trace treats its endpoint as part of the preceding half-open cell",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D24",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A coarse trace request can throw on unused fine-grid boundaries",
+   "where": "src/engine/time/grid.ts:243 (boundariesIn)",
+   "severity": "low",
+   "scenario": "Give a mix a 1 ms grid and request a trace over 20 minutes with { grid: 1000 }. The trace asks for 1,201 samples and would read the rounded mix at those times. It enumerates over a million unused mix-grid edges first and throws.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "src/engine/time/grid.ts"
+   ],
+   "size": "function",
+   "cause": "exact-step enumeration also runs for explicitly sampled traces",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D26",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Repeating a held grid write during rewind can leave the current grid unchanged",
+   "where": "src/engine/time/grid-set.ts:111 (writeGrid)",
+   "severity": "medium",
+   "scenario": "Record an ungridded mix with history and a tape, set its rate to -1, and set grid to 20 at mix time 500 during the drive. Sync backward to 400. The drive preserves the held mark, which applies only from 500, so the grid at 400 is 0. Set grid to 20 again at 400. The equality check sees the future held mark and drops the call, leaving the grid off where the second write should turn it on.",
+   "fix": [
+    "src/engine/time/grid.ts",
+    "src/engine/time/grid-set.ts",
+    "test/engine/time/grid.test.ts"
+   ],
+   "size": "function",
+   "cause": "write deduplication compares the latest mark instead of the effective mark",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     7
+    ]
+   },
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D27",
+    "sightings": [
+     4,
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D9",
+   "claim": "A member grid that matches the transport's is discarded while the transport grid is on",
+   "where": "src/engine/time/grid-set.ts:56 (joinGrid), src/engine/time/grid-set.ts:106 (writeGrid)",
+   "severity": "medium",
+   "scenario": "Make a transport with grid 100 and give a member an explicit grid of 100, either at construction or by writing its grid afterward. Turn off the transport grid. The member now samples continuously because both entry points discarded the explicit setting. The transport's documented fallback should restore the member's own 100 ms grid.",
+   "fix": [
+    "test/engine/time/grid.test.ts"
+   ],
+   "size": "function",
+   "cause": "equal settings short-circuit before storing the member grid",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An empty transport ignores its own grid when answering next",
+   "where": "src/engine/time/grid-set.ts:162 (nextFrameOn)",
+   "severity": "low",
+   "scenario": "Sync an empty transport with a 100 ms grid at host times 0 and 30, then call next(30). It returns 30 although the transport clock's next cell starts at 100. It also returns 30 if the clock is paused there, where no cell can be reached.",
+   "fix": [
+    "src/engine/time/grid.ts",
+    "test/engine/time/grid.test.ts"
+   ],
+   "size": "function",
+   "cause": "empty-member shortcut ignores transport grid and pace",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An inert ungridded member prevents a ticker from waiting for active grid boundaries",
+   "where": "src/engine/time/grid-set.ts:163 (nextFrameOn)",
+   "severity": "medium",
+   "scenario": "Add a transport to a ticker with one animating member on a 100 ms grid and one inert member with no grid. The inert member always contributes the current timestamp, so the ticker syncs again between the active member's cell boundaries. The transport should schedule against the members that need a frame.",
+   "fix": [
+    "test/engine/time/transport/ticker-grid.test.ts"
+   ],
+   "size": "function",
+   "cause": "minimum includes inert members",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A recorded transport grid masks a member grid held over the tape",
+   "where": "src/engine/time/grid.ts:185 (gridMarkOf)",
+   "severity": "medium",
+   "scenario": "On a taped transport, record a shared grid of 40 at time 500 and another host call at 700. Seek to 200 and set a member grid of 25 while the shared grid is still off. Play to 560. The host's 25 ms grid is still held because a call remains ahead, but the member samples 540 using the recorded shared grid instead of 550 using the held grid. The held setting should control the member until it is dropped or resolves against the tape.",
+   "fix": [
+    "test/engine/time/grid.test.ts",
+    "src/engine/time/grid.ts",
+    "src/engine/time/grid-set.ts"
+   ],
+   "size": "design",
+   "cause": "shared grid precedence ignores held member overrides",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The next wake can skip a recorded grid change after a seek",
+   "where": "src/engine/time/grid-set.ts:153 (nextFrameAt)",
+   "severity": "medium",
+   "scenario": "Start a taped mix on a 100 ms grid, change it to 10 ms at mix time 250, advance, then seek to 225 and resume at rate 1. At 225, next computes its upper edge as 300 because the 250 setting has been cut from the line and remains on the tape. A ticker can sleep through the grid change and the intervening 10 ms cells. The next wake should be no later than when the recorded write is reached.",
+   "fix": [
+    "test/engine/time/grid.test.ts",
+    "src/engine/time/grid-set.ts"
+   ],
+   "size": "function",
+   "cause": "scheduling uses grid marks already applied and omits upcoming tape calls",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A compatible pair of held grid writes loses the transport grid at promotion",
+   "where": "src/engine/time/grid-set.ts:185 (commitGrids)",
+   "severity": "medium",
+   "scenario": "On a taped shared transport with a member's own 50 ms grid and no transport grid, seek back with an unrelated recorded call still ahead. Turn the member grid off, then set the transport grid to 25 ms. Both assignments succeed and the member samples on the shared 25 ms grid. Play past the last recorded call. Promotion checks the shared write against the member's recorded 50 ms before promoting its held off write, so the shared write is discarded and the member ends up with no grid. The accepted pair should survive promotion when the tape made no intervening grid changes.",
+   "size": "function",
+   "cause": "promotion validates the transport before applying its members' pending grid changes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Writing the same grid interval does not restart its cells",
+   "where": "src/engine/time/grid-set.ts:113 (writeGrid)",
+   "severity": "medium",
+   "scenario": "Create a standalone mix with a 100 ms grid, sync to mix time 130, and assign mix.grid = 100. The public setter says writes count their cells from the current clock time, so the sampled time should become 130 and the next forward boundary should be 230. The write is discarded, leaving sampled time at 100 and the boundary at 200.",
+   "size": "function",
+   "cause": "omitted origin is treated as an unchanged origin",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "src/engine/time/grid-set.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A bare transport loses the grid it needs when it reverses",
+   "where": "src/engine/time/grid.ts:151 (GridLine.shed)",
+   "severity": "medium",
+   "scenario": "Start an empty transport on a 100 ms grid, sync to mix time 100, set its grid to 50, and sync to 150. With no history, that sync sheds the original mark. Set rate to -1 and sync until the clock reads 80. The transport still reports 50 because recordedAt falls back to the first surviving mark even before its start. The original 100 ms grid should apply before 100 on the documented bare reverse clock.",
+   "fix": [
+    "src/engine/time/grid.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "trimming assumes the retention floor cannot move backward",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A seek can restore a dropped member with its untaped grid still held",
+   "where": "src/engine/time/grid-set.ts:171 (heldLines)",
+   "severity": "medium",
+   "scenario": "On a taped shared transport, leave a future call, seek back to 200, and give a member a new 25 ms grid while the transport is ungridded. Advance to 250, drop that member, then seek to 225. The seek drops overlays only on current members before it restores the dropped member. At 225 the restored member still samples on the untaped grid held from 200, though the seek should restore its recorded grid.",
+   "fix": [
+    "src/engine/time/grid-set.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "overlay cleanup excludes members that the seek can restore",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A held grid can become active earlier than its write when a reverse drive stops",
+   "where": "src/engine/time/grid-set.ts:192 (commitGrids)",
+   "severity": "medium",
+   "scenario": "On a taped mix with initial grid 100, sync from 0 to 500 without host calls, start a reverse drive, and write grid 40 at 500. Sync backward to 450, where the held write is correctly out of force. Set rate to 0 and sync again. With no calls ahead the drive ends and promotion installs the 40 ms grid at 450 using origin 500, changing the sampled time from 400 to 420 while the clock stands still. The write originally only applied from 500.",
+   "size": "design",
+   "cause": "promotion substitutes the current time for the held mark's effective time",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A wake listener can make a held transport grid write skip the next member",
+   "where": "src/engine/time/grid-set.ts:121 (writeGrid)",
+   "severity": "medium",
+   "scenario": "Seek back on a taped transport with two members and sync short of its next recorded call, so a grid write takes the held path. With both members ready to be woken, let the first member's onWake listener drop itself. Its removal shifts the second member into the first slot of the live members array while that array is being iterated. The second member sees the new grid but receives neither the stir nor its own wake for the change.",
+   "size": "function",
+   "cause": "synchronous member wake inside live array iteration",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The grid starts the next cell early and next reports a different transition time",
+   "where": "src/engine/time/grid.ts:173 (snap)",
+   "severity": "low",
+   "scenario": "With the 30-day interval used in the ticker grid tests and origin 0, sample one millisecond before the first boundary. The fixed 1e-9 adjustment amounts to about 2.6 ms at this grid size, so the sample rounds up to day 30. A next call at four milliseconds before the boundary still schedules day 30 itself, after the sample has already changed.",
+   "size": "function",
+   "cause": "fixed fractional-cell tolerance exceeds timestamp rounding error",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A trace can count the same boundary repeatedly on a fine grid",
+   "where": "src/engine/time/grid.ts:212 (nextBoundary), src/engine/time/grid.ts:233 (boundariesIn)",
+   "severity": "medium",
+   "scenario": "At mix time 32768, set `m.grid = 0.001` (the spacing used in the grid trace tests) and trace from 32768 to 32769 on the mix's grid. The first calculated edge is the floating-point sum `32768 + 0.001`. Subtracting the origin gives about 0.0009999999966, so even with the 1e-9 cell allowance, `snap` puts that computed edge back in the first cell. The next iteration returns the very same edge. The trace throws its point-limit error instead of advancing through roughly 1000 boundaries. A next-frame query at the repeated edge can also ask for a frame immediately instead of the next cell.",
+   "size": "function",
+   "cause": "the computed upper edge can round back into its starting cell",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.time.owner",
+  "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+  "reviewAt": "e36ca124e3b497b73faf7940de998527dfd4f37a",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.20701969999999997,
+    "minutes": 1.6686833333333333,
+    "at": "2026-12-20T01:16:14.415Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2263169,
+    "minutes": 1.7679666666666667,
+    "at": "2026-12-20T01:18:01.565Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2014627,
+    "minutes": 1.4347,
+    "at": "2026-12-20T01:19:28.606Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.3022319,
+    "minutes": 2.0726,
+    "at": "2026-12-23T00:31:20.759Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.3315593,
+    "minutes": 2.0812,
+    "at": "2026-12-23T00:33:40.308Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   }
+  ],
+  "after": 3,
+  "lines": 743,
+  "kept": 0.94
+ },
+ "reviewAt": "92156c71634993f1421533d2fcc1c1210c683f6d",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "c697bf2dc68fc0bc502564604afecd5f66759098",
+   "to": "92156c71634993f1421533d2fcc1c1210c683f6d",
+   "kept": 1
+  }
+ ],
+ "lines": 466
+}
