@@ -128,10 +128,37 @@ test('a live checkpoint with an infinite clip coordinate fails against finite re
   try {
     frame(s, 0);
     expect(
-      (await s.check()).some((f) => f.kind === 'fail' && f.what.includes('live Infinity fresh')),
+      (await s.check()).some(
+        (f) => f.kind === 'fail' && f.what.includes('live (pulled) Infinity,'),
+      ),
     ).toBe(true);
   } finally {
     s.close();
+  }
+});
+
+test('a pull that disagrees with a projection is reported against the live read, not the frame rate', async () => {
+  const builds = timelineBuild.build;
+  const built = vi.spyOn(timelineBuild, 'build').mockImplementation((...args) => {
+    const t = builds(...args);
+    const pull = t.m.pull.bind(t.m);
+    vi.spyOn(t.m, 'pull').mockImplementation((subjects, out) => {
+      pull(subjects, out);
+      t.x[0] = (t.x[0] as number) + 100;
+      return out;
+    });
+    return t;
+  });
+  const s = timeline({ seed: 1, size: 0.1, lanes: false });
+  try {
+    for (let f = 0; f <= 3; f++) frame(s, f);
+    const found = await s.check();
+    expect(found).toHaveLength(4);
+    for (const { what } of found) expect(what).toContain('clip 0 x live (pulled)');
+    expect(s.stats().framedAt).toBe(0);
+  } finally {
+    s.close();
+    built.mockRestore();
   }
 });
 

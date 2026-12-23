@@ -62,7 +62,10 @@ export const timeline: Make = ({ seed, size, lanes }) => {
     wasScrubbing = scrubbing;
   }
 
-  /** Runs fresh references on their own frame grids and projects the checkpoints between syncs. */
+  /**
+   * Runs fresh references on their own frame grids and projects every checkpoint from them, so they
+   * differ from each other by frame length alone.
+   */
   function check(): Finding[] {
     const found: Finding[] = [...ed.findings()];
     const order = kept.slice().sort((a, b) => a.at - b.at || a.frame - b.frame);
@@ -114,7 +117,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
             at: cp.frame,
             what:
               `frame ${cp.frame}, reel at ${cp.at.toFixed(3)} (mix time ${cp.now.toFixed(3)}): ` +
-              `clip ${clip} ${field} live ${cp.values[k]} fresh ${base.got[k]}, ${failing.length} of ${width} numbers differ; ` +
+              `clip ${clip} ${field} live (pulled) ${cp.values[k]}, fresh (projected) ${base.got[k]}; ${failing.length} of ${width} numbers differ; ` +
               `recent: ${cp.recent.join('; ')}`,
           });
         }

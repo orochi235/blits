@@ -138,12 +138,11 @@ export function copyInto(t: Timeline, out: Float64Array): void {
   out.set(t.tint, t.clips.length * 2);
 }
 
-/** Reads an exact reel time without changing the reference timeline's cadence. */
+/**
+ * Reads the pose at an exact time, always by projection: a sync there would change the reference
+ * timeline's cadence, and a pull where a frame happens to land would change how it is read.
+ */
 export function readAt(t: Timeline, at: number, out: Float64Array): void {
-  if (at === t.m.now) {
-    readInto(t, out);
-    return;
-  }
   const projection = t.m.project(at);
   const pose = t.m.pose();
   const n = t.clips.length;
