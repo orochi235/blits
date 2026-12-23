@@ -8,7 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
-- A fractional stagger on the GPU stays in its current pass until the subject reaches the seam.
+- A fractional stagger on the GPU stays in its current pass until the subject reaches the seam,
+  and is on the start, seam or end it lands on exactly.
 
 - Seeking back restores capped fixed steps from the frames that actually read each subject.
 

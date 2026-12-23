@@ -346,3 +346,52 @@ test('a fractional stagger preserves the pass around the seam', async (device) =
   g.close();
   cpu.close();
 });
+
+test('subjects exactly on a fractional start, seam or end read it as the CPU does', async (device) => {
+  type Cell = { k: number; delay: number };
+  type Pose = { v: number };
+  for (const duration of [1000 / 60, 1000 / 3, 0.1, 700.7])
+    for (const [passes, now] of [
+      [Number.POSITIVE_INFINITY, 40 * duration],
+      [Number.POSITIVE_INFINITY, 3_600_000.1],
+      [3, 7 * duration],
+    ] as const) {
+      // Each is k passes in at now; k 0 starts there, and 3 ends a finite one. A delay whose f64
+      // rounding leaves its clock beside the edge is no exact hit.
+      const cells = Array.from({ length: 8 }, (_, k) => ({ k, delay: now - k * duration })).filter(
+        (c) => c.delay >= 0 && now - c.delay === c.k * duration,
+      );
+      if (cells.length < 2) throw new Error(`no exact seam for ${duration} ms at ${now}`);
+      const patch = shaderPatch<Cell, Pose>(duration, {
+        wgsl: 'out.v = 1.0 + phase + 2.0 * f32(pass_index);',
+        at: (phase, _cell, s) => ({ v: 1 + phase + 2 * s.pass }),
+        writes: ['v'],
+      });
+      const make = (engine?: ReturnType<typeof gpu>) => {
+        const m = mix<Cell, Pose>(kit({ v: sum() }), { engine });
+        m.sync(0);
+        const loop = passes === Number.POSITIVE_INFINITY ? true : passes;
+        m.cue({ patch, subjects: cells, stagger: (c) => c.delay, loop });
+        return m;
+      };
+      const g = make(gpu({ device }));
+      const cpu = make();
+      const side = gpuOf(g);
+      side.subjects(cells, () => ({}));
+      side.channel('v');
+      await side.ready;
+      g.sync(now);
+      cpu.sync(now);
+      const ch = side.channel('v');
+      if (ch === null) throw new Error('expected staggered channel on the GPU');
+      const values = await readBack(device, ch.buffer, ch.offset, cells.length * 4);
+      for (const [i, c] of cells.entries())
+        close(
+          values[i] as number,
+          cpu.probe(c).v,
+          `${duration} ms, ${passes} passes, at ${now} row ${i}`,
+        );
+      g.close();
+      cpu.close();
+    }
+});

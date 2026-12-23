@@ -109,7 +109,8 @@ test('blits_clock matches before, shownTime, phaseAt, passAt and phaseBefore', a
       samples.push({ c, raw, near: false, noClock: true });
   }
 
-  const IN = 8;
+  const IN = 10;
+  const lost = (x: number) => x - Math.fround(x);
   const buf = new ArrayBuffer(samples.length * IN * 4);
   const f = new Float32Array(buf);
   const u = new Uint32Array(buf);
@@ -123,13 +124,16 @@ test('blits_clock matches before, shownTime, phaseAt, passAt and phaseBefore', a
     f[i * IN + 4] = duration;
     u[i * IN + 5] = passBits(duration > 0 ? B / duration : 0);
     u[i * IN + 6] = passBits(finite ? passes - 1 : 0);
+    f[i * IN + 7] = lost(-B);
+    f[i * IN + 8] = finite ? lost(duration * passes - B) : 0;
+    f[i * IN + 9] = lost(duration);
   });
   const got = await run(
     device,
     buf,
     IN,
     4,
-    `let c = blits_clock(ins[b], 0.0, bitcast<u32>(ins[b + 1u]), ins[b + 2u], ins[b + 3u], ins[b + 4u], bitcast<i32>(ins[b + 5u]), bitcast<i32>(ins[b + 6u]));
+    `let c = blits_clock(ins[b], 0.0, 0.0, bitcast<u32>(ins[b + 1u]), ins[b + 2u], ins[b + 7u], ins[b + 3u], ins[b + 8u], ins[b + 4u], ins[b + 9u], bitcast<i32>(ins[b + 5u]), bitcast<i32>(ins[b + 6u]));
   outs[o] = select(0.0, 1.0, c.shows);
   outs[o + 1u] = c.elapsed;
   outs[o + 2u] = c.phase;
@@ -186,7 +190,7 @@ test('blits_clock saturates the pass after applying a subject offset', async (de
     input,
     2,
     2,
-    `let c = blits_clock(ins[b + 1u], 0.0, ${Flag.BEGINLESS}u, 0.0, 0.0, 1.0, bitcast<i32>(ins[b]), 0i);
+    `let c = blits_clock(ins[b + 1u], 0.0, 0.0, ${Flag.BEGINLESS}u, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, bitcast<i32>(ins[b]), 0i);
   let bits = bitcast<u32>(c.pass_index);
   outs[o] = f32(bits & 0xffffu);
   outs[o + 1u] = f32(bits >> 16u);`,
@@ -205,7 +209,7 @@ test('a rounded remainder does not carry a staggered subject over the seam', asy
     Float32Array.of(-0.000001, 0).buffer,
     1,
     2,
-    `let c = blits_clock(ins[b], 0.0, 0u, -100.0, 0.0, 100.0, 1i, 0i);
+    `let c = blits_clock(ins[b], 0.0, 0.0, 0u, -100.0, 0.0, 0.0, 0.0, 100.0, 0.0, 1i, 0i);
       outs[o] = c.phase; outs[o + 1u] = f32(c.pass_index);`,
     new Float32Array(2),
     CLOCK_WGSL,
@@ -221,13 +225,17 @@ test('clock residuals distinguish either side of a start, pass seam and span', a
   for (const base of [0, 2_000_000])
     for (const edge of [0, 1000, 3000])
       for (const residual of [-0.00001, 0, 0.00001]) samples.push([edge - base, residual, base]);
+  // The kernel reads its flags from the table; a literal's would let the compiler fold the residuals.
+  const input = Float32Array.from(samples.flatMap((s) => [...s, 0]));
+  const flags = new Uint32Array(input.buffer);
+  for (let i = 0; i < samples.length; i++) flags[i * 4 + 3] = Flag.FINITE | Flag.HIDES_PAST;
   const got = await run(
     device,
-    Float32Array.from(samples.flat()).buffer,
-    3,
+    input.buffer,
+    4,
     3,
     `let base = ins[b + 2u];
-      let c = blits_clock(ins[b], ins[b + 1u], ${Flag.FINITE | Flag.HIDES_PAST}u, -base, 3000.0 - base, 1000.0, i32(base / 1000.0), 2i);
+      let c = blits_clock(ins[b], ins[b + 1u], 0.0, bitcast<u32>(ins[b + 3u]), -base, 0.0, 3000.0 - base, 0.0, 1000.0, 0.0, i32(base / 1000.0), 2i);
       outs[o] = select(0.0, 1.0, c.shows);
       outs[o + 1u] = f32(c.pass_index);
       outs[o + 2u] = c.phase;`,

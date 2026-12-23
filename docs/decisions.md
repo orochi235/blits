@@ -275,7 +275,9 @@ DevTools extension's are in their READMEs.
 
 The GPU keeps the staggered subject clock in two parts when it classifies a start, pass seam or
 end. The residual breaks a tie at a rounded edge, preserving the CPU's pass until the subject
-actually reaches the seam.
+actually reaches the seam. The start, span and duration carry their own residuals too: an edge at
+5 × 1000/60 ms is no f32, and a clock exactly on it would otherwise read as just short of it.
+Two f32s hold about 48 bits, so a clock closer to an edge than that counts as on it.
 
 ## Capped fixed steps on seek
 
