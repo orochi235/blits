@@ -8,6 +8,7 @@ import { nowSoFar } from '../time/now.js';
 
 import { outTarget, startOf } from '../time/place.js';
 import { VoiceHandle } from '../voice/handle.js';
+import { aimsAt } from '../voice/records/chain.js';
 import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
 import { partEnd } from './arcs.js';
@@ -174,6 +175,9 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   let last = Number.NEGATIVE_INFINITY;
   let enters = Number.POSITIVE_INFINITY;
   let leaves = Number.NEGATIVE_INFINITY;
+  /** When what is being taken in shows last, and when a fade of its own takes it out. */
+  let shownTo = Number.NEGATIVE_INFINITY;
+  let gone = Number.POSITIVE_INFINITY;
   let from = Number.POSITIVE_INFINITY;
   let to = Number.NEGATIVE_INFINITY;
   const visit = (a: number, b: number): void => {
@@ -184,14 +188,25 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
     if (hi > to) to = hi;
     for (const [x, y] of shown) {
       const shownLo = lo > x ? lo : x;
-      const shownHi = hi < y ? hi : y;
+      const shownHi = Math.min(hi, y, gone);
       if (!(shownHi > shownLo)) continue;
       if (shownLo < enters) enters = shownLo;
-      if (shownHi > leaves) leaves = shownHi;
+      if (shownHi > shownTo) shownTo = shownHi;
     }
+  };
+  /**
+   * Counts what `visit` took in. Past its last pass it shows on through a fade begun before that ended,
+   * as far as nothing else cuts it; one begun after, as over a frozen frame, fades no pass.
+   */
+  const count = (): void => {
+    if (fadesOn && fades < shownTo)
+      for (const [x, y] of shown)
+        if (x <= shownTo && y > shownTo) shownTo = Math.max(shownTo, Math.min(y, gone));
+    if (shownTo > leaves) leaves = shownTo;
   };
   /** Takes in the passes of subjects `soon` to `late` into the voice, leaving theirs in `from` and `to`. */
   const take = (soonest: number, latest: number): void => {
+    shownTo = Number.NEGATIVE_INFINITY;
     from = Number.POSITIVE_INFINITY;
     to = Number.NEGATIVE_INFINITY;
     const lo = endless ? Number.NEGATIVE_INFINITY : soonest;
@@ -207,6 +222,7 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
       const b = reachStage(s, s.way > 0 ? hi : lo);
       visit(a > s.from ? a : s.from, b < s.to ? b : s.to);
     }
+    count();
     if (from < first) first = from;
     if (to > last) last = to;
   };
@@ -214,11 +230,13 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   const subjects: SubjectTiming<I>[] = [];
   if (owns) {
     visit(least, markOf(mix, voice, 'end') ?? Number.POSITIVE_INFINITY);
+    count();
     first = from;
     last = to;
   } else if (met === undefined || met.length === 0) take(voice.soonest, voice.latest);
   else
     for (const { subject, delay } of met) {
+      gone = partedAt(voice, subject);
       take(delay, delay);
       const none = !(to > from);
       subjects.push({
@@ -228,9 +246,6 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
         to: none ? start : hostOf(mix, to),
       });
     }
-
-  // Past its last pass it shows on through such a fade, as far as nothing else cuts it.
-  if (fadesOn) for (const [x, y] of shown) if (x <= leaves && y > leaves) leaves = y;
 
   const reached = met === undefined || met.length > 0;
   const shows: Stretch | undefined =
@@ -252,7 +267,14 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   };
 }
 
-/** The subjects of `asked` the voice reaches, each with its `stagger`. */
+/** When a subject's own fade out of a voice is over, mix time; Infinity for none. */
+function partedAt<I, O>(voice: Voice<I, O>, subject: I): number {
+  const ramp = voice.parts?.get(subject);
+  if (ramp !== undefined) return ramp.at + ramp.over;
+  return voice.parted?.get(subject)?.at ?? Number.POSITIVE_INFINITY;
+}
+
+/** The subjects of `asked` the voice reaches, or did until they faded out of it, each with its `stagger`. */
 function delaysOf<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
@@ -265,11 +287,17 @@ function delaysOf<I, O>(
   let swept = false;
   for (const subject of asked) {
     const met = voice.subjects.get(subject);
-    if (!(met?.reaches ?? mix.aims(voice, subject))) continue;
+    const parted = voice.parted?.has(subject) === true;
+    if (
+      !(
+        met?.reaches ?? (parted ? aimsAt(mix, voice, subject, -Infinity) : mix.aims(voice, subject))
+      )
+    )
+      continue;
     let delay = voice.sharing ? undefined : met?.delay;
     if (delay === undefined) {
-      delay = staggers ? delayAhead(mix, voice, subject, hold, swept) : 0;
-      swept = true;
+      delay = staggers ? delayAhead(mix, voice, subject, parted ? false : hold, swept) : 0;
+      swept ||= !parted;
     }
     out.push({ subject, delay });
   }

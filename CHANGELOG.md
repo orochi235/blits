@@ -15,6 +15,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Mix.timing`'s `shows` ends with a voice's last pass where a fade begins after it, over the frame a freeze holds. It ran to
+  the end of the fade.
+
+- `Mix.timing`'s `shows` ends where the subjects asked about have faded out of the voice, and `subjects` keeps one that has.
+  A `fade({ subject })` was ignored while it ran, and once over the subject was left out as if it never showed.
+
 - `Mix.timing` with `{ loop }` keeps a fade the host set, on the voice or an owner of it, once the voice's own passes run out
   during that fade. It dropped the fade then, and said the voice showed to the end of the passes asked about.
 

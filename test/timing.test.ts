@@ -503,6 +503,59 @@ it('a fade begun in the passes counts to its end, past the last pass', () => {
   }
 });
 
+it('a fade begun over a frozen frame, its last pass over, adds nothing to when the passes show', () => {
+  for (const [out, to] of [
+    [500, 400],
+    [350, 550],
+  ]) {
+    const m = made();
+    const h = m.cue({ patch: on(), freeze: 'after', fade: { out: 200 }, anchor: { out } });
+    for (const t of [0, 300, 450, 520]) {
+      m.sync(t);
+      expect(m.timing(h).shows).toEqual({ from: 0, to });
+    }
+    expect(m.timing(h, { loop: 2 }).shows).toEqual({ from: 0, to: 550 + (out === 500 ? 150 : 0) });
+  }
+  // Brought back into its passes, it fades from them.
+  const m = made();
+  const h = m.cue({
+    patch: on(),
+    seek: 500,
+    freeze: 'after',
+    fade: { out: 200 },
+    anchor: { out: 850 },
+  });
+  h.ramp(-1, 400);
+  expect(m.timing(h).shows).toEqual({ from: 500, to: 1050 });
+});
+
+it('a subject shows until its own fade out of the voice is over, during it and after', () => {
+  for (const subjects of [[0], [0, 1], undefined]) {
+    const m = made();
+    const h = m.cue({ patch: on(), ...(subjects ? { subjects } : {}), stagger: (s) => 100 * s });
+    const asked = (s: number[]) => m.timing(h, { subjects: s });
+    for (const t of [0, 100]) m.sync(t);
+    h.fade({ subject: 0, over: 50 });
+    for (const t of [100, 149, 150, 200]) {
+      m.sync(t);
+      expect(asked([0]).shows).toEqual({ from: 0, to: 150 });
+      expect(asked([0]).plays).toEqual({ from: 0, to: 400 });
+      if (subjects?.length !== 1) expect(asked([0, 1]).shows).toEqual({ from: 0, to: 500 });
+    }
+  }
+  const m = made();
+  const h = m.cue({ patch: on(), start: 200, subjects: [0] });
+  m.sync(0);
+  h.fade({ subject: 0, over: 50 });
+  expect(m.timing(h).state).toBe('never');
+  // The voice's own fade carries only the subjects still in it past their passes.
+  const k = m.cue({ patch: on(), start: 0, subjects: [0, 1] });
+  k.fade({ subject: 0, over: 50 });
+  k.fade({ at: 350, over: 200 });
+  expect(m.timing(k, { subjects: [0] }).shows).toEqual({ from: 0, to: 50 });
+  expect(m.timing(k).shows).toEqual({ from: 0, to: 550 });
+});
+
 it('a fade under an owner running back counts to its end, past the voice’s start', () => {
   const m = made();
   const owner = m.owns({ rate: -0.5, seek: 1075, start: 225 });
