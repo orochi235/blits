@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- A host may sync between `prepare` and the `seek` it is for. The next sync let go of the pushes and goals `prepare` had
+  loaded, and the seek replayed the world with later ones.
 - Authored holds `prepare` loaded are kept for the seek as long as the mix keeps what it loaded, and then let go of.
   Those of a paused stretch stayed in memory for as long as the mix stayed paused, and the rest went at the next sync.
 - Seeking back and playing on again and again no longer keeps the authored holds of every run it replaced.

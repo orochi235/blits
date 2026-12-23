@@ -216,6 +216,7 @@ export class FrameLog implements Pages {
 
   /** Lets go of the branches aside that forked before `t`, which a seek from memory no longer reaches. */
   forget(t: number, page?: (records: readonly Paged[]) => void): void {
+    if (this.fresh()) return;
     for (const [key, kept] of this.aside) {
       if (kept.from >= t) continue;
       // Alternate futures survive a cut even when the seek returns to before their fork.
@@ -265,8 +266,12 @@ export class FrameLog implements Pages {
     list.splice(start, end - start, frame);
   }
 
-  /** Takes out the frames older than `t`, but the last of them, which a step at `t` may still read. */
+  /**
+   * Takes out the frames older than `t`, but the last of them, which a step at `t` may still read.
+   * None go while a seek may still use what a load brought back, which replays from them.
+   */
   takeBefore(t: number): Frame[] | undefined {
+    if (this.fresh()) return undefined;
     const list = this.list;
     let old = 0;
     while (old < list.length - 1 && (list[old + 1] as Frame).at < t) old++;

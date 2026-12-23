@@ -120,3 +120,25 @@ it('keeps the holds a prepare loaded for the seek, then ages them out while stil
   const x = (sim.world() as unknown as R2.World).getRigidBody(0).translation().x;
   expect(x).toBe(105);
 });
+
+it('replays the pushes a prepare loaded when the host syncs on before the seek', async () => {
+  const { sim, ball } = posed(100, memory());
+  ball.simulated.weight = 1;
+  let force = 1;
+  ball.drive({
+    patch: patch<object, Pose2>(0, () => ({ force: [force, 0] }), { writes: ['force'] }),
+  });
+  const vx = () => (sim.world() as unknown as R2.World).getRigidBody(0).linvel().x;
+  let want = 0;
+  for (let t = 0; t <= 1000; t += 10) {
+    if (t === 100) force = 50;
+    sim.sync(t);
+    if (t === 70) want = vx();
+  }
+  expect(want).toBeGreaterThan(0);
+  await sim.mix.prepare(70);
+  sim.sync(1010);
+  sim.sync(1020);
+  sim.mix.seek(70);
+  expect(vx()).toBeCloseTo(want, 5);
+});
