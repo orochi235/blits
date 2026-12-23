@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A bare name in a show cue's anchor follows the cue of that name, even where a kind gave another cue's voice the same name. It
+  followed whichever of the two was cued last.
+
 - An anchor no longer follows a mark announced by a mix that has since been dropped, as `Transport.marks` no longer lists it. A voice
   placed on it before the drop keeps its time, and a seek back to before the drop has the mark answer again.
 

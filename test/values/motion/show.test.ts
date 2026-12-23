@@ -464,6 +464,35 @@ describe('a show', () => {
     expect(marksOf(m, 'beat').start).toBe(60);
   });
 
+  it.each([
+    ['layered, before it', 'bridge', false],
+    ['layered, after it', 'bridge', true],
+    ['unnamed, before it', undefined, false],
+    ['unnamed, after it', undefined, true],
+  ])('anchors to a cue by name over a voice of another cue named so: %s', (_, name, after) => {
+    const m = make();
+    const clash = { ...(name && { name }), kind: 'clash', length: 300 };
+    const intro = { name: 'intro', kind: 'a', length: 100 };
+    play(
+      m,
+      {
+        cues: [
+          ...(after ? [intro, clash] : [clash, intro]),
+          { name: 'next', kind: 'c', start: { after: 'intro' } },
+        ],
+      },
+      {
+        ...KINDS,
+        clash: (p, input) => {
+          const own = { name: 'intro', patch: flat('b')(p, input) as never };
+          return name === undefined ? own : [own, { patch: flat('b')(p, input) as never }];
+        },
+      },
+    );
+    at(m, 0);
+    expect(marksOf(m, 'next').start).toBe(100);
+  });
+
   it('anchors after the longest layer of a named kind cue', () => {
     const m = make();
     play(

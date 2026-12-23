@@ -42,7 +42,8 @@ export interface CueBase {
   /**
    * What other cues' anchors call it by. A layered cue's `in`, `coast`, `out`, and `end` are its last
    * layer's: when every layer is in, has coasted, has begun to fade out, and has left. Each is
-   * unknown while any layer's is.
+   * unknown while any layer's is. It wins over a name a kind gave a voice it made: one that is any
+   * cue's name in the show is taken off that voice.
    */
   name?: string;
   /** Ms on the show's clock, or an anchor to another cue. Default 0. */
