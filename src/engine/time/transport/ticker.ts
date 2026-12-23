@@ -33,6 +33,8 @@ const SLACK = 1;
  * a timer runs late by a few ms, and the frame after it lands on the display's next refresh.
  */
 const LEAD = 20;
+/** The longest a `setTimeout` waits, ms: past it, one fires at once. */
+const LONGEST = 2 ** 31 - 1;
 
 /**
  * One frame loop for any number of mixes. It runs while a mix would still change or something
@@ -74,7 +76,10 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     : (cb: (t: number) => void) => {
         // Over a whole interval to wait, the clock went back past the grid: due at once.
         const wait = Number.isNaN(last) ? 0 : last + interval - now();
-        return g.setTimeout(() => cb(now()), wait > interval ? 0 : Math.max(0, wait));
+        return g.setTimeout(
+          () => cb(now()),
+          wait > interval ? 0 : Math.min(LONGEST, Math.max(0, wait)),
+        );
       };
   const cancel = byFrame
     ? (opts.caf ??
@@ -96,8 +101,9 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   };
   // Set by `stop`, so a stop made inside a frame keeps that frame from asking for the next.
   let stopped = false;
-  // While every mix it runs waits on a grid: the host time the soonest needs a frame, and the
-  // timer sleeping toward it.
+  // The soonest of `dues` where no frame is needed before it, Infinity where no mix needs one again;
+  // -Infinity while something needs the next frame, or one is under way. And the timer sleeping
+  // toward it, which only `settle` sets.
   let until = Number.NEGATIVE_INFINITY;
   let timer: unknown = null;
   // Something woke the loop since the last frame, so the next one syncs and tells `after`.
@@ -105,27 +111,27 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   const unsleep = () => {
     if (timer !== null) g.clearTimeout(timer);
     timer = null;
-    until = Number.NEGATIVE_INFINITY;
   };
   const wake = () => {
     if (closed) return;
     stopped = false;
     woken = true;
-    if (timer !== null) unsleep();
+    until = Number.NEGATIVE_INFINITY;
+    unsleep();
     schedule();
   };
-  /** Sleeps until host time `at`: a timer to just before it, then a frame. */
-  const sleepUntil = (at: number) => {
-    until = at;
-    const wait = at - now() - (byFrame ? LEAD : 0);
-    if (wait <= 0) {
+  /** Waits on what comes next: a frame, a timer to just before `until`, or nothing. */
+  const settle = () => {
+    unsleep();
+    if (stopped || closed || pending !== null) return;
+    if (woken || holds > 0 || until === Number.NEGATIVE_INFINITY) {
       schedule();
       return;
     }
-    timer = g.setTimeout(() => {
-      timer = null;
-      schedule();
-    }, wait);
+    if (until === Number.POSITIVE_INFINITY) return;
+    const wait = until - now() - (byFrame ? LEAD : 0);
+    if (wait <= 0) schedule();
+    else timer = g.setTimeout(settle, Math.min(wait, LONGEST));
   };
   /** Per mix, the host time it next shows something new, as it answered after the last frame. */
   const dues = new Map<Ticked, number>();
@@ -135,7 +141,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     const t = byFrame && opts.now !== undefined ? opts.now() : stamp;
     // Short of the boundary it sleeps toward, with nothing woken, a frame shows nothing new.
     if (!woken && holds === 0 && t < until - SLACK) {
-      ask();
+      settle();
       return;
     }
     // A capped loop skips a frame that comes early, and steps a grid so its rate does not drift
@@ -149,6 +155,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       }
       last = gap < 0 || gap >= 2 * interval ? t : last + interval;
     } else last = t;
+    until = Number.NEGATIVE_INFINITY;
     for (const [mix, held] of [...unwakes])
       try {
         if (unwakes.get(mix) !== held) continue;
@@ -160,7 +167,6 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     let drawn = woken;
     for (const mix of mixes) if (!(t < (dues.get(mix) ?? t) - SLACK)) drawn = true;
     woken = false;
-    until = Number.NEGATIVE_INFINITY;
     if (drawn)
       for (const { fn } of [...fns]) {
         if (closed) break;
@@ -183,13 +189,14 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       // One mix needing every frame decides it: the rest are not asked, as before grids.
       if (!(at > t)) break;
     }
-    if (stopped) return;
-    if (holds > 0 || !(at > t)) schedule();
-    else if (at < Number.POSITIVE_INFINITY) sleepUntil(at);
+    // One asked for meanwhile, by a wake or a hold, is not to be skipped as short of a boundary.
+    if (pending === null && holds === 0 && at > t) until = at;
+    settle();
   }
 
   const stop = () => {
     unsleep();
+    until = Number.NEGATIVE_INFINITY;
     if (pending !== null) cancel(pending as number);
     pending = null;
     asked++;
@@ -217,6 +224,12 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         unwakes.delete(mix);
         dues.delete(mix);
         mixes.splice(mixes.indexOf(mix), 1);
+        // Waiting on a boundary, which may have been this mix's; else the next frame settles it.
+        if (until > Number.NEGATIVE_INFINITY) {
+          until = Number.POSITIVE_INFINITY;
+          for (const due of dues.values()) if (due < until) until = due;
+          settle();
+        }
       };
     },
     after(fn) {

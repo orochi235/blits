@@ -105,6 +105,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `Ticker.after` and `Ticker.hold` say when a frame skips the `after` callbacks: one that shows nothing new, as between the
   lines of a `grid`, even under a hold.
 
+- A `ticker` keeps one timer for its sleep. A `wake` from an `after` callback left a second one, which could ask for a frame
+  after `close`. A boundary more than 24.8 days off, past what `setTimeout` takes, had it ask for frame after frame, and
+  removing a mix left the timer toward its boundary running.
+
 ## 3.0.0
 
 ### Breaking
