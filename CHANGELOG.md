@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A Bézier easing flat partway, such as `bezier: [1, 0, 0, 1]` near its middle, eases on the GPU as on the CPU. It could
+  be off by a few thousandths there.
+
 - `hardMix` laid by `OVER_WGSL` gives white where layer and base add up to exactly 1, such as 0.9 over 0.1. It gave black.
 
 - **A folded `add`, `screen`, `multiply`, `lighten` or `darken` color laid on an ordered blend, such as `hardMix`, has an axis a

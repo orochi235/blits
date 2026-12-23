@@ -28,14 +28,34 @@ fn blits_bezier(at: u32, u: f32) -> f32 {
   let cy = 3.0 * y1;
   let by = 3.0 * (y2 - y1) - cy;
   let ay = 1.0 - cy - by;
+  // x(t) - u by powers of t - c, where c is the start, middle or end, whichever is nearest to where
+  // x moves least. A curve can be flat only at one of those, and there each coefficient below is
+  // small without being a difference of large ones, so what is left of x(t) - u is not rounded off.
+  var c = select(1.0, 0.0, x1 <= 1.0 - x2);
+  if (ax > 0.0) { c = round(2.0 * clamp((2.0 * x1 - x2) / ax, 0.0, 1.0)) * 0.5; }
+  let far1 = 1.0 - x1;
+  let far2 = 1.0 - x2;
+  var c0 = -u;
+  var c1 = cx;
+  var c2 = bx;
+  if (c == 0.5) {
+    c0 = (0.5 - u) - 0.375 * (far1 - x2);
+    c1 = 0.75 * (far1 + x2);
+    c2 = 1.5 * (far1 - x2);
+  } else if (c == 1.0) {
+    c0 = 1.0 - u;
+    c1 = 3.0 * far2;
+    c2 = 3.0 * (2.0 * far2 - far1);
+  }
   var lo = 0.0;
   var hi = 1.0;
   var t = u;
   for (var i = 0; i < 8; i++) {
-    let err = ((ax * t + bx) * t + cx) * t - u;
+    let s = t - c;
+    let err = c0 + s * (c1 + s * (c2 + s * ax));
     if (err == 0.0) { return ((ay * t + by) * t + cy) * t; }
     if (err < 0.0) { lo = t; } else { hi = t; }
-    let d = (3.0 * ax * t + 2.0 * bx) * t + cx;
+    let d = c1 + s * (2.0 * c2 + s * 3.0 * ax);
     if (d == 0.0) { break; }
     let next = t - err / d;
     if (!(next > lo && next < hi)) { break; }
@@ -45,7 +65,8 @@ fn blits_bezier(at: u32, u: f32) -> f32 {
   for (var i = 0; i < 24; i++) {
     if (hi - lo <= 1e-7) { break; }
     let mid = (lo + hi) * 0.5;
-    if (((ax * mid + bx) * mid + cx) * mid < u) { lo = mid; } else { hi = mid; }
+    let s = mid - c;
+    if (c0 + s * (c1 + s * (c2 + s * ax)) < 0.0) { lo = mid; } else { hi = mid; }
   }
   t = (lo + hi) * 0.5;
   return ((ay * t + by) * t + cy) * t;
