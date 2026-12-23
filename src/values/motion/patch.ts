@@ -365,6 +365,18 @@ export function intosOf(
   });
 }
 
+/** Sets `channel` on a delta as its own property, `__proto__` too, which plain assignment loses. */
+export function put(out: Record<string, unknown>, channel: string, value: unknown): void {
+  if (channel === '__proto__' && !Object.hasOwn(out, channel))
+    Object.defineProperty(out, channel, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  else out[channel] = value;
+}
+
 /**
  * Evaluates built stops into `out`; a channel with nothing to read at this phase is left undefined.
  * `lerps` holds the mix's channel `lerp` per track, in `writes` order, for a track the patch did not
@@ -404,14 +416,7 @@ export function readKeys(
     if (into !== undefined && value === lastRead.wrote)
       (scratch as Scratch)[i] = value as unknown[];
     const channel = track.channel;
-    if (value !== undefined && channel === '__proto__' && !Object.hasOwn(out, channel)) {
-      Object.defineProperty(out, channel, {
-        value,
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
-    } else if (value !== undefined || Object.hasOwn(out, channel)) out[channel] = value;
+    if (value !== undefined || Object.hasOwn(out, channel)) put(out, channel, value);
   }
   return out;
 }

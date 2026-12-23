@@ -136,3 +136,10 @@ it('refuses to cue a copied wave whose depths no longer match its declared write
   m.sync(0);
   expect(m.probe({})).toEqual({ x: 0, y: 2 });
 });
+
+it('writes a __proto__ channel as an own delta property', () => {
+  const p = wave<null, { __proto__: number }>(100, { depth: { ['__proto__']: 5 } });
+  const delta = p.at(0.25, null, undefined as never);
+  expect(Object.getOwnPropertyDescriptor(delta, '__proto__')?.value).toBe(5);
+  expect(Object.getPrototypeOf(delta)).toBe(Object.prototype);
+});

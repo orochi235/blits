@@ -1,6 +1,6 @@
 import { refuse } from '../../../refuse.js';
 import type { Patch, PatchKit } from '../../../types.js';
-import { checkDuration, patch } from '../patch.js';
+import { checkDuration, patch, put } from '../patch.js';
 
 /**
  * The shape of one cycle of a `wave`.
@@ -116,8 +116,11 @@ export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, 
       const unit = waveAt(plan.shape, phase * plan.cycles + plan.start);
       const out: Record<string, number> = {};
       for (let i = 0; i < plan.writes.length; i++)
-        out[plan.writes[i] as string] =
-          (plan.rests[i] as number) + (plan.depths[i] as number) * unit;
+        put(
+          out,
+          plan.writes[i] as string,
+          (plan.rests[i] as number) + (plan.depths[i] as number) * unit,
+        );
       return out as Partial<O>;
     },
     { writes: own.writes as (keyof O)[], kit: opts.kit },

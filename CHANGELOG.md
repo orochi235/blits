@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `wave` read as a plain callback writes a channel named `__proto__`, as `keys` does. Its `writes` listed the channel, but the
+  delta left it out.
+
 - An owner's remap takes a `linear` easing that only turns back where its children never read it: at a stop outside 0..1, or at one
   between two others at the same input. It was refused.
 
