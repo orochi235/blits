@@ -152,6 +152,7 @@ const MARKS = [
   column('ms', 'ms', true),
   column('mark', 'mark'),
   column('of', 'of'),
+  column('score', 'score'),
   column('tags', 'tags'),
 ];
 const BOOKED = [
@@ -159,6 +160,7 @@ const BOOKED = [
   column('late', 'late by', true),
   column('item', 'item'),
   column('of', 'of'),
+  column('score', 'score'),
 ];
 const SENT = [
   column('ms', 'ms', true),
@@ -265,6 +267,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
           ms: ms(m.timestamp),
           mark: m.mark ?? 'announced',
           of: who(m.voice, m.name),
+          score: m.score,
           tags: m.tags.join(', '),
         }))}
       />
@@ -285,6 +288,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
               ? `hit ${eventText(b.item.event)}${groups.has(b.item.voice) ? '' : `, pass ${b.item.pass + 1}`}`
               : (b.item.mark ?? 'announced'),
           of: who(b.item.voice, b.item.name),
+          score: b.item.score,
         }))}
       />
       <h3 className={s.heading} title={docOf('Mix.drain')}>
