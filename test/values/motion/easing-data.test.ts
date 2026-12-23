@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Easing } from '../../../src/index.js';
-import { curve, curveData, startSlope } from '../../../src/values/motion/easing/easing.js';
+import { curve, curveData, slopeAt, startSlope } from '../../../src/values/motion/easing/easing.js';
 
 describe('curveData', () => {
   it('packs a named bezier as its four numbers', () => {
@@ -37,6 +37,19 @@ describe('steps', () => {
   });
   it('jump-both jumps at both ends', () => {
     expect(at({ steps: 2, jump: 'both' }, [0, 0.49, 0.5, 1])).toEqual([1 / 3, 1 / 3, 2 / 3, 1]);
+  });
+  it('takes each step at its own edge, and not just before it', () => {
+    const f64 = new Float64Array(1);
+    const bits = new BigUint64Array(f64.buffer);
+    for (let n = 1; n <= 200; n++) {
+      const ease = curve({ steps: n });
+      for (let k = 1; k <= n; k++) {
+        f64[0] = k / n;
+        bits[0] = (bits[0] as bigint) - 1n;
+        const got = [ease(k / n), ease(f64[0] as number)];
+        expect(got, `${k} of ${n}`).toEqual([k / n, (k - 1) / n]);
+      }
+    }
   });
   it('refuses jump-none with fewer than two steps', () => {
     expect(() => curve({ steps: 1, jump: 'none' })).toThrow(RangeError);
@@ -98,6 +111,24 @@ it('uses an exact linear easing’s start jump or first segment slope for retarg
   expect(startSlope(curve({ linear: [0, [0.5, 0.00025], 1] }))).toBe(2000);
 });
 
+it('tells a function’s steep start from a jump or a vertical one', () => {
+  const steep = (u: number) => (u <= 0.00025 ? 2000 * u : 0.5 + (0.5 * (u - 0.00025)) / 0.99975);
+  expect(startSlope(steep)).toBeCloseTo(startSlope(curve({ linear: [0, [0.5, 0.00025], 1] })), 6);
+  expect(startSlope((u) => -5000 * u)).toBeCloseTo(-5000, 6);
+  expect(startSlope((u) => 1 - (1 - u) ** 3)).toBeCloseTo(3, 6);
+  expect(startSlope((u) => u * u)).toBeCloseTo(0, 6);
+  // Rounds to a hair off 0 at 0.
+  expect(startSlope((u) => 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2)).toBeCloseTo(
+    4.70158,
+    5,
+  );
+  expect(startSlope((u) => 1 - Math.cos((u * Math.PI) / 2))).toBeCloseTo(0, 6);
+  expect(startSlope((u) => (u > 0 ? 0.0005 : 0))).toBe(Infinity);
+  expect(startSlope((u) => (u > 0 ? -0.5 : 0))).toBe(-Infinity);
+  expect(startSlope(Math.sqrt)).toBe(Infinity);
+  expect(startSlope((u) => -Math.sqrt(u))).toBe(-Infinity);
+});
+
 it('solves a Bézier near its vertical endpoint rather than accepting small input error', () => {
   const u = 1e-8;
   const t = Math.cbrt(u);
@@ -109,4 +140,24 @@ it('keeps the first output until a doubled first stop jumps', () => {
   expect(ease(0.1)).toBe(0);
   expect(ease(0.25)).toBe(0.5);
   expect(ease(0.625)).toBe(0.75);
+});
+
+it('gives a curve’s slope on the side asked, at and beside a corner, a jump and either end', () => {
+  const jump = curve({
+    linear: [
+      [0, 0, 0.5],
+      [1, 0.5, 1],
+    ],
+  });
+  for (const u of [0, 0.499999, 0.5, 0.500001, 1])
+    for (const back of [false, true]) expect(slopeAt(jump, u, back), `${u} ${back}`).toBe(0);
+  const corner = curve({ linear: [0, [0.25, 0.5], 1] });
+  expect([0, 0.499999, 0.5, 1].map((u) => slopeAt(corner, u))).toEqual([0.5, 0.5, 1.5, 1.5]);
+  expect([0, 0.5, 0.500001, 1].map((u) => slopeAt(corner, u, true))).toEqual([0.5, 0.5, 1.5, 1.5]);
+  expect(slopeAt(curve({ steps: 3 }), 1 / 3)).toBe(0);
+  expect(slopeAt(null, 0.5)).toBe(1);
+  const ease = curve({ bezier: [0.5, 0.25, 0.5, 1] });
+  expect(slopeAt(ease, 0)).toBe(startSlope(ease));
+  expect(slopeAt(ease, 1)).toBe(0);
+  expect(slopeAt((u) => u * u, 0.5)).toBeCloseTo(1, 9);
 });

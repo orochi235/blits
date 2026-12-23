@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import { spring } from '../../../../src/values/motion/motion.js';
+import type { Easing, Handle, Mix, Patch } from '../../../../src/index.js';
+import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -481,4 +482,195 @@ it('excludes motion before the first probe from public velocity while preserving
   const next = m.cue({ patch: flung(0), subjects: [a], replaces: 'k' });
   m.probe(a);
   expect(next.read(a, 0)?.velocity).toBe(400);
+});
+
+describe('beside a corner or a jump of a linear easing', () => {
+  const jump = {
+    linear: [
+      [0, 0, 0.5],
+      [1, 0.5, 1],
+    ],
+  } as const;
+  const corner = { linear: [0, [0.25, 0.5], 1] } as const;
+  const from0 = (ease: Easing) => tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease });
+
+  it('reads a tween at the slope of its own line', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const flat = m.cue({ patch: from0(jump as never), subjects: [a] });
+    const bent = m.cue({ patch: from0(corner as never), subjects: [a] });
+    frame(m, 0, a);
+    expect([0, 499.95, 500, 500.05].map((t) => flat.read(a, t)?.velocity)).toEqual([0, 0, 0, 0]);
+    const at = (t: number) => bent.read(a, t)?.velocity;
+    expect(at(499.95)).toBeCloseTo(50, 9);
+    expect(at(500)).toBeCloseTo(150, 9);
+    bent.rate = -1;
+    expect(at(500)).toBeCloseTo(50, 9);
+    expect(at(500.05)).toBeCloseTo(150, 9);
+  });
+
+  it('reads a remapped function patch at the slope of its own line', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const flat = m.cue({ patch: ramp(1000), subjects: [a], remap: { curve: jump as never } });
+    const remap = { curve: corner as never };
+    const bent = m.cue({ patch: ramp(1000), subjects: [a], loop: true, remap });
+    frame(m, 0, a);
+    expect(flat.read(a, 499.9995)).toEqual({ value: 0, velocity: 0 });
+    expect(flat.read(a, 500)).toEqual({ value: 100, velocity: 0 });
+    const at = (t: number) => bent.read(a, t)?.velocity;
+    expect(at(499.9995)).toBeCloseTo(50, 9);
+    expect(at(500)).toBeCloseTo(150, 9);
+    expect(at(1000)).toBeCloseTo(50, 9);
+    bent.rate = -1;
+    expect(at(500)).toBeCloseTo(50, 9);
+    // Back over the seam, into the end of the pass before.
+    expect(at(1000)).toBeCloseTo(150, 9);
+  });
+
+  it('lends a child none while its owner’s stepped clock stands still, from its start on', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const o = m.owns({ start: 0, remap: { window: [0, 1000], curve: { steps: 2 } } });
+    m.cue({ patch: ramp(1000), subjects: [a], tags: ['k'], owner: o, start: 0 });
+    frame(m, 0, a);
+    expect(m.velocity(a, { tag: 'k' })).toBe(0);
+    frame(m, 1, a);
+    expect(m.velocity(a, { tag: 'k' })).toBe(0);
+  });
+});
+
+it('keeps the value read apart from a velocity written into the same array', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const scratch = [0, 0];
+  const fill = (x: number, y: number) => {
+    scratch[0] = x;
+    scratch[1] = y;
+    return { p: scratch };
+  };
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, () => fill(3, 4), { writes: ['p'], velocity: () => fill(1, 2) }),
+    subjects: [a],
+  });
+  frame(m, 0, a);
+  expect(h.read(a)).toEqual({ value: [3, 4], velocity: [1, 2] });
+});
+
+it('lends none from a remapped subject past its passes, while a later one plays on', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, (_u, _s, { elapsed }) => ({ x: elapsed }), {
+      writes: ['x'],
+      velocity: () => ({ x: 1000 }),
+    }),
+    subjects: [a, b],
+    stagger: (s) => (s === a ? 0 : 500),
+    tags: ['k'],
+    remap: {},
+  });
+  frame(m, 0, a, b);
+  frame(m, 1100, a, b);
+  expect(h.read(a)).toEqual({ value: 1000, velocity: 0 });
+  expect(h.read(b)).toEqual({ value: 600, velocity: 1000 });
+  expect(m.velocity(a, { tag: 'k' })).toBe(0);
+  const next = m.cue({ patch: flung(0), subjects: [a], replaces: 'k' });
+  frame(m, 1100, a);
+  expect(next.read(a, 0)?.velocity).toBeCloseTo(0, 9);
+});
+
+it('hands a replacing voice what a function patch cued the same moment starts at', () => {
+  const linear = (
+    slope: Patch<Part, Pose, { n: number }>['velocity'],
+    state?: () => { n: number },
+  ) =>
+    patch<Part, Pose, { n: number }>(400, (u) => ({ x: 100 * u }), {
+      writes: ['x'],
+      state: state ?? (() => ({ n: 0 })),
+      velocity: slope,
+    });
+  const a = { id: 'a' };
+  const lent = (cue: (m: Mix<Part, Pose>) => unknown) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    cue(m);
+    expect(m.velocity(a, { tag: 'k' })).toBeUndefined();
+    const next = m.cue({ patch: flung(0), subjects: [a], replaces: 'k' });
+    m.probe(a);
+    return next.read(a, 0)?.velocity;
+  };
+  const tagged = { subjects: [a], tags: ['k'] };
+  expect(lent((m) => m.cue({ patch: ramp(400), ...tagged }))).toBe(250);
+  // At the time a seek puts it at, not at 0.
+  const speeding = linear((u) => ({ x: 1000 * u }));
+  expect(lent((m) => m.cue({ patch: speeding, ...tagged, seek: 100 } as never))).toBe(250);
+  let made = 0;
+  const stateful = linear(
+    (_u, _s, { state }) => ({ x: state.n }),
+    () => ({ n: 70 + made++ }),
+  );
+  expect(lent((m) => m.cue({ patch: stateful, ...tagged }))).toBe(70);
+});
+
+describe('a read before the first probe', () => {
+  const weighed = patch<Part, Pose>(1000, (_u, _s, { weight }) => ({ x: weight }), {
+    writes: ['x'],
+    velocity: () => ({ x: 0 }),
+  });
+  const a = { id: 'a' };
+  const cues: Record<string, (m: Mix<Part, Pose>) => Handle<Part>> = {
+    'one subject': (m) => m.cue({ patch: weighed, subjects: [a], weight: 0.5 }),
+    'every subject': (m) => m.cue({ patch: weighed, weight: 0.5 }),
+    'a fade in': (m) => m.cue({ patch: weighed, subjects: [a], fade: { in: 200 } }),
+    'a signal': (m) =>
+      m.cue({
+        patch: weighed,
+        subjects: [a],
+        weight: (_s, { elapsed, dt }) => (elapsed + dt) / 400,
+      }),
+    'a signal over every subject': (m) =>
+      m.cue({ patch: weighed, weight: (_s, { elapsed }) => elapsed / 400 }),
+    'an owner': (m) => {
+      const owner = m.owns({ weight: (_s, { elapsed }) => elapsed / 200, fade: { in: 200 } });
+      return m.cue({ patch: weighed, subjects: [a], owner, weight: 0.5 });
+    },
+    'a blend': (m) =>
+      m.blend([ramp(1000), weighed], (_s, { elapsed }) => elapsed / 400)[1] as Handle<Part>,
+    'no weight at all': (m) => m.cue({ patch: weighed, subjects: [a], weight: () => 0 }),
+  };
+  for (const [name, cue] of Object.entries(cues))
+    for (const history of [false, true])
+      it(`gives its patch the weight a probe would, with ${name}${history ? ', under history' : ''}`, () => {
+        const m = mix<Part, Pose>(K, history ? { history: { ms: 1000 } } : {});
+        m.sync(0);
+        const h = cue(m);
+        m.sync(100);
+        const early = h.read(a, 0);
+        expect(h.weightOf(a)).toBe(0);
+        m.probe(a);
+        expect(early?.value).toBeCloseTo(h.weightOf(a), 12);
+        expect(h.read(a, 0)).toEqual(early);
+        if (name !== 'no weight at all') expect(early?.value).toBeGreaterThan(0);
+      });
+
+  it('leaves nothing behind: no state its signal keeps, and nothing sent', () => {
+    const m = mix<Part, Pose>(K);
+    const owner = {};
+    const h = m.cue({
+      patch: weighed,
+      subjects: [a],
+      weight: (_s, { keep, send }) => {
+        send('read');
+        return ++keep(owner, () => ({ n: 0 })).n / 10;
+      },
+    });
+    m.sync(0);
+    expect(h.read(a, 0)?.value).toBe(0.1);
+    expect(h.read(a, 0)?.value).toBe(0.1);
+    expect(m.drain()).toEqual([]);
+    m.probe(a);
+    expect(h.weightOf(a)).toBe(0.1);
+  });
 });

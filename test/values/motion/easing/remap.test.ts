@@ -1,10 +1,11 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import type { Mix, MixOptions } from '../../../../src/types.js';
+import type { Easing, LinearPoint, Mix, MixOptions } from '../../../../src/types.js';
 import { curve } from '../../../../src/values/motion/easing/easing.js';
 import {
   childSpeed,
+  childTime,
   ownTime,
   remapFor,
   remapLength,
@@ -268,6 +269,29 @@ it('rejects nonmonotone owner easing data even between evenly spaced samples', (
   ).not.toThrow();
 });
 
+it('judges an owner’s linear easing by what it reads over the pass', () => {
+  const owned = (linear: LinearPoint[]) => () =>
+    remapFor({ window: [0, 1000], curve: { linear } }, 0, true);
+  const past: LinearPoint[] = [
+    [1, -0.5],
+    [0, 0],
+    [1, 1],
+  ];
+  expect(owned(past)).not.toThrow();
+  expect(owned([...past, [0, 2]])).not.toThrow();
+  // The middle stop of three at one input never shows.
+  expect(owned([0, [0.25, 0.5], [0.1, 0.5], [0.75, 0.5], 1])).not.toThrow();
+  expect(owned([0, [0.75, 0.5], [0.9, 0.5], [0.25, 0.5], 1])).toThrow(/never turns back/);
+  // Above its end inside the pass, on the way to a stop past it.
+  expect(
+    owned([
+      [0, 0],
+      [1.5, 0.75],
+      [0.5, 1.25],
+    ]),
+  ).toThrow(/never turns back/);
+});
+
 it('places the final owner time at the first point of an ending plateau', () => {
   const remap = remapFor({ window: [0, 1000], curve: { linear: [0, [1, 0.5], 1] } }, 0, true);
   expect(ownTime(remap, 1000)).toBe(500);
@@ -280,7 +304,70 @@ it('places the final owner time at the first point of an ending plateau', () => 
   ).toBe(500);
 });
 
+it('finds both edges of a plateau from the time its children read there', () => {
+  const curves = [
+    { steps: 10 },
+    { steps: 7, jump: 'none' },
+    { linear: [0, [0.1, 0.1, 0.2], [0.3, 0.4, 0.6], 1] },
+  ] as const;
+  const windows = [
+    [100, 101],
+    [0.1, 0.7],
+    [-33.3, 1e6 / 7],
+  ] as const;
+  for (const c of curves)
+    for (const window of windows) {
+      const r = remapFor({ window, length: 1000, curve: c as Easing }, 0, true);
+      const edges =
+        'steps' in c ? Array.from({ length: c.steps }, (_, k) => k / c.steps) : [0.1, 0.4];
+      for (const from of edges) {
+        const to = 'steps' in c ? from + 1 / c.steps : from + (from === 0.1 ? 0.1 : 0.2);
+        const what = `${JSON.stringify(c)} over ${window} from ${from}`;
+        const s = childTime(r, ((from + to) / 2) * 1000);
+        expect(ownTime(r, s, true), what).toBeCloseTo(to * 1000, 6);
+        expect(ownTime(r, s), what).toBeCloseTo(from * 1000, 6);
+      }
+    }
+});
+
 it('gives a stepped owner no child speed at or beside a jump', () => {
   const r = remapFor({ window: [0, 1000], curve: { steps: 2 } }, 1000, false);
   for (const t of [499.95, 500, 500.05]) expect(childSpeed(r, t)).toBe(0);
+});
+
+it('gives an owner’s child speed by the side its clock runs on to, beside a corner and at its ends', () => {
+  const plateau = remapFor(
+    { window: [0, 1000], curve: { linear: [[0, 0, 0.5], 1] } as Easing },
+    0,
+    true,
+  );
+  expect([0, 499.95, 500, 1000].map((t) => childSpeed(plateau, t))).toEqual([0, 0, 2, 1]);
+  expect([0, 500, 500.05, 1000].map((t) => childSpeed(plateau, t, true))).toEqual([1, 0, 2, 2]);
+  const stepped = remapFor({ window: [0, 1000], curve: { steps: 2 } }, 0, true);
+  expect([-1, 0, 1000, 1001].map((t) => childSpeed(stepped, t))).toEqual([1, 0, 1, 1]);
+  expect([-1, 0, 1000, 1001].map((t) => childSpeed(stepped, t, true))).toEqual([1, 1, 0, 1]);
+});
+
+it('starts a child at the edge of an owner’s pass, whichever way a plateau there leaves it', () => {
+  for (const c of [{ steps: 2 }, 'ease-in'] as Easing[]) {
+    const m = made(HISTORY);
+    const o = m.owns({ start: 0, remap: { window: [0, 1000], curve: c } });
+    const first = m.cue({ patch: clock, owner: o, start: 0 });
+    x(m, 0);
+    expect(first.state).toBe('live');
+    expect(x(m, 1000)).toBe(1000);
+    m.seek(0);
+    expect([first.state, m.probe(a).x]).toEqual(['live', 0]);
+  }
+  // Its curve comes to rest at the end, but its clock runs back from there.
+  const m = made();
+  const o = m.owns({ start: 0, remap: { window: [0, 1000], curve: 'ease-out' }, freeze: 'after' });
+  m.cue({ patch: clock, owner: o, start: 0 });
+  x(m, 0);
+  o.seek(1000);
+  o.rate = -1;
+  const late = m.cue({ patch: line, owner: o, start: 1000 });
+  x(m, 0);
+  x(m, 100);
+  expect(late.state).toBe('pending');
 });

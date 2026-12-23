@@ -1,5 +1,6 @@
 import type { Setting } from '../../types.js';
 import { sourceOf } from '../../values/motion/easing/remap.js';
+import { clone, isolateShared } from '../mix/debug/clone.js';
 import { passAt, phaseOf } from '../time/clock.js';
 import type { Voice } from './voice.js';
 
@@ -32,6 +33,13 @@ export function keepIn(kept?: Map<object, unknown>): Setting['keep'] {
       throw err;
     }
   };
+}
+
+/** A `keepIn` that starts each owner from a copy of what `kept` holds for it, leaving `kept` alone. */
+export function keepAside(kept: ReadonlyMap<object, unknown> | null | undefined): Setting['keep'] {
+  const own = keepIn();
+  return <K>(owner: object, init: () => K): K =>
+    own(owner, () => (kept?.has(owner) ? (isolateShared(clone(kept.get(owner))) as K) : init()));
 }
 
 /** A `send` that goes nowhere. */

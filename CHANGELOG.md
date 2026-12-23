@@ -8,6 +8,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- **`Patch.wave` is read-only, and frozen on a patch `wave` made.** After `patch.wave.depth.x = 5` the patch still played its old
+  depth, while a copy of it played the new one. Such a write now throws. Copy the patch with a `wave` of its own to change it,
+  as `{ ...patch, wave: { ...patch.wave, depth: { x: 5 } } }`; the options object given to `wave` is left alone.
+
+- **A `wave`'s `depth` takes no symbol channel.** The types let one through, and the wave then left it out of its `writes` and its
+  delta without a word. It is now a type error, and `wave`, or `cue` for a copy, throws.
+
 - **A mix or transport keeps its `history` options as they were given, and `Transport.history` is read-only.** Changing the
   object given, or writing through `transport.history`, was half taken: a new `store` was reported but never paged to, and
   one added later had marks looked for as if it held them. A write through `transport.history` now throws, and a change to the host's
@@ -26,6 +33,40 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   and one ahead that the clock as it now runs never gets to.
 
 ### Fixed
+
+- Keys retargeted with a function for an `ease` leave at the speed the subject had however steeply the function starts, as with the same
+  curve written as `linear`. A start slope over 1000 was taken for a jump, and the keys set off at their own speed.
+
+- A `read` at a given time before a subject's first probe hands a function patch the weight a probe would: the voice's own, its signal's,
+  its fades' and its owners'. It handed 0, so a patch reading `setting.weight` gave another value before the probe than after.
+
+- `replaces` takes the starting velocity of a function patch cued in the same moment, before any frame has played it, as it does a
+  motion's. It started from a standstill.
+
+- A subject past the end of a remapped function patch lends no velocity while a later subject's stagger keeps the voice playing. Its
+  value stood still there, but `read`, `mix.velocity` and `replaces` still gave the speed it ended at.
+
+- A `read` of a function patch keeps the value its `at` gave where its `velocity` writes into the same array. It read back the velocity
+  as the value.
+
+- A velocity read near a corner or a jump of a `linear` easing is the speed of the line the clock is on. It was averaged over a stretch either
+  side: a tween, a remapped function patch or a child under a remapped owner standing still just before a jump read as moving, a
+  tween by up to 500,000 units a second.
+
+- At the edge of an owner's pass, its children's clock runs as fast as the curve takes it on from there. It ran at the pass's average
+  speed, so a child under a `steps` owner lent `replaces` and `mix.velocity` a speed at the very start, where its clock stands still.
+
+- A time read off an owner's remapped clock finds its way back to where it was read, running backward too, however the window rounds. On a
+  `steps` or flat curve over a window such as `[100, 101]`, a child's mark could be dated a whole step late.
+
+- A `wave` read as a plain callback writes a channel named `__proto__`, as `keys` does. Its `writes` listed the channel, but the
+  delta left it out.
+
+- An owner's remap takes a `linear` easing that only turns back where its children never read it: at a stop outside 0..1, or at one
+  between two others at the same input. It was refused.
+
+- A `steps` easing takes each step at its own edge, on the CPU and the GPU. `{ steps: 22 }` read at 15/22 was still on the step before,
+  since 15/22 × 22 rounds to just under 15.
 
 - A cancel or a seek made while `book`'s outside clock still reads exactly a booking's time cancels it. One due at the time of the sync that
   took it counted as played at once, so its `cancel` was never called and its sound played on.

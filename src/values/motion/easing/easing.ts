@@ -147,11 +147,50 @@ function bezierStart(x1: number, y1: number, x2: number, y2: number): number {
 export function startSlope(c: Curve): number {
   const known = starts.get(c);
   if (known !== undefined) return known;
-  const h = 1e-6;
-  const v = c(h);
-  // Past a thousandth of the way within a millionth of the time: a jump, not a slope.
-  if (v > 1e-3) return Number.POSITIVE_INFINITY;
-  return v < -1e-3 ? Number.NEGATIVE_INFINITY : v / h;
+  const v = c(1e-9);
+  // One reading cannot tell a steep start from a jump, so past a slope of 1000 a second is taken
+  // nearer 0. A slope's shrinks with the distance; a jump's stays put, and a vertical start's
+  // shrinks more slowly.
+  if (Math.abs(v) > 1e-6 && c(1e-12) / v > 1.2e-3) return Math.sign(v) * Number.POSITIVE_INFINITY;
+  return v / 1e-9;
+}
+
+/** How far a curve known only as a function, or a bezier, is read either side of a point for its slope there. */
+const SPAN = 1e-4;
+
+/**
+ * A curve's slope at `u` of 0..1, on the side it runs on to: above `u`, or below with `back`, and at
+ * either end the side inside. A jump adds nothing. A `steps` or `linear` easing gives its own slope,
+ * so a corner or a jump nearby does not show; any other curve is differenced. `null` is a straight one.
+ */
+export function slopeAt(c: Curve | null, u: number, back = false): number {
+  const data = c === null ? undefined : packed.get(c);
+  if (c === null || data?.[0] === CURVES.straight) return 1;
+  if (data?.[0] === CURVES.steps) return 0;
+  if (data?.[0] === CURVES.points) return pointsSlope(data, u, u >= 1 || (back && u > 0));
+  if (data !== undefined && (u <= 0 || u >= 1)) {
+    const [, x1, y1, x2, y2] = data as [number, number, number, number, number];
+    const end = u <= 0 ? bezierStart(x1, y1, x2, y2) : bezierStart(1 - x2, 1 - y2, 1 - x1, 1 - y1);
+    if (Number.isFinite(end)) return end;
+  }
+  const lo = Math.max(0, u - SPAN);
+  const hi = Math.min(1, u + SPAN);
+  return (c(hi) - c(lo)) / (hi - lo);
+}
+
+/** The slope of a packed `linear` easing's line above `u`, or below it, carried on past its ends. */
+function pointsSlope(data: readonly number[], u: number, below: boolean): number {
+  const from = data[1] as number;
+  const last = (data[2] as number) - 2;
+  let a = 0;
+  while (a < last) {
+    const next = data[from + 2 * (a + 1)] as number;
+    if (below ? next >= u : next > u) break;
+    a++;
+  }
+  const i = from + 2 * a;
+  const dx = (data[i + 2] as number) - (data[i] as number);
+  return dx === 0 ? 0 : ((data[i + 3] as number) - (data[i + 1] as number)) / dx;
 }
 
 /** CSS `steps()`: the step `u` is on, counting the one `jump-start` and `jump-both` take at 0, of
@@ -164,7 +203,14 @@ function stepsCurve(n: number, jump: 'start' | 'end' | 'none' | 'both'): Curve {
   const more = jump === 'both' ? 1 : jump === 'none' ? -1 : 0;
   const jumps = n + more;
   const made = pack(
-    (u) => Math.min(jumps, Math.floor(clampWeight(u) * n) + add) / jumps,
+    (u) => {
+      const at = clampWeight(u);
+      // The product can round to either side of a whole step, so the step's own edge decides.
+      let k = Math.floor(at * n);
+      if ((k + 1) / n <= at) k++;
+      else if (k / n > at) k--;
+      return Math.min(jumps, k + add) / jumps;
+    },
     CURVES.steps,
     n,
     add,
@@ -244,13 +290,10 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
   packed.set(made, [CURVES.points, CURVE_WIDTH, n, 0, 0, ...points]);
   piecewise.set(made, xs);
   const initial = made(0);
-  if (initial !== 0) starts.set(made, Math.sign(initial) * Number.POSITIVE_INFINITY);
-  else {
-    const next = xs.findIndex((x) => x > 0);
-    const a = next < 0 ? n - 2 : Math.max(next - 1, 0);
-    const dx = (xs[a + 1] as number) - (xs[a] as number);
-    starts.set(made, dx === 0 ? 0 : ((ys[a + 1] as number) - (ys[a] as number)) / dx);
-  }
+  starts.set(
+    made,
+    initial === 0 ? slopeAt(made, 0) : Math.sign(initial) * Number.POSITIVE_INFINITY,
+  );
   return made;
 }
 

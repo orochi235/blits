@@ -1,6 +1,6 @@
 import { refuse } from '../../../refuse.js';
 import type { Patch, PatchKit } from '../../../types.js';
-import { checkDuration, patch } from '../patch.js';
+import { checkDuration, patch, put } from '../patch.js';
 
 /**
  * The shape of one cycle of a `wave`.
@@ -22,8 +22,12 @@ export interface WaveOptions<O> {
   /** Where in its cycle the wave starts, 0..1. Default 0. */
   phase?: number;
   /** Peak swing per channel, either side of the channel's rest. Defined entries are the patch's writes,
-   *  and only a channel holding a number can take one. */
-  depth: { [K in keyof O as NonNullable<O[K]> extends number ? K : never]?: number | undefined };
+   *  and only a channel holding a number can take one. No kit has a channel named by a symbol. */
+  depth: {
+    [K in keyof O as K extends symbol ? never : NonNullable<O[K]> extends number ? K : never]?:
+      | number
+      | undefined;
+  };
   /** The channels this wave was written against, which `cue` checks a mix's kit against. Each
    *  channel swings around its rest here, so a `mul` channel pulses around 1; without it, around 0. */
   kit?: PatchKit<O>;
@@ -59,15 +63,21 @@ export interface WavePlan {
   rests: number[];
 }
 
+/** A wave's options as a patch carries them. */
+type Taken<O> = NonNullable<Patch<unknown, O>['wave']>;
+
 const plans = new WeakMap<object, WavePlan>();
 
-function planOf<O>(opts: WaveOptions<O>): WavePlan {
+function planOf<O>(opts: Taken<O>): WavePlan {
   let plan = plans.get(opts);
   if (plan === undefined) {
     const depth: Record<string, number | undefined> = opts.depth;
     const entries = Object.entries(depth).filter(
       (entry): entry is [string, number] => entry[1] !== undefined,
     );
+    for (const key of Object.getOwnPropertySymbols(depth))
+      if (depth[key as never] !== undefined)
+        throw new TypeError(`blits: a wave cannot swing a symbol channel, got ${String(key)}`);
     const writes = entries.map(([channel]) => channel);
     plan = {
       shape: opts.shape ?? 'sine',
@@ -87,7 +97,7 @@ function planOf<O>(opts: WaveOptions<O>): WavePlan {
 
 /** The plan of a patch `wave` made, or undefined for any other patch. */
 export function wavePlanOf(patch: object): WavePlan | undefined {
-  const opts = (patch as { wave?: WaveOptions<unknown> }).wave;
+  const opts = (patch as { wave?: Taken<unknown> }).wave;
   return opts === undefined ? undefined : planOf(opts);
 }
 
@@ -99,25 +109,28 @@ export function wavePlanOf(patch: object): WavePlan | undefined {
  */
 export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, O, void> {
   checkDuration('wave', duration);
-  const opts = { ...options, depth: { ...options.depth } };
+  // Frozen, so what the patch says of itself stays what it plays.
+  const opts = Object.freeze({ ...options, depth: Object.freeze({ ...options.depth }) });
   const { cycles, phase } = opts;
   if (cycles !== undefined && !Number.isFinite(cycles)) refuse('wave', 'cycles', 'finite', cycles);
   if (phase !== undefined && !(phase >= 0 && phase <= 1))
     refuse('wave', 'phase', 'from 0 to 1', phase);
   for (const [channel, d] of Object.entries(opts.depth as Record<string, number | undefined>))
     if (d !== undefined && !Number.isFinite(d)) refuse('wave', `depth.${channel}`, 'finite', d);
-  const own = planOf(opts);
+  const own = planOf<O>(opts as Taken<O>);
   const made = patch<I, O, void>(
     duration,
     // A copy of the patch carries this `at` with a `wave` of its own, which it is read by.
     function at(this: Patch<I, O, void>, phase) {
-      const plan =
-        this?.wave == null || this.wave === opts ? own : planOf(this.wave as WaveOptions<O>);
+      const plan = this?.wave == null || this.wave === opts ? own : planOf(this.wave);
       const unit = waveAt(plan.shape, phase * plan.cycles + plan.start);
       const out: Record<string, number> = {};
       for (let i = 0; i < plan.writes.length; i++)
-        out[plan.writes[i] as string] =
-          (plan.rests[i] as number) + (plan.depths[i] as number) * unit;
+        put(
+          out,
+          plan.writes[i] as string,
+          (plan.rests[i] as number) + (plan.depths[i] as number) * unit,
+        );
       return out as Partial<O>;
     },
     { writes: own.writes as (keyof O)[], kit: opts.kit },

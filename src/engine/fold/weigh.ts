@@ -3,13 +3,17 @@ import { recordInput, remember } from '../history/history.js';
 import { last } from '../history/sorted.js';
 import { Arg } from '../lanes/lane.js';
 import type { Mixer } from '../mix/mixer.js';
+import { blendedAhead } from '../mix/signals/blend.js';
+import { inBound } from '../mix/signals/bound.js';
 import { reading } from '../mix/signals/reading.js';
 import { heard, inputChangedSince } from '../mix/signals/signals.js';
 import type { Subject } from '../subject/subject.js';
 import { voiceEnvelope, weighed } from '../time/clock.js';
 import { elapsedRange } from '../time/history-range.js';
+import { nowFor } from '../time/now.js';
 import { ownersWeight, ownWeight } from '../time/owner.js';
 import { heldBack } from '../voice/records/held.js';
+import { keepAside, SampleSetting, unsent } from '../voice/sample-setting.js';
 import type { VoiceSetting } from '../voice/setting.js';
 import type { Voice } from '../voice/voice.js';
 
@@ -307,4 +311,83 @@ export function base<I, O>(
   // Callers multiply the voice's weight in: a product returned from here is a fresh heap number
   // each read, 16 B (bench `signal` row, 2026-11-09).
   return base;
+}
+
+/** Whether the voice's bound leaves `subject` out, where its signal reads 0 unread. */
+export function outsideBound<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown> | undefined,
+): boolean {
+  return voice.bound !== null && held?.replay === undefined && !inBound(mix, voice.bound, subject);
+}
+
+/**
+ * The weight a probe of `subject` at the latest frame would give it in `voice`, which has sampled it
+ * in none, worked out as `weigh` does but leaving nothing behind: no record, input or weight. Its
+ * signals are called with settings of their own, the voice's keeping state through `keep`.
+ */
+export function weightAhead<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  delay: number,
+  keep: Setting['keep'],
+  state: unknown,
+): number {
+  const now = nowFor(mix, voice);
+  const held = voice.subjects.get(subject);
+  const raw = voice.rawAt(now, delay);
+  const elapsed = voice.shownTime(raw, voice.before(raw, now), now);
+  if (Number.isNaN(elapsed) || outsideBound(mix, voice, subject, held)) return 0;
+  const since = held?.since ?? mix.sinceOf(voice, delay);
+  const setting = new SampleSetting(voice.setting.host, keep, unsent);
+  setting.timestamp = now;
+  setting.lag = delay;
+  setting.state = state;
+  setting.place(voice, elapsed);
+  const owned = ownersWeight(voice, now, mix.reducedNow, (o) =>
+    ownerBaseAhead(mix, o, subject, now),
+  );
+  const base = baseAhead(mix, voice, subject, held, setting, since) * voice.weight;
+  const shown = held?.shown ?? mix.shownOf(voice, since);
+  const fade = mix.envelope(voice, now, shown) * owned;
+  return weighed(base, fade, mix.parting(voice, subject, now)) * mix.gained;
+}
+
+/** `ownerBase` without a record made or stepped: this frame's read where there is one. */
+function ownerBaseAhead<I, O>(
+  mix: Mixer<I, O>,
+  owner: Voice<I, O>,
+  subject: I,
+  now: number,
+): number {
+  const held = owner.subjects.get(subject);
+  const kept = held?.rebuilt === owner.rebuilds ? held : undefined;
+  if (kept?.probed === mix.frame) return kept.phase;
+  const setting = new SampleSetting(owner.setting.host, keepAside(kept?.kept), unsent);
+  setting.timestamp = now;
+  setting.elapsed = owner.elapsedAt(now);
+  return baseAhead(mix, owner, subject, kept, setting, mix.sinceOf(owner, 0));
+}
+
+/** `base` through a setting of its own, its clock's place already set, recording nothing. */
+function baseAhead<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown> | undefined,
+  setting: SampleSetting,
+  since: number,
+): number {
+  const signal = voice.spec.weight;
+  if (typeof signal !== 'function') return 1;
+  const now = setting.timestamp;
+  const was = held?.replay && last(held.replay, now, true);
+  if (was) return was.value;
+  setting.dt = mix.capped(Math.max(0, now - (held?.stepped ?? since)));
+  return voice.blend === null
+    ? signal(subject, setting as never)
+    : blendedAhead(mix, voice, subject, setting);
 }

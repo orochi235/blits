@@ -10,7 +10,7 @@ import { startedAt } from './started.js';
 export { ownerReading };
 
 import type { Patch } from '../../types.js';
-import { childSpeed } from '../../values/motion/easing/remap.js';
+import { childSpeed, childStands } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 
 /** What an owner is cued with in place of a patch: it writes nothing, so no fold ever meets it. */
@@ -74,7 +74,8 @@ export function clockSpeed<I, O>(voice: Voice<I, O>, now: number): number {
   if (owner === null) return voice.rateAt(now);
   const r = owner.remap;
   const ownSpeed = clockSpeed(owner, now);
-  const speed = r === null ? ownSpeed : childSpeed(r, owner.elapsedAt(now)) * ownSpeed;
+  const speed =
+    r === null ? ownSpeed : childSpeed(r, owner.elapsedAt(now), ownSpeed < 0) * ownSpeed;
   return voice.rateAt(ownerReading(owner, now)) * speed;
 }
 
@@ -300,25 +301,21 @@ export function startsOn<I, O>(
 /**
  * Which way a voice's clock is running at mix time `now`, through every owner above it: above 0
  * forward, below 0 back, 0 standing still. With `children`, read its remapped clock for its children.
- * For a completion edge, a paused clock keeps its previous direction.
+ * For a completion edge, a paused clock keeps its previous direction. The mix's own clock, null, runs forward.
  */
 export function heading<I, O>(
-  voice: Voice<I, O>,
+  voice: Voice<I, O> | null,
   now: number,
   children = false,
   pausedWay = false,
 ): number {
-  let way = 1;
-  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
-    const t = v.owner === null ? now : ownerReading(v.owner, now);
-    if (
-      (v !== voice || children) &&
-      v.remap !== null &&
-      childSpeed(v.remap, elapsedWith(v, t)) === 0
-    )
-      return 0;
-    const direction = Math.sign(v.rateAt(t));
-    way *= direction || (pausedWay ? (v.backs ? -1 : 1) : 0);
-  }
-  return way;
+  if (voice === null) return 1;
+  const owner = voice.owner;
+  const above = heading(owner, now, true, pausedWay);
+  if (above === 0) return 0;
+  const t = owner === null ? now : ownerReading(owner, now);
+  const way = above * (Math.sign(voice.rateAt(t)) || (pausedWay ? (voice.backs ? -1 : 1) : 0));
+  const stands =
+    children && voice.remap !== null && childStands(voice.remap, elapsedWith(voice, t), way < 0);
+  return stands ? 0 : way;
 }

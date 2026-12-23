@@ -61,6 +61,19 @@ describe('wave', () => {
     wave<unknown, Sprite>(1000, { depth: { label: 1 } });
   });
 
+  it('takes a depth for a numbered channel, and none for a symbol', () => {
+    const level: unique symbol = Symbol('level');
+    type Odd = { [level]: number; 0: number };
+    expect(wave<unknown, Odd>(1000, { depth: { 0: 1 } }).writes).toEqual(['0']);
+    // @ts-expect-error: a kit has no symbol channels.
+    const make = () => wave<unknown, Odd>(1000, { depth: { [level]: 2 } });
+    expect(make).toThrow(/cannot swing a symbol channel, got Symbol\(level\)/);
+    const depth = { x: 1, [level]: 2 };
+    const copy = { ...wave<unknown, Bob>(1000, { depth: { x: 1 } }), wave: { depth } };
+    const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
+    expect(() => m.cue({ patch: copy })).toThrow(/cannot swing a symbol channel/);
+  });
+
   it('writes only the channels depth names', () => {
     const p = wave<unknown, Bob>(1000, { shape: 'square', depth: { y: 3 } });
     expect(p.writes).toEqual(['y']);
@@ -87,6 +100,22 @@ describe('wave', () => {
     expect(p.wave?.depth.x).toBe(1);
     expect(wave<unknown, Bob>(500, opts).wave?.depth.x).toBe(5);
     expect(keys<unknown, Bob>(500, [{ at: 0, delta: { x: 1 } }]).wave).toBeUndefined();
+  });
+
+  it('refuses a write to the options on the patch, and leaves the ones it was given alone', () => {
+    const k = kit<Bob>({ x: sum(), y: mul() });
+    const opts = { shape: 'square' as WaveShape, depth: { x: 2 }, kit: k };
+    const p = wave<unknown, Bob>(1000, opts);
+    expect(() => {
+      // @ts-expect-error: read-only.
+      (p.wave as NonNullable<typeof p.wave>).depth.x = 5;
+    }).toThrow(TypeError);
+    expect(() => {
+      // @ts-expect-error: read-only.
+      (p.wave as NonNullable<typeof p.wave>).shape = 'saw';
+    }).toThrow(TypeError);
+    expect(read(p, 0.25).x).toBe(2);
+    expect([opts, opts.depth, k].some(Object.isFrozen)).toBe(false);
   });
 
   it('a copy plays by the options it carries', () => {
@@ -135,4 +164,11 @@ it('refuses to cue a copied wave whose depths no longer match its declared write
   m.cue({ patch: { ...moved, writes: ['y'] } });
   m.sync(0);
   expect(m.probe({})).toEqual({ x: 0, y: 2 });
+});
+
+it('writes a __proto__ channel as an own delta property', () => {
+  const p = wave<null, { __proto__: number }>(100, { depth: { ['__proto__']: 5 } });
+  const delta = p.at(0.25, null, undefined as never);
+  expect(Object.getOwnPropertyDescriptor(delta, '__proto__')?.value).toBe(5);
+  expect(Object.getPrototypeOf(delta)).toBe(Object.prototype);
 });

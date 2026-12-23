@@ -10,7 +10,6 @@ import type { Sample } from '../lanes/pull/trail.js';
 import { copySample } from '../mix/debug/clone.js';
 import { stateful } from '../mix/hosts.js';
 import type { Mixer } from '../mix/mixer.js';
-import { inBound } from '../mix/signals/bound.js';
 import { reading } from '../mix/signals/reading.js';
 import type { Subject } from '../subject/subject.js';
 import { passAt, phaseOf, silent, stepOf } from '../time/clock.js';
@@ -26,7 +25,7 @@ import { type Key, restsAt } from './fold.js';
 import { batchEnds, noteBatch } from './step-batches.js';
 import { logSend, rebuildMark, trimSendLog } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
-import { Primed, placeSetting } from './weigh.js';
+import { outsideBound, Primed, placeSetting } from './weigh.js';
 
 /**
  * A record after a seek that rebuilds: fresh state, stepped again from where the voice's clock now
@@ -808,16 +807,6 @@ function noteRead<I, O>(
   // A record of a subject with no number cannot be marked: every subject reads it from now on.
   if (slot < 0) b.reads = null;
   else b.reads.set(held, slot);
-}
-
-/** Whether the voice's bound leaves `subject` out, where its signal reads 0 unread. */
-function outsideBound<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  subject: I,
-  held: Subject<unknown>,
-): boolean {
-  return voice.bound !== null && held.replay === undefined && !inBound(mix, voice.bound, subject);
 }
 
 function sameDeltaWeight<I, O>(

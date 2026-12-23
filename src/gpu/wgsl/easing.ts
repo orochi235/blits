@@ -96,7 +96,9 @@ fn blits_ease_steps(at: u32, u: f32) -> f32 {
   let n = values[at + 1u];
   let jumps = n + values[at + 3u];
   let c = clamp(u, 0.0, 1.0);
-  return min(jumps, floor(c * n) + values[at + 2u]) / jumps;
+  var k = floor(c * n);
+  if ((k + 1.0) / n <= c) { k += 1.0; } else if (k / n > c) { k -= 1.0; }
+  return min(jumps, k + values[at + 2u]) / jumps;
 }
 
 fn blits_ease(at: u32, u: f32) -> f32 {

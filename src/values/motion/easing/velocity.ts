@@ -1,12 +1,12 @@
 import { rotationsOf } from '../../../engine/fold/vec/members.js';
-import { clone, isolateShared } from '../../../engine/mix/debug/clone.js';
+import { weightAhead } from '../../../engine/fold/weigh.js';
 import type { Mixer } from '../../../engine/mix/mixer.js';
 import { phaseOf } from '../../../engine/time/clock.js';
 import { nowFor } from '../../../engine/time/now.js';
 import { clockSpeed } from '../../../engine/time/owner.js';
 import { slotOf } from '../../../engine/voice/records/chain.js';
-import { weightAt } from '../../../engine/voice/records/everyone.js';
-import { keepIn, SampleSetting, unsent } from '../../../engine/voice/sample-setting.js';
+import { hasSample, weightAt } from '../../../engine/voice/records/everyone.js';
+import { keepAside, SampleSetting, unsent } from '../../../engine/voice/sample-setting.js';
 import { delayAhead } from '../../../engine/voice/stagger/delay.js';
 import { frameOf, unmet } from '../../../engine/voice/stagger/strays.js';
 import type { Voice } from '../../../engine/voice/voice.js';
@@ -16,7 +16,7 @@ import { angularAt, rateAt } from '../../geometry/spin.js';
 import { RunFlag, type Segment } from '../laws/stretch.js';
 import { axes, motionOf } from '../motion.js';
 import { remapSlope, sourceOf, sourcePhase } from './remap.js';
-import { slope } from './tweened.js';
+import { backward, slope } from './tweened.js';
 
 /** Object channels with numeric keys use the same storage as their string spelling. */
 function sameChannel(a: PropertyKey, b: PropertyKey): boolean {
@@ -72,15 +72,15 @@ export function readOf<I, O>(
       }
       when = 0;
     }
-    return (patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined }).read(
-      subject,
-      when,
+    const { read } = patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined };
+    return backward.within(voice.directionAt(nowFor(mix, voice)) < 0, () =>
+      read.call(patch, subject, when),
     );
   }
   const velocity = patch.velocity;
   if (velocity === undefined || !patch.writes.some((key) => sameChannel(key, channel)))
     return undefined;
-  return fnRead(mix, voice, subject, channel, at, velocity);
+  return fnRead(mix, voice, subject, channel, at, velocity, handoff);
 }
 
 /**
@@ -110,15 +110,19 @@ function fnRead<I, O>(
   channel: keyof O,
   at: number | undefined,
   velocity: NonNullable<Voice<I, O>['patch']['velocity']>,
+  handoff: boolean,
 ): Motion<Value> | undefined {
   if (voice.state === 'done' || voice.parked) return undefined;
   const patch = voice.patch;
   const held = voice.subjects.get(subject);
   if (!mix.aims(voice, subject) || held?.reaches === false) return undefined;
-  if (patch.state !== undefined && (held === undefined || unmet(held))) return undefined;
-  const raw = at ?? frameOf(mix, voice, subject);
+  const now = nowFor(mix, voice);
+  let raw = at ?? frameOf(mix, voice, subject);
+  const first = at === undefined && handoff && Number.isNaN(raw) && unframed(mix, voice, subject);
+  if (first) raw = voice.elapsedAt(now);
+  else if (patch.state !== undefined && (held === undefined || unmet(held))) return undefined;
   if (Number.isNaN(raw)) return undefined;
-  const elapsed = voice.shownAt(raw, mix.sampled);
+  const elapsed = voice.shownAt(raw, now);
   if (Number.isNaN(elapsed)) return undefined;
   const duration = voice.duration;
   const remap = voice.remap;
@@ -126,37 +130,47 @@ function fnRead<I, O>(
   const source = remap === null ? elapsed : sourceOf(remap, u);
   const phase = remap === null ? u : sourcePhase(source, patch.duration);
   // How many ms of the patch's own time one ms of voice time plays: none while it is frozen.
-  const frozenEnd = voice.freezesAfter && raw >= voice.span;
-  let speed = !frozenEnd && elapsed === raw ? 1 : 0;
+  // A remap holds a subject past its passes too, though a later one's stagger keeps the voice on.
+  const ended = raw >= voice.span && (voice.freezesAfter || remap !== null);
+  let speed = !ended && elapsed === raw ? 1 : 0;
   if (remap !== null && speed !== 0) {
-    speed = !(duration > 0) ? 0 : remapSlope(remap, u) / duration;
+    const back = voice.directionAt(now) < 0;
+    // Running back onto a loop's seam, it goes on into the pass before.
+    const on = back && u === 0 && (elapsed > 0 || voice.beginless) ? 1 : u;
+    speed = !(duration > 0) ? 0 : remapSlope(remap, on, back) / duration;
   }
-  const own = keepIn();
-  const setting = new SampleSetting(
-    voice.setting.host,
-    <K>(owner: object, init: () => K): K =>
-      own(owner, () => {
-        const kept = held === undefined ? voice.ownKept : held.kept;
-        return kept?.has(owner) ? (isolateShared(clone(kept.get(owner))) as K) : init();
-      }),
-    unsent,
-  );
-  setting.timestamp = mix.sampled;
+  const keep = keepAside(held === undefined ? voice.ownKept : held.kept);
+  const lag = held?.delay ?? delayAhead(mix, voice, subject, true);
+  const setting = new SampleSetting(voice.setting.host, keep, unsent);
+  setting.timestamp = now;
   setting.place(voice, elapsed);
-  setting.weight = held?.weight ?? (voice.sharing ? weightAt(voice, slotOf(mix, subject)) : 0);
-  setting.state = held?.state;
-  setting.lag = held?.delay ?? delayAhead(mix, voice, subject, true);
-  const value = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
+  const state = first ? patch.state?.(subject) : held?.state;
+  setting.weight =
+    lastWeight(mix, voice, subject) ?? weightAhead(mix, voice, subject, lag, keep, state);
+  setting.state = state;
+  setting.lag = lag;
+  const sampled = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
     channel
   ];
+  if (!isValue(sampled)) return undefined;
+  // Copied now: the patch may write its velocity into the same array.
+  const value = typeof sampled === 'number' ? sampled : [...sampled];
   const rate = (
     velocity.call(patch, phase, subject, setting as never) as Partial<Record<keyof O, Value>>
   )[channel];
-  if (rate === undefined || !isValue(value)) return undefined;
+  if (rate === undefined) return undefined;
   return {
-    value: typeof value === 'number' ? value : [...value],
+    value,
     velocity: typeof rate === 'number' ? rate * speed : rate.map((r) => r * speed),
   };
+}
+
+/** The weight `voice` gave `subject` when it last sampled it; undefined where it has yet to. */
+function lastWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number | undefined {
+  const held = voice.subjects.get(subject);
+  if (held !== undefined) return Number.isNaN(held.probed) ? undefined : held.weight;
+  const slot = voice.sharing ? slotOf(mix, subject) : -1;
+  return hasSample(voice, slot) ? weightAt(voice, slot) : undefined;
 }
 
 const isValue = (v: unknown): v is Value =>

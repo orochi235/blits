@@ -1,4 +1,4 @@
-import type { Signal } from '../../../types.js';
+import type { Setting, Signal } from '../../../types.js';
 import { Store } from '../../history/seek/store.js';
 import type { Subject } from '../../subject/subject.js';
 import { SelectorSetting } from '../../voice/sample-setting.js';
@@ -223,6 +223,26 @@ export function blended<I, O>(
     cell.capping = capping;
   }
   return shareOf(k, i, of.stops);
+}
+
+/** `blended` for a read that leaves nothing behind: this frame's read of the subject, or one made aside. */
+export function blendedAhead<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  setting: Setting<unknown>,
+): number {
+  const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
+  const cell = of.reads.get(subject);
+  if (cell?.frame === mix.frame) return shareOf(cell.value, i, of.stops);
+  const { timestamp } = setting;
+  const gap = cell === undefined ? setting.dt : Math.max(0, timestamp - cell.timestamp);
+  const capping = cell === undefined ? null : mix;
+  return shareOf(
+    of.by(subject, new SelectorSetting(timestamp, gap, setting, capping)),
+    i,
+    of.stops,
+  );
 }
 
 /** What `laneRead` answers where lanes made no read yet: no share is negative, while NaN is a read. */
