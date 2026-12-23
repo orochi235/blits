@@ -7,6 +7,7 @@ import { expect, test, vi } from 'vitest';
 
 const injected = vi.hoisted(() => ({
   marks: undefined as ((mark: Marked) => Marked[]) | undefined,
+  closed: vi.fn(),
 }));
 
 vi.mock(import('@msb235/blits'), async (original) => {
@@ -18,6 +19,11 @@ vi.mock(import('@msb235/blits'), async (original) => {
       const change = injected.marks;
       if (!change) return m;
       const marks = m.marks.bind(m);
+      const close = m.close.bind(m);
+      vi.spyOn(m, 'close').mockImplementation(() => {
+        injected.closed();
+        close();
+      });
       vi.spyOn(m, 'marks').mockImplementation((...range) =>
         marks(...range).flatMap((mark) =>
           mark.name === 's0b1' && mark.mark === 'start' ? change(mark) : [mark],
@@ -44,6 +50,19 @@ test.each<[string, string, (mark: Marked) => Marked[]]>([
     } finally {
       d.m.close();
     }
+  } finally {
+    injected.marks = undefined;
+  }
+});
+
+test('a deck that throws during setup closes its mix', () => {
+  injected.closed.mockClear();
+  injected.marks = () => {
+    throw new Error('no marks');
+  };
+  try {
+    expect(() => build(0, 0.05, undefined)).toThrow('no marks');
+    expect(injected.closed).toHaveBeenCalledOnce();
   } finally {
     injected.marks = undefined;
   }

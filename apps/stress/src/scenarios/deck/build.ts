@@ -59,11 +59,6 @@ function patch(seed: number, i: number, ms: number, rest: number) {
   );
 }
 
-/**
- * Slides are owners laid end to end on the mix clock. A slide's builds each start where the one
- * before has built, by anchor rather than a span's queue, and hold their finished pose until the
- * slide's length is up, where they all end together and their `done` resolves.
- */
 export function build(seed: number, size: number, lanes: boolean | undefined): Deck {
   const slides = Math.max(2, Math.round(size * SLIDES));
   const m = mix<Elem, Pose>(BUILD, {
@@ -72,6 +67,20 @@ export function build(seed: number, size: number, lanes: boolean | undefined): D
     // The order to wrap can come after the last slide has already ended.
     history: { ms: Math.max(HISTORY_MS, (slides + 1) * SLIDE_MS), tape },
   });
+  try {
+    return fill(m, seed, slides);
+  } catch (e) {
+    m.close();
+    throw e;
+  }
+}
+
+/**
+ * Slides are owners laid end to end on the mix clock. A slide's builds each start where the one
+ * before has built, by anchor rather than a span's queue, and hold their finished pose until the
+ * slide's length is up, where they all end together and their `done` resolves.
+ */
+function fill(m: Mix<Elem, Pose>, seed: number, slides: number): Deck {
   const builds: Build[] = [];
   const elems: Elem[] = [];
   const handles: Handle<Elem>[] = [];
