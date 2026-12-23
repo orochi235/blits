@@ -89,6 +89,14 @@ describe('CodePane', () => {
     expect(onCommit).not.toHaveBeenCalled();
   });
 
+  it('numbers every line of text broken by CR alone, and commits none of it unedited', () => {
+    const onCommit = vi.fn();
+    const el = mount({ value: 'a\rb\r\nc\rd', onCommit, label: 'code', rows: 2 });
+    expect(el.parentElement?.querySelectorAll('li')).toHaveLength(4);
+    blur(el);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
   it('marks lines only while it has an error', () => {
     const el = mount({ value: 'x', onCommit: () => {}, label: 'code', errorLine: 2 });
     expect(el.parentElement?.querySelectorAll('li[class]')).toHaveLength(0);

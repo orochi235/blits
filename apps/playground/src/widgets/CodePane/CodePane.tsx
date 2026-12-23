@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useId, useLayoutEffect, useRef } from 'react';
 import { useDraft } from '../draft';
 import s from './CodePane.module.css';
+import { lineCount } from './lines';
 
 export interface CodePaneProps {
   value: string;
@@ -53,7 +54,7 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
     e.preventDefault();
     insert(e.currentTarget, '  ');
   };
-  const lines = Math.max(rows, draft.split('\n').length);
+  const lines = Math.max(rows, lineCount(draft));
   return (
     <div className={s.pane}>
       <span className={s.label}>{label}</span>
