@@ -312,6 +312,7 @@ const shared: Record<string, string[]> = {
     'gpu/wgsl/authored.ts: KEYWORD_ARGS',
     'gpu/wgsl/authored.ts: MODULE',
     'gpu/wgsl/authored.ts: VARIABLE',
+    'gpu/wgsl/members.ts: TAKEN',
     'gpu/wgsl/source.ts: access',
     'gpu/wgsl/source.ts: address',
     'gpu/wgsl/source.ts: control',
