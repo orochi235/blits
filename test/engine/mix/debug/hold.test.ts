@@ -609,18 +609,21 @@ it('starts a hold’s clock at the first sync that succeeds', () => {
   m.close();
 });
 
-it.each([false, true])('steps from where the mix stands after a failed step, history %s', (kept) => {
-  const { m, e, fails } = failing(kept);
-  m.sync(100);
-  const h = e.hold();
-  fails.now = true;
-  expect(() => h.step(100)).toThrow('reduce failed');
-  fails.now = false;
-  h.step(20);
-  expect(m.now).toBe(120);
-  h.free();
-  m.close();
-});
+it.each([false, true])(
+  'steps from where the mix stands after a failed step, history %s',
+  (kept) => {
+    const { m, e, fails } = failing(kept);
+    m.sync(100);
+    const h = e.hold();
+    fails.now = true;
+    expect(() => h.step(100)).toThrow('reduce failed');
+    fails.now = false;
+    h.step(20);
+    expect(m.now).toBe(120);
+    h.free();
+    m.close();
+  },
+);
 
 it('plays the whole host gap once a held sync that failed part way is made again', () => {
   const { m, e } = setup();
@@ -644,4 +647,45 @@ it('plays the whole host gap once a held sync that failed part way is made again
   expect(m.now).toBe(200);
   h.free();
   m.close();
+});
+
+describe.each([true, false])('a numbered seek a watcher runs before, held %s', (heldBy) => {
+  function pending(watcher: (m: Mix<object, Pose>, seek: (to: Target) => void) => void) {
+    const { m, e } = setup();
+    m.sync(200);
+    m.sync(300);
+    const h = heldBy ? e.hold() : null;
+    const seek = (to: Target) => (h ?? m).seek(to);
+    let ran = false;
+    e.watch(() => {
+      if (ran) return;
+      ran = true;
+      watcher(m, seek);
+    });
+    m.probe(a);
+    return { m, seek, ran: () => ran, free: () => h?.free() };
+  }
+  type Target = number | { frame: number };
+
+  it('goes to the frame it was given though the watcher reuses the object', () => {
+    const to = { frame: 0 };
+    const { m, seek, ran, free } = pending(() => {
+      to.frame--;
+    });
+    to.frame = m.seq - 1;
+    seek(to);
+    expect(ran()).toBe(true);
+    expect(m.now).toBe(200);
+    free();
+    m.close();
+  });
+
+  it('goes to that frame’s time though the watcher seeks back past it', () => {
+    const { m, seek, ran, free } = pending((_, back) => back(50));
+    seek({ frame: m.seq - 1 });
+    expect(ran()).toBe(true);
+    expect(m.now).toBe(200);
+    free();
+    m.close();
+  });
 });

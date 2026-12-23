@@ -61,6 +61,11 @@ export function fit(t: Transport): void {
   }
 }
 
+/** Whether a mix on the transport, or dropped from it, has read a frame its watchers have yet to be handed. */
+export function owesFrames(t: Transport): boolean {
+  return (ctls.get(t)?.pending.size ?? 0) > 0;
+}
+
 /** Hands each watcher the frame its mix read, as one begins: a sync, or a hold's seek or step. */
 export function flushEach(t: Transport): void {
   const pending = ctls.get(t)?.pending;

@@ -1,5 +1,5 @@
 import type { Sought } from '../../../types/mix.js';
-import { ageEach, cutReads, flushEach } from '../../mix/debug/tap.js';
+import { ageEach, cutReads, flushEach, owesFrames } from '../../mix/debug/tap.js';
 import { refuseInAnyRead } from '../../mix/refuse.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { told } from '../tape/onseek.js';
@@ -20,9 +20,13 @@ export function seekNotice(
   transport: Transport,
   to: number | { readonly frame: number },
 ): () => void {
-  validateSeek(transport, to);
+  if (!owesFrames(transport)) {
+    validateSeek(transport, to);
+    return seekUntold(transport, to);
+  }
+  const where = pin(transport, to);
   flushEach(transport);
-  return seekUntold(transport, to);
+  return seekUntold(transport, where());
 }
 
 /** Refuses a seek that cannot begin, before delivering a pending watched frame. */
@@ -34,6 +38,69 @@ export function validateSeek(transport: Transport, to: number | { readonly frame
       throw new Error('blits: a mix that has never synced has nothing to seek');
   } else if (typeof to === 'number') seekable(transport, to);
   else seekableFrame(transport, to.frame);
+}
+
+/** The earliest mix time history reaches back to; a seek needs a tape besides. */
+export function reachOf(t: Transport, seeking: boolean): number {
+  const h = t.history;
+  if (h === undefined || (seeking && t.tape === undefined)) return t.now;
+  const kept = t.pager !== null ? Number.NEGATIVE_INFINITY : t.now - h.ms;
+  const memory = Math.max(t.born, t.floor, kept);
+  const prepared = seeking ? t.pager?.loaded?.t : undefined;
+  if (prepared !== undefined && prepared < memory) {
+    try {
+      seekable(t, prepared);
+      return prepared;
+    } catch {}
+  }
+  return memory;
+}
+
+/** `to`, or the earliest mix time a seek still reaches where history has let go of it. */
+function timeKept(t: Transport, to: number): number {
+  const reach = reachOf(t, true);
+  if (to >= reach) return to;
+  // A prepared page can still cover the requested time before the in-memory reach.
+  try {
+    seekable(t, to);
+    return to;
+  } catch {
+    return reach;
+  }
+}
+
+/**
+ * Validates a seek made now that lands once host code has run, a watcher's or whatever comes before
+ * a hold's free, and answers where it goes then: a frame another seek let go meanwhile is gone, or
+ * its number names another, so it is sought by its time instead. A time outside the history still
+ * kept by then lands at the earliest reachable time.
+ */
+export function pin(
+  t: Transport,
+  to: number | { readonly frame: number },
+): () => number | { readonly frame: number } {
+  validateSeek(t, to);
+  if (typeof to === 'number') return checkSeek(t, to) ? () => to : () => timeKept(t, to);
+  // Its number read now: the host may reuse the object it gave.
+  const frame = { frame: to.frame };
+  const at = seekableFrame(t, frame.frame);
+  const f = t.frames.numbered(frame.frame);
+  if (f === undefined)
+    return () => {
+      try {
+        if (seekableFrame(t, frame.frame) === at) return frame;
+      } catch {}
+      return timeKept(t, at);
+    };
+  return () => {
+    if (t.frames.numbered(f.seq) === f) {
+      try {
+        seekableFrame(t, f.seq);
+        return frame;
+      } catch {}
+    }
+    return timeKept(t, f.at);
+  };
 }
 
 /**

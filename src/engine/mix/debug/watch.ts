@@ -2,13 +2,14 @@ import { release } from '../../../shared.js';
 import type { MixOptions, Registry, Watched } from '../../../types.js';
 import { axesOf } from '../../fold/channels.js';
 import { isVec } from '../../fold/vec/vec.js';
+import { reachOf } from '../../history/seek/entry.js';
 import { inspectPage } from '../../history/tape/inspect-page.js';
 import { projectAll, projectStopped } from '../../history/tape/project.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
 import { refuseInAnyRead } from '../refuse.js';
 import { wasReadEarly } from './early-reads.js';
-import { hold, reachOf } from './hold.js';
+import { hold } from './hold.js';
 import { ctlOf, recentReads, tap, untap } from './tap.js';
 
 type Change = Parameters<Parameters<Registry['on']>[0]>[0];

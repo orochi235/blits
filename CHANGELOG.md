@@ -271,6 +271,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Watched subjects expire after two host frames during paused holds and across seeks.
 
+- A seek to `{ frame }` made with a watched read pending goes to the frame it was given, on a mix or through a debugger's hold. A
+  watcher that changed the object, or sought back past that frame, sent it to another frame or had it throw.
+
 - A debugger's hold counts its first gap from the host's last sync. A second hold, taken before the host synced again,
   counted from the time the first one stood at and leaped ahead.
 

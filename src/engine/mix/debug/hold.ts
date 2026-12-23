@@ -1,8 +1,6 @@
 import type { Hold } from '../../../types.js';
-import { refuseSeek, seekUntold, validateSeek } from '../../history/seek/entry.js';
-import { checkSeek } from '../../history/seek/seek.js';
+import { pin, reachOf, refuseSeek, seekUntold } from '../../history/seek/entry.js';
 import { deferHeldCall, hostAhead, muteHeldTape, nextStamp } from '../../history/tape/tape.js';
-import { seekable, seekableFrame } from '../../history/unpage.js';
 import { checkGrid } from '../../time/grid.js';
 import { commitGrids, setGrid as writeGrid } from '../../time/grid-set.js';
 import { above, jumpFrom } from '../../time/transport/stamps.js';
@@ -13,22 +11,6 @@ import { refuseInAnyRead } from '../refuse.js';
 import { ageEach, ctlOf, fit, flushEach, proto, swap } from './tap.js';
 
 type Any = Mixer<unknown, unknown>;
-
-/** The earliest mix time history reaches back to; a seek needs a tape besides. */
-export function reachOf(t: Transport, seeking: boolean): number {
-  const h = t.history;
-  if (h === undefined || (seeking && t.tape === undefined)) return t.now;
-  const kept = t.pager !== null ? Number.NEGATIVE_INFINITY : t.now - h.ms;
-  const memory = Math.max(t.born, t.floor, kept);
-  const prepared = seeking ? t.pager?.loaded?.t : undefined;
-  if (prepared !== undefined && prepared < memory) {
-    try {
-      seekable(t, prepared);
-      return prepared;
-    } catch {}
-  }
-  return memory;
-}
 
 export function hold(t: Transport): Hold {
   refuseInAnyRead(t.members, 'hold');
@@ -89,49 +71,6 @@ export function hold(t: Transport): Hold {
     }
   };
 
-  const timeKept = (to: number): number => {
-    const reach = reachOf(t, true);
-    if (to >= reach) return to;
-    // A prepared page can still cover the requested time before the in-memory reach.
-    try {
-      seekable(t, to);
-      return to;
-    } catch {
-      return reach;
-    }
-  };
-
-  /**
-   * Where a host's seek made now goes once it is made: a frame the hold's own seek let go
-   * meanwhile is gone, or numbers another, so it is sought by its time instead. A time outside
-   * the history still kept when the hold is freed lands at the earliest reachable time.
-   */
-  const pin = (to: number | { readonly frame: number }) => {
-    // Refused now, as an unheld seek is, rather than from `free`, where it would stop the rest.
-    validateSeek(t, to);
-    if (typeof to === 'number') return checkSeek(t, to) ? () => to : () => timeKept(to);
-    // Its number read now: the host may reuse the object it gave before the hold is freed.
-    const frame = { frame: to.frame };
-    const at = seekableFrame(t, frame.frame);
-    const f = t.frames.numbered(frame.frame);
-    if (f === undefined)
-      return () => {
-        try {
-          if (seekableFrame(t, frame.frame) === at) return frame;
-        } catch {}
-        return timeKept(at);
-      };
-    return () => {
-      if (t.frames.numbered(f.seq) === f) {
-        try {
-          seekableFrame(t, f.seq);
-          return frame;
-        } catch {}
-      }
-      return timeKept(f.at);
-    };
-  };
-
   deferHeldCall.set(t, defer);
   const puts: (() => void)[] = [() => deferHeldCall.delete(t)];
   const tape = t.tape;
@@ -159,7 +98,7 @@ export function hold(t: Transport): Hold {
       later(() => setGrid.call(t, g, m, origin));
     }),
     swap(t, 'seek', (to: number | { readonly frame: number }) => {
-      const where = pin(to);
+      const where = pin(t, to);
       later(() => seekT.call(t, where()));
     }),
   );
@@ -169,7 +108,7 @@ export function hold(t: Transport): Hold {
       swap(m, 'seek', (to: number | { readonly frame: number }) => {
         if (t.shared) mixSeek.call(m, to);
         else {
-          const where = pin(to);
+          const where = pin(t, to);
           later(() => mixSeek.call(m, where()));
         }
       }),
@@ -251,10 +190,10 @@ export function hold(t: Transport): Hold {
     },
     seek(to) {
       live();
-      validateSeek(t, to);
+      const where = pin(t, to);
       flushEach(t);
       if (freed) return;
-      seekHeld(to);
+      seekHeld(where());
     },
     get grid() {
       return t.grid;
