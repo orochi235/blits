@@ -34,6 +34,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `read` of a function patch keeps the value its `at` gave where its `velocity` writes into the same array. It read back the velocity
+  as the value.
+
 - A velocity read near a corner or a jump of a `linear` easing is the speed of the line the clock is on. It was averaged over a stretch either
   side: a tween, a remapped function patch or a child under a remapped owner standing still just before a jump read as moving, a
   tween by up to 500,000 units a second.

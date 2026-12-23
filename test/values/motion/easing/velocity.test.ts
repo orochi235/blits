@@ -539,3 +539,20 @@ describe('beside a corner or a jump of a linear easing', () => {
     expect(m.velocity(a, { tag: 'k' })).toBe(0);
   });
 });
+
+it('keeps the value read apart from a velocity written into the same array', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const scratch = [0, 0];
+  const fill = (x: number, y: number) => {
+    scratch[0] = x;
+    scratch[1] = y;
+    return { p: scratch };
+  };
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, () => fill(3, 4), { writes: ['p'], velocity: () => fill(1, 2) }),
+    subjects: [a],
+  });
+  frame(m, 0, a);
+  expect(h.read(a)).toEqual({ value: [3, 4], velocity: [1, 2] });
+});

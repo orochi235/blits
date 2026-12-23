@@ -149,15 +149,18 @@ function fnRead<I, O>(
   setting.weight = held?.weight ?? (voice.sharing ? weightAt(voice, slotOf(mix, subject)) : 0);
   setting.state = held?.state;
   setting.lag = held?.delay ?? delayAhead(mix, voice, subject, true);
-  const value = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
+  const sampled = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
     channel
   ];
+  if (!isValue(sampled)) return undefined;
+  // Copied now: the patch may write its velocity into the same array.
+  const value = typeof sampled === 'number' ? sampled : [...sampled];
   const rate = (
     velocity.call(patch, phase, subject, setting as never) as Partial<Record<keyof O, Value>>
   )[channel];
-  if (rate === undefined || !isValue(value)) return undefined;
+  if (rate === undefined) return undefined;
   return {
-    value: typeof value === 'number' ? value : [...value],
+    value,
     velocity: typeof rate === 'number' ? rate * speed : rate.map((r) => r * speed),
   };
 }
