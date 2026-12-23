@@ -291,4 +291,52 @@ describe('grid writes', () => {
     a.grid = 100;
     expect(x(a)).toBe(200);
   });
+
+  describe('next, with recorded calls ahead', () => {
+    const recorded = (call: (t: Transport, m: Mix<Dot, Pose>) => void) => {
+      const t = transport({ grid: 100, history });
+      const m = on(t);
+      t.sync(0);
+      t.sync(250);
+      call(t, m);
+      t.sync(500);
+      t.seek(225);
+      const next = () => {
+        expect(m.next(t.timestamp)).toBe(t.next(t.timestamp));
+        return m.next(t.timestamp);
+      };
+      return { t, m, next };
+    };
+    it('answers no later than a recorded grid change', () => {
+      const { t, next } = recorded((on) => {
+        on.grid = 10;
+      });
+      expect(next()).toBe(525);
+      t.sync(525);
+      expect([t.grid, next()]).toEqual([10, 535]);
+    });
+    it('answers no later than a recorded cue or rate', () => {
+      expect(recorded((_t, m) => m.cue({ patch: clock })).next()).toBe(525);
+      expect(
+        recorded((on) => {
+          on.rate = 4;
+        }).next(),
+      ).toBe(525);
+    });
+    it('goes by a rate the host set after the seek, and answers never for a call it runs from', () => {
+      const { t, next } = recorded((_t, m) => m.cue({ patch: clock }));
+      t.rate = 0.5;
+      expect(next()).toBe(550);
+      t.rate = 0;
+      t.sync(510);
+      expect(next()).toBe(Number.POSITIVE_INFINITY);
+      t.rate = -1;
+      // Back to the start of its cell, from 225.
+      expect(next()).toBe(535);
+    });
+    it('answers a timestamp past the call with itself', () => {
+      const { t, m } = recorded((_t, m) => m.cue({ patch: clock }));
+      expect(m.next(t.timestamp + 100)).toBe(t.timestamp + 100);
+    });
+  });
 });

@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `next` answers no later than the next recorded call plays again after a seek back, so a `ticker` wakes for a grid or rate change, or a cue,
+  inside a cell. It went by the settings already made, and slept past one the tape was about to make.
+
 - A mix's `grid` set after a seek back stands over one recorded later on its transport until a seek, or until the mix plays past the last
   recorded call, as `Mix.grid` says. The recorded one took over as soon as it played, and a projection past it threw.
 

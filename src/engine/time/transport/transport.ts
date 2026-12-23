@@ -740,19 +740,31 @@ export class Transport implements TransportApi {
 
   /** Whether syncing can reach the next recorded call. */
   get replayNeedsFrames(): boolean {
-    if (this.heldStill || !this.callsAhead) return false;
+    return this.replaysAt !== Number.POSITIVE_INFINITY;
+  }
+
+  /**
+   * The host timestamp from which a sync plays the next recorded call again, never before the last
+   * sync's; Infinity with none ahead, or where the clock as it runs never comes to it.
+   */
+  get replaysAt(): number {
+    if (this.heldStill || !this.callsAhead) return Number.POSITIVE_INFINITY;
     const next = nextStamp(this);
-    if (next === undefined) return true;
+    if (next === undefined) return this.last;
     const drive = this.drive;
     const pace = this.pace;
     if (drive !== null) {
-      if (next.at !== this.now) return Number.isFinite(drivenWhen(this, drive, next.at));
-      if (rateWith(drive.clock, drive.wall) === 0 && rampOf(drive.clock, drive.wall) === null)
-        return pace?.stopped(this.u) === true;
+      if (next.at !== this.now) return drivenWhen(this, drive, next.at);
+      const rate = rateWith(drive.clock, drive.wall);
+      if (rampOf(drive.clock, drive.wall) !== null || rate > 0) return this.last;
+      // At rest over a paused clock, the call waits on host time, as `syncAt` has it.
+      if (rate < 0 || pace?.stopped(this.u) !== true) return Number.POSITIVE_INFINITY;
+    } else if (pace !== null && next.at !== this.now) {
+      if (pace.stopped(this.u)) return Number.POSITIVE_INFINITY;
+      if (next.at > this.now && !Number.isFinite(pace.timeAhead(this.u, next.at)))
+        return Number.POSITIVE_INFINITY;
     }
-    if (pace === null) return true;
-    if (pace.stopped(this.u)) return next.at === this.now;
-    return next.at <= this.now || Number.isFinite(pace.timeAhead(this.u, next.at));
+    return Math.max(this.last, jumpFrom(next) + this.offset + this.replayRebaseGap);
   }
 
   /** A seek the host made while a drive runs: the drive runs on from where it landed. */

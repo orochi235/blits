@@ -143,12 +143,25 @@ function writeGrid(
 
 /**
  * The host timestamp from `timestamp` on at which `mix` next samples a new time: where its clock
- * reaches the next boundary on its grid, running either way. `timestamp` itself with no grid, and
- * Infinity where its clock never gets there, as one standing still doesn't.
+ * reaches the next boundary on its grid, running either way, or where a recorded call plays again,
+ * which may set a grid or a rate, or cue or drop a voice inside a cell. `timestamp` itself with no
+ * grid, and Infinity where its clock never gets there, as one standing still doesn't.
  */
 export function nextFrameAt(mix: Any, timestamp: number): number {
   // No frame reaches a dropped mix.
   if (mix.dropped) return Number.POSITIVE_INFINITY;
+  return byReplay(mix.transport, nextStepAt(mix, timestamp), timestamp);
+}
+
+/** `at`, or the host timestamp from `timestamp` on at which `t` plays a recorded call again if sooner. */
+function byReplay(t: Transport, at: number, timestamp: number): number {
+  if (!(at > timestamp)) return at;
+  const due = t.replaysAt;
+  return due < at ? Math.max(due, timestamp) : at;
+}
+
+/** `nextFrameAt`, by the grid settings already made alone. */
+function nextStepAt(mix: Any, timestamp: number): number {
   if (mix.grids === null && mix.clock.grids === null) return timestamp;
   const t = mix.time(timestamp);
   if (Number.isNaN(t)) return timestamp;
@@ -163,10 +176,10 @@ export function nextFrameOn(t: Transport, timestamp: number): number {
   let next = Number.POSITIVE_INFINITY;
   if (t.members.length === 0) return timestamp;
   for (const m of t.members) {
-    const at = nextFrameAt(m, timestamp);
+    const at = nextStepAt(m, timestamp);
     if (at < next) next = at;
   }
-  return next;
+  return byReplay(t, next, timestamp);
 }
 
 /** The setting held on `line` that is to be made for real now: a debugger's hold keeps the host's back. */
