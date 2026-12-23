@@ -1,0 +1,311 @@
+{
+ "run": 506,
+ "areas": [
+  {
+   "area": "core.history.census",
+   "ledgerCommit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9defd340900f2d75c071ad772834dd69f86f2b46",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "test/engine/history/census.test.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "test/engine/history/census.test.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "test/engine/history/census.test.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "test/engine/history/census.test.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/census.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/census.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] a read ahead said to start with no pending owner jumps (scour): fixed ac700b245",
+       "sha": "ac700b245"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] a read back said to inherit a pending wake (scour): fixed ac700b245",
+       "sha": "ac700b245"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] a read back with no history said to take a view of places (scour): fixed ac700b245. I also classed `pins` as `own` for that read, as the ruling asks. No test can show it: a start is pinned only once a rate is set, and that read refuses such a mix. The tests pin the refusal, and cover `pins` read ahead and back through history.",
+       "sha": "ac700b245"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] copies said to share the live grid sample cache (scour): fixed ac700b245",
+       "sha": "ac700b245"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] `retargets` said to reset in a projection (scour): fixed ac700b245",
+       "sha": "ac700b245"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] `roleTags` said to be blank in a projection (scour): fixed ac700b245",
+       "sha": "ac700b245"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour506-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 459,
+       "total": 459
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.4882709750000005,
+     "minutes": 6.6879687500000005
+    }
+   ]
+  },
+  {
+   "area": "core.history.seek.store",
+   "ledgerCommit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9defd340900f2d75c071ad772834dd69f86f2b46",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/plot.ts",
+        "src/engine/history/tape/onseek.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/plot.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/plot.ts",
+        "src/engine/voice/drop.ts",
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/places.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/places.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/store.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/store.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/masked.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] a place replayed inside `Mix.call` erased the subject's position (scour): fixed 42ae93752",
+       "sha": "42ae93752"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] a projected place could share another subject's index after a replot (scour): fixed 42ae93752",
+       "sha": "42ae93752"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] a coarse grid expired a place or drop while its frame was still readable (scour): fixed b77330b29. It adds one constant-time frame lookup per moved frame, on a mix that has indices and no history store.",
+       "sha": "b77330b29"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] a replayed call claimed repeated placements in reverse (scour): fixed 42ae93752",
+       "sha": "42ae93752"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] a projection read spare plot coordinates for an appended index (scour): fixed 42ae93752",
+       "sha": "42ae93752"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] clearing a `Filled` store left deleted keys masked (scour): fixed f1160ca47",
+       "sha": "f1160ca47"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] a second deletion erased an earlier stage's deletion (scour): fixed 6222533df",
+       "sha": "6222533df"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] repeated clears grew a masked view without bound (scour): fixed 7856a3e74. The test pins that a second clear still hides later writes. The marker count itself has no test.",
+       "sha": "7856a3e74"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] discarded tape branches left their indices reserved (scour): fixed 42ae93752. The choice is recorded in `docs/decisions.md`. An index whose call no tape holds, including a mix with no tape, is now freed at the seek back.",
+       "sha": "42ae93752"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour506-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 459,
+       "total": 459
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.2324064625000006,
+     "minutes": 10.031953125000001
+    }
+   ]
+  },
+  {
+   "area": "core.history.tape.copy",
+   "ledgerCommit": "93931e9d648b436b5814ad88f623fb719bea478e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9defd340900f2d75c071ad772834dd69f86f2b46",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts",
+        "src/engine/history/tape/ahead.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] a late transport grid write changed how an earlier replay stage samples (scour): fixed 3a97960ca. The write copies the line, so stages that set no grid cost nothing more.",
+       "sha": "3a97960ca"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour506-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 459,
+       "total": 459
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.24804516250000008,
+     "minutes": 1.1146614583333334
+    }
+   ]
+  }
+ ],
+ "commit": "9defd340900f2d75c071ad772834dd69f86f2b46",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T18:52:58.486Z"
+}

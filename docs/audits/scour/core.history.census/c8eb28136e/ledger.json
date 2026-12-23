@@ -58,6 +58,61 @@
    "at": "2026-12-22T00:56:01.305Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1857782,
+   "minutes": 0.9376,
+   "at": "2026-12-23T04:11:14.983Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1876399,
+   "minutes": 0.9660666666666666,
+   "at": "2026-12-23T04:12:15.947Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1948127,
+   "minutes": 0.8425833333333334,
+   "at": "2026-12-23T04:13:07.805Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.22502350000000002,
+   "minutes": 1.0876666666666666,
+   "at": "2026-12-23T04:14:14.722Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2573644,
+   "minutes": 1.3703333333333334,
+   "at": "2026-12-23T04:15:39.551Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -81,13 +136,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     6
     ]
    }
   },
@@ -217,11 +274,13 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     6
     ]
    }
   },
@@ -246,7 +305,209 @@
      5
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "The census says ahead projections share the live grid sample cache",
+   "where": "src/engine/history/census.ts:387 (mixFields)",
+   "severity": "low",
+   "scenario": "Enable a sampling grid and probe the live mix so all three cache fields are populated, then project ahead. The projection constructs a fresh Mixer and computes its own rounded sample on demand. The census tells the copy checker to require the live cache values even when the copy has yet to sample or has sampled a different clock time.",
+   "size": "design",
+   "cause": "cache fields declared shared despite per-mixer sampling",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "test/engine/history/census.test.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "The census says a read ahead starts without pending owner jumps",
+   "where": "src/engine/history/census.ts:262 (mixFields)",
+   "severity": "low",
+   "scenario": "Seek a voice that owns children forward, then project ahead before the next advance consumes the jump. The live mix has the owner in leapt and copyAhead puts the copied owner in a new set so its children can be advanced across the jump. The census requires the projection's set to equal a fresh mix's null value.",
+   "size": "line",
+   "cause": "copied owner-jump index classified as blank",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "test/engine/history/census.test.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "The census expects projection to reset the caller's retargets option",
+   "where": "src/engine/history/census.ts:257 (mixFields)",
+   "severity": "low",
+   "scenario": "Make a mix with retargets enabled and project it. The projection spreads mix.opts into the new Mixer, which initializes retargets to true, while the census requires the fresh default false. The table should classify this constructor-preserved flag as shared.",
+   "size": "line",
+   "cause": "constructor-derived option classified as default state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The census classifies configured role tags as blank in projections",
+   "where": "src/engine/history/census.ts:338 (mixFields)",
+   "severity": "low",
+   "scenario": "Project a mix configured with roles. The projection passes the same roles option to the Mixer constructor, which assigns that reference to roleTags. A default Mixer would have undefined there, so the blank classification rejects the real projection state.",
+   "size": "line",
+   "cause": "shared constructor option classified as blank",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The places census calls a history-free read back a historical view",
+   "where": "src/engine/history/census.ts:315 (mixFields)",
+   "severity": "medium",
+   "scenario": "Plot subjects on a mix without history, sync twice with no intervening changes, and project between those syncs. standIn shares the live Places object and projectAll only calls backTo when history is enabled. The census says a read back takes a view even on this path. The copy test's view fallback accepts the live reference when backTo was never called, so it cannot enforce the distinction.",
+   "fix": [
+    "test/engine/history/census.test.ts"
+   ],
+   "size": "design",
+   "cause": "copy rules branch on time direction alone",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The census says historical readbacks inherit a wake pending on the live mix",
+   "where": "src/engine/history/census.ts:292 (mixFields)",
+   "severity": "low",
+   "scenario": "With history enabled, cue a voice during sleep so the live mix has waking set, then project an earlier retained frame before the next sync. The historical copy starts with waking false. Only copyAhead transfers the live flag. The census expects equality in both directions, so its assertion would reject the historical copy when the live wake is pending.",
+   "fix": [
+    "test/engine/history/census.test.ts"
+   ],
+   "size": "line",
+   "cause": "ahead-only wake transfer classified as unconditional",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The census marks an off-lane decision stale even though movement reads it",
+   "where": "src/engine/history/census.ts:71 (voiceFields)",
+   "severity": "low",
+   "scenario": "Seek back with a fading owned voice kept across the seek and then sync while the child has started again. The seek replaces the lanes without clearing the kept voice's offLane field. The fading-child branch in move.ts reads offLane to decide whether to invalidate lanes. Clearing a leftover wait decision, as the census says is safe, changes that branch when movement runs before the new lanes qualify the voice.",
+   "size": "line",
+   "cause": "lane invalidation reads a retained decision",
+   "confidence": "likely",
+   "recurs": "D2",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
- "lines": 467
+ "lines": 467,
+ "reviewAt": "928a4338e3c0520ea23b53eab8edf1517d4c4567",
+ "fixMoves": [
+  {
+   "run": 430,
+   "after": 5,
+   "from": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "to": "38bacd48a4f5693b4700a4a21292709b47ff9084",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "38bacd48a4f5693b4700a4a21292709b47ff9084",
+   "to": "38bacd48a4f5693b4700a4a21292709b47ff9084",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "38bacd48a4f5693b4700a4a21292709b47ff9084",
+   "to": "38bacd48a4f5693b4700a4a21292709b47ff9084",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "38bacd48a4f5693b4700a4a21292709b47ff9084",
+   "to": "928a4338e3c0520ea23b53eab8edf1517d4c4567",
+   "kept": 0.979
+  }
+ ]
 }

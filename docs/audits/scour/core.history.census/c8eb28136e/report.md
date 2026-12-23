@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.history.census` (1 file, 467 lines) at 
 `c8eb28136e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report core.history.census` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D9 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report core.history.census` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -17,9 +17,14 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        5 |   5 |        5 |   5 |   0 |          – |      – |        – | $0.15 |    $0.03 |     0.9 |
 |   2 | codex  |        3 |   0 |        5 |   1 |   4 |        5.1 |    0.1 |     1.2% | $0.21 |    $0.07 |     1.1 |
-|   3 | codex  |        4 |   1 |        6 |   2 |   1 |        6.3 |    0.3 |    10.3% | $0.16 |    $0.09 |     0.7 |
-|   4 | codex  |        4 |   0 |        6 |   1 |   1 |        6.0 |    0.0 |     3.5% | $0.19 |    $0.12 |     0.9 |
-|   5 | codex  |        4 |   1 |        7 |   2 |   1 |        7.4 |    0.4 |     7.6% | $0.19 |    $0.13 |     1.0 |
+|   3 | codex  |        4 |   1 |        5 |   1 |   1 |        5.0 |    0.0 |     4.2% | $0.16 |    $0.11 |     0.7 |
+|   4 | codex  |        4 |   0 |        5 |   0 |   1 |        5.0 |    0.0 |     0.0% | $0.19 |    $0.14 |     0.9 |
+|   5 | codex  |        4 |   1 |        6 |   1 |   1 |        6.0 |    0.0 |     3.3% | $0.19 |    $0.15 |     1.0 |
+|   6 | codex  |        4 |   2 |        8 |   3 |   1 |        9.3 |    1.3 |    11.5% | $0.19 |    $0.14 |     0.9 |
+|   7 | codex  |        4 |   2 |       10 |   3 |   3 |       11.3 |    1.3 |     8.3% | $0.19 |    $0.13 |     1.0 |
+|   8 | codex  |        2 |   1 |       11 |   4 |   2 |       14.5 |    3.5 |    12.1% | $0.19 |    $0.13 |     0.8 |
+|   9 | codex  |        3 |   1 |       12 |   5 |   1 |       16.4 |    4.4 |    14.9% | $0.23 |    $0.14 |     1.1 |
+|  10 | codex  |        5 |   1 |       13 |   4 |   3 |       15.4 |    2.4 |     9.3% | $0.26 |    $0.15 |     1.4 |
 
 ## Estimates
 
@@ -28,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |        7 |        7.4 |    0.4 |     7.6% |       – |
-| all sources | Chao2     |         5 |        7 |        5.0 |    0.4 |     7.6% |       – |
+| codex       | Chao2     |         5 |        8 |       11.2 |    3.2 |    18.8% |       – |
+| all sources | Chao2     |        10 |       13 |       10.0 |    2.4 |     9.3% |       – |
 
 ## Defects
 
@@ -37,10 +42,17 @@ Each source's column counts the occasions that found the defect.
 
 | id  | defect                                                                                           | where                                              | first | codex | severity |
 |-----|--------------------------------------------------------------------------------------------------|----------------------------------------------------|------:|------:|----------|
-| D1  | The census treats discovery of kept state as independent of history                              | src/engine/history/census.ts:91 (voiceFields)      |     1 |     3 | medium   |
+| D1  | The census treats discovery of kept state as independent of history                              | src/engine/history/census.ts:91 (voiceFields)      |     1 |     4 | medium   |
 | D2  | The census marks the last lane decision safe to clear after rewind even though describe reads it | src/engine/history/census.ts:72 (voiceFields)      |     1 |     5 | medium   |
 | D3  | The census gives lastPoses one copy rule for two different projection paths                      | src/engine/history/census.ts:243 (mixFields)       |     1 |     4 | low      |
 | D4  | The census says projections own the placement index they actually share                          | src/engine/history/census.ts:311 (mixFields)       |     1 |     5 | low      |
 | D5  | The census requires reducedNow to survive a seek that resamples it                               | src/engine/history/census.ts:273 (mixFields)       |     1 |     2 | low      |
-| D6  | The census treats the paused replay cursor as disposable between calls                           | src/engine/history/census.ts:464 (transportFields) |     3 |     1 | medium   |
+| D6  | The census treats the paused replay cursor as disposable between calls                           | src/engine/history/census.ts:464 (transportFields) |     3 |     2 | medium   |
 | D7  | Clearing the mix waking flag after a seek can suppress the wake the seek scheduled               | src/engine/history/census.ts:288 (mixFields)       |     5 |     1 | medium   |
+| D8  | The census says ahead projections share the live grid sample cache                               | src/engine/history/census.ts:387 (mixFields)       |     6 |     4 | low      |
+| D9  | The census says a read ahead starts without pending owner jumps                                  | src/engine/history/census.ts:262 (mixFields)       |     6 |     5 | low      |
+| D10 | The census expects projection to reset the caller's retargets option                             | src/engine/history/census.ts:257 (mixFields)       |     7 |     1 | low      |
+| D11 | The census classifies configured role tags as blank in projections                               | src/engine/history/census.ts:338 (mixFields)       |     7 |     1 | low      |
+| D12 | The places census calls a history-free read back a historical view                               | src/engine/history/census.ts:315 (mixFields)       |     8 |     2 | medium   |
+| D13 | The census says historical readbacks inherit a wake pending on the live mix                      | src/engine/history/census.ts:292 (mixFields)       |     9 |     2 | low      |
+| D14 | The census marks an off-lane decision stale even though movement reads it                        | src/engine/history/census.ts:71 (voiceFields)      |    10 |     1 | low      |
