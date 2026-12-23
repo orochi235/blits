@@ -29,6 +29,15 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   the values `touch(subject)` had recorded in that frame, before and after it, so a read back could show another subject's value, or call a
   channel `exact` whose step had read a value since replaced. A touch of one subject no longer shows in what another reads back.
 
+- A subject brought back into a voice it had faded out of reads as out of it after a seek or a read back to while it was
+  out, where a record from after it came back was shown.
+
+- A subject dropped after an earlier seek back keeps its state when a later seek goes back to before the drop. It was put
+  back as it stood at the earlier seek, or met afresh.
+
+- Seeking back over subjects keyed by a string or number, first read and dropped after the moment sought, no longer keeps
+  their records for the voice's life.
+
 - A voice anchored with `resolver: 'next'` starts at the mark it waited for once a grid coarser than `history.ms` lands it, where
   a history store had taken that mark and the voice moved to a later one.
 

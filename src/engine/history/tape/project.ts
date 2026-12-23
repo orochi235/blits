@@ -363,10 +363,10 @@ export function recall<I, O>(
   c?: Mixer<I, O>,
   copy?: Voice<I, O>,
 ): Subject<unknown> | undefined {
+  const left = voice.left?.at(subject, cut);
   const live =
-    voice.left?.at(subject, cut) ??
-    heldAt(voice, subject, recordOf(mix, voice, subject), t, cut.seq);
-  if (live === undefined) return undefined;
+    left === undefined ? heldAt(voice, subject, recordOf(mix, voice, subject), t, cut.seq) : left;
+  if (live == null) return undefined;
   const inputs = live.inputs;
   const replay =
     inputs !== undefined && (inputs[inputs.length - 1]?.seq ?? -1) > cut.seq

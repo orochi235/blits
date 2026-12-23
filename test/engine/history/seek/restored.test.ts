@@ -4,7 +4,7 @@ import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { Leavings } from '../../../../src/engine/history/seek/leavings.js';
 import { Restored } from '../../../../src/engine/history/seek/restored.js';
 import { Store } from '../../../../src/engine/history/seek/store.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { wholeRecord } from '../../../../src/engine/voice/records/record.js';
 import type { MixOptions } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
@@ -194,6 +194,7 @@ describe("a chain's record found again", () => {
       new Store(),
       (_key, held) => held,
       (live) => live,
+      () => true,
     );
   const a = {};
   const b = {};
@@ -240,6 +241,7 @@ it('keeps the earlier numbered restoration across repeated seeks at the same mix
       restoredAt = at.seq;
       return held;
     },
+    () => true,
   );
   records.back(100, { seq: 10, strict: false }, null);
   records.back(100, { seq: 20, strict: false }, null);
@@ -258,6 +260,7 @@ it('retries restoration if inspecting an unreached record throws', () => {
       return undefined;
     },
     (held) => held,
+    () => true,
   );
   records.back(0, { seq: 1, strict: false }, null);
   expect(() => records.get('a')).toThrow('target failed');
@@ -270,6 +273,7 @@ it('does not keep the first rewind’s leavings after the subject is restored an
     new Store(),
     (_key, held) => held,
     (held) => held,
+    () => true,
   );
   const subject = {};
   const rewind = () => {
@@ -302,6 +306,7 @@ it('does not keep stamps for value keys after their records are deleted', () => 
     new Store(),
     (_key, held) => held,
     (held) => held,
+    () => true,
   );
   records.back(0, { seq: 1, strict: false }, null);
   const stamps = Reflect.get(records, 'at') as Store<string, unknown>;
@@ -312,4 +317,130 @@ it('does not keep stamps for value keys after their records are deleted', () => 
     records.delete(key);
     expect(stamps.get(key)).toBeUndefined();
   }
+});
+
+describe('a subject brought back after it faded out, sought to while it was out', () => {
+  const lasting = () => patch<string, Pose>(400, () => ({ x: 1 }), { writes: ['x'] });
+  const stepped = () =>
+    patch<string, Pose, { n: number }>(0, (_p, _s, st) => ({ x: 1 + st.state.n }), {
+      writes: ['x'],
+      state: () => ({ n: 0 }),
+      step: (s) => {
+        s.n++;
+      },
+    });
+
+  for (const [name, make] of [
+    ['stateless', lasting],
+    ['stateful', stepped],
+  ] as const)
+    it.each([
+      ['a time', false],
+      ['a frame', true],
+    ])(`reads as out of a ${name} voice, back to %s`, (_by, framed) => {
+      const m = mix<string, Pose>(K, kept() as MixOptions<string>);
+      const h = m.cue({ patch: make(), loop: true });
+      const frames = new Map<number, number>();
+      for (let t = 0; t <= 200; t += 10) {
+        m.sync(t);
+        frames.set(t, m.seq);
+        if (t === 20) h.fade({ subject: 'a', over: 0 });
+        // Read once while out, then dropped, which brings it back, and read again.
+        if (t === 60) expect(m.probe('a').x).toBe(0);
+        if (t === 100) m.drop('a');
+        if (t >= 120) expect(m.probe('a').x).toBeGreaterThan(0);
+      }
+      const to = (t: number) => (framed ? { frame: frames.get(t) as number } : t);
+      for (const t of [80, 40]) expect(m.project(to(t)).probe('a').x).toBe(0);
+      m.seek(to(80));
+      // Further back with nothing read between.
+      m.seek(to(40));
+      expect(m.probe('a').x).toBe(0);
+    });
+});
+
+it('puts back a record that left at the seek that took it, not an earlier one', () => {
+  let made = 0;
+  const m = mix<string, Pose>(K, {
+    history: { ms: 5000, every: 50, tape },
+    stepMs: 10,
+  } as MixOptions<string>);
+  m.cue({
+    patch: patch<string, Pose, { n: number }>(0, (_p, _s, st) => ({ x: st.state.n }), {
+      writes: ['x'],
+      state: () => ({ n: ++made }),
+      step: () => {},
+    }),
+  });
+  m.sync(0);
+  m.sync(100);
+  m.seek(10);
+  for (const t of [200, 300, 350]) {
+    m.sync(t + 100);
+    if (t > 200) m.probe('a');
+  }
+  const was = m.probe('a').x;
+  m.sync(500);
+  m.drop('a');
+  m.sync(600);
+  m.seek(m.now - 160);
+  expect(m.probe('a').x).toBe(was);
+});
+
+describe('records a seek takes back that nothing asks for again', () => {
+  it.each([false, true])('are let go of once history has passed them, paused %s', (paused) => {
+    const m = mix<string, Pose>(K, {
+      history: { ms: 50, every: 10, tape },
+    } as MixOptions<string>) as Mixer<string, Pose>;
+    let asked = 0;
+    m.cue({
+      patch: patch<string, Pose>(400, () => ({ x: 1 }), { writes: ['x'] }),
+      loop: true,
+      stagger: () => {
+        asked++;
+        return 0;
+      },
+    });
+    let now = 0;
+    const play = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        now += 10;
+        m.sync(now);
+      }
+    };
+    play(5);
+    m.probe('kept');
+    if (paused) {
+      m.rate = 0;
+      play(5);
+    }
+    const went = () => {
+      const records = m.cued[0]?.subjects as Restored<string>;
+      return Array.from({ length: 20 }, (_, i) => `id ${i}`).filter(
+        (id) => (Reflect.get(records, 'went') as Store<string, unknown>).get(id) !== undefined,
+      );
+    };
+    for (let i = 0; i < 20; i++) {
+      play(1);
+      const { seq } = m;
+      play(1);
+      m.probe(`id ${i}`);
+      play(1);
+      m.drop(`id ${i}`);
+      if (i === 19) m.drop('kept');
+      play(1);
+      // Every other one first to where it had a record, then further back, with no read between.
+      if (i % 2 === 1) m.seek({ frame: m.seq - 2 });
+      m.seek({ frame: seq });
+      // A call of the host's cuts off the drops ahead.
+      m.announce('on');
+      if (i === 0) expect(went()).toEqual(['id 0']);
+    }
+    // Frames at one held time go a few dozen at once.
+    play(paused ? 80 : 12);
+    expect(went()).toEqual([]);
+    const before = asked;
+    expect(m.probe('kept').x).toBe(1);
+    expect(asked).toBe(before);
+  });
 });

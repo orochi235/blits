@@ -32,7 +32,7 @@ describe('the records subjects left a voice with', () => {
     const record = wholeRecord(null, false, undefined);
     const entry = { ...left(a, 10, 1), held: record, parted: { at: 10, seq: 1, ramp: undefined } };
     const leaving = Leavings.from([entry]);
-    expect(leaving?.at(a, { seq: 1, strict: true })).toBeUndefined();
+    expect(leaving?.at(a, { seq: 1, strict: true })).toBeNull();
   });
 
   it('lets go of what left before a reach, from the front, and hands each on', () => {

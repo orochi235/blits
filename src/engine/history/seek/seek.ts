@@ -40,6 +40,7 @@ import {
   restedBy,
   unread,
 } from '../history.js';
+import { watchLeavings } from '../leave-expiry.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
 import { hostAhead, hostAt, madeTo, nextStamp, record, replay } from '../tape/tape.js';
 import { cover, coverFrame, cut, seekable } from '../unpage.js';
@@ -283,25 +284,30 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
     const every = apart(mix.opts.history as { every?: number });
     const now = (subject: I, held: Subject<unknown> | undefined, at: Moment) =>
       heldAt(voice, subject, held, at.t, at.seq);
-    const restored: Restored<I> = new Restored(records, now, (live, at, mine) => {
-      const h = restore(mix, voice, live, at, every, mine);
-      if (h === undefined) return h;
-      if (h.reaches) voice.seen++;
-      if (voice.out?.rest && isRested(h)) {
-        voice.restedCount++;
-        voice.restedRecords ??= new Set();
-        voice.restedRecords.add(h);
-      } else {
-        h.restedAt = Number.NaN;
-        h.restedSeq = Number.POSITIVE_INFINITY;
-      }
-      if (!(h.since <= restored.top)) listEarly(voice, h);
-      return h;
-    });
+    const restored: Restored<I> = new Restored(
+      records,
+      now,
+      (live, at, mine) => {
+        const h = restore(mix, voice, live, at, every, mine);
+        if (h === undefined) return h;
+        if (h.reaches) voice.seen++;
+        if (voice.out?.rest && isRested(h)) {
+          voice.restedCount++;
+          voice.restedRecords ??= new Set();
+          voice.restedRecords.add(h);
+        } else {
+          h.restedAt = Number.NaN;
+          h.restedSeq = Number.POSITIVE_INFINITY;
+        }
+        if (!(h.since <= restored.top)) listEarly(voice, h);
+        return h;
+      },
+      (h) => voice.patch.state === undefined && h.snaps === undefined,
+    );
     records = restored;
     voice.subjects = records;
   }
-  (records as Restored<I>).back(t, cut, future);
+  if ((records as Restored<I>).back(t, cut, future)) watchLeavings(mix, voice);
 }
 
 /**

@@ -74,6 +74,11 @@ DevTools extension's are in their READMEs.
   asked rather than asking again. A subject dropped and met again live is asked again, as the docs
   promise, and its replay gets that second answer. Not until the voice ends: a long voice would
   keep an entry for every subject ever dropped.
+- **What a seek back keeps of a subject that left after its moment goes by what the subject had then** (2026-12-22, the
+  agent's call, scour `core.history.seek.restored` D24 and D26). A record it had stays until it is read or dropped, however long
+  that is: the seek undid the drop, so it is the subject's record now, and letting it expire would start the subject afresh.
+  Where it had none, nothing is kept. A record first met later holds only `target` and `stagger` answers, so it goes
+  once history has passed when the subject left.
 - **Memory keeps a few numbers for each announced mark a store took** (2026-12-22, the agent's call, scour
   `core.history.paging` D68): its host time, mix time, and frame, so `marks` throws `HistoryMiss` only for a range that holds
   one. An interval per mix was smaller, and threw for ranges between two marks that held none.

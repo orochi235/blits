@@ -5,14 +5,15 @@ import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
 import { packHeld } from './pack.js';
 import { PagedLives, page, pageOut } from './paging.js';
+import type { Paused } from './seek/leavings.js';
+import { Restored } from './seek/restored.js';
 import { pageSent, SentPages } from './sent-pages.js';
 
-type Paused = { at: number; seq: number };
 const checks = new WeakMap<object, Map<object, (reach: number, paused?: Paused) => boolean>>();
 
-/** Monitor the voices with leavings without visiting every voice on each sync. */
+/** Monitor the voices with leavings, or records a seek put back from one, without visiting every voice on each sync. */
 export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
-  if (mix.projecting || voice.left === null) return;
+  if (mix.projecting) return;
   let active = checks.get(mix);
   if (active === undefined) {
     active = new Map();
@@ -20,8 +21,9 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
   }
   if (!active.has(voice)) {
     active.set(voice, (reach, paused) => {
-      const left = voice.left;
-      if (left === null) return false;
+      const { left, subjects } = voice;
+      const pending = subjects instanceof Restored && subjects.expire(reach, paused);
+      if (left === null) return pending;
       const keys = mix.keys;
       if (keys !== null) {
         const pages = new PagedLives();
@@ -50,7 +52,7 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
       left.expire(reach, null, paused);
       if (left.empty) {
         voice.left = null;
-        return false;
+        return pending;
       }
       return true;
     });

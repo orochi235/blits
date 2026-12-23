@@ -1,7 +1,7 @@
 import type { Subject } from '../../subject/subject.js';
 import type { Cut } from './cut.js';
-import type { Leavings } from './leavings.js';
-import { Store } from './store.js';
+import type { Leavings, Paused } from './leavings.js';
+import { isReference, Store } from './store.js';
 
 /**
  * The seeks back after the one a record was last put back, written or deleted at, which every
@@ -23,8 +23,6 @@ export interface Stamp extends Moment {
   up: Stamp | null;
   /** A bound on how deep the stamps joined beneath it go, so joining the lower keeps paths short. */
   rank: number;
-  /** Which seek filled it, counted from 1; 0 until then. */
-  n: number;
   /** The store that made it; null on `gone`. */
   readonly of: object | null;
 }
@@ -34,14 +32,11 @@ const stamp = (of: object | null): Stamp => ({
   seq: 0,
   up: null,
   rank: 0,
-  n: 0,
   of,
 });
 
 /** What a reaching record a store has let go of is stamped with, so setting it again is seen. */
 const gone = stamp(null);
-// After every seek, so no seek's leavings are taken for a record let go of.
-gone.n = Number.POSITIVE_INFINITY;
 
 /** The root `s` was joined to, halving the path there for the next read. */
 function rootOf(s: Stamp): Stamp {
@@ -55,6 +50,15 @@ function rootOf(s: Stamp): Stamp {
     up = x.up;
   }
   return x;
+}
+
+/** The record a subject left with, taken off the voice by the seek that filled `from`, and when it left. */
+interface Went<I> {
+  readonly subject: I;
+  readonly at: number;
+  readonly seq: number;
+  readonly from: Stamp;
+  readonly held: Subject<unknown>;
 }
 
 /**
@@ -77,12 +81,22 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
    */
   private readonly at = new Store<I, Stamp>();
   /**
-   * By subject, the latest seek that took a record it left with off the voice, until its record
-   * is next put back. A seek back takes every leaving after its moment, so a later one takes only
-   * earlier leavings, and the latest holds the record the subject had at the earliest moment since.
+   * By subject with nothing in `own`, the record it left with that the latest seek to take one took
+   * off the voice, until it is next put back. A seek back takes every leaving after its moment, so a
+   * later one takes only earlier leavings, and the latest holds the record the subject had at the
+   * earliest moment since.
    */
-  private readonly went = new Store<I, { n: number; held: Subject<unknown> | undefined }>();
-  private seeks = 0;
+  private readonly went = new Store<I, Went<I>>();
+  /**
+   * Of `went`, those first met after the moment sought. Such a record is kept only for its `target`
+   * and `stagger` answers, which last as long as history reaches.
+   */
+  private later: Went<I>[] = [];
+  /**
+   * The rest of `went` under keys that are not objects, which nothing else lets go of: a seek further
+   * back can land before one was met. Those read since are cleared out at each seek back.
+   */
+  private standing: Went<I>[] = [];
   /**
    * The roots, each moment earlier than the next, held weakly: one no record can reach is never
    * read again, and those are cleared out once the list doubles.
@@ -102,7 +116,8 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
    * `own` holds the records as they stood before the first seek, and `now` gives the one a subject
    * that has not left since and is not reached has there, as a seek to `at` takes it. `make` puts
    * a record back as it stood at `at`, undefined where it had none then; `mine` says `live` is the
-   * record this store held, which nothing else does.
+   * record this store held, which nothing else does. `outlasts` says whether `make` puts back a
+   * record first met after the moment sought.
    */
   constructor(
     private readonly own: Store<I, Subject<unknown>>,
@@ -116,17 +131,33 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
       at: Moment,
       mine: boolean,
     ) => Subject<unknown> | undefined,
+    private readonly outlasts: (held: Subject<unknown>) => boolean,
   ) {
     super();
   }
 
-  /** A seek back to `t`: `left` has the records subjects left with after `cut`, null for none. */
-  back(t: number, cut: Cut, left: Leavings<I> | null): void {
+  /**
+   * A seek back to `t`: `left` has the records subjects left with after `cut`, null for none.
+   * Answers whether it keeps any for `expire` to let go of.
+   */
+  back(t: number, cut: Cut, left: Leavings<I> | null): boolean {
     const s = this.stamp;
-    s.n = ++this.seeks;
+    const standing = this.standing;
+    this.standing = [];
+    for (const went of standing) if (this.went.get(went.subject) === went) this.sort(went, cut);
     if (left !== null)
-      for (const { subject } of left.after(cut))
-        this.went.set(subject, { n: s.n, held: left.at(subject, cut) });
+      for (const { subject, at, seq } of left.after(cut)) {
+        // What a subject had is what it first left with since: any record it has now is from a later life.
+        this.shed(subject);
+        this.at.delete(subject);
+        const held = left.at(subject, cut);
+        if (held == null) this.went.delete(subject);
+        else {
+          const went = { subject, at, seq, from: s, held };
+          this.went.set(subject, went);
+          this.sort(went, cut);
+        }
+      }
     // Every root at or after `t` now reads `t`, so they and `s` are joined under one.
     const roots = this.roots;
     let root = s;
@@ -154,6 +185,35 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     }
     this.stamp = this.fresh();
     this.top = t;
+    return this.later.length > 0;
+  }
+
+  /** Lists one of `went` by what its subject had at `cut`, or lets go of it where it had none. */
+  private sort(went: Went<I>, cut: Cut): void {
+    const { subject, held } = went;
+    if (!(held.metSeq > cut.seq)) {
+      if (!isReference(subject)) this.standing.push(went);
+    } else if (held.reaches && this.outlasts(held)) this.later.push(went);
+    else this.went.delete(subject);
+  }
+
+  /**
+   * Lets go of the records first met after a moment sought once history no longer reaches when their
+   * subjects left, as `Leavings.expire` does; answers whether any are still kept.
+   */
+  expire(reach: number, paused?: Paused): boolean {
+    const later = this.later;
+    if (later.length === 0) return false;
+    let kept = 0;
+    for (const e of later) {
+      const held = this.went.get(e.subject) === e;
+      const past =
+        !(e.at >= reach) || (paused !== undefined && e.at === paused.at && e.seq < paused.seq);
+      if (held && !past) later[kept++] = e;
+      else if (held) this.went.delete(e.subject);
+    }
+    later.length = kept;
+    return kept > 0;
   }
 
   /** The next seek's stamp, from a batch made a batch of seeks ago, twice as many each time to 64. */
@@ -193,11 +253,11 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     if (at === now) return own;
     if (mark) own.restored = now;
     else this.at.set(key, now);
-    // A subject that left after the moment sought had the record it left with, whatever it has
-    // now. Leaving is a write, so only a seek since `at` was filled can have taken that leaving.
-    const root = rootOf(at);
-    const went = this.went.get(key);
-    const left = went !== undefined && went.n >= at.n ? went.held : undefined;
+    // A subject that left after the moment sought had the record it left with, as it stood at the
+    // earliest moment since the seek that took it.
+    const went = own === undefined ? this.went.get(key) : undefined;
+    const left = went?.held;
+    const root = rootOf(went?.from ?? at);
     let made: Subject<unknown> | undefined;
     try {
       const live = left ?? this.now(key, own, root);
@@ -215,8 +275,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     if (went !== undefined && this.went.get(key) === went) this.went.delete(key);
     // Looked up again, not taken from `own`: a call made while it was put back may have set it.
     if (made === undefined) {
-      this.shed(key);
-      this.at.delete(key);
+      this.delete(key);
     } else if (made !== own) this.set(key, made);
     else if (!made.reaches) this.at.set(key, now);
     return made;
@@ -255,5 +314,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     this.own.clear();
     this.at.clear();
     this.went.clear();
+    this.later = [];
+    this.standing = [];
   }
 }

@@ -4,7 +4,7 @@ import { type Cut, within } from './cut.js';
 import { Store } from './store.js';
 
 /** Where a paused mix stands: its mix time, and the oldest frame held there. */
-type Paused = { readonly at: number; readonly seq: number };
+export type Paused = { readonly at: number; readonly seq: number };
 
 /**
  * Under history, the records subjects left a voice with, while a seek or a read back may reach
@@ -102,10 +102,12 @@ export class Leavings<I> {
   }
 
   /**
-   * The record `subject` had at `cut` and left with after it, if it left after `cut`. None where it
-   * left saying only that it had faded out, after `cut`, of a voice that had not met it.
+   * The record `subject` had at `cut` and left with after it: undefined where it has not left since,
+   * so what it has now says, and null where it has but had none then, whatever record it has now.
+   * It had none where it left saying only that it had faded out, after `cut`, of a voice that had
+   * not met it.
    */
-  at(subject: I, cut: Cut): Subject<unknown> | undefined {
+  at(subject: I, cut: Cut): Subject<unknown> | null | undefined {
     const own = this.by.get(subject);
     if (own === undefined) return undefined;
     for (const e of own)
@@ -116,7 +118,7 @@ export class Leavings<I> {
               (e.held.metSeq < 0 &&
                 e.parted !== null &&
                 !within(cut, e.parted.seq, e.parted.early ?? e.sync))))
-          ? undefined
+          ? null
           : e.held;
     return undefined;
   }
