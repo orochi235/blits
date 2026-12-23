@@ -9,6 +9,7 @@ import { waveAt, wavePlanOf } from '../../values/motion/easing/wave.js';
 import { UNDER } from '../../values/motion/laws/closed.js';
 import { landing } from '../../values/motion/laws/solve.js';
 import type { Mixer } from '../mix/mixer.js';
+import { askIn, type Reader } from '../mix/refuse.js';
 import { clampWeight, elapsedWith } from '../time/clock.js';
 import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
@@ -27,6 +28,12 @@ export interface Plan {
   bent: Map<number, Bent[]>;
   unknown: Set<number>;
   writers: Map<number, number>;
+}
+
+/** A bend whose function, and so a host's easing in it, runs as a read of `mix`, whoever calls it. */
+function asRead(mix: Reader, bent: Bent): Bent {
+  const [lo, hi, g, opaque] = bent;
+  return g === undefined ? bent : [lo, hi, (t) => askIn(mix, g, t), opaque];
 }
 
 export function planOf<I, O>(mix: Mixer<I, O>, subject: I, from: number, to: number): Plan {
@@ -296,7 +303,9 @@ function shapeOf<I, O>(
     else times.push(...knots);
     if (endKnot) plan.endKnots.add(slot);
     plan.writers.set(slot, (plan.writers.get(slot) ?? 0) + 1);
-    const mine = faded([...bent, ...(bentBy.get(slot) ?? [])], env.moving);
+    const mine = faded([...bent, ...(bentBy.get(slot) ?? [])], env.moving).map((b) =>
+      asRead(mix, b),
+    );
     if (mine.length === 0) continue;
     const list = plan.bent.get(slot);
     if (list === undefined) plan.bent.set(slot, mine);

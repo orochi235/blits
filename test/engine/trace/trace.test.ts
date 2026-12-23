@@ -316,6 +316,38 @@ describe('trace', () => {
     expect(run.value[1]).toBeCloseTo(10, 9);
   });
 
+  it('refuses a change an easing makes to its mix, while it fits a bend and after', () => {
+    const a = { id: 'a' };
+    const m = mix<Part, Pose>(K);
+    let calls = 0;
+    let refused = 0;
+    const meddling = (u: number): number => {
+      calls++;
+      try {
+        m.gain = 0.5;
+      } catch {
+        refused++;
+      }
+      return u * u;
+    };
+    const stops = [
+      { at: 0, delta: { x: 0 } },
+      { at: 1, delta: { x: 10 }, ease: meddling },
+    ];
+    m.sync(0);
+    m.cue({ patch: keys<Part, Pose>(100, stops), loop: true, fade: { in: 50, ease: meddling } });
+    const run = m.trace(0, 90, { bends: true }).of(a, 'x');
+    expect(run.bends?.length).toBeGreaterThan(0);
+    expect(refused).toBe(calls);
+    const fitted = calls;
+    for (const bend of run.bends ?? []) bend.off(0.5);
+    expect(calls).toBeGreaterThan(fitted);
+    expect(refused).toBe(calls);
+    // Each read ended, so the host may change the mix again.
+    m.gain = 0.5;
+    expect(m.gain).toBe(0.5);
+  });
+
   it('samples a channel a signal weighs, one with bounds, and one folded by max', () => {
     const a = { id: 'a' };
     const m = mix<Part, Pose>(K);
