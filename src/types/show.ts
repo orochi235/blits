@@ -175,8 +175,8 @@ export type KindVoice<I, O, H = unknown> = Omit<
 export interface KindInput {
   /**
    * The length to build the patch to, ms: the cue's `length`; else, from a numeric start, the time
-   * to its numeric `end`, or with no `end`, to the show's `duration`. Undefined otherwise, as with
-   * an anchored `end`, or an anchored start and no `length`. For an arc's piece, the piece's
+   * to its numeric `end`, or with no `end`, to the show's `duration`, and 0 where that comes before
+   * the start. Undefined otherwise, as with an anchored `end`, or an anchored start and no `length`. For an arc's piece, the piece's
    * `length`. It does not say how long the cue plays: a voice that freezes after stays until the
    * show stops, unless it is a motion, and a patch may finish sooner.
    */
