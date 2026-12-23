@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A trace keeps a `keys` voice's number channels exact when another channel of the same patch holds something else, as a string or a vector.
+
 - A trace bends through the rest of an eased, sprung, or waving stretch its voice was paused in, once a rate ramp from 0 resumes it, where it drew a straight line marked exact.
 
 - A trace plans a voice's own fade out where the voice ends before a fade set ahead, at its own length and under `freeze: 'before'` too.

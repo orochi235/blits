@@ -58,7 +58,8 @@ const MOST = 4096;
 /**
  * Adds a voice's breakpoints for one subject to `plan`, and returns true, where its shape is known
  * through the window: a `keys` voice, a `wave`, or a tween, spring, glide, or fling with no change
- * to come, on its own clock and a number weight. Returns false, adding nothing, for any other.
+ * to come, on its own clock and a number weight. Returns false, adding nothing, for any other. A
+ * `keys` channel whose stops are not all numbers is unknown on its own, and the rest are named.
  */
 function shapeOf<I, O>(
   mix: Mixer<I, O>,
@@ -222,20 +223,22 @@ function shapeOf<I, O>(
     const last = Math.min(Math.ceil(voice.passes) - 1, Math.floor(own(to) / duration));
     if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last)) return false;
     let stops = 0;
-    for (const track of built.tracks) {
+    const tracks = built.tracks.filter((track) => track.numbers !== null);
+    for (const track of tracks) {
       stops += track.all.length + 1;
       for (const point of track.all)
         if (point.ease !== undefined)
           stops += pointsOf(point.ease)?.length ?? (stepsOf(point.ease) ?? 1) - 1;
     }
     if ((last - first + 1) * stops > MOST) return false;
+    for (const track of built.tracks)
+      if (track.numbers === null) plan.unknown.add(mix.slotOf.get(track.channel) as number);
     for (let pass = first; pass <= last; pass++) {
       const base = pass * duration;
       at(time(base));
       at(time(base + duration));
-      for (const track of built.tracks) {
+      for (const track of tracks) {
         const slot = mix.slotOf.get(track.channel) as number;
-        if (track.numbers === null) return false;
         const wait = track.delay;
         if (wait >= duration) continue;
         if (wait > 0) at(time(base + wait));

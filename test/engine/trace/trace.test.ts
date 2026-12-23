@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
-import { kit, sum, wave } from '../../../src/index.js';
+import { kit, last, sum, wave } from '../../../src/index.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 import { along, K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';
@@ -293,6 +293,27 @@ describe('trace', () => {
       expect(after.bends?.length).toBeGreaterThan(0);
       matches(m, after, a, 'x', 3);
     }
+  });
+
+  it('keeps a number channel exact beside one keyed with something else', () => {
+    interface Labelled {
+      x: number;
+      label: string;
+    }
+    const a = { id: 'a' };
+    const m = mix<Part, Labelled>(kit<Labelled>({ x: sum(), label: last('') }));
+    m.sync(0);
+    m.cue({
+      patch: keys<Part, Labelled>(100, [
+        { at: 0, delta: { x: 0, label: 'a' } },
+        { at: 0.32, delta: { x: 10 } },
+        { at: 1, delta: { x: 0, label: 'b' } },
+      ]),
+    });
+    const run = m.trace(0, 90).of(a, 'x');
+    expect(run.exact).toBe(true);
+    expect(run.at).toEqual([0, 32, 90]);
+    expect(run.value[1]).toBeCloseTo(10, 9);
   });
 
   it('samples a channel a signal weighs, one with bounds, and one folded by max', () => {
