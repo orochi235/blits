@@ -1,12 +1,12 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { HistoryMiss, Keys, lifeData, objectPage } from '../../../src/engine/history/paging.js';
 import { inspectPage } from '../../../src/engine/history/tape/inspect-page.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
-import type { Paged } from '../../../src/types.js';
+import type { Mix, Paged } from '../../../src/types.js';
 import { tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { memoryStore } from '../../store.js';
@@ -670,6 +670,150 @@ it('reports stepped after a subject used a different host value earlier in the s
   const projected = m.project(40);
   expect(projected.assess('baseline').x).toBe('exact');
   expect(projected.assess('player').x).toBe('stepped');
+});
+
+describe.each([
+  ['in memory', false],
+  ['paged out and prepared', true],
+])('touches of the mix and of one subject in one frame, %s', (_how, paged) => {
+  interface Host {
+    x: number;
+  }
+  const reads = patch<string, { x: number }, { total: number }, Host>(
+    0,
+    (_phase, _subject, st) => ({ x: st.host.x }),
+    {
+      writes: ['x'],
+      reads: ['x'],
+      state: () => ({ total: 0 }),
+      step: (state, _dt, _subject, st) => {
+        state.total += st.host.x;
+      },
+      pack: (s) => s.total,
+      unpack: (total) => ({ total: total as number }),
+    },
+  );
+
+  /** Plays to 50, `at30` in place of the frame at 30, and reads that frame and the one after back. */
+  async function played(at30: (m: Mix<string, { x: number }, Host>, host: Host) => void) {
+    const host = { x: 0 };
+    const history = { ms: paged ? 20 : 1000, every: 1000, tape, inputs: true };
+    const m = mix<string, { x: number }, Host>(K, {
+      host,
+      history: paged ? { ...history, store: memoryStore() } : history,
+    });
+    m.cue({ patch: reads, stepMs: 10 });
+    let frame = 0;
+    for (const t of [0, 10, 20, 30, 40, 50, 100, 150]) {
+      m.sync(t);
+      if (t === 30) {
+        frame = m.seq;
+        at30(m, host);
+      }
+      m.probe('a');
+      m.probe('b');
+    }
+    if (paged) await m.prepare(0);
+    const watched = paged ? inspectPage(m as never, 'a', 30)?.pose : m.project(30).probe('a');
+    const read = m.project({ frame });
+    expect(watched).toEqual(read.probe('a'));
+    return { read, after: m.project(40) };
+  }
+
+  it('keeps the value a step read before the whole mix was touched', async () => {
+    const { read, after } = await played((m, host) => {
+      m.probe('b');
+      host.x = 1;
+      m.touch('a');
+      expect(m.probe('a').x).toBe(1);
+      host.x = 0;
+      m.touch();
+      expect(m.probe('a').x).toBe(0);
+    });
+    expect(read.probe('a').x).toBe(0);
+    expect(after.assess('a').x).toBe('stepped');
+    expect(after.assess('b').x).toBe('exact');
+  });
+
+  it('keeps the value every subject read before a second touch of the mix', async () => {
+    const { read, after } = await played((m, host) => {
+      host.x = 1;
+      m.touch();
+      m.probe('a');
+      host.x = 0;
+      m.touch();
+    });
+    expect(read.probe('a').x).toBe(0);
+    expect(after.assess('a').x).toBe('stepped');
+  });
+
+  it('keeps a touch of one subject made after one of the whole mix, another probed first', async () => {
+    const { read } = await played((m, host) => {
+      host.x = 1;
+      m.touch();
+      m.touch('a');
+      expect(m.probe('b').x).toBe(1);
+      host.x = 2;
+      expect(m.probe('a').x).toBe(2);
+      host.x = 0;
+    });
+    expect(read.probe('a').x).toBe(2);
+    expect(read.probe('b').x).toBe(1);
+  });
+
+  it('keeps a touch of one subject out of what another reads back', async () => {
+    const { read } = await played((m, host) => {
+      expect(m.probe('b').x).toBe(0);
+      host.x = 1;
+      m.touch('a');
+      expect(m.probe('a').x).toBe(1);
+      host.x = 0;
+    });
+    expect(read.probe('a').x).toBe(1);
+    expect(read.probe('b').x).toBe(0);
+  });
+
+  it('reads the whole mix’s value where it was touched after one subject, another probed first', async () => {
+    const { read } = await played((m, host) => {
+      host.x = 1;
+      m.touch('a');
+      m.probe('a');
+      host.x = 2;
+      m.touch();
+      expect(m.probe('b').x).toBe(2);
+      expect(m.probe('a').x).toBe(2);
+      host.x = 0;
+    });
+    expect(read.probe('a').x).toBe(2);
+    expect(read.probe('b').x).toBe(2);
+  });
+});
+
+it('records a host field first read by a voice cued after the frame was probed', () => {
+  const host = { x: 1, y: 2 };
+  const m = mix<string, { x: number }, typeof host>(K, {
+    host,
+    history: { ms: 1000, tape, inputs: true },
+  });
+  const reading = (field: 'x' | 'y') =>
+    patch<string, { x: number }, unknown, typeof host>(
+      1000,
+      (_phase, _subject, st) => ({ x: st.host[field] }),
+      { writes: ['x'], reads: [field] },
+    );
+  m.cue({ patch: reading('x') });
+  m.sync(0);
+  m.probe('a');
+  m.sync(10);
+  m.probe('a');
+  m.cue({ patch: reading('y') });
+  expect(m.probe('a').x).toBe(3);
+  m.sync(20);
+  host.y = 5;
+  m.sync(30);
+  m.probe('a');
+  expect(m.project(15).assess('a').x).toBe('exact');
+  expect(m.project(15).probe('a').x).toBe(3);
 });
 
 it('reads a paged frame in the debugger with a child its owner was sought into after the read', async () => {

@@ -5,7 +5,6 @@ import type { Subject } from '../../subject/subject.js';
 import { stepOf } from '../../time/clock.js';
 import type { Voice } from '../../voice/voice.js';
 import { same as sameHostValue } from '../host-equal.js';
-import { readHostTouches } from '../host-touches.js';
 import { last } from '../sorted.js';
 
 type HostChange<I> = (subject: I, from: number, reads: readonly string[]) => boolean;
@@ -22,21 +21,20 @@ export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, 
   const log = source.hostLog.filter((entry) => entry.seq <= seq).map((entry) => ({ ...entry }));
   const touches = [...source.hostTouches.values()]
     .filter((frame) => frame.seq <= seq)
-    .map(({ seq, at }) => ({ seq, at, subjects: readHostTouches(source, seq) }));
+    .map(({ at, subjects }) => ({ at, subjects }));
   const changed: HostChange<I> = (subject, from, reads) => {
     const base = last(log, from, true)?.fields;
     if (base === undefined) return true;
+    const differs = (fields: Record<string, unknown>) =>
+      reads.some((name) => !sameHostValue(base[name], fields[name]));
     for (const entry of log) {
       if (entry.at < from) continue;
-      if (reads.some((name) => !sameHostValue(base[name], entry.fields[name]))) return true;
+      // Those of the frame it starts from were read before it.
+      if (differs(entry.fields) || (entry.at > from && entry.earlier?.some(differs))) return true;
     }
     for (const frame of touches) {
       if (frame.at < from) continue;
-      const snapshots = frame.subjects?.get(subject)?.snapshots;
-      if (
-        snapshots?.some((fields) => reads.some((name) => !sameHostValue(base[name], fields[name])))
-      )
-        return true;
+      if (frame.subjects.get(subject)?.snapshots?.some(differs)) return true;
     }
     return false;
   };

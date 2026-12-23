@@ -11,8 +11,7 @@ import { clearReserved } from '../voice/stagger/delay.js';
 import { trackStaggers } from '../voice/stagger/ledger.js';
 import { type Controls, none, type Voice } from '../voice/voice.js';
 import type { Frames } from './frames.js';
-import { same as sameFields } from './host-equal.js';
-import { pruneHostTouches, recordHostTouch } from './host-touches.js';
+import { logHost, packLogged, pruneHostTouches, recordHostTouch } from './host-touches.js';
 import { watchLeavings } from './leave-expiry.js';
 import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
@@ -349,25 +348,19 @@ export function unread(h: Subject<unknown>): Subject<unknown> {
 /** Under `history` with `inputs`, copies the host fields any voice reads, once a frame, when they changed. */
 export function recordHost<I, O>(mix: Mixer<I, O>, subject: I, now: number): void {
   const log = mix.hostLog;
-  const prev = log[log.length - 1];
   const seq = mix.transport.seq;
   const reach = now - (mix.opts.history as { ms: number }).ms;
   pruneHostTouches(mix, reach);
-  if (mix.hostTouched) mix.hostTouches.delete(seq);
   let refreshed: Record<string, unknown> | undefined;
   if (mix.hostTouches.size > 0) recordHostTouch(mix, subject, () => (refreshed = hostFields(mix)));
-  if (prev?.seq !== seq || mix.hostTouched) {
-    mix.hostTouched = false;
-    const fields = refreshed ?? hostFields(mix);
-    if (prev === undefined || !sameFields(prev.fields, fields)) {
-      if (prev?.seq === seq) prev.fields = fields;
-      else log.push({ at: now, seq, fields });
-    }
+  if (mix.hostRead !== seq) {
+    logHost(log, now, seq, refreshed ?? hostFields(mix));
+    mix.hostRead = seq;
   }
   prunePaused(log, mix.transport.frames, now);
   const drop = past(log, reach);
   if (drop > 0) {
-    pageOut(mix, 'host', undefined, undefined, log.slice(0, drop), (e) => e.fields, reach);
+    pageOut(mix, 'host', undefined, undefined, log.slice(0, drop), packLogged, reach);
     log.splice(0, drop);
   }
 }

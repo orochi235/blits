@@ -25,6 +25,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   value. A read back called a channel `stepped` where a patch read an unchanged `Error`, boxed primitive, `DOMRect`, or
   view of shared memory, and kept the old `maxByteLength` of a buffer the host replaced. Shared memory written in place is now recorded.
 
+- History with `inputs` keeps every host value read in a frame that `touch` was called more than once in. `touch()` dropped
+  the values `touch(subject)` had recorded in that frame, before and after it, so a read back could show another subject's value, or call a
+  channel `exact` whose step had read a value since replaced. A touch of one subject no longer shows in what another reads back.
+
 - A history store is given the host fields a touched subject read where `keyOf` threw at the first probe and answered at the next.
 
 - With a history store, a paused mix pages the step counts it lets go of, where it dropped them, and no longer keeps rows

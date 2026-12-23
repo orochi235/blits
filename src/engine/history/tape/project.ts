@@ -13,7 +13,7 @@ import { freshOf, meet, origin, originate } from '../../voice/records/held.js';
 import { cuedById } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import { bandsAt, controlsAt, copyHeld, lastWithin, restedBy } from '../history.js';
-import { readHostTouches } from '../host-touches.js';
+import { touchedFields } from '../host-touches.js';
 import { begunEarly, type Cut, cuedEarly, doneEarly, noteBegun, within } from '../seek/cut.js';
 import { Store } from '../seek/store.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
@@ -270,11 +270,11 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       ? Object.create(host, ownFields(was.fields))
       : undefined;
   if (was) c.hostThen = was;
-  const touched = readHostTouches(mix, cut.seq);
+  const touched = mix.hostTouches.get(cut.seq);
   if (touched !== undefined && typeof host === 'object' && host !== null) {
     const scoped = new Store<I, object>();
     c.hostFor = (subject) => {
-      const fields = touched.get(subject)?.snapshots?.at(-1);
+      const fields = touchedFields(touched, subject);
       if (fields === undefined) return then ?? host;
       let view = scoped.get(subject);
       if (view === undefined) {

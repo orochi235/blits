@@ -231,8 +231,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   // Counts what played, forward or again.
   played: { back: 'host', copy: 'blank' },
   hostLog: { back: 'logged', copy: 'blank' },
-  // Left set by a seek, it has the host's fields compared again.
-  hostTouched: { back: 'host', copy: 'blank' },
+  // A seek has the host's fields read again.
+  hostRead: { back: 'derived', copy: 'blank' },
   hostTouches: { back: 'logged', copy: 'blank' },
   // Set on a projection alone, as are `hostThen`, `backward`, `rolesAhead` and `stop`.
   hostFor: { back: 'fixed', copy: 'own' },

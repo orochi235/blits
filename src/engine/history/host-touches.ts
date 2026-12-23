@@ -9,12 +9,24 @@ import { Store } from './seek/store.js';
 export const SUBJECT_HOST = 0;
 
 export type HostFields = Record<string, unknown>;
-type SubjectFields = { snapshots?: readonly HostFields[]; dirty: boolean };
-type HostPage = { snapshots: readonly HostFields[]; objectSubject: boolean };
+/** What the probes of one frame read of the host, `fields` the latest. */
+export interface HostLogged {
+  at: number;
+  seq: number;
+  fields: HostFields;
+  /** What a step earlier in the frame may have read, before a touch of the whole mix. */
+  earlier?: readonly HostFields[];
+}
+
+/** `wide` is the frame's when the latest snapshot was taken: behind it, a mix-wide touch came since. */
+type SubjectFields = { snapshots?: readonly HostFields[]; dirty: boolean; wide: number };
+type HostPage = { entry: SubjectFields; objectSubject: boolean };
 
 export interface HostTouchFrame<I> {
   at: number;
   seq: number;
+  /** How many times the whole mix was touched since the frame's first scoped touch. */
+  wide: number;
   subjects: Store<I, SubjectFields>;
   pages: Map<Key, HostPage> | null;
 }
@@ -23,7 +35,10 @@ export function touchHost<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void
   if (!mix.keepsInputs || mix.projecting) return;
   const seq = mix.transport.seq;
   if (subjects.length === 0) {
-    mix.hostTouched = true;
+    mix.hostRead = -1;
+    // Each subject's snapshots stay, for a step that read them, but none is its latest value now.
+    const scoped = mix.hostTouches.get(seq);
+    if (scoped !== undefined) scoped.wide++;
     return;
   }
   const subject = subjects[0] as I;
@@ -32,12 +47,15 @@ export function touchHost<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void
     frame = {
       at: mix.sampled,
       seq,
+      wide: 0,
       subjects: new Store(),
       pages: mix.keys === null ? null : new Map(),
     };
     mix.hostTouches.set(seq, frame);
   }
-  frame.subjects.set(subject, { snapshots: frame.subjects.get(subject)?.snapshots, dirty: true });
+  const entry = frame.subjects.get(subject);
+  if (entry === undefined) frame.subjects.set(subject, { dirty: true, wide: frame.wide });
+  else entry.dirty = true;
 }
 
 export function recordHostTouch<I, O>(mix: Mixer<I, O>, subject: I, read: () => HostFields): void {
@@ -47,10 +65,46 @@ export function recordHostTouch<I, O>(mix: Mixer<I, O>, subject: I, read: () => 
   // The key first: a host's `keyOf` that throws leaves the touch waiting, so the next probe asks again.
   const key = frame.pages === null ? undefined : mix.keys?.key(subject);
   const fields = read();
-  const snapshots = [...(touched.snapshots ?? []).filter((was) => !same(was, fields)), fields];
-  touched.snapshots = snapshots;
+  touched.snapshots = withLatest(touched.snapshots, fields);
   touched.dirty = false;
-  frame.pages?.set(key, { snapshots, objectSubject: isObjectSubject(subject) });
+  touched.wide = frame.wide;
+  frame.pages?.set(key, { entry: touched, objectSubject: isObjectSubject(subject) });
+}
+
+/** `snapshots`, each value once, with `fields` as the latest. */
+function withLatest(
+  snapshots: readonly HostFields[] | undefined,
+  fields: HostFields,
+): readonly HostFields[] {
+  return [...(snapshots ?? []).filter((was) => !same(was, fields)), fields];
+}
+
+/** Notes what the mix's probes read of the host from now on in frame `seq`, where it changed. */
+export function logHost(log: HostLogged[], at: number, seq: number, fields: HostFields): void {
+  const prev = log[log.length - 1];
+  if (prev !== undefined && same(prev.fields, fields)) return;
+  if (prev?.seq !== seq) {
+    log.push({ at, seq, fields });
+    return;
+  }
+  prev.earlier = withLatest(prev.earlier, prev.fields);
+  prev.fields = fields;
+}
+
+/** What a page keeps of a `HostLogged`: its fields, or a list with them last where some came earlier. */
+export function packLogged({ earlier, fields }: HostLogged): HostFields | readonly HostFields[] {
+  return earlier === undefined ? fields : [...earlier, fields];
+}
+
+export function unpackLogged({ at, seq, data }: Paged): HostLogged {
+  if (!Array.isArray(data)) return { at, seq, fields: data as HostFields };
+  return { at, seq, fields: data[data.length - 1] as HostFields, earlier: data.slice(0, -1) };
+}
+
+/** A subject's snapshots as a page keeps them, a null after them where none is its latest value. */
+function packTouched(entry: SubjectFields, wide: number): readonly (HostFields | null)[] {
+  const snapshots = entry.snapshots ?? [];
+  return entry.wide === wide ? snapshots : [...snapshots, null];
 }
 
 export function pruneHostTouches<I, O>(mix: Mixer<I, O>, reach: number): void {
@@ -60,14 +114,14 @@ export function pruneHostTouches<I, O>(mix: Mixer<I, O>, reach: number): void {
     if (seq === mix.transport.seq || (!(frame.at < reach) && frames.numbered(seq) !== undefined))
       continue;
     if (frame.pages !== null)
-      for (const [key, { snapshots, objectSubject }] of frame.pages)
+      for (const [key, { entry, objectSubject }] of frame.pages)
         pageOut(
           mix,
           'host',
           SUBJECT_HOST,
           key,
           [frame],
-          () => snapshots,
+          () => packTouched(entry, frame.wide),
           reach,
           1,
           undefined,
@@ -77,11 +131,10 @@ export function pruneHostTouches<I, O>(mix: Mixer<I, O>, reach: number): void {
   }
 }
 
-export function readHostTouches<I, O>(
-  mix: Mixer<I, O>,
-  seq: number,
-): Store<I, SubjectFields> | undefined {
-  return mix.hostTouches.get(seq)?.subjects;
+/** The host fields a touch of `subject` alone left in force in `frame`; undefined for the mix's own. */
+export function touchedFields<I>(frame: HostTouchFrame<I>, subject: I): HostFields | undefined {
+  const entry = frame.subjects.get(subject);
+  return entry?.wide === frame.wide ? entry.snapshots?.at(-1) : undefined;
 }
 
 export function restoreHostTouch(mix: Mixer<unknown, unknown>, record: Paged): void {
@@ -93,6 +146,7 @@ export function restoreHostTouch(mix: Mixer<unknown, unknown>, record: Paged): v
     frame = {
       at: record.at,
       seq: record.seq,
+      wide: 0,
       subjects: new Store(),
       pages: mix.keys === null ? null : new Map(),
     };
@@ -100,8 +154,12 @@ export function restoreHostTouch(mix: Mixer<unknown, unknown>, record: Paged): v
   }
   const live = frame.subjects.get(subject);
   if (live?.snapshots !== undefined) return;
-  const data = lifeData(record).data as HostFields | HostFields[];
-  const snapshots = Array.isArray(data) ? data : [data];
-  frame.subjects.set(subject, { snapshots, dirty: live?.dirty ?? false });
-  frame.pages?.set(record.subject, { snapshots, objectSubject });
+  const data = lifeData(record).data as HostFields | (HostFields | null)[];
+  // A store written before a frame kept every snapshot holds one alone.
+  const kept = Array.isArray(data) ? data : [data];
+  const snapshots = kept.filter((fields) => fields !== null);
+  const wide = snapshots.length === kept.length ? frame.wide : -1;
+  const entry = { snapshots, dirty: live?.dirty ?? false, wide };
+  frame.subjects.set(subject, entry);
+  frame.pages?.set(record.subject, { entry, objectSubject });
 }

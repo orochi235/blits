@@ -622,6 +622,8 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
 
   // What history kept after `t` is let go; the tape holds the calls that made it.
   mix.hostLog = mix.hostLog.filter((e) => e.seq <= seq);
+  // A seek that fails gives the numbers of its frames out again.
+  mix.hostRead = -1;
   for (const frame of mix.hostTouches.keys()) if (frame > seq) mix.hostTouches.delete(frame);
   // An event stamped by `t` but first sent in a later frame goes too: playing on sends it again.
   sift(mix.sent, mix.sentIn, (e, frame) => e.timestamp <= t && frame <= seq);

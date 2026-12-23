@@ -87,7 +87,7 @@ import {
   weigh,
   weighOwned,
 } from '../fold/weigh.js';
-import type { HostTouchFrame } from '../history/host-touches.js';
+import type { HostLogged, HostTouchFrame } from '../history/host-touches.js';
 import { Keys } from '../history/paging.js';
 import { seek } from '../history/seek/entry.js';
 import type { Places } from '../history/seek/places.js';
@@ -211,8 +211,9 @@ export class Mixer<I, O> implements Mix<I, O> {
    * Under `history` with `inputs`, the host fields patches read, copied each frame they changed. In
    * a projection reading back, the copy in force then.
    */
-  hostLog: { at: number; seq: number; fields: Record<string, unknown> }[] = [];
-  hostTouched = false;
+  hostLog: HostLogged[] = [];
+  /** The frame `hostLog` is up to date with; -1 for none, as after a touch of the whole mix. */
+  hostRead = -1;
   hostTouches = new Map<number, HostTouchFrame<I>>();
   hostFor: ((subject: I) => unknown) | null = null;
   /** Changes to host fields the GPU buffers use, which may outlast one mix frame. */
