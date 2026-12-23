@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import type { Mix, MixOptions } from '../../../../src/types.js';
+import type { LinearPoint, Mix, MixOptions } from '../../../../src/types.js';
 import { curve } from '../../../../src/values/motion/easing/easing.js';
 import {
   childSpeed,
@@ -266,6 +266,29 @@ it('rejects nonmonotone owner easing data even between evenly spaced samples', (
   expect(() =>
     m.owns({ remap: { window: [0, 1000], curve: { bezier: [0.25, 1, 0.75, 0] } } }),
   ).not.toThrow();
+});
+
+it('judges an owner’s linear easing by what it reads over the pass', () => {
+  const owned = (linear: LinearPoint[]) => () =>
+    remapFor({ window: [0, 1000], curve: { linear } }, 0, true);
+  const past: LinearPoint[] = [
+    [1, -0.5],
+    [0, 0],
+    [1, 1],
+  ];
+  expect(owned(past)).not.toThrow();
+  expect(owned([...past, [0, 2]])).not.toThrow();
+  // The middle stop of three at one input never shows.
+  expect(owned([0, [0.25, 0.5], [0.1, 0.5], [0.75, 0.5], 1])).not.toThrow();
+  expect(owned([0, [0.75, 0.5], [0.9, 0.5], [0.25, 0.5], 1])).toThrow(/never turns back/);
+  // Above its end inside the pass, on the way to a stop past it.
+  expect(
+    owned([
+      [0, 0],
+      [1.5, 0.75],
+      [0.5, 1.25],
+    ]),
+  ).toThrow(/never turns back/);
 });
 
 it('places the final owner time at the first point of an ending plateau', () => {

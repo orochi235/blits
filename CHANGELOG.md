@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An owner's remap takes a `linear` easing that only turns back where its children never read it: at a stop outside 0..1, or at one
+  between two others at the same input. It was refused.
+
 - A `steps` easing takes each step at its own edge, on the CPU and the GPU. `{ steps: 22 }` read at 15/22 was still on the step before,
   since 15/22 × 22 rounds to just under 15.
 
