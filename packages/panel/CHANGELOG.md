@@ -42,6 +42,8 @@ section here.
   taken. Picking another mix cancels one that waits, so the rebuilt mix no longer takes the panel back.
 - Switching mixes from a held one stops where the app's `onWake` or `labelOf` disposes the panel or picks
   another mix meanwhile. It went on to watch the mix it was switching to, for good after a dispose.
+- When a held mix closes and `labelOf` throws for the mix left on its clock, the panel picks nothing and
+  frees the clock. It stayed on the closed mix with the clock held.
 
 ## 3.0.0
 

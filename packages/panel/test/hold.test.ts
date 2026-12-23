@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { kit, mix, sum, watched } from '@msb235/blits';
+import { kit, mix, patch, sum, transport, watched } from '@msb235/blits';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
@@ -124,4 +124,38 @@ it('keeps the mix the app picks as freeing the old hold wakes it in a mix switch
   expect(next.probe).toBe(Object.getPrototypeOf(next).probe);
   a.dispose();
   expect(chosen.probe).toBe(Object.getPrototypeOf(chosen).probe);
+});
+
+it('picks nothing and frees the clock when the mix left on it cannot be labeled', () => {
+  const show = transport();
+  const gone = mix<unknown, { x: number }>(K, { transport: show, name: 'label-gone' });
+  let fail = true;
+  const left = mix<unknown, { x: number }>(K, {
+    transport: show,
+    name: 'label-left',
+    labelOf: () => {
+      if (fail) throw new Error('no label');
+      return 'subject';
+    },
+  });
+  disposers.push(() => left.close());
+  left.cue({
+    patch: patch<unknown, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: [{}],
+  });
+  show.sync(0);
+  const { a, last, idOf, holdOn } = setup();
+  holdOn('label-gone');
+  const id = idOf('label-left');
+  // The registry throws a listener's error in a microtask of its own.
+  const later: (() => void)[] = [];
+  vi.stubGlobal('queueMicrotask', (fn: () => void) => later.push(fn));
+  gone.close();
+  expect(() => later[0]?.()).toThrow('no label');
+  expect(last('picked')?.mix).toBeNull();
+  expect(heldOn(id)).toBe(false);
+  fail = false;
+  a.send({ kind: 'mix', id });
+  expect(last('picked')?.mix).toBe(id);
+  expect(last('subjects')?.subjects[0]?.label).toBe('subject');
 });

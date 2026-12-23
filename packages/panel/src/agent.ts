@@ -497,7 +497,14 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         const replacement = members && entries().find((entry) => members.includes(entry.mix));
         if (replacement === undefined && hold !== null && curName !== null) remember(curName, hold);
         // Unless letting go of the hold had the app pick another.
-        if (curId === change.id) pickMix(replacement?.id ?? null);
+        if (curId === change.id)
+          try {
+            pickMix(replacement?.id ?? null);
+          } catch (err) {
+            // The app's `labelOf` can throw, and the closed mix is no longer there to stay on.
+            if (curId === change.id) pickMix(null);
+            throw err;
+          }
       }
       // Adopted once the app's code that made it has run, so its first frames play unheld.
       const was = wanted;
