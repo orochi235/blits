@@ -618,3 +618,29 @@ for (const [name, ch] of RULES) {
     });
   });
 }
+
+test('twins: a folded free color laid on a stack has its near-edge axes set on the edge', async (device) => {
+  const ch = color(blits.hardMix());
+  const code = codeFor(ch as Any) as ChannelCode;
+  const near = [0.9999995, 1 - 2e-6, 5e-7, 2e-6, 0.5, 1.5].map(Math.fround);
+  const cases = Object.values(MODES).flatMap(({ tag }) => [
+    ...near.map((x) => [x, x, x, tag]),
+    ...near.map((x) => [x, 0.5, Math.fround(1 - x), tag]),
+  ]);
+  const got = await rows(device, {
+    lib: `${[...new Set(helpersOf(code.helpers))].join('\n')}\nfn fold(into: array<f32, ${code.axes}>, v: array<f32, 4>, w: f32) -> array<f32, ${code.axes}> { var acc = into; ${code.fold} return acc; }`,
+    inputs: cases,
+    out: 3,
+    call: `var rest: array<f32, ${code.axes}>; let to = fold(rest, ${list('ins', 'b', 4)}, 1.0); for (var a = 0u; a < 3u; a++) { outs[o + a] = to[2u + a]; }`,
+  });
+  cases.forEach((v, i) => {
+    const want = (ch.fold as NonNullable<typeof ch.fold>)([...(ch.rest as number[])], v, 1);
+    for (let a = 0; a < 3; a++) {
+      const g = got[i * 3 + a] as number;
+      const w = want[2 + a] as number;
+      // An axis on an edge is exactly there on both; any other is within its trip through OKLab.
+      if (w === 0 || w === 1 ? g !== w : g === 0 || g === 1 || Math.abs(g - w) > 1e-6)
+        throw new Error(`${v}, axis ${a}: GPU ${g}, CPU ${w}`);
+    }
+  });
+});

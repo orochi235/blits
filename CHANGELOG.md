@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A folded `add`, `screen`, `multiply`, `lighten` or `darken` color laid on an ordered blend, such as `hardMix`, has an axis a
+  hair from 0 or 1 set on it on the GPU**, as on the CPU. A `hardMix` of a white made that way was black over black.
+
 - A shader's `lag` is its subject's stagger while the voice is held before its start or after its end, as `at` is given it.
   It changed every frame there.
 
