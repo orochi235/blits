@@ -212,4 +212,38 @@ describe('grid writes', () => {
       expect(past.slice(0, 2)).toEqual([25, 25]);
     });
   });
+
+  describe('on a mix dropped while its grid was held over the tape', () => {
+    const dropped = (to: number) => {
+      const t = transport({ history });
+      const m = on(t);
+      on(t);
+      t.sync(0);
+      t.sync(500);
+      on(t);
+      t.sync(600);
+      t.seek(200);
+      m.grid = 25;
+      t.sync(650);
+      t.drop(m);
+      t.sync(to);
+      expect(t.has(m)).toBe(false);
+      expect(m.grid).toBe(25);
+      return { t, m };
+    };
+    it.each([660, 1100])('a seek back that restores it ends the held grid, from host %s', (to) => {
+      const { t, m } = dropped(to);
+      t.seek(225);
+      expect(t.has(m)).toBe(true);
+      expect([m.grid, x(m)]).toEqual([0, 225]);
+    });
+    it('a drive back that restores it keeps it, until a seek', () => {
+      const { t, m } = dropped(660);
+      t.rate = -1;
+      t.sync(690);
+      expect([t.now, t.has(m), m.grid, x(m)]).toEqual([230, true, 25, 225]);
+      t.seek(215);
+      expect([m.grid, x(m)]).toEqual([0, 215]);
+    });
+  });
 });

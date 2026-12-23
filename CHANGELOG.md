@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A seek back that restores a dropped mix restores the `grid` recorded for it. It came back on one set after an earlier seek back, which
+  a seek ends.
+
 - Grids set on a transport and a mix on it after a seek back all stand once the mixes play past the last recorded call. Turning a
   mix's off and then the transport's on lost the transport's.
 
