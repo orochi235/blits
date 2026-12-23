@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- On the mix's grid, a trace after a seek back steps on the grids and at the calls recorded ahead, as `project` reads them. A run over a window behind the mix's time, or with its grid off for part of it, is no longer marked `exact`.
+
 - A trace kept across a `gain` write reads every subject at the new gain, where one it had read before stayed at the old.
 
 - A trace on the mix's grid ends on the value at its end, with the step there where a cell begins at it, instead of repeating the cell before.

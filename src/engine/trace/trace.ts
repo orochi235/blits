@@ -4,10 +4,10 @@ import { Store } from '../history/seek/store.js';
 import { HeldPoses } from '../mix/held-poses.js';
 import type { Mixer } from '../mix/mixer.js';
 import { reading } from '../mix/signals/reading.js';
-import { boundariesIn, griddedIn } from '../time/grid.js';
+import { griddedIn } from '../time/grid.js';
 import { type Bent, bowsOver, fitBent } from './trace-fit.js';
 import { type Plan, planOf } from './trace-plan.js';
-import { stepRun } from './trace-steps.js';
+import { type Steps, stepRun, stepsIn } from './trace-steps.js';
 import { timeRounding } from './trace-time.js';
 
 /**
@@ -36,7 +36,7 @@ export function traceMix<I, O>(
   const bending = opts.bends === true;
   if (!(grid > 0 && grid < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: a trace's grid is a finite number of ms above 0, not ${grid}`);
-  let steps: number[] | null = null;
+  let steps: Steps | null = null;
   let known = false;
   const poses = new Store<I, Map<number, O>>();
   const plans = new Store<I, Plan>();
@@ -54,12 +54,12 @@ export function traceMix<I, O>(
     firsts.clear();
     // On a grid the mix holds each pose for a cell, so a trace asked for no grid of its own reads
     // the steps exactly; one given a grid samples on it, as the plan knows nothing of the cells.
-    steps = asked === undefined ? boundariesIn(mix, from, to, MAX_POINTS) : null;
+    steps = asked === undefined ? stepsIn(mix, from, to, MAX_POINTS) : null;
     if (steps === null && Math.ceil((to - from) / grid) + 1 > MAX_POINTS)
       throw new RangeError(
         `blits: a trace reads at most ${MAX_POINTS} points; ${to - from} ms on a ${grid} ms grid is more`,
       );
-    known = steps === null && !griddedIn(mix, from, to) && knowable(mix, from);
+    known = steps === null && griddedIn(mix, from, to) === 'none' && knowable(mix, from);
   };
   refresh();
 

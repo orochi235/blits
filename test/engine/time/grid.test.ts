@@ -136,6 +136,53 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     }
   });
 
+  it('a trace after a seek back steps on the grids and calls recorded ahead', () => {
+    const m = mix<Dot, Pose>(K, { lanes, grid: 100, history: { ms: 10_000, tape } });
+    m.cue({ patch: clock });
+    m.sync(0);
+    m.sync(100);
+    m.grid = 50;
+    m.sync(220);
+    // Inside a cell, so the pose steps there and not at its edge.
+    m.cue({ patch: patch<Dot, Pose>(1e9, () => ({ x: 1000 }), { writes: ['x'] }) });
+    m.sync(400);
+    const x = (t: number) => m.project(t).probe(dot).x;
+    const agrees = (to: number, exact: boolean) => {
+      const run = m.trace(0, to).of(dot, 'x');
+      expect(run.exact).toBe(exact);
+      for (let t = 3; t < to; t += 9) {
+        const i = run.at.findLastIndex((at) => at <= t);
+        expect(run.value[i]).toBe(x(t));
+      }
+      return run;
+    };
+    m.seek(0);
+    expect(agrees(300, true).at).toEqual(
+      [0, 100, 150, 200, 220, 250, 300].flatMap((t) => (t === 0 ? [t] : [t, t])),
+    );
+    // One the host holds over the tape's wins, as it does in a projection.
+    m.grid = 75;
+    agrees(300, true);
+
+    const later = mix<Dot, Pose>(K, { lanes, history: { ms: 10_000, tape } });
+    later.cue({ patch: clock });
+    later.sync(0);
+    later.sync(100);
+    later.grid = 50;
+    later.sync(200);
+    later.grid = 0;
+    later.sync(300);
+    later.seek(0);
+    // On for part of the window, and exact only from where it is on to where it goes off.
+    expect(later.trace(0, 300).of(dot, 'x').exact).toBe(false);
+    later.seek(100);
+    expect(later.trace(110, 190).of(dot, 'x')).toMatchObject({
+      at: [110, 150, 150, 190],
+      value: [100, 100, 150, 150],
+      exact: true,
+    });
+  });
+
   it('a seek back restores the grid in force then, and a seek on sets it again', () => {
     const m = mix<Dot, Pose>(K, { lanes, history: { ms: 10_000, tape } });
     m.cue({ patch: clock });
