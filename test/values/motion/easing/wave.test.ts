@@ -102,6 +102,22 @@ describe('wave', () => {
     expect(keys<unknown, Bob>(500, [{ at: 0, delta: { x: 1 } }]).wave).toBeUndefined();
   });
 
+  it('refuses a write to the options on the patch, and leaves the ones it was given alone', () => {
+    const k = kit<Bob>({ x: sum(), y: mul() });
+    const opts = { shape: 'square' as WaveShape, depth: { x: 2 }, kit: k };
+    const p = wave<unknown, Bob>(1000, opts);
+    expect(() => {
+      // @ts-expect-error: read-only.
+      (p.wave as NonNullable<typeof p.wave>).depth.x = 5;
+    }).toThrow(TypeError);
+    expect(() => {
+      // @ts-expect-error: read-only.
+      (p.wave as NonNullable<typeof p.wave>).shape = 'saw';
+    }).toThrow(TypeError);
+    expect(read(p, 0.25).x).toBe(2);
+    expect([opts, opts.depth, k].some(Object.isFrozen)).toBe(false);
+  });
+
   it('a copy plays by the options it carries', () => {
     const p = wave<unknown, Bob>(1000, { shape: 'square', depth: { x: 2 } });
     const longer = { ...p, duration: 4000 };

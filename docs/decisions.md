@@ -379,6 +379,9 @@ DevTools extension's are in their READMEs.
 - **A `wave` refuses a depth for a symbol channel** (2026-12-23, the agent's call, scour
   `core.motion.easing.easing` D36), in its types and as its plan is made. No kit has such a channel, so no mix could play
   it, and leaving it out hides the mistake.
+- **The options on `Patch.wave` cannot be changed in place** (2026-12-23, the agent's call, scour
+  `core.motion.easing.easing` D37). Reading them again each frame would let a change name channels `writes` lacks after
+  `cue` checked it. A copy carrying its own options has them read once, so the CPU, the GPU and a trace agree.
 
 ## Source layout
 
