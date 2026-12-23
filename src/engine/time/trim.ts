@@ -219,7 +219,8 @@ function rangeOf(c: Clock, a: number, b: number): Pick<Leg, 'first' | 'last' | '
 /** When a voice's owners' clocks changed, in order. */
 function breaksOf<I, O>(voice: Voice<I, O>): Change[] {
   const out: Change[] = [];
-  for (let o = voice.owner; o !== null; o = o.owner) out.push(...changesOf(o));
+  for (let o = voice.owner; o !== null; o = o.owner)
+    for (const change of changesOf(o)) out.push(change);
   return out.sort((x, y) => x.at - y.at || Number(y.jumped) - Number(x.jumped));
 }
 
