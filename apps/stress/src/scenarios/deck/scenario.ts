@@ -44,6 +44,7 @@ export const deck: Make = ({ seed, size, lanes }) => {
   let checked = 0;
   let checkedMid = 0;
   let framedAt = 0;
+  let frame = -1;
 
   /** Keeps a uniform sample of `cap` of the `seen` frames offered to `into`. */
   function keep(into: Checkpoint[], cap: number, seen: number, f: number, t: Target): void {
@@ -71,9 +72,14 @@ export const deck: Make = ({ seed, size, lanes }) => {
     else keep(afterBuild, AFTER_BUILD, ++seenAfter, f, l);
   }
 
+  function advance(f: number): void {
+    frame = f;
+    d.m.sync(f * FRAME_MS);
+  }
+
   function step(f: number): void {
     pres.act(f);
-    d.m.sync(f * FRAME_MS);
+    advance(f);
   }
 
   /** Runs outside the step measurement, so the promise checker's pass over the deck is not timed. */
@@ -82,12 +88,22 @@ export const deck: Make = ({ seed, size, lanes }) => {
     record(f);
   }
 
+  /** Plays on with no presses until every build already done has resolved or used up its grace. */
+  async function settleDone(): Promise<void> {
+    while (watch.outstanding()) {
+      advance(frame + 1);
+      watch.scan(frame);
+      await null;
+    }
+  }
+
   /**
    * Fresh decks sought straight to a checkpoint's build and played on to its mix time, at the live
    * frame length and at another. Numbers on which they disagree depend on the frame rate alone, so
    * they are reported once and left out of the comparison with the live deck.
    */
-  function check(): Finding[] {
+  async function check(): Promise<Finding[]> {
+    await settleDone();
     checked = 0;
     checkedMid = 0;
     framedAt = 0;

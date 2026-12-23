@@ -96,5 +96,13 @@ export function doneWatch<I>(handles: readonly Handle<I>[]) {
     }
   }
 
-  return { scan, findings: () => found, stats: () => ({ resolutions, renewed }) };
+  /** Whether a voice is done with its promise unresolved and its grace window still open. */
+  function outstanding(): boolean {
+    for (const c of current.values()) {
+      if (c.since !== undefined && !c.resolved && frame - c.since <= GRACE) return true;
+    }
+    return false;
+  }
+
+  return { scan, outstanding, findings: () => found, stats: () => ({ resolutions, renewed }) };
 }

@@ -113,6 +113,35 @@ test.each([NaN, Infinity])(
   },
 );
 
+test('a completion still pending when the frames stop is judged before the check reports', async () => {
+  const real = vi.mocked(build).getMockImplementation();
+  if (!real) throw new Error('missing deck builder');
+  let state = 'live';
+  vi.mocked(build).mockImplementationOnce((...args) => {
+    const d = real(...args);
+    const stuck = { id: -1, done: new Promise<void>(() => {}) };
+    Object.defineProperty(stuck, 'state', { get: () => state });
+    return { ...d, handles: [...d.handles, stuck as unknown as (typeof d.handles)[number]] };
+  });
+  const live = make();
+  try {
+    play(live, 20);
+    state = 'done';
+    live.step(20);
+    live.verify?.(20);
+    const found = await live.check();
+    expect(found).toEqual([
+      { kind: 'fail', at: 81, what: expect.stringContaining('its done never resolved') },
+    ]);
+    const stats = live.stats();
+    expect(stats.seeks).toBe(0);
+    expect(await live.check()).toEqual(found);
+    expect(live.stats()).toEqual(stats);
+  } finally {
+    live.close();
+  }
+});
+
 test('a failed replay does not hide nonfinite values in the live pose', async () => {
   const real = vi.mocked(build).getMockImplementation();
   const read = vi.mocked(readInto).getMockImplementation();
