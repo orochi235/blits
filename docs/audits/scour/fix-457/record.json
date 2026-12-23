@@ -1,0 +1,266 @@
+{
+ "run": 457,
+ "areas": [
+  {
+   "area": "core.types.place",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/types/show.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/types/show.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/types/place.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": true,
+       "files": [
+        "src/engine/time/transport/ticker.ts",
+        "src/types/ticker.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace-steps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] A failed booker take is called again when its item moves (scour): fixed 3a0921387",
+       "sha": "3a0921387"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Cancel leaves an outside-clock booking that has yet to play (scour): fixed 6495aecb0. Cancel, a seek back, and a take that ends its own batch now share one predicate. Bookings whose mark is no longer listed or whose voice has left are also kept until the outside clock passes them, so a cancel or seek can still find them.",
+       "sha": "6495aecb0"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] A show's default duration also reaches factories (scour): fixed 886415904",
+       "sha": "886415904"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] `KindInput.length` described as the cue's playing time (scour): fixed 886415904",
+       "sha": "886415904"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] `earliest` passes over an older mark once its voice is compacted (scour): fixed f2897c534 (docs only, as ruled)",
+       "sha": "f2897c534"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] `Hit` docs promise events on backward passes (scour): fixed 0ed6ad1c4",
+       "sha": "0ed6ad1c4"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Anchoring to a layered cue's `out` waits until its fade has finished (scour): fixed b7b7a6e39. `coast` had the same fault and is fixed with it. Cost: reading either mark of a named layered cue now looks up each layer, as `in` already did.",
+       "sha": "b7b7a6e39"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Ticker `after` callbacks skip frames a hold keeps running (scour): fixed ef0672fd0 (docs only, as ruled)",
+       "sha": "ef0672fd0"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Trace checks its point limit against a grid it won't read (scour): fixed d2b58deb3",
+       "sha": "d2b58deb3"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] A gridded trace gives the old value at a right endpoint on a boundary (scour): fixed 123dc17f7. This is the same promise as D55, which covered only the sampled path. The stepped path now reads the endpoint for every window.",
+       "sha": "123dc17f7"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour457-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 440,
+       "total": 440
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.735862533333334,
+     "minutes": 16.19362222222222
+    }
+   ]
+  },
+  {
+   "area": "core.types.mix",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
+     "defects": [
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts",
+        "src/engine/mix/debug/watch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] `Transport.rate` docs hide the bare clock's reverse playback (scour): fixed 1bb9ef3b1",
+       "sha": "1bb9ef3b1"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Prepared history can expire while mix time stands still (scour): fixed 51a7e66a0 (docs only, as ruled)",
+       "sha": "51a7e66a0"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] A blend selector can run twice for one subject in one frame (scour): fixed c4c572d36 (docs only, as ruled)",
+       "sha": "c4c572d36"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] A dropped mix without history reports an unlimited horizon (scour): fixed 1d1f94d77",
+       "sha": "1d1f94d77"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] `Transport.history` permits replacing a bound store (scour): fixed fd82c64d1. This breaks a public type: `Transport.history` is now `Readonly`, and a write to it throws. It is listed under Breaking in the changelog with the wrong behavior named, and recorded in `docs/decisions.md`.",
+       "sha": "fd82c64d1"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour457-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 440,
+       "total": 440
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.367931266666667,
+     "minutes": 8.09681111111111
+    }
+   ]
+  }
+ ],
+ "commit": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T02:34:00.571Z"
+}

@@ -2,9 +2,7 @@
  "area": "core.types.mix",
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
-  "src/types/channel.ts",
   "src/types/mix.ts",
-  "src/types/trace.ts",
   "src/types/transport.ts"
  ],
  "occasions": [
@@ -138,6 +136,61 @@
    "at": "2026-12-11T19:53:03.636Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2924563,
+   "minutes": 1.2595333333333334,
+   "at": "2026-12-23T01:20:23.986Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.36048079999999993,
+   "minutes": 1.8786833333333333,
+   "at": "2026-12-23T01:22:19.108Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3570326,
+   "minutes": 1.5858999999999999,
+   "at": "2026-12-23T01:23:56.235Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3123532,
+   "minutes": 1.6433166666666668,
+   "at": "2026-12-23T01:25:37.920Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.36416679999999996,
+   "minutes": 1.6270666666666667,
+   "at": "2026-12-23T01:27:16.686Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -249,6 +302,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D57"
    }
   },
   {
@@ -269,18 +326,18 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2,
-    4,
-    5
+    2
    ],
    "sources": {
     "codex": [
      1,
-     2,
-     4,
-     5
+     2
     ]
-   }
+   },
+   "late": [
+    4,
+    5
+   ]
   },
   {
    "id": "D6",
@@ -437,7 +494,11 @@
    },
    "fix": [
     "src/engine/mix/mixer.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D58"
+   }
   },
   {
    "id": "D12",
@@ -654,6 +715,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D59"
    }
   },
   {
@@ -700,19 +765,19 @@
    "sightings": [
     4,
     5,
-    6,
-    8,
-    10
+    6
    ],
    "sources": {
     "codex": [
      4,
      5,
-     6,
-     8,
-     10
+     6
     ]
-   }
+   },
+   "late": [
+    8,
+    10
+   ]
   },
   {
    "id": "D23",
@@ -730,21 +795,19 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4,
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "late": [
     7,
     10,
     11,
     12
-   ],
-   "sources": {
-    "codex": [
-     4,
-     7,
-     10,
-     11,
-     12
-    ]
-   }
+   ]
   },
   {
    "id": "D24",
@@ -811,6 +874,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D60"
    }
   },
   {
@@ -1046,15 +1113,16 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6,
-    9
+    6
    ],
    "sources": {
     "codex": [
-     6,
-     9
+     6
     ]
-   }
+   },
+   "late": [
+    9
+   ]
   },
   {
    "id": "D37",
@@ -1076,6 +1144,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D61"
    }
   },
   {
@@ -1115,15 +1187,16 @@
    "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7,
-    8
+    7
    ],
    "sources": {
     "codex": [
-     7,
-     8
+     7
     ]
-   }
+   },
+   "late": [
+    8
+   ]
   },
   {
    "id": "D40",
@@ -1220,6 +1293,10 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D62"
    }
   },
   {
@@ -1347,6 +1424,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D63"
    }
   },
   {
@@ -1366,6 +1447,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D64"
    }
   },
   {
@@ -1388,6 +1473,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D65"
    }
   },
   {
@@ -1550,6 +1639,10 @@
      11,
      12
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D66"
    }
   },
   {
@@ -1636,10 +1729,182 @@
      12
     ]
    }
+  },
+  {
+   "id": "D63",
+   "claim": "A mix can promise callbacks a host that construction never supplied",
+   "where": "src/types/mix.ts:42 (MixOptions.host)",
+   "severity": "medium",
+   "scenario": "Construct `mix<string, { x: number }, { gain: number }>(kit({ x: sum() }))`, then cue a matching function patch that returns `{ x: setting.host.gain }` without a `reads` declaration. Both calls typecheck. After sync, probing throws on the property access because cue passes the absent host through. Construction should require a host for a mix with a defined host type.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/types/patch.ts",
+    "src/lean.ts"
+   ],
+   "size": "design",
+   "cause": "an optional constructor field backs a required callback value",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Transport.history permits replacing a store the transport has already bound",
+   "where": "src/types/transport.ts:106 (Transport.history)",
+   "severity": "medium",
+   "scenario": "Create a transport with a history store and tape, and, after narrowing `clock.history`, assign a new store to `clock.history.store`. The public property now reports the replacement store, but paging and prepare continue using the original store captured by the constructor's Pager. Expose the construction settings as read-only and retain a snapshot so edits to the original options cannot create the same mismatch.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "design",
+   "cause": "mutable settings alias with construction-time store binding",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Prepared history can expire while mix time stands still",
+   "where": "src/types/transport.ts:73 (Transport.prepare)",
+   "severity": "medium",
+   "scenario": "With a 30 ms history store, pause the clock at 150 ms, prepare a paged frame at 0, then keep syncing and announcing marks through 40 ms of host time before seeking to 0. Paging can discard the prepared copy, so the seek throws HistoryMiss even though no mix time elapsed. The prepare contract should state that host time can age the copy out while paused.",
+   "size": "line",
+   "cause": "expiry documentation omits host time",
+   "confidence": "sure",
+   "recurs": "D52",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Transport.rate documentation hides the bare clock's reverse playback contract",
+   "where": "src/types/transport.ts:54 (Transport.rate)",
+   "severity": "low",
+   "scenario": "A host uses a transport with no history or mixes as a scrub clock. The reference to Mix.rate says negative rates require history with a tape, yet setting the bare transport's rate to -1 succeeds and sync runs it backward. If the host then attaches its first mix while the clock is still reversing, construction throws. Document the exception and the join restriction together so a host can use the bare clock and turn it forward before attaching a mix.",
+   "size": "line",
+   "cause": "transport rate documentation inherits the mix-only contract",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A mix without history reports an unlimited horizon after its transport drops it",
+   "where": "src/types/mix.ts:527 (Mix.horizon)",
+   "severity": "low",
+   "scenario": "Attach one mix to a transport without history, sync, and drop the mix. The retained mix handle's horizon changes from NaN to -Infinity because it still reads the original transport's horizon and that transport is now empty. Its horizon should still be NaN because the mix has no history. Joining another mix to the transport can change the dropped mix's answer again.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "line",
+   "cause": "mix horizon delegates to the original transport's bare-clock fallback",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A historical transport projection exposes a mix before its join",
+   "where": "src/types/transport.ts:122 (Transport.project)",
+   "severity": "medium",
+   "scenario": "On a transport with history and tape, sync and save the frame number, advance the clock, then join a second mix. Seek to the saved frame and has(second) is false as documented. Project that frame and of(second) still returns a pose reader for the second mix because projection copies every retained member without checking the join at the requested frame. A projection of the earlier frame should agree with the membership reported by seeking there.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "src/engine/time/transport/joined.ts"
+   ],
+   "size": "function",
+   "cause": "projection uses current member storage as past membership",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A blend selector can run twice for one subject in one frame",
+   "where": "src/types/mix.ts:242 (Mix.blend)",
+   "severity": "low",
+   "scenario": "Use `level(0)` as the selector of a two-member blend, probe a subject, call `level.set(1)` from an input handler, then probe that subject again before syncing. The changed level invalidates the selector cache and the second probe runs it again. The once-per-frame contract gives callers the wrong expectation about when selector reads and state effects occur. Document selector invalidation on a reported input change.",
+   "fix": [
+    "src/types/mix.ts"
+   ],
+   "size": "line",
+   "cause": "selector cache keyed by both frame and input revision",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
   }
  ],
  "lines": 907,
- "reviewAt": "ecc9c2e46c05a68e94c8ebac770707f023e2d612",
+ "reviewAt": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
  "fixMoves": [
   {
    "run": 57,
@@ -1660,6 +1925,13 @@
    "after": 7,
    "from": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
    "to": "d10a966da886c21dffab9bffffdd28ad69d05659",
+   "changed": true
+  },
+  {
+   "run": 383,
+   "after": 12,
+   "from": "ecc9c2e46c05a68e94c8ebac770707f023e2d612",
+   "to": "69c6f2725c69c91d1ed9ca96896774e57324a28c",
    "changed": true
   }
  ],
@@ -1699,6 +1971,24 @@
    "from": "8721f7e4dcab935b4a284471281ce0650e4f0b07",
    "to": "ecc9c2e46c05a68e94c8ebac770707f023e2d612",
    "changed": true
+  },
+  {
+   "id": "D63",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 17,
+   "from": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
+   "to": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 12,
+   "from": "69c6f2725c69c91d1ed9ca96896774e57324a28c",
+   "to": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
+   "kept": 0.893,
+   "lost": 2
   }
  ]
 }
