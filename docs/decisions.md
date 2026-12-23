@@ -387,3 +387,9 @@ A seek reconstructs each subject from the capped step batches taken when that su
 A seek between reads takes any remaining due steps as one new capped batch. The batch history stays
 in memory. When it cannot reach the restored state, including history loaded from a store, the mix
 falls back to transport frames and retains the existing warning for missing frame times.
+
+## Stress demos
+
+- **A heatmap axis with more tiles than device pixels blends them** (2026-12-23, the agent's call): its
+  tiles meet on whole device pixels while each has at least one, and otherwise keep their exact
+  edges. Snapping there drops whole rows or columns, where softer edges keep every cell in the picture.

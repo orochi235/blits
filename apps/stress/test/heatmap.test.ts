@@ -53,6 +53,7 @@ test('a single cell keeps retargeting at the 20 Hz trough', () => {
 test('heatmap tiles share edges and leave the incomplete row empty past its last cell', () => {
   const rects: number[][] = [];
   const ctx = {
+    getTransform: () => ({ a: 1, d: 1 }),
     fillRect: (...rect: number[]) => rects.push(rect),
   } as unknown as CanvasRenderingContext2D;
   draw(ctx, 500, 497, 101, new Float64Array(505), 5);
@@ -72,6 +73,7 @@ test('the page draws the current heatmap frame, whoever last read it', () => {
     const fills: string[] = [];
     const ctx = {
       fillStyle: '',
+      getTransform: () => ({ a: 1, d: 1 }),
       fillRect() {
         fills.push(this.fillStyle);
       },
@@ -96,4 +98,32 @@ test('the page draws the current heatmap frame, whoever last read it', () => {
     s.close();
     pull.mockRestore();
   }
+});
+
+test.each([1, 2])('every cell of a dense heatmap is drawn at pixel ratio %s', (ratio) => {
+  const n = 100_000;
+  const lefts = new Set<number>();
+  const rights = new Set<number>();
+  const tops = new Set<number>();
+  const bottoms = new Set<number>();
+  let thinnest = Number.POSITIVE_INFINITY;
+  const ctx = {
+    getTransform: () => ({ a: ratio, d: ratio }),
+    fillRect(x: number, y: number, w: number, h: number) {
+      thinnest = Math.min(thinnest, w, h);
+      lefts.add(Math.round(x * 1e6));
+      rights.add(Math.round((x + w) * 1e6));
+      tops.add(Math.round(y * 1e6));
+      bottoms.add(Math.round((y + h) * 1e6));
+    },
+  } as unknown as CanvasRenderingContext2D;
+  draw(ctx, 240, 400, n, new Float64Array(n * 5), 5);
+  expect(thinnest).toBeGreaterThan(0);
+  expect(lefts.size * tops.size).toBeGreaterThanOrEqual(n);
+  rights.delete(240e6);
+  bottoms.delete(400e6);
+  lefts.delete(0);
+  tops.delete(0);
+  expect(rights).toEqual(lefts);
+  expect(bottoms).toEqual(tops);
 });
