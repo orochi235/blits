@@ -866,6 +866,13 @@ describe('a stagger met in the frame a span’s child was cued in', () => {
           const ahead = host - m.now;
           expect(startOf(m, 'next').map((t) => t - ahead)).toEqual([100 + start]);
         }
+        // Read ahead, its cue is made again too, and plays as it then does.
+        if (stored) await m.prepare(50);
+        m.seek(50);
+        const at = 125 + start;
+        const read = m.project(at).probe({ id: 'r' }).x;
+        m.sync(host + at - 50);
+        expect(read).toBeCloseTo(m.probe({ id: 'r' }).x, 9);
       },
     );
 });

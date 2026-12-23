@@ -19,17 +19,22 @@ export function metAtCue<I, O>(child: Voice<I, O>, delay: number): void {
 
 /**
  * The staggers a fit places a child still to start by: those named at its cue, and those met in that
- * frame. A voice cued again by a replay still has those it met later, so its cue frame's fits take
- * what the last one made in that frame had.
+ * frame. A voice cued again by a replay or a read ahead still has those it met later, so its cue
+ * frame's fits take what the last one made in that frame had.
  */
 export function staggersOf<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): Bounds {
-  const again = mix.replaying && child.cuedSeq === mix.transport.seq;
-  return (again ? child.fitStaggers : child.cueStaggers) ?? child.named ?? NO_STAGGER;
+  return (
+    (cuedAgain(mix, child) ? child.fitStaggers : child.cueStaggers) ?? child.named ?? NO_STAGGER
+  );
 }
+
+/** Whether a fit under way is one a child's cue frame has made before. */
+const cuedAgain = <I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean =>
+  (mix.replaying || mix.projecting) && child.cuedSeq === mix.transport.seq;
 
 /** Notes the staggers a fit made in a child's cue frame placed it by. */
 export function placedBy<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
   const met = child.cueStaggers;
-  if (met !== null && !mix.replaying && child.cuedSeq === mix.transport.seq)
+  if (met !== null && child.cuedSeq === mix.transport.seq && !cuedAgain(mix, child))
     child.fitStaggers = { ...met };
 }
