@@ -546,11 +546,11 @@ describe('a show', () => {
 
   it('coasts a layered cue once its last layer has played', () => {
     const m = make({ history: { ms: 5000, tape } });
-    const layered = () => [
+    const layered: Kind<Row, Pose> = () => [
       { patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }) },
       {
         patch: patch<Row, Pose>(300, () => ({ b: 1 }), { writes: ['b'] }),
-        freeze: 'after' as const,
+        freeze: 'after',
       },
     ];
     play(
