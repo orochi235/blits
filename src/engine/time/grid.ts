@@ -247,6 +247,13 @@ export function boundariesIn<I, O>(
   return on ? out : null;
 }
 
+/** Whether a grid `mix` reads by is on anywhere from `from` to before `to`, listing no boundaries. */
+export function griddedIn<I, O>(mix: Mixer<I, O>, from: number, to: number): boolean {
+  for (let t = from; t < to; t = nextSettingAfter(mix, t))
+    if ((gridMarkOf(mix, t)?.grid ?? 0) > 0) return true;
+  return false;
+}
+
 /** The mix time of the first grid setting after `t` on either of `mix`'s lines; Infinity for none. */
 function nextSettingAfter<I, O>(mix: Mixer<I, O>, t: number): number {
   const shared = mix.clock.grids?.after(t) ?? Number.POSITIVE_INFINITY;

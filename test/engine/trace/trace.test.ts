@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import { kit, last, sum, wave } from '../../../src/index.js';
+import type { TraceOptions } from '../../../src/types.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 import { along, K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';
@@ -538,6 +539,33 @@ it('reads numeric channel keys and preserves tiny jumps through the end of the w
 it('counts both endpoints against the grid limit', () => {
   const m = mix<Part, Pose>(K);
   expect(() => m.trace(0, 1_000_000, { grid: 1 })).toThrow(/at most 1000000 points/);
+});
+
+it('reads by the grid it was made with, and counts only the points that grid gives', () => {
+  const a = { id: 'a' };
+  const gridded = (grid: number) => {
+    const m = mix<Part, Pose>(K, { grid });
+    m.sync(0);
+    m.cue({ patch: ramp, loop: true });
+    return m;
+  };
+  // The mix's own cells: 720 of them, however many 5 ms steps the window holds.
+  const coarse = gridded(10_000);
+  expect(coarse.trace(0, 7_200_000).of(a, 'x').exact).toBe(true);
+  // The trace's own grid: 121 reads, however many cells the mix has.
+  const fine = gridded(1);
+  const run = fine.trace(0, 1_200_000, { grid: 10_000 }).of(a, 'x');
+  expect(run.exact).toBe(false);
+  expect(run.at).toHaveLength(121);
+  expect(() => fine.trace(0, 1_200_000)).toThrow('at most 1000000 points');
+  expect(() => fine.trace(0, 10, { grid: 0 })).toThrow('grid');
+  // One options object made two traces from.
+  const m = gridded(100);
+  const opts: TraceOptions = {};
+  const cells = m.trace(0, 300, opts);
+  opts.grid = 25;
+  expect(cells.of(a, 'x').at).toEqual(m.trace(0, 300).of(a, 'x').at);
+  expect(m.trace(0, 300, opts).of(a, 'x').at).toHaveLength(13);
 });
 
 describe('trace boundaries and fitted segments', () => {
