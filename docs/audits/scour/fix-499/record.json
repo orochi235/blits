@@ -1,0 +1,212 @@
+{
+ "run": 499,
+ "areas": [
+  {
+   "area": "panel.index",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2e2fbad22bc019c8811ca3f4c8590a03257633d7",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts",
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/debug/tap.ts",
+        "src/types/watch.ts",
+        "src/engine/mix/debug/frame.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts",
+        "src/engine/mix/debug/frame.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts",
+        "src/engine/mix/debug/watch.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/marks.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/marks.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/marks.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/mount.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/protocol.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- `[D48]` Aliased pull columns give different channels one plotted value (scour): fixed 77231adc4. A watched pull now reports each channel's own rows. An unwatched pull does no extra work.",
+       "sha": "77231adc4"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- `[D46]` A role-only probe overwrites the full pose (scour): fixed 5fc5d37c0. `Probed` gains an optional `role`, and the panel skips those probes.",
+       "sha": "5fc5d37c0"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- `[D47]` A later pull cannot replace an earlier probe in the same frame (scour): fixed 5fc5d37c0. `Probed` and `Pulled` gain an optional shared `order`. An older copy of blits without it keeps the old behavior.",
+       "sha": "5fc5d37c0"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- `[D39]` Backfill timestamps disagree with live samples on a grid (scour): fixed 2f2687090, through a new optional `Watched.sampledAt`. The new lifecycle table covers every `Watched` member on a closed, dropped mix.",
+       "sha": "2f2687090"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- `[D42]` One throwing wire subscriber leaves others stale (scour): fixed 0e79fea7b, in both `wireSource` and `agent`. A subscriber's error is now thrown again on a microtask, so `agent.dispose()` and a panel unmount no longer throw it themselves. I changed the two tests that expected them to throw. An error from a subscriber's own opening state still throws from `subscribe`.",
+       "sha": "0e79fea7b"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- `[D36]` A second wire subscriber opens with an empty plot (scour): fixed 379fe9eff. This adds a public `Samples.all()`.",
+       "sha": "379fe9eff"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- `[D49]` A wire merges subscriptions that share a callback (scour): fixed 0e79fea7b.",
+       "sha": "0e79fea7b"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- `[D44]` A temporary snapshot send failure permanently disconnects a served wire (scour): fixed f472d8b13. A failure before `serve` returns still closes it.",
+       "sha": "f472d8b13"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- `[D37]` Reversing the clock hides marks already in the history window (scour): fixed 6574114ea, through a new optional `Watched.marks(from, to)` that the panel now asks instead of working host times out itself. Marks already played stay listed while the clock runs back. Once the clock is paused after running back, marks ahead of it are left out, as for any paused mix.",
+       "sha": "6574114ea"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- `[D35]` Marks on the return leg of a rate ramp disappear (scour): fixed 6574114ea.",
+       "sha": "6574114ea"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- `[D38]` One archived mark hides the live plan (scour): fixed 6574114ea. Only the unloaded marks are left out, and `mix.marks` still throws `HistoryMiss`.",
+       "sha": "6574114ea"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- `[D45]` Replacing mounted panels retains every previous history default (scour): fixed e528333bb.",
+       "sha": "e528333bb"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- `[D40]` The legacy seek counter can falsely acknowledge another viewer's seek (scour): fixed 795f6363b. Documentation only: `seek` counts every viewer's seeks, and `seekAck` says whose was answered.",
+       "sha": "795f6363b"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour499-panel.index-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 470,
+       "total": 470
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.9128814000000007,
+     "minutes": 15.012816666666666
+    }
+   ]
+  }
+ ],
+ "commit": "2e2fbad22bc019c8811ca3f4c8590a03257633d7",
+ "on": "main",
+ "started": "2026-12-23T18:19:07.517Z"
+}
