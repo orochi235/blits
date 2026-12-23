@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Ticker.after` says that it skips a frame that shows nothing new, even while a `hold` keeps frames coming.
+
 - `KindInput.length` says that it is the length a show's factory builds its patch to, not how long the cue plays, and when it is
   undefined. `Show.duration` says that it gives that length too, even to a cue that freezes after and so gets no end.
 
