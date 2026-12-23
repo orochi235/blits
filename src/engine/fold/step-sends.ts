@@ -56,13 +56,9 @@ export function logSend<I, O>(
     mix.sends.set(held, log);
   }
   const seq = mix.transport.seq;
-  // A rebuild stands as its own entry, which a seek reads.
-  if (
-    log.length > 0 &&
-    log[log.length - 3] === seq &&
-    !isRebuild(n) &&
-    !isRebuild(log[log.length - 1])
-  ) {
+  // A frame holds at most its last rebuild, which a seek reads, and then one count.
+  if (isRebuild(n)) while (log.length > 0 && log[log.length - 3] === seq) log.length -= 3;
+  else if (log.length > 0 && log[log.length - 3] === seq && !isRebuild(log[log.length - 1])) {
     log[log.length - 1] = n;
     return;
   }

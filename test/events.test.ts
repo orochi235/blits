@@ -78,6 +78,41 @@ describe('events', () => {
     expect(log?.slice(-2)).toEqual([20, 4]);
   });
 
+  it('keeps one rebuild and one count a frame however often a handle seek rebuilds in it', () => {
+    const part = { id: 'a' };
+    const m = mix<Part, Pose>(PART, {
+      lanes: false,
+      stepMs: 10,
+      history: { ms: 1000, tape },
+    }) as Mixer<Part, Pose>;
+    m.sync(0);
+    const h = m.cue({ patch: charger(0.1) });
+    const play = (t: number) => {
+      m.sync(t);
+      m.probe(part);
+      return m.drain().map((e) => [e.timestamp, e.event]);
+    };
+    play(50);
+    m.sync(100);
+    for (let i = 0; i < 100; i++) {
+      h.seek(600);
+      m.probe(part);
+      h.seek(300 + (i % 3) * 10);
+      m.probe(part);
+    }
+    m.drain();
+    const frame = m.seq;
+    const held = m.cued[0]?.subjects.get(part);
+    const log = (held && m.sends?.get(held)) ?? [];
+    expect(log.filter((seq, i) => i % 3 === 0 && seq === frame)).toHaveLength(2);
+    const played = [110, 130, 160, 200].map(play);
+    expect(played.flat()).toHaveLength(10);
+    m.seek({ frame });
+    m.probe(part);
+    m.drain();
+    expect([110, 130, 160, 200].map((t) => play(t + 100))).toEqual(played);
+  });
+
   for (const stepMs of [undefined, 5])
     it(`discards only the failed step’s sends (stepMs ${stepMs})`, () => {
       const a = { id: 'a' };

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Seeking a handle and probing over and over in one frame, under `history`, no longer grows memory with each seek.
+
 - Bounds hold every bigint to a bigint inside them. An array of bigints was given a number where one was clamped, a bigint
   on its own wasn't clamped at all, and bounds of `[Infinity, Infinity]`, which hold no bigint, gave the largest a typed
   array stores instead of throwing.
