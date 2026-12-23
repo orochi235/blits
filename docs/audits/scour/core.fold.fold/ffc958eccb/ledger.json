@@ -2,9 +2,11 @@
  "area": "core.fold.fold",
  "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
  "files": [
-  "src/engine/fold/channels.ts",
+  "src/engine/fold/blank.ts",
   "src/engine/fold/fold.ts",
   "src/engine/fold/rest-equality.ts",
+  "src/engine/fold/stack.ts",
+  "src/engine/fold/step-sends.ts",
   "src/engine/fold/typed-bounds.ts"
  ],
  "occasions": [
@@ -40,6 +42,83 @@
    "at": "2026-12-10T04:05:30.801Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.25447949999999997,
+   "minutes": 1.3833000000000002,
+   "at": "2026-12-23T01:28:50.201Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2768126,
+   "minutes": 1.4770833333333333,
+   "at": "2026-12-23T01:30:21.213Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2838696,
+   "minutes": 1.4872333333333334,
+   "at": "2026-12-23T01:31:51.980Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3622134,
+   "minutes": 2.222766666666667,
+   "at": "2026-12-23T01:34:07.000Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3005965,
+   "minutes": 1.83615,
+   "at": "2026-12-23T01:35:58.350Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.35734190000000005,
+   "minutes": 1.9122166666666667,
+   "at": "2026-12-23T01:37:55.664Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2514818,
+   "minutes": 1.5423833333333332,
+   "at": "2026-12-23T01:39:30.277Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1388,6 +1467,611 @@
      3
     ]
    }
+  },
+  {
+   "id": "D46",
+   "claim": "A foreign floating-point array can throw when its bounds have valid endpoints",
+   "where": "src/engine/fold/typed-bounds.ts:28 (fitting)",
+   "severity": "low",
+   "scenario": "Use the bounded Float32Array channel pattern from test/engine/fold/stack.test.ts with bounds [-0.1, 0.1] and a custom merge that returns a fresh `delta.map(...)` from an iframe-provided Float32Array. That new array reaches the clamp in its original realm. Its value 1 takes the integer fallback, which writes -1 and throws. A local Float32Array clamps the same value to approximately 0.099999994.",
+   "size": "function",
+   "cause": "realm-sensitive float typed-array checks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.contribution",
+    "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.typed-bounds",
+     "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Fade-at-rest treats different foreign DataViews as equal",
+   "where": "src/engine/fold/rest-equality.ts:5 (indexed)",
+   "severity": "low",
+   "scenario": "Use the foreign DataView construction supported by test/engine/mix/debug/clone.test.ts for a custom channel whose rest is a one-byte view containing 0. A patch still contributing a distinct one-byte view containing 1 from that realm is accepted by the fade-at-rest check. Both views pass indexed(), their lengths are both undefined, and near() returns true without comparing any bytes.",
+   "size": "function",
+   "cause": "realm-sensitive DataView exclusion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.contribution",
+    "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.typed-bounds",
+     "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+     "id": "D2",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Copying a DataView rest makes its channel report movement with no voices",
+   "where": "src/engine/fold/rest-equality.ts:27 (near)",
+   "severity": "medium",
+   "scenario": "Give a custom channel a local DataView rest, using the DataView value copied in test/engine/mix/debug/clone.test.ts. With no contributions and lanes disabled, atRest() compares the folded copy of that view with the original rest. The two views contain the same bytes, but near() rejects them once identity fails, so an idle pose reports false.",
+   "size": "design",
+   "cause": "copied DataViews have no value comparison",
+   "confidence": "sure",
+   "fix": [
+    "src/types/channel.ts",
+    "src/engine/fold/fold.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.contribution",
+    "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.typed-bounds",
+     "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Rest comparison ignores symbol-keyed channel fields, so differences in them go unnoticed",
+   "where": "src/engine/fold/rest-equality.ts:28 (near)",
+   "severity": "low",
+   "scenario": "Define a plain-object Channel<{ [offset]: number }> where offset is a unique symbol, the rest offset is 0, and copy, merge and scale preserve the symbol field. A patch contributing an offset of 1 produces a visibly different pose, but atRest returns true because both objects have zero Object.keys entries. A host that uses atRest to skip writes drops the change.",
+   "size": "function",
+   "cause": "Object.keys excludes enumerable symbol keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.contribution",
+    "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.typed-bounds",
+     "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+     "id": "D4",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A copied Date inside a resting value makes atRest return false",
+   "where": "src/engine/fold/rest-equality.ts:27 (near)",
+   "severity": "medium",
+   "scenario": "Define a custom resting object channel with a neutral value containing a Date, such as { time: new Date(0), offset: 0 } for a timeline marker. With no voices, the fold clones the plain object and its Date. The rest check rejects the two Dates because they are different objects and neither is plain, even though the folded value is a copy of the rest.",
+   "size": "function",
+   "cause": "rest equality cannot compare Date values that pose copying clones",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.contribution",
+    "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.fold",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D5",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Foreign floating-point typed arrays are clamped to integer endpoints",
+   "where": "src/engine/fold/typed-bounds.ts:27 (fitting)",
+   "severity": "low",
+   "scenario": "A bounded Float32Array channel uses a documented copy callback to allocate a fresh array in the same iframe realm as its rest. With rest [1] and bounds [0.2, 0.8], probe throws after storing 0 rather than the greatest Float32 value at or below 0.8. A local Float32Array from the same callback clamps successfully.",
+   "size": "function",
+   "cause": "realm-sensitive constructor tests send foreign floating arrays through integer rounding",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/debug/clone.ts",
+    "src/engine/fold/fold.ts",
+    "src/engine/fold/rest-equality.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.contribution",
+    "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.fold",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Rest comparison ignores symbol-keyed fields of plain values",
+   "where": "src/engine/fold/rest-equality.ts:28 (near)",
+   "severity": "low",
+   "scenario": "A custom channel uses an immutable plain value with an enumerable symbol key for its amount, rests at amount 0, and merges a patch to amount 1. Both values have no string keys, so `atRest` reports true for the active pose and the same comparison can stop a fade-at-rest patch while it still contributes.",
+   "size": "line",
+   "cause": "Object.keys omits enumerable symbols",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.contribution",
+    "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.fold",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D9",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Rest comparison treats distinct iframe DataViews as empty arrays",
+   "where": "src/engine/fold/rest-equality.ts:5 (indexed)",
+   "severity": "low",
+   "scenario": "An editor's custom DataView channel uses a view from its preview iframe as rest. A patch emits another view from that iframe with a changed byte. During fade at rest, both views pass indexed, both have an undefined length, and near compares zero elements and declares the changed patch at rest. Local DataViews correctly stay outside the indexed comparison.",
+   "size": "function",
+   "cause": "the DataView exclusion uses a realm-local instanceof check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.contribution",
+    "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.fold",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D13",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Standalone fold changes the identity of rest-less object contributions between merges",
+   "where": "src/engine/fold/stack.ts:49 (fold)",
+   "severity": "medium",
+   "scenario": "Use a rest-less object channel whose merge treats two contributions naming the same object as one contribution, and pass two deltas carrying the same plain object. The standalone fold clones the first contribution before merge, so the channel sees two different objects. The mix's general fold gives merge the original plain object on both sides.",
+   "fix": [
+    "src/engine/fold/fold.ts",
+    "src/engine/fold/stack.ts"
+   ],
+   "size": "function",
+   "cause": "different ownership rules for rest-less accumulators",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Rest comparison treats arrays and typed arrays as interchangeable",
+   "where": "src/engine/fold/rest-equality.ts:31 (near)",
+   "severity": "low",
+   "scenario": "A custom channel accepts both editable number arrays and Float32Array values and uses [0, 0] as its rest. A folded Float32Array of two zeroes is reported as rest even though the host can distinguish its fixed-width storage and representation. The comparison also collapses different typed array classes with the same elements.",
+   "size": "line",
+   "cause": "indexed comparison skips array kind",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A live rest-less object pose exposes the patch's own object instead of a copy",
+   "where": "src/engine/fold/fold.ts:212 (apply)",
+   "severity": "medium",
+   "scenario": "Cue a last channel whose delta refers to a plain object such as { color: 'red' }. A caller who edits the object returned by probe edits the same object held by the patch, and a later probe can read that edit. The patch library guide promises a copy for plain objects in a folded pose. The first contribution goes through first(), which returns a plain object by reference. Later plain-object results go through the same helper in merged().",
+   "fix": [
+    "src/engine/mix/debug/clone.ts",
+    "src/engine/fold/fold.ts"
+   ],
+   "size": "function",
+   "cause": "fold publication only copies indexed values and views",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Rest comparison misses changes in shared references",
+   "where": "src/engine/fold/rest-equality.ts:30 (near)",
+   "severity": "low",
+   "scenario": "A custom channel has a plain-object rest whose start and end refer to the same point, and produces a value with two separate points at those same coordinates. The default comparison reports rest because both pairs compare equal independently. Copying preserves the rest's shared reference, so a host can distinguish the new value with start === end, or by editing one point and observing the other.",
+   "size": "function",
+   "cause": "pair tracking permits one object to match multiple objects",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "src/engine/fold/rest-equality.ts"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "Bounds change clamped BigInt tuple elements to numbers",
+   "where": "src/engine/fold/typed-bounds.ts:65 (clampIndexed)",
+   "severity": "low",
+   "scenario": "A custom bounded channel of bigint tuples has rest [0n] and emits [12n] with bounds [0, 10]. Folding compares the bigint to the numeric endpoint successfully, then stores the number 10 instead of 10n. The returned tuple no longer supports bigint arithmetic at that index. The bigint branch only handles typed arrays.",
+   "size": "function",
+   "cause": "numeric endpoints written directly to plain bigint arrays",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "src/engine/fold/typed-bounds.ts",
+    "src/engine/fold/fold.ts"
+   ]
+  },
+  {
+   "id": "D59",
+   "claim": "Using the subject as the probe output erases a vector before its patch reads it",
+   "where": "src/engine/fold/fold.ts:345 (foldWith)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, cue a patch for a subject with position [8, 3] that contributes the subject's position to a vec(2, sum()) channel. Call probe(subject, subject) after sync. The fold reuses the array from the output and zeros it before calling the patch, which now contributes [0, 0]. The patch should read [8, 3] before the result replaces the output.",
+   "fix": [
+    "src/engine/mix/probe.ts"
+   ],
+   "size": "design",
+   "cause": "output arrays are used as accumulators before the last read of the inputs",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Moving a pure merge result into an array accumulator can lose the channel's associated state",
+   "where": "src/engine/fold/fold.ts:112 (merged)",
+   "severity": "medium",
+   "scenario": "A custom array channel uses a WeakMap to associate a unit with each numeric array, supplies copy to preserve that metadata, and uses pure replacement merge. Its scale returns a new tagged array in the contribution's unit. When that array and the rest accumulator have equal lengths, merged publishes the accumulator after moving only the numbers, so the output still has the rest's unit. Even when lengths differ, first copies the array without calling the channel's copy, so the result loses its unit altogether.",
+   "size": "function",
+   "cause": "the merge result bypasses the channel's copy contract",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "BigInt bounds can emit integers outside an infinite singleton range",
+   "where": "src/engine/fold/typed-bounds.ts:38 (clampBigInt)",
+   "severity": "low",
+   "scenario": "A custom BigInt64Array channel sets bounds to [Infinity, Infinity] and emits [1n]. The BigInt clamp maps both infinities to the respective storage endpoints and returns [1n]. There is no representable integer in that interval, so it should fail the same way as any other interval with no storable value.",
+   "size": "line",
+   "cause": "nonfinite endpoints are treated as unbounded without checking their sign",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A rest-less channel throws on a reusable output whose inherited getter returns undefined",
+   "where": "src/engine/fold/blank.ts:77 (clearAbsent)",
+   "severity": "medium",
+   "scenario": "Pass a class instance with a getter-only `caption: string | undefined` that initially returns undefined as the output for a `last<string>()` caption channel. Probe into a fresh instance after a caption voice starts. The reset sees undefined and leaves the getter exposed, so the fold's assignment throws. It should shadow the getter and return the contributed caption, as it already does if the getter returns a default string.",
+   "size": "line",
+   "cause": "checks inherited value instead of inherited property presence",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/fold/blank.ts"
+   ]
+  },
+  {
+   "id": "D63",
+   "claim": "Paused send counts are discarded before the history store can receive them",
+   "where": "src/engine/fold/step-sends.ts:117 (trimHeldFrames)",
+   "severity": "medium",
+   "scenario": "With a history store attached, pause the mix and use handle seeks with reads to rebuild and advance a fixed-step patch across several numbered frames at that mix time. Once those frames pass the host-time retention window, read again so the send log is trimmed. The older send counts are spliced out, retaining only the last seed and at most one rebuild marker, before the archive path assembles its rows. Preparing an earlier numbered frame can restore the frame itself but cannot restore the send count that controls which already-sent steps are suppressed.",
+   "size": "function",
+   "cause": "same-time compaction bypasses send paging",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "The array merge shortcut writes into a frozen accumulator from a custom channel",
+   "where": "src/engine/fold/fold.ts:122 (merged)",
+   "severity": "medium",
+   "scenario": "Use a channel of `readonly number[]` with `rest: [0, 0]`, `copy: v => Object.freeze([...v])`, and pure replacement arithmetic (`merge: (_a, b) => b`, `scale: v => v`, with a step lerp). Fold `[2, 3]` at full weight. The custom copy is fresh but frozen, so the replacement triggers an indexed assignment into it and throws in both standalone and live folds. The pure channel requires no writable accumulator and should return the replacement's values.",
+   "size": "function",
+   "cause": "assumes a fresh custom copy is writable",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Rest-less channels silently accept a scale function that can never run",
+   "where": "src/engine/fold/blank.ts:41 (checkFold)",
+   "severity": "low",
+   "scenario": "A caller builds a rest-less number channel with merge and lerp, and supplies scale to attenuate each contribution. Channel<number> accepts this combination and validation accepts the kit. At weight 0.5 the engine supplies the full number to merge, bypassing scale. Channel.scale is documented as absent for rest-less channels, so this combination should be excluded from the accepted channel shape.",
+   "fix": [
+    "src/types/channel.ts",
+    "src/engine/fold/blank.ts"
+   ],
+   "size": "design",
+   "cause": "independent rest and scale fields",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A bounded neutral pose can fail its channel's custom rest comparison",
+   "where": "src/engine/fold/fold.ts:77 (restingValue)",
+   "severity": "low",
+   "scenario": "Extend the foreign Float32Array channel used in test/rest.test.ts with an equals callback that verifies its inputs are instances of the channel's Foreign constructor before comparing the axes. The neutral probe uses the channel's copy and produces a Foreign array. atRest compares that pose to the local Float32Array made by first(rest), so the constructor check fails even though no voice is playing.",
+   "fix": [
+    "src/engine/fold/fold.ts"
+   ],
+   "size": "line",
+   "cause": "bounded rest bypasses the channel copy",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Paused send trimming can strand archived life rows in an active log",
+   "where": "src/engine/fold/step-sends.ts:116 (trimHeldFrames)",
+   "severity": "low",
+   "scenario": "With stored history, let two lives of the same subject send in the same paused frame and let the earlier life page its send first. pageSent attaches the earlier life's data to the live log's lives map for that frame. If the active record subsequently sends at that mix time after the old frame leaves the paused window, trimHeldFrames can splice out the frame's count without removing its lives entry. Time-based paging can no longer visit that key, so repeating the sequence on a long-lived record can accumulate entries until it is released.",
+   "fix": [
+    "src/engine/fold/step-sends.ts"
+   ],
+   "size": "function",
+   "cause": "count trimming skips associated life metadata",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Rebuilding and probing one voice repeatedly in a frame grows its send log without a bound",
+   "where": "src/engine/fold/step-sends.ts:59 (logSend)",
+   "severity": "medium",
+   "scenario": "Use history and the stateful handle-seek/probe sequence from test/frame.test.ts, then repeat the rebuilding seek and probe while the mix stays on the same frame. Each rebuild appends another triple even if the patch sends no events. The paused-frame trim keeps every row at the retained frame's sequence, and the time trim cannot move while the mix stays there. Seek restoration only reads the last count and last rebuild for a frame, so the discarded rebuilds still consume memory.",
+   "size": "function",
+   "cause": "same-frame coalescing excludes rebuild markers and counts superseded by a rebuild",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Reusing an output array can overwrite another channel's previous value",
+   "where": "src/engine/fold/blank.ts:98 (exclusiveArray), src/engine/fold/blank.ts:130 (createExclusive)",
+   "severity": "low",
+   "scenario": "Use a stock two-axis vector channel `point` and a custom `Channel<number | number[]>` named `payload` whose rest is 0. Give `probe(subject, out)` an output object with both fields pointing to the same previous point. The reuse check excludes `payload` based on its scalar rest, so resetting or folding `point` modifies the original shared array even if the caller retained it as the old payload. Both the generated and fallback checks miss the alias.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "line",
+   "cause": "possible output aliases are inferred from rest values",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "carried": {
@@ -1431,7 +2115,7 @@
   "after": 3
  },
  "lines": 994,
- "reviewAt": "e756c9abe993b12f06b46dedde22a232bdcbbe05",
+ "reviewAt": "12ce789a8c5c8eb14f7e8de66fb8b6e5f4eb623d",
  "fixMoves": [
   {
    "run": 343,
@@ -1439,6 +2123,23 @@
    "from": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
    "to": "e756c9abe993b12f06b46dedde22a232bdcbbe05",
    "changed": true
+  },
+  {
+   "run": 375,
+   "after": 3,
+   "from": "e756c9abe993b12f06b46dedde22a232bdcbbe05",
+   "to": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
+   "to": "12ce789a8c5c8eb14f7e8de66fb8b6e5f4eb623d",
+   "kept": 0.942,
+   "gained": 3,
+   "lost": 1
   }
  ]
 }

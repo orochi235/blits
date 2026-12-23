@@ -1,0 +1,224 @@
+{
+ "run": 453,
+ "areas": [
+  {
+   "area": "core.fold.fold",
+   "ledgerCommit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d94ef00feb31e8b9058bcd12e2911103045be2d7",
+     "defects": [
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/fold.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/fold.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/fold.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/debug/clone.ts",
+        "src/engine/fold/fold.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/fold.ts",
+        "src/engine/fold/stack.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/typed-bounds.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/typed-bounds.ts",
+        "src/engine/fold/fold.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-sends.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-sends.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-sends.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/types/channel.ts",
+        "src/engine/fold/blank.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/blank.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/probe.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] A bounded neutral pose fails its channel's custom rest comparison (scour): fixed d8b48edd7",
+       "sha": "d8b48edd7"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] A pure merge result loses the state its channel keeps by array (scour): fixed d8b48edd7",
+       "sha": "d8b48edd7"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] The array merge shortcut writes into a frozen accumulator (scour): fixed d8b48edd7; clamping a frozen array now makes a new one too",
+       "sha": "d8b48edd7"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] A rest-less object pose exposes the patch's own object (scour): fixed d8b48edd7; the copy the guide promises costs about 0.2 µs more per probe for one object channel with two voices (about 0.29 to 0.51 µs). Scalar, `vec`, string and array channels measured level. Question: is that cost acceptable?",
+       "sha": "d8b48edd7"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Standalone `fold` clones an object before `merge` sees it (scour): fixed d8b48edd7; arrays are still copied before the merge, as in a mix, because a patch may reuse its array",
+       "sha": "d8b48edd7"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] BigInt bounds of `[Infinity, Infinity]` emit an integer (scour): fixed 8e1178e54",
+       "sha": "8e1178e54"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Bounds turn clamped bigint tuple elements into numbers (scour): fixed 8e1178e54; scalar bigints are now clamped too",
+       "sha": "8e1178e54"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Rebuilding and probing in one frame grows the send log without bound (scour): fixed d8a3aecb3",
+       "sha": "d8a3aecb3"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Paused trimming strands archived life rows (scour): fixed 191b102c0",
+       "sha": "191b102c0"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Paused send counts are dropped before the store gets them (scour): fixed 191b102c0; the counts are now paged and merge back in order, but the finding's premise that `prepare` can restore such a frame is wrong (see the first extra below), so the ruling's \"prepare and seek to an early paused frame\" test can't be written yet",
+       "sha": "191b102c0"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] A rest-less channel accepts a `scale` that never runs (scour): fixed c730e3213; a bare `overlay()` in a kit now throws its own message at `cue`, not at a later probe, and I changed the existing test in `stacked-modes.test.ts` to expect that. A `vec` of such a member is refused too, rather than dropping its `scale` as the ruling said, which would have hidden the fault",
+       "sha": "c730e3213"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] A getter that returns undefined makes a rest-less output throw (scour): fixed 90570e82e",
+       "sha": "90570e82e"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Reusing an output array overwrites another channel's value (scour): fixed e7802e2a4",
+       "sha": "e7802e2a4"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Using the subject as the probe output erases its vector before the patch reads it (scour): fixed 0d606102a; documentation only, as ruled, on `Mix.probe` and `Projection.probe`",
+       "sha": "0d606102a"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour453-core.fold.fold-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 445,
+       "total": 445
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 5.238813999999999,
+     "minutes": 32.1309
+    }
+   ]
+  }
+ ],
+ "commit": "d94ef00feb31e8b9058bcd12e2911103045be2d7",
+ "on": "main",
+ "started": "2026-12-23T01:54:30.720Z"
+}
