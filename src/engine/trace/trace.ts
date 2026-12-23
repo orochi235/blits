@@ -1,12 +1,13 @@
 import type { Bend, Channel, NumberChannel, Run, Trace, TraceOptions } from '../../types.js';
 import { currentScalar } from '../fold/channels.js';
 import { Store } from '../history/seek/store.js';
+import { HeldPoses } from '../mix/held-poses.js';
 import type { Mixer } from '../mix/mixer.js';
 import { reading } from '../mix/signals/reading.js';
-import { boundariesIn } from '../time/grid.js';
+import { griddedIn } from '../time/grid.js';
 import { type Bent, bowsOver, fitBent } from './trace-fit.js';
 import { type Plan, planOf } from './trace-plan.js';
-import { stepRun } from './trace-steps.js';
+import { type Steps, stepRun, stepsIn } from './trace-steps.js';
 import { timeRounding } from './trace-time.js';
 
 /**
@@ -29,22 +30,38 @@ export function traceMix<I, O>(
 ): Trace<I, O> {
   if (!(from <= to) || !Number.isFinite(from) || !Number.isFinite(to))
     throw new RangeError(`blits: a trace runs from a time to one no earlier, not ${from} to ${to}`);
-  const grid = opts.grid ?? 5;
+  // Read once: the host may change its options after.
+  const asked = opts.grid;
+  const grid = asked ?? 5;
   const bending = opts.bends === true;
   if (!(grid > 0 && grid < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: a trace's grid is a finite number of ms above 0, not ${grid}`);
-  if (Math.ceil((to - from) / grid) + 1 > MAX_POINTS)
-    throw new RangeError(
-      `blits: a trace reads at most ${MAX_POINTS} points; ${to - from} ms on a ${grid} ms grid is more`,
-    );
-  // On a grid the mix holds each pose for a cell, so a trace asked for no grid of its own reads
-  // the steps exactly; one given a grid samples on it, as the plan knows nothing of the cells.
-  const steps = boundariesIn(mix, from, to, MAX_POINTS);
-  const known = steps === null && knowable(mix, from);
+  let steps: Steps | null = null;
+  let known = false;
   const poses = new Store<I, Map<number, O>>();
   const plans = new Store<I, Plan>();
   const firsts: NonNullable<typeof reading.traceRuns> = new Map();
-  let revision = mix.fieldRevision;
+  const stamp = new HeldPoses();
+  let epoch = Number.NaN;
+
+  /** Lets go of all it has read once anything a read depends on has moved, as a `gain` write does. */
+  const refresh = (): void => {
+    const now = stamp.epochOf(mix);
+    if (now === epoch) return;
+    epoch = now;
+    poses.clear();
+    plans.clear();
+    firsts.clear();
+    // On a grid the mix holds each pose for a cell, so a trace asked for no grid of its own reads
+    // the steps exactly; one given a grid samples on it, as the plan knows nothing of the cells.
+    steps = asked === undefined ? stepsIn(mix, from, to, MAX_POINTS) : null;
+    if (steps === null && Math.ceil((to - from) / grid) + 1 > MAX_POINTS)
+      throw new RangeError(
+        `blits: a trace reads at most ${MAX_POINTS} points; ${to - from} ms on a ${grid} ms grid is more`,
+      );
+    known = steps === null && griddedIn(mix, from, to) === 'none' && knowable(mix, from);
+  };
+  refresh();
 
   const poseAt = (subject: I, t: number): O => {
     let mine = poses.get(subject);
@@ -76,12 +93,7 @@ export function traceMix<I, O>(
     from,
     to,
     of: withRuns((subject, channel) => {
-      if (revision !== mix.fieldRevision) {
-        revision = mix.fieldRevision;
-        poses.clear();
-        plans.clear();
-        firsts.clear();
-      }
+      refresh();
       const name = String(channel);
       const slot = mix.slotOf.get(name);
       if (slot === undefined) throw new Error(`blits: the mix has no channel ${name}`);
@@ -93,7 +105,7 @@ export function traceMix<I, O>(
         const once = { at: [from], value: [value(from)], exact: true };
         return bending ? { ...once, bends: [] } : once;
       }
-      if (steps !== null && opts.grid === undefined) {
+      if (steps !== null) {
         const stepped = stepRun(from, to, steps, value);
         return bending ? { ...stepped, bends: [] } : stepped;
       }
@@ -177,9 +189,9 @@ export function traceMix<I, O>(
         // A stretch that could bend but fits a line is a line, bends asked for or not.
         const fit = bows !== null && bows.length <= MOST_BENDS ? fitBent(a, b, bows, value) : null;
         if (fit !== null && (bending || fit.flat)) {
-          begin(a, fit.va, fit.edgeError);
+          begin(a, fit.va, fit.errors[0]);
           if (!fit.flat) bends.push({ index: at.length - 1, off: fit.off });
-          add(b, fit.vb, fit.edgeError);
+          add(b, fit.vb, fit.errors[1]);
           continue;
         }
         exact = false;

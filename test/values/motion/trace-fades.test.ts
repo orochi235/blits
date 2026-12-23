@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import type { Easing } from '../../../src/types.js';
 import { wave } from '../../../src/values/motion/easing/wave.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 import { along, K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';
@@ -64,6 +65,66 @@ describe('trace through fades', () => {
     expect(ahead.exact).toBe(true);
     expect(ahead.at).toContain(500);
     matches(m, ahead, a, 'x');
+  });
+
+  it("takes the voice's own fade where its end comes before one set ahead", () => {
+    const a = { id: 'a' };
+    for (const freeze of [undefined, 'before', 'after', 'both'] as const)
+      for (const over of [0, 30, 250]) {
+        const m = mix<Part, Pose>(K);
+        m.sync(0);
+        const h = m.cue({
+          patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 10 } }]),
+          freeze,
+          fade: { out: 100 },
+        });
+        h.fade({ at: 300, over });
+        const run = m.trace(0, 600).of(a, 'x');
+        expect(run.exact).toBe(true);
+        const freezes = freeze === 'after' || freeze === 'both';
+        expect(run.at).toContain(freezes ? 300 + over : 200);
+        matches(m, run, a, 'x', 7);
+      }
+  });
+
+  it('breaks a fade where its easing passes 0 or 1 and the mix holds its weight there', () => {
+    const a = { id: 'a' };
+    const still = keys<Part, Pose>(100, [{ at: 0, delta: { x: 10 } }]);
+    const make = (ease: Easing, out = false) => {
+      const m = mix<Part, Pose>(K);
+      m.sync(0);
+      const h = m.cue({
+        patch: still,
+        loop: true,
+        fade: out ? { out: 100, ease } : { in: 100, ease },
+      });
+      if (out) h.fade({ at: 0 });
+      return m;
+    };
+    const doubled = { linear: [0, 2] };
+    for (const from of [0, 49.5, 50 - 1e-8]) {
+      const m = make(doubled);
+      const run = m.trace(from, 100).of(a, 'x');
+      expect(run.exact).toBe(true);
+      expect(run.at).toEqual([from, 50, 100]);
+      expect(run.value[0]).toBeCloseTo(from / 5, 9);
+      expect(run.value[1]).toBeCloseTo(10, 9);
+      matches(m, run, a, 'x', 0.3);
+    }
+    expect(make(doubled, true).trace(0, 100).of(a, 'x').at).toEqual([0, 50, 100]);
+    const dips = make({ linear: [0, -1, 1] })
+      .trace(0, 100)
+      .of(a, 'x');
+    expect(dips.at).toEqual([0, 50, 75, 100]);
+    expect(dips.value[2]).toBeCloseTo(0, 9);
+    for (const ease of [{ bezier: [0.6, -0.5, 0.3, 1.5] }, 'easeOutBack'] as const)
+      for (const out of [false, true]) {
+        const m = make(ease, out);
+        const run = m.trace(0, 100, { bends: true }).of(a, 'x');
+        expect(run.exact).toBe(true);
+        expect(run.at.length).toBeGreaterThan(2);
+        matches(m, run, a, 'x', 0.3);
+      }
   });
 
   it('samples a fade weighed above 1, which is held to 1 partway', () => {

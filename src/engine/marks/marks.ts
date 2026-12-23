@@ -114,8 +114,7 @@ export function markOf<I, O>(
   if (out !== null)
     return limit(out.rest ? out.at + (out.deadline ?? Infinity) : out.at + out.over);
   if (leaves) return limit(outAt);
-  const over = !set || Number.isNaN(voice.outOver) ? (voice.fade.out ?? 0) : voice.outOver;
-  return limit(outAt === undefined ? undefined : outAt + fadeMsFor(mix, over));
+  return limit(outAt === undefined ? undefined : outAt + fadeOutMs(mix, voice, set));
 }
 
 /** When every layer is in, or when the first layer defining a custom mark reaches it. */
@@ -156,7 +155,17 @@ export function outrunsFade<I, O>(voice: Voice<I, O>): boolean {
   return !freezesAtExit(voice) && voice.endsAt() < voice.outAt;
 }
 
-function freezesAtExit<I, O>(voice: Voice<I, O>): boolean {
+/**
+ * How long a voice's fade out ahead lasts: with `set`, the one its `outAt` begins, over the length
+ * given with it; else the voice's own, which its end begins.
+ */
+export function fadeOutMs<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, set: boolean): number {
+  const own = !set || Number.isNaN(voice.outOver);
+  return fadeMsFor(mix, own ? (voice.fade.out ?? 0) : voice.outOver);
+}
+
+/** Whether a voice freezes at the edge its passes run out at, the way its clock runs now. */
+export function freezesAtExit<I, O>(voice: Voice<I, O>): boolean {
   return voice.backs !== turnedBack(voice) ? voice.freezesBefore : voice.freezesAfter;
 }
 

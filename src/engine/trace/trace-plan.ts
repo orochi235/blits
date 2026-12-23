@@ -9,6 +9,7 @@ import { waveAt, wavePlanOf } from '../../values/motion/easing/wave.js';
 import { UNDER } from '../../values/motion/laws/closed.js';
 import { landing } from '../../values/motion/laws/solve.js';
 import type { Mixer } from '../mix/mixer.js';
+import { askIn, type Reader } from '../mix/refuse.js';
 import { clampWeight, elapsedWith } from '../time/clock.js';
 import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
@@ -27,6 +28,15 @@ export interface Plan {
   bent: Map<number, Bent[]>;
   unknown: Set<number>;
   writers: Map<number, number>;
+}
+
+/** A bend whose function, and so a host's easing in it, runs as a read of `mix`, whoever calls it. */
+function asRead(mix: Reader, bent: Bent): Bent {
+  const [lo, hi, g, opaque, ends] = bent;
+  if (g === undefined) return bent;
+  const read = (t: number): number => askIn(mix, g, t);
+  if (ends === undefined) return [lo, hi, read, opaque];
+  return [lo, hi, read, opaque, (t, side, into) => askIn(mix, (at) => ends(at, side, into), t)];
 }
 
 export function planOf<I, O>(mix: Mixer<I, O>, subject: I, from: number, to: number): Plan {
@@ -58,7 +68,8 @@ const MOST = 4096;
 /**
  * Adds a voice's breakpoints for one subject to `plan`, and returns true, where its shape is known
  * through the window: a `keys` voice, a `wave`, or a tween, spring, glide, or fling with no change
- * to come, on its own clock and a number weight. Returns false, adding nothing, for any other.
+ * to come, on its own clock and a number weight. Returns false, adding nothing, for any other. A
+ * `keys` channel whose stops are not all numbers is unknown on its own, and the rest are named.
  */
 function shapeOf<I, O>(
   mix: Mixer<I, O>,
@@ -108,9 +119,12 @@ function shapeOf<I, O>(
   };
   const held = voice.sharing ? undefined : voice.subjects.get(subject);
   const delay = held?.delay ?? delayAhead(mix, voice, subject, 'trace');
+  const reached = voice.elapsedAt(from);
   // A ramp's clock inverts within rounding; a jump is read on its own side only at or after it.
   const time = (raw: number): number => {
     let t = voice.timeAt(raw + delay);
+    // One a clock ramping up from rest has passed is behind the window, not never.
+    if (t === Number.POSITIVE_INFINITY && raw + delay <= reached) return Number.NEGATIVE_INFINITY;
     let step = Math.abs(t) * Number.EPSILON || Number.MIN_VALUE;
     for (let i = 0; i < 64 && voice.elapsedAt(t) < raw + delay; i++, step *= 2) t += step;
     return t;
@@ -125,12 +139,14 @@ function shapeOf<I, O>(
   const own = (t: number): number => elapsedWith(clock, t) - delay;
   const e0 = own(from);
   /** An easing run from 0 at the subject's own time `r0` to 1 at `r1`. */
-  const easeOver = (r0: number, r1: number, ease: Curve): Bent => [
-    time(r0),
-    time(r1),
-    (t) => ease(clampWeight((own(t) - r0) / (r1 - r0))),
-    curveData(ease) === undefined,
-  ];
+  const easeOver = (r0: number, r1: number, ease: Curve): Bent => {
+    const lo = time(r0);
+    const hi = time(r1);
+    // At an end, exactly 0 or 1: a steep easing moves far within the rounding of its time there.
+    const u = (t: number): number =>
+      t <= lo + slack ? 0 : t >= hi - slack ? 1 : clampWeight((own(t) - r0) / (r1 - r0));
+    return [lo, hi, (t) => ease(u(t)), curveData(ease) === undefined];
+  };
 
   if (ramp !== null) {
     const done = voice.anchorNow + ramp.over;
@@ -219,20 +235,22 @@ function shapeOf<I, O>(
     const last = Math.min(Math.ceil(voice.passes) - 1, Math.floor(own(to) / duration));
     if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last)) return false;
     let stops = 0;
-    for (const track of built.tracks) {
+    const tracks = built.tracks.filter((track) => track.numbers !== null);
+    for (const track of tracks) {
       stops += track.all.length + 1;
       for (const point of track.all)
         if (point.ease !== undefined)
           stops += pointsOf(point.ease)?.length ?? (stepsOf(point.ease) ?? 1) - 1;
     }
     if ((last - first + 1) * stops > MOST) return false;
+    for (const track of built.tracks)
+      if (track.numbers === null) plan.unknown.add(mix.slotOf.get(track.channel) as number);
     for (let pass = first; pass <= last; pass++) {
       const base = pass * duration;
       at(time(base));
       at(time(base + duration));
-      for (const track of built.tracks) {
+      for (const track of tracks) {
         const slot = mix.slotOf.get(track.channel) as number;
-        if (track.numbers === null) return false;
         const wait = track.delay;
         if (wait >= duration) continue;
         if (wait > 0) at(time(base + wait));
@@ -290,7 +308,9 @@ function shapeOf<I, O>(
     else times.push(...knots);
     if (endKnot) plan.endKnots.add(slot);
     plan.writers.set(slot, (plan.writers.get(slot) ?? 0) + 1);
-    const mine = faded([...bent, ...(bentBy.get(slot) ?? [])], env.moving);
+    const mine = faded([...bent, ...(bentBy.get(slot) ?? [])], env.moving).map((b) =>
+      asRead(mix, b),
+    );
     if (mine.length === 0) continue;
     const list = plan.bent.get(slot);
     if (list === undefined) plan.bent.set(slot, mine);

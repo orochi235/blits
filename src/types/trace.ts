@@ -8,7 +8,9 @@ export interface TraceOptions {
    * Sampling interval for a run that cannot be known exactly, in ms of mix time. Default 5.
    * A window and grid giving more than a million points are refused. On a mix with a
    * `grid` (see `MixOptions.grid`), a trace given none reads on the mix's grid instead: each run
-   * is the steps the mix shows, a point at each boundary where the value changes, and exact.
+   * is the steps the mix shows, a point at each boundary where the value changes, and exact where
+   * the window starts at or after the mix's time and the grid is on all through it. With recorded
+   * calls ahead, as after a seek back, those are the steps they play to.
    */
   grid?: number;
   /**
@@ -74,7 +76,7 @@ export type NumberChannel<O> = {
 
 /**
  * The mix read over a window of mix time, with nothing in the live mix moved. Valid until the mix
- * is next synced, cued, or touched.
+ * is next synced, cued, or touched. A `gain` write does not end it: the next run is read at the new gain.
  *
  * @category mix
  */

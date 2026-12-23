@@ -156,8 +156,13 @@ export class GridLine {
 
   /** A copy that a projection reads by, which later settings on this one leave alone. */
   copy(): GridLine {
-    return new GridLine(0, [...this.marks], this.over);
+    return new KeptLine(0, [...this.marks], this.over);
   }
+}
+
+/** A projection's line, which keeps every setting it moves past, for a trace to list their cells. */
+class KeptLine extends GridLine {
+  override shed(): void {}
 }
 
 /** `t` rounded down onto `mark`'s grid; `t` itself where the grid is off. */
@@ -245,6 +250,23 @@ export function boundariesIn<I, O>(
     t = b;
   }
   return on ? out : null;
+}
+
+/**
+ * How much of the time from `from` to before `to` a grid `mix` reads by is on for, listing no
+ * boundaries.
+ */
+export function griddedIn<I, O>(
+  mix: Mixer<I, O>,
+  from: number,
+  to: number,
+): 'none' | 'some' | 'all' {
+  let on = false;
+  let off = false;
+  for (let t = from; t < to; t = nextSettingAfter(mix, t))
+    if ((gridMarkOf(mix, t)?.grid ?? 0) > 0) on = true;
+    else off = true;
+  return on ? (off ? 'some' : 'all') : 'none';
 }
 
 /** The mix time of the first grid setting after `t` on either of `mix`'s lines; Infinity for none. */

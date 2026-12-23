@@ -167,6 +167,14 @@ DevTools extension's are in their READMEs.
 - **The lane cases of "unmet since the seek" (`metSeq`) are dropped** (2026-12-11): they did not
   reproduce, and every lane read that computes a delta stamps the mark through `remember`.
 
+- **A trace kept across a `gain` write reads the new gain** (2026-12-22, the agent's call, scour `core.trace` D33). A gain
+  takes effect from the next read on every path, and is not among the things that end a trace. It goes by the epoch held
+  poses go by (`mix/held-poses.ts`), so it lets go of its poses and plans together whenever a read could answer otherwise.
+- **A trace after a seek back takes its grid from the replay** (2026-12-22, the agent's call, scour `core.trace` D41), as its
+  values come from there, over only dropping `exact`. It lists the cells of a copy the recorded calls to the window's
+  end were made on, a host's grid held over the tape winning there as it does in `project`, and steps at each call too,
+  since one can cue or drop a voice inside a cell. A window behind the mix, where a host touch is no call, or with the
+  grid off for part of it, is not called exact.
 - **`grid` is a rounding layer, writable like `rate`** (2026-12-11), named over `snap`, `frames` and
   `quantize`. An ambiguous grid is an error. Steps follow the rounded gap, and a host call is stamped
   at the rounded time, so a cue between grid points shows from its cell's start. A grid write after a

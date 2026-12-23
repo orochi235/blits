@@ -34,6 +34,25 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   was the patch's own, so editing a probed pose edited the patch. A channel's `copy` was asked only for its rest, so a
   value it tells apart by the array it made lost what went with it. An array `copy` had frozen was written into, which threw.
   `fold` copied an object before `merge` saw it, where a mix did not. A bounded rest is compared as `copy` makes it.
+- A trace breaks a fade where its easing passes 0 or 1, as `{ linear: [0, 2] }` does, and the mix holds the weight there, so an exact run no longer jumps past the last of the rise.
+
+- A trace with `bends` joins an easing with a vertical tangent, as `{ bezier: [0, 1, 0, 1] }`, to the ends of its stretch instead of showing a jump there. A function easing that starts or ends that steeply is read on the grid.
+
+- On the mix's grid, a trace after a seek back steps on the grids and at the calls recorded ahead, as `project` reads them. A run over a window behind the mix's time, or with its grid off for part of it, is no longer marked `exact`.
+
+- A trace kept across a `gain` write reads every subject at the new gain, where one it had read before stayed at the old.
+
+- A trace on the mix's grid ends on the value at its end, with the step there where a cell begins at it, instead of repeating the cell before.
+
+- A trace given its own `grid` is no longer refused for the number of cells the mix's grid has, one on the mix's grid is no longer refused for the 5 ms steps it does not take, and changing an options object no longer changes a trace already made with it.
+
+- An easing that a trace fits a bend with, or that `Bend.off` runs later, is refused a change to its mix, as it is during a projection.
+
+- A trace keeps a `keys` voice's number channels exact when another channel of the same patch holds something else, as a string or a vector.
+
+- A trace bends through the rest of an eased, sprung, or waving stretch its voice was paused in, once a rate ramp from 0 resumes it, where it drew a straight line marked exact.
+
+- A trace plans a voice's own fade out where the voice ends before a fade set ahead, at its own length and under `freeze: 'before'` too.
 
 - Grid changes made over recorded calls keep their original tape ownership when playback catches up during a debugger hold.
 

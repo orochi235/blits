@@ -31,6 +31,18 @@ export function projectStopped<I, O>(mix: Mixer<I, O>, options?: ProbeOptions): 
 }
 
 /**
+ * A copy of `mix` as a read at mix time `t` leaves it, once the recorded calls on the way there are
+ * made on it; undefined where the mix is off its transport.
+ */
+export function standingAt<I, O>(mix: Mixer<I, O>, t: number): Mixer<I, O> | undefined {
+  let on: Mixer<unknown, unknown> | undefined;
+  projectAll(mix.transport, t, undefined, undefined, undefined, false, (copies) => {
+    on = copies.get(mix as unknown as Mixer<unknown, unknown>);
+  });
+  return on as Mixer<I, O> | undefined;
+}
+
+/**
  * Every mix on a transport read at mix time `t`, through copies of them on a transport of their
  * own, moved together so an anchor across mixes answers as it would live. Ahead, they stop at each
  * known event on the way, and a subject asked about is read at each before `t`. A `live` read at
@@ -43,6 +55,7 @@ export function projectAll(
   originals?: ReadonlyMap<Mixer<unknown, unknown>, Mixer<unknown, unknown>>,
   options?: ProbeOptions,
   live = false,
+  stand?: (copies: ReadonlyMap<Mixer<unknown, unknown>, Mixer<unknown, unknown>>) => void,
 ): TransportProjection {
   const kept = transport.history !== undefined;
   let t: number;
@@ -138,6 +151,7 @@ export function projectAll(
     earlier = new Map();
     stood = playAhead(transport, c, copies, t, earlier);
   }
+  stand?.(copies);
   const back = !ahead && kept ? cut : null;
   const playedThrough = transport.callsAhead ? transport.left?.t : undefined;
   // Read ahead, a motion change made in a sleep counts from `t`, as the next sync, made then, would

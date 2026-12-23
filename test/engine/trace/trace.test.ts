@@ -2,7 +2,8 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
-import { kit, sum, wave } from '../../../src/index.js';
+import { kit, last, sum, wave } from '../../../src/index.js';
+import type { Easing, TraceOptions } from '../../../src/types.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 import { along, K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';
@@ -265,6 +266,127 @@ describe('trace', () => {
     matches(m, run, a, 'x');
   });
 
+  it('bends the rest of a stretch its voice was paused in, once its rate ramps back up', () => {
+    const a = { id: 'a' };
+    const patches = [
+      keys<Part, Pose>(400, [
+        { at: 0, delta: { x: 0 } },
+        { at: 1, delta: { x: 100 }, ease: 'ease-in-out' },
+      ]),
+      tween<Part, Pose>('x', { from: 0, to: 100, ms: 400, ease: 'ease-in' }),
+      spring<Part, Pose>('x', { from: 0, to: 100, damping: 8 }),
+      wave<Part, Pose>(400, { depth: { x: 10 } }),
+    ];
+    for (const patch of patches) {
+      const m = mix<Part, Pose>(K);
+      m.sync(0);
+      const h = m.cue({ patch, freeze: 'after' });
+      m.probe(a);
+      m.sync(100);
+      h.rate = 0;
+      m.sync(200);
+      h.ramp(1, 50);
+      const run = m.trace(200, 460, { bends: true }).of(a, 'x');
+      matches(m, run, a, 'x', 3);
+      // Past the ramp, where only the stretch itself bends.
+      const after = m.trace(260, 460, { bends: true }).of(a, 'x');
+      expect(after.exact).toBe(true);
+      expect(after.bends?.length).toBeGreaterThan(0);
+      matches(m, after, a, 'x', 3);
+    }
+  });
+
+  it('keeps a number channel exact beside one keyed with something else', () => {
+    interface Labelled {
+      x: number;
+      label?: string;
+    }
+    const a = { id: 'a' };
+    const m = mix<Part, Labelled>(kit<Labelled>({ x: sum(), label: last<string>() }));
+    m.sync(0);
+    m.cue({
+      patch: keys<Part, Labelled>(100, [
+        { at: 0, delta: { x: 0, label: 'a' } },
+        { at: 0.32, delta: { x: 10 } },
+        { at: 1, delta: { x: 0, label: 'b' } },
+      ]),
+    });
+    const run = m.trace(0, 90).of(a, 'x');
+    expect(run.exact).toBe(true);
+    expect(run.at).toEqual([0, 32, 90]);
+    expect(run.value[1]).toBeCloseTo(10, 9);
+  });
+
+  it('refuses a change an easing makes to its mix, while it fits a bend and after', () => {
+    const a = { id: 'a' };
+    const m = mix<Part, Pose>(K);
+    let calls = 0;
+    let refused = 0;
+    const meddling = (u: number): number => {
+      calls++;
+      try {
+        m.gain = 0.5;
+      } catch {
+        refused++;
+      }
+      return u * u;
+    };
+    const stops = [
+      { at: 0, delta: { x: 0 } },
+      { at: 1, delta: { x: 10 }, ease: meddling },
+    ];
+    m.sync(0);
+    m.cue({ patch: keys<Part, Pose>(100, stops), loop: true, fade: { in: 50, ease: meddling } });
+    const run = m.trace(0, 90, { bends: true }).of(a, 'x');
+    expect(run.bends?.length).toBeGreaterThan(0);
+    expect(refused).toBe(calls);
+    const fitted = calls;
+    for (const bend of run.bends ?? []) bend.off(0.5);
+    expect(calls).toBeGreaterThan(fitted);
+    expect(refused).toBe(calls);
+    // Each read ended, so the host may change the mix again.
+    m.gain = 0.5;
+    expect(m.gain).toBe(0.5);
+  });
+
+  it('joins a steep easing to the ends of its stretch, and samples one of the host’s own', () => {
+    const a = { id: 'a' };
+    const steep: Easing[] = [{ bezier: [0, 1, 0, 1] }, { bezier: [1, 0, 1, 0] }];
+    for (const ease of [...steep, Math.sqrt])
+      for (const start of [0, 12345.678])
+        for (const fading of [false, true]) {
+          const m = mix<Part, Pose>(K);
+          m.sync(start);
+          const stops = [
+            { at: 0, delta: { x: fading ? 100 : 0 } },
+            { at: 1, delta: { x: 100 }, ease: fading ? undefined : ease },
+          ];
+          m.cue({
+            patch: keys<Part, Pose>(100, stops),
+            freeze: 'after',
+            fade: fading ? { in: 100, ease } : undefined,
+          });
+          const whole = m.trace(start, start + 200, { bends: true }).of(a, 'x');
+          if (ease === Math.sqrt) {
+            // Nothing tells its steep start from a jump there.
+            expect(whole.exact).toBe(false);
+            continue;
+          }
+          expect(whole.exact).toBe(true);
+          expect(whole.at).toHaveLength(3);
+          expect(whole.value[0]).toBeCloseTo(0, 6);
+          expect(whole.value[1]).toBeCloseTo(100, 6);
+          const off = whole.bends?.[0]?.off;
+          expect(Math.abs(off?.(1e-15) as number)).toBeLessThan(0.01);
+          expect(Math.abs(off?.(1 - 1e-15) as number)).toBeLessThan(0.01);
+          matches(m, whole, a, 'x', 3);
+          const cut = m.trace(start + 33, start + 70, { bends: true }).of(a, 'x');
+          expect(cut.exact).toBe(true);
+          expect(cut.at).toHaveLength(2);
+          matches(m, cut, a, 'x', 3);
+        }
+  });
+
   it('samples a channel a signal weighs, one with bounds, and one folded by max', () => {
     const a = { id: 'a' };
     const m = mix<Part, Pose>(K);
@@ -455,6 +577,33 @@ it('reads numeric channel keys and preserves tiny jumps through the end of the w
 it('counts both endpoints against the grid limit', () => {
   const m = mix<Part, Pose>(K);
   expect(() => m.trace(0, 1_000_000, { grid: 1 })).toThrow(/at most 1000000 points/);
+});
+
+it('reads by the grid it was made with, and counts only the points that grid gives', () => {
+  const a = { id: 'a' };
+  const gridded = (grid: number) => {
+    const m = mix<Part, Pose>(K, { grid });
+    m.sync(0);
+    m.cue({ patch: ramp, loop: true });
+    return m;
+  };
+  // The mix's own cells: 720 of them, however many 5 ms steps the window holds.
+  const coarse = gridded(10_000);
+  expect(coarse.trace(0, 7_200_000).of(a, 'x').exact).toBe(true);
+  // The trace's own grid: 121 reads, however many cells the mix has.
+  const fine = gridded(1);
+  const run = fine.trace(0, 1_200_000, { grid: 10_000 }).of(a, 'x');
+  expect(run.exact).toBe(false);
+  expect(run.at).toHaveLength(121);
+  expect(() => fine.trace(0, 1_200_000)).toThrow('at most 1000000 points');
+  expect(() => fine.trace(0, 10, { grid: 0 })).toThrow('grid');
+  // One options object made two traces from.
+  const m = gridded(100);
+  const opts: TraceOptions = {};
+  const cells = m.trace(0, 300, opts);
+  opts.grid = 25;
+  expect(cells.of(a, 'x').at).toEqual(m.trace(0, 300).of(a, 'x').at);
+  expect(m.trace(0, 300, opts).of(a, 'x').at).toHaveLength(13);
 });
 
 describe('trace boundaries and fitted segments', () => {
@@ -826,6 +975,36 @@ it('does not claim an exact line across a sleeping retarget’s unknown release'
   p.to('a', 10);
   p.to('a', 20, 950);
   expect(m.trace(1000, 1200).of('a', 'x').exact).toBe(false);
+});
+
+it('reads a new gain for cached and fresh subjects, and reads each time once between', () => {
+  for (const grid of [0, 50]) {
+    let asked = 0;
+    const still = patch<Part, Pose>(
+      100,
+      () => {
+        asked++;
+        return { x: 10 };
+      },
+      { writes: ['x'] },
+    );
+    const m = mix<Part, Pose>(K, { grid });
+    m.sync(0);
+    m.cue({ patch: still, loop: true });
+    m.cue({ patch: keys<Part, Pose>(100, [{ at: 0, delta: { gain: 0.5 } }]), loop: true });
+    const cached = { id: 'cached' };
+    const trace = m.trace(0, 200, { bends: true });
+    expect(trace.of(cached, 'x').value[0]).toBe(10);
+    expect(trace.of(cached, 'gain').value[0]).toBeCloseTo(0.5, 9);
+    const once = asked;
+    trace.of(cached, 'x');
+    expect(asked).toBe(once);
+    m.gain = 0;
+    for (const s of [cached, { id: 'fresh' }]) {
+      expect(trace.of(s, 'x').value.every((v) => v === 0)).toBe(true);
+      expect(trace.of(s, 'gain').value.every((v) => v === 1)).toBe(true);
+    }
+  }
 });
 
 it('reads the same input revision for cached and fresh subjects after touch', () => {

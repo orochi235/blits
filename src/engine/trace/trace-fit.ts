@@ -1,10 +1,25 @@
+import { timeRounding } from './trace-time.js';
+
+/**
+ * The value a bend runs to at `t`, where a stretch it bends in starts (`side` 1) or ends (-1), as it
+ * is approached from inside: no jump there is in it. It may read inside by up to twice `into`.
+ */
+export type Ends = (t: number, side: 1 | -1, into: number) => number;
+
 /**
  * A stretch of mix time a voice's share of a channel bends in. With `g`, that share is a multiple
- * of `g` there plus a line; without one, it bends in a way the trace cannot name.
+ * of `g` there plus a line; without one, it bends in a way the trace cannot name. An `opaque` one
+ * runs a host's easing. Without `ends`, `g` at an end of the stretch is what it runs to there.
  */
 export type Bent =
   | readonly [lo: number, hi: number]
-  | readonly [lo: number, hi: number, g: (t: number) => number, opaque?: boolean];
+  | readonly [lo: number, hi: number, g: (t: number) => number, opaque?: boolean, ends?: Ends];
+
+/** How a bend stands off its chord, by the fraction along it, and how much of that is rounding. */
+interface Bow {
+  off: (u: number) => number;
+  noise: number;
+}
 
 /**
  * Where the reads that fit a bent stretch fall, as fractions of it: inside, and spread unevenly so
@@ -13,7 +28,7 @@ export type Bent =
 const fitAt = (i: number, n: number): number => (i + 0.3819660113) / (n + 0.7639320225);
 /** The fraction of a bent stretch read once more, to check the fit. */
 const CHECK = 0.5414213562;
-/** How far inside a stretch, as a fraction of it, a bend's ends are read. */
+/** How far inside a stretch, as a fraction of it, a jump at its end is told from a bend. */
 const EDGE = 1e-9;
 /** Where each bend is weighed before any value is read: the fit's points and the check. */
 const PROBES = [...Array.from({ length: 12 }, (_, i) => fitAt(i, 12)), CHECK];
@@ -21,30 +36,34 @@ const PROBES = [...Array.from({ length: 12 }, (_, i) => fitAt(i, 12)), CHECK];
 /**
  * How each of `curves` stands off its own chord from `a` to `b`, as functions of the fraction `u`
  * along, scaled to about 1: those straight here, as a curve may be over part of its own, and those
- * the others already make, are left out. Null where one cannot be named.
+ * the others already make, are left out. Null where one cannot be named, as a host's easing whose end
+ * is not where it was heading just inside: that can be a jump or a steep bend.
  */
-export function bowsOver(
-  a: number,
-  b: number,
-  curves: readonly Bent[],
-): ((u: number) => number)[] | null {
+export function bowsOver(a: number, b: number, curves: readonly Bent[]): Bow[] | null {
   const span = b - a;
-  const bows: ((u: number) => number)[] = [];
+  const rounding = timeRounding(a, b);
+  const into = Math.min(span / 4, Math.max(span * EDGE, rounding));
+  const bows: Bow[] = [];
   const basis: number[][] = [];
   const opaque = curves.some((c) => c[3]);
   for (const c of curves) {
     const g = c[2];
     if (g === undefined) return null;
-    // Each end read just inside, as a bend may end where its voice jumps; 0 at both ends.
-    const ga = g(a + span * EDGE);
-    const gb = g(b - span * EDGE);
+    const ends = c[4];
+    const ga = ends === undefined ? g(a) : ends(a, 1, into);
+    const gb = ends === undefined ? g(b) : ends(b, -1, into);
     const raw = (u: number): number =>
-      u <= 0 || u >= 1 ? 0 : g(a + u * span) - ga - ((u - EDGE) / (1 - 2 * EDGE)) * (gb - ga);
+      u <= 0 || u >= 1 ? 0 : g(a + u * span) - ga - u * (gb - ga);
     const seen = PROBES.map(raw);
     const scale = Math.max(...seen.map(Math.abs));
     if (!(scale > 1e-12 * Math.max(1, Math.abs(ga), Math.abs(gb)))) {
       if (c[3]) return null;
       continue;
+    }
+    const size = Math.abs(gb - ga) + scale;
+    if (c[3]) {
+      const near = Math.max(1e-6, (100 * into) / span) * size;
+      if (!(Math.abs(g(a + into) - ga) <= near && Math.abs(g(b - into) - gb) <= near)) return null;
     }
     // What is left of it once the bends kept already are taken out, by Gram-Schmidt.
     const left = seen.map((v) => v / scale);
@@ -59,7 +78,9 @@ export function bowsOver(
       continue;
     }
     basis.push(left.map((v) => v / norm));
-    bows.push((u) => raw(u) / scale);
+    // The value is read at the same rounded times, so only the bend's own rounding counts.
+    const noise = (Number.EPSILON * Math.max(1, Math.abs(ga), Math.abs(gb))) / scale;
+    bows.push({ off: (u) => raw(u) / scale, noise });
   }
   return bows;
 }
@@ -73,9 +94,15 @@ export function bowsOver(
 export function fitBent(
   a: number,
   b: number,
-  bows: readonly ((u: number) => number)[],
+  bows: readonly Bow[],
   value: (t: number) => number,
-): { va: number; vb: number; off: (u: number) => number; flat: boolean; edgeError: number } | null {
+): {
+  va: number;
+  vb: number;
+  off: (u: number) => number;
+  flat: boolean;
+  errors: readonly [a: number, b: number];
+} | null {
   const span = b - a;
   const k = bows.length;
   const n = k + 2;
@@ -88,17 +115,17 @@ export function fitBent(
     const u = fitAt(i, n);
     const v = value(a + u * span);
     if (!Number.isFinite(v)) return null;
-    m.push([1 - u, u, ...bows.map((bow) => bow(u))]);
+    m.push([1 - u, u, ...bows.map((bow) => bow.off(u))]);
     if (i === 0) offset = v;
     rhs.push(v - offset);
     lo = Math.min(lo, v);
     hi = Math.max(hi, v);
   }
-  const x = solve(m, rhs);
+  const x = solve(m, rhs, Math.max(1e-12, ...bows.map((bow) => 16 * bow.noise)));
   if (x === null) return null;
   const off = (u: number): number => {
     let sum = 0;
-    for (let j = 0; j < k; j++) sum += (x[2 + j] as number) * (bows[j] as (u: number) => number)(u);
+    for (let j = 0; j < k; j++) sum += (x[2 + j] as number) * (bows[j] as Bow).off(u);
     return sum;
   };
   const va = offset + (x[0] as number);
@@ -112,11 +139,15 @@ export function fitBent(
   let most = 0;
   for (let j = 0; j < k; j++) most = Math.max(most, Math.abs(x[2 + j] as number));
   // Easing can invert its time to within 1e-8; fitting can magnify that at the ends.
-  return { va, vb, off, flat: most <= tol, edgeError: rounding + 1e-7 * (hi - lo) };
+  const error = rounding + 1e-7 * (hi - lo);
+  // A steep end moves this much within the rounding of its own time.
+  const slip = Math.min(0.25, (4 * timeRounding(a, b)) / span);
+  const errors = [error + Math.abs(off(slip)), error + Math.abs(off(1 - slip))] as const;
+  return { va, vb, off, flat: most <= tol, errors };
 }
 
-/** Solves `m x = rhs` by elimination with partial pivoting; null where `m` is near singular. */
-function solve(m: number[][], rhs: number[]): number[] | null {
+/** Solves `m x = rhs` by elimination with partial pivoting; null where a pivot is `least` or under. */
+function solve(m: number[][], rhs: number[], least: number): number[] | null {
   const n = rhs.length;
   for (let c = 0; c < n; c++) {
     let p = c;
@@ -124,7 +155,7 @@ function solve(m: number[][], rhs: number[]): number[] | null {
       if (Math.abs((m[r] as number[])[c] as number) > Math.abs((m[p] as number[])[c] as number))
         p = r;
     const pivot = (m[p] as number[])[c] as number;
-    if (!(Math.abs(pivot) > 1e-12)) return null;
+    if (!(Math.abs(pivot) > least)) return null;
     [m[c], m[p]] = [m[p] as number[], m[c] as number[]];
     [rhs[c], rhs[p]] = [rhs[p] as number, rhs[c] as number];
     const top = m[c] as number[];

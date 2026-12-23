@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, mix, patch, sum, transport, watched } from '../../../src/index.js';
+import { keys, kit, mix, patch, sum, transport, watched } from '../../../src/index.js';
 import type { MixOptions, Watched } from '../../../src/types.js';
 
 type Dot = { id: number };
@@ -93,8 +93,8 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     expect(m.project(150).probe(dot).x).toBe(100);
     const run = m.trace(0, 300).of(dot, 'x');
     expect(run.exact).toBe(true);
-    expect(run.at).toEqual([0, 100, 100, 200, 200, 300]);
-    expect(run.value).toEqual([0, 0, 100, 100, 200, 200]);
+    expect(run.at).toEqual([0, 100, 100, 200, 200, 300, 300]);
+    expect(run.value).toEqual([0, 0, 100, 100, 200, 200, 300]);
     // Ahead of the clock too, and across a grid set partway, counted from where it was set.
     expect(m.project(380).probe(dot).x).toBe(300);
     m.sync(130);
@@ -103,6 +103,84 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     // A grid of the trace's own samples the steps on it.
     const sampled = m.trace(130, 200, { grid: 25 }).of(dot, 'x');
     expect(sampled.value.every((v) => v === 130 || v === 170)).toBe(true);
+  });
+
+  it('a trace on the grid ends on the value at its end, which a boundary there steps to', () => {
+    const jump = keys<Dot, Pose>(1000, [
+      { at: 0, delta: { x: 1 } },
+      { at: 0.1, delta: { x: 1 } },
+      { at: 0.1, delta: { x: 5 } },
+    ]);
+    for (const [patch, before, after] of [
+      [clock, 0, 100],
+      [jump, 1, 5],
+    ] as const) {
+      const m = mix<Dot, Pose>(K, { lanes, grid: 100 });
+      m.sync(0);
+      m.cue({ patch });
+      const read = (to: number) => {
+        const { at, value } = m.trace(0, to).of(dot, 'x');
+        return at.map((t, i) => [t, value[i]]);
+      };
+      const start = [0, before];
+      const step = [
+        [100, before],
+        [100, after],
+      ];
+      expect(read(99.9)).toEqual([start, [99.9, before]]);
+      expect(read(100)).toEqual([start, ...step]);
+      expect(read(100.1)).toEqual([start, ...step, [100.1, after]]);
+      // A clock an ulp short of the boundary has reached it.
+      const short = 100 - 1e-13;
+      expect(read(short)).toEqual([start, [short, before], [short, after]]);
+    }
+  });
+
+  it('a trace after a seek back steps on the grids and calls recorded ahead', () => {
+    const m = mix<Dot, Pose>(K, { lanes, grid: 100, history: { ms: 10_000, tape } });
+    m.cue({ patch: clock });
+    m.sync(0);
+    m.sync(100);
+    m.grid = 50;
+    m.sync(220);
+    // Inside a cell, so the pose steps there and not at its edge.
+    m.cue({ patch: patch<Dot, Pose>(1e9, () => ({ x: 1000 }), { writes: ['x'] }) });
+    m.sync(400);
+    const x = (t: number) => m.project(t).probe(dot).x;
+    const agrees = (to: number, exact: boolean) => {
+      const run = m.trace(0, to).of(dot, 'x');
+      expect(run.exact).toBe(exact);
+      for (let t = 3; t < to; t += 9) {
+        const i = run.at.filter((at) => at <= t).length - 1;
+        expect(run.value[i]).toBe(x(t));
+      }
+      return run;
+    };
+    m.seek(0);
+    expect(agrees(300, true).at).toEqual(
+      [0, 100, 150, 200, 220, 250, 300].flatMap((t) => (t === 0 ? [t] : [t, t])),
+    );
+    // One the host holds over the tape's wins, as it does in a projection.
+    m.grid = 75;
+    agrees(300, true);
+
+    const later = mix<Dot, Pose>(K, { lanes, history: { ms: 10_000, tape } });
+    later.cue({ patch: clock });
+    later.sync(0);
+    later.sync(100);
+    later.grid = 50;
+    later.sync(200);
+    later.grid = 0;
+    later.sync(300);
+    later.seek(0);
+    // On for part of the window, and exact only from where it is on to where it goes off.
+    expect(later.trace(0, 300).of(dot, 'x').exact).toBe(false);
+    later.seek(100);
+    expect(later.trace(110, 190).of(dot, 'x')).toMatchObject({
+      at: [110, 150, 150, 190],
+      value: [100, 100, 150, 150],
+      exact: true,
+    });
   });
 
   it('a seek back restores the grid in force then, and a seek on sets it again', () => {

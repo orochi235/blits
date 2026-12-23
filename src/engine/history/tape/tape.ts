@@ -276,6 +276,21 @@ export function nextStamp(transport: Transport): Stamp | undefined {
     : transport.stamps.of(madeTo(tape), k, tape.idAt?.(tape.undoDepth()));
 }
 
+/**
+ * The mix times from `from` to `to` that the calls on the tape's current path, made and ahead, were
+ * made at, ascending.
+ */
+export function callTimes(transport: Transport, from: number, to: number): number[] {
+  const times = new Set<number>();
+  const tape = transport.tape;
+  if (tape !== undefined)
+    for (let i = 0; tape.timestampAt(i) !== undefined; i++) {
+      const at = stampEntry(transport, tape, i)?.s.at;
+      if (at !== undefined && at >= from && at <= to) times.add(at);
+    }
+  return [...times].sort((a, b) => a - b);
+}
+
 /** Where the call at depth `i` on the tape's current path was made. */
 export function stampEntry(transport: Transport, tape: Tape, i: number): Made | undefined {
   const k = tape.timestampAt(i);
