@@ -109,6 +109,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   after `close`. A boundary more than 24.8 days off, past what `setTimeout` takes, had it ask for frame after frame, and
   removing a mix left the timer toward its boundary running.
 
+- A mix whose `onWake` throws as a `ticker` adds it is not added, where it stayed half added and could keep the loop running.
+  One whose unsubscribe throws as it is removed is still removed, and no longer syncs.
+
 ## 3.0.0
 
 ### Breaking

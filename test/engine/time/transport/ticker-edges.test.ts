@@ -104,6 +104,42 @@ describe('ticker', () => {
     expect(a.synced).toEqual([16]);
   });
 
+  it('keeps a mix off where its onWake or its unsubscribe throws, and takes it again', () => {
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    const run = (at: number) => {
+      for (const cb of queued.splice(0)) cb(at);
+    };
+    const other = busy();
+    t.add(other);
+    let broken = true;
+    const a = {
+      ...busy(),
+      onWake() {
+        if (broken) throw new Error('no source');
+        return () => {
+          throw new Error('no cleanup');
+        };
+      },
+    };
+    expect(() => t.add(a)).toThrow('no source');
+    run(0);
+    broken = false;
+    const off = t.add(a);
+    run(16);
+    expect(off).toThrow('no cleanup');
+    run(32);
+    expect(a.synced).toEqual([16]);
+    expect(other.synced).toEqual([0, 16, 32]);
+    other.inert = true;
+    run(48);
+    // Neither throw left it asking for frames.
+    expect(queued).toHaveLength(0);
+    t.add(a);
+    run(64);
+    expect(a.synced).toEqual([16, 64]);
+  });
+
   it('closes once: no frame after, every wake let go, and nothing more taken', () => {
     const queued: ((t: number) => void)[] = [];
     const cancelled: number[] = [];

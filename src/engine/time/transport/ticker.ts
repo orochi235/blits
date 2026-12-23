@@ -208,8 +208,9 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       open('add');
       let held = unwakes.get(mix);
       if (held === undefined) {
-        mixes.push(mix);
+        // First, so one that throws leaves the ticker as it was.
         held = { unwake: mix.onWake(wake), adds: 0 };
+        mixes.push(mix);
         unwakes.set(mix, held);
       }
       held.adds++;
@@ -220,7 +221,6 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         if (removed || unwakes.get(mix) !== mine) return;
         removed = true;
         if (--mine.adds > 0) return;
-        mine.unwake();
         unwakes.delete(mix);
         dues.delete(mix);
         mixes.splice(mixes.indexOf(mix), 1);
@@ -230,6 +230,8 @@ export function ticker(opts: TickerOptions = {}): Ticker {
           for (const due of dues.values()) if (due < until) until = due;
           settle();
         }
+        // Last, so one that throws leaves the mix off.
+        mine.unwake();
       };
     },
     after(fn) {
