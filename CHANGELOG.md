@@ -15,6 +15,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `shaderPatch` body can name a local `f32` and still read a table with it. The shader failed to compile.
+
 - **In a `shaderPatch`, a copy of `subject` or `out` has the fields and channels it was declared with**, as in
   `let s = subject; out.v = s.x;`. The shader failed to compile. One named by a WGSL keyword is still read only as
   `subject.loop`. `params` read as a value is refused where the patch is made, not when the shader compiles.

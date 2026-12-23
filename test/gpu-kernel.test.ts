@@ -68,7 +68,9 @@ describe('kernel', () => {
       writes: ['y'],
     });
     const code = kernel([runnerOf(p)], channels).code;
-    expect(code).toContain('blits_table(blits_table_base + 1u, 1u, 1u, f32(0), f32(0))');
+    expect(code).toContain(
+      'blits_table(blits_table_base + 1u, 1u, 1u, blits_number(0), blits_number(0))',
+    );
     expect(code).toMatch(/blits_shader_\d+_blits_table\(2\.0, 3\.0\)/);
     expect(code).toMatch(/params__gain \* blits_shader_\d+_params_gain\(\)/);
   });
@@ -86,7 +88,7 @@ describe('kernel', () => {
     expect(code).toContain('let params__gain = values[blits_base + 0u];');
     expect(code).toContain('let params_gain = 2.0 * params__gain;');
     expect(code).toContain(
-      'params_gain + blits_table(blits_table_base + 1u, 1u, 1u, f32(base), f32(0))',
+      'params_gain + blits_table(blits_table_base + 1u, 1u, 1u, blits_number(base), blits_number(0))',
     );
   });
 

@@ -38,9 +38,9 @@ export const sample = kernel([packed.runner], channels).code;
 /** Every name `sample` declares: functions, types, variables, parameters, and fields. */
 export const NAMES = [
   ...new Set(
-    [...sample.matchAll(/\b(?:fn|struct|const|let|var(?:<[^>]*>)?)\s+(\w+)|\b(\w+)\s*:/g)].map(
-      (m) => (m[1] ?? m[2]) as string,
-    ),
+    [
+      ...sample.matchAll(/\b(?:fn|struct|alias|const|let|var(?:<[^>]*>)?)\s+(\w+)|\b(\w+)\s*:/g),
+    ].map((m) => (m[1] ?? m[2]) as string),
   ),
 ].filter((name) => !['out', 'subject', 'params', 'default'].includes(name) && !/^\d/.test(name));
 /** The kernel's inputs, which a name in an expression means before a helper of the same name. */
