@@ -21,9 +21,9 @@ import { listedAll } from '../../marks/listed.js';
 import { hostOf, readingAt } from '../../marks/marks.js';
 import { type ScoreHolders, scoredJoin } from '../../marks/scored.js';
 import { gave, historyFor } from '../../mix/debug/watch.js';
-import { moveEach } from '../../mix/each.js';
+import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { forgetHeld, waits } from '../../mix/move.js';
+import { forgetHeld } from '../../mix/move.js';
 import { refuseInAnyRead } from '../../mix/refuse.js';
 import { standStill } from '../../mix/touch.js';
 import { timeRounding } from '../../trace/trace-time.js';
@@ -43,7 +43,7 @@ import {
   restsBefore,
   retime,
 } from '../clock.js';
-import { checkGrid, GridLine, sampleOf } from '../grid.js';
+import { checkGrid, GridLine } from '../grid.js';
 import { commitGrids, nextFrameOn, setGrid } from '../grid-set.js';
 import { leavesAt } from '../map.js';
 import { pin } from '../place.js';
@@ -647,9 +647,10 @@ export class Transport implements TransportApi {
     // rate, which moves where this sync lands.
     // A call played again at this sync's own host time began its frame, moved there before it.
     let begun = false;
-    // Host time moving while the mix clock stands still lands what waits on host time or the host,
-    // and so does the sync a rebase resumes on, which leaves both where they were.
-    const lands = (later && pace !== null) || rebased;
+    // Host time moving while the mix clock stands still lands what waits on host time or the host.
+    // So do the sync a rebase resumes on, which leaves both where they were, and one at the host
+    // time it stood at, which lands what was asked for since.
+    const lands = landsWaiting(later, pace !== null, rebased);
     if (this.tape !== undefined && (later || this.callsAhead)) {
       const last = replay(
         this,
@@ -676,14 +677,11 @@ export class Transport implements TransportApi {
     }
     if (!begun) {
       if (!this.idleHeldFrame(now)) this.tick(now);
-      const moved = now !== this.now;
       const was = this.now;
-      // A sync at the host time it stood at lands what was asked for since, as the next would.
       moveEach(this.members, now, (m) => {
-        // A mix whose grid holds its sampling time where it stood keeps this frame's poses.
-        const advances = (moved && shows(m, was, now)) || ((lands || !later) && waits(m));
+        const moves = advances(m, was, now, lands);
         if (
-          !advances &&
+          !moves &&
           still &&
           this.history !== undefined &&
           (m.gone.length > 0 || hasLeavings(m))
@@ -696,7 +694,7 @@ export class Transport implements TransportApi {
             m.endRead();
           }
         }
-        return advances;
+        return moves;
       });
       // With no mix on it yet, its clock still moves, so one joining later starts from there.
       this.now = now;
@@ -1143,12 +1141,6 @@ export class Transport implements TransportApi {
     }
     if (this.members.length === 0) this.woke();
   }
-}
-
-/** Whether moving the clock from `was` to `now` moves what `mix` samples at. */
-function shows(mix: Member, was: number, now: number): boolean {
-  if (mix.grids === null && mix.clock.grids === null) return true;
-  return sampleOf(mix, now) !== sampleOf(mix, was);
 }
 
 /**

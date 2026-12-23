@@ -1,8 +1,7 @@
 import { Ambient } from '../../../nest.js';
 import type { Tape, TapeOp } from '../../../types.js';
-import { passDepartures } from '../../mix/each.js';
+import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { move, waits } from '../../mix/move.js';
 import { dozing, type Woke } from '../../time/transport/doze.js';
 import { dropReplaced } from '../../time/transport/joined.js';
 import type { Pace } from '../../time/transport/pace.js';
@@ -331,18 +330,22 @@ export function madeTo(tape: Tape | undefined): number {
 /**
  * Begins a frame on `onto` at host time `at` and mix time `now`, and moves its mixes there. The
  * frame begins before they move, as a sync's does, so a voice that ends moving there leaves in this
- * frame, not the one before. Host time moving while the rate holds the clock lands what waits, as a
- * sync there does, and so does a rebasing sync's own frame, `lands`.
+ * frame, not the one before. It moves the mixes the sync it plays again did: `u` is where host time
+ * stood before any frame, and `lands` a rebasing sync's own frame.
  */
-function begin(onto: Transport, at: number, now: number, lands: boolean): void {
+function begin(onto: Transport, at: number, now: number, lands: boolean, u: number): void {
+  const was = onto.now;
+  const to = now > was ? now : was;
+  const later = at !== (Number.isNaN(onto.ticked) ? u : onto.ticked);
   onto.u = at;
-  const later = now > onto.now;
-  onto.tick(later ? now : onto.now);
-  const held = (now === onto.now && onto.pace !== null) || lands;
-  for (const m of onto.members) if (later || (held && waits(m))) move(m, now);
-  passDepartures(onto.members, now);
+  onto.tick(to);
+  // Before the first sync there is no mix time to move to.
+  if (!Number.isNaN(to)) {
+    const waiting = landsWaiting(later, onto.pace !== null, lands);
+    moveEach(onto.members, to, (m) => advances(m, was, to, waiting));
+  }
   // With no mix on it to move, its clock still moves.
-  if (later) onto.now = now;
+  onto.now = to;
   onto.debug?.begins();
 }
 
@@ -423,6 +426,7 @@ export function replay(
             from,
             onto.pace === null ? from : onto.pace.reading(from),
             lands && from === u,
+            u,
           );
         }
         // Off the recorded run, its host time says nothing of where the clock stands.
@@ -454,7 +458,7 @@ export function replay(
           onto.lag -= elapsed;
           onto.replayRebaseGap = s.rebaseGap - elapsed;
         }
-        begin(onto, at, now, lands && at === u);
+        begin(onto, at, now, lands && at === u, u);
         if (reads !== undefined && pausedStop !== undefined && s.early === false && s.lateSlots) {
           for (const m of transport.members) if (s.lateSlots.includes(m.slot)) reads.frame.add(m);
           onto.pausedReplaySeq = seq;

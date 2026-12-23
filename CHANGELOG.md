@@ -27,6 +27,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A frame played again by a seek, a `project`, or a sync after a seek back moves the mixes its own sync moved. An
+  anchor could be placed against a start another mix on the transport had yet to move, a mix with a `grid` moved and
+  asked `reduce` again between its samples, and a cue landed by a second sync at one timestamp was still waiting when
+  the calls after it were made again.
+
 - An `onSeek` or `onWake` listener unsubscribed by an earlier listener of the same seek or wake is no longer called for
   it. It ran once more, on whatever its owner had just torn down.
 
