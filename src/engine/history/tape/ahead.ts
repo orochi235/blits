@@ -189,6 +189,7 @@ export function restage(c: Transport): Transport {
   next.pausedReplaySeq = c.pausedReplaySeq;
   next.ticked = c.ticked;
   next.now = c.now;
+  // Shared until a call played on a stage sets the grid, which gives that stage its own: see `setGrid`.
   next.grids = c.grids;
   next.pace = c.pace === null ? null : c.pace.until(Number.POSITIVE_INFINITY);
   next.announced = c.announced.map((a) => ({ ...a }));

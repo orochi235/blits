@@ -367,6 +367,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - With a `grid` coarser than `history.ms`, a seek or read back to a frame still in reach finds a subject dropped after it at its index,
   and one placed after it at none. History let go of the two by the time the grid rounded them to, before the frame itself.
 
+- A read ahead past a recorded change of a transport's `grid` samples each frame before the change on the grid it had then. A patch that
+  steps was stepped at the new grid's times.
+
 ## 3.0.0
 
 ### Breaking
