@@ -183,7 +183,10 @@ export function planFit<I, O>(
       ballast: s.ballast === true && canSkip,
       ...(canSkip ? {} : { canSkip: false as const }),
       ...(c.rateWritten ? { pinned: true as const } : {}),
-      priority: c.fitting?.parentPriority ?? s.priority ?? 'weak',
+      priority:
+        c.fitting === null
+          ? (s.priority ?? 'weak')
+          : (c.fitting.parentPriority ?? c.fitting.claim.priority),
     };
   });
   const claim: SpanClaim = { ...fitting.claim, left: fitting.budget - local };

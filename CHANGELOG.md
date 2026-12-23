@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A span’s own `fit` sees a nested span with neither `priority` nor `parentPriority` as `strong`, the default it holds, not
+  as `weak`.
+
 - A span with an unbounded `faster` child beside one that fills its budget alone speeds the first up just enough, where it
   stopped about 1 ms short and spilled.
 

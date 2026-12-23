@@ -715,3 +715,19 @@ describe('a fit that doubles every rate, over a child whose handle set its own',
     expect(startOf(m, 'after')).toEqual([700]);
   });
 });
+
+it('offers a nested span to its parent’s fit at the priority it holds against its own children', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  let seen: string[] = [];
+  const fit: Fit = (_span, kids, plan) => {
+    seen = kids.map((k) => k.priority);
+    return plan;
+  };
+  const owner = m.span({ fit });
+  m.span({ owner, duration: 100 });
+  m.span({ owner, duration: 100, priority: 'required' });
+  m.span({ owner, duration: 100, priority: 'required', parentPriority: 'weak' });
+  m.cue({ owner, patch: write(100) });
+  expect(seen).toEqual(['strong', 'required', 'weak', 'weak']);
+});
