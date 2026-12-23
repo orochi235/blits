@@ -1,6 +1,6 @@
 import { passesOf, phaseOf } from '../../../engine/time/clock.js';
 import type { Remap } from '../../../types.js';
-import { type Curve, curve, curveData, stepsOf } from './easing.js';
+import { CURVES, type Curve, curve, curveData, slopeAt } from './easing.js';
 import { forwardCurve } from './monotone.js';
 
 /** A `Remap` checked and filled in: its window's ends, a pass's length, and its curve, null for straight. */
@@ -71,15 +71,12 @@ export function sourceOf(r: Remapped, u: number): number {
   return c === 1 ? r.to : r.from + c * (r.to - r.from);
 }
 
-/** How fast a remap's source time runs against its own phase `u`, in source ms per pass. */
-export function remapSlope(remap: Remapped, u: number): number {
-  const span = remap.to - remap.from;
-  const curve = remap.curve;
-  if (curve === null) return span;
-  if (stepsOf(curve) !== undefined) return 0;
-  const a = Math.max(0, u - 1e-6);
-  const b = Math.min(1, u + 1e-6);
-  return ((curve(b) - curve(a)) / (b - a)) * span;
+/**
+ * How fast a remap's source time runs against its own phase `u`, in source ms per pass, where the
+ * voice's clock runs on from `u`, or `back` from it.
+ */
+export function remapSlope(remap: Remapped, u: number, back = false): number {
+  return slopeAt(remap.curve, u, back) * (remap.to - remap.from);
 }
 
 /** A patch's phase at source time `s`, held to its one pass: 0 for a patch with no duration. */
@@ -115,7 +112,7 @@ export function ownTime(r: Remapped, s: number, backs = false): number {
   if (c === null) return ((s - r.from) / (r.to - r.from)) * r.length;
   // A nondecreasing cubic reaches its endpoint only at the end, even when rounded samples
   // immediately before the end look equal to it.
-  if (s === r.to && (backs || curveData(c)?.[0] === 1)) return r.length;
+  if (s === r.to && (backs || curveData(c)?.[0] === CURVES.bezier)) return r.length;
   let lo = 0;
   let hi = 1;
   for (let i = 0; i < 60; i++) {
@@ -129,15 +126,22 @@ export function ownTime(r: Remapped, s: number, backs = false): number {
   return (backs ? lo : hi) * r.length;
 }
 
-/** How many ms an owner's children's clock runs in one ms of its own, at its own time `t`. */
-export function childSpeed(r: Remapped, t: number): number {
-  const c = r.curve;
-  if (c === null || !(t > 0 && t < r.length)) return slope(r);
-  if (stepsOf(c) !== undefined) return 0;
-  const u = t / r.length;
-  const h = Math.min(1e-4, u, 1 - u);
-  if (!(h > 0)) return slope(r);
-  return ((c(u + h) - c(u - h)) / (2 * h)) * slope(r);
+/**
+ * How many ms an owner's children's clock runs in one ms of its own, at its own time `t`, running on
+ * from there, or `back`: at an edge of its pass, its curve's speed going in and the average going out.
+ */
+export function childSpeed(r: Remapped, t: number, back = false): number {
+  const inside = back ? t > 0 && t <= r.length : t >= 0 && t < r.length;
+  return inside ? slopeAt(r.curve, t / r.length, back) * slope(r) : slope(r);
+}
+
+/**
+ * Whether an owner's children's clock stands still from its own time `t` on: along a flat stretch of
+ * its curve, not where a bezier only comes to rest at an end.
+ */
+export function childStands(r: Remapped, t: number, back: boolean): boolean {
+  if (r.curve === null || curveData(r.curve)?.[0] === CURVES.bezier) return false;
+  return childSpeed(r, t, back) === 0;
 }
 
 /**

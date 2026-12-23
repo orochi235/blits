@@ -1,4 +1,4 @@
-import { childSpeed, childTimeFor } from '../../values/motion/easing/remap.js';
+import { childSpeed, childStands, childTimeFor } from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Clock, elapsedWith, rateWith } from '../time/clock.js';
 import { ownerReads, runsThrough } from '../time/map.js';
@@ -372,7 +372,8 @@ function opensOn<I, O>(s: Stage<I, O>, owner: Voice<I, O>, start: number, t: num
 function standsAt<I, O>(s: Stage<I, O>, owner: Voice<I, O>, t: number): boolean {
   let voice = owner;
   for (let on: Stage<I, O> | null = s; on !== null; on = on.under) {
-    if (voice.remap !== null && childSpeed(voice.remap, readStage(on, t)) === 0) return true;
+    if (voice.remap !== null && childStands(voice.remap, readStage(on, t), on.turn < 0))
+      return true;
     const { curve, rate } = on.leg;
     if (curve === null) {
       if (rate === 0) return true;
@@ -416,7 +417,7 @@ export function paceAt<I, O>(
     const voice = s.owner;
     if (voice.remap === null) continue;
     if (voice.remap.curve !== null) bent = true;
-    rate *= childSpeed(voice.remap, readStage(s.under, t));
+    rate *= childSpeed(voice.remap, readStage(s.under, t), s.under.turn < 0);
   }
   // Never -0, which a clock held under one running back would read.
   return { rate: rate === 0 ? 0 : rate, bent };

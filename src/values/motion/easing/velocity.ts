@@ -16,7 +16,7 @@ import { angularAt, rateAt } from '../../geometry/spin.js';
 import { RunFlag, type Segment } from '../laws/stretch.js';
 import { axes, motionOf } from '../motion.js';
 import { remapSlope, sourceOf, sourcePhase } from './remap.js';
-import { slope } from './tweened.js';
+import { backward, slope } from './tweened.js';
 
 /** Object channels with numeric keys use the same storage as their string spelling. */
 function sameChannel(a: PropertyKey, b: PropertyKey): boolean {
@@ -72,9 +72,9 @@ export function readOf<I, O>(
       }
       when = 0;
     }
-    return (patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined }).read(
-      subject,
-      when,
+    const { read } = patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined };
+    return backward.within(voice.directionAt(nowFor(mix, voice)) < 0, () =>
+      read.call(patch, subject, when),
     );
   }
   const velocity = patch.velocity;
@@ -129,7 +129,10 @@ function fnRead<I, O>(
   const frozenEnd = voice.freezesAfter && raw >= voice.span;
   let speed = !frozenEnd && elapsed === raw ? 1 : 0;
   if (remap !== null && speed !== 0) {
-    speed = !(duration > 0) ? 0 : remapSlope(remap, u) / duration;
+    const back = voice.directionAt(nowFor(mix, voice)) < 0;
+    // Running back onto a loop's seam, it goes on into the pass before.
+    const on = back && u === 0 && (elapsed > 0 || voice.beginless) ? 1 : u;
+    speed = !(duration > 0) ? 0 : remapSlope(remap, on, back) / duration;
   }
   const own = keepIn();
   const setting = new SampleSetting(

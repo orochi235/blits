@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import { spring } from '../../../../src/values/motion/motion.js';
+import type { Easing } from '../../../../src/index.js';
+import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -481,4 +482,60 @@ it('excludes motion before the first probe from public velocity while preserving
   const next = m.cue({ patch: flung(0), subjects: [a], replaces: 'k' });
   m.probe(a);
   expect(next.read(a, 0)?.velocity).toBe(400);
+});
+
+describe('beside a corner or a jump of a linear easing', () => {
+  const jump = {
+    linear: [
+      [0, 0, 0.5],
+      [1, 0.5, 1],
+    ],
+  } as const;
+  const corner = { linear: [0, [0.25, 0.5], 1] } as const;
+  const from0 = (ease: Easing) => tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease });
+
+  it('reads a tween at the slope of its own line', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const flat = m.cue({ patch: from0(jump as never), subjects: [a] });
+    const bent = m.cue({ patch: from0(corner as never), subjects: [a] });
+    frame(m, 0, a);
+    expect([0, 499.95, 500, 500.05].map((t) => flat.read(a, t)?.velocity)).toEqual([0, 0, 0, 0]);
+    const at = (t: number) => bent.read(a, t)?.velocity;
+    expect(at(499.95)).toBeCloseTo(50, 9);
+    expect(at(500)).toBeCloseTo(150, 9);
+    bent.rate = -1;
+    expect(at(500)).toBeCloseTo(50, 9);
+    expect(at(500.05)).toBeCloseTo(150, 9);
+  });
+
+  it('reads a remapped function patch at the slope of its own line', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const flat = m.cue({ patch: ramp(1000), subjects: [a], remap: { curve: jump as never } });
+    const remap = { curve: corner as never };
+    const bent = m.cue({ patch: ramp(1000), subjects: [a], loop: true, remap });
+    frame(m, 0, a);
+    expect(flat.read(a, 499.9995)).toEqual({ value: 0, velocity: 0 });
+    expect(flat.read(a, 500)).toEqual({ value: 100, velocity: 0 });
+    const at = (t: number) => bent.read(a, t)?.velocity;
+    expect(at(499.9995)).toBeCloseTo(50, 9);
+    expect(at(500)).toBeCloseTo(150, 9);
+    expect(at(1000)).toBeCloseTo(50, 9);
+    bent.rate = -1;
+    expect(at(500)).toBeCloseTo(50, 9);
+    // Back over the seam, into the end of the pass before.
+    expect(at(1000)).toBeCloseTo(150, 9);
+  });
+
+  it('lends a child none while its owner’s stepped clock stands still, from its start on', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const o = m.owns({ start: 0, remap: { window: [0, 1000], curve: { steps: 2 } } });
+    m.cue({ patch: ramp(1000), subjects: [a], tags: ['k'], owner: o, start: 0 });
+    frame(m, 0, a);
+    expect(m.velocity(a, { tag: 'k' })).toBe(0);
+    frame(m, 1, a);
+    expect(m.velocity(a, { tag: 'k' })).toBe(0);
+  });
 });

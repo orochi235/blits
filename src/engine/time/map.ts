@@ -605,16 +605,25 @@ function soughtFrom<I, O>(voice: Voice<I, O>, by: number, { made, fresh }: Momen
   return false;
 }
 
-/** How fast what `owner` holds was taken through its local time at mix time `at`, below 0 for back. */
+/**
+ * How fast what `owner` holds was taken through its local time at mix time `at`, below 0 for back: -0
+ * where a remap holds it, or comes to rest, on a clock running back, and 0 for a clock paused.
+ */
 function speedUnder<I, O>(owner: Voice<I, O>, at: number, made: Before): number {
-  let speed = 1;
-  for (let o: Voice<I, O> | null = owner; o !== null; o = o.owner) {
-    const t = o.owner === null ? at : ownerReadingAt(o.owner, at, made);
-    const clock = clockAt(o, t, at, made);
-    speed *= rateWith(clock, t);
-    if (o.remap !== null) speed *= childSpeed(o.remap, elapsedWith(clock, t));
-  }
-  return speed;
+  const above = owner.owner;
+  const under = above === null ? 1 : speedUnder(above, at, made);
+  const t = above === null ? at : ownerReadingAt(above, at, made);
+  const clock = clockAt(owner, t, at, made);
+  const rate = rateWith(clock, t);
+  if (rate === 0) return 0;
+  const speed = under * rate;
+  if (owner.remap === null) return speed;
+  return speed * childSpeed(owner.remap, elapsedWith(clock, t), below0(speed));
+}
+
+/** Whether a speed is below 0, or is -0. */
+function below0(speed: number): boolean {
+  return speed < 0 || Object.is(speed, -0);
 }
 
 /**
@@ -637,7 +646,7 @@ function datedOn<I, O>(
   const stint = voice.stints === null ? null : inForce(voice.stints, local, by, made);
   const clock = stint === null ? voice : clockOf(voice, stint);
   const under = owner !== null && stint?.since === by ? speedUnder(owner, by, made) : 1;
-  if (owner !== null && under < 0) {
+  if (owner !== null && below0(under)) {
     // Its local time came down to here, so it read `elapsed` above, where its owner ran back through.
     const t = crossingWith(clock, elapsed, -1);
     if (!Number.isFinite(t)) return by;

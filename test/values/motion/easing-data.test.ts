@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Easing } from '../../../src/index.js';
-import { curve, curveData, startSlope } from '../../../src/values/motion/easing/easing.js';
+import { curve, curveData, slopeAt, startSlope } from '../../../src/values/motion/easing/easing.js';
 
 describe('curveData', () => {
   it('packs a named bezier as its four numbers', () => {
@@ -122,4 +122,24 @@ it('keeps the first output until a doubled first stop jumps', () => {
   expect(ease(0.1)).toBe(0);
   expect(ease(0.25)).toBe(0.5);
   expect(ease(0.625)).toBe(0.75);
+});
+
+it('gives a curve’s slope on the side asked, at and beside a corner, a jump and either end', () => {
+  const jump = curve({
+    linear: [
+      [0, 0, 0.5],
+      [1, 0.5, 1],
+    ],
+  });
+  for (const u of [0, 0.499999, 0.5, 0.500001, 1])
+    for (const back of [false, true]) expect(slopeAt(jump, u, back), `${u} ${back}`).toBe(0);
+  const corner = curve({ linear: [0, [0.25, 0.5], 1] });
+  expect([0, 0.499999, 0.5, 1].map((u) => slopeAt(corner, u))).toEqual([0.5, 0.5, 1.5, 1.5]);
+  expect([0, 0.5, 0.500001, 1].map((u) => slopeAt(corner, u, true))).toEqual([0.5, 0.5, 1.5, 1.5]);
+  expect(slopeAt(curve({ steps: 3 }), 1 / 3)).toBe(0);
+  expect(slopeAt(null, 0.5)).toBe(1);
+  const ease = curve({ bezier: [0.5, 0.25, 0.5, 1] });
+  expect(slopeAt(ease, 0)).toBe(startSlope(ease));
+  expect(slopeAt(ease, 1)).toBe(0);
+  expect(slopeAt((u) => u * u, 0.5)).toBeCloseTo(1, 9);
 });

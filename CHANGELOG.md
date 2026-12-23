@@ -34,6 +34,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A velocity read near a corner or a jump of a `linear` easing is the speed of the line the clock is on. It was averaged over a stretch either
+  side: a tween, a remapped function patch or a child under a remapped owner standing still just before a jump read as moving, a
+  tween by up to 500,000 units a second.
+
+- At the edge of an owner's pass, its children's clock runs as fast as the curve takes it on from there. It ran at the pass's average
+  speed, so a child under a `steps` owner lent `replaces` and `mix.velocity` a speed at the very start, where its clock stands still.
+
 - A time read off an owner's remapped clock finds its way back to where it was read, running backward too, however the window rounds. On a
   `steps` or flat curve over a window such as `[100, 101]`, a child's mark could be dated a whole step late.
 
