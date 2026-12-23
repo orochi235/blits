@@ -15,6 +15,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `ticker` given `raf` without `now` goes by the frames' own timestamps alone. It slept toward a `grid` boundary by
+  `performance.now()`, another clock, so it could wait in real time for a frame already there. Give `now` too to have it sleep.
+
+- Taking a `hold` on a `ticker` no longer has `after` called on a frame that shows nothing new, as `Ticker.hold` says. It counted as a `wake`.
+
+- A `ticker` calls `after` by what the mixes left need once one that needed every frame is removed. An inert mix added after it, or one
+  between the cells of its `grid`, had `after` called on a frame that showed nothing new.
+
 - An `after` callback unsubscribed from a `ticker` during a frame no longer runs in that frame. One that tore down a view had the
   view's own callback called once more after it.
 
