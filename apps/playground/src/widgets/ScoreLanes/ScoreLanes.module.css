@@ -21,6 +21,18 @@
   pointer-events: none;
 }
 
+/* What a touch drags, so that the page cannot take the pointer to scroll. The rest of the score
+   still scrolls it. A browser ignores `touch-action` on an inline box, which an SVG shape is. */
+.ruler rect,
+.label,
+.clip:not(.locked) .body:not(.skipped),
+.handle,
+.edge,
+.arrow {
+  display: block;
+  touch-action: none;
+}
+
 .laneLine {
   stroke: var(--wzl-line-subtle);
 }
