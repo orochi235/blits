@@ -15,6 +15,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `grid` set while the mix runs back starts at the time it was written, however the mix gets there. Turned round or paused before that
+  time, the mix took it at once.
+- A `grid` set after a call has cut off the recorded ones stands. One set earlier, over those recorded calls, took its place at the next sync.
+
 - A transport's `grid` set after a seek back wakes every mix on it, even where an `onWake` listener drops one. The mix after
   the dropped one was skipped, so a sleeping loop kept its old pose.
 

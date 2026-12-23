@@ -86,4 +86,63 @@ describe('grid writes', () => {
     t.grid = 50;
     expect(woke).toEqual(['a', 'b']);
   });
+
+  it('starts a grid held from a time a drive ran back past where it was written', () => {
+    const m = on(undefined, { grid: 100, history });
+    m.sync(0);
+    m.sync(500);
+    m.rate = -1;
+    m.grid = 40;
+    m.sync(550);
+    expect([m.now, m.grid, x(m)]).toEqual([450, 100, 400]);
+    m.rate = 0;
+    m.sync(560);
+    expect([m.now, m.grid, x(m)]).toEqual([450, 100, 400]);
+    m.rate = 1;
+    m.sync(560);
+    expect(m.next(560)).toBeCloseTo(610, 6);
+    m.sync(590);
+    expect([m.grid, x(m)]).toEqual([100, 400]);
+    m.sync(655);
+    expect(m.now).toBeCloseTo(545);
+    expect([m.grid, x(m)]).toEqual([40, 540]);
+    // Taped from there, so a seek across it finds it again.
+    m.sync(700);
+    m.seek(470);
+    expect([m.grid, x(m)]).toEqual([100, 400]);
+    m.seek(585);
+    expect([m.grid, x(m)]).toEqual([40, 580]);
+  });
+
+  it.each([25, 100, 0])('lets go of a grid held ahead for %s written before it', (grid) => {
+    const m = on(undefined, { grid: 100, history });
+    m.sync(0);
+    m.sync(500);
+    m.rate = -1;
+    m.grid = 40;
+    m.sync(550);
+    m.rate = 1;
+    m.sync(550);
+    m.grid = grid;
+    m.sync(700);
+    expect(m.now).toBeCloseTo(600);
+    expect(m.grid).toBe(grid);
+    m.sync(720);
+    expect(m.grid).toBe(grid);
+  });
+
+  it('keeps the latest grid written once a call cuts off the tape a held one stood over', () => {
+    const m = on(undefined, { grid: 100, history });
+    m.sync(0);
+    m.sync(500);
+    m.cue({ patch: clock });
+    m.sync(600);
+    m.seek(200);
+    m.grid = 25;
+    m.cue({ patch: clock });
+    m.grid = 30;
+    expect(m.grid).toBe(30);
+    m.sync(650);
+    expect(m.grid).toBe(30);
+  });
 });

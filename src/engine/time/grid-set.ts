@@ -85,7 +85,8 @@ function writeGrid(
   checkGrid(grid);
   const at = t.now;
   mix?.attached();
-  const recorded = t.replaying || promoting;
+  // A projection's copies are only ever written by the calls the tape plays on them.
+  const recorded = t.replaying || t.projecting || promoting;
   const shared = mix === null ? 0 : gridForWrite(t.grids, at, recorded);
   const incompatible = gridConflict(t, grid, mix, shared, recorded);
   if (incompatible) {
@@ -105,13 +106,15 @@ function writeGrid(
     reached = [mix];
   }
   // A call the tape plays again goes under a grid held over it, so the tape's own is what it changes.
-  const was = t.replaying ? line.made : line.current;
-  if (was.grid === grid) {
+  const was = recorded ? line.made : line.at(at);
+  // One held from a time a drive has run back past would take over from this one there.
+  const pending = !recorded && line.held !== null && at < line.held.at;
+  if (was.grid === grid && !pending) {
     // The host's write over a debugger's equal one is still made, on its cells, for the tape to keep.
     if (!debuggerWrite && was.debuggerWrite) origin ??= was.origin;
     else if (grid === 0 || (origin ?? (Number.isNaN(at) ? 0 : at)) === was.origin) return;
   }
-  if (!t.replaying && (t.callsAhead || t.drive !== null)) {
+  if (!recorded && (t.callsAhead || t.drive !== null)) {
     line.hold(grid, at, t.seq, origin ?? at, debuggerWrite);
     t.gridsHeld = true;
     t.hushed++;
@@ -123,6 +126,8 @@ function writeGrid(
     }
     return;
   }
+  // The host's latest write stands over one it held before; a debugger's leaves the host's to be taped.
+  if (!recorded && (pending || !debuggerWrite)) line.release();
   line.set(grid, at, t.seq, origin, debuggerWrite);
   t.hushed++;
   try {
@@ -178,14 +183,15 @@ function heldLines(t: Transport): [GridLine, Any | null][] {
 
 /**
  * Once no recorded call lies ahead, makes the grids the host set over the tape's for real, on the
- * cells they were counting. A grid that conflicts with the tape is dropped.
+ * cells they were counting. A grid that conflicts with the tape is dropped, and one held from a time
+ * a drive ran back past waits for the clock to come to it again.
  */
 export function commitGrids(t: Transport): void {
   if (t.replaying || t.callsAhead || t.drive !== null) return;
   t.gridsHeld = false;
   for (const [line, mix] of heldLines(t)) {
     const over = line.held as NonNullable<GridLine['held']>;
-    if (!over.debuggerWrite && muteHeldTape.get(t)?.()) {
+    if (t.now < over.at || (!over.debuggerWrite && muteHeldTape.get(t)?.())) {
       t.gridsHeld = true;
       continue;
     }
