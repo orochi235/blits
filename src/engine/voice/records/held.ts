@@ -10,7 +10,7 @@ import { metAtCue } from '../../time/span-staggers.js';
 import { startedAt } from '../../time/started.js';
 
 import { refile, schedule } from '../due.js';
-import { delayOf } from '../stagger/delay.js';
+import { delayOf, staggerMet } from '../stagger/delay.js';
 import type { Voice } from '../voice.js';
 import { aimsAt, changed } from './chain.js';
 import type { Share } from './everyone.js';
@@ -76,6 +76,16 @@ export function originate<I, O>(
   startFrom(mix, voice, held, mix.sinceOf(voice, held.delay));
 }
 
+/** What a read inside a host's callback has met the subject as, while the voice was asking it. */
+function standing<I, O>(
+  voice: Voice<I, O>,
+  subject: I,
+  slot: number,
+): Subject<unknown> | undefined {
+  if (unreached(voice, slot)) return voice.unreached as Subject<unknown>;
+  return voice.subjects.get(subject) as Subject<unknown> | undefined;
+}
+
 /**
  * What this voice holds for this subject, made on first sight with `target` and `stagger` asked
  * once; `guess` is a record it may be, from the subject's chain as last linked.
@@ -97,15 +107,15 @@ export function held<I, O>(
     | undefined;
   if (held !== undefined) return held;
   const now = this.sampled;
+  const { spec } = voice;
+  const keys = this.keys;
+  // The host is asked all it is asked first, and nothing is written down until it has answered: one
+  // that throws leaves the meeting still to make. A read inside it may meet the subject, and that
+  // meeting stands, so each answer is followed by a look for it.
   const reaches = aimsAt(this, voice, subject, now);
-  const delay = reaches ? delayOf(this, voice, subject) : 0;
-  const made = reaches ? freshOf(voice, subject, true) : null;
-  // A read inside `target`, `stagger` or `state` may have met the subject already, and counted it:
-  // that meeting stands, so it is made and counted once.
-  held = voice.subjects.get(subject) as Subject<unknown> | undefined;
+  if (spec.target !== undefined) held = standing(voice, subject, slot);
   if (held !== undefined) return held;
-  if (unreached(voice, slot)) return voice.unreached as Subject<unknown>;
-  if (made === null) {
+  if (!reaches) {
     // Nothing is kept for a subject the voice does not reach, so one record stands for them all:
     // a voice per subject reached by `target` held one per subject it was asked about. Where lanes
     // number the subject, a bit by its number says so, where a map entry each grew with voices
@@ -113,10 +123,9 @@ export function held<I, O>(
     const none = voice.unreached ?? this.unreachedOf(voice, now);
     // History needs to distinguish a rejected sighting from a subject yet to be met at a cut.
     if (this.opts.history !== undefined) {
-      // The key first, as for a reached subject: a host's `keyOf` that throws leaves nothing
-      // published, so the next probe asks again.
-      const keys = this.keys;
       const key = keys?.key(subject);
+      if (keys !== null) held = standing(voice, subject, slot);
+      if (held !== undefined) return held;
       const rejected = { ...none, metSeq: this.transport.seq };
       voice.subjects.set(subject, rejected);
       if (keys !== null) rememberKey(voice, subject, key);
@@ -126,9 +135,17 @@ export function held<I, O>(
     else voice.subjects.set(subject, none);
     return none;
   }
-  held = made;
-  const keys = this.keys;
+  const delay = delayOf(this, voice, subject);
+  if (spec.stagger !== undefined) held = standing(voice, subject, slot);
+  if (held !== undefined) return held;
+  const made = freshOf(voice, subject, true);
+  if (voice.patch.state !== undefined) held = standing(voice, subject, slot);
+  if (held !== undefined) return held;
   const key = keys?.key(subject);
+  if (keys !== null) held = standing(voice, subject, slot);
+  if (held !== undefined) return held;
+  held = made;
+  staggerMet(this, voice, subject, delay);
   held.metSeq = this.transport.seq;
   const pager = this.transport.pager;
   if (pager !== null && !this.projecting) held.lifeOrder = ++pager.order;

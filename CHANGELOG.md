@@ -27,6 +27,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A subject met by a read inside `target`, `stagger`, `keyOf` or a patch's `state` is met once**, with the delay that meeting used.
+  From `keyOf` it was counted twice, so a fade at rest never ended; `state` ran again; and history kept the other read's delay.
+
+- A first read that throws out of a host's callback after a seek back leaves the recorded `stagger` answer for the next read. That one
+  asked `stagger` again, and could be given another delay.
+
 - A cancel or a seek made while `book`'s outside clock still reads exactly a booking's time cancels it. One due at the time of the sync that
   took it counted as played at once, so its `cancel` was never called and its sound played on.
 

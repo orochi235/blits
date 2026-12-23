@@ -5,7 +5,7 @@ import type { Named } from '../engine/subject/named.js';
 import { headOf } from '../engine/voice/records/chain.js';
 import { unreached } from '../engine/voice/records/unreached.js';
 import { type Asked, withPreviewAnswers } from '../engine/voice/stagger/asked.js';
-import { delayAhead, staggerMet } from '../engine/voice/stagger/delay.js';
+import { delayAhead, staggerKept, staggerMet } from '../engine/voice/stagger/delay.js';
 import type { Voice } from '../engine/voice/voice.js';
 
 /** A voice's `stagger` and `target` answers for the registered subjects, in registration order. */
@@ -189,7 +189,7 @@ export class Answers<I> {
         (sought || known.get(s) === undefined) &&
         !voice.subjects.get(s)?.reaches
       )
-        staggerMet(this.mix, voice, s, staggerOf, delay);
+        staggerMet(this.mix, voice, s, staggerKept(this.mix, voice, s) ?? delay);
       known.set(s, delay);
     }
     const saved = known;
@@ -291,11 +291,6 @@ export class Answers<I> {
     if (voice.spec.stagger === undefined) return 0;
     return voice.staggers?.next(s) ?? had ?? delayAhead(this.mix, voice, s, false);
   }
-}
-
-/** The voice's `stagger` asked, never a gpu side's table, which may still hold an answer let go. */
-function staggerOf<I>(mix: Mixer<I, unknown>, voice: Voice<I, unknown>, s: I): number {
-  return askIn(mix, voice.spec.stagger as (s: I) => number, s);
 }
 
 /** Whether `named` is `list`, subject for subject, as a host naming every subject it registered has it. */
