@@ -7,6 +7,7 @@ import {
   rateWith,
   rebased,
   rebaseWith,
+  restsBefore,
   retime,
 } from '../clock.js';
 import { firstOn, firstReadOn, leavesAt, nextRead, runsThrough } from '../map.js';
@@ -202,6 +203,11 @@ export class Pace {
     const r = c.ramp;
     if (r === null) return c.rate === 0;
     return r.to === 0 && !this.waiting && ended(c, u);
+  }
+
+  /** Whether the clock, short of another change, stands still from before host time `u`, a time ahead. */
+  restsBefore(u: number): boolean {
+    return !this.waiting && restsBefore(this.clock, u);
   }
 
   /**

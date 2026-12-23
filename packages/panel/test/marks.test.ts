@@ -49,3 +49,36 @@ it('shows late host marks reached by a slow ramp to a pause', () => {
     m.close();
   }
 });
+
+it('shows the marks a turned clock passes both ways, and every one it already played', () => {
+  const { m, e } = clock();
+  try {
+    m.sync(0);
+    m.ramp(-1, 1000);
+    m.announce('back', { at: 750 });
+    expect(marksOf(e, 1000).map(({ name, at }) => [name, at])).toEqual([['back', 187.5]]);
+  } finally {
+    m.close();
+  }
+});
+
+it('lists the marks of a copy of blits that does not place them itself', () => {
+  const { m, e } = clock();
+  const old = Object.create(e, { marks: { value: undefined } }) as typeof e;
+  try {
+    m.sync(0);
+    m.rate = 2;
+    m.announce('played', { at: 40 });
+    m.sync(100);
+    m.announce('ahead', { at: 150 });
+    const names = () => marksOf(old, 1000).map(({ name, at }) => [name, at]);
+    expect(names()).toEqual([
+      ['played', 80],
+      ['ahead', 300],
+    ]);
+    m.rate = 0;
+    expect(names()).toEqual([['played', 80]]);
+  } finally {
+    m.close();
+  }
+});

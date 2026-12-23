@@ -24,6 +24,11 @@ section here.
 - The history plotted for a newly picked subject carries the times a mix with a `grid` sampled at,
   one sample for each. It carried the times asked for, so one pose showed at several times and the
   next live sample erased the newest of them.
+- Marks stay on the plots as a mix turns to run backward, and on the way back down a rate ramp
+  through 0. Marks the mix had already played vanished as it turned, and one on the return leg never
+  showed.
+- An announced mark that only a history store has no longer hides every other mark. The rest show,
+  those ahead among them.
 
 ## 3.0.0
 

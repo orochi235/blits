@@ -320,6 +320,12 @@ DevTools extension's are in their READMEs.
 - **Backfilled samples carry the time the mix sampled at, not the time asked for** (2026-12-23, scour
   `panel.index~b1` D39), as live samples do. The panel asks the engine for it through `Watched.sampledAt`,
   since the grid has an origin and may have changed since.
+- **A debugger asks the engine which marks lie in a window of mix time** (2026-12-23, scour `panel.index~b1`
+  D35, D37, D38), through `Watched.marks`. The panel worked host times out from `when`, `rate`, and `ramping`,
+  and each fix there covered one more course of the clock. The query leaves out an announced mark only the
+  store has, where `marks` throws: a plot missing one old mark is still worth drawing, while a host asking
+  `marks` acts on the answer. A mark already played past stays listed as the clock runs back, since it is
+  still in history; one ahead that the clock never gets to is left out, as for a paused mix.
 
 ## Source layout
 

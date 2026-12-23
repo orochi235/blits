@@ -681,6 +681,7 @@ describe('what a host ended itself', () => {
         label: (e) => e.label(part),
         subjects: (e) => e.subjects(),
         knows: (e) => e.knows(part),
+        marks: (e) => e.marks(0, 100).map((k: Any) => k.mark),
         read: (e) => e.read(part),
         held: (e) => e.held,
       },

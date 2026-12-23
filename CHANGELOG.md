@@ -21,6 +21,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `Watched.sampledAt` answers the time the mix samples at when its clock reads a given mix time, by the grid in force
   then.
 
+- `Watched.marks` lists the marks between two mix times, each with its mix time, on every stretch of the host's clock
+  that reads them. It leaves out an announced mark only a history store has, where `Mix.marks` throws a `HistoryMiss`,
+  and one ahead that the clock as it now runs never gets to.
+
 ### Fixed
 
 - A transport with no `history` and no mix reads the `grid` in force at the time it runs or seeks back to. It read the last one set, or

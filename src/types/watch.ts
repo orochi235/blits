@@ -1,6 +1,7 @@
 import type { HistoryOptions } from './history.js';
 import type { Mix, ProbeOptions } from './mix.js';
 import type { Sent } from './patch.js';
+import type { Marked } from './place.js';
 import type { Ball, Finder, Handle } from './voice.js';
 
 /**
@@ -99,12 +100,32 @@ export interface Watched<I = unknown, O = unknown> {
    */
   read(subject: I, at?: number): O;
   /**
+   * Every mark from mix time `from` to `to`, inclusive, earliest first, as {@link Mix.marks | `marks`}
+   * lists those between two host timestamps, each with its mix time. A mark ahead is listed only
+   * where the clock as it now runs gets there, so one past the end of a ramp to 0 is left out.
+   * Where `marks` throws a `HistoryMiss`, an announced mark only the store has is left out until
+   * {@link Mix.prepare | `prepare`} loads it. Empty before the first sync. A copy of blits older than
+   * this one leaves it out.
+   */
+  marks?(from: number, to: number): WatchedMark[];
+  /**
    * Takes the clock from the host. See `Hold`. Throws while another hold has it, and for a mix
    * dropped from its transport, whose clock a hold there would not move.
    */
   hold(): Hold;
   /** Whether a debugger holds this mix’s transport clock. Older copies of blits may omit this. */
   readonly held?: boolean;
+}
+
+/**
+ * A mark as `Watched.marks` lists it, with where it falls on the mix clock. That clock can read one
+ * mix time at several host times, and stands at another for many.
+ *
+ * @category mix
+ */
+export interface WatchedMark extends Marked {
+  /** Mix time. */
+  at: number;
 }
 
 /**

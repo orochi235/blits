@@ -4,8 +4,8 @@ import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
 import { descendants } from '../time/owner.js';
 import type { Listed } from '../time/transport/book-items.js';
 import type { Ref } from '../voice/ref.js';
-import { none, type Voice } from '../voice/voice.js';
-import { hostOf, listedMarkOf, voiceMarks } from './marks.js';
+import type { Voice } from '../voice/voice.js';
+import { hostOf, listedMarkOf, listedVoice, voiceMarks } from './marks.js';
 
 /** One mark as the index keeps it: where it falls on the mix clock, and whose it is. */
 interface Entry<I, O> {
@@ -134,31 +134,49 @@ export class MarkIndex<I, O> {
    */
   query(mix: Mixer<I, O>, lo: number, hi: number, out: Listed[]): boolean {
     if (mix.pace !== null && !mix.pace.forward()) return false;
+    this.settle(mix);
+    const hits: Hit<I, O>[] = [];
+    walk(mix, this.base, lo, hi, hits);
+    walk(mix, this.fresh, lo, hi, hits);
+    if (hits.length > 1) hits.sort(byStamp);
+    for (const { e, t } of hits) {
+      out.push(listedVoice(mix, e.ref.voice as Voice<I, O>, e.mark, t));
+    }
+    return true;
+  }
+
+  /** Every mark whose mix time lies in `from` to `to`, to `take`, by time, voice and rank within each list. */
+  within(
+    mix: Mixer<I, O>,
+    from: number,
+    to: number,
+    take: (voice: Voice<I, O>, mark: MarkName, t: number) => void,
+  ): void {
+    this.settle(mix);
+    for (const list of [this.base, this.fresh]) {
+      let a = 0;
+      let b = list.length;
+      while (a < b) {
+        const mid = (a + b) >>> 1;
+        if ((list[mid] as Entry<I, O>).t < from) a = mid + 1;
+        else b = mid;
+      }
+      for (let i = a; i < list.length; i++) {
+        const e = list[i] as Entry<I, O>;
+        if (e.t > to) break;
+        if (current(e)) take(e.ref.voice as Voice<I, O>, e.mark, e.t);
+      }
+    }
+  }
+
+  /** Works out what was touched since the last query; one that throws leaves a full rebuild. */
+  private settle(mix: Mixer<I, O>): void {
     try {
       this.flush(mix);
     } catch (error) {
       this.reset();
       throw error;
     }
-    const hits: Hit<I, O>[] = [];
-    walk(mix, this.base, lo, hi, hits);
-    walk(mix, this.fresh, lo, hi, hits);
-    if (hits.length > 1) hits.sort(byStamp);
-    for (const { e, t } of hits) {
-      const voice = e.ref.voice as Voice<I, O>;
-      out.push({
-        timestamp: t,
-        mark: e.mark,
-        voice: voice.id,
-        score: voice.spec.score,
-        name: voice.spec.name,
-        tags: voice.spec.tags ?? none,
-        track: voice.spec.track,
-        mix: mix.name,
-        order: voice.id,
-      });
-    }
-    return true;
   }
 
   private flush(mix: Mixer<I, O>): void {

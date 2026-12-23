@@ -157,6 +157,7 @@ export type {
   Watched,
   WatchedFrame,
   WatchedHistory,
+  WatchedMark,
   WatchedVoice,
 } from './types.js';
 export type { BlendMode } from './values/color/blend-modes.js';

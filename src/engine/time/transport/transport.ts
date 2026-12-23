@@ -25,6 +25,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { forgetHeld, waits } from '../../mix/move.js';
 import { refuseInAnyRead } from '../../mix/refuse.js';
 import { standStill } from '../../mix/touch.js';
+import { timeRounding } from '../../trace/trace-time.js';
 import { expireReleased } from '../../voice/gone/lives.js';
 import { Parked } from '../../voice/phase.js';
 import { pruneStaggers } from '../../voice/stagger/ledger.js';
@@ -38,6 +39,7 @@ import {
   rampTime,
   rateWith,
   rebaseWith,
+  restsBefore,
   retime,
 } from '../clock.js';
 import { checkGrid, GridLine, sampleOf } from '../grid.js';
@@ -907,6 +909,15 @@ export class Transport implements TransportApi {
     const t = clampTime(elapsedWith(drive.clock, wall));
     const floor = driveFloor(this);
     return t < floor || floorCrossing(drive.clock, drive.wall, floor) <= wall ? floor : t;
+  }
+
+  /** Whether the clock as it now runs stands still for good from before the host's `timestamp`, one ahead. */
+  restsBefore(timestamp: number): boolean {
+    const drive = this.drive;
+    if (drive === null) return this.pace?.restsBefore(timestamp - this.offset) ?? false;
+    const wall = drive.wall + (timestamp - this.last);
+    const stop = floorCrossing(drive.clock, drive.wall, driveFloor(this));
+    return restsBefore(drive.clock, wall) || wall > stop + timeRounding(wall, stop);
   }
 
   /**

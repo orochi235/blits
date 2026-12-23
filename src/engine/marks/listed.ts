@@ -1,21 +1,25 @@
-import type { MarkName } from '../../types.js';
+import type { MarkName, Paged } from '../../types.js';
 import { HistoryMiss, type Pager } from '../history/paging.js';
 import { lastIndex } from '../history/sorted.js';
 import { defaults, type Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
-import { none, type Voice } from '../voice/voice.js';
-import { hostOf, listedMarkOf, voiceMarks } from './marks.js';
+import type { Voice } from '../voice/voice.js';
+import { hostOf, listedMarkOf, listedVoice, voiceMarks } from './marks.js';
 
 /** Every mark between two host timestamps, earliest first, with the order that tells each apart. */
 export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
   const out = marksOf(mix, from, to);
   const clock = mix.clock;
   for (const a of announcedMarks(clock, mix.transport.pager, from, to, mix.slot))
-    if (a.slot === mix.slot || (a.score !== undefined && (a.slot < 0 || clock.holds(a.slot))))
-      out.push(a.listed);
+    if (sees(mix, a)) out.push(a.listed);
   return sorted(out);
+}
+
+/** Whether `mix` sees a mark announced on `a`'s score from `a`'s slot. */
+export function sees<I, O>(mix: Mixer<I, O>, a: Pick<Announced, 'score' | 'slot'>): boolean {
+  return a.slot === mix.slot || (a.score !== undefined && (a.slot < 0 || mix.clock.holds(a.slot)));
 }
 
 /** Every mark of every mix on a transport and every one announced on it, earliest first. */
@@ -49,19 +53,24 @@ function announcedMarks(
       out.push({
         score: a.score,
         slot: a.slot,
-        listed: {
-          timestamp: a.at + transport.offset,
-          mark: undefined,
-          voice: undefined,
-          score: a.score,
-          name: a.name,
-          tags: a.tags,
-          track: undefined,
-          mix: a.mix,
-          order: a.order,
-        },
+        listed: listedAnnounced(a, a.at + transport.offset),
       });
   return out;
+}
+
+/** An announced mark at a host timestamp, as `marks` lists it. */
+export function listedAnnounced(a: Announced, timestamp: number): Listed {
+  return {
+    timestamp,
+    mark: undefined,
+    voice: undefined,
+    score: a.score,
+    name: a.name,
+    tags: a.tags,
+    track: undefined,
+    mix: a.mix,
+    order: a.order,
+  };
 }
 
 function announcements(
@@ -91,9 +100,14 @@ function announcements(
   if (missing === Number.POSITIVE_INFINITY) return live;
   const loaded = pager.loaded;
   if (loaded === null) throw new HistoryMiss('', 'mark', missing);
+  return withLoaded(transport, loaded.records);
+}
+
+/** The announced marks memory holds, and those among the `records` a `prepare` loaded. */
+export function withLoaded(transport: Transport, records: readonly Paged[]): readonly Announced[] {
   // Every announcement has a distinct store key. Any prepared slice includes its latest row.
-  const marks = new Map(live.map((a) => [a.order, a]));
-  for (const r of loaded.records) {
+  const marks = new Map(transport.announced.map((a) => [a.order, a]));
+  for (const r of records) {
     if (r.stream !== 'mark') continue;
     const mark = r.data as Announced;
     // A stopped clock hears nothing announced after it stopped.
@@ -156,15 +170,5 @@ function listOne<I, O>(
   const m = listedMarkOf(mix, voice, mark);
   const t = m === undefined ? m : hostOf(mix, m) - mix.offset;
   if (t === undefined || t < lo || t > hi || t === Number.POSITIVE_INFINITY) return;
-  out.push({
-    timestamp: t + mix.offset,
-    mark,
-    voice: voice.id,
-    score: voice.spec.score,
-    name: voice.spec.name,
-    tags: voice.spec.tags ?? none,
-    track: voice.spec.track,
-    mix: mix.name,
-    order: voice.id,
-  });
+  out.push(listedVoice(mix, voice, mark, t + mix.offset));
 }

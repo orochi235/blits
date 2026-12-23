@@ -4,6 +4,7 @@ import { axesOf } from '../../fold/channels.js';
 import { isVec } from '../../fold/vec/vec.js';
 import { inspectPage } from '../../history/tape/inspect-page.js';
 import { projectStopped } from '../../history/tape/project.js';
+import { marksWithin } from '../../marks/within.js';
 import { sampleOf } from '../../time/grid.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
@@ -190,6 +191,7 @@ export function register(mix: Any): void {
       const archived = inspectPage(mix, subject, time);
       return archived === null ? mix.project(time).probe(subject) : archived.pose;
     },
+    marks: (from, to) => marksWithin(mix, from, to),
     get held() {
       return ctlOf(transport).held !== null;
     },
