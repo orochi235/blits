@@ -122,10 +122,6 @@ export const deck: Make = ({ seed, size, lanes }) => {
           return failed(`threw ${String(e)}`);
         }
       });
-      const [base] = runs;
-      if (!base || runs.length !== STEPS.length) continue;
-      checked++;
-      if (cp.mid) checkedMid++;
       const poses = [
         { label: 'live', values: cp.values },
         ...runs.map(({ ms, got }) => ({
@@ -143,8 +139,13 @@ export const deck: Make = ({ seed, size, lanes }) => {
           at: cp.frame,
           what: `nonfinite pose at ${cp.label} at mix ${cp.now.toFixed(3)}: ${invalid.join(', ')}`,
         });
-        continue;
       }
+      // A pose is finite or not by itself; comparing it needs every replay.
+      const [base] = runs;
+      if (!base || runs.length !== STEPS.length) continue;
+      checked++;
+      if (cp.mid) checkedMid++;
+      if (invalid.length > 0) continue;
       const unstable = new Set<number>();
       for (const run of runs.slice(1)) {
         for (let k = 0; k < width; k++) {

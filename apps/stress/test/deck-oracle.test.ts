@@ -112,3 +112,31 @@ test.each([NaN, Infinity])(
     }
   },
 );
+
+test('a failed replay does not hide nonfinite values in the live pose', async () => {
+  const real = vi.mocked(build).getMockImplementation();
+  const read = vi.mocked(readInto).getMockImplementation();
+  if (!real || !read) throw new Error('missing deck builder');
+  const live = make();
+  const failed = real(0, 0.05, undefined);
+  vi.spyOn(failed.m, 'seek').mockImplementation(() => {
+    throw new Error('bad seek');
+  });
+  vi.mocked(build).mockReturnValueOnce(failed);
+  let playing = true;
+  vi.mocked(readInto).mockImplementation((d, out) => {
+    read(d, out);
+    if (playing) out[0] = Number.NaN;
+  });
+  try {
+    play(live);
+    playing = false;
+    const at41 = (await live.check()).filter((f) => f.at === 41);
+    expect(at41).toEqual([
+      { kind: 'fail', at: 41, what: expect.stringContaining('60 fps threw Error: bad seek') },
+      { kind: 'fail', at: 41, what: expect.stringMatching(/nonfinite pose .*: live .* is NaN$/) },
+    ]);
+  } finally {
+    live.close();
+  }
+});
