@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A probe into an object whose fields share one array no longer writes a `vec` over the value of a custom channel that
+  rests at a number but can hold an array.
+
 - A probe into an object whose class has a getter for a channel with no rest no longer throws where the getter gives
   `undefined`.
 
