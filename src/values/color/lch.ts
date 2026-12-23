@@ -23,6 +23,15 @@ export function shortWay(ah: number, ac: number, bh: number, bc: number): void {
 /** Below this, an ink pose's summed `(a, b)` has canceled out and shows no hue. */
 export const CANCEL = 1e-9;
 
+/**
+ * What an ink pose's `(a, b)` is multiplied by to show at the chroma `C` it holds, all three with
+ * its coverage divided out: 0, for gray, where `(a, b)` canceled.
+ */
+export function heldChroma(a: number, b: number, C: number): number {
+  const r = Math.sqrt(a * a + b * b);
+  return r < CANCEL ? 0 : C / r;
+}
+
 /** The chroma of a color whose `(a, b)` is `(A, B)`: ink's five numbers hold their own at `k`. */
 function chroma(A: number, B: number, v: ArrayLike<number>, k: number, s: number, n: number) {
   const r = Math.sqrt(A * A + B * B);

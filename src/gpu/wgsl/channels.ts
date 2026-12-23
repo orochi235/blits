@@ -303,11 +303,18 @@ const FREE_LERP_WGSL = `fn blits_lerp_free(x: array<f32, 4>, y: array<f32, 4>, u
   return blits_lerp_lab(a, b, u);
 }`;
 
+/** `v`, where the way from `x` to `y` is at `u`, or at an exact end that end's own layer. */
+const FREE_END_WGSL = `fn blits_free_end(x: array<f32, 4>, y: array<f32, 4>, v: array<f32, 4>, u: f32) -> array<f32, 4> {
+  if (u == 0.0 && blits_free_tag(x[3])) { return x; }
+  if (u == 1.0 && blits_free_tag(y[3])) { return y; }
+  return v;
+}`;
+
 const ADD_TRAVEL_WGSL = `fn blits_headroom(v: array<f32, 4>) -> bool {
   return v[3] == ${literal(MODES.add.tag)} && max(v[0], max(v[1], v[2])) > 1.0;
 }
-fn blits_add_travel(x: array<f32, 4>, y: array<f32, 4>, v: array<f32, 4>) -> array<f32, 4> {
-  if (!blits_headroom(x) && !blits_headroom(y)) { return v; }
+fn blits_add_travel(x: array<f32, 4>, y: array<f32, 4>, v: array<f32, 4>, u: f32) -> array<f32, 4> {
+  if (u == 0.0 || u == 1.0 || (!blits_headroom(x) && !blits_headroom(y))) { return v; }
   let cov = v[3];
   if (!(cov > 0.0)) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
   let rgb = max(vec3f(0.0), blits_linear(v[0] / cov, v[1] / cov, v[2] / cov)) * min(cov, 1.0);
@@ -326,11 +333,12 @@ export function freeTravel(
     hue === undefined
       ? `blits_lerp_free(${x}, ${y}, ${u})`
       : `blits_lerp_lch(blits_free_as_color(${x}), blits_free_as_color(${y}), ${u}, ${hue})`;
-  return add ? `blits_add_travel(${x}, ${y}, ${value})` : value;
+  const way = add ? `blits_add_travel(${x}, ${y}, ${value}, ${u})` : value;
+  return `blits_free_end(${x}, ${y}, ${way}, ${u})`;
 }
 
-/** Linear sRGB as a layer shows it, clipped and its axes by an edge set on it: `clippedOf` in `oklab.ts`. */
-const SHOWN_WGSL = `fn blits_shown(rgb: vec3f) -> vec3f {
+/** Linear sRGB as a layer shows it, clipped and its axes by an edge set on it: `shownRgb` in `oklab.ts`. */
+export const SHOWN_WGSL = `fn blits_shown(rgb: vec3f) -> vec3f {
   let clipped = clamp(rgb, vec3f(0.0), vec3f(1.0));
   let floor_rgb = ${RGB_ZERO} * max(clipped.x, max(clipped.y, clipped.z));
   return select(select(clipped, vec3f(0.0), clipped <= vec3f(floor_rgb)), vec3f(1.0), clipped >= vec3f(${RGB_WHITE}));
@@ -367,6 +375,7 @@ function travel(
         LAB_LERP_WGSL,
         FREE_AS_COLOR_WGSL,
         FREE_LERP_WGSL,
+        FREE_END_WGSL,
         ...(rule.op === 'sum' ? [ADD_TRAVEL_WGSL] : []),
         ...(rule.round ? [LERP_LCH_WGSL] : []),
       ],

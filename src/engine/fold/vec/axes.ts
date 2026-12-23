@@ -223,7 +223,13 @@ function resolveMembers<I, O>(
           heaviest = w;
           acc = part;
         }
-      } else acc = sum === 0 ? part : m.of.lerp(acc, part, w / total);
+      } else
+        acc =
+          sum === 0
+            ? (m.role?.first(part as number[]) ?? part)
+            : m.role?.travel
+              ? m.role.travel(acc as number[], part as number[], w / total)
+              : m.of.lerp(acc, part, w / total);
       sum = total;
     }
     if (m.turn > 0 && sum > 0) acc = meanTurn(k.turnVs, k.turnWs, 0, picks.length, m.turn);

@@ -15,7 +15,7 @@ import { type Channel, oklab, toHex } from '../../src/index.js';
 import { asColor, MODES } from '../../src/values/color/blend-modes.js';
 import { fromLinear, labOf, linearByte, linearOf } from '../../src/values/color/oklab.js';
 import { BY_TAG, STACKED } from '../../src/values/color/stack-blends.js';
-import { orderedRoleTravel, stackColor } from '../../src/values/color/stacked-modes.js';
+import { orderedRole, stackColor } from '../../src/values/color/stacked-modes.js';
 import { meanTurn } from '../../src/values/geometry/turns.js';
 import { type Curve, curve, curveData } from '../../src/values/motion/easing/easing.js';
 import { closed, coastRest } from '../../src/values/motion/laws/closed.js';
@@ -591,7 +591,7 @@ for (const [name, ch] of RULES) {
   test(`twins: the travel of ${name}`, async (device) => {
     const all = values();
     const us = [0, 1, 0.5, 0.25, 1e-3, 0.999, -0.2, 1.2].map(Math.fround);
-    const travel = orderedRoleTravel(ch) as Any['lerp'] | undefined;
+    const travel = orderedRole(ch)?.travel as Any['lerp'] | undefined;
     const lerp = travel ?? ch.lerp;
     // Opposite hues have no short way, so which way an f32 turns is its own: `keyHue` settles it for keys.
     const opposed = (x: number[], y: number[]) => {

@@ -69,6 +69,7 @@ import {
   shared,
 } from '../fold/fold.js';
 import { isMean } from '../fold/mean.js';
+import { type RoleTravel, roleTravelOf } from '../fold/roles/first.js';
 import { foldRole, type RoleScratch } from '../fold/roles/role.js';
 import { foldRoles } from '../fold/roles/roles.js';
 import type { StepBatches } from '../fold/step-batches.js';
@@ -576,6 +577,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly bounded: number[];
   /** By slot, a stock array channel's in-place `lerp`. */
   readonly lerpsInto: (LerpInto | undefined)[];
+  /** By slot, how a role takes its members where the channel's `lerp` alone would not do. */
+  readonly roleTravels: (RoleTravel | undefined)[];
   /** By slot, whether a fold resets the array `out` holds to rest rather than copying rest. */
   readonly reuses: boolean[];
   /** By slot, whether the channel folds as a `mean`. */
@@ -625,6 +628,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.channels = this.names.map((k) => kit[k] as Channel<unknown>);
     this.bounded = this.channels.flatMap((c, i) => (c.bounds ? [i] : []));
     this.lerpsInto = this.channels.map((c) => lerpInto(c));
+    this.roleTravels = this.channels.map(roleTravelOf);
     this.reuses = this.channels.map((c) => reusesHeld(c));
     this.means = this.channels.map(isMean);
     this.arrayRests = new Set(this.channels.map((c) => c.rest).filter(Array.isArray));

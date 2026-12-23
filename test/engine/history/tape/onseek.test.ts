@@ -61,6 +61,25 @@ describe('onSeek', () => {
     expect(heard).toBe(1);
   });
 
+  it('does not call a seek or wake listener taken off earlier in the same dispatch', () => {
+    const t = transport({ history });
+    const m = mix<object, { x: number }>(K, { transport: t });
+    const heard: string[] = [];
+    for (const on of [t, m]) {
+      const offs: (() => void)[] = [];
+      on.onSeek(() => offs[0]?.());
+      offs.push(on.onSeek(() => heard.push('seek')));
+      on.onWake(() => offs[1]?.());
+      offs.push(on.onWake(() => heard.push('wake')));
+    }
+    t.sync(0);
+    t.sync(100);
+    m.cue({ patch: ramp });
+    t.sync(200);
+    t.seek(100);
+    expect(heard).toEqual([]);
+  });
+
   it('keeps the order of a surviving duplicate seek registration', () => {
     const { m } = played(400);
     const heard: string[] = [];

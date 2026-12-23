@@ -187,7 +187,7 @@ export {
   subtract,
   vividLight,
 } from './values/color/stack-rules.js';
-export type { OrderedMode, StackOptions } from './values/color/stacked-modes.js';
+export type { OrderedMode, OrderedRule, StackOptions } from './values/color/stacked-modes.js';
 export { layersOf } from './values/color/stacked-modes.js';
 export type { MatrixParts } from './values/geometry/affine.js';
 export { affine, matrix, partsOf } from './values/geometry/affine.js';

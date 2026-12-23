@@ -1,8 +1,7 @@
 import { Ambient } from '../../../nest.js';
 import type { Tape, TapeOp } from '../../../types.js';
-import { passDepartures } from '../../mix/each.js';
+import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { move, waits } from '../../mix/move.js';
 import { dozing, type Woke } from '../../time/transport/doze.js';
 import { dropReplaced } from '../../time/transport/joined.js';
 import type { Pace } from '../../time/transport/pace.js';
@@ -10,6 +9,7 @@ import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transpo
 import type { Transport } from '../../time/transport/transport.js';
 import { beforeRead, replayedBeforeRead } from '../seek/cut.js';
 import type { PlacedIn } from '../seek/places.js';
+import { branchAhead, branchStarted, forkBranch, selectBranch } from './stagger-branches.js';
 
 /**
  * Where a recorded call is made again: on the mixes the host made it on, or, for a read ahead, on
@@ -22,6 +22,19 @@ export interface Stage {
 }
 
 type Member = Mixer<unknown, unknown>;
+
+/**
+ * Where a read ahead stops inside a frame it plays again, before the call at `depth`, for reads the
+ * mixes in `reads` had there: each after its last call made before its read, and before its first
+ * made after. Those in `calls` have one before theirs still to come.
+ */
+export interface ReadStop {
+  readonly depth: number;
+  readonly reads: ReadonlySet<number>;
+  readonly calls: ReadonlySet<number>;
+}
+
+const NO_STOPS: readonly ReadStop[] = [];
 
 /** The read phase of the calls in one projected advance. */
 export interface ReplayReads {
@@ -99,55 +112,13 @@ export function taping(on: Recorder): boolean {
   return !calling.has((on as { transport?: Transport }).transport ?? (on as unknown as Transport));
 }
 
-/** Detached journals follow the branch's first stamp, whose lifetime follows tape eviction. */
-const branchStaggers = new WeakMap<Stamp, (() => void)[]>();
-
-function detachStaggers(t: Transport): (() => void)[] {
-  const restore: (() => void)[] = [];
-  for (const mix of t.members)
-    for (const journal of mix.staggerJournals) {
-      const putBack = journal.fork();
-      if (putBack !== undefined) restore.push(putBack);
-    }
-  return restore;
-}
-
-/** A branch change exchanges the detached journals with the outgoing branch's live ones. */
-function selectStaggers(t: Transport, next: Stamp): void {
-  const restore = branchStaggers.get(next);
-  const tape = t.tape;
-  if (restore === undefined || tape === undefined) return;
-  const prev = madeTo(tape);
-  for (const branch of tape.branches()) {
-    if (branch.current) continue;
-    const other = t.stamps.entry(
-      prev,
-      branch.timestamp,
-      tape.idAt === undefined ? undefined : branch.id,
-    )?.s;
-    if (other !== undefined && !branchStaggers.has(other)) {
-      branchStaggers.set(other, detachStaggers(t));
-      break;
-    }
-  }
-  branchStaggers.delete(next);
-  for (const putBack of restore) putBack();
-}
-
 /** Takes stagger answers off the future a host call will replace, keeping them with that branch. */
 export function forkStaggers(on: Recorder): void {
   if (!taping(on)) return;
   const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
   if (muteHeldTape.get(t)?.() || replayingTape(t)) return;
   const next = nextStamp(t);
-  // Calls recorded before the first sync have no independent stamp.
-  if (next === undefined) return;
-  const tape = t.tape as Tape;
-  if (stampEntry(t, tape, tape.undoDepth()) === undefined) {
-    detachStaggers(t);
-    return;
-  }
-  if (!branchStaggers.has(next)) branchStaggers.set(next, detachStaggers(t));
+  if (next !== undefined) forkBranch(t, t.tape as Tape, next);
 }
 
 /**
@@ -218,22 +189,23 @@ export function record(
     },
     invert: () => undone,
   };
-  const early = before.length > 0;
   const prev = madeTo(tape);
   const depth = tape.undoDepth();
   const first = depth > 0 ? tape.timestampAt(0) : undefined;
   const second = first === undefined ? undefined : stampEntry(t, tape, 1);
   const siblings = tape.idAt === undefined ? tape.branches() : undefined;
-  const lateSlots = early ? undefined : after.map((m) => m.slot);
+  const earlySlots = before.length > 0 ? before.map((m) => m.slot) : undefined;
+  const lateSlots = after.length > 0 ? after.map((m) => m.slot) : undefined;
   const made = t.stamps.mint(
     prev,
-    { at: t.now, u: t.u, seq: t.seq, jump, early, lateSlots },
+    { at: t.now, u: t.u, seq: t.seq, jump, earlySlots, lateSlots },
     siblings,
   );
   if (made !== undefined) t.stamps.register(op, made);
   const evictions = t.stamps.evictions;
   const cutting = nextStamp(t) !== undefined;
   tape.recordEntry([op], label);
+  if (cutting) branchStarted(t);
   const id = tape.idAt?.(tape.undoDepth() - 1);
   if (made !== undefined) t.stamps.put(made, id);
   const oldest = tape.timestampAt(0);
@@ -308,6 +280,41 @@ export function stampEntry(transport: Transport, tape: Tape, i: number): Made | 
   );
 }
 
+/**
+ * The stops a read ahead makes in the frame `seq`, whose first call the tape holds next: as few as
+ * give every mix with a call made after its read that frame a stop between its calls before and it.
+ */
+function readStops(transport: Transport, tape: Tape, seq: number): readonly ReadStop[] {
+  const from = tape.undoDepth();
+  const calls: Stamp[] = [];
+  let late = false;
+  for (let i = from; ; i++) {
+    const s = stampEntry(transport, tape, i)?.s;
+    if (s?.seq !== seq) break;
+    late ||= s.lateSlots !== undefined;
+    calls.push(s);
+  }
+  if (!late) return NO_STOPS;
+  // The last call made before each mix's read; -1 for one read as the frame opened.
+  const lastEarly = new Map<number, number>();
+  calls.forEach((s, i) => {
+    for (const slot of s.lateSlots ?? []) if (!lastEarly.has(slot)) lastEarly.set(slot, -1);
+    for (const slot of s.earlySlots ?? []) lastEarly.set(slot, i);
+  });
+  const stops: ReadStop[] = [];
+  calls.forEach((s, i) => {
+    if (!s.lateSlots?.some((slot) => lastEarly.has(slot))) return;
+    const reads = new Set<number>();
+    for (const [slot, at] of lastEarly)
+      if (at < i) {
+        reads.add(slot);
+        lastEarly.delete(slot);
+      }
+    stops.push({ depth: from + i, reads, calls: new Set(lastEarly.keys()) });
+  });
+  return stops;
+}
+
 /** Prune using the path that was selected before the tape discarded its fork points. */
 export function pruneTape(transport: Transport, tape: Tape, from: number): void {
   let i = 0;
@@ -331,18 +338,22 @@ export function madeTo(tape: Tape | undefined): number {
 /**
  * Begins a frame on `onto` at host time `at` and mix time `now`, and moves its mixes there. The
  * frame begins before they move, as a sync's does, so a voice that ends moving there leaves in this
- * frame, not the one before. Host time moving while the rate holds the clock lands what waits, as a
- * sync there does, and so does a rebasing sync's own frame, `lands`.
+ * frame, not the one before. It moves the mixes the sync it plays again did: `u` is where host time
+ * stood before any frame, and `lands` a rebasing sync's own frame.
  */
-function begin(onto: Transport, at: number, now: number, lands: boolean): void {
+function begin(onto: Transport, at: number, now: number, lands: boolean, u: number): void {
+  const was = onto.now;
+  const to = now > was ? now : was;
+  const later = at !== (Number.isNaN(onto.ticked) ? u : onto.ticked);
   onto.u = at;
-  const later = now > onto.now;
-  onto.tick(later ? now : onto.now);
-  const held = (now === onto.now && onto.pace !== null) || lands;
-  for (const m of onto.members) if (later || (held && waits(m))) move(m, now);
-  passDepartures(onto.members, now);
+  onto.tick(to);
+  // Before the first sync there is no mix time to move to.
+  if (!Number.isNaN(to)) {
+    const waiting = landsWaiting(later, onto.pace !== null, lands);
+    moveEach(onto.members, to, (m) => advances(m, was, to, waiting));
+  }
   // With no mix on it to move, its clock still moves.
-  if (later) onto.now = now;
+  onto.now = to;
   onto.debug?.begins();
 }
 
@@ -372,8 +383,9 @@ export function hostAhead(
  * made to read the recorded one. Answers the host time of the last frame it played, NaN for none.
  * Given `onto` and the stage of its copies, it makes them on those, and the caller puts the tape
  * back. `lands` is a sync's own frame landing what waits with the mix clock standing still, as a
- * rebase's does. A read ahead passes `pausedStop` to stop between early and late calls in a frame,
- * and between frames at the same mix time when the callback says a read there can settle a fade.
+ * rebase's does. A read ahead passes `reads`, to stop where each mix was read among a frame's calls
+ * and be told which were, and `pausedStop`, to stop between frames at the same mix time when it says
+ * a read there can settle a fade.
  */
 export function replay(
   transport: Transport,
@@ -391,9 +403,9 @@ export function replay(
   const u = onto.u;
   let last = Number.NaN;
   let prev: Stamp | undefined;
-  let seq = pausedStop === undefined ? Number.NaN : onto.pausedReplaySeq;
-  onto.pausedReplaySeq = Number.NaN;
-  let early = true;
+  let seq = onto.pausedReplay?.seq ?? Number.NaN;
+  let stops = onto.pausedReplay?.stops ?? NO_STOPS;
+  onto.pausedReplay = null;
   walking.add(tape);
   try {
     for (;;) {
@@ -401,16 +413,17 @@ export function replay(
       if (k === undefined) return last;
       const s = transport.stamps.of(madeTo(tape), k, tape.idAt?.(tape.undoDepth()));
       if (!due(s)) return last;
-      if (on === live) selectStaggers(transport, s);
-      if (pausedStop !== undefined && prev !== undefined) {
-        if (s.seq === seq && early && s.early === false) {
-          onto.pausedReplaySeq = seq;
-          return last;
-        }
-        if (s.seq !== seq && s.at === prev.at && pausedStop()) return last;
-      }
+      if (on === live) selectBranch(transport, tape, s);
+      else onto.branch = branchAhead(transport, s, onto.branch);
+      if (
+        pausedStop !== undefined &&
+        prev !== undefined &&
+        s.seq !== seq &&
+        s.at === prev.at &&
+        pausedStop()
+      )
+        return last;
       prev = s;
-      early = s.early !== false;
       if (s.seq !== seq) {
         seq = s.seq;
         // A jump left the frame the host made it in, a held step before it, which plays first.
@@ -423,6 +436,7 @@ export function replay(
             from,
             onto.pace === null ? from : onto.pace.reading(from),
             lands && from === u,
+            u,
           );
         }
         // Off the recorded run, its host time says nothing of where the clock stands.
@@ -454,10 +468,16 @@ export function replay(
           onto.lag -= elapsed;
           onto.replayRebaseGap = s.rebaseGap - elapsed;
         }
-        begin(onto, at, now, lands && at === u);
-        if (reads !== undefined && pausedStop !== undefined && s.early === false && s.lateSlots) {
-          for (const m of transport.members) if (s.lateSlots.includes(m.slot)) reads.frame.add(m);
-          onto.pausedReplaySeq = seq;
+        begin(onto, at, now, lands && at === u, u);
+        if (reads !== undefined) stops = readStops(transport, tape, seq);
+      }
+      if (reads !== undefined) {
+        const stop = stops[0];
+        if (stop?.depth === tape.undoDepth()) {
+          for (const m of transport.members)
+            if (stop.reads.has(m.slot)) reads.frame.add(m);
+            else if (stop.calls.has(m.slot)) reads.frame.delete(m);
+          onto.pausedReplay = { seq, stops: stops.slice(1) };
           return last;
         }
       }

@@ -308,6 +308,21 @@ export interface NumberOptions {
 export const kindOf = (name: string, bounds?: readonly [number, number]) =>
   bounds === undefined ? name : `${name}[${bounds[0]}, ${bounds[1]}]`;
 
+/**
+ * A channel's own copy of the bounds its options name, so a host reusing the tuple changes no
+ * channel made from it. Throws where they hold no range.
+ */
+export function keptBounds(
+  name: string,
+  given: readonly [number, number] | undefined,
+): readonly [number, number] | undefined {
+  if (given === undefined) return undefined;
+  const [min, max] = given;
+  if (Number.isNaN(min)) refuse(name, 'bounds[0]', 'a number', min);
+  if (!(max >= min)) refuse(name, 'bounds[1]', `a number no less than bounds[0] (${min})`, max);
+  return [min, max];
+}
+
 function numberChannel(
   op: 'sum' | 'mul' | 'max',
   rest: number,
@@ -315,13 +330,7 @@ function numberChannel(
   scale: (v: number, w: number) => number,
   opts: NumberOptions | undefined,
 ): Channel<number> {
-  const given = opts?.bounds;
-  const bounds = given === undefined ? undefined : ([given[0], given[1]] as const);
-  if (bounds !== undefined) {
-    const [min, max] = bounds;
-    if (Number.isNaN(min)) refuse(op, 'bounds[0]', 'a number', min);
-    if (!(max >= min)) refuse(op, 'bounds[1]', `a number no less than bounds[0] (${min})`, max);
-  }
+  const bounds = keptBounds(op, opts?.bounds);
   const channel: Channel<number> = {
     kind: kindOf(op, bounds),
     bounds,
@@ -477,10 +486,13 @@ export function namesOf<O>(channels: Kit<O>): string[] {
     proto = parent;
   }
   const names = Object.getOwnPropertyNames(channels);
-  for (const name of names)
+  for (const name of names) {
     if (name in Object.prototype)
       throw new TypeError(
         `blits: a channel cannot be named "${name}", which every object inherits; rename it`,
       );
+    // An ordered blend mode's rule is no channel, and says so when this is read.
+    void (channels as Record<string, Channel<unknown> | undefined>)[name]?.scale;
+  }
   return names;
 }

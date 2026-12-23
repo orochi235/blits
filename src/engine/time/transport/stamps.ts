@@ -39,9 +39,9 @@ export interface Stamp {
   held?: number;
   /** Host time a grouped rebase took out at this frame. */
   rebaseGap?: number;
-  /** False for a call made once every mix it was made on had been read that frame. */
-  early?: boolean;
-  /** Mix slots that had already been read before an entirely late call. */
+  /** The slots of the mixes it was made on that had yet to be read that frame; absent for none. */
+  earlySlots?: readonly number[];
+  /** The slots of those that had been. */
   lateSlots?: readonly number[];
 }
 

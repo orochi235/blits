@@ -64,14 +64,17 @@ it.each([false, true])(
 );
 
 it.each([false, true])(
-  'folds the original first color stack at the destination width, lanes %s',
+  'folds every layer of a first color stack into the one layer of its role, lanes %s',
   (lanes) => {
     type Pose = { tint: number[]; scalar: number };
     const source = color(overlay({ layers: 4 }));
     const colors = [0xf04020, 0x40e020, 0x2030e0].map((c) => oklab(c));
     const tint = colors.reduce((acc, value) => source.merge(acc, value), source.rest as number[]);
     const dest = color(overlay({ layers: 2 }));
-    const expected = dest.merge(dest.rest as number[], tint);
+    // All three layers average into the one, though the destination has room for two.
+    const mean = [0, 1, 2, 3].map((i) => colors.reduce((sum, c) => sum + (c[i] as number), 0) / 3);
+    const expected = dest.merge(dest.rest as number[], mean);
+    expect(expected[1]).toBe(1);
     const m = mix<object, Pose>(kit({ tint: dest, scalar: sum() }), { lanes });
     m.sync(0);
     m.cue({
@@ -83,7 +86,9 @@ it.each([false, true])(
     m.probe(subject);
     m.probe(other);
     m.sync(20);
-    expect(m.probe(subject).tint).toEqual(expected);
+    const alone = m.probe(subject).tint;
+    expect(alone).toHaveLength(expected.length);
+    for (const [i, x] of expected.entries()) expect(alone[i]).toBeCloseTo(x, 6);
     if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('tint');
     const second = colors[1] as number[];
     m.cue({

@@ -12,9 +12,19 @@ import {
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 import { blendCss, blendHex, blending, modeOf } from './blend-modes.js';
-import { CANCEL, HUES, lchPair, shortWay } from './lch.js';
-import { clip, fromLab, fromLinear, LAB, lab, labOf, linearByte, linearOf } from './oklab.js';
-import { blends } from './stacked-modes.js';
+import { HUES, heldChroma, lchPair, shortWay } from './lch.js';
+import {
+  clip,
+  fromLab,
+  fromLinear,
+  LAB,
+  lab,
+  labOf,
+  linearByte,
+  linearOf,
+  shownRgb,
+} from './oklab.js';
+import { blends, type OrderedRule } from './stacked-modes.js';
 
 /**
  * Colors already turned into OKLCH, direct-mapped on a byte of their hash: a mix reads the same
@@ -225,7 +235,7 @@ function replacing(kind: string, lerp: Channel<number[]>['lerp']): Channel<numbe
  *
  * @category channel
  */
-export function color(of?: Channel<number> | Channel<unknown>): Channel<number[]> {
+export function color(of?: Channel<number> | Channel<unknown> | OrderedRule): Channel<number[]> {
   if (averages(of as Channel<unknown> | undefined)) {
     const channel = vec(4, sum());
     channel.kind = 'color(sum)';
@@ -263,7 +273,7 @@ const WIDE = doubles(5, 0);
  *
  * @category channel
  */
-export function ink(of?: Channel<number> | Channel<unknown>): Channel<number[]> {
+export function ink(of?: Channel<number> | Channel<unknown> | OrderedRule): Channel<number[]> {
   if (!averages(of as Channel<unknown> | undefined)) {
     const own = of as Channel<unknown>;
     if (own.kind === 'last') return replacing('ink(last)', lerpInkReplacement);
@@ -331,8 +341,7 @@ function shows(pose: ArrayLike<number>): number {
   const s = 1 / w;
   const a = (pose[1] ?? 0) * s;
   const b = (pose[2] ?? 0) * s;
-  const r = Math.sqrt(a * a + b * b);
-  const k = r < CANCEL ? 0 : ((pose[3] ?? 0) * s) / r;
+  const k = heldChroma(a, b, (pose[3] ?? 0) * s);
   SHOWN[0] = (pose[0] ?? 0) * s;
   SHOWN[1] = a * k;
   SHOWN[2] = b * k;
@@ -363,7 +372,7 @@ export function toHex(pose: ArrayLike<number>, under = 0x000000): number {
   );
 }
 
-/** `toHex` over the linear sRGB in `rgb`, in place and unclipped. */
+/** `toHex` over the linear sRGB in `rgb`, in place; a blend's result is left unclipped. */
 function layOver(pose: ArrayLike<number>, rgb: number[]): void {
   if (blendHex(pose, 0, rgb) !== undefined) return;
   const w = shows(pose);
@@ -372,7 +381,7 @@ function layOver(pose: ArrayLike<number>, rgb: number[]): void {
     labOf(rgb[0] as number, rgb[1] as number, rgb[2] as number);
     for (let a = 0; a < 3; a++) SHOWN[a] = lerpNumber(LAB[a] as number, SHOWN[a] as number, w);
   }
-  const laid = linearOf(SHOWN[0] as number, SHOWN[1] as number, SHOWN[2] as number);
+  const laid = shownRgb(linearOf(SHOWN[0] as number, SHOWN[1] as number, SHOWN[2] as number));
   for (let a = 0; a < 3; a++) rgb[a] = laid[a] as number;
 }
 

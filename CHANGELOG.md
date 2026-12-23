@@ -14,6 +14,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - **A `wave`'s `depth` takes no symbol channel.** The types let one through, and the wave then left it out of its `writes` and its
   delta without a word. It is now a type error, and `wave`, or `cue` for a copy, throws.
+- **`overlay()`, `softLight()`, `hardLight()`, `difference()`, and the other ordered blend modes return an
+  `OrderedRule`, not a `Channel<number>`.** `color()` and `ink()` take it as before.
+  A number has no base to lay a layer over, yet `kit({ x: overlay() })` passed the type check, and `kit()` and `mix()` took it:
+  nothing threw until the first cue that wrote it. It is now a type error, and where the types are bypassed `kit()` and
+  `mix()` throw. Type a variable that holds one as `OrderedRule`.
 
 - **A mix or transport keeps its `history` options as they were given, and `Transport.history` is read-only.** Changing the
   object given, or writing through `transport.history`, was half taken: a new `store` was reported but never paged to, and
@@ -109,6 +114,48 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A first read that throws out of a host's callback after a seek back leaves the recorded `stagger` answer for the next read. That one
   asked `stagger` again, and could be given another delay.
+- A role whose voices weigh a `vec`'s axes apart (`axes`) clips an ordered blend mode's member to sRGB once, after its
+  last voice, as every other role does. It clipped after each one, so the color depended on their order.
+
+- A role on an ordered blend mode lays one layer for all its members when its first or only member holds a
+  stack of several, as `StackOptions.layers` says it does. That member's layers each took one, so with
+  `difference({ layers: 2 })` a voice beside the role was left off.
+
+- The `lerp` of a color blend mode gives back a key exactly at `u = 0` and `u = 1`: a stack with every layer it
+  holds, a folded `add()` layer with its headroom, and a color with its own coverage. A stack came back as its
+  layers' average, and beside a bright `add()` layer a half-covered color came back opaque. As before, a
+  stack becomes one layer once the travel starts.
+
+- A folded `ink()` pose reused as a layer or a key of a blend mode keeps the chroma it shows. It took the
+  shorter average of its hues, so a red and blue mix came back duller than `toHex` drew it.
+
+- `colorMode()` and `hue()` over black, and `luminosity()` with a black layer, give exact black, and with white
+  exact white. A trace of the color's chroma was left on them, which a white `colorDodge()` laid next
+  raised to a full axis.
+
+- A saturated color laid by `color()`, `colorMode()`, `luminosity()`, `hue()`, or `saturation()` keeps its full
+  red, green, and blue axes for the pose laid over it next, in `layHex` and in `OVER_WGSL`. Each came back
+  a rounding short of 1, so black `hardMix()` over pure blue gave black.
+
+- `min` and `norm` keep the `bounds` they were made with. Changing the array given moved the clamp while `min` went on
+  fading toward its old top. They also refuse bounds that hold no range, as `sum` does.
+
+- A `stagger` answer kept for replay stays with the branch of the tape it was given on. After `tape.switchBranch`, a call
+  that started another branch could take the future just left's answers, `project` read them, and so did a probe before
+  the first replayed call. A forward seek that threw kept the exchange it had begun, so a branch lost its answers.
+  Answers given before two branches parted now serve both.
+
+- `project` reads a fade that came to rest on each mix of a shared transport before that mix's own late call in a paused
+  frame. Only the mix with the frame's first late call had its read, so another mix's subject showed its voice again
+  where the live mix had let it go.
+
+- A frame played again by a seek, a `project`, or a sync after a seek back moves the mixes its own sync moved. An
+  anchor could be placed against a start another mix on the transport had yet to move, a mix with a `grid` moved and
+  asked `reduce` again between its samples, and a cue landed by a second sync at one timestamp was still waiting when
+  the calls after it were made again.
+
+- An `onSeek` or `onWake` listener unsubscribed by an earlier listener of the same seek or wake is no longer called for
+  it. It ran once more, on whatever its owner had just torn down.
 
 - A cancel or a seek made while `book`'s outside clock still reads exactly a booking's time cancels it. One due at the time of the sync that
   took it counted as played at once, so its `cancel` was never called and its sound played on.

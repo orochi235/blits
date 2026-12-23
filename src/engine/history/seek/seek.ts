@@ -43,6 +43,7 @@ import {
 } from '../history.js';
 import { watchLeavings } from '../leave-expiry.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
+import { guardBranches } from '../tape/stagger-branches.js';
 import { hostAhead, hostAt, madeTo, nextStamp, record, replay } from '../tape/tape.js';
 import { cover, coverFrame, cut, seekable } from '../unpage.js';
 import { SeekEffects } from './effects.js';
@@ -368,6 +369,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     const end = before.end;
     const effects = new SeekEffects();
     transport.seekEffects = effects;
+    guardBranches(transport, effects);
     let u: number;
     let last = Number.NaN;
     let succeeded = false;

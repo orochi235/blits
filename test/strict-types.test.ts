@@ -3,12 +3,17 @@ import {
   type ArcSpec,
   bind,
   type Channel,
+  color,
+  ink,
   type Kit,
   keys,
   kit,
   last,
   type Mix,
   mix,
+  multiply,
+  type OrderedRule,
+  overlay,
   type Patch,
   patch,
   sum,
@@ -38,6 +43,16 @@ const still = patch<unknown, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
 const unmade = (_check: () => void): void => {};
 
 describe('a kit', () => {
+  it('takes an ordered blend mode only through color or ink', () => {
+    expectTypeOf(overlay()).toEqualTypeOf<OrderedRule>();
+    expectTypeOf(overlay()).not.toExtend<Channel<number>>();
+    expectTypeOf(color).toBeCallableWith(overlay());
+    expectTypeOf(ink).toBeCallableWith(overlay({ layers: 2 }));
+    // The five that fold numbers are channels of them.
+    expectTypeOf(multiply()).toEqualTypeOf<Channel<number>>();
+    expect(kit<Pose>({ x: multiply() }).x.kind).toBe('multiply');
+  });
+
   it('refuses a channel narrower than the values its pose holds', () => {
     // @ts-expect-error: a sum cannot add the string.
     kit<{ v: number | string }>({ v: sum() });

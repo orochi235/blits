@@ -14,8 +14,10 @@ import {
   last,
   level,
   max,
+  min,
   mix,
   mul,
+  norm,
   overlay,
   patch,
   scale,
@@ -114,6 +116,16 @@ const rows: [string, () => unknown, string][] = [
     'scale to',
     () => scale(input, 0, Number.POSITIVE_INFINITY),
     'scale to must be finite, got Infinity',
+  ],
+  [
+    'min bounds reversed',
+    () => min({ bounds: [1, 0] }),
+    'min bounds[1] must be a number no less than bounds[0] (1), got 0',
+  ],
+  [
+    'norm bounds min NaN',
+    () => norm({ bounds: [Number.NaN, 1] }),
+    'norm bounds[0] must be a number, got NaN',
   ],
   [
     'sum bounds min NaN',
@@ -375,9 +387,10 @@ it('refuses a channel whose scale could never run, having no rest to fade toward
   // Stock channels with no rest have no scale, and a bare color rule says what it is for.
   for (const v of [last<number[]>(), vec(2, last<number>()), vec([sum(), last<number>()])])
     expect(v.scale).toBeUndefined();
-  expect(() =>
-    mix<Part, Loose>(kit<Loose>({ x: overlay(), v: last<number[]>() })).cue({ patch: one }),
-  ).toThrow('overlay() is a rule for color() or ink()');
+  // @ts-expect-error: the rule's type keeps it out of a kit as well.
+  expect(() => kit<Loose>({ x: overlay(), v: last<number[]>() })).toThrow(
+    'overlay() is a rule for color() or ink()',
+  );
 });
 
 it('refuses a shader helper named as one of its tables', () => {

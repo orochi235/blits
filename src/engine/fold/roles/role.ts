@@ -1,5 +1,4 @@
 import type { Channel } from '../../../types.js';
-import { orderedRoleTravel } from '../../../values/color/stacked-modes.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { RoleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
@@ -161,10 +160,11 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
         k.touched.push(slot);
         taken[slot] = weight;
         k.heaviest[slot] = weight;
+        const first = this.roleTravels[slot]?.first(value as number[]) ?? value;
         k.values[slot] =
-          this.lerpsInto[slot] !== undefined && channel.scale && Array.isArray(value)
-            ? own(k, slot, value, channel)
-            : value;
+          this.lerpsInto[slot] !== undefined && channel.scale && Array.isArray(first)
+            ? own(k, slot, first, channel)
+            : first;
         continue;
       }
       const total = (taken[slot] as number) + weight;
@@ -178,7 +178,7 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
       }
       const was = k.values[slot];
       const lerp = this.lerpsInto[slot];
-      const ordered = orderedRoleTravel(channel);
+      const ordered = this.roleTravels[slot]?.travel;
       k.values[slot] =
         ordered !== undefined
           ? ordered(was as number[], value as number[], weight / total)

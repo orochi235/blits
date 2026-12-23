@@ -266,6 +266,7 @@ const tables: Record<string, string[]> = {
     'engine/voice/phase.ts: voices',
     'engine/voice/voice.ts: metRead',
     'engine/voice/stagger/staggers.ts: ahead',
+    'engine/voice/stagger/staggers.ts: bySubject',
     'engine/voice/stagger/staggers.ts: last',
     'engine/voice/stagger/staggers.ts: list',
     'engine/voice/stagger/staggers.ts: reserved',

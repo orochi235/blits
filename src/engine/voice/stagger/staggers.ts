@@ -10,6 +10,22 @@ const AHEAD = 1;
 /** Made again by a replay, or let go of. */
 const SPENT = 2;
 
+/** Where on the tape an entry was made: the stamp `k` of the last call made by then, at clock time `t`. */
+export interface Place {
+  readonly k: number;
+  readonly t: number;
+}
+
+/** Before any call, so on every branch. */
+const START: Place = { k: Number.NEGATIVE_INFINITY, t: Number.NEGATIVE_INFINITY };
+
+/**
+ * Whether an entry was made by the place two branches part at, so both hold it. A leaving made at
+ * that very time is the work of the call that starts its branch.
+ */
+const sharedBy = (e: Entry<unknown>, parting: Place): boolean =>
+  e.place.k <= parting.k && (e.leaves ? e.place.t < parting.t : !(e.place.t > parting.t));
+
 /** A `stagger` answer, or, with `leaves`, the subject leaving the voice: faded out or dropped. */
 interface Entry<I> {
   readonly subject: I;
@@ -17,8 +33,33 @@ interface Entry<I> {
   readonly seq: number;
   readonly delay: number;
   readonly leaves: boolean;
+  readonly place: Place;
   trace?: true;
   state: typeof GIVEN | typeof AHEAD | typeof SPENT;
+}
+
+/** The answers one voice had ahead on a branch of the tape, taken off its journal. */
+export class Future<I> {
+  private bySubject: Map<I, Entry<I>[]> | null = null;
+
+  constructor(readonly entries: readonly Entry<I>[]) {}
+
+  /** Those of `subject`, next first, after what `queue` holds from before the branch parted. */
+  after(queue: readonly Entry<I>[], parting: Place, subject: I): readonly Entry<I>[] {
+    return [...queue.filter((e) => sharedBy(e, parting)), ...this.of(subject)];
+  }
+
+  private of(subject: I): readonly Entry<I>[] {
+    if (this.bySubject === null) {
+      this.bySubject = new Map();
+      for (const e of this.entries) {
+        const queue = this.bySubject.get(e.subject);
+        if (queue === undefined) this.bySubject.set(e.subject, [e]);
+        else queue.push(e);
+      }
+    }
+    return this.bySubject.get(subject) ?? [];
+  }
 }
 
 export interface PackedStaggers<K> {
@@ -30,6 +71,7 @@ export interface PackedStaggers<K> {
     ahead: boolean;
     reserved?: true;
     trace?: true;
+    place?: [k: number, t: number];
   }[];
   sought?: number;
 }
@@ -60,6 +102,11 @@ export class Staggers<I> {
   /** How many entries are kept, given or ahead. */
   size = 0;
 
+  /** Whether a seek has gone back, so answers may wait ahead. */
+  get wentBack(): boolean {
+    return this.sought !== Number.NEGATIVE_INFINITY;
+  }
+
   /** Keeps the journal and each entry's replay state when a voice leaves memory. */
   pack<K>(keyOf: (subject: I) => K): PackedStaggers<K> {
     const entries: PackedStaggers<K>['entries'] = [];
@@ -72,6 +119,9 @@ export class Staggers<I> {
         ahead: e.state === AHEAD,
         ...(reserved ? { reserved } : {}),
         ...(e.trace === true ? { trace: true } : {}),
+        ...(Number.isFinite(e.place.k) && Number.isFinite(e.place.t)
+          ? { place: [e.place.k, e.place.t] }
+          : {}),
       });
     };
     for (let i = this.head; i < this.list.length; i++) {
@@ -90,7 +140,9 @@ export class Staggers<I> {
       const delay = e.delay === null ? Number.NaN : Number(e.delay);
       const at = e.at ?? Number.NaN;
       const reach = Number.NEGATIVE_INFINITY;
-      if (e.reserved) journal.hold(subject, at, e.seq, delay, reach, -Infinity, e.trace);
+      const place = e.place === undefined ? START : { k: e.place[0], t: e.place[1] };
+      if (e.reserved)
+        journal.hold(subject, at, e.seq, delay, reach, -Infinity, e.trace, false, place);
       else {
         const entry = journal.push(
           subject,
@@ -101,6 +153,7 @@ export class Staggers<I> {
           reach,
           -Infinity,
           e.delay === null,
+          place,
         );
         if (e.ahead) journal.enqueue(entry);
         else journal.last.set(subject, entry);
@@ -132,12 +185,17 @@ export class Staggers<I> {
 
   /**
    * The answer a replay gives at its next meeting of `subject`, left for it; with `left`, at the
-   * meeting after it next leaves. Undefined where it has none.
+   * meeting after it next leaves. Undefined where it has none. A read ahead on a branch the journal
+   * does not stand for gives the `queue` it has there.
    */
-  next(subject: I, left = false, at?: number): number | undefined {
+  next(
+    subject: I,
+    left = false,
+    at?: number,
+    queue: readonly Entry<I>[] | undefined = this.ahead.get(subject),
+  ): number | undefined {
     // Nothing is ahead of a mix that never went back, and nothing left standing.
     if (!left && this.sought === Number.NEGATIVE_INFINITY) return this.reserved.get(subject)?.delay;
-    const queue = this.ahead.get(subject);
     let from = 0;
     let past = !left;
     if (at !== undefined && queue !== undefined) {
@@ -163,6 +221,11 @@ export class Staggers<I> {
     return past ? this.reserved.get(subject)?.delay : undefined;
   }
 
+  /** The entries of `subject` a replay has still to make, next first. */
+  queued(subject: I): readonly Entry<I>[] {
+    return this.ahead.get(subject) ?? [];
+  }
+
   /** The answer a seek back left standing for a subject whose record it could not put back. */
   private standing(subject: I): number | undefined {
     const had = this.last.get(subject);
@@ -172,16 +235,33 @@ export class Staggers<I> {
   }
 
   /** Keeps an answer given at mix time `at` in frame `seq`, letting go of those from before `reach`. */
-  give(subject: I, at: number, seq: number, delay: number, reach: number, first = -Infinity): void {
-    this.last.set(subject, this.push(subject, at, seq, delay, GIVEN, reach, first));
+  give(
+    subject: I,
+    at: number,
+    seq: number,
+    delay: number,
+    reach: number,
+    first = -Infinity,
+    place = START,
+  ): void {
+    this.last.set(subject, this.push(subject, at, seq, delay, GIVEN, reach, first, false, place));
   }
 
   /**
    * Keeps that `subject` left the voice, where it had an answer to leave, so its next meeting asks
    * afresh. A replay's leaving makes the one ahead again, and with it any answer before it that a
-   * record put back already holds.
+   * record put back already holds. One the replay has none of ends the stay the answers ahead
+   * made by now were for.
    */
-  leave(subject: I, at: number, seq: number, reach: number, first = -Infinity, met = false): void {
+  leave(
+    subject: I,
+    at: number,
+    seq: number,
+    reach: number,
+    first = -Infinity,
+    met = false,
+    place = START,
+  ): void {
     this.takeReservation(subject);
     const queue = this.ahead.get(subject);
     let again = false;
@@ -193,11 +273,18 @@ export class Staggers<I> {
         this.consumed++;
         if (isLeaving(e)) break;
       }
-      if (queue.length === 0) this.ahead.delete(subject);
-    }
+    } else
+      while (queue !== undefined && (queue[0]?.at ?? Number.NaN) <= at) {
+        this.spend(queue.shift() as Entry<I>);
+        this.consumed++;
+      }
+    if (queue?.length === 0) this.ahead.delete(subject);
     const had = this.last.get(subject);
     if (again || (had === undefined ? met : !isLeaving(had)))
-      this.last.set(subject, this.push(subject, at, seq, Number.NaN, GIVEN, reach, first, true));
+      this.last.set(
+        subject,
+        this.push(subject, at, seq, Number.NaN, GIVEN, reach, first, true, place),
+      );
   }
 
   /**
@@ -213,6 +300,7 @@ export class Staggers<I> {
     first = -Infinity,
     trace?: true,
     swept = false,
+    place = START,
   ): void {
     if (!swept) this.prune(reach, first);
     this.takeReservation(subject);
@@ -223,6 +311,7 @@ export class Staggers<I> {
       delay,
       state: AHEAD,
       leaves: false,
+      place,
       ...(trace ? { trace } : {}),
     });
     this.size++;
@@ -247,22 +336,63 @@ export class Staggers<I> {
     else queue.push(e);
   }
 
-  /** Takes the replaced future off the journal and returns how to put it back. */
-  fork(): (() => void) | undefined {
+  /**
+   * Takes the future the journal stands for off it from where its branch and another part;
+   * undefined where it has none.
+   */
+  fork(parting: Place): Future<I> | undefined {
     const future: Entry<I>[] = [];
     for (let i = this.head; i < this.list.length; i++) {
       const e = this.list[i];
-      if (e?.state !== AHEAD || e.seq <= this.sought) continue;
+      if (e?.state !== AHEAD || sharedBy(e, parting)) continue;
       future.push(e);
       this.remove(i, e);
     }
-    if (future.length === 0) return undefined;
+    return future.length === 0 ? undefined : new Future(future);
+  }
+
+  /** Puts a branch's future, which `fork` took off, back ahead of where the mix stands. */
+  rejoin(future: Future<I>): void {
+    for (const e of future.entries) {
+      const seq = Math.max(e.seq, this.sought + 1);
+      this.enqueue(
+        this.push(e.subject, e.at, seq, e.delay, AHEAD, -Infinity, -Infinity, e.leaves, e.place),
+      );
+    }
+  }
+
+  /** Lets go of every entry. */
+  clear(): void {
+    this.list = [];
+    this.ordered = true;
+    this.reserved = new Map();
+    this.head = 0;
+    this.consumed = 0;
+    this.ahead = new Store();
+    this.last = new Store();
+    this.size = 0;
+  }
+
+  /** Returns how to put the journal back as it stands now. */
+  save(): () => void {
+    const { ordered, consumed, sought, size } = this;
+    const list = this.list.slice(this.head);
+    const states = list.map((e) => e?.state ?? SPENT);
+    const reserved = new Map(this.reserved);
+    const subjects = new Map<I, [Entry<I>[] | undefined, Entry<I> | undefined]>();
+    for (const e of list)
+      if (e !== undefined && !subjects.has(e.subject))
+        subjects.set(e.subject, [this.ahead.get(e.subject)?.slice(), this.last.get(e.subject)]);
     return () => {
-      for (const e of future) {
-        const seq = Math.max(e.seq, this.sought + 1);
-        this.enqueue(
-          this.push(e.subject, e.at, seq, e.delay, AHEAD, -Infinity, -Infinity, e.leaves),
-        );
+      this.clear();
+      Object.assign(this, { ordered, consumed, sought, size, list, reserved });
+      list.forEach((e, i) => {
+        if (e !== undefined) e.state = states[i] as Entry<I>['state'];
+      });
+      for (const e of reserved.values()) e.state = AHEAD;
+      for (const [subject, [queue, last]] of subjects) {
+        if (queue !== undefined) this.ahead.set(subject, queue);
+        if (last !== undefined) this.last.set(subject, last);
       }
     };
   }
@@ -325,13 +455,14 @@ export class Staggers<I> {
     state: Entry<I>['state'],
     reach: number,
     first: number,
-    leaves = false,
+    leaves: boolean,
+    place: Place,
   ): Entry<I> {
     this.prune(reach, first);
     const tail = this.list.at(-1);
     if (tail !== undefined && (at < tail.at || seq < tail.seq || Number.isNaN(at)))
       this.ordered = false;
-    const e: Entry<I> = { subject, at, seq, delay, state, leaves };
+    const e: Entry<I> = { subject, at, seq, delay, state, leaves, place };
     this.list.push(e);
     this.size++;
     return e;

@@ -1,4 +1,4 @@
-import { clip, labOf, linearOf } from './oklab.js';
+import { clip, labOf, linearOf, shownRgb } from './oklab.js';
 
 /**
  * The blend modes whose pose keeps every layer, in voice order, for `toHex` to lay over `under`
@@ -76,18 +76,26 @@ const fits = (rgb: number[]): boolean => rgb.every((v) => v >= -EDGE && v <= 1 +
 /**
  * Writes OKLab `L, A, B` into `base` as linear sRGB. Out of gamut, it keeps the lightness and hue
  * and gives up chroma until the color fits, as CSS's ClipColor keeps luminosity: clipping each
- * channel instead would move the lightness these modes exist to keep.
+ * channel instead would move the lightness these modes exist to keep. Black and white have no room
+ * for chroma, and the search's tolerance would leave a trace of it for the next blend to raise.
  */
 function put(base: number[], L: number, A: number, B: number): void {
   const l = clip(L);
+  if (l === 0 || l === 1) {
+    base[0] = l;
+    base[1] = l;
+    base[2] = l;
+    return;
+  }
   let rgb = linearOf(l, A, B);
   if (!fits(rgb)) {
     const at = mostChroma(l, A, B, rgb.slice());
     rgb = linearOf(l, A * at, B * at);
   }
-  base[0] = clip(rgb[0] as number);
-  base[1] = clip(rgb[1] as number);
-  base[2] = clip(rgb[2] as number);
+  shownRgb(rgb);
+  base[0] = rgb[0] as number;
+  base[1] = rgb[1] as number;
+  base[2] = rgb[2] as number;
 }
 
 /**

@@ -42,6 +42,18 @@ DevTools extension's are in their READMEs.
 
 ## Behavior
 
+- **An ordered blend mode's rule is not a channel** (2026-12-23, the agent's call, scour
+  `core.color.stacked-modes` D32): `overlay()` and the rest return an `OrderedRule`, which only `color()` and `ink()`
+  take, since a number has no base to lay a layer over. As a `Channel<number>` it passed the type check in a kit
+  and threw only at the first cue that wrote it, so the type now says what that throw did, and `kit()` and `mix()` throw. `multiply()`, `screen()`, `add()`, `lighten()`, and `darken()` do fold numbers, so they stay channels.
+- **A `stagger` answer kept for replay belongs to a branch of the tape** (2026-12-23, the agent's call, scour
+  `core.history.tape.tape` D34, D35, D37): each is kept with its place on the tape, and of the branches at one entry
+  exactly one has its answers in the live journals. What was answered before two branches parted serves both, and a
+  drop on a new branch ends the stay the answers ahead by then were for, so the next meeting asks.
+- **An unsubscribed listener is not called again, the dispatch under way included** (2026-12-23, the agent's call,
+  scour `core.history.tape.tape` D36): `onSeek` and `onWake` return a function that takes the listener off, and a host
+  calls it to tear something down, so one more call reaches what is gone. A listener added during a dispatch still
+  waits for the next.
 - **A `pull`'s fill may commit a motion subject's due changes when the mix has no `history`**
   (2026-11-21), reopening `6510b1b8`'s rule that a fill changes no motion state for that case
   alone: only for a subject the pull is certain to read, and only changes already timed. Results

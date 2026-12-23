@@ -26,6 +26,7 @@ it('retains the phase of each same-frame call and resumes that frame after its r
 
   copy.now = 50;
   copy.u = 50;
+  const reads = { frame: new Set<Mixer<unknown, unknown>>(), late: new Map() };
   const stage = { transport: () => copy, mix: () => undefined };
   replay(
     source,
@@ -34,9 +35,10 @@ it('retains the phase of each same-frame call and resumes that frame after its r
     stage,
     false,
     () => false,
+    reads,
   );
   expect(at).toHaveLength(2);
-  expect(nextStamp(source)?.early).toBe(false);
+  expect(nextStamp(source)?.lateSlots).toEqual([m.slot]);
   const stoppedAt = copy.ticked;
   replay(
     source,
@@ -45,6 +47,7 @@ it('retains the phase of each same-frame call and resumes that frame after its r
     stage,
     false,
     () => false,
+    reads,
   );
   expect(at).toHaveLength(3);
   expect(at.every((seq) => seq === at[0])).toBe(true);

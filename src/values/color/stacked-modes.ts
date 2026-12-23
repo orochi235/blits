@@ -24,6 +24,16 @@ export interface StackOptions {
   layers?: number;
 }
 
+/**
+ * An ordered blend mode, as `overlay()` and the rest give it, for {@link color} or {@link ink} to
+ * take. It is no channel: a number has no base to lay a layer over, so no kit holds one bare.
+ *
+ * @category channel
+ */
+export interface OrderedRule {
+  readonly kind: OrderedMode;
+}
+
 const LAYERS = 4;
 const MAX_LAYERS = Math.floor((2 ** 32 - 1 - 2) / 4);
 
@@ -133,23 +143,36 @@ export function stackColor(v: ArrayLike<number>): number[] | undefined {
 /** A stock ordered role travels in OKLab, clipping only when its final contribution is folded. */
 const roleTravel = shared<object, Channel<number[]>['lerp']>('stack-role-travel@1');
 
-export function orderedRoleTravel(
-  channel: Channel<unknown>,
-): Channel<number[]>['lerp'] | undefined {
+/** A role's first value for an ordered mode: a stack of several layers as the one color they average. */
+const oneColor = (v: ArrayLike<number>): ArrayLike<number> =>
+  (v[1] as number) > 1 ? (stackColor(v) ?? v) : v;
+
+/**
+ * How a role takes its members on a stock ordered channel, the first and each after it, so that it
+ * lays one layer for them all; undefined for any other channel.
+ */
+export function orderedRole(channel: Channel<unknown>):
+  | {
+      readonly first: (value: ArrayLike<number>) => ArrayLike<number>;
+      readonly travel: Channel<number[]>['lerp'];
+    }
+  | undefined {
   const rule = blends.get(channel);
   if (
     rule?.kind !== 'stack' ||
     (rule.arithmetic !== undefined && channel.lerp !== rule.arithmetic.lerp)
   )
     return undefined;
-  return roleTravel.get(channel);
+  const travel = roleTravel.get(channel);
+  return travel && { first: oneColor, travel };
 }
 
 /**
  * A color channel stacking by an ordered mode, `rule` the one its author gave, a value traveling
  * between two colors by `lerp`. Its pose has room for the rule's layers, so it runs on lanes; a
- * travel's value is a stack of one layer, the colors at its ends traveled between. Keys starting
- * from a multilayer stack snap to its blended single layer as soon as they start moving.
+ * travel's value is a stack of one layer, the colors at its ends traveled between, and at either
+ * end the layers that end holds. Keys starting from a multilayer stack snap to its blended single
+ * layer as soon as they start moving.
  */
 export function stacking(
   mode: OrderedMode,
@@ -169,7 +192,7 @@ export function stacking(
     merge: (a, b) => lay(lay(empty(tag, layers), a, 1), b, 1),
     scale: (v, w) => lay(empty(tag, layers), v, w),
     fold: lay,
-    lerp: (a, b, u) => lay(empty(tag, layers), travel(a, b, u), 1),
+    lerp: (a, b, u) => lay(empty(tag, layers), u === 0 ? a : u === 1 ? b : travel(a, b, u), 1),
   };
   vouch(channel, { op: 'own', axes: 2 + 4 * layers });
   foldsInto(channel);
@@ -268,17 +291,20 @@ export function stackMode(pose: ArrayLike<number>): string | undefined {
   return s?.css;
 }
 
-/** A rule only a color channel takes, for `mode`: a number has no base to lay a layer over. */
-export function rule(mode: OrderedMode, opts: StackOptions | undefined): Channel<number> {
+/**
+ * The rule for `mode`. Its type keeps it out of a kit; one that gets there untyped throws as the kit
+ * is made, by the parts of a channel it carries only to refuse.
+ */
+export function rule(mode: OrderedMode, opts: StackOptions | undefined): OrderedRule {
   const refuse = (): never => {
     throw new Error(
       `${mode}() is a rule for color() or ink(), as color(${mode}()); a number has no base for it`,
     );
   };
-  const channel: Channel<number> = {
+  const channel = {
     kind: mode,
     merge: refuse,
-    // Read by every check of a channel, so a kit that holds the rule bare hears this message.
+    // Read by `namesOf` and `vec`, so a kit or a vec that holds the rule bare hears this message.
     get scale(): never {
       return refuse();
     },

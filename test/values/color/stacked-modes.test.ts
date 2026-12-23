@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
-import { blendMode, multiply, screen } from '../../../src/values/color/blend-modes.js';
-import { color, css, ink, oklab, toHex } from '../../../src/values/color/color.js';
+import { add, blendMode, multiply, screen } from '../../../src/values/color/blend-modes.js';
+import { color, css, ink, layHex, oklab, toHex } from '../../../src/values/color/color.js';
 import { STACKED } from '../../../src/values/color/stack-blends.js';
 import {
   colorBurn,
@@ -27,7 +27,7 @@ import {
   subtract,
   vividLight,
 } from '../../../src/values/color/stack-rules.js';
-import { layersOf } from '../../../src/values/color/stacked-modes.js';
+import { layersOf, type OrderedRule } from '../../../src/values/color/stacked-modes.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -254,10 +254,16 @@ describe('ordered blend modes on a color channel', () => {
   });
 
   it('refuses to fold numbers on its own', () => {
-    const m = mix<Part, { v: number }>(kit<{ v: number }>({ v: overlay() }));
-    const half = patch<Part, { v: number }>(0, () => ({ v: 0.5 }), { writes: ['v'] });
-    // Refused as it is cued: a voice alone never merges, so a probe would play its number.
-    expect(() => m.cue({ patch: half })).toThrow(/rule for color\(\) or ink\(\)/);
+    // Refused as the kit is made, not at the first cue that writes it.
+    const refusal = /rule for color\(\) or ink\(\)/;
+    // @ts-expect-error: an ordered rule is no channel.
+    expect(() => kit<{ v: number }>({ v: overlay() })).toThrow(refusal);
+    // @ts-expect-error: nor one a mix takes without `kit`.
+    expect(() => mix<Part, { v: number }>({ v: overlay() })).toThrow(refusal);
+    // @ts-expect-error: nor an axis of a vec.
+    expect(() => vec(2, overlay())).toThrow(refusal);
+    // @ts-expect-error: nor one of its members.
+    expect(() => vec([sum(), overlay()])).toThrow(refusal);
   });
 });
 
@@ -266,7 +272,7 @@ describe('blend modes that lay a whole color', () => {
     const [L = 0, a = 0, b = 0] = oklab(hex);
     return { L, C: Math.hypot(a, b), h: Math.atan2(b, a) };
   };
-  const one = (rule: () => Channel<number>, layer: number, under: number) =>
+  const one = (rule: () => OrderedRule, layer: number, under: number) =>
     toHex(pose(color(rule()), [[layer, 1]]), under) as number;
   // Muted colors, so each result stays inside sRGB and nothing is clipped.
   const BASE = 0x8a7a6a;
@@ -428,6 +434,56 @@ it('hard mixes a fully saturated blue axis over black', () => {
   expect(toHex(pose(color(hardMix()), [[0x0000ff, 1]]), 0x000000)).toBe(0x0000ff);
 });
 
+it('keeps the full axes of a color for the blend laid over it next', () => {
+  const off = pose(color(hardMix()), [[0x000000, 1]]);
+  for (const rgb of [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x00ffff, 0xff00ff]) {
+    // Hard mix with black keeps a base axis only where it is all the way on.
+    for (const rule of [colorMode, luminosity])
+      expect(layHex([pose(color(rule()), [[rgb, 1]]), off], rgb)).toBe(rgb);
+    expect(layHex([pose(color(), [[rgb, 1]]), off])).toBe(rgb);
+  }
+});
+
+it('gives black and white no chroma for the blend laid over them next', () => {
+  const dodged = pose(color(colorDodge()), [[0xffffff, 1]]);
+  for (const rgb of [0xff0000, 0x00ff00, 0x0000ff, 0xffff00]) {
+    // A white dodge blows out any trace of light, and a black burn any trace of dark.
+    expect(layHex([pose(color(colorMode()), [[rgb, 1]]), dodged], 0x000000)).toBe(0x000000);
+    expect(layHex([pose(color(luminosity()), [[0x000000, 1]]), dodged], rgb)).toBe(0x000000);
+    const burnt = pose(color(colorBurn()), [[0x000000, 1]]);
+    expect(layHex([pose(color(colorMode()), [[rgb, 1]]), burnt], 0xffffff)).toBe(0xffffff);
+  }
+});
+
+it('reuses a folded ink pose at the color it shows', () => {
+  for (const cov of [1, 0.4]) {
+    const mixed = pose(ink(), [
+      [0xff0000, cov / 2],
+      [0x0000ff, cov / 2],
+    ]);
+    // The same color as four numbers, its (a, b) already at the chroma the pose holds.
+    const [L = 0, a = 0, b = 0, C = 0, w = 0] = mixed;
+    const k = C / Math.hypot(a, b);
+    expect(k).toBeGreaterThan(1.2);
+    const plain = [L, a * k, b * k, w];
+    for (const wrap of [color, ink])
+      for (const rule of [screen, multiply, overlay, difference]) {
+        const ch = wrap(rule());
+        const near = (got: number[] | undefined, want: number[] | undefined) =>
+          got?.forEach((v, i) => {
+            expect(v).toBeCloseTo(want?.[i] as number, 12);
+          });
+        near(ch.scale?.(mixed, 0.5), ch.scale?.(plain, 0.5));
+        for (const u of [0, 0.5, 1])
+          near(ch.lerp?.(mixed, oklab(0x00ff00), u), ch.lerp?.(plain, oklab(0x00ff00), u));
+      }
+    if (cov === 1) expect(toHex(color(screen()).scale?.(mixed, 1) ?? [])).toBe(toHex(mixed));
+  }
+  // Hues that cancel show gray, and stay gray when reused.
+  const gray = ink().merge([0.5, 0.1, 0, 0.1, 0.5], [0.5, -0.1, 0, 0.1, 0.5]);
+  expect(toHex(color(screen()).scale?.(gray, 1) ?? [])).toBe(toHex(gray));
+});
+
 it('retains the highest in-gamut chroma of a blue luminosity blend', () => {
   expect(toHex(pose(color(luminosity()), [[0x505050, 1]]), 0x0000ff)).toBe(0x0000f0);
 });
@@ -451,6 +507,60 @@ it('reads coverage from the fifth axis when a folded ink feeds a blend', () => {
   expect(inkPose).toHaveLength(5);
   for (const channel of [color(screen()), color(difference())])
     expect(toHex(channel.scale?.(inkPose, 1) ?? [], 0)).toBe(0x808080);
+});
+
+it.each([color, ink])('gives back a key as it stands where a travel lands on it', (make) => {
+  const white = oklab(0xffffff);
+  const other = oklab(0x336699);
+  // Each stack inverts what is under it twice, which one averaged layer cannot.
+  const twice = make(difference());
+  const both = twice.merge(white, white);
+  expect(twice.lerp(both, other, 0)).toEqual(both);
+  expect(twice.lerp(other, both, 1)).toEqual(both);
+  expect(layersOf(twice.lerp(both, other, 1e-9))).toHaveLength(1);
+
+  const sum = make(add());
+  const bright = sum.merge(white, white);
+  const half = white.map((x) => x / 2);
+  expect(sum.lerp(bright, half, 0)).toEqual(bright);
+  expect(sum.lerp(bright, half, 1)).toEqual(half);
+  expect(sum.lerp(half, bright, 0)).toEqual(half);
+  expect(sum.lerp(half, bright, 1)).toEqual(bright);
+  // The end is the caller's own array, so the answer is a copy.
+  expect(sum.lerp(bright, half, 0)).not.toBe(bright);
+  expect(sum.lerp(bright, half, 1)).not.toBe(half);
+  const under = twice.scale?.(sum.lerp(bright, half, 1), 1) ?? [];
+  expect(toHex(under, 0xbcbcbc)).toBe(toHex(twice.scale?.(half, 1) ?? [], 0xbcbcbc));
+
+  const screened = make(screen());
+  const layer = screened.scale?.(other, 0.5) ?? [];
+  expect(screened.lerp(layer, white, 0)).toEqual(layer);
+  // An overshoot can leave an end with less than no coverage, which is no color.
+  expect(screened.lerp([0.1, 0.02, 0.01, -0.2], white, 0)).toEqual([0, 0, 0, 0]);
+  expect(twice.lerp([0.1, 0.02, 0.01, -0.2], white, 0)).toEqual(twice.rest);
+});
+
+it('keeps every layer of a first stop that keys run back to', () => {
+  const tint = color(difference());
+  const both = tint.merge(oklab(0xffffff), oklab(0xffffff));
+  const m = mix<Part, Pose>(kit<Pose>({ tint }));
+  const v = m.cue({
+    patch: keys<Part, Pose>(100, [
+      { at: 0, delta: { tint: both } },
+      // Halfway there it lets go of the first stop.
+      { at: 1, delta: { tint: oklab(0xffffff) }, ease: (u) => Math.max(0, 2 * u - 1) },
+    ]),
+  });
+  const at = (ms: number) => {
+    m.sync(ms);
+    return layersOf(m.probe(part).tint)?.length;
+  };
+  expect(at(0)).toBe(2);
+  expect(at(40)).toBe(2);
+  expect(at(80)).toBe(1);
+  v.rate = -1;
+  expect(at(90)).toBe(1);
+  expect(at(120)).toBe(2);
 });
 
 it('travels beyond an ordered key endpoint when the easing overshoots', () => {

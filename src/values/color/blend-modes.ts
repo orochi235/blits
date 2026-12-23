@@ -10,6 +10,7 @@ import {
 } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
 import { arithmeticOf, min, noteExtreme, sameArithmetic } from './extremes.js';
+import { heldChroma } from './lch.js';
 import { clip, clippedOf, fromLinear, labOf, linearByte, linearOf } from './oklab.js';
 import {
   blends,
@@ -187,11 +188,12 @@ function foldInto(m: Mode, into: number[], v: ArrayLike<number>, w: number): num
   return into;
 }
 
-/** Folded ink stores coverage after its chroma; a blend uses the premultiplied OKLab axes. */
+/** A folded ink pose as the premultiplied OKLab it shows, `(a, b)` at the chroma the pose holds. */
 function inkColor(v: ArrayLike<number>): number[] | undefined {
-  return v.length === 5
-    ? [v[0] as number, v[1] as number, v[2] as number, v[4] as number]
-    : undefined;
+  if (v.length !== 5) return undefined;
+  const [L = 0, a = 0, b = 0, C = 0, w = 0] = v as number[];
+  const k = w > 0 ? heldChroma(a / w, b / w, C / w) : 1;
+  return [L, a * k, b * k, w];
 }
 
 /** A value as an OKLab contribution: a pose becomes its one layer at full coverage. */
@@ -226,6 +228,17 @@ function additiveLayer(v: number[]): number[] {
 }
 
 /**
+ * An end of a travel as it stands, a layer still a layer and a color with its own coverage, or no
+ * color where an overshoot left that below 0.
+ */
+function endOf(v: number[]): number[] {
+  const layer = tagged(v) !== undefined;
+  const c = layer ? v : asColor(v);
+  const w = c[3] ?? 0;
+  return !layer && w < 0 ? [0, 0, 0, 0] : [c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, w];
+}
+
+/**
  * A color channel folding by `mode`, a value traveling between two colors by `lerp`. Its pose is
  * `[x, y, z, tag]`: the layer its voices add up to, in the mode's terms, and the mode's tag, so
  * `toHex` and `css` can read it without the channel.
@@ -247,6 +260,9 @@ export function blending(
     scale: (v, w) => foldInto(m, doubles(4, 0), v, w),
     fold: (into, v, w) => foldInto(m, into, v, w),
     lerp: (a, b, u) => {
+      // An overshoot passes an end, so only landing on one gives it back.
+      if (u === 0) return endOf(a);
+      if (u === 1) return endOf(b);
       const v = lerp(asColor(a), asColor(b), u);
       return m === MODES.add && (hasHeadroom(a) || hasHeadroom(b)) ? additiveLayer(v) : v;
     },

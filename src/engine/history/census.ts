@@ -382,6 +382,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   channels: { back: 'fixed', copy: 'blank' },
   bounded: { back: 'fixed', copy: 'blank' },
   lerpsInto: { back: 'fixed', copy: 'blank' },
+  roleTravels: { back: 'fixed', copy: 'blank' },
   reuses: { back: 'fixed', copy: 'blank' },
   means: { back: 'fixed', copy: 'blank' },
   arrayNames: { back: 'fixed', copy: 'blank' },
@@ -494,7 +495,9 @@ export const transportFields: Readonly<Record<string, Field>> = {
   seekEffects: { back: 'scratch', copy: 'blank' },
   lag: { back: 'clock', copy: 'blank' },
   ticked: { back: 'clock', copy: 'blank' },
-  pausedReplaySeq: { back: 'scratch', copy: 'blank' },
+  pausedReplay: { back: 'scratch', copy: 'blank' },
+  // On a read ahead's own transport.
+  branch: { back: 'fixed', copy: 'blank' },
   // Of every call on the tape, those ahead included.
   stamps: { back: 'host', copy: 'blank' },
 };

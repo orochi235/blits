@@ -20,6 +20,18 @@ function folded(v: Channel<number>, voices: [number, number][]): number | undefi
   return m.probe(part).v;
 }
 
+it.each([
+  ['min', min],
+  ['norm', norm],
+])('%s keeps the bounds it was made with', (name, make) => {
+  const bounds: [number, number] = [0, 100];
+  const channel = make({ bounds });
+  bounds[1] = 50;
+  expect(channel.bounds).toEqual([0, 100]);
+  expect(channel.kind).toContain('[0, 100]');
+  expect(folded(channel, [[name === 'min' ? 0 : 75, name === 'min' ? 0.25 : 1]])).toBe(75);
+});
+
 describe('min', () => {
   it('takes the smallest contribution', () => {
     expect(

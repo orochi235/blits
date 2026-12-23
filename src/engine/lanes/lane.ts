@@ -3,6 +3,7 @@ import { motionOf } from '../../values/motion/motion.js';
 import type { Motions } from '../../values/motion/motions.js';
 import type { Scratch } from '../../values/motion/patch.js';
 import { doubles, type FoldAt, type Numeric, type Widen } from '../fold/channels.js';
+import type { RoleTravel } from '../fold/roles/first.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
 import { unbareLane } from './crowd/bare.js';
@@ -31,6 +32,8 @@ export interface Laned {
   turns: Float64Array | null;
   /** Role gathering keeps the first stack in its original representation. */
   rawStack?: boolean;
+  /** How a role takes its members where the channel's `lerp` alone would not do. */
+  role: RoleTravel | undefined;
   /** The channel, whose own `fold` and `lerp` an `'own'` lane calls. */
   channel: Channel<unknown>;
   /** An `'own'` channel's `fold` made on the lane's numbers, which `turnInto` calls in its place. */

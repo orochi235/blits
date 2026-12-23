@@ -210,3 +210,47 @@ test('hard mix keeps its binary threshold and luminosity preserves the blue gamu
     close(got[i] as number, want, `case ${i}`);
   buffer.destroy();
 });
+
+const FULL = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x00ffff, 0xff00ff];
+const axes = (rgb: number) => [16, 8, 0].map((s) => ((rgb >> s) & 0xff) / 255);
+
+test('a color keeps its full axes for the blend laid over it next', async (device) => {
+  for (const { mode, first } of [
+    { mode: 'colorMode', first: 'blits_lay(-22.0, c, vec4f(c, 1.0))' },
+    { mode: 'luminosity', first: 'blits_lay(-23.0, c, vec4f(c, 1.0))' },
+    { mode: 'color', first: 'blits_over_color(vec4f(blits_lab(c), 1.0), vec3f(0.0))' },
+    { mode: 'color, at half', first: 'blits_over_color(vec4f(blits_lab(c) * 0.5, 0.5), c)' },
+  ]) {
+    const got = await rows(device, {
+      lib: OVER_WGSL,
+      inputs: FULL.map(axes),
+      out: 3,
+      call: `let c = vec3f(ins[b], ins[b + 1u], ins[b + 2u]);
+        let r = blits_lay(-19.0, ${first}, vec4f(0.0, 0.0, 0.0, 1.0));
+        outs[o] = r.x; outs[o + 1u] = r.y; outs[o + 2u] = r.z;`,
+    });
+    FULL.flatMap(axes).forEach((want, i) => {
+      close(got[i] as number, want, `${mode} ${(FULL[Math.floor(i / 3)] as number).toString(16)}`);
+    });
+  }
+});
+
+test('black and white take no chroma for the blend laid over them next', async (device) => {
+  const white = 'vec4f(1.0)';
+  const black = 'vec4f(0.0, 0.0, 0.0, 1.0)';
+  for (const [want, code] of [
+    [0, `blits_lay(-10.0, blits_lay(-22.0, vec3f(0.0), vec4f(c, 1.0)), ${white})`],
+    [0, `blits_lay(-10.0, blits_lay(-23.0, c, ${black}), ${white})`],
+    [1, `blits_lay(-11.0, blits_lay(-22.0, vec3f(1.0), vec4f(c, 1.0)), ${black})`],
+  ] as const) {
+    const got = await rows(device, {
+      lib: OVER_WGSL,
+      inputs: FULL.map(axes),
+      out: 3,
+      call: `let c = vec3f(ins[b], ins[b + 1u], ins[b + 2u]);
+        let r = ${code};
+        outs[o] = r.x; outs[o + 1u] = r.y; outs[o + 2u] = r.z;`,
+    });
+    for (const [i, v] of Array.from(got).entries()) close(v, want, `${code} axis ${i}`);
+  }
+});

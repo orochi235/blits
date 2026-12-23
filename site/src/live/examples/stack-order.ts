@@ -63,7 +63,10 @@ const ORDERED = {
   lighterColor,
 };
 type Mode = keyof typeof COMMUTING | keyof typeof ORDERED;
-const RULES: Record<Mode, () => ReturnType<typeof overlay>> = { ...COMMUTING, ...ORDERED };
+const RULES: Record<Mode, () => ReturnType<typeof multiply | typeof overlay>> = {
+  ...COMMUTING,
+  ...ORDERED,
+};
 
 const VOICES = [
   { name: 'A', rgb: 0xf08a24, angle: -Math.PI / 2 },
