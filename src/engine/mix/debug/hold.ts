@@ -3,7 +3,6 @@ import { refuseSeek, seekUntold, validateSeek } from '../../history/seek/entry.j
 import { checkSeek } from '../../history/seek/seek.js';
 import { deferHeldCall, hostAhead, muteHeldTape, nextStamp } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
-import { checkHostTime } from '../../time/clock.js';
 import { checkGrid } from '../../time/grid.js';
 import { commitGrids, setGrid as writeGrid } from '../../time/grid-set.js';
 import { above, jumpFrom } from '../../time/transport/stamps.js';
@@ -38,7 +37,6 @@ export function hold(t: Transport): Hold {
   const p = proto(t);
   const ramp = p.ramp as Transport['ramp'];
   const rebase = p.rebase as Transport['rebase'];
-  const sync = p.sync as Transport['sync'];
   const seekT = p.seek as Transport['seek'];
   const setGrid = p.setGrid as Transport['setGrid'];
   const queue: (() => void)[] = [];
@@ -48,10 +46,6 @@ export function hold(t: Transport): Hold {
   let quiet = false;
   let running = false;
   let freed = false;
-  // The host time the hold syncs the transport at, moved by the host's gaps at `rate`; the
-  // transport's own rate is left alone, so nothing the hold does lands in its history.
-  let line = t.last;
-  let host = t.last;
 
   const hushed = (fn: () => void) => {
     const was = quiet;
@@ -80,12 +74,16 @@ export function hold(t: Transport): Hold {
   const later = (fn: () => void) => {
     if (!defer(fn)) fn();
   };
-  const at = (checked = false) => {
+  /**
+   * Syncs the transport at `line`, its own timestamp moved by the host's gaps at `rate`; its rate is
+   * left alone, so nothing the hold does lands in its history. `host` is the host's timestamp.
+   */
+  const at = (line: number, host = t.hostLast) => {
+    t.validateSync(line);
     const was = running;
     running = true;
     try {
-      if (checked) t.syncChecked(line);
-      else sync.call(t, line);
+      t.syncChecked(line, host);
     } finally {
       running = was;
     }
@@ -192,8 +190,7 @@ export function hold(t: Transport): Hold {
           break;
         }
         const depth = tape?.undoDepth();
-        line = Math.max(above(line), Math.max(boundary, above(t.u)) + t.offset);
-        at();
+        at(Math.max(above(t.last), Math.max(boundary, above(t.u)) + t.offset));
         if (freed || t.now === target) break;
         if (t.now > target || tape?.undoDepth() === depth) {
           seekHeld(target, false);
@@ -202,8 +199,7 @@ export function hold(t: Transport): Hold {
         continue;
       }
       if (Number.isFinite(u)) {
-        line = Math.max(line, u + t.offset);
-        at();
+        at(Math.max(t.last, u + t.offset));
       } else if (tape !== undefined) {
         seekHeld(target, false);
       } else {
@@ -219,15 +215,8 @@ export function hold(t: Transport): Hold {
       return !freed;
     },
     sync(ts) {
-      const next = Number.isNaN(line)
-        ? ts
-        : rate !== 0 && !Number.isNaN(host) && ts > host
-          ? line + (ts - host) * rate
-          : line;
-      checkHostTime(next);
-      line = next;
-      host = ts;
-      at(true);
+      const gap = rate !== 0 && ts > t.hostLast ? (ts - t.hostLast) * rate : 0;
+      at(Number.isNaN(t.last) ? ts : t.last + gap, ts);
     },
     free: () => handle.free(),
   };
@@ -289,7 +278,7 @@ export function hold(t: Transport): Hold {
       if (!(ms >= 0 && ms < Number.POSITIVE_INFINITY))
         throw new RangeError(`blits: a hold steps a finite number of ms, 0 or more, not ${ms}`);
       if (ms === 0) return;
-      if (Number.isNaN(line))
+      if (Number.isNaN(t.last))
         throw new Error('blits: a mix that has never synced has nothing to step');
       if (t.tape === undefined && !Number.isFinite(hostAhead(t, t.now + ms)))
         throw new RangeError("blits: the mix's own rate is 0, so it never moves");
@@ -336,7 +325,7 @@ export function hold(t: Transport): Hold {
     flushEach(t);
     if (freed) return handle;
     try {
-      at();
+      at(t.last);
     } catch (error) {
       if (!freed) {
         freed = true;

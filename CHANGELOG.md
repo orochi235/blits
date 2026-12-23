@@ -271,6 +271,15 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Watched subjects expire after two host frames during paused holds and across seeks.
 
+- A debugger's hold counts its first gap from the host's last sync. A second hold, taken before the host synced again,
+  counted from the time the first one stood at and leaped ahead.
+
+- A held sync or step that throws before the mix moves leaves the hold's clock where it was. The next `step` went on to
+  where the failed one was headed, and a mix whose first sync failed under a hold started at that sync's time.
+
+- `WatchedFrame.timestamp` is the host's timestamp at its last sync in every frame a debugger's hold makes, for a dropped mix, and for a
+  watch begun during the hold or after another stopped. It could give the hold's own clock or an older sync's timestamp.
+
 - Debug watches and holds refuse prohibited clock changes before delivering frames, changing state, or queueing host calls.
 
 - Watching a mix no longer keeps pre-sync subjects known after the first sync.

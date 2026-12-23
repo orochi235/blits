@@ -431,6 +431,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   born: { back: 'fixed', copy: 'blank' },
   floor: { back: 'host', copy: 'blank' },
   last: { back: 'host', copy: 'blank' },
+  hostLast: { back: 'host', copy: 'blank' },
   // The host's clock still jumps at its next sync.
   rebasing: { back: 'host', copy: 'blank' },
   groupedRebase: { back: 'host', copy: 'blank' },

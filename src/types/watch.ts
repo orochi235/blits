@@ -140,7 +140,10 @@ export interface WatchedFrame<I, O> {
   seq: number;
   /** The time the frame sampled at: the mix clock, rounded down onto its grid where it has one. */
   now: number;
-  /** Host time: the host's timestamp at the frame's sync. */
+  /**
+   * Host time: the host's timestamp at its last sync by the frame. A frame a {@link Hold}'s own `step` or
+   * `seek` made reports it too, never the hold's clock, which {@link Mix.timestamp | `Mix.timestamp`} reads.
+   */
   timestamp: number;
   /** Each probe, in order, with a copy of the pose it returned. */
   probed: Probed<I, O>[];

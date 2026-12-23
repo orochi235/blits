@@ -514,3 +514,57 @@ it('omits nested probe and pull calls on the same or another watched mix', () =>
   m.close();
   other.close();
 });
+
+it('reports the host’s last sync for a frame a held step made, whenever the watch began', () => {
+  for (const early of [true, false]) {
+    const m = mix<Part, Pose>(K);
+    const e = entryOf(m);
+    const stamps: number[] = [];
+    const watch = () => e.watch((f) => stamps.push(f.timestamp));
+    if (early) watch();
+    m.sync(100);
+    const h = e.hold();
+    h.step(50);
+    if (!early) watch();
+    m.probe(a);
+    h.step(50);
+    expect(stamps).toEqual([100]);
+    expect(m.timestamp).toBe(200);
+    h.free();
+    m.close();
+  }
+});
+
+it('reports the host’s last sync after the last watcher stopped itself during one', () => {
+  const m = mix<Part, Pose>(K);
+  const e = entryOf(m);
+  const stamps: number[] = [];
+  const stop = e.watch(() => stop());
+  m.sync(0);
+  m.probe(a);
+  m.sync(100);
+  m.sync(200);
+  e.watch((f) => stamps.push(f.timestamp));
+  m.probe(a);
+  m.sync(300);
+  expect(stamps).toEqual([200]);
+  m.close();
+});
+
+it('reports the host’s timestamp for a mix dropped under a hold', () => {
+  const t = transport();
+  const m = mix<Part, Pose>(K, { transport: t });
+  const other = mix<Part, Pose>(K, { transport: t });
+  const stamps: number[] = [];
+  entryOf(m).watch((f) => stamps.push(f.timestamp));
+  t.sync(100);
+  const h = entryOf(other).hold();
+  t.sync(116);
+  t.drop(m);
+  m.probe(a);
+  t.sync(132);
+  expect(stamps).toEqual([116]);
+  h.free();
+  m.close();
+  other.close();
+});

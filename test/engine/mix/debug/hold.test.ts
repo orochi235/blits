@@ -569,3 +569,79 @@ it.each(['debugger', 'host', 'equal host'] as const)(
     m.close();
   },
 );
+
+/** Has a mix's `reduce` throw while `fails.now` is set. */
+function failing(history: boolean) {
+  const fails = { now: false };
+  const m = mix<object, Pose>(K, {
+    ...(history ? { history: { ms: 10_000, tape } } : {}),
+    reduce: () => {
+      if (fails.now) throw new Error('reduce failed');
+      return false;
+    },
+  });
+  return { m, e: entryOf(m), fails };
+}
+
+it('counts a second hold’s first gap from the host’s last sync, not the first hold’s clock', () => {
+  const { m, e } = setup();
+  const first = e.hold();
+  m.sync(200);
+  first.free();
+  const second = e.hold();
+  second.rate = 1;
+  m.sync(216);
+  expect(m.now).toBe(116);
+  second.free();
+  m.close();
+});
+
+it('starts a hold’s clock at the first sync that succeeds', () => {
+  const { m, e, fails } = failing(false);
+  const h = e.hold();
+  fails.now = true;
+  expect(() => m.sync(100)).toThrow('reduce failed');
+  fails.now = false;
+  m.sync(116);
+  expect(m.now).toBe(116);
+  expect(m.timestamp).toBe(116);
+  h.free();
+  m.close();
+});
+
+it.each([false, true])('steps from where the mix stands after a failed step, history %s', (kept) => {
+  const { m, e, fails } = failing(kept);
+  m.sync(100);
+  const h = e.hold();
+  fails.now = true;
+  expect(() => h.step(100)).toThrow('reduce failed');
+  fails.now = false;
+  h.step(20);
+  expect(m.now).toBe(120);
+  h.free();
+  m.close();
+});
+
+it('plays the whole host gap once a held sync that failed part way is made again', () => {
+  const { m, e } = setup();
+  let fail = false;
+  m.cue({ patch: clock, name: 'late' });
+  m.sync(150);
+  m.cue({ patch: clock, name: 'later' });
+  m.sync(200);
+  (m as unknown as { opts: { reduce: () => boolean } }).opts.reduce = () => {
+    if (fail && m.now > 100) throw new Error('reduce failed');
+    return false;
+  };
+  const h = e.hold();
+  h.seek(100);
+  h.rate = 0.5;
+  fail = true;
+  expect(() => m.sync(400)).toThrow('reduce failed');
+  expect(m.now).toBe(150);
+  fail = false;
+  m.sync(400);
+  expect(m.now).toBe(200);
+  h.free();
+  m.close();
+});

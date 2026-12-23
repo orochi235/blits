@@ -20,7 +20,6 @@ interface Ctl {
   frame: number;
   pending: Set<WeakRef<Any>>;
   held: Held | null;
-  hostTimestamp?: number;
   /** Puts `sync` back; null while it is the prototype's. */
   unsync: (() => void) | null;
 }
@@ -45,18 +44,13 @@ export function fit(t: Transport): void {
       // Refused before the frame is handed over, which a sync that throws does not end.
       t.validateSync(ts);
       flushEach(t);
-      const previous = c.hostTimestamp;
-      c.hostTimestamp = ts;
       const held = c.held;
       const seq = t.seq;
       try {
         if (!held?.active) t.syncChecked(ts);
         else held.sync(ts);
       } catch (error) {
-        if (t.seq === seq) {
-          if (previous === undefined) delete c.hostTimestamp;
-          else c.hostTimestamp = previous;
-        } else ageEach(t, c);
+        if (t.seq !== seq) ageEach(t, c);
         throw error;
       }
       ageEach(t, c);
@@ -64,7 +58,6 @@ export function fit(t: Transport): void {
   } else if (!wants && c.unsync !== null) {
     c.unsync();
     c.unsync = null;
-    delete c.hostTimestamp;
   }
 }
 
@@ -302,7 +295,7 @@ function recordFrame(
     t.frame = {
       seq,
       now: mix.sampled,
-      timestamp: mix.dropped ? mix.timestamp : (ctl.hostTimestamp ?? mix.timestamp),
+      timestamp: mix.clock.hostLast,
       probed: [],
       pulled: [],
       sent: [],

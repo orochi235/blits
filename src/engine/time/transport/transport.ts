@@ -128,7 +128,10 @@ export class Transport implements TransportApi {
   born = Number.NaN;
   /** The earliest mix time what history keeps in memory restores exactly. */
   floor = Number.NEGATIVE_INFINITY;
+  /** The timestamp of the last sync, the held clock's own while a debugger holds it. */
   last = Number.NaN;
+  /** The host's own timestamp at its last sync, which a debugger's hold leaves out of `last`. */
+  hostLast = Number.NaN;
   rebasing = false;
   private groupedRebase = false;
   replayRebaseGap = 0;
@@ -271,6 +274,7 @@ export class Transport implements TransportApi {
     c.now = this.now;
     c.u = this.u;
     c.last = timestamp;
+    c.hostLast = this.hostLast;
     c.seq = this.seq;
     c.offset = this.offset;
     c.pace = this.pace?.until(Number.POSITIVE_INFINITY) ?? null;
@@ -416,20 +420,24 @@ export class Transport implements TransportApi {
     this.syncChecked(timestamp);
   }
 
-  /** Advances after the sync entry has accepted the host time and caller. */
-  syncChecked(timestamp: number): void {
+  /**
+   * Advances after the sync entry has accepted the host time and caller. A debugger's hold gives its
+   * own `timestamp`, and the host's as `host`.
+   */
+  syncChecked(timestamp: number, host = timestamp): void {
     const members = [...this.members];
     for (const m of members) m.syncing = true;
     this.syncing = true;
     const before = this.now;
-    const { u, last, rebasing } = this;
+    const { u, last, hostLast, rebasing } = this;
+    this.hostLast = host;
     this.parked.look(this);
     try {
       try {
         this.syncAt(timestamp);
         this.parked.note(this.tape);
       } catch (error) {
-        this.cutShort(before, { u, last, rebasing }, members);
+        this.cutShort(before, { u, last, hostLast, rebasing }, members);
         throw error;
       }
       if (!Number.isNaN(before) && this.now > before) this.played(before, members);
@@ -452,7 +460,7 @@ export class Transport implements TransportApi {
    */
   private cutShort(
     before: number,
-    host: Pick<Transport, 'u' | 'last' | 'rebasing'>,
+    host: Pick<Transport, 'u' | 'last' | 'hostLast' | 'rebasing'>,
     members: readonly Member[],
   ): void {
     // No mix had moved, so the clock hadn't either: host time goes back, for the next to move both.
@@ -463,8 +471,15 @@ export class Transport implements TransportApi {
       // back to the last of their frames.
       const stood = this.frames.at(this.now);
       if (stood !== undefined && stood.at === this.now && stood.u < this.u) {
+        // A hold's clock runs at its own rate, so the host's timestamp goes back by its share.
+        const share =
+          !host.rebasing && this.last > host.last
+            ? (this.hostLast - host.hostLast) / (this.last - host.last)
+            : 1;
+        const back = stood.u + this.offset;
+        this.hostLast -= (this.last - back) * share;
         this.u = stood.u;
-        this.last = stood.u + this.offset;
+        this.last = back;
       }
     }
     for (const m of this.members) m.stirred = true;
