@@ -52,6 +52,10 @@ export function useGesture(o: GestureOptions) {
 
   // The score holds the pointer, not the handle pressed: a drag can unmount that handle.
   const capture = (e: PointerEvent) => o.svg.current?.setPointerCapture(e.pointerId);
+  /** A press that only selects, `null` for the background: nothing while a gesture is held. */
+  const select = (id: string | null) => {
+    if (!drag) o.onSelect(id);
+  };
   const begin = (e: PointerEvent, clip: Clip, handle: Handle) => {
     e.stopPropagation();
     if (!primary(e) || drag) return;
@@ -159,6 +163,7 @@ export function useGesture(o: GestureOptions) {
     drag,
     preview,
     dropLane,
+    select,
     begin,
     beginScrub,
     beginGroup,

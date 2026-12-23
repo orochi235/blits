@@ -133,7 +133,7 @@ function Lanes(props: ScoreLanesProps) {
       onPointerUp={g.onUp}
       onPointerCancel={g.reset}
       onLostPointerCapture={g.reset}
-      onPointerDown={() => onSelect(null)}
+      onPointerDown={() => g.select(null)}
     >
       <defs>
         <pattern
@@ -239,6 +239,7 @@ function Lanes(props: ScoreLanesProps) {
           played={played}
           ahead={ahead}
           onSelect={onSelect}
+          onPress={g.select}
           onFold={props.onFold}
           onLink={g.beginHeaderLink}
         />

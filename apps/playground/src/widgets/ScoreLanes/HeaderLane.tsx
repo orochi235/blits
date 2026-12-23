@@ -27,6 +27,8 @@ export interface HeaderLaneProps {
   played: string;
   ahead: string;
   onSelect(id: string): void;
+  /** A pointer press that selects it, unlike a key, only while no gesture is held. */
+  onPress(id: string): void;
   onFold?(id: string, folded: boolean): void;
   /** An Alt-press on its bar, which starts a link from the group's edge. */
   onLink?(e: PointerEvent, header: Header): void;
@@ -45,7 +47,7 @@ export function HeaderLane(p: HeaderLaneProps) {
   const selected = p.selected ? 'true' : undefined;
   const select = (e: PointerEvent) => {
     e.stopPropagation();
-    p.onSelect(hd.id);
+    p.onPress(hd.id);
   };
   const key = (e: KeyboardEvent, act: () => void) => {
     if (!activates(e)) return;

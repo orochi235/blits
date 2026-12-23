@@ -166,6 +166,22 @@ describe('ScoreLanes', () => {
     expect(onScrub).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the selection from a second pointer while a drag is held', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onSelect = vi.fn();
+    const h = { id: 'h', lane: 1, depth: 0, label: 'h', hue: 40, start: 0, end: 1000 };
+    const svg = mount({ clips: [clip({})], headers: [h], onSelect });
+    pointer(svg.querySelector('polygon[aria-label^="a,"]') as Element, 'pointerdown', 200);
+    const headerBar = svg.querySelector('polygon[aria-label^="h,"]') as Element;
+    pointer(svg, 'pointerdown', 900, { pointerId: 2 });
+    pointer(headerBar, 'pointerdown', 200, { pointerId: 2 });
+    expect(onSelect.mock.calls).toEqual([['a']]);
+    pointer(svg, 'pointerup', 200);
+    pointer(headerBar, 'pointerdown', 200);
+    pointer(svg, 'pointerdown', 900);
+    expect(onSelect.mock.calls).toEqual([['a'], ['h'], [null]]);
+  });
+
   it('scrubs to where the pointer is let go', () => {
     vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
     const onScrub = vi.fn();
