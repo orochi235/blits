@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A booker goes by the outside clock's own reading when host time starts again. It took the step back for time gone by, and
+  could move a booking the wrong way.
+
 - A sync that threw while a mix running back was held, made again, counts its host time once. A start given in host time could
   land early.
 

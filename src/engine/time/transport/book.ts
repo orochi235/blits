@@ -139,7 +139,8 @@ export class Book<I, O> implements Booker {
       for (const t of this.tracks.values()) for (const b of t.booked.values()) b.time += shift;
     }
     this.reads = c;
-    if (Number.isNaN(this.est)) this.est = c;
+    // A host clock that went back started again, and says nothing of how long went by.
+    if (Number.isNaN(this.est) || now < this.last) this.est = c;
     else {
       const est = this.est + (now - this.last);
       const residual = c - est;

@@ -702,6 +702,18 @@ describe('an outside clock apart from host time', () => {
     },
   );
 
+  it('books by the outside clock’s own reading when host time starts again', () => {
+    const { sync, both } = apart({ ahead: 100 });
+    sync(0, 1000);
+    sync(-10, 1016);
+    expect(both()).toEqual(
+      twice([
+        [1100, 0, 'canceled'],
+        [1116, 0, 'kept'],
+      ]),
+    );
+  });
+
   it('cancels what a voice cut short never reached, though host time passed it', () => {
     const { voice, sync, took } = apart({ ahead: 500, late: 0 });
     sync(0, 0);
