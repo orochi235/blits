@@ -1,3 +1,4 @@
+import { Ambient } from '../../nest.js';
 import type { Channel } from '../../types.js';
 import { hasArrayFields } from '../mix/debug/clone.js';
 import { clearAbsent, owned } from './blank.js';
@@ -12,20 +13,18 @@ const own = owned;
  */
 const lentKeys: string[] = [];
 const lentChannels: Channel<unknown>[] = [];
-let from = 0;
+const from = new Ambient(0);
 
 /** Begins a fold that may lend its pose objects, and gives what `closeLent` ends it with. */
 export function openLent(): number {
-  const outer = from;
-  from = lentKeys.length;
-  return outer;
+  return from.enter(lentKeys.length);
 }
 
 /** Copies each object lent since `openLent`, for `pose` to own; one that cannot be copied is cleared. */
 export function closeLent(pose: Record<string, unknown>, outer: number): void {
-  const start = from;
+  const start = from.now;
   if (lentKeys.length === start) {
-    from = outer;
+    from.now = outer;
     return;
   }
   let i = start;
@@ -38,7 +37,7 @@ export function closeLent(pose: Record<string, unknown>, outer: number): void {
     for (; i < lentKeys.length; i++) clearAbsent(pose, lentKeys[i] as string);
     lentKeys.length = start;
     lentChannels.length = start;
-    from = outer;
+    from.now = outer;
   }
 }
 
@@ -61,7 +60,7 @@ function lendable(value: unknown): boolean {
 export function take(channel: Channel<unknown>, key: string, value: unknown): unknown {
   if ((typeof value !== 'object' && typeof value !== 'function') || value === null) return value;
   if (!lendable(value)) return own(channel, value);
-  for (let i = from; i < lentKeys.length; i++) if (lentKeys[i] === key) return value;
+  for (let i = from.now; i < lentKeys.length; i++) if (lentKeys[i] === key) return value;
   lentKeys.push(key);
   lentChannels.push(channel);
   return value;
