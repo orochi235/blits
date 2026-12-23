@@ -29,6 +29,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   the values `touch(subject)` had recorded in that frame, before and after it, so a read back could show another subject's value, or call a
   channel `exact` whose step had read a value since replaced. A touch of one subject no longer shows in what another reads back.
 
+- A voice anchored with `resolver: 'next'` starts at the mark it waited for once a grid coarser than `history.ms` lands it, where
+  a history store had taken that mark and the voice moved to a later one.
+
 - `Mix.marks` and `Transport.marks` throw `HistoryMiss` only for a range that holds an announcement memory let go of, not for one
   between two of them.
 

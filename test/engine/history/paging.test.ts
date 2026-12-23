@@ -617,6 +617,49 @@ describe('history with a store', () => {
   });
 });
 
+describe.each(['alone', 'in a join', 'in an owner'])(
+  'a voice waiting %s at a mark that memory lets go of',
+  (how) => {
+    // The grid holds the mix's time at 200 while every mark passes.
+    const played = (paged: boolean) => {
+      const m = mix<string, P>(K, {
+        grid: 200,
+        history: { ms: paged ? 20 : 10000, tape, ...(paged && { store: memoryStore() }) },
+      }) as Mixer<string, P>;
+      const next = { after: { name: 'beat', score: 's', resolver: 'next' as const } };
+      m.sync(0);
+      m.sync(200);
+      for (const at of [190, 250, 350]) m.announce('beat', { at, score: 's' });
+      m.sync(220);
+      m.cue({
+        patch: ramp(1000),
+        anchor: { start: how === 'in a join' ? { all: [next] } : next },
+        owner: how === 'in an owner' ? m.owns({}) : undefined,
+      });
+      for (const t of [380, 390, 400]) m.sync(t);
+      return m;
+    };
+    const seen = (m: Mixer<string, P>) => [m.cued.at(-1)?.start, m.probe('a').x];
+
+    it('starts there', () => {
+      const expected = seen(played(false));
+      expect(expected[1]).toBe(15);
+      expect(seen(played(true))).toEqual(expected);
+    });
+
+    it('starts there again after a seek back to before it did', () => {
+      const again = (paged: boolean) => {
+        const m = played(paged);
+        for (const t of [401, 402]) m.sync(t);
+        m.seek(395);
+        m.sync(410);
+        return seen(m);
+      };
+      expect(again(true)).toEqual(again(false));
+    });
+  },
+);
+
 it('times a mark announced behind the clocks in memory as if none had been paged', async () => {
   const played = async (paged: boolean) => {
     const m = mix<string, P>(K, {

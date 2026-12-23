@@ -1,5 +1,6 @@
 import type { HistoryStore, Paged, PagedStream } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
+import { nextPicks } from '../time/resolve.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Transport } from '../time/transport/transport.js';
 import { endMarks } from './paged-marks.js';
@@ -217,7 +218,11 @@ export function pageTransport(transport: Transport): void {
     }
     const bookFrom = transport.u - late;
     const first = transport.frames.at(reach) ?? transport.frames.first;
-    const ends = endMarks(transport.announced, timeOf, first?.seq ?? transport.seq);
+    const firstSeq = first?.seq ?? transport.seq;
+    const ends = endMarks(transport.announced, timeOf, firstSeq);
+    // `next` looks from a waiting voice's start, which can lie before memory's reach.
+    for (const m of transport.members)
+      if (m.anchored > 0) for (const v of m.cued) nextPicks(m, v, reach, firstSeq, timeOf, ends);
     kept = [];
     for (const a of transport.announced) {
       const t = timeOf(a);
