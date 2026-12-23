@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A span with an unbounded `faster` child beside one that fills its budget alone speeds the first up just enough, where it
+  stopped about 1 ms short and spilled.
+
 - A span whose own `fit` speeds up a child with a rate written on its handle counts that child at the rate it keeps, so
   it spills where it used to run past its budget with `fell: false`. The fit sees such a child as `Claim.pinned`.
 

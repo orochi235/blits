@@ -191,6 +191,9 @@ function least(lo: number, hi: number, ok: (x: number) => boolean): number {
   return hi;
 }
 
+/** Past this factor, a layout still getting shorter is taken to do so without end. */
+const ENDLESS = 1e6;
+
 /**
  * Moves every child's rate by one factor toward the budget, before the span's fit: faster where
  * they run past it, each no faster than its `faster` allows, and slower where they leave room in
@@ -203,11 +206,14 @@ export function rescale(span: SpanClaim, kids: readonly Claim[], plan: FitPlan):
       ...plan,
       rate: kids.map((k, i) => Math.max(plan.rate[i] as number, Math.min(f, k.faster))),
     });
-    // An unbounded hint goes only as fast as still shortens the layout, to within 1 ms: past that
-    // it gains nothing, and rate Infinity plays a child in no time.
+    // An unbounded hint that no finite factor makes fit goes only as fast as still shortens the
+    // layout, to within 1 ms: past that it gains nothing, and rate Infinity plays a child in no time.
+    // A budget the shortest layout just meets fits at a finite one only where the layout gets there.
     if (top === Number.POSITIVE_INFINITY) {
       const shortest = layout(span, kids, at(top)).length;
-      if (!(shortest < span.left + plan.allow))
+      const reached =
+        fits(span, kids, at(top)) && layout(span, kids, at(ENDLESS)).length <= shortest;
+      if (!(shortest < span.left + plan.allow) && !reached)
         top = least(1, top, (f) => layout(span, kids, at(f)).length <= shortest + 1);
     }
     return at(least(1, top, (f) => fits(span, kids, at(f))));

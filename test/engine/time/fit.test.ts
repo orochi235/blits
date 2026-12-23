@@ -142,6 +142,26 @@ describe('settle', () => {
     expect(plan.skip).toEqual([false]);
   });
 
+  it.each([
+    ['together', [kid(100), kid(200, { faster: Infinity })], 2],
+    ['together', [kid(100), kid(200, { faster: Infinity }), kid(5000, { faster: Infinity })], 50],
+    ['stagger', [kid(200, { faster: Infinity }), kid(75, { floor: 25 })], 4],
+  ] as const)(
+    'speeds up just enough beside a child that fills the budget alone, %s',
+    (order, kids, rate) => {
+      const { plan, fell } = settle(span(100, { order }), kids, defaultFit, 'instant');
+      expect(fell).toBe(false);
+      expect(Math.max(...plan.rate)).toBeCloseTo(rate, 6);
+    },
+  );
+
+  it('keeps a modest rate where a queue meets its budget only at an endless one', () => {
+    const kids = [kid(100), kid(100, { faster: Infinity })];
+    const { plan, fell } = settle(span(100), kids, defaultFit, 'overrun');
+    expect(fell).toBe(true);
+    expect(plan.rate[1]).toBeLessThan(1000);
+  });
+
   it('allows a paused predecessor and a finite child to start together', () => {
     const s = span(Infinity, { order: 'together' });
     const kids = [kid(Infinity), kid(100)];
