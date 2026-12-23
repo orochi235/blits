@@ -791,6 +791,13 @@ it('shows the extent and fades of an unsampled collapsed header', () => {
   expect(points).toEqual(['247.5,29 355,24 785,24 892.5,29', '247.5,29 355,24 785,24 892.5,29']);
 });
 
+it('draws no collapsed bar for a row waiting for its placement', () => {
+  const svg = mount({ open: false, clips: [clip({})] });
+  expect(svg.querySelector('polygon')).not.toBeNull();
+  act(() => updateScore({ clips: [clip({ pending: true })] }));
+  expect(svg.querySelector('polygon')).toBeNull();
+});
+
 it('keeps a collapsed scrub active across callback updates and ends it when the view changes', () => {
   vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
   const started = vi.fn();
