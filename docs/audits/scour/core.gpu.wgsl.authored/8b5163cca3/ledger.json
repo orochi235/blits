@@ -41,6 +41,83 @@
    "at": "2026-12-20T01:09:49.453Z",
    "matcher": "gpt-6.2-sol",
    "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3388504,
+   "minutes": 2.6209666666666664,
+   "at": "2026-12-23T00:15:58.429Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3010869,
+   "minutes": 2.385616666666667,
+   "at": "2026-12-23T00:18:33.084Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3288698,
+   "minutes": 2.5646666666666667,
+   "at": "2026-12-23T00:21:18.084Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2818545,
+   "minutes": 2.1668333333333334,
+   "at": "2026-12-23T00:23:33.587Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2860608,
+   "minutes": 2.3059666666666665,
+   "at": "2026-12-23T00:26:01.471Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.33965069999999997,
+   "minutes": 2.7696666666666667,
+   "at": "2026-12-23T00:28:56.575Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3222173,
+   "minutes": 2.8827333333333334,
+   "at": "2026-12-23T00:31:58.861Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -508,7 +585,7 @@
    "id": "D14",
    "claim": "A flat cubic Bézier can amplify progress rounding near its midpoint",
    "where": "src/gpu/wgsl/easing.ts:25 (blits_bezier)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Tween 0 to 1000 over 1000 ms with `{ bezier: [1, 0, 0, 1] }` and sample at 500.00002 ms. The shader rounds normalized progress to 0.5 and immediately returns 0.5. Since this curve's x is `0.5 + 4 * (t - 0.5)^3`, the CPU parameter is about 0.50171 and the output is about 502.56. The shader comment's parameter-error bound fails around the horizontal tangent of x.",
    "fix": [
     "src/gpu/runners/motion.ts",
@@ -519,11 +596,13 @@
    "cause": "the inverse near a stationary x magnifies f32 progress error",
    "confidence": "sure",
    "sightings": [
-    1
+    1,
+    6
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     6
     ]
    },
    "carried": {
@@ -1194,12 +1273,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4
     ]
    }
   },
@@ -1327,6 +1408,257 @@
      3
     ]
    }
+  },
+  {
+   "id": "D48",
+   "claim": "A local named f32 can break a table call's generated casts",
+   "where": "src/gpu/wgsl/authored.ts:241 (boundBody)",
+   "severity": "medium",
+   "scenario": "In a shader with a grid table, write `let f32 = phase; out.v = table_grid(f32, 0);`. The local is a valid use of a predeclared name and the table call takes the local's value as its column. The rewrite puts `f32(f32)` and `f32(0)` within that local's scope, where the call target resolves to the local value. The shader should compile and look up the given coordinates.",
+   "size": "function",
+   "cause": "injected casts use a shadowable name",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "src/gpu/kernel.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "An unbounded glide loses early travel when the rest point is far from its origin",
+   "where": "src/gpu/wgsl/closed.ts:184 (sprung)",
+   "severity": "medium",
+   "scenario": "Release an unbounded glide at 0 px with velocity 1000 px/s, a 1000 ms coast constant, and sample 0.10001 ms into the coast (for example, in a frame just after a staggered release). The CPU gives roughly 0.100005 px. The shader computes the tiny travel by adding 1000 to an already-rounded distance near -1000, so the nearest possible separately rounded results are about 0.0999756 and 0.1000366 px. Either misses the documented agreement tolerance at that position.",
+   "size": "function",
+   "cause": "cancellation against the rest position",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Copying the subject loses its documented field names",
+   "where": "src/gpu/wgsl/authored.ts:225 (boundBody)",
+   "severity": "medium",
+   "scenario": "With `fields: { x: 'f32' }`, write `let cell = subject; out.v = cell.x;` in a shader patch. The copy of the subject is allowed through unchanged and has the kernel's `s_x` field, while the access through `cell` keeps the authored name `x`, so the shader fails to compile. Reading the same documented field directly through `subject.x` works.",
+   "fix": [
+    "src/gpu/kernel.ts"
+   ],
+   "size": "design",
+   "cause": "field binding depends on the receiver's spelling",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Critical springs lose early displacement when the goal is far from the release point",
+   "where": "src/gpu/wgsl/closed.ts:186 (sprung)",
+   "severity": "medium",
+   "scenario": "Sample a critically damped spring with angular frequency 10 rad/s, released from rest at 0 toward 10000, at 1 ms. The CPU position is about 0.496679. The GPU stores a position relative to the goal near -9999.503, then adds 10000. At that magnitude the resulting positions are spaced by 0.0009765625. Even the nearest, 0.4970703125, misses the documented agreement tolerance of about 0.0000597. This affects early reads of springs covering ordinary scene distances.",
+   "size": "function",
+   "cause": "cancellation when reconstructing position from the goal-relative f32 distance",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A bounded glide can settle an unrelated axis before it reaches a hard edge",
+   "where": "src/gpu/wgsl/closed.ts:104 (blits_closed_bound)",
+   "severity": "medium",
+   "scenario": "Use the two-axis hard-stop glide from test/gpu/motion.gpu.ts with from [99999.997, 50], upper bounds [100000, 100], velocity [200, 0.05], ms 1000, and settle 0.1. At release the first axis is still inside the edge and moving at 200 on the CPU, so the second axis remains at 50. The packed first origin and goal both become 100000. Even though the stored CROSS branch is correct, the shader computes left = 1 and treats the first axis as stopped at release. Both axes then pass the settle check, and the second axis jumps to its coast goal immediately. The difference on the second axis exceeds f32 rounding even though its own inputs are unchanged.",
+   "fix": [
+    "src/gpu/run-row.ts"
+   ],
+   "size": "design",
+   "cause": "crossing time recomputed from separately rounded endpoints",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Integer lookup coordinates can select an adjacent table cell",
+   "where": "src/gpu/wgsl/authored.ts:241 (boundBody)",
+   "severity": "low",
+   "scenario": "A shader backs a 16,777,218-by-1 row with distinct values in its last two cells and reads it with the documented i32 coordinate via table_samples(16777217i, 0i). On a device that can bind the roughly 64 MiB table, the rewrite converts x to 16,777,216 as f32 and reads the preceding cell. The JS at callback reads cell 16,777,217.",
+   "size": "design",
+   "cause": "integer indices are converted to f32 before indexing",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Distinct linear easing stops can distort a short continuous ramp on the GPU",
+   "where": "src/gpu/wgsl/easing.ts:71 (blits_ease_points)",
+   "severity": "low",
+   "scenario": "Use linear points [[0, 0], [0, 0.5], [1, 0.50001], [1, 1]] for a short continuous fade within a longer tween. At the exactly representable progress 0.5000050067901611, the CPU returns about 0.500679 while the GPU returns 0.5, outside the agreement tolerance. Both endpoints survive packing as distinct points and the easing has no jump, so neither the collapsed-breakpoint guard nor the documented jump allowance applies.",
+   "fix": [
+    "src/gpu/runner.ts"
+   ],
+   "size": "function",
+   "cause": "separately rounded breakpoints change the slope of the interval",
+   "confidence": "sure",
+   "recurs": "D47",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A bounded glide loses early travel accuracy because the coast subtracts a rounded exponential from one",
+   "where": "src/gpu/wgsl/closed.ts:110 (blits_closed_bound)",
+   "severity": "low",
+   "scenario": "Start a bounded glide at 0 px toward a hard edge at 1000 px, at 1000 px/s with a 60 s friction time constant. Sample 1 ms after release, while the coast is still well inside the edge. Rounding the exponential to f32 and subtracting it from one gives about 1.00134 px on the GPU, versus about 0.99999 px on the CPU. The time is exactly representable in the row's milliseconds and there is no jump at this sample.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation in the f32 coast's 1 - exp(-dt / tau)",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A flat Bézier can invert to the wrong progress even when its input is exactly representable",
+   "where": "src/gpu/wgsl/easing.ts:37 (blits_bezier)",
+   "severity": "low",
+   "scenario": "Use cubic-bezier(1, 1/3, 0, 2/3) for a unit transition and sample progress 0.4999999403953552, exactly representable in f32. With separate f32 rounding at each operation, the WGSL solver returns about 0.49670, below even the CPU value at the preceding f32 progress (about 0.49718). The existing ruling covers rounding the input progress and then solving it accurately. Here progress arrives exact and the rounded polynomial evaluations move the inverse beyond either adjacent f32 input.",
+   "fix": [
+    "src/gpu/wgsl/easing.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation in Horner evaluation of the nearly flat x polynomial",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Distinct shader patches can collide on a pipeline override ID when their helpers are combined",
+   "where": "src/gpu/wgsl/authored.ts:271 (scopedHelpers)",
+   "severity": "medium",
+   "scenario": "Fold two shader patches together with helpers `@id(0) override gain: f32 = 1.0;` and `@id(0) override gain: f32 = 2.0;`, each reading its gain in the body. Each patch compiles alone using its default, but the combined module contains two overrides with ID 0 even though their names have different prefixes. WGSL requires unique IDs across the module, so the patches cannot fold together.",
+   "fix": [
+    "src/gpu/kernel.ts"
+   ],
+   "size": "design",
+   "cause": "module-wide numeric IDs survive helper scoping",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A coast can snap to its destination on the GPU at release while the CPU still shows its origin",
+   "where": "src/gpu/wgsl/closed.ts:174 (solved)",
+   "severity": "medium",
+   "scenario": "Release an unbounded scalar glide from 0 with `ms: 1000`, `settle: 0.3`, and `velocity: 0.1 + 0.2`. At release the CPU sees a speed and remaining distance of 0.30000000000000004, both above settle, and outputs 0. The packed speed, goal, and settle all round to the same f32. Because the GPU treats equality as settled, it outputs about 0.3 immediately. Shifting the release-relative time one f32 step either way from zero leaves the CPU output at its origin.",
+   "fix": [
+    "src/gpu/run-row.ts",
+    "src/gpu/runners/motion.ts"
+   ],
+   "size": "design",
+   "cause": "settle predicate uses rounded distances and velocities",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "carried": {
@@ -1405,7 +1737,7 @@
   "lines": 568
  },
  "lines": 830,
- "reviewAt": "0515116f3bcb2b0a203dc5a3cbe553d1dc1d01c4",
+ "reviewAt": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
  "fixMoves": [
   {
    "run": 393,
@@ -1413,6 +1745,21 @@
    "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
    "to": "0515116f3bcb2b0a203dc5a3cbe553d1dc1d01c4",
    "changed": true
+  },
+  {
+   "run": 414,
+   "after": 3,
+   "from": "0515116f3bcb2b0a203dc5a3cbe553d1dc1d01c4",
+   "to": "e1ce45041a4951c19aa5393a0caa08734055b911",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "e1ce45041a4951c19aa5393a0caa08734055b911",
+   "to": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "kept": 1
   }
  ]
 }

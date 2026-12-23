@@ -1,0 +1,291 @@
+{
+ "run": 462,
+ "areas": [
+  {
+   "area": "core.gpu.wgsl.authored",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b1f601a8baf1c296b908fa3e1e8ddbcde1211831",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/gpu/kernel.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/gpu/kernel.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/gpu/kernel.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/closed.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/closed.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/closed.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/gpu/run-row.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "src/gpu/run-row.ts",
+        "src/gpu/runners/motion.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/easing.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runner.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- `[D50]` copying `subject` loses its field names (scour): fixed a44c42d6e. Struct members now carry the author's names. Only names WGSL reserves, or ones starting `__` or `blits_`, keep a prefix. A bare `params` is refused when the patch is made.",
+       "sha": "a44c42d6e"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- `[D48]` a local named `f32` breaks a table call's casts (scour): fixed fc1533c89.",
+       "sha": "fc1533c89"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- `[D57]` two patches' override `@id`s collide (scour): fixed ef9c695e2.",
+       "sha": "ef9c695e2"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- `[D55]` a bounded glide loses early travel (scour): fixed 18306294f. Each law now also gives how far it has moved, and the position is taken from the nearer end. D49, D51, D52, D55 and D58 share this commit because they change the same functions, and the row change alone failed two existing tests.",
+       "sha": "18306294f"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- `[D49]` an unbounded glide loses early travel (scour): fixed 18306294f. The ruling's coast form had its sign reversed; I used `y0 * expm1(-t/tau)`.",
+       "sha": "18306294f"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- `[D51]` a critical spring loses early displacement (scour): fixed 18306294f. The underdamped and overdamped forms in the ruling still cancelled at far goals, so I used forms with no such subtraction.",
+       "sha": "18306294f"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- `[D52]` a bounded glide settles another axis before it reaches its edge (scour): fixed 18306294f. The row carries the f64 distance and the crossing time. This costs one more f32 per axis for springs and glides, two for bounded glides, plus short series loops in the shader early in a run. I did not benchmark it.",
+       "sha": "18306294f"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- `[D58]` a coast snaps to its goal at release (scour): fixed 18306294f. The reported case is a true tie once packed, so a distance or speed is also packed on its own side of `settle`, at most one f32 step off. A `settle` measured as a length across axes can still tie.",
+       "sha": "18306294f"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- `[D56]` a flat Bézier inverts wrongly (scour): fixed d3277adb0. It expands about the start, middle or end rather than the ruling's flattest point, which still missed on 26 of 405 curves in a throwaway sweep. The committed form missed on none of about 19,600 samples; the old solver missed on 47 curves.",
+       "sha": "d3277adb0"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- `[D54]` close `linear` stops distort a ramp (scour): fixed 77433ead5. This recurs from D47. One per-segment check now replaces D47's, and it also covers where the first and last segments run on to 0 and 1.",
+       "sha": "77433ead5"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour462-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 451,
+       "total": 451
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.928275623333334,
+     "minutes": 22.76597777777778
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.wgsl.channels",
+   "ledgerCommit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b1f601a8baf1c296b908fa3e1e8ddbcde1211831",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/gpu/eligible.ts",
+        "src/gpu/wgsl/lch.ts",
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/gpu/eligible.ts",
+        "src/gpu/kernel.ts",
+        "src/gpu/wgsl/channels.ts",
+        "src/gpu/row-clock.ts",
+        "src/gpu/table.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/over.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/timing.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- `[D32]` near-complementary ink roles take the opposite hue arc (scour): fixed ac6377436. Such pairs of `keys` stops now fold on the CPU, with a reason. Pairs are checked again only when a role's members change. Moving values, values made per subject, and a third color folded with an earlier blend stay on the GPU, as `docs/decisions.md` records.",
+       "sha": "ac6377436"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- `[D34]` near-opposite headings reverse a role (scour): fixed ac6377436, by the same check. As the ruling allows, a shader's or motion's own heading is not checked and can still turn the other way.",
+       "sha": "ac6377436"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- `[D33]` ordered layers skip the white snap for folded free colors (scour): fixed fd4ae52f6.",
+       "sha": "fd4ae52f6"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- `[D36]` hard mix turns complementary inputs black (scour): fixed 61ba4b629. This recurs from D11, whose one-ulp expectation it replaces, as recorded in `docs/decisions.md`.",
+       "sha": "61ba4b629"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- `[D37]` a frozen staggered subject reports clock hold time as its lag (scour): fixed 568283696.",
+       "sha": "568283696"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour462-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 451,
+       "total": 451
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.964137811666667,
+     "minutes": 11.38298888888889
+    }
+   ]
+  }
+ ],
+ "commit": "b1f601a8baf1c296b908fa3e1e8ddbcde1211831",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T03:38:14.879Z",
+ "landing": "left out: scour462-group-b1 is not in main; red: batch/2026-12-23-scour462 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-23-scour462; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-462",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 5,
+   "ok": true,
+   "commits": 2,
+   "verify": {
+    "ok": true,
+    "files": 45,
+    "testFiles": {
+     "failed": 0,
+     "passed": 453,
+     "total": 453
+    }
+   },
+   "costUsd": 0.249235,
+   "at": "2026-12-23T04:32:48.127Z"
+  }
+ ]
+}

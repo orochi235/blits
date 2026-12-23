@@ -7,8 +7,6 @@
   "src/gpu/wgsl/lch.ts",
   "src/gpu/wgsl/literal.ts",
   "src/gpu/wgsl/over.ts",
-  "src/gpu/wgsl/shader-bindings.ts",
-  "src/gpu/wgsl/source.ts",
   "src/gpu/wgsl/timing.ts"
  ],
  "occasions": [
@@ -44,6 +42,61 @@
    "at": "2026-12-10T01:42:56.487Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.35770979999999997,
+   "minutes": 2.1984,
+   "at": "2026-12-23T01:02:50.893Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3917637,
+   "minutes": 2.066116666666667,
+   "at": "2026-12-23T01:04:57.188Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3808568,
+   "minutes": 1.9980499999999999,
+   "at": "2026-12-23T01:06:59.257Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3737335,
+   "minutes": 2.278916666666667,
+   "at": "2026-12-23T01:09:18.650Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4561075,
+   "minutes": 2.5120833333333334,
+   "at": "2026-12-23T01:11:52.297Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -558,6 +611,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.source",
+    "id": "D19"
    }
   },
   {
@@ -577,6 +634,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.source",
+    "id": "D20"
    }
   },
   {
@@ -691,6 +752,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.source",
+    "id": "D21"
    }
   },
   {
@@ -713,6 +778,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.source",
+    "id": "D22"
    }
   },
   {
@@ -799,6 +868,159 @@
    "sources": {
     "codex": [
      3
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.source",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "GPU ink roles can take the opposite hue arc for nearly complementary colors",
+   "where": "src/gpu/wgsl/channels.ts:73 (roleLerpWgsl)",
+   "severity": "medium",
+   "scenario": "Crossfade two equally weighted ink(screen()) role members with opaque OKLab values [0.65, 0.1, 0.1, 1] and [0.65, -0.1, -0.1 + 1e-10, 1]. The CPU takes the positive hue arc. Changing the last chromatic coordinate to -0.1 - 1e-10 makes the CPU take the negative arc. Both endpoints pack to the same f32 values in the two cases, and the GPU role supplies a hue sense of zero, so it follows the same arc in both. One midpoint is consequently about half a hue turn from the CPU result. The keyframe path carries a hue sense computed before packing.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/wgsl/lch.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "no pre-rounding hue direction for role interpolation",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Ordered GPU layers skip the white snap for folded free colors",
+   "where": "src/gpu/wgsl/channels.ts:442 (blended)",
+   "severity": "medium",
+   "scenario": "Feed an opaque hardMix stack a folded additive gray with RGB axes 0.9999995, as produced by folding white into color(add) at weight 0.9999995. The CPU converts the tagged pose to OKLab and applies clippedOf, which snaps the layer to white. The GPU takes its tagged fast path and stores the original sub-white value. Over black, hardMix then gives white on the CPU and black on the GPU.",
+   "size": "function",
+   "cause": "tagged stack input bypasses the layer's RGB edge snapping",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Rounding near-opposite headings can reverse a role's visible direction",
+   "where": "src/gpu/wgsl/channels.ts:152 (blits_role_turn)",
+   "severity": "medium",
+   "scenario": "Give two equally weighted members of one role headings 0 and 179.999999 degrees on angle(). The CPU's mean takes the shorter positive arc and folds to about +90 degrees. The GPU receives exactly 180 for the second heading, enters its cancellation branch, and folds to -90 degrees. A heading produced just below the half turn by interpolation can therefore point in the opposite direction even with both voices held at fixed times.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/kernel.ts",
+    "src/gpu/wgsl/channels.ts",
+    "src/gpu/row-clock.ts",
+    "src/gpu/table.ts"
+   ],
+   "size": "design",
+   "cause": "rounded headings determine antipodal cancellation",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Large stagger offsets can erase the pass correction and leave the phase at zero",
+   "where": "src/gpu/wgsl/timing.ts:93 (blits_clock)",
+   "severity": "low",
+   "scenario": "Run a beginless reverse loop of a 0.25 ms linear keys patch with registered stagger delays of 0 and 10,000,000.5 ms, within the supported delay spread. When the leading subject's raw time is -0.125 ms, the row base is -0.25 ms and the delayed subject's rebased time is -10,000,000.375 ms. The GPU retains -0.375 in the low part and detects that its quotient of -40,000,000 is too high, but subtracting 1 from that f32 leaves it unchanged. The remainder clamps to zero instead of giving phase 0.5, even though the CPU time is halfway through the pass and lies far outside the documented seam tolerance.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/row-clock.ts"
+   ],
+   "size": "design",
+   "cause": "pass offset correction uses a float too coarse to represent adjacent passes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Hard mix turns ordinary complementary inputs black on the GPU",
+   "where": "src/gpu/wgsl/over.ts:30 (AXES.hardMix)",
+   "severity": "medium",
+   "scenario": "Lay a full-opacity linear gray layer of 0.9 over a linear gray base of 0.1 using the documented blits_lay helper. The CPU hardMix rule tests 0.1 + 0.9 >= 1 and returns white. The shader compares the smaller component to 1 minus the larger one. Packed 0.9 subtracts to about 0.100000024 while packed 0.1 is about 0.100000001, so the shader returns black on all three axes.",
+   "size": "function",
+   "cause": "subtractive comparison moves the hard-mix boundary",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A frozen staggered subject reports clock hold time as its shader lag",
+   "where": "src/gpu/wgsl/timing.ts:196 (blits_take)",
+   "severity": "medium",
+   "scenario": "Use shaderPatch with a read callback and WGSL that each output lag, a subject staggered by 200 ms, and freeze before the voice starts. At voice time 100 ms the CPU supplies the subject's configured 200 ms delay, while the GPU subtracts the held clock at voice time zero and reports 100 ms. The GPU lag changes frame by frame while the configured stagger stays fixed. The motion runner separately uses clock_lag and needs the hold correction there.",
+   "size": "line",
+   "cause": "configured delay reconstructed from the frozen clock",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
@@ -897,5 +1119,24 @@
   ],
   "after": 8
  },
- "lines": 966
+ "lines": 966,
+ "reviewAt": "6c71b3c64ffe20d8f18e7f71daaaefa95ac4c7c5",
+ "fixMoves": [
+  {
+   "run": 331,
+   "after": 3,
+   "from": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+   "to": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+   "to": "6c71b3c64ffe20d8f18e7f71daaaefa95ac4c7c5",
+   "kept": 0.701,
+   "lost": 2
+  }
+ ]
 }

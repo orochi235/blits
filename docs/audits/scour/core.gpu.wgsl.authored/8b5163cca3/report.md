@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.gpu.wgsl.authored` (5 files, 830 lines)
 `8b5163cca3`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.07. `skulkr scour report core.gpu.wgsl.authored` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.98). The next defect should cost about $0.32. `skulkr scour report core.gpu.wgsl.authored` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,8 +16,15 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        2 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.18 |    $0.18 |     1.7 |
-|   2 | codex  |        5 |   4 |        5 |   4 |   1 |        6.5 |    1.5 |    44.4% | $0.20 |    $0.08 |     1.8 |
-|   3 | codex  |        5 |   4 |        9 |   7 |   2 |       17.2 |    8.2 |    49.5% | $0.20 |    $0.06 |     2.0 |
+|   2 | codex  |        5 |   4 |        4 |   3 |   1 |        4.8 |    0.8 |    36.0% | $0.20 |    $0.09 |     1.8 |
+|   3 | codex  |        5 |   4 |        8 |   7 |   1 |       15.0 |    7.0 |    68.1% | $0.20 |    $0.07 |     2.0 |
+|   4 | codex  |        4 |   3 |       11 |  10 |   1 |       27.9 |   16.9 |    78.1% | $0.34 |    $0.08 |     2.6 |
+|   5 | codex  |        2 |   2 |       13 |  12 |   1 |       39.4 |   26.4 |    82.3% | $0.30 |    $0.09 |     2.4 |
+|   6 | codex  |        4 |   2 |       15 |  13 |   2 |       50.2 |   35.2 |    72.0% | $0.33 |    $0.10 |     2.6 |
+|   7 | codex  |        2 |   2 |       17 |  15 |   2 |       65.2 |   48.2 |    75.6% | $0.28 |    $0.11 |     2.2 |
+|   8 | codex  |        3 |   1 |       18 |  14 |   4 |       39.4 |   21.4 |    58.8% | $0.29 |    $0.12 |     2.3 |
+|   9 | codex  |        3 |   1 |       19 |  15 |   2 |       69.0 |   50.0 |    58.1% | $0.34 |    $0.13 |     2.8 |
+|  10 | codex  |        3 |   0 |       19 |  13 |   4 |       38.0 |   19.0 |    43.5% | $0.32 |    $0.15 |     2.9 |
 
 ## Estimates
 
@@ -26,7 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         9 |       27 |        3.0 |   18.3 |    38.5% |       – |
+| codex       | Chao2     |         7 |       11 |       16.1 |    5.1 |    27.1% |       – |
+| all sources | Chao2     |        16 |       37 |       10.0 |   27.6 |    38.4% |       – |
 
 ## Defects
 
@@ -47,7 +55,7 @@ Each source's column counts the occasions that found the defect.
 | D11 | A helper named params hides the runner's parameter reads                                                                      | src/gpu/wgsl/shader-scope.ts:51 (shaderScope)       |     – |     0 | medium   |
 | D12 | Namespacing a helper can invalidate WGSL attribute arguments                                                                  | src/gpu/wgsl/shader-scope.ts:49 (shaderScope)       |     – |     0 | low      |
 | D13 | Rounded linear easing breakpoints can fire a jump early                                                                       | src/gpu/wgsl/easing.ts:51 (blits_ease_points)       |     – |     0 | low      |
-| D14 | A flat cubic Bézier can amplify progress rounding near its midpoint                                                           | src/gpu/wgsl/easing.ts:25 (blits_bezier)            |     1 |     1 | low      |
+| D14 | A flat cubic Bézier can amplify progress rounding near its midpoint                                                           | src/gpu/wgsl/easing.ts:25 (blits_bezier)            |     1 |     2 | medium   |
 | D15 | A glide can move backwards on its first GPU sample after release                                                              | src/gpu/wgsl/closed.ts:61 (blits_closed_coast)      |     – |     0 | low      |
 | D16 | A bounded glide skips a hard stop that occurs at release                                                                      | src/gpu/wgsl/closed.ts:185 (closedWgsl)             |     – |     0 | medium   |
 | D17 | A tween loses visible early progress when its remaining share rounds near one.                                                | src/gpu/wgsl/closed.ts:145 (closedWgsl)             |     – |     0 | low      |
@@ -74,10 +82,21 @@ Each source's column counts the occasions that found the defect.
 | D38 | Helpers are rejected when they use an authored type constructor whose name matches a table name                               | src/gpu/wgsl/shader-bindings.ts:58 (checkHelpers)   |     – |     0 | low      |
 | D39 | A comparison can prevent a parenthesized binding from being rewritten.                                                        | src/gpu/wgsl/source.ts:133 (constructorEnd)         |     1 |     2 | medium   |
 | D40 | Binding a grouped receiver can merge it with a control keyword                                                                | src/gpu/wgsl/authored.ts:189 (boundMembers)         |     2 |     1 | medium   |
-| D41 | Scoping helper names can corrupt a variable's address space                                                                   | src/gpu/wgsl/authored.ts:260 (scopedHelpers)        |     2 |     2 | medium   |
+| D41 | Scoping helper names can corrupt a variable's address space                                                                   | src/gpu/wgsl/authored.ts:260 (scopedHelpers)        |     2 |     3 | medium   |
 | D42 | Packing a nearly flat Bézier for the GPU can erase its midpoint offset                                                        | src/gpu/wgsl/easing.ts:35 (blits_bezier)            |     2 |     1 | low      |
 | D43 | The overdamped spring loses position accuracy just above the series cutoff                                                    | src/gpu/wgsl/closed.ts:51 (blits_closed_over)       |     2 |     1 | low      |
 | D44 | Authored shaders can reference kernel timing structs.                                                                         | src/gpu/wgsl/authored.ts:99 (ENGINE)                |     3 |     1 | low      |
 | D45 | Table binding intercepts calls to an explicitly declared module helper.                                                       | src/gpu/wgsl/authored.ts:212 (boundBody)            |     3 |     1 | medium   |
 | D46 | Deduplicating identical helpers makes their mutable state shared across patches.                                              | src/gpu/wgsl/authored.ts:328 (authored)             |     3 |     1 | medium   |
 | D47 | A continuous linear easing ramp can become a discontinuous jump on the GPU.                                                   | src/gpu/wgsl/easing.ts:64 (blits_ease_points)       |     3 |     1 | low      |
+| D48 | A local named f32 can break a table call's generated casts                                                                    | src/gpu/wgsl/authored.ts:241 (boundBody)            |     4 |     4 | medium   |
+| D49 | An unbounded glide loses early travel when the rest point is far from its origin                                              | src/gpu/wgsl/closed.ts:184 (sprung)                 |     4 |     2 | medium   |
+| D50 | Copying the subject loses its documented field names                                                                          | src/gpu/wgsl/authored.ts:225 (boundBody)            |     4 |     1 | medium   |
+| D51 | Critical springs lose early displacement when the goal is far from the release point                                          | src/gpu/wgsl/closed.ts:186 (sprung)                 |     5 |     2 | medium   |
+| D52 | A bounded glide can settle an unrelated axis before it reaches a hard edge                                                    | src/gpu/wgsl/closed.ts:104 (blits_closed_bound)     |     5 |     1 | medium   |
+| D53 | Integer lookup coordinates can select an adjacent table cell                                                                  | src/gpu/wgsl/authored.ts:241 (boundBody)            |     6 |     1 | low      |
+| D54 | Distinct linear easing stops can distort a short continuous ramp on the GPU                                                   | src/gpu/wgsl/easing.ts:71 (blits_ease_points)       |     6 |     2 | low      |
+| D55 | A bounded glide loses early travel accuracy because the coast subtracts a rounded exponential from one                        | src/gpu/wgsl/closed.ts:110 (blits_closed_bound)     |     7 |     1 | low      |
+| D56 | A flat Bézier can invert to the wrong progress even when its input is exactly representable                                   | src/gpu/wgsl/easing.ts:37 (blits_bezier)            |     7 |     3 | low      |
+| D57 | Distinct shader patches can collide on a pipeline override ID when their helpers are combined                                 | src/gpu/wgsl/authored.ts:271 (scopedHelpers)        |     8 |     1 | medium   |
+| D58 | A coast can snap to its destination on the GPU at release while the CPU still shows its origin                                | src/gpu/wgsl/closed.ts:174 (solved)                 |     9 |     1 | medium   |

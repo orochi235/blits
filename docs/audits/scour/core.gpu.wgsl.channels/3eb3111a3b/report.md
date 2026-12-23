@@ -1,11 +1,11 @@
 # core.gpu.wgsl.channels: saturation
 
-Repeated blind reviews of the area `core.gpu.wgsl.channels` (8 files, 966 lines) at the frozen commit
+Repeated blind reviews of the area `core.gpu.wgsl.channels` (6 files, 966 lines) at the frozen commit
 `3eb3111a3b`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report core.gpu.wgsl.channels` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: the next defect would cost about $0.41, over the limit of $0.36 (4× the $0.09 going rate). The next defect should cost about $0.41. `skulkr scour report core.gpu.wgsl.channels` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,9 +15,14 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        6 |   4 |        6 |   6 |   0 |          – |      – |        – | $0.44 |    $0.07 |     3.5 |
-|   2 | codex  |        6 |   4 |       12 |  12 |   0 |       45.0 |   33.0 |    84.6% | $0.37 |    $0.07 |     4.0 |
-|   3 | codex  |        8 |   4 |       17 |  14 |   3 |       38.8 |   21.8 |    57.6% | $0.64 |    $0.09 |     5.6 |
+|   1 | codex  |        6 |   4 |        5 |   5 |   0 |          – |      – |        – | $0.44 |    $0.09 |     3.5 |
+|   2 | codex  |        6 |   4 |       11 |  11 |   0 |       38.5 |   27.5 |    83.3% | $0.37 |    $0.07 |     4.0 |
+|   3 | codex  |        8 |   4 |       16 |  14 |   2 |       48.7 |   32.7 |    68.1% | $0.64 |    $0.09 |     5.6 |
+|   4 | codex  |        2 |   2 |       18 |  16 |   2 |       66.0 |   48.0 |    73.8% | $0.36 |    $0.10 |     2.2 |
+|   5 | codex  |        3 |   2 |       20 |  17 |   3 |       58.5 |   38.5 |    67.9% | $0.39 |    $0.11 |     2.1 |
+|   6 | codex  |        3 |   2 |       22 |  18 |   4 |       55.8 |   33.8 |    63.6% | $0.38 |    $0.12 |     2.0 |
+|   7 | codex  |        3 |   0 |       22 |  17 |   3 |       63.3 |   41.3 |    55.4% | $0.37 |    $0.13 |     2.3 |
+|   8 | codex  |        3 |   0 |       22 |  16 |   4 |       50.0 |   28.0 |    46.7% | $0.46 |    $0.16 |     2.5 |
 
 ## Estimates
 
@@ -26,8 +31,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        11 |       31 |       72.0 |   41.0 |    32.0% |       – |
-| all sources | Chao2     |        11 |       31 |        3.0 |   41.0 |    32.0% |       – |
+| codex       | Chao2     |         5 |        6 |        6.8 |    0.8 |     9.5% |       – |
+| all sources | Chao2     |        16 |       36 |        8.0 |   34.5 |    29.7% |       – |
 
 ## Defects
 
@@ -66,3 +71,9 @@ Each source's column counts the occasions that found the defect.
 | D29 | Numeric vectors have no documented GPU fold for min, norm, screen, or darken.                         | src/gpu/wgsl/channels.ts:203 (ruleOf)               |     3 |     1 | low      |
 | D30 | The GPU uses stock fold arithmetic for extrema and blend channels whose arithmetic was customized.    | src/gpu/wgsl/channels.ts:201 (ruleOf)               |     3 |     1 | medium   |
 | D31 | A shader helper named params prevents documented scalar parameter reads from being bound.             | src/gpu/wgsl/shader-bindings.ts:66 (shaderBindings) |     3 |     1 | low      |
+| D32 | GPU ink roles can take the opposite hue arc for nearly complementary colors                           | src/gpu/wgsl/channels.ts:73 (roleLerpWgsl)          |     4 |     4 | medium   |
+| D33 | Ordered GPU layers skip the white snap for folded free colors                                         | src/gpu/wgsl/channels.ts:442 (blended)              |     4 |     1 | medium   |
+| D34 | Rounding near-opposite headings can reverse a role's visible direction                                | src/gpu/wgsl/channels.ts:152 (blits_role_turn)      |     5 |     4 | medium   |
+| D35 | Large stagger offsets can erase the pass correction and leave the phase at zero                       | src/gpu/wgsl/timing.ts:93 (blits_clock)             |     5 |     2 | low      |
+| D36 | Hard mix turns ordinary complementary inputs black on the GPU                                         | src/gpu/wgsl/over.ts:30 (AXES.hardMix)              |     6 |     2 | medium   |
+| D37 | A frozen staggered subject reports clock hold time as its shader lag                                  | src/gpu/wgsl/timing.ts:196 (blits_take)             |     6 |     1 | medium   |
