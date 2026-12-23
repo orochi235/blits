@@ -75,19 +75,31 @@ export function blendOf<I, O>(by: Signal<I>, stops: number, role = Symbol()): Bl
   };
 }
 
+/** A voice cued as one of a blend's members. */
+export type BlendMember<I, O> = Voice<I, O> & { blend: { of: Blend<I, O> } };
+
 /** Gives a projection's copies blends of their own, so its reads never overwrite the mix's. */
 export function ownBlends<I, O>(voices: Voice<I, O>[]): void {
   const own = new Map<Blend<I, O>, Blend<I, O>>();
   for (const v of voices) {
     if (v.blend === null) continue;
-    let of = own.get(v.blend.of);
-    if (of === undefined) {
-      of = blendOf(v.blend.of.by, v.blend.of.stops, v.blend.of.role);
-      own.set(v.blend.of, of);
-    }
-    v.blend = { ...v.blend, of };
-    of.members.push(v);
+    ownBlend(own, v as BlendMember<I, O>).members.push(v);
   }
+}
+
+/** Gives one copy its projection's own blend, kept in `own` by the live one, without listing it there. */
+export function ownBlend<I, O>(
+  own: Map<Blend<I, O>, Blend<I, O>>,
+  v: BlendMember<I, O>,
+): Blend<I, O> {
+  const live = v.blend.of;
+  let of = own.get(live);
+  if (of === undefined) {
+    of = blendOf(live.by, live.stops, live.role);
+    own.set(live, of);
+  }
+  v.blend = { ...v.blend, of };
+  return of;
 }
 
 /** Takes a retired voice out of its blend, which holds only the members still on the mix. */

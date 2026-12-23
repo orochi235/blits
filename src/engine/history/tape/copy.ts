@@ -48,20 +48,14 @@ export function copyAhead<I, O>(
     c,
     mix.cued.filter((v) => v.state !== 'done'),
     (v) => {
-      const link = new Link(
-        mix as unknown as Mixer<unknown, unknown>,
-        v as Voice<unknown, unknown>,
-        c as unknown as Mixer<unknown, unknown>,
-      );
+      const link = linkOf(mix, v, c);
       const store = new Along<I, Subject<unknown>>(
         link.line as Store<I, Stand<Subject<unknown>>>,
         link.at,
         (subject, before, known) => carry(link, subject, c, copy, before, known, current),
       );
       const copy: Voice<I, O> = v.copy(store);
-      link.made = copy.made;
-      links.set(copy, link);
-      copy.asked = link as Asked<I>;
+      join(link, copy);
       // A live fade can take its record out before a retained projection first reads it.
       if (!mix.projecting && copy.parts !== null)
         for (const subject of copy.parts.keys()) store.get(subject);
@@ -79,6 +73,29 @@ export function copyAhead<I, O>(
   c.waking = mix.waking;
   c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;
   recount(c);
+}
+
+/**
+ * A copy for the read ahead `c` of a voice a seek parked, for `c` to cue as the live mix will. It
+ * holds no record yet, as the parked voice has none, and answers `stagger` from that one's journal.
+ */
+export function copyParked<I, O>(
+  mix: Mixer<I, O>,
+  c: Mixer<I, O>,
+  parked: Voice<I, O>,
+): Voice<I, O> {
+  const link = linkOf(mix, parked, c);
+  const copy: Voice<I, O> = parked.copy(
+    new Along<I, Subject<unknown>>(
+      link.line as Store<I, Stand<Subject<unknown>>>,
+      link.at,
+      () => undefined,
+    ),
+  );
+  join(link, copy);
+  // No live frame has sampled its bound: the cue is yet to play again there.
+  ownCopy(c, parked, copy, false);
+  return copy;
 }
 
 /**
@@ -213,6 +230,21 @@ class Link implements Asked<unknown> {
 
 /** Each read ahead copy's link, by the copy. */
 const links = new WeakMap<object, Link>();
+
+function linkOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, copy: Mixer<I, O>): Link {
+  return new Link(
+    mix as unknown as Mixer<unknown, unknown>,
+    voice as Voice<unknown, unknown>,
+    copy as unknown as Mixer<unknown, unknown>,
+  );
+}
+
+/** Has `copy` ask through `link`, and the copies made from it at later stops find it. */
+function join<I, O>(link: Link, copy: Voice<I, O>): void {
+  link.made = copy.made;
+  links.set(copy, link);
+  copy.asked = link as Asked<I>;
+}
 
 /**
  * Whether a read ahead's copy of a voice holds a record only where the copy it was made from does:

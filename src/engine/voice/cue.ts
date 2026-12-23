@@ -9,14 +9,14 @@ import { enlist } from '../fold/roles/roster.js';
 import { turnsOf } from '../fold/vec/axes.js';
 import { beforeRead, noteBegun, noteCue } from '../history/seek/cut.js';
 import { insertById } from '../history/sorted.js';
-import { ownCopy } from '../history/tape/copy.js';
+import { copyParked } from '../history/tape/copy.js';
 import { record, taping, unplayable } from '../history/tape/tape.js';
 import { calls } from '../lanes/qualify.js';
 import { checkMarks } from '../marks/marks.js';
 import { scoredAdd } from '../marks/scored.js';
 import { handle } from '../mix/hosts.js';
 import type { Mixer } from '../mix/mixer.js';
-import { type Blend, blendOf } from '../mix/signals/blend.js';
+import { type Blend, type BlendMember, ownBlend } from '../mix/signals/blend.js';
 import { checkWithin, confine } from '../mix/signals/bound.js';
 import { type Cued, readSpec } from '../time/anchor.js';
 import { checkPlacement } from '../time/check.js';
@@ -176,7 +176,7 @@ function recordCue<I, O>(mix: Mixer<I, O>, h: VoiceHandle<I, O>): void {
       const parked = VoiceHandle.voiceOf(h) ?? lost(h);
       const to = stage.mix(mix);
       if (to === mix) recue(mix, parked);
-      else if (to !== undefined) recue(to, aheadOf(to, parked));
+      else if (to !== undefined) recue(to, aheadOf(mix, to, parked));
     },
     false,
     undefined,
@@ -348,10 +348,8 @@ function recue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 const blends = new WeakMap<object, Map<Blend<unknown, unknown>, Blend<unknown, unknown>>>();
 
 /** A read ahead's copy of a voice a seek parked, as its cue left it, for the copy `to` to cue. */
-function aheadOf<I, O>(to: Mixer<I, O>, parked: Voice<I, O>): Voice<I, O> {
-  const copy = parked.copy(() => undefined);
-  // No live frame has sampled its bound: the cue is yet to play again there.
-  ownCopy(to, parked, copy, false);
+function aheadOf<I, O>(mix: Mixer<I, O>, to: Mixer<I, O>, parked: Voice<I, O>): Voice<I, O> {
+  const copy = copyParked(mix, to, parked);
   if (parked.owner !== null) {
     const owner = cuedById(to, parked.owner.id);
     if (owner === undefined || owner.holding === null)
@@ -365,13 +363,7 @@ function aheadOf<I, O>(to: Mixer<I, O>, parked: Voice<I, O>): Voice<I, O> {
       own = new Map();
       blends.set(to, own);
     }
-    const live = copy.blend.of as Blend<unknown, unknown>;
-    let of = own.get(live) as Blend<I, O> | undefined;
-    if (of === undefined) {
-      of = blendOf(copy.blend.of.by, copy.blend.of.stops);
-      own.set(live, of as Blend<unknown, unknown>);
-    }
-    copy.blend = { ...copy.blend, of };
+    ownBlend(own as unknown as Map<Blend<I, O>, Blend<I, O>>, copy as BlendMember<I, O>);
   }
   return copy;
 }

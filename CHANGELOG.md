@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A projection across a cue a seek back went before gives its voice the `stagger` answers the mix gave the first time, as the replay does. It
+  asked `stagger` again.
+
 - **A cue is refused where its motion patch still plays on another mix's channel with different turns or motion space**, read yet
   or not. Before the first read it was taken, and an angle channel turned the other mix's tween the short way round. Give each mix a patch of its own.
 

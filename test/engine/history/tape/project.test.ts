@@ -1631,3 +1631,51 @@ it('samples each stop of a read ahead by the grid set by then', () => {
   expect(t.project(40).of(m).probe(a).x).toBe(40);
   expect(stepped[0]).toBe(20);
 });
+
+describe('a projection across a cue a seek parked', () => {
+  it('gives its voice the stagger answers the live mix gave, over a drop and a second meeting', () => {
+    let setting = 50;
+    let asked = 0;
+    const m = mix<string, { x: number }>(kit<{ x: number }>({ x: sum() }), {
+      history: { ms: 5000, every: 50, tape },
+    });
+    m.sync(0);
+    m.sync(100);
+    m.cue({
+      patch: patch<string, { x: number }>(1000, (u) => ({ x: 1 + u }), { writes: ['x'] }),
+      stagger: () => {
+        asked++;
+        return setting;
+      },
+    });
+    // Another call to stop at on the way.
+    m.probe('a');
+    m.sync(200);
+    m.cue({ patch: patch<string, { x: number }>(0, () => ({ x: 0 }), { writes: ['x'] }) });
+    m.sync(300);
+    m.drop('a');
+    setting = 80;
+    const times = [120, 160, 250, 320, 500];
+    const played = new Map<number, number>();
+    for (const t of [320, 500]) {
+      m.sync(t);
+      played.set(t, m.probe('a').x);
+    }
+    const replay = (read: (t: number) => number) => times.map(read);
+    m.seek(50);
+    setting = 200;
+    asked = 0;
+    const ahead = replay((t) => m.project(t).probe('a').x);
+    const live = replay((t) => {
+      // The host's clock stood at 500 as the mix went back to 50.
+      m.sync(t + 450);
+      return m.probe('a').x;
+    });
+    expect(ahead).toEqual(live);
+    expect(live.slice(3)).toEqual([played.get(320), played.get(500)]);
+    // Nothing before 150, its first delay run out; 50 ms into its 1000 by 200.
+    expect(live[0]).toBe(0);
+    expect(live[1]).toBeCloseTo(1.01, 9);
+    expect(asked).toBe(0);
+  });
+});
