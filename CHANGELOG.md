@@ -27,6 +27,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `project` reads a fade that came to rest on each mix of a shared transport before that mix's own late call in a paused
+  frame. Only the mix with the frame's first late call had its read, so another mix's subject showed its voice again
+  where the live mix had let it go.
+
 - A frame played again by a seek, a `project`, or a sync after a seek back moves the mixes its own sync moved. An
   anchor could be placed against a start another mix on the transport had yet to move, a mix with a `grid` moved and
   asked `reduce` again between its samples, and a cue landed by a second sync at one timestamp was still waiting when

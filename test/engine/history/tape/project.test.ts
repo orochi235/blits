@@ -1005,6 +1005,59 @@ it('reads a resting fade before a handle seek in a later paused frame', () => {
   expect(projected.probe(a).x).toBe(0);
 });
 
+describe('reads a resting fade on each of two mixes before its own late call in a paused frame', () => {
+  const paused = patch<Part, Pose>(
+    400,
+    (phase, subject) => ({ x: subject.id === 'resting' ? 10 * phase : 1 }),
+    { writes: ['x'] },
+  );
+  const resting = { id: 'resting' };
+  const active = { id: 'active' };
+  // The calls of the paused frame: `seek` a handle seek, `touch` a cue that adds nothing.
+  const orders: [string, string[]][] = [
+    ['one after the other', ['read 0', 'read 1', 'seek 0', 'seek 1']],
+    ['the other first', ['read 0', 'read 1', 'seek 1', 'seek 0']],
+    ['an early call opening the frame', ['touch 1', 'read 0', 'read 1', 'seek 0', 'seek 1']],
+    ['an early call between late ones', ['read 0', 'seek 0', 'touch 1', 'read 1', 'seek 1']],
+    [
+      'an early call after a stop for the other',
+      ['touch 1', 'read 0', 'seek 0', 'touch 1', 'read 1', 'seek 1'],
+    ],
+  ];
+  it.each(orders)('%s', (_name, calls) => {
+    const t = transport({ history: { ms: 1000, tape } });
+    const mixes = [0, 1].map((i) => mix<Part, Pose>(K, { transport: t, name: `m${i}` }));
+    t.sync(0);
+    t.sync(100);
+    t.rate = 0;
+    t.sync(200);
+    // Cued once the frame is read, so the first read of the fade is in the next.
+    for (const m of mixes) m.probe(active);
+    const handles = mixes.map((m) => m.cue({ patch: paused }));
+    for (const h of handles) h.fade({ at: 'rest', deadline: 900 });
+    t.sync(300);
+    for (const call of calls) {
+      const [what, i] = call.split(' ') as [string, string];
+      const m = mixes[Number(i)] as Mix<Part, Pose>;
+      if (what === 'read') expect([m.probe(resting).x, m.probe(active).x]).toEqual([0, 1]);
+      else if (what === 'seek') handles[Number(i)]?.seek(100);
+      else m.cue({ patch: patch(10, () => ({ x: 0 }), { writes: ['x'] }), subjects: [active] });
+    }
+    t.rate = 1;
+    t.sync(350);
+    const read = (ms: { probe(s: Part): Pose }[]) =>
+      ms.map((m) => [m.probe(resting).x, m.probe(active).x]);
+    const live = read(mixes);
+    t.seek(0);
+    const ahead = t.project(150);
+    expect(read(mixes.map((m) => ahead.of(m)))).toEqual(live);
+    expect(live).toEqual([
+      [0, 1],
+      [0, 1],
+    ]);
+  });
+});
+
 it('reads ahead inside the callback for a taped frame', () => {
   const a = { id: 'nested' };
   let asking = false;

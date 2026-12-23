@@ -11,6 +11,7 @@ import {
   madeTo,
   nextStamp,
   pruneTape,
+  type ReadStop,
   record,
   replay,
   replayBefore,
@@ -882,8 +883,8 @@ export class Transport implements TransportApi {
   /** The host time the last frame began at; NaN before any. */
   ticked = Number.NaN;
 
-  /** Source frame a read ahead paused in, before its late calls. */
-  pausedReplaySeq = Number.NaN;
+  /** The frame of the tape's a read ahead stopped partway through, and the stops it has left to make there. */
+  pausedReplay: { readonly seq: number; readonly stops: readonly ReadStop[] } | null = null;
   /** The stamps on its tape, and where each call was made. */
   readonly stamps = new Stamps();
 

@@ -495,7 +495,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   seekEffects: { back: 'scratch', copy: 'blank' },
   lag: { back: 'clock', copy: 'blank' },
   ticked: { back: 'clock', copy: 'blank' },
-  pausedReplaySeq: { back: 'scratch', copy: 'blank' },
+  pausedReplay: { back: 'scratch', copy: 'blank' },
   // Of every call on the tape, those ahead included.
   stamps: { back: 'host', copy: 'blank' },
 };

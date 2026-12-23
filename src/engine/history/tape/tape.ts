@@ -22,6 +22,19 @@ export interface Stage {
 
 type Member = Mixer<unknown, unknown>;
 
+/**
+ * Where a read ahead stops inside a frame it plays again, before the call at `depth`, for reads the
+ * mixes in `reads` had there: each after its last call made before its read, and before its first
+ * made after. Those in `calls` have one before theirs still to come.
+ */
+export interface ReadStop {
+  readonly depth: number;
+  readonly reads: ReadonlySet<number>;
+  readonly calls: ReadonlySet<number>;
+}
+
+const NO_STOPS: readonly ReadStop[] = [];
+
 /** The read phase of the calls in one projected advance. */
 export interface ReplayReads {
   frame: Set<Member>;
@@ -217,16 +230,16 @@ export function record(
     },
     invert: () => undone,
   };
-  const early = before.length > 0;
   const prev = madeTo(tape);
   const depth = tape.undoDepth();
   const first = depth > 0 ? tape.timestampAt(0) : undefined;
   const second = first === undefined ? undefined : stampEntry(t, tape, 1);
   const siblings = tape.idAt === undefined ? tape.branches() : undefined;
-  const lateSlots = early ? undefined : after.map((m) => m.slot);
+  const earlySlots = before.length > 0 ? before.map((m) => m.slot) : undefined;
+  const lateSlots = after.length > 0 ? after.map((m) => m.slot) : undefined;
   const made = t.stamps.mint(
     prev,
-    { at: t.now, u: t.u, seq: t.seq, jump, early, lateSlots },
+    { at: t.now, u: t.u, seq: t.seq, jump, earlySlots, lateSlots },
     siblings,
   );
   if (made !== undefined) t.stamps.register(op, made);
@@ -307,6 +320,41 @@ export function stampEntry(transport: Transport, tape: Tape, i: number): Made | 
   );
 }
 
+/**
+ * The stops a read ahead makes in the frame `seq`, whose first call the tape holds next: as few as
+ * give every mix with a call made after its read that frame a stop between its calls before and it.
+ */
+function readStops(transport: Transport, tape: Tape, seq: number): readonly ReadStop[] {
+  const from = tape.undoDepth();
+  const calls: Stamp[] = [];
+  let late = false;
+  for (let i = from; ; i++) {
+    const s = stampEntry(transport, tape, i)?.s;
+    if (s?.seq !== seq) break;
+    late ||= s.lateSlots !== undefined;
+    calls.push(s);
+  }
+  if (!late) return NO_STOPS;
+  // The last call made before each mix's read; -1 for one read as the frame opened.
+  const lastEarly = new Map<number, number>();
+  calls.forEach((s, i) => {
+    for (const slot of s.lateSlots ?? []) if (!lastEarly.has(slot)) lastEarly.set(slot, -1);
+    for (const slot of s.earlySlots ?? []) lastEarly.set(slot, i);
+  });
+  const stops: ReadStop[] = [];
+  calls.forEach((s, i) => {
+    if (!s.lateSlots?.some((slot) => lastEarly.has(slot))) return;
+    const reads = new Set<number>();
+    for (const [slot, at] of lastEarly)
+      if (at < i) {
+        reads.add(slot);
+        lastEarly.delete(slot);
+      }
+    stops.push({ depth: from + i, reads, calls: new Set(lastEarly.keys()) });
+  });
+  return stops;
+}
+
 /** Prune using the path that was selected before the tape discarded its fork points. */
 export function pruneTape(transport: Transport, tape: Tape, from: number): void {
   let i = 0;
@@ -375,8 +423,9 @@ export function hostAhead(
  * made to read the recorded one. Answers the host time of the last frame it played, NaN for none.
  * Given `onto` and the stage of its copies, it makes them on those, and the caller puts the tape
  * back. `lands` is a sync's own frame landing what waits with the mix clock standing still, as a
- * rebase's does. A read ahead passes `pausedStop` to stop between early and late calls in a frame,
- * and between frames at the same mix time when the callback says a read there can settle a fade.
+ * rebase's does. A read ahead passes `reads`, to stop where each mix was read among a frame's calls
+ * and be told which were, and `pausedStop`, to stop between frames at the same mix time when it says
+ * a read there can settle a fade.
  */
 export function replay(
   transport: Transport,
@@ -394,9 +443,9 @@ export function replay(
   const u = onto.u;
   let last = Number.NaN;
   let prev: Stamp | undefined;
-  let seq = pausedStop === undefined ? Number.NaN : onto.pausedReplaySeq;
-  onto.pausedReplaySeq = Number.NaN;
-  let early = true;
+  let seq = onto.pausedReplay?.seq ?? Number.NaN;
+  let stops = onto.pausedReplay?.stops ?? NO_STOPS;
+  onto.pausedReplay = null;
   walking.add(tape);
   try {
     for (;;) {
@@ -405,15 +454,15 @@ export function replay(
       const s = transport.stamps.of(madeTo(tape), k, tape.idAt?.(tape.undoDepth()));
       if (!due(s)) return last;
       if (on === live) selectStaggers(transport, s);
-      if (pausedStop !== undefined && prev !== undefined) {
-        if (s.seq === seq && early && s.early === false) {
-          onto.pausedReplaySeq = seq;
-          return last;
-        }
-        if (s.seq !== seq && s.at === prev.at && pausedStop()) return last;
-      }
+      if (
+        pausedStop !== undefined &&
+        prev !== undefined &&
+        s.seq !== seq &&
+        s.at === prev.at &&
+        pausedStop()
+      )
+        return last;
       prev = s;
-      early = s.early !== false;
       if (s.seq !== seq) {
         seq = s.seq;
         // A jump left the frame the host made it in, a held step before it, which plays first.
@@ -459,9 +508,15 @@ export function replay(
           onto.replayRebaseGap = s.rebaseGap - elapsed;
         }
         begin(onto, at, now, lands && at === u, u);
-        if (reads !== undefined && pausedStop !== undefined && s.early === false && s.lateSlots) {
-          for (const m of transport.members) if (s.lateSlots.includes(m.slot)) reads.frame.add(m);
-          onto.pausedReplaySeq = seq;
+        if (reads !== undefined) stops = readStops(transport, tape, seq);
+      }
+      if (reads !== undefined) {
+        const stop = stops[0];
+        if (stop?.depth === tape.undoDepth()) {
+          for (const m of transport.members)
+            if (stop.reads.has(m.slot)) reads.frame.add(m);
+            else if (stop.calls.has(m.slot)) reads.frame.delete(m);
+          onto.pausedReplay = { seq, stops: stops.slice(1) };
           return last;
         }
       }
