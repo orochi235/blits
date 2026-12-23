@@ -45,6 +45,8 @@ section here.
   listening. The next refresh is answered.
 - Mounting a panel before taking the last one off, over and over, no longer keeps every past panel's
   `history` default.
+- `HoldInfo.seek` is documented as counting every viewer's seeks, and `HoldInfo.seekAck` as the one
+  that says whose was answered.
 
 ## 3.0.0
 
