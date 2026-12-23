@@ -2,8 +2,12 @@
  "area": "rapier.frames",
  "commit": "b624dd4612c4d4b95c911040986144dc215dd376",
  "files": [
+  "packages/rapier/src/channels.ts",
   "packages/rapier/src/frames.ts",
-  "packages/rapier/src/holds.ts"
+  "packages/rapier/src/holds.ts",
+  "packages/rapier/src/index.ts",
+  "packages/rapier/src/store.ts",
+  "packages/rapier/src/tape.ts"
  ],
  "occasions": [
   {
@@ -37,6 +41,61 @@
    "at": "2026-12-07T15:32:58.797Z",
    "matcher": "gpt-6.2-sol",
    "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2646363,
+   "minutes": 1.8863999999999999,
+   "at": "2026-12-23T04:57:45.007Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3492524,
+   "minutes": 2.6373,
+   "at": "2026-12-23T05:00:24.941Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2356354,
+   "minutes": 1.5370166666666667,
+   "at": "2026-12-23T05:01:58.473Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.21759620000000002,
+   "minutes": 1.3061833333333335,
+   "at": "2026-12-23T05:03:18.116Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.244559,
+   "minutes": 1.6298166666666667,
+   "at": "2026-12-23T05:04:57.043Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -299,10 +358,354 @@
      4
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Wrapping an already wrapped physics store drops the outer worlds' frame records on load",
+   "where": "packages/rapier/src/store.ts:26 (physicsStore)",
+   "severity": "medium",
+   "scenario": "A shared helper wraps a store and a transport's setup calls physicsStore on it again. The outer wrapper accepts and pages a physics mix's records, but on prepare the inner wrapper removes their host records before the outer wrapper can restore them. A seek past memory can replay without its recorded forces and goals.",
+   "size": "line",
+   "cause": "wrapping is not idempotent",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "rapier.physics",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A store load can restore frames into a world closed during the load",
+   "where": "packages/rapier/src/store.ts:40 (physicsStore.load)",
+   "severity": "medium",
+   "scenario": "Start preparing an older seek that makes the wrapper await an additional load from a snapshot time. Close the physics mix while that second load is pending. Closing removes the subscriber and empties its frame log, but the pending continuation still invokes the captured subscriber and repopulates the closed mix's log.",
+   "fix": [
+    "packages/rapier/src/physics.ts"
+   ],
+   "size": "line",
+   "cause": "subscriber captured across an await",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "rapier.physics",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "rapier",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D8",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Non-unit 3D facing keys produce incorrect intermediate rotation",
+   "where": "packages/rapier/src/channels.ts:60 (kinematic3.facing)",
+   "severity": "low",
+   "scenario": "Key a kinematic body's facing from [0, 0, 0, 1] to [0, 0, 2, 0], which represents the same endpoint rotation as [0, 0, 1, 0] and is accepted by the driver's facing normalization. At the midpoint the existing interpolation produces about 127 degrees around Z instead of the 90-degree midpoint. Normalizing the output in aim cannot undo the erroneous weighting of the two input rotations.",
+   "size": "function",
+   "cause": "quaternion keys normalized after interpolation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "rapier.physics",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "rapier",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D10",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A store load still in flight can restore the future that a seek cut off",
+   "where": "packages/rapier/src/store.ts:45 (physicsStore.load)",
+   "severity": "medium",
+   "scenario": "Start a prepare against an async store that captures its records before returning. While it is pending, prepare and seek behind the captured frames, then branch and play until the replacement frames have paged out. When the first load resolves, the wrapper inserts its old frames before the current in-memory frames before the core pager checks cancellation. A subsequent prepare can retain those old forces instead of the replacement records at the same times.",
+   "fix": [
+    "packages/rapier/src/frames.ts",
+    "src/engine/history/paging.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "load mutates the frame log before seek invalidation is checked",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "rapier.physics",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D51",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The physics store drops scoped host input records that have nothing to do with physics",
+   "where": "packages/rapier/src/store.ts:47 (physicsStore.load)",
+   "severity": "low",
+   "scenario": "On a shared transport with a wrapped store, give a sibling mix a subject whose `keyOf` returns `'blits-rapier frames'`, such as a monitor for the physics log. With recorded inputs, touch that subject and let its scoped host record page out. The wrapper removes the record on load solely by stream and subject string, so the sibling loses its recorded host values on a seek past memory. Core scoped host records have a voice discriminator that physics records lack.",
+   "fix": [
+    "packages/rapier/src/frames.ts"
+   ],
+   "size": "line",
+   "cause": "physics record detection ignores the voice discriminator",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "rapier.physics",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D55",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Restored paused holds stop aging out while the mix stays paused",
+   "where": "packages/rapier/src/frames.ts:84 (FrameLog.restore)",
+   "severity": "medium",
+   "scenario": "Run a history-backed physics mix at rate zero while an authored pose changes, so old hold records page out at one mix time. Prepare that paused stretch and resume syncing at rate zero. Restored holds get a host time of negative infinity and forgetPaused skips them on every subsequent sync. Preparing successively longer paused stretches can put the whole stretch back in memory indefinitely, past the host-time retention window.",
+   "fix": [
+    "packages/rapier/src/physics.ts"
+   ],
+   "size": "design",
+   "cause": "paged holds omit the host timestamp used for aging",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Finished authored voices stay strongly retained after paging",
+   "where": "packages/rapier/src/holds.ts:97 (Authored.hold)",
+   "severity": "medium",
+   "scenario": "Repeatedly cue short authored pose voices on a persistent body with a history store, including when the host bounds its tape and store. Every finished handle outside the memory window moves into parked, which retains it and its body until close unless a seek revives it. A long-running mix that never seeks back accumulates handles even after they are no longer reachable through history.",
+   "size": "design",
+   "cause": "parked handles have no eviction when their history is dropped",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Hold records on superseded futures remain in memory after a branch cut",
+   "where": "packages/rapier/src/frames.ts:159 (FrameLog.cutAfter)",
+   "severity": "medium",
+   "scenario": "With history enabled, repeatedly seek to the same earlier frame, play a short future, and make a new host call after the next seek to replace that future. Each run writes holds at fresh transport sequence numbers. Cutting or stashing the old future removes its frames from list but leaves those sequence entries in bySeq. If playback stays within the history window around the fork, forgetHolds never reaches them, and forgetPaused cannot age out entries at the other mix times. Even with no store, the hold index grows with each repeat.",
+   "fix": [
+    "packages/rapier/src/physics.ts"
+   ],
+   "size": "design",
+   "cause": "hold history is outside frame branch and cut bookkeeping",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A tape without stable IDs or branch notifications can replay the wrong branch's inputs",
+   "where": "packages/rapier/src/tape.ts:72 (madeSince)",
+   "severity": "medium",
+   "scenario": "Use a conforming Tape adapter exposing only the declared interface, with two one-call alternatives stamped at the same host time as in frames.test.ts. After seeking back to the fork, choose the alternate and sync past its only call before physics reconciles. The new stand has no next branch, and the played timestamp equals was.next, so madeSince reports ordinary redo without a branch change. Physics keeps the former branch's logged pushes and goals instead of restoring the chosen branch's.",
+   "fix": [
+    "src/types/history.ts",
+    "packages/rapier/src/physics.ts"
+   ],
+   "size": "design",
+   "cause": "timestamps cannot identify which equal-time call played",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A store load can reinstall an older copy of a branch even when it sees the replacement",
+   "where": "packages/rapier/src/frames.ts:87 (FrameLog.restore)",
+   "severity": "medium",
+   "scenario": "Page a branch, select it, play it again with different controls between taped calls, then leave it aside and page it again under the same stable branch ID. If a prepare starts before the second page and completes after it, the wrapper can pass the first branch record from the load snapshot and the replacement from pending pages. Restore installs the first record and skips the replacement. A later branch pick uses the outdated inputs.",
+   "fix": [
+    "packages/rapier/src/store.ts"
+   ],
+   "size": "function",
+   "cause": "first branch record wins over a later page of the same key",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Replaying a host call accumulates obsolete authored voice handles",
+   "where": "packages/rapier/src/holds.ts:97 (Authored.hold)",
+   "severity": "medium",
+   "scenario": "On a stored mix, cue a short authored hold with body.cue inside mix.call. Seek to before the call and replay it repeatedly, then play past the hold and the in-memory history window. Each replay runs the callback and cues a fresh handle. Authored retains the obsolete handles and moves them into parked, even though another replay of that call creates a new handle again. Replaying the same call grows the registry until close.",
+   "fix": [
+    "packages/rapier/src/physics.ts"
+   ],
+   "size": "design",
+   "cause": "replay-created handles are retained as independently revivable cues",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The kinematic channel table gives the wrong blend rules for both kinematic2 and kinematic3",
+   "where": "packages/rapier/src/channels.ts:53 (kinematic2), packages/rapier/src/channels.ts:65 (kinematic3)",
+   "severity": "low",
+   "scenario": "A reader follows the kinematic channel table in packages/rapier/README.md and expects the latest of two writes to decide a door's goal or facing. With goal writers at 0 and 4 at weights 0.75 and 0.25, the exported channels instead produce 1, and facing also blends. The paragraph below the table describes the weighted mean that the exports actually implement.",
+   "fix": [
+    "packages/rapier/README.md"
+   ],
+   "size": "line",
+   "cause": "stale channel table",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Resuming inside a recorded frame rewrites the inputs of physics steps before the resume point",
+   "where": "packages/rapier/src/frames.ts:218 (FrameLog.record)",
+   "severity": "high",
+   "scenario": "With 10 ms fixed steps, advance from mix time 0 to 60 in one sync under force A. Seek to 30, change the live control input to force B, and sync to 40 without a taped write. The 60 ms record stays ahead, so the insertion range is empty and no prefix is saved at 30. Replaying from a world snapshot before 30 then uses the 40 ms record's force B for steps through 30 that originally took force A.",
+   "size": "function",
+   "cause": "prefix preservation requires a nonempty replacement range",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An authored cue replayed after seeking before it can stay parked throughout playback",
+   "where": "packages/rapier/src/holds.ts:81 (Authored.hold)",
+   "severity": "medium",
+   "scenario": "With a history store, cue a short simulation-role animation on a body whose simulated voice is weighted out. Let it finish and age out of memory so Authored parks its handle. Prepare and seek to before the cue, then sync forward across it. The seek's revive sees the handle as done. Ordinary tape redo restores the cue through the mix without calling Body.cue again, and hold only scans voices, so the now-playing handle stays parked and its authored poses do not hold the Rapier body.",
+   "fix": [
+    "packages/rapier/src/physics.ts"
+   ],
+   "size": "function",
+   "cause": "parked holds are revived on seeks and branch picks only",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "lines": 277,
- "reviewAt": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
+ "reviewAt": "aa47c6ce295df46fd3c797263372ee6722d3d70a",
  "fixMoves": [
   {
    "run": 176,
@@ -317,6 +720,29 @@
    "from": "7aa1940b2a794f903d72b687b3219e4c38686353",
    "to": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
    "changed": false
+  },
+  {
+   "run": 380,
+   "after": 3,
+   "from": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
+   "to": "e11007189403e6ed7d325129b3a1429b6bf1ccca",
+   "changed": false
+  },
+  {
+   "run": 384,
+   "after": 3,
+   "from": "e11007189403e6ed7d325129b3a1429b6bf1ccca",
+   "to": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "to": "aa47c6ce295df46fd3c797263372ee6722d3d70a",
+   "kept": 1,
+   "gained": 4
   }
  ]
 }

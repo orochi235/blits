@@ -1,0 +1,142 @@
+{
+ "run": 496,
+ "areas": [
+  {
+   "area": "rapier.frames",
+   "ledgerCommit": "b624dd4612c4d4b95c911040986144dc215dd376",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "96ae05a287b8945c6326e36ce661966b0fe39775",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/README.md"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/store.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/frames.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/holds.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- `[D17]` restored paused holds never age out (scour): fixed 54ee60b54. A restored hold ages from the host time its load landed. It also survives the syncs between `prepare` and the seek, where before it was dropped at the next sync if its mix time was past memory.",
+       "sha": "54ee60b54"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- `[D19]` holds of superseded futures stay in memory (scour): fixed afd248a48",
+       "sha": "afd248a48"
+      },
+      {
+       "id": "D25",
+       "verdict": "not a defect",
+       "line": "- `[D25]` a cue replayed after a seek before it stays parked (scour): not a defect (no longer applies). It does not reproduce on the old source. I tried a seek to before the cue, two in a row, a replay then another seek, and two branch-pick variants, each on a tape with `observe` and one without. In every one the handle read `pending` at the seek or pick, and the body was held again. 3b83d0914 still removes `parked` and `revive` as the ruling asked, and I kept a test of the scenario, which also passes on the old code.",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` replaying a host call accumulates handles (scour): fixed 3b83d0914",
+       "sha": "3b83d0914"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `[D23]` README's kinematic table gives the wrong blend rules (scour): fixed 4ec6c4367",
+       "sha": "4ec6c4367"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` a store load reinstalls an older copy of a branch (scour): fixed fe2c5d0af. The load now merges by record key, with the later page winning, for every physics record kind.",
+       "sha": "fe2c5d0af"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- `[D24]` resuming inside a recorded frame rewrites earlier steps' inputs (scour): fixed 84bb9d035. One `split` step now serves both `record` and `cutAfter`. A split part pages under its own subject, `'blits-rapier frames to <time>'`, so it no longer shares a store key with the frame it came from.",
+       "sha": "84bb9d035"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- `[D18]` finished authored voices stay strongly retained after paging (scour): fixed 3b83d0914. The registry maps voice id to the `Body` object, not to the body key as the ruling said. A cue taped on its own replays on the `Body` it was made on, even after a replayed call has made a new `Body` with that key. The tape still holds a handle for as long as it keeps that cue's call, so with a store the host has to bound the tape for handles to go.",
+       "sha": "3b83d0914"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour496-rapier.frames-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 22,
+       "total": 22
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.1430192,
+     "minutes": 13.279
+    }
+   ]
+  }
+ ],
+ "commit": "96ae05a287b8945c6326e36ce661966b0fe39775",
+ "on": "main",
+ "started": "2026-12-23T18:06:07.364Z"
+}
