@@ -475,7 +475,8 @@ export function lastRunBack<I, O>(
   if (!(from < now && elapsedAt(voice, from) >= elapsed && elapsedAt(voice, now) <= elapsed))
     return Number.NaN;
   // At `from` itself where its owner, read there, goes on to run back over a seek.
-  const ran = search(voice, elapsed, -1, from, now, LAST_OR_JUMPED, Number.NEGATIVE_INFINITY);
+  // Held there by a remap, it steps until its clock moves on.
+  const ran = search(voice, elapsed, -1, from, now, LAST_OR_JUMPED, -Infinity, true);
   const at = lastJump(voice, elapsed, Math.max(from, ran), now, -1);
   return at > from || ran === from ? at : Number.NaN;
 }
@@ -898,7 +899,8 @@ function ranOnFrom<I, O>(voice: Voice<I, O>): number {
  */
 export function endReached<I, O>(voice: Voice<I, O>, elapsed: number, now: number): number {
   const { rebuiltAt } = voice;
-  const ran = search(voice, elapsed, 1, rebuiltAt, now, LAST_ARRIVED, -Infinity);
+  // Held at it by a remap, it steps until its clock moves on.
+  const ran = search(voice, elapsed, 1, rebuiltAt, now, LAST_ARRIVED, -Infinity, true);
   const at = lastJump(voice, elapsed, Math.max(ran, rebuiltAt), now, 1);
   return ran > -Infinity || at > rebuiltAt ? at : originOf(voice, elapsed, true);
 }

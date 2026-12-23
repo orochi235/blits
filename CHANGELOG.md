@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A subject frozen at the edge of a remap’s plateau, before its start or after its end, steps until its clock leaves the
+  plateau, however far apart its reads are.
+
 - A mark or an end on the clock of an owner that runs back inside another that does is timed from the edge of a remap’s
   plateau that its clock meets first.
 
