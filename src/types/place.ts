@@ -159,7 +159,9 @@ export interface Marked {
 
 /**
  * An event at a time on a voice's own clock. `book` hands it to a host ahead of time. It plays once
- * per pass, for the voice and not per subject, so {@link VoiceSpec.stagger | `stagger`} does not spread it.
+ * per pass the voice plays forward, and not where its clock runs back through it, by its own `rate`
+ * or an owner's. It is for the voice and not per subject, so {@link VoiceSpec.stagger | `stagger`}
+ * does not spread it.
  *
  * @category score
  */
