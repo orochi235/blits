@@ -1,4 +1,4 @@
-import { bodyStart, fadeStart, MAX_PASSES, outOf } from './geometry';
+import { bodyStart, fadeStart, MAX_PASSES, outOf, passEnd, shownEnd } from './geometry';
 import type { Clip, ClipEdit, Hatch } from './index';
 
 export type Handle = 'body' | 'fadeIn' | 'fadeOut' | 'end';
@@ -58,6 +58,17 @@ export function endRange(c: Clip): { min: number; max: number; value: number } {
 }
 
 /**
+ * The passes that would draw the clip's end at `viewEnd`, less its fade out and any wait before
+ * that, or its first stop where none would; Infinity for a clip that ends in view.
+ */
+function clippedAt(c: Clip, viewEnd: number): number {
+  if (shownEnd(c) <= viewEnd) return Number.POSITIVE_INFINITY;
+  const wait = Number.isFinite(c.passes) ? outOf(c) - passEnd(c) : 0;
+  const passes = (viewEnd - c.fadeOut - wait - bodyStart(c)) / c.pass;
+  return Math.max(c.stops?.[0] ?? 1, passes);
+}
+
+/**
  * The end dragged `dt` from where it is drawn (its own end, its group's cut, or `viewEnd`), snapped
  * to whole passes, or to the clip's `stops`. Under a group's cut it snaps to the cut too, and no
  * further: reaching the cut keeps passes that already reach it, or takes the fewest that do.
@@ -66,7 +77,7 @@ function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
   if (c.pass <= 0 || c.stops?.length === 0) return null;
   const passes = (n: number): ClipEdit => ({ clip: c.id, kind: 'passes', passes: n });
   const room = endRoom(c);
-  const from = Math.min(c.passes, room, (viewEnd - bodyStart(c)) / c.pass);
+  const from = Math.min(c.passes, room, clippedAt(c, viewEnd));
   if (!Number.isFinite(from)) return passes(c.stops?.[0] ?? 1);
   const target = from + dt / c.pass;
   const near = nearest(c, target);

@@ -89,6 +89,15 @@ describe('dragEdit', () => {
     expect(dragEdit(open, 'end', -2400, 10000)).toEqual(to(8));
     expect(dragEdit(open, 'end', -8800, 10000)).toEqual(to(1));
   });
+  it('drags an end the view cuts by where its passes end, not its fade out', () => {
+    const to = (passes: number) => ({ clip: 'a', kind: 'passes', passes });
+    const wave = clip({ start: 0, pass: 1000, fadeIn: 300, fadeOut: 250 });
+    expect(dragEdit(wave, 'end', -400, 2000)).toEqual(to(1));
+    expect(dragEdit(wave, 'end', -100, 2000)).toBeNull();
+    const open = { ...wave, passes: Number.POSITIVE_INFINITY };
+    expect(dragEdit(open, 'end', -400, 2000)).toEqual(to(1));
+    expect(dragEdit({ ...wave, fadeOut: 2500 }, 'end', -400, 2000)).toEqual(to(1));
+  });
   it('never moves the end against the drag', () => {
     const over = clip({ passes: 250 });
     expect(dragEdit(over, 'end', 500)).toBeNull();
