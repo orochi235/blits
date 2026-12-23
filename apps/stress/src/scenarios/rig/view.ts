@@ -1,3 +1,4 @@
+import { tiling } from '@stress/paint';
 import { BONES } from './clips';
 
 /** Rest joints of a figure in unit height, x centered; index is the bone, the parent follows. */
@@ -39,8 +40,7 @@ export function draw(
   chars: number,
   pos: Float64Array,
 ): void {
-  const cols = Math.max(1, Math.round(Math.sqrt((chars * w) / h)));
-  const rows = Math.ceil(chars / cols);
+  const { cols, rows } = tiling(chars, w, h);
   const cw = w / cols;
   const ch = h / rows;
   const size = 0.9 * Math.min(cw / (REST_WIDTH + 2 * MAX_OFFSET), ch / (1 + 2 * MAX_OFFSET));

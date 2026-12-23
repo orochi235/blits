@@ -152,11 +152,13 @@ test('the position oracle rates a coordinate that is not finite as infinitely fa
 
 test('rig drawing distinguishes reach heights and keeps animated joints in their row', () => {
   function paint(raise: number) {
+    const xs: number[] = [];
     const ys: number[] = [];
     const ctx = {
       beginPath() {},
       moveTo() {},
-      lineTo(_x: number, y: number) {
+      lineTo(x: number, y: number) {
+        xs.push(x);
         ys.push(y);
       },
       stroke() {},
@@ -167,11 +169,13 @@ test('rig drawing distinguishes reach heights and keeps animated joints in their
     pose[12 * 3 + 1] = raise;
     pose[8 * 3 + 1] = 0.15;
     draw(ctx, 400, 80, 1, pose);
-    return ys;
+    return { xs, ys };
   }
-  const low = paint(0.5);
-  const mid = paint(1);
-  const high = paint(1.5);
+  const { xs, ys: low } = paint(0.5);
+  const mid = paint(1).ys;
+  const high = paint(1.5).ys;
+  // The spine rests on the center line: one character takes the whole canvas.
+  expect(xs.slice(0, 4)).toEqual([200, 200, 200, 200]);
   expect(low[11]).toBeLessThan(mid[11] as number);
   expect(mid[11]).toBeLessThan(high[11] as number);
   expect(Math.min(...high)).toBeGreaterThan(0);
