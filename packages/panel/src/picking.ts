@@ -6,6 +6,8 @@ interface Hooks {
   owner(subject: unknown): number | undefined;
   arming(on: boolean): void;
   picked(subject: unknown, mix: number): void;
+  /** Wraps a handler so nothing it reports is heard before it is done. */
+  unit<A>(fn: (arg: A) => void): (arg: A) => void;
 }
 
 /** Picking a subject by clicking it on the page, and the outline drawn over it. */
@@ -111,7 +113,7 @@ export function picking(
   const onExit = (ev: PointerEvent) => {
     if (ev.relatedTarget === null) hoveredPage(null);
   };
-  const onClick = (ev: MouseEvent) => {
+  const onClick = hooks.unit((ev: MouseEvent) => {
     if (inPanel(ev)) return;
     let hit: ReturnType<typeof at>;
     try {
@@ -124,12 +126,12 @@ export function picking(
     ev.stopPropagation();
     arm(false);
     if (hit !== undefined) hooks.picked(hit[0], hit[1]);
-  };
+  });
   const onKey = (ev: KeyboardEvent) => {
     if (ev.key === 'Escape') arm(false);
   };
   let armed = false;
-  const arm = (on: boolean) => {
+  const arm = hooks.unit((on: boolean) => {
     if (on === armed) return;
     armed = on;
     if (on) {
@@ -145,7 +147,7 @@ export function picking(
       hoveredPage(null);
     }
     hooks.arming(on);
-  };
+  });
 
   return { arm, outline, armed: () => armed };
 }

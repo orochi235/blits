@@ -1,5 +1,6 @@
 import { type Finder, type Hold, type Watched, type WatchedFrame, watched } from '@msb235/blits';
 import { Circles, type Ring, type Screen } from './circles.js';
+import { Delivery } from './delivery.js';
 import { Ids, sameSubject } from './ids.js';
 import { marksOf } from './marks.js';
 import { offered } from './offer.js';
@@ -54,7 +55,7 @@ const VOICES_MS = 250;
  * and outlines subjects on the page. Speaks only in the protocol's plain data.
  */
 export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
-  const fns = new Set<(event: Event) => void>();
+  const delivery = new Delivery();
   const ids = new Ids();
   const registry = watched();
   // The picked mix by id, looked up each time: holding its entry would keep it alive.
@@ -93,9 +94,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let circling = false;
   let disposed = false;
 
-  const emit = (event: Event) => {
-    for (const fn of [...fns]) if (fns.has(fn)) fn(structuredClone(event));
-  };
+  // Every way in here is a `delivery.unit`: what it emits waits for the change to be whole.
+  const emit = (event: Event) => delivery.emit(event);
   const entries = () => registry.entries();
   const byId = (id: number) => entries().find((e) => e.id === id);
   const current = (): Watched | null => (curId === null ? null : (byId(curId) ?? null));
@@ -235,6 +235,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   /** Sends the subject list where it changed, and notes which mix lists each subject. */
   const sendSubjects = (prepared?: SubjectInfo[]) => {
+    if (disposed) return;
     const next = new Map<unknown, number>();
     const e = current();
     for (const x of entries()) for (const s of x.subjects()) if (!next.has(s)) next.set(s, x.id);
@@ -243,13 +244,15 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     ids.prune((s) => next.has(s) || (picked !== null && sameSubject(s, picked.subject)));
     // With no mix picked, an empty list, as a new subscriber is sent.
     const list = e === null ? [] : (prepared ?? subjectList(e));
+    // The app's `labelOf` can dispose.
+    if (disposed) return;
     const text = JSON.stringify(list);
     if (text === lastList) return;
     lastList = text;
     emit({ kind: 'subjects', subjects: list });
   };
 
-  const onFrame = (frame: WatchedFrame<unknown, unknown>) => {
+  const onFrame = delivery.unit((frame: WatchedFrame<unknown, unknown>) => {
     const e = current();
     if (e === null) return;
     if (picked !== null) {
@@ -259,7 +262,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (Date.now() - voicesAt >= VOICES_MS) sendVoices();
     drawCircles();
     sendHold();
-  };
+  });
 
   const freeHold = () => {
     // Let go of it first: a hold whose free throws is freed all the same.
@@ -317,6 +320,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const arming = (on: boolean): Event =>
     armSeq === undefined ? { kind: 'arming', on } : { kind: 'arming', on, seq: armSeq };
   const page = picking(opts, {
+    unit: (fn) => delivery.unit(fn),
     owner: (subject) => {
       const e = current();
       if (e !== null && knows(e, subject)) return e.id;
@@ -332,12 +336,13 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     picked: (s, e) => {
       if (curId !== e) pickMix(e);
       sendSubjects();
+      if (disposed) return;
       pickSubject(ids.of(s));
     },
   });
   const { arm, outline } = page;
 
-  const send = (c: Command) => {
+  const send = delivery.unit((c: Command) => {
     if (disposed) return;
     switch (c.kind) {
       case 'mix':
@@ -397,7 +402,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         outline(c.subject === null || !ids.has(c.subject) ? null : { subject: ids.get(c.subject) });
         return;
     }
-  };
+  });
 
   /** With nothing picked and one mix on the page, there is nothing to choose: pick it. */
   const pickOnly = () => {
@@ -406,7 +411,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   };
 
   /** Puts the hold `rehold` remembers on mix `id`, the first of its name to come back. */
-  const adopt = (id: number) => {
+  const adopt = delivery.unit((id: number) => {
     const was = rehold;
     const e = byId(id);
     if (was === null || e === undefined || disposed) return;
@@ -419,7 +424,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       if (next !== null) next.rate = was.rate;
     } catch {}
     sendHold();
-  };
+  });
   /** Remembers the hold on `name`'s mix, which just closed, until the next frame. */
   const remember = (name: string, rate: number) => {
     rehold?.cancel();
@@ -445,33 +450,39 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     };
   };
 
-  const offRegistry = registry.on((change) => {
-    sendMixes();
-    if (disposed) return;
-    if (change.kind === 'gone' && curId === change.id) {
-      const members = hold?.mixes;
-      const replacement = members && entries().find((entry) => members.includes(entry.mix));
-      if (replacement === undefined && hold !== null && curName !== null)
-        remember(curName, hold.rate);
-      pickMix(replacement?.id ?? null);
-    }
-    // Adopted once the app's code that made it has run, so its first frames play unheld.
-    if (change.kind === 'add' && rehold !== null && change.entry.name === rehold.name) {
-      const { id } = change.entry;
-      const waiting = rehold;
-      queueMicrotask(() => {
-        if (rehold === waiting) adopt(id);
-      });
-    }
-    if (!disposed)
-      try {
-        pickOnly();
-      } catch {}
-  });
-  const timer = setInterval(sendSubjects, LIST_MS);
-  const dispose = () => {
+  const offRegistry = registry.on(
+    delivery.unit((change) => {
+      sendMixes();
+      if (disposed) return;
+      if (change.kind === 'gone' && curId === change.id) {
+        const members = hold?.mixes;
+        const replacement = members && entries().find((entry) => members.includes(entry.mix));
+        if (replacement === undefined && hold !== null && curName !== null)
+          remember(curName, hold.rate);
+        pickMix(replacement?.id ?? null);
+      }
+      // Adopted once the app's code that made it has run, so its first frames play unheld.
+      if (change.kind === 'add' && rehold !== null && change.entry.name === rehold.name) {
+        const { id } = change.entry;
+        const waiting = rehold;
+        queueMicrotask(() => {
+          if (rehold === waiting) adopt(id);
+        });
+      }
+      if (!disposed)
+        try {
+          pickOnly();
+        } catch {}
+    }),
+  );
+  const timer = setInterval(
+    delivery.unit(() => sendSubjects()),
+    LIST_MS,
+  );
+  const dispose = delivery.unit(() => {
     if (disposed) return;
     disposed = true;
+    delivery.drop();
     clearInterval(timer);
     rehold?.cancel();
     rehold = null;
@@ -485,20 +496,20 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       stop,
       () => outline(null),
       () => circles.clear(),
+      () => delivery.end(),
     ])
       try {
         clean?.();
       } catch (err) {
         errors.push(err);
       }
-    fns.clear();
     owners.clear();
     named.clear();
     ids.prune(() => false);
     picked = null;
     curId = null;
     if (errors.length > 0) throw errors[0];
-  };
+  });
   // Picking the sole mix runs the app's code, its `labelOf` among it: a throw takes back every
   // hook made so far, since no one gets a dispose to call.
   try {
@@ -511,34 +522,26 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   return {
     subscribe(fn) {
       if (disposed) return () => {};
-      const sub = (event: Event) => fn(event);
-      fns.add(sub);
-      try {
-        fn({ kind: 'mixes', mixes: entries().map(mixInfo) });
-        fn({
+      return delivery.subscribe(fn, (first) => {
+        first({ kind: 'mixes', mixes: entries().map(mixInfo) });
+        first({
           kind: 'picked',
           mix: curId,
           subject: picked === null ? null : ids.of(picked.subject),
         });
-        fn({ kind: 'hold', hold: holdInfo() });
-        fn({ kind: 'circles', on: circling });
-        fn(arming(page.armed()));
+        first({ kind: 'hold', hold: holdInfo() });
+        first({ kind: 'circles', on: circling });
+        first(arming(page.armed()));
         const e = current();
-        fn({
+        first({
           kind: 'samples',
           samples: e !== null && picked !== null ? backfill(e, picked.subject) : [],
           reset: true,
         });
-        fn({ kind: 'subjects', subjects: e === null ? [] : subjectList(e) });
-        fn({ kind: 'voices', voices: voices() });
-        fn({ kind: 'marks', marks: e === null ? [] : marksOf(e, BACKFILL_MS) });
-      } catch (err) {
-        fns.delete(sub);
-        throw err;
-      }
-      return () => {
-        fns.delete(sub);
-      };
+        first({ kind: 'subjects', subjects: e === null ? [] : subjectList(e) });
+        first({ kind: 'voices', voices: voices() });
+        first({ kind: 'marks', marks: e === null ? [] : marksOf(e, BACKFILL_MS) });
+      });
     },
     send,
     dispose,

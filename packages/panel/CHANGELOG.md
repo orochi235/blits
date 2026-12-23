@@ -32,6 +32,12 @@ section here.
   backward those are the marks to come, and they vanished.
 - `ColorStrip` keeps its last pixel for the color shown there when a later sample starts right at the end of
   its `range`.
+- A subscriber to the page side that throws, replies or disposes from an event no longer lands inside a
+  half-made change. Every subscriber hears an event before the next one, a reply's events follow it, the
+  first throw comes out once all are delivered, and nothing arrives after a dispose. A subscriber that
+  threw kept the others from hearing of a new mix, and one that replied could leave another showing circles
+  that were off.
+- A subscriber that changes an event of its first snapshot no longer changes what others are sent.
 
 ## 3.0.0
 
