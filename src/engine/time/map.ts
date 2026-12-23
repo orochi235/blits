@@ -788,10 +788,6 @@ export function turnsOf<I, O>(voice: Voice<I, O>): number[] {
     const { ramp, anchorNow } = stints === null ? voice : clockOf(voice, s as Stint);
     if (ramp === null || !(ramp.from * ramp.to < 0)) continue;
     const t = anchorNow + (ramp.over * ramp.from) / (ramp.from - ramp.to);
-    if (owner === null) {
-      out.push(t);
-      continue;
-    }
     // Until one written later applies from before the turn: one from the turn on turns there too.
     const since = stints === null ? -Infinity : (s as Stint).since;
     let until = Number.POSITIVE_INFINITY;
@@ -802,7 +798,9 @@ export function turnsOf<I, O>(voice: Voice<I, O>): number[] {
         break;
       }
     }
-    takenThrough(owner, t, since, until, false, (at) => out.push(at));
+    if (owner === null) {
+      if (t < until) out.push(t);
+    } else takenThrough(owner, t, since, until, false, (at) => out.push(at));
   }
   return out;
 }
