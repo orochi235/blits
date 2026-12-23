@@ -15,7 +15,16 @@ import {
   track,
   unitAxis,
 } from './clips';
-import { angle, type Member, meanBlend, posBlend, roleBlend, sample, samplePos } from './expect';
+import {
+  angle,
+  type Member,
+  meanBlend,
+  offset,
+  posBlend,
+  roleBlend,
+  sample,
+  samplePos,
+} from './expect';
 import { crossfade } from './gait';
 import { draw } from './view';
 
@@ -198,16 +207,15 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
     checked++;
     for (const b of bones) {
       const want = wantPos(b, t);
-      let off = 0;
-      for (let j = 0; j < 3; j++)
-        off = Math.max(off, Math.abs((pos[b.i * 3 + j] as number) - (want[j] as number)));
+      const got = pos.subarray(b.i * 3, b.i * 3 + 3);
+      const off = offset(got, want);
       posWorst = Math.max(posWorst, off);
       if (off <= POS_TOL) continue;
       if (++posFails > MAX_FAILS) continue;
       found.push({
         kind: 'fail',
         at: f,
-        what: `character ${b.char} bone ${b.bone}: pos reads [${Array.from(pos.subarray(b.i * 3, b.i * 3 + 3)).join(', ')}]; its role's blend of the clips, with the IK height held, makes [${want.join(', ')}]`,
+        what: `character ${b.char} bone ${b.bone}: pos reads [${got.join(', ')}]; its role's blend of the clips, with the IK height held, makes [${want.join(', ')}]`,
       });
     }
     for (const b of bones) {

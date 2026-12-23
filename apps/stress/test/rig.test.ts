@@ -1,6 +1,6 @@
 import { scenarios } from '@stress/registry';
 import { BONES } from '@stress/scenarios/rig/clips';
-import { angle } from '@stress/scenarios/rig/expect';
+import { angle, offset } from '@stress/scenarios/rig/expect';
 import { crossfade } from '@stress/scenarios/rig/gait';
 import { draw } from '@stress/scenarios/rig/view';
 import { expect, test, vi } from 'vitest';
@@ -86,6 +86,12 @@ test('the angular oracle rejects malformed rotations even with a matching dot pr
   expect(angle([0.01, 0, 0, 1], identity)).toBe(Infinity);
   expect(angle([0, 0, 0, 0], identity)).toBe(Infinity);
   expect(angle([0, 0, 0, NaN], identity)).toBe(Infinity);
+});
+
+test('the position oracle rates a coordinate that is not finite as infinitely far off', () => {
+  expect(offset([1, 2, 3], [1, 2.5, 2])).toBe(1);
+  expect(offset([NaN, 0, 0], [0, 0, 0])).toBe(Infinity);
+  expect(offset([0, 0, Infinity], [0, 0, Infinity])).toBe(Infinity);
 });
 
 test('rig drawing distinguishes reach heights and keeps animated joints in their row', () => {
