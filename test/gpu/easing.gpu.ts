@@ -10,9 +10,17 @@ import {
 import { penner } from '../../src/values/motion/easing/penner.js';
 import { close, closeNear, nudge, readBack, rows, test } from './harness.js';
 
-const US = [...Array.from({ length: 1025 }, (_, i) => i / 1024), 0, 1, -0.1, 1.1, 1e-8, 1e-7].map(
-  Math.fround,
-);
+const US = [
+  ...Array.from({ length: 1025 }, (_, i) => i / 1024),
+  // The edges of `steps(22)`, some of whose products with 22 round below the step.
+  ...Array.from({ length: 23 }, (_, i) => i / 22),
+  0,
+  1,
+  -0.1,
+  1.1,
+  1e-8,
+  1e-7,
+].map(Math.fround);
 
 type Case = { name: string; easing: Easing; branchy: boolean };
 const CASES: Case[] = [
@@ -29,7 +37,7 @@ const CASES: Case[] = [
   },
   { name: 'bezier(0, 0.9, 0.2, 1)', easing: { bezier: [0, 0.9, 0.2, 1] }, branchy: false },
   { name: 'bezier(0, 1, 0, 1)', easing: { bezier: [0, 1, 0, 1] }, branchy: false },
-  ...[1, 4, 7].flatMap((n) =>
+  ...[1, 4, 7, 22].flatMap((n) =>
     (['start', 'end'] as const).map((jump) => ({
       name: `steps(${n}, ${jump})`,
       easing: { steps: n, jump } as Easing,

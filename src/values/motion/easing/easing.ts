@@ -164,7 +164,14 @@ function stepsCurve(n: number, jump: 'start' | 'end' | 'none' | 'both'): Curve {
   const more = jump === 'both' ? 1 : jump === 'none' ? -1 : 0;
   const jumps = n + more;
   const made = pack(
-    (u) => Math.min(jumps, Math.floor(clampWeight(u) * n) + add) / jumps,
+    (u) => {
+      const at = clampWeight(u);
+      // The product can round to either side of a whole step, so the step's own edge decides.
+      let k = Math.floor(at * n);
+      if ((k + 1) / n <= at) k++;
+      else if (k / n > at) k--;
+      return Math.min(jumps, k + add) / jumps;
+    },
     CURVES.steps,
     n,
     add,

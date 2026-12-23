@@ -38,6 +38,19 @@ describe('steps', () => {
   it('jump-both jumps at both ends', () => {
     expect(at({ steps: 2, jump: 'both' }, [0, 0.49, 0.5, 1])).toEqual([1 / 3, 1 / 3, 2 / 3, 1]);
   });
+  it('takes each step at its own edge, and not just before it', () => {
+    const f64 = new Float64Array(1);
+    const bits = new BigUint64Array(f64.buffer);
+    for (let n = 1; n <= 200; n++) {
+      const ease = curve({ steps: n });
+      for (let k = 1; k <= n; k++) {
+        f64[0] = k / n;
+        bits[0] = (bits[0] as bigint) - 1n;
+        const got = [ease(k / n), ease(f64[0] as number)];
+        expect(got, `${k} of ${n}`).toEqual([k / n, (k - 1) / n]);
+      }
+    }
+  });
   it('refuses jump-none with fewer than two steps', () => {
     expect(() => curve({ steps: 1, jump: 'none' })).toThrow(RangeError);
   });

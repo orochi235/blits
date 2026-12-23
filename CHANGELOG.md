@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `steps` easing takes each step at its own edge, on the CPU and the GPU. `{ steps: 22 }` read at 15/22 was still on the step before,
+  since 15/22 × 22 rounds to just under 15.
+
 - A cancel or a seek made while `book`'s outside clock still reads exactly a booking's time cancels it. One due at the time of the sync that
   took it counted as played at once, so its `cancel` was never called and its sound played on.
 
