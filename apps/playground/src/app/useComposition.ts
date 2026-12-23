@@ -1,7 +1,8 @@
 import type { Composition } from '@pg/blits/composition';
 import { fromHash, load, toHash } from '@pg/blits/load';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Draftable } from './drafting';
+import { sameJson } from '@pg/blits/same';
+import { useCallback, useEffect, useState } from 'react';
+import { createBursts, type Drafts } from './drafting';
 import { createEdits } from './edits';
 
 const KEY = 'blits-playground:composition';
@@ -50,20 +51,41 @@ export const shareUrl = (
   comp: Composition,
 ): string => `${at.origin}${at.pathname}${at.search}#${toHash(comp)}`;
 
+/** The composition showing, and which opening it came from: an edit keeps the opening's number. */
+interface Opened {
+  comp: Composition;
+  opening: number;
+}
+
+/**
+ * The undo history of a composition, whose steps carry the opening each value came from, so undo
+ * and redo across an opening say so as the opening itself did.
+ */
+function createCompositionEdits(comp: Composition, emit: (x: Opened) => void) {
+  const edits = createEdits<Opened>({ comp, opening: 0 }, emit, {
+    same: (a, b) => a.opening === b.opening && sameJson(a.comp, b.comp),
+  });
+  const bursts = createBursts(edits);
+  let openings = 0;
+  const open = openAsEdit({
+    settle: bursts.settle,
+    set(c) {
+      const now = edits.now();
+      const opening = ++openings;
+      // Opening what is already showing changes nothing to undo, but still starts its views over.
+      if (sameJson(c, now.comp)) edits.replace({ comp: now.comp, opening });
+      else bursts.set({ comp: c, opening });
+    },
+  });
+  const set = (c: Composition) => bursts.set({ comp: c, opening: edits.now().opening });
+  return { set, open, bursts, source: edits.source };
+}
+
 export function useComposition(initial: Composition) {
-  const [comp, setComp] = useState<Composition>(() => kept(initial));
+  const [{ comp, opening }, show] = useState<Opened>(() => ({ comp: kept(initial), opening: 0 }));
   const [refusedLink, setRefusedLink] = useState(false);
-  const [edits] = useState(() => createEdits(comp, setComp));
-  const set = edits.set;
-  // Counts whole compositions opened, so views kept beside one (the score's folds) start over.
-  const [opened, setOpened] = useState(0);
-  const open = useMemo(() => {
-    const asEdit = openAsEdit(edits);
-    return (c: Composition) => {
-      asEdit(c);
-      setOpened((n) => n + 1);
-    };
-  }, [edits]);
+  const [{ set, open, bursts, source }] = useState(() => createCompositionEdits(comp, show));
+  useEffect(() => bursts.listen(), [bursts]);
   // A shared link opens as an edit, so undo brings back the work it replaced, and leaves the
   // address bar, where it would overrule every edit on reload. One that fails stays to retry.
   useEffect(() => {
@@ -86,12 +108,15 @@ export function useComposition(initial: Composition) {
     comp,
     set,
     open,
-    /** How many whole compositions `open` has loaded: a link, a file, or a preset. */
-    opened,
-    /** Edits shown but not yet recorded, for the controls that pass through values on the way to one. */
-    drafts: edits satisfies Draftable,
+    /**
+     * Which `open` of a link, a file or a preset `comp` came from, for views kept beside one (the
+     * score's folds) to start over by. Undo and redo across an opening change it too.
+     */
+    opened: opening,
+    /** For the controls that pass through values on the way to one, or commit a burst of them. */
+    drafts: bursts satisfies Drafts,
     /** For `useTrialHistory`: the lab's Undo and Redo step it. */
-    history: edits.source,
+    history: source,
     share,
     /** The address holds a shared link `load` refused. */
     refusedLink,

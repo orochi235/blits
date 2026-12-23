@@ -30,12 +30,15 @@ const readColumns = (at: number): DataGridColumn<Read>[] => [
 export function ReadBack({ player }: { player: Player }) {
   const { picked } = useSyncExternalStore(player.subscribe, player.getSnapshot);
   const [ago, setAgo] = useState(500);
+  /** Where a drag of the slider has got to, until it is let go or canceled. */
+  const [preview, setPreview] = useState<number | null>(null);
   const [ahead, setAhead] = useState(AHEAD);
   const subject = picked === null ? undefined : player.subjects[picked];
   if (subject === undefined) return null;
   const { mix } = player.built;
   const now = mix.now;
-  const back = Math.min(ago, Math.max(0, now));
+  const played = Math.max(0, now);
+  const back = Math.min(preview ?? ago, played);
   const read = readBack(mix, subject, now - back);
   const traced = traceAhead(mix, subject, ahead);
   const rest = restOf(mix, subject);
@@ -63,12 +66,19 @@ export function ReadBack({ player }: { player: Player }) {
         kind="number"
         control="slider"
         min={0}
-        max={Math.max(FRAME, now)}
-        step={FRAME}
+        max={played}
+        // Within the first frame, all of it is one step.
+        step={played > 0 ? Math.min(FRAME, played) : FRAME}
         unit="ms"
         value={back}
-        onInput={setAgo}
-        onChange={setAgo}
+        disabled={played === 0}
+        disabledReason="nothing has played yet"
+        onInput={setPreview}
+        onChange={(v) => {
+          setPreview(null);
+          setAgo(v);
+        }}
+        onCancel={() => setPreview(null)}
       />
       {'error' in read ? (
         <p className={s.row}>{read.error}</p>

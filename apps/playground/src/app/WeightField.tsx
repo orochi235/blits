@@ -17,6 +17,16 @@ const FORMS = [
   { value: 'signal', label: 'signal' },
 ] as const;
 
+/** The signal that always gives `weight`. */
+const signalOf = (weight: number): Expr => ({ code: `() => ${weight}` });
+
+/** The weight `by` always gives, where it is written as `signalOf` writes one; else 1, a full weight. */
+function numberOf(by: Expr): number {
+  const constant = /^\s*\(\s*\)\s*=>\s*([\d.]\S*)\s*$/.exec(by.code)?.[1];
+  const weight = Number(constant ?? Number.NaN);
+  return Number.isFinite(weight) ? weight : 1;
+}
+
 /** A weight: a nonnegative number, or a signal typed as code, with a menu of signals to start from. */
 export const weightRow: LeafRenderer = (row) => <WeightRow row={row} />;
 
@@ -42,8 +52,8 @@ function WeightRow({ row }: { row: LeafContext }) {
           value={isNum ? 'number' : 'signal'}
           options={FORMS}
           onChange={(form) => {
-            if (form === 'number' && !isNum) row.setValue(1);
-            if (form === 'signal' && isNum) row.setValue({ code: `() => ${value}` });
+            if (form === 'number' && !isNum) row.setValue(numberOf(value));
+            if (form === 'signal' && isNum) row.setValue(signalOf(value));
           }}
         />
         {isNum ? (

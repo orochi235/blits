@@ -82,7 +82,10 @@ it('undoes a file open back to the visible draft', async () => {
   }
   root = createRoot(document.body.appendChild(document.createElement('div')));
   act(() => root?.render(createElement(Workspace)));
-  act(() => state.current?.drafts.draft({ ...start, title: 'draft' }));
+  act(() => {
+    const { drafts, set } = state.current as ReturnType<typeof useComposition>;
+    drafts.draft(set)({ ...start, title: 'draft' });
+  });
   const input = document.querySelector('input[type=file]');
   if (!input) throw new Error('missing file input');
   Object.defineProperty(input, 'files', {

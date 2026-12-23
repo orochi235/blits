@@ -372,6 +372,23 @@ are cached weakly by identity, so an inline closure does not consume a permanent
 - **A touch on what the open score drags never scrolls the page** (2026-12-23, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.index` D42): `touch-action: none`, as on the collapsed score, not `pan-y`, under
   which a diagonal scrub is still canceled. Blank lanes, group bars, and clips that cannot move still scroll it.
+## Playground
+
+- **An edit that comes back to where it began is no undo step** (2026-12-23, scour `apps.playground.app.drafting` D37,
+  D41, D49): a drag returned to its start, or a typed number Escape puts back, leaves undo and redo as they were.
+  Compositions compare by what they save as, since every edit builds a new object. Recording it would spend an undo on
+  nothing and lose the redo stack.
+- **A burst of commits belongs to the key, button or wheel that began it** (2026-12-23, scour
+  `apps.playground.app.drafting` D32, D35, D36, D38, D42, D47, D48, D51): only that press ending, focus leaving its
+  field, the window losing focus, or another edit makes it an undo step. It rests on a timer only while nothing is held.
+- **Undo and redo across an opened preset, link or file unfold the score** (2026-12-23, scour
+  `apps.playground.app.drafting` D54), as opening one does: a group in the composition that comes back may share an id
+  with one folded in the other. Undo within one composition keeps its folds. Opening the composition already showing is
+  no undo step, but starts its folds over.
+- **The booker's tag is matched against the tags the composition has** (2026-12-23, scour
+  `apps.playground.app.drafting` D30, D52): the text as typed where a voice, group or announced mark carries exactly
+  that, else trimmed where one carries that, else as typed. The tags editor trims, but an imported tag may hold outer
+  spaces, so always trimming makes one tag unreachable and never trimming misses the other when pasted with a space.
 
 ## GPU stagger clock edges
 

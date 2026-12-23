@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { RulesPanel } from '@pg/app/RulesPanel';
 import { VoicePanel } from '@pg/app/VoicePanel';
+import type { Voice } from '@pg/blits/composition';
 import { load } from '@pg/blits/load';
 import { act, createElement, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -80,10 +81,10 @@ it('applies a relative edit to the held bound after an idle commit was refused',
   }
 });
 
-it('lets the voice weight commit a number above one', () => {
-  const v = voice({ id: 'a', patch: { kind: 'keys', period: 1000, stops: [] } });
-  const onChange = vi.fn();
-  const host = show(
+/** The voice panel over a voice of `weight`, showing each edit made. */
+function weighted(weight: Voice['weight']) {
+  const onChange = vi.fn((v: Voice) => act(() => root?.render(panel(v))));
+  const panel = (v: Voice): ReactNode =>
     createElement(VoicePanel, {
       voice: v,
       comp: comp([v]),
@@ -96,8 +97,15 @@ it('lets the voice weight commit a number above one', () => {
       blendFaults: new Map(),
       onChange,
       onDelete: () => {},
-    }),
+    });
+  const host = show(
+    panel(voice({ id: 'a', weight, patch: { kind: 'keys', period: 1000, stops: [] } })),
   );
+  return { host, onChange };
+}
+
+it('lets the voice weight commit a number above one', () => {
+  const { host, onChange } = weighted(1);
   const field = host.querySelector<HTMLInputElement>('input[aria-label="weight value"]');
   if (!field) throw new Error('missing weight input');
   act(() => {
@@ -107,4 +115,22 @@ it('lets the voice weight commit a number above one', () => {
     field.blur();
   });
   expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ weight: 2 }));
+});
+
+it.each([0, 0.25, 1e-7])('keeps a weight of %s through the signal form and back', (weight) => {
+  const { host, onChange } = weighted(weight);
+  const form = (name: string) => {
+    const group = host.querySelector('[aria-label="weight form"]');
+    const button = [...(group?.querySelectorAll<HTMLElement>('button, input') ?? [])].find(
+      (b) => (b.textContent || b.closest('label')?.textContent) === name,
+    );
+    if (!button) throw new Error(`missing ${name}`);
+    act(() => button.click());
+  };
+  form('signal');
+  expect(onChange).toHaveBeenLastCalledWith(
+    expect.objectContaining({ weight: { code: `() => ${weight}` } }),
+  );
+  form('number');
+  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ weight }));
 });

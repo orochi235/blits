@@ -72,31 +72,57 @@ export function marksNear(marks: readonly Marked[], now: number, n = SHOWN * 2):
   ];
 }
 
+/** Whether `item` is made by a class and keeps nothing JSON can read, as a promise or an `ArrayBuffer` does. */
+function isOpaque(item: object): boolean {
+  const proto = Object.getPrototypeOf(item);
+  if (proto === null || proto === Object.prototype || Array.isArray(item)) return false;
+  return typeof item.valueOf() === 'object' && Object.keys(item).length === 0;
+}
+
+/** `value` as JSON can show it: what JSON leaves out or draws as `{}` or null, by its contents or its name. */
 const eventValue = (value: unknown): unknown => {
   if (typeof value === 'bigint') return `${value}n`;
+  if (typeof value === 'number' && !Number.isFinite(value)) return String(value);
   if (value === undefined || typeof value === 'symbol' || typeof value === 'function')
     return String(value);
-  return value;
+  if (typeof value !== 'object' || value === null) return value;
+  if (value instanceof Map) return { Map: [...value] };
+  if (value instanceof Set) return { Set: [...value] };
+  if (value instanceof Error || value instanceof RegExp) return String(value);
+  return isOpaque(value) ? `[${value.constructor?.name || 'object'}]` : value;
 };
 
 export function eventText(event: unknown): string {
+  if (typeof event === 'string') return event;
   try {
-    const value = eventValue(event);
-    if (typeof value === 'string') return value;
-    const parents: object[] = [];
-    return (
-      JSON.stringify(value, function (this: object, _key: string, item: unknown) {
-        if (typeof item === 'object' && item !== null) {
-          while (parents.length > 0 && parents.at(-1) !== this) parents.pop();
-          if (parents.includes(item)) return '[Circular]';
-          parents.push(item);
-        }
-        return eventValue(item);
-      }) ?? 'undefined'
-    );
+    // Each object being drawn, with what is drawn in its place, which its children come under.
+    const parents: { item: object; drawn: unknown }[] = [];
+    const text = JSON.stringify(event, function (this: object, _key: string, item: unknown) {
+      const drawn = eventValue(item);
+      if (typeof item === 'object' && item !== null) {
+        while (parents.length > 0 && parents.at(-1)?.drawn !== this) parents.pop();
+        if (parents.some((parent) => parent.item === item)) return '[Circular]';
+        parents.push({ item, drawn });
+      }
+      return drawn;
+    });
+    // An event drawn as one string needs no quotes.
+    return text.startsWith('"') ? JSON.parse(text) : text;
   } catch {
     return '[Unserializable event]';
   }
+}
+
+/**
+ * The tag `text` books: itself where something in `c` carries it exactly, as an imported tag may
+ * hold outer spaces, or else trimmed where something carries that, as the tags editor writes one.
+ */
+export function tagIn(c: Composition, text: string): string {
+  const carried = new Set(
+    [...c.voices, ...(c.groups ?? []), ...(c.announced ?? [])].flatMap((x) => x.tags ?? []),
+  );
+  const trimmed = text.trim();
+  return !carried.has(text) && carried.has(trimmed) ? trimmed : text;
 }
 
 type Cells = { id: string; canceled?: boolean } & Record<
@@ -122,7 +148,8 @@ function Table({
   rows: Cells[];
 }) {
   return (
-    <section className={e.list} aria-label={label}>
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: rows hold no tab stop, so the keyboard scrolls from here
+    <section className={e.list} aria-label={label} tabIndex={0}>
       <DataGrid
         className={e.table}
         columns={columns}
@@ -137,6 +164,7 @@ const MARKS = [
   column('ms', 'ms', true),
   column('mark', 'mark'),
   column('of', 'of'),
+  column('score', 'score'),
   column('tags', 'tags'),
 ];
 const BOOKED = [
@@ -144,6 +172,7 @@ const BOOKED = [
   column('late', 'late by', true),
   column('item', 'item'),
   column('of', 'of'),
+  column('score', 'score'),
 ];
 const SENT = [
   column('ms', 'ms', true),
@@ -180,7 +209,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
   const write = (path: string, value: unknown) => {
     if (path === 'name') setName(String(value));
     if (path === 'tag') {
-      player.setTag(String(value) || undefined);
+      player.setTag(tagIn(comp, String(value)) || undefined);
       onActed();
     }
     // blits' default is kept as no value, so a composition goes on following it.
@@ -226,9 +255,9 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
               <PropertyRow group layout="inline" label="">
                 <Button
                   size="sm"
-                  disabled={name.trim() === ''}
+                  disabled={name === ''}
                   onClick={() => {
-                    player.liveMix((m) => m.announce(name.trim()));
+                    player.liveMix((m) => m.announce(name));
                     onActed();
                   }}
                 >
@@ -250,6 +279,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
           ms: ms(m.timestamp),
           mark: m.mark ?? 'announced',
           of: who(m.voice, m.name),
+          score: m.score,
           tags: m.tags.join(', '),
         }))}
       />
@@ -270,6 +300,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
               ? `hit ${eventText(b.item.event)}${groups.has(b.item.voice) ? '' : `, pass ${b.item.pass + 1}`}`
               : (b.item.mark ?? 'announced'),
           of: who(b.item.voice, b.item.name),
+          score: b.item.score,
         }))}
       />
       <h3 className={s.heading} title={docOf('Mix.drain')}>
