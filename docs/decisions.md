@@ -238,6 +238,10 @@ DevTools extension's are in their READMEs.
   `core.gpu.wgsl.authored` D50), so a copy of either works as WGSL says it does. They had prefixes, which only a member
   read straight from `subject` or `out` was given. Following aliases through the source would have been a second type
   checker, and refusing a copy would have refused valid WGSL. A name WGSL reserves keeps a prefix, and works read directly.
+- **A hard mix on the GPU takes a sum up to 2^-25 short of 1 as 1** (2026-12-22, the agent's call, scour
+  `core.gpu.wgsl.channels` D36). That is as far as packing alone can bring two numbers that add up to 1, such as 0.1 and
+  0.9, which came out black. It replaces D11's exact comparison, which kept 0.5 with the f32 just under it black: 0.5
+  plus and minus 2^-26 pack to that pair too, and do add up to 1.
 - **Bounds that change under a fling's drag leave the subject where it is held** (2026-12-21, the agent's call, scour
   `core.fling` D40, D41, D49). The drag starts over from there, at the pointer's last place. An edge that moves in past
   the subject brings it to the farthest a drag could hold it, not to where a drag of the same length would have put it,

@@ -15,6 +15,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `hardMix` laid by `OVER_WGSL` gives white where layer and base add up to exactly 1, such as 0.9 over 0.1. It gave black.
+
 - **A folded `add`, `screen`, `multiply`, `lighten` or `darken` color laid on an ordered blend, such as `hardMix`, has an axis a
   hair from 0 or 1 set on it on the GPU**, as on the CPU. A `hardMix` of a white made that way was black over black.
 
