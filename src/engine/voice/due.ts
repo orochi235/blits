@@ -261,7 +261,14 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
     if (voice.rate <= 0 || !ended(voice, mix.sampled)) return Number.NEGATIVE_INFINITY;
     if (at < voice.span + voice.latest) return Number.NEGATIVE_INFINITY;
   }
-  if (voice.state === 'live') due = Math.min(due, voice.endsAt());
+  if (voice.state === 'live') {
+    // `endsAt` says when its clock next reads its edge, which one put past it may never do: a handle
+    // can seek it there and ramp it on from rest.
+    const now = mix.sampled;
+    if (voice.spent(voice.elapsedAt(now), voice.directionAt(now) < 0))
+      return Number.NEGATIVE_INFINITY;
+    due = Math.min(due, voice.endsAt());
+  }
   return due;
 }
 

@@ -829,6 +829,52 @@ describe('a voice cued paused past its end', () => {
   });
 });
 
+describe('a voice a handle puts past its passes', () => {
+  const starts = {
+    forward: { seek: 1500, way: 1 },
+    back: { seek: -500, way: -1 },
+  } as const;
+  const ways: Record<string, (h: Any, way: number) => void> = {
+    'ramped on from rest': (h, way) => h.ramp(way, 100),
+    'ramped to a stop': (h, way) => {
+      h.rate = way;
+      h.ramp(0, 100);
+    },
+    'given a rate': (h, way) => {
+      h.rate = way;
+    },
+  };
+  for (const [side, { seek, way }] of Object.entries(starts))
+    for (const [how, act] of Object.entries(ways))
+      it(`${side}, ${how}, ends at the next sync, and again after a seek back`, () => {
+        for (const freeze of [undefined, 'both'] as const)
+          for (const looped of [false, true]) {
+            const m = mix<Part, Pose>(KIT, { history: { ms: 5000, every: 0, tape } });
+            m.sync(0);
+            const h = m.cue({
+              patch: line(),
+              subjects: [part],
+              rate: way,
+              ...(freeze === undefined ? {} : { freeze }),
+              ...(looped ? { loop: 2, stagger: () => 20 } : {}),
+            });
+            h.rate = 0;
+            m.sync(16);
+            const frame = (m as Any).seq as number;
+            m.sync(24);
+            h.seek(looped && way > 0 ? seek + 1000 : seek);
+            act(h, way);
+            m.sync(32);
+            const ended = freeze === undefined ? 'done' : 'frozen';
+            expect(h.state).toBe(ended);
+            m.seek({ frame });
+            expect(h.state).toBe('live');
+            m.sync(64);
+            expect(h.state).toBe(ended);
+          }
+      });
+});
+
 describe('a cue its mix refuses', () => {
   it("leaves another mix's motion and the gpu side as they were", () => {
     const patch = tween<Part, Pose>('x', { from: 350, to: 10, ms: 100, ease: 'linear' });

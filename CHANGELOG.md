@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A voice sought past the end of its passes, or back past its start, and then ramped or given a rate ends at the next sync. It stayed `live` for
+  good, showing nothing, and its `played` never settled.
+
 - A projection across a cue a seek back went before gives its voice the `stagger` answers the mix gave the first time, as the replay does. It
   asked `stagger` again.
 

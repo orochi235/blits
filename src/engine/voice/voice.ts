@@ -850,22 +850,30 @@ export class Voice<I, O> {
   endsAt(): number {
     if (this.turns) return Number.POSITIVE_INFINITY;
     const backward = this.backs !== (this.owner !== null && turnedBack(this));
-    let to: number;
-    if (backward) {
-      if (this.beginless) return Number.POSITIVE_INFINITY;
-      to = this.soonest;
-    } else {
-      if (!Number.isFinite(this.span)) return Number.POSITIVE_INFINITY;
-      to = this.span + this.latest;
-    }
+    const to = this.edge(backward);
+    if (!Number.isFinite(to)) return Number.POSITIVE_INFINITY;
     // A stopped clock is due where it stopped once it stands at or past the edge, and never short
     // of it, whichever way it last ran.
     if (this.rate === 0 && this.ramp === null) {
-      const e = this.anchorElapsed;
-      if (backward ? e > to : e < to) return Number.POSITIVE_INFINITY;
+      if (!this.spent(this.anchorElapsed, backward)) return Number.POSITIVE_INFINITY;
       return nextReach(this, to, backward);
     }
     return this.reaches(to);
+  }
+
+  /**
+   * What its clock reads as its passes run out: its last pass's end, or running back its first pass's
+   * start, by the subjects staggered furthest that way. Infinite where they never do.
+   */
+  edge(back: boolean): number {
+    if (back) return this.beginless ? Number.NEGATIVE_INFINITY : this.soonest;
+    return this.span + this.latest;
+  }
+
+  /** Whether its passes have run out with its clock reading `elapsed`, running `back` or forward. */
+  spent(elapsed: number, back: boolean): boolean {
+    const to = this.edge(back);
+    return Number.isFinite(to) && (back ? elapsed <= to : elapsed >= to);
   }
 
   /** The mix time its clock reads `elapsed`, by its controls now, through every owner above it. */
