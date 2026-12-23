@@ -96,6 +96,44 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A trace bends through the rest of an eased, sprung, or waving stretch its voice was paused in, once a rate ramp from 0 resumes it, where it drew a straight line marked exact.
 
 - A trace plans a voice's own fade out where the voice ends before a fade set ahead, at its own length and under `freeze: 'before'` too.
+- Two seeks of an owner made at one mix time date its children’s state as two seeks of a child do: one the first seek took
+  short of its start begins again from there.
+
+- A voice an anchor starts while its owner’s clock stands still is dated from that start, not from when the clock first
+  stopped there, so its state steps through none of the time it waited. An owner waiting so shows its children nothing.
+
+- A child whose owner opens past its start, by a remap or a `seek` at its cue, fades in from when the owner starts. It
+  used to appear at full weight, its fade in spent before it could show.
+
+- A subject frozen at the edge of a remap’s plateau, before its start or after its end, steps until its clock leaves the
+  plateau, however far apart its reads are.
+
+- A mark or an end on the clock of an owner that runs back inside another that does is timed from the edge of a remap’s
+  plateau that its clock meets first.
+
+- A span stays past its budget while a child waits on an `earliest` anchor with no answer yet, and places it once the
+  anchor answers. It used to leave at its budget and drop the child.
+
+- A child cued after its sibling was read in the same frame waits for the stagger that read found. It was placed as if
+  the subject had not been met, and overlapped it.
+
+- A fit no longer counts as skipped a child still waiting that its handle turned back, which plays back in full whatever
+  the fit asked.
+
+- A span times a child its handle turned back, or on again, by where that child’s clock really leaves. One turned back
+  while it waited, or by a ramp from its start, counted for no time, so the next played over it.
+
+- A span’s own `fit` sees a nested span with neither `priority` nor `parentPriority` as `strong`, the default it holds, not
+  as `weak`.
+
+- A span with an unbounded `faster` child beside one that fills its budget alone speeds the first up just enough, where it
+  stopped about 1 ms short and spilled.
+
+- A span whose own `fit` speeds up a child with a rate written on its handle counts that child at the rate it keeps, so
+  it spills where it used to run past its budget with `fell: false`. The fit sees such a child as `Claim.pinned`.
+
+- `conclude()` jumps each child at its own floor. A child behind a nested span, or behind one with a later `earliest`,
+  used to wait for it. A plan says so per child in the new optional `FitPlan.jump`, which a fit of your own can set.
 
 - Grid changes made over recorded calls keep their original tape ownership when playback catches up during a debugger hold.
 

@@ -29,6 +29,11 @@ export interface Stint extends Standing {
   readonly since: number;
   /** How many were written before it, those let go of included. */
   readonly n: number;
+  /**
+   * When it was written among all voices' stints, for those of an owner and what it holds written at one
+   * mix time. Absent from a store written before it was kept: see `orderOf`.
+   */
+  readonly order?: number;
   /** Whether a seek put the voice on it, or will where its owner's clock reaches it. */
   readonly sought: boolean;
   /**
@@ -45,6 +50,26 @@ export interface Stint extends Standing {
 /** Whether a seek was made at a stint's `since`, and not before it: `sought` says only that it jumps there. */
 export function soughtThen(stint: Stint): boolean {
   return stint.sought && stint.again !== true;
+}
+
+/**
+ * Which writes made at the mix time asked of count: `false` for all, `true` for none, or those up to
+ * the one of this `order`.
+ */
+export type Before = boolean | number;
+
+/** The order of the last stint written, of any voice. */
+let written = 0;
+
+/** Where a stint was written among all voices'. One kept without it stands in its own list, before any since. */
+export function orderOf(stint: Stint): number {
+  return stint.order ?? stint.n - Number.MAX_SAFE_INTEGER / 2;
+}
+
+/** The next order, past that of the last stint in a list, which another session's store can put ahead. */
+function nextOrder(last: Stint | undefined): number {
+  written = Math.max(written, last === undefined ? 0 : orderOf(last)) + 1;
+  return written;
 }
 
 /** What a voice's controls say of its clock, with what one written before it was kept leaves out. */
@@ -84,14 +109,14 @@ export function standing<I, O>(c: Voice<I, O>): Standing {
 }
 
 /**
- * The stint in force at local time `t`, of those written by mix time `by`, or with `before` sooner;
+ * The stint in force at local time `t`, of those written by mix time `by`, less what `before` leaves out;
  * the oldest before them all.
  */
 export function inForce(
   stints: readonly Stint[],
   t: number,
   by = Number.POSITIVE_INFINITY,
-  before = false,
+  before: Before = false,
 ): Stint {
   let i = writtenBy(stints, by, before) - 1;
   while (i > 0 && !(t >= (stints[i] as Stint).from)) i--;
@@ -99,7 +124,17 @@ export function inForce(
 }
 
 /** How many of a list were written by mix time `by`, or with `before` sooner. */
-export function writtenBy(stints: readonly Stint[], by: number, before = false): number {
+export function writtenBy(stints: readonly Stint[], by: number, before: Before = false): number {
+  if (typeof before === 'number') {
+    let i = writtenBy(stints, by);
+    while (
+      i > 0 &&
+      (stints[i - 1] as Stint).since === by &&
+      orderOf(stints[i - 1] as Stint) > before
+    )
+      i--;
+    return i;
+  }
   let lo = 0;
   let hi = stints.length;
   // Most ask about now.
@@ -126,11 +161,6 @@ export function nextBelow(stints: readonly Stint[], i: number): number {
   let k = i - 1;
   while (k >= 0 && !((stints[k] as Stint).from < from)) k--;
   return k;
-}
-
-/** The local time a voice stood at as a stint was written: one that holds behind it applies from sooner. */
-export function writtenAt(stint: Stint): number {
-  return stint.from === Number.NEGATIVE_INFINITY ? clockBoundary(stint) : stint.from;
 }
 
 /** Whether a voice's owner can take it onto another of its clocks, by running back or forward. */
@@ -249,6 +279,7 @@ function add<I, O>(
     from: replaces ? left.from : from,
     since,
     n,
+    order: nextOrder(last),
     sought: sought || jumps,
     ...(jumps && { again: true }),
     soughtBy: sought ? since : last.soughtBy,
@@ -285,7 +316,14 @@ export function turned<I, O>(voice: Voice<I, O>, was: Standing, from: number, no
   const list = voice.stints as Stint[];
   const { since, soughtBy } = list[list.length - 1] as Stint;
   for (let i = ahead.length - 1; i >= 0; i--)
-    list.push({ ...(ahead[i] as Stint), since, n: stintCount(list), again: true, soughtBy });
+    list.push({
+      ...(ahead[i] as Stint),
+      since,
+      n: stintCount(list),
+      order: nextOrder(list[list.length - 1]),
+      again: true,
+      soughtBy,
+    });
   trim(voice, before);
 }
 

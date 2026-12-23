@@ -24,6 +24,7 @@ import {
   planFit,
   ranBackOver,
 } from './span-plan.js';
+import { placedBy, staggersOf } from './span-staggers.js';
 import { entered, type Standing, standing, unlisted } from './stints.js';
 
 /** What a span keeps beside its owner: its claim, its fit, and how the last fit came out. */
@@ -111,21 +112,8 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
   const local = clockOf(span, from, historical);
   if (ranBackOver(span, local)) return;
   const by = from < mix.sampled ? local : Number.NEGATIVE_INFINITY;
-  const {
-    kids,
-    waiting,
-    claim,
-    claims,
-    plan: settled,
-    fell,
-    spilled,
-  } = planFit(mix, span, local, by);
-  const plan = {
-    ...settled,
-    skip: claims.map((c, i) => c.canSkip !== false && settled.skip[i] === true),
-    rate: kids.map((c, i) => (c.rateWritten ? 1 : (settled.rate[i] as number))),
-  };
-  const { at } = layout(claim, claims, plan, spilled);
+  const { kids, waiting, claim, claims, plan, fell } = planFit(mix, span, local, by);
+  const { at } = layout(claim, claims, plan);
   let length = 0;
   kids.forEach((c, i) => {
     const playing = begun(c, by);
@@ -143,7 +131,8 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     let moved = false;
     if (!playing) {
       const start = local + time;
-      const elapsed = skipped ? c.span + (c.named?.latest ?? 0) : initial;
+      const elapsed = skipped ? c.span + staggersOf(mix, c).latest : initial;
+      placedBy(mix, c);
       if (c.start !== start || c.rate !== rate || c.anchorElapsed !== elapsed || c.ramp !== ramp) {
         c.start = start;
         c.anchorNow = start;

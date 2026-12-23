@@ -808,14 +808,15 @@ it('does not show a leaf with a flat remap while its turning clock approaches it
   expect(m.probe(a).y).toBe(0);
 });
 
-it('freezes a child at the edge its owner reached first in reverse', () => {
+it('freezes a child as its owner, run back, leaves the plateau that holds it at its end', () => {
   const m = mix<Part, Pose>(K);
   m.sync(0);
   const owner = m.owns({ remap: { ...plateau, window: [0, 200] } });
   m.cue({ owner, patch: counted(100), seek: 150, rate: -1, freeze: 'after' });
   const before = x(m, 350);
   owner.rate = -1;
-  expect(x(m, 650)).toBeCloseTo(before + 50);
+  // Held from 400 to 600, it steps till then however seldom it is read.
+  expect(x(m, 650)).toBeCloseTo(before + 250);
 });
 
 it('steps through the time an owner held its child at the stagger edge', () => {

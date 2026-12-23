@@ -4,7 +4,7 @@ import { shownFrom } from '../voice/records/held.js';
 import { clampWeight, elapsedWith, voiceEnvelope } from './clock.js';
 import { boundsCue } from './cue-layer.js';
 import { mixTime } from './map.js';
-import { ownerReading } from './origin.js';
+import { hasStarted, ownerReading } from './origin.js';
 import { startedAt } from './started.js';
 
 export { ownerReading };
@@ -115,6 +115,7 @@ export function orphan<I, O>(child: Voice<I, O>, now: number): Voice<I, O> | nul
  * waits for a start its owner's clock, running back from at or before it, never reaches.
  */
 export function plays<I, O>(owner: Voice<I, O>, now: number): boolean {
+  // Where its owner's clock runs back from; Infinity for one that does not run back.
   let back = Number.NaN;
   for (const child of (owner.holding as Holding<Voice<I, O>>).children) {
     if (child.state === 'pending') {
@@ -123,9 +124,11 @@ export function plays<I, O>(owner: Voice<I, O>, now: number): boolean {
           owner.state !== 'pending' && heading(owner, now) < 0
             ? ownerReading(owner, now)
             : Infinity;
-      if (!(back <= child.start)) return true;
+      // Ahead of a clock running on, however long it waits: one on an anchor with no answer yet has
+      // no start to compare.
+      if (back === Infinity || !(back <= child.start)) return true;
       // Held at its start by the owner's remap, it can start there: the clock it sees stands still.
-      if (back < Infinity && startsOn(owner, child.start, back, now)) return true;
+      if (startsOn(owner, child.start, back, now)) return true;
     } else if (!child.quietAt(now)) return true;
   }
   return false;
@@ -282,7 +285,7 @@ export function rewire<I, O>(copies: readonly Voice<I, O>[], seq?: number): void
  * not running back, where it would leave as it starts, as one passed between frames never starts.
  */
 export function starts<I, O>(voice: Voice<I, O>, t: number, now: number): boolean {
-  return now >= voice.startFloor && startsOn(voice.owner, voice.start, t, now);
+  return hasStarted(voice, t, now) && startsOn(voice.owner, voice.start, t, now);
 }
 
 export function startsOn<I, O>(

@@ -67,6 +67,67 @@ describe('when a clock reads a time', () => {
     expect(markOf(m, h.id, 'start')).toBe(100);
   });
 
+  describe.each([
+    ['its owner', 0],
+    ['an owner two above', 2],
+  ])('steps a child held at its edge by a plateau of %s until its clock moves on', (_, between) => {
+    const curve = (u: number) => (u < 0.25 ? u : u < 0.75 ? 0.25 : 3 * u - 2);
+    const remap = { window: [0, 400], length: 400, curve } as const;
+    const all = [[50, 200, 350], [50, 350], Array.from({ length: 35 }, (_, i) => 10 * (i + 1))];
+    for (const back of [false, true])
+      it.each(all.map((at) => [at.length, at] as const))(
+        `run ${back ? 'back' : 'on'}, probed %i times`,
+        (_, probes) => {
+          const m = mix<number, Pose>({ x: sum() }, history);
+          m.sync(0);
+          let owner = m.owns(back ? { rate: -1, seek: 400, remap } : { remap });
+          for (let i = 0; i < between; i++) owner = m.owns({ owner, start: 0, seek: 0 });
+          m.cue(
+            back
+              ? { patch: stepped(0), owner, start: 100, freeze: 'before' }
+              : { patch: stepped(100), owner, start: 0, loop: false, freeze: 'after' },
+          );
+          const read = (from: number) =>
+            probes.map((t) => {
+              m.sync(from + t);
+              return +m.probe(0).x.toFixed(4);
+            });
+          const live = read(0);
+          expect(live.at(-1)).toBe(300);
+          // A seek back into the plateau, then on past it.
+          m.seek(200);
+          m.sync(500);
+          expect(+m.probe(0).x.toFixed(4)).toBe(300);
+        },
+      );
+  });
+
+  it.each([
+    ['with none above it', [400], 200],
+    ['under one more', [500, 0], 100],
+    ['under two more', [500, 500, 400], 200],
+  ] as const)(
+    'meets the edge of a plateau its clock runs onto, itself turned back, %s',
+    (_, seeks, at) => {
+      const m = mix<number, Pose>({ x: sum() }, history);
+      m.sync(0);
+      // Every other owner runs back over what it is on, so the one holding the child runs back or on by turns.
+      const curve = (u: number) => (u < 0.25 ? u / 2 : u < 0.5 ? 0.125 : (7 * u - 3) / 4);
+      const [last, ...above] = [...seeks].reverse();
+      let owner: ReturnType<typeof m.owns> | undefined;
+      for (const seek of above.reverse())
+        owner = m.owns({ rate: -1, seek, ...(owner && { owner }) });
+      owner = m.owns({
+        rate: -1,
+        seek: last as number,
+        remap: { window: [0, 400], length: 400, curve },
+        ...(owner && { owner }),
+      });
+      m.cue({ patch: stepped(1000), owner, start: 0, loop: false });
+      expect(nextReach(childOf(m), 50)).toBe(at);
+    },
+  );
+
   it('steps a child to an end its owner’s seek jumped, and no further', () => {
     for (const state of ['keep', 'rebuild'] as const) {
       const m = mix<number, Pose>({ x: sum() }, history);
@@ -159,30 +220,38 @@ describe('when a clock reads a time', () => {
       expect(markOf(m, h.id, 'coast')).toBe(200);
     });
 
-  it('keeps the date a child’s seek gave a time once a ramp turns the child short of that seek', () => {
-    const m = mix<number, Pose>({ x: sum() }, history);
-    m.sync(0);
-    const owner = m.owns({});
-    const h = m.cue({ patch: stepped(1000), owner, loop: false });
-    play(m, 100);
-    h.ramp(-1, 40);
-    play(m, 110);
-    owner.seek(300, { state: 'keep' });
-    h.seek(400, { state: 'keep' });
-    const dates = () => [50, 130].map((e) => originOf(childOf(m), e, true));
-    // It first read 50 at 50, and the seek took it past 130.
-    expect(dates()).toEqual([50, 110]);
-    play(m, 120);
-    owner.rate = -1;
-    // Its owner takes it back before the seek, where the ramp's turn lists the seek ahead again.
-    play(m, 350);
-    expect(dates()).toEqual([50, 110]);
-    owner.rate = 1;
-    play(m, 420);
-    expect(dates()).toEqual([50, 110]);
-    m.seek(200);
-    expect(dates()).toEqual([50, 110]);
-  });
+  // Sought to 300, its owner takes it back short of 50, and its own seek starts it over from there; to
+  // 140, it leaves it past 50.
+  it.each([
+    [140, { back: 180, on: 250, seek: 150 }, [50, 110]],
+    [300, { back: 350, on: 420, seek: 200 }, [110, 110]],
+  ])(
+    'keeps the date a child’s seek gave a time once a ramp turns the child short of that seek, its owner at %i',
+    (to, times, kept) => {
+      const m = mix<number, Pose>({ x: sum() }, history);
+      m.sync(0);
+      const owner = m.owns({});
+      const h = m.cue({ patch: stepped(1000), owner, loop: false });
+      play(m, 100);
+      h.ramp(-1, 40);
+      play(m, 110);
+      owner.seek(to, { state: 'keep' });
+      h.seek(400, { state: 'keep' });
+      const dates = () => [50, 130].map((e) => originOf(childOf(m), e, true));
+      // The seek took it past 130.
+      expect(dates()).toEqual(kept);
+      play(m, 120);
+      owner.rate = -1;
+      // Its owner takes it back before the seek, where the ramp's turn lists the seek ahead again.
+      play(m, times.back);
+      expect(dates()).toEqual(kept);
+      owner.rate = 1;
+      play(m, times.on);
+      expect(dates()).toEqual(kept);
+      m.seek(times.seek);
+      expect(dates()).toEqual(kept);
+    },
+  );
 
   it('meets a time where its owner runs back over a seek, its rate written at that seek', () => {
     const m = mix<number, Pose>({ x: sum() }, history);

@@ -22,6 +22,7 @@ import { checkWithin, confine } from '../../mix/signals/bound.js';
 import type { Parted, Parting } from '../../subject/subject.js';
 import { readSpec } from '../../time/anchor.js';
 import { type Past, stintsLeft } from '../../time/old-clocks.js';
+import type { Bounds } from '../../time/span-staggers.js';
 import { type Stint, stintCount } from '../../time/stints.js';
 import { motionChannel, playable, roleOf } from '../cue.js';
 import { takesOf, VoiceHandle } from '../handle.js';
@@ -90,6 +91,9 @@ interface PackedVoice {
   latest: number;
   /** Absent from a store written before a voice kept it. */
   soonest?: number;
+  /** Absent for none, and from a store written before a voice kept them. */
+  cueStaggers?: Bounds;
+  fitStaggers?: Bounds;
   keeping: boolean;
   first: Controls | null;
   log: Controls[] | null;
@@ -325,6 +329,8 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     offset: voice.offset,
     latest: voice.latest,
     soonest: voice.soonest,
+    ...(voice.cueStaggers !== null && { cueStaggers: { ...voice.cueStaggers } }),
+    ...(voice.fitStaggers !== null && { fitStaggers: voice.fitStaggers }),
     keeping: voice.keeping,
     first: voice.first,
     log: voice.log,
@@ -419,6 +425,8 @@ export function reviveVoice<I, O>(
   voice.offset = d.offset ?? 0;
   voice.latest = d.latest;
   voice.soonest = d.soonest ?? 0;
+  voice.cueStaggers = d.cueStaggers === undefined ? null : { ...d.cueStaggers };
+  voice.fitStaggers = d.fitStaggers ?? null;
   voice.keeping = d.keeping;
   voice.first = d.first;
   voice.log = d.log?.slice() ?? null;

@@ -80,7 +80,7 @@ Owner tags:
   that fails.
   - `back` and `project` 166 and 248: a child waiting in a span whose owner is stopped, then sought
     past the child's start. Not traced.
-  - `back` 93, 985, 1790, 3148, and 3524, and `project` 3165, 3328, and 3597: not traced. Most turn or stop an owner and then seek.
+  - `back` 93, 985, 1790, 3148, and 3524, and `project` 3165 and 3597: not traced. Most turn or stop an owner and then seek.
   - `project` 4373, past the 4,000: a child waiting for its owner is given a rate that runs it back, so it never reads its
     start, but a record made before that write keeps the date it had, and its fade in with it.
 - **[agent] `owns({ start: -Infinity, rate: -1 })` throws at the next sync** (2026-12-17, measured):

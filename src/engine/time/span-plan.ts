@@ -2,12 +2,13 @@ import { Ambient } from '../../nest.js';
 import { arcEnd } from '../marks/arcs.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Voice } from '../voice/voice.js';
-import { elapsedWith } from './clock.js';
+import { elapsedWith, rateWith } from './clock.js';
 import { type Claim, type FitPlan, layout, type SpanClaim, settle } from './fit.js';
-import { untilEither } from './map.js';
+import { untilOut } from './map.js';
 import type { Holding } from './owner.js';
 import { resolve } from './resolve.js';
 import { clockOf } from './span-clock.js';
+import { staggersOf } from './span-staggers.js';
 import type { Fitting } from './spans.js';
 
 /**
@@ -53,45 +54,42 @@ function cuedNow<I, O>(child: Voice<I, O>): boolean {
   return child.cuedSeq === fitFrame.now && child.begunSeq === fitFrame.now;
 }
 
-/** Where a child starts, apart from the end a prior fit may have skipped it to. */
+/**
+ * Where a child starts, apart from the end a prior fit may have skipped it to: its end where its
+ * handle turned it back while it waited, as `ramp` puts one no fit skipped.
+ */
 export function initialElapsed<I, O>(child: Voice<I, O>): number {
-  return child.skipped ? (child.spec.seek ?? 0) : child.anchorElapsed;
-}
-
-/** What a child's own clock reads at its span's `local`, or where it starts while waiting. */
-function elapsedIn<I, O>(child: Voice<I, O>, local: number, by: number): number {
-  return begun(child, by) ? elapsedWith(child, local) : initialElapsed(child);
-}
-
-/** How much of a child is left, voice ms at its own clock: what its span still has to fit. */
-function leftOf<I, O>(child: Voice<I, O>, local: number, by: number): number {
-  const elapsed = elapsedIn(child, local, by);
-  if (begun(child, by) && goingBack(child)) return Math.max(0, elapsed - child.soonest);
-  return Math.max(0, forwardEnd(child, begun(child, by)) - elapsed);
-}
-
-function forwardEnd<I, O>(child: Voice<I, O>, playing: boolean): number {
-  const length = child.fitting?.end ?? (child.arc !== null ? arcEnd(child) : child.span);
-  // A fit placing a replayed voice afresh has only its named delays established at the cue.
-  const stagger = playing ? child.latest : (child.named?.latest ?? 0);
-  return length + stagger;
+  if (!child.skipped) return child.anchorElapsed;
+  const back = (child.ramp?.from ?? child.rate) < 0 && Number.isFinite(child.span);
+  return child.spec.seek ?? (back ? child.span : 0);
 }
 
 export function goingBack<I, O>(child: Voice<I, O>): boolean {
   return child.rate < 0 || (child.ramp !== null && child.ramp.to < 0);
 }
 
-/** A handle's rate or ramp holds fixed in later fits. */
-function remaining<I, O>(child: Voice<I, O>, local: number, by: number): number {
-  const left = leftOf(child, local, by);
-  if (left === 0) return 0;
-  if (!child.rateWritten && !goingBack(child)) return left / (child.spec.rate ?? 1);
+/** Whether a child runs back, now or as it starts, or will by its ramp. */
+function runsBack<I, O>(child: Voice<I, O>, local: number, playing: boolean): boolean {
+  return goingBack(child) || rateWith(child, playing ? local : Number.NEGATIVE_INFINITY) < 0;
+}
+
+/**
+ * How long until a child leaves, span ms: from where its clock is, or from where it starts while it
+ * waits. At its own rate, which a fit scales, unless a handle's rate or ramp holds it.
+ */
+function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by: number): number {
   const playing = begun(child, by);
-  const now = playing ? local : 0;
-  const clock = playing
-    ? child
-    : { anchorNow: 0, anchorElapsed: initialElapsed(child), rate: child.rate, ramp: child.ramp };
-  return untilEither(clock, forwardEnd(child, playing), child.soonest, now);
+  const { latest, soonest } = playing ? child : staggersOf(mix, child);
+  const length = child.fitting?.end ?? (child.arc !== null ? arcEnd(child) : child.span);
+  const top = length + latest;
+  if (!child.rateWritten && !goingBack(child)) {
+    const left = top - (playing ? elapsedWith(child, local) : initialElapsed(child));
+    return left > 0 ? left / (child.spec.rate ?? 1) : 0;
+  }
+  if (playing) return untilOut(child, top, soonest, local);
+  const { rate, ramp, lastWay } = child;
+  const clock = { anchorNow: 0, anchorElapsed: initialElapsed(child), rate, ramp, lastWay };
+  return untilOut(clock, top, soonest, 0);
 }
 
 /**
@@ -112,7 +110,7 @@ export function lineUp<I, O>(
       c.state !== 'done' &&
       c.state !== 'frozen' &&
       c.out === null &&
-      (leftOf(c, local, by) > 0 || (c.state === 'pending' && !begun(c, by))),
+      (remaining(mix, c, local, by) > 0 || (c.state === 'pending' && !begun(c, by))),
   );
   const kids = live.filter((c) => begun(c, by));
   const floors: (number | undefined)[] = kids.map(() => undefined);
@@ -149,7 +147,6 @@ export interface Planned<I, O> {
   claims: Claim[];
   plan: FitPlan;
   fell: boolean;
-  spilled?: boolean[];
 }
 
 /** A fit asked before its cue changes anything. */
@@ -173,17 +170,21 @@ export function planFit<I, O>(
   const claims: Claim[] = kids.map((c, i) => {
     const s = c.spec;
     const playing = begun(c, by);
-    const canSkip = c.holding === null && !(playing && goingBack(c));
+    const canSkip = c.holding === null && !runsBack(c, local, playing);
     return {
       floor: floors[i],
-      natural: remaining(c, local, by),
+      natural: remaining(mix, c, local, by),
       state: playing ? 'playing' : 'pending',
       faster: c.rateWritten ? 1 : Math.max(1, s.faster ?? 1),
       slower: c.rateWritten ? 1 : Math.max(1, s.slower ?? 1),
       overlap: s.overlap === true,
       ballast: s.ballast === true && canSkip,
       ...(canSkip ? {} : { canSkip: false as const }),
-      priority: c.fitting?.parentPriority ?? s.priority ?? 'weak',
+      ...(c.rateWritten ? { pinned: true as const } : {}),
+      priority:
+        c.fitting === null
+          ? (s.priority ?? 'weak')
+          : (c.fitting.parentPriority ?? c.fitting.claim.priority),
     };
   });
   const claim: SpanClaim = { ...fitting.claim, left: fitting.budget - local };
@@ -208,16 +209,8 @@ export function endOf(budget: number, reach: number): number {
 
 /** Where a span would end by `planned`, laid out as `fit` does. */
 function endBy<I, O>(span: Voice<I, O>, planned: Planned<I, O>, local: number): number {
-  const { kids, claim, claims, plan: settled, spilled } = planned;
-  const plan = {
-    ...settled,
-    skip: claims.map((c, i) => c.canSkip !== false && settled.skip[i] === true),
-    rate: kids.map((c, i) => (c.rateWritten ? 1 : (settled.rate[i] as number))),
-  };
-  return endOf(
-    (span.fitting as Fitting).budget,
-    local + layout(claim, claims, plan, spilled).length,
-  );
+  const { claim, claims, plan } = planned;
+  return endOf((span.fitting as Fitting).budget, local + layout(claim, claims, plan).length);
 }
 
 /**

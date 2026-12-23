@@ -38,7 +38,8 @@ export interface SpanHints {
    * sooner during play, and the children after it are laid out from where it starts. An instant spill
    * can jump to the end immediately when the earliest time lies outside the remaining budget. One already past when it is
    * cued places it there, partway through. One whose anchor has no answer yet waits, and under `queue` or
-   * `stagger` so does every child after it.
+   * `stagger` so does every child after it. Its span waits with it, past the budget too, until the
+   * anchor answers or either is dropped or faded.
    */
   earliest?: number | Anchor;
   /**

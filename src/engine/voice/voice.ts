@@ -41,6 +41,7 @@ import {
   starts,
   turnedBack,
 } from '../time/owner.js';
+import type { Bounds } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import { forgetStart } from '../time/started.js';
 import { type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
@@ -383,6 +384,10 @@ export class Voice<I, O> {
   latest = 0;
   /** The least stagger of any subject seen, 0 or below, which a voice running back ends at. */
   soonest = 0;
+  /** Under a span, the staggers known by the end of the frame it was cued in; null for only those named. */
+  cueStaggers: Bounds | null = null;
+  /** Those its span's last fit in that frame knew, which a replay of the frame places it by. */
+  fitStaggers: Bounds | null = null;
   restedCount = 0;
   restedRecords: Set<Subject<unknown>> | null = null;
   /** Whether a seek back to before its cue has it out of the mix, until the mix plays the cue again. */

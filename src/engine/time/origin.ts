@@ -1,7 +1,15 @@
 import { childTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import { type Clock, elapsedWith } from './clock.js';
-import { inForce } from './stints.js';
+import { type Before, inForce } from './stints.js';
+
+/**
+ * Whether a voice has started, its owner's clock reading `t` at mix time `now`: that clock at its start,
+ * and the mix time come that an anchor gave it where that clock stood still.
+ */
+export function hasStarted<I, O>(voice: Voice<I, O>, t: number, now: number): boolean {
+  return t >= voice.start && now >= voice.startFloor;
+}
 
 /**
  * What an owner's clock reads at mix time `now`, through every owner above it: -Infinity before it
@@ -9,7 +17,9 @@ import { inForce } from './stints.js';
  */
 export function ownerReading<I, O>(owner: Voice<I, O>, now: number): number {
   const t = owner.owner === null ? now : ownerReading(owner.owner, now);
-  return t >= owner.start ? childTimeFor(owner, elapsedWith(owner, t)) : Number.NEGATIVE_INFINITY;
+  return hasStarted(owner, t, now)
+    ? childTimeFor(owner, elapsedWith(owner, t))
+    : Number.NEGATIVE_INFINITY;
 }
 
 /** Reads an owner's clock for an anchor, whose mark may precede the owner's opening. */
@@ -19,14 +29,14 @@ export function ownerAnchor<I, O>(owner: Voice<I, O>, now: number): number {
 }
 
 /**
- * The clock a voice ran on at its local time `t`, by mix time `by`; with `before`, before any write
- * made then.
+ * The clock a voice ran on at its local time `t`, by mix time `by`, less the writes made then that
+ * `before` leaves out.
  */
 export function clockAt<I, O>(
   voice: Voice<I, O>,
   t: number,
   by = Number.POSITIVE_INFINITY,
-  before = false,
+  before: Before = false,
 ): Clock {
   if (voice.stints === null) return voice;
   const s = inForce(voice.stints, t, by, before);
@@ -34,15 +44,19 @@ export function clockAt<I, O>(
 }
 
 /** Reads the clock an owner ran at mix time `now`, through every owner above it. */
-export function ownerReadingAt<I, O>(owner: Voice<I, O>, now: number, before = false): number {
+export function ownerReadingAt<I, O>(
+  owner: Voice<I, O>,
+  now: number,
+  before: Before = false,
+): number {
   const t = owner.owner === null ? now : ownerReadingAt(owner.owner, now, before);
-  return t >= owner.start
+  return hasStarted(owner, t, now)
     ? childTimeFor(owner, elapsedWith(clockAt(owner, t, now, before), t))
     : Number.NEGATIVE_INFINITY;
 }
 
-/** What the voice clock read at an earlier mix time; with `before`, before any write made then. */
-export function elapsedAt<I, O>(voice: Voice<I, O>, now: number, before = false): number {
+/** What the voice clock read at an earlier mix time, less the writes made then that `before` leaves out. */
+export function elapsedAt<I, O>(voice: Voice<I, O>, now: number, before: Before = false): number {
   const t = voice.owner === null ? now : ownerReadingAt(voice.owner, now, before);
   return t === Number.NEGATIVE_INFINITY ? t : elapsedWith(clockAt(voice, t, now, before), t);
 }

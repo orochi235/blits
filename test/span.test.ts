@@ -2,12 +2,13 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
-import { lax, pipe } from '../src/engine/time/fit.js';
+import { conclude, type Fit, lax, pipe } from '../src/engine/time/fit.js';
 import { MOST } from '../src/engine/time/limits.js';
 import { refit } from '../src/engine/time/spans.js';
 import { VoiceHandle } from '../src/engine/voice/handle.js';
 import type { Mix } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
+import { memoryStore } from './store.js';
 
 interface Pose {
   x: number;
@@ -654,4 +655,224 @@ it('restores a fitted child’s manual pin over a same-rate write', () => {
   expect(voice?.rateWritten).toBe(false);
   m.sync(150);
   expect(voice?.rateWritten).toBe(true);
+});
+
+describe('conclude under a span', () => {
+  const orders = ['queue', 'stagger'] as const;
+
+  it.each(orders)(
+    'jumps a child now behind a nested span, playing or pending, under %s',
+    (order) => {
+      const m = mix<Row, Pose>(K, { history: { ms: 5000, tape } });
+      m.sync(0);
+      const s = m.span({ fit: conclude(), order });
+      m.span({ owner: s, duration: 400, name: 'nested' });
+      m.cue({ patch: write(100), owner: s, name: 'behind' });
+      expect(startOf(m, 'behind')).toEqual([0]);
+      m.sync(100);
+      m.cue({ patch: write(100), owner: s, name: 'late' });
+      m.span({ owner: s, duration: 200, name: 'next' });
+      const live = ['late', 'next'].map((name) => startOf(m, name));
+      expect(live).toEqual([[100], [order === 'queue' ? 400 : 250]]);
+      m.sync(200);
+      m.seek(50);
+      m.sync(250);
+      m.sync(300);
+      // The host's clock is 150 ms ahead of the mix's from the seek on.
+      expect(['late', 'next'].map((name) => startOf(m, name).map((t) => t - 150))).toEqual(live);
+    },
+  );
+
+  it.each(orders)('jumps each child at its own floor under %s', (order) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ fit: conclude(), order });
+    m.cue({ patch: write(100), owner: s, name: 'a', earliest: 200 });
+    m.cue({ patch: write(100), owner: s, name: 'b', earliest: 100 });
+    expect([startOf(m, 'a'), startOf(m, 'b')]).toEqual([[200], [100]]);
+    expect(s.result).toMatchObject({ length: 200, skipped: 2 });
+  });
+});
+
+describe('a fit that doubles every rate, over a child whose handle set its own', () => {
+  const twice: Fit = (_span, kids, plan) => ({ ...plan, rate: kids.map(() => 2) });
+
+  it.each(['instant', 'overrun'] as const)('spills by the rate it keeps, spill %s', (spill) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const outer = m.span({ name: 'outer' });
+    const s = m.span({ owner: outer, duration: 500, order: 'together', fit: twice, spill });
+    const pinned = m.cue({ patch: write(500), owner: s, priority: 'required' });
+    m.sync(100);
+    pinned.rate = 0.5;
+    const free = m.cue({ patch: write(100), owner: s });
+    m.cue({ patch: write(50), owner: outer, name: 'after' });
+    expect(s.result).toMatchObject({
+      fell: true,
+      length: 700,
+      skipped: spill === 'instant' ? 1 : 0,
+    });
+    expect([pinned.rate, free.rate]).toEqual([0.5, 2]);
+    expect(startOf(m, 'after')).toEqual([700]);
+  });
+});
+
+it('offers a nested span to its parent’s fit at the priority it holds against its own children', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  let seen: string[] = [];
+  const fit: Fit = (_span, kids, plan) => {
+    seen = kids.map((k) => k.priority);
+    return plan;
+  };
+  const owner = m.span({ fit });
+  m.span({ owner, duration: 100 });
+  m.span({ owner, duration: 100, priority: 'required' });
+  m.span({ owner, duration: 100, priority: 'required', parentPriority: 'weak' });
+  m.cue({ owner, patch: write(100) });
+  expect(seen).toEqual(['strong', 'required', 'weak', 'weak']);
+});
+
+describe('a child whose handle turns it back, or on again, as its span fits', () => {
+  type Turn = [name: string, elapsed: number, rate: number, to: number | null, left: number];
+  // A ramp of 200 ms between 1 and -1 runs 50 ms of clock out before it turns, and is back after 200.
+  const turns: Turn[] = [
+    ['back from its end', 200, -1, null, 200],
+    ['back from partway', 80, -1, null, 80],
+    ['back at its start', 0, -1, null, 0],
+    ['on past its end', 250, 1, null, 0],
+    ['turning back at its start', 0, 1, -1, 200],
+    ['turning back near its end', 190, 1, -1, 100 - Math.sqrt(100 ** 2 - 2000)],
+    ['turning on at its end', 200, -1, 1, 200],
+    ['turning on near its start', 10, -1, 1, 100 - Math.sqrt(100 ** 2 - 2000)],
+    ['stopped at its end', 200, 0, null, 0],
+  ];
+  it.each(turns)('waits out one playing, %s', (_, elapsed, rate, to, left) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({});
+    const c = m.cue({ patch: write(200), owner: s });
+    m.sync(50);
+    c.rate = rate;
+    c.seek(elapsed);
+    if (to !== null) c.ramp(to, 200);
+    m.cue({ patch: write(50), owner: s, name: 'next' });
+    expect(startOf(m, 'next')[0]).toBeCloseTo(50 + left, 3);
+  });
+
+  it.each([
+    ['back', -1, null, 200],
+    ['turning back', 1, -1, 200],
+    ['turning on', -1, 1, 200],
+  ] as const)('waits out one still waiting, %s', (_, rate, to, left) => {
+    for (const order of ['queue', 'stagger'] as const) {
+      const m = mix<Row, Pose>(K);
+      m.sync(0);
+      const s = m.span({ order });
+      m.cue({ patch: write(100), owner: s });
+      const c = m.cue({ patch: write(200), owner: s });
+      c.rate = rate;
+      if (to !== null) c.ramp(to, 200);
+      m.cue({ patch: write(50), owner: s, name: 'third' });
+      const share = order === 'queue' ? 1 : 0.5;
+      expect(startOf(m, 'third')[0]).toBeCloseTo((100 + left) * share, 3);
+    }
+  });
+
+  it('waits for the last of a staggered child running back', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({});
+    const c = m.cue({ patch: write(200), owner: s, stagger: (r) => (r.id === 'b' ? -40 : 0) });
+    m.probe({ id: 'b' });
+    m.sync(100);
+    c.rate = -1;
+    m.cue({ patch: write(50), owner: s, name: 'next' });
+    expect(startOf(m, 'next')).toEqual([240]);
+  });
+
+  it.each([
+    ['shed', undefined, 'overrun', -0.25, null, 640],
+    ['an instant spill', undefined, 'instant', -0.25, null, 640],
+    ['conclude', conclude(), 'overrun', -0.25, null, 240],
+    ['shed, turning back by a ramp', undefined, 'overrun', 1, -1, 600],
+    ['shed, turning on by a ramp', undefined, 'overrun', -1, 1, 600],
+  ] as const)(
+    'never counts one still waiting as skipped, under %s',
+    (_, fit, spill, rate, to, length) => {
+      const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+      m.sync(0);
+      const s = m.span({ duration: 500, spill, ...(fit && { fit }) });
+      m.cue({ patch: write(400), owner: s, priority: 'required' });
+      const c = m.cue({ patch: write(60), owner: s, ballast: true, name: 'back' });
+      c.rate = rate;
+      if (to !== null) c.ramp(to, 200);
+      refit(m, VoiceHandle.voiceOf(s as unknown as VoiceHandle<Row, Pose>) as never);
+      expect(s.result.length).toBeCloseTo(length, 3);
+    },
+  );
+
+  it('plays back in full where an earlier fit had skipped it', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ duration: 500, spill: 'overrun' });
+    m.cue({ patch: write(480), owner: s, priority: 'required' });
+    const c = m.cue({ patch: write(50), owner: s, ballast: true });
+    expect(s.result.skipped).toBe(1);
+    c.rate = -1;
+    m.cue({ patch: write(10), owner: s, name: 'next' });
+    expect(s.result.skipped).toBe(0);
+    expect(startOf(m, 'next')).toEqual([530]);
+    m.sync(500);
+    expect(c.elapsed).toBe(30);
+  });
+});
+
+describe('a stagger met in the frame a span’s child was cued in', () => {
+  const late = { id: 'late' };
+  const stagger = (r: Row) => (r.id === 'late' ? 150 : 0);
+  type Act = (m: M, s: ReturnType<M['span']>) => void;
+  const first: Act = (m, s) => m.cue({ patch: write(300), owner: s, stagger, name: 'first' });
+  const next: Act = (m, s) => m.cue({ patch: write(50), owner: s, name: 'next' });
+  const probe: Act = (m) => m.probe(late);
+  const cases: [string, Act[], Act[], number][] = [
+    ['probed, then the next cued', [first, probe, next], [], 450],
+    ['the next cued, then probed', [first, next, probe], [], 300],
+    ['probed a frame later', [first, next], [probe], 300],
+  ];
+  for (const stored of [false, true])
+    it.each(cases)(
+      `places the next, ${stored ? 'paged to a store, ' : ''}%s`,
+      async (_, now, later, start) => {
+        const history = stored ? { ms: 30, store: memoryStore() } : { ms: 5000 };
+        const m = mix<Row, Pose>(K, {
+          history: { ...history, every: 50, tape },
+          keyOf: (r) => r.id,
+        });
+        m.sync(0);
+        const s = m.span({ duration: 2000 });
+        m.sync(100);
+        for (const act of now) act(m, s);
+        expect(startOf(m, 'next')).toEqual([100 + start]);
+        m.sync(150);
+        for (const act of later) act(m, s);
+        let host = 700;
+        for (let t = 200; t <= host; t += 50) m.sync(t);
+        for (const to of [50, 100, 150]) {
+          if (stored) await m.prepare(to);
+          m.seek(to);
+          host += 160;
+          m.sync(host);
+          const ahead = host - m.now;
+          expect(startOf(m, 'next').map((t) => t - ahead)).toEqual([100 + start]);
+        }
+        // Read ahead, its cue is made again too, and plays as it then does.
+        if (stored) await m.prepare(50);
+        m.seek(50);
+        const at = 125 + start;
+        const read = m.project(at).probe({ id: 'r' }).x;
+        m.sync(host + at - 50);
+        expect(read).toBeCloseTo(m.probe({ id: 'r' }).x, 9);
+      },
+    );
 });

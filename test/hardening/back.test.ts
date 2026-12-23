@@ -5,7 +5,7 @@ import { check } from './fuzz/back.js';
 // stops, so that a fix takes its seed off the list. docs/TODO.md says what is known of each.
 const KNOWN = {
   back: [93, 166, 248, 985, 1790, 3148, 3524],
-  project: [166, 248, 3165, 3328, 3597],
+  project: [166, 248, 3165, 3597],
 };
 
 // `BLITS_BACK_SEEDS=4001-9000` sweeps other scenes.

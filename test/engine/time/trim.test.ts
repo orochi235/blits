@@ -417,3 +417,18 @@ describe('an owner whose ramp turns it, under an owner that runs back', () => {
     expect(zone?.[1]).toBeCloseTo(0, 6);
   });
 });
+
+it('lists a ramp’s turn only where the ramp ran as far as it', () => {
+  const turns = (cancel: boolean) => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const h = m.cue({ patch: ten() });
+    h.ramp(-1, 200);
+    m.sync(50);
+    if (cancel) h.rate = 1;
+    m.sync(150);
+    return turnsOf(m.cued[0] as Voice<Part, Pose>);
+  };
+  expect(turns(true)).toEqual([]);
+  expect(turns(false)).toEqual([100]);
+});

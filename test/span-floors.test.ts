@@ -336,3 +336,63 @@ describe('a child waiting on a mark announced in the frame a seek goes back to',
       expect([450, 500, 550, 600].map(play)).toEqual(live);
     });
 });
+
+describe('a child whose anchor answers only after the budget', () => {
+  const mark = { with: { score: 's', name: 'go' } } as const;
+  const wait = (m: M, spec: Partial<SpanSpec<Row>>, before?: number) => {
+    m.sync(0);
+    const s = m.span({ duration: 100, spill: 'overrun', ...spec });
+    if (before !== undefined) m.cue({ patch: write(before), owner: s });
+    m.cue({ patch: write(50), owner: s, name: 'kid', earliest: mark });
+    return s;
+  };
+
+  for (const history of [undefined, { ms: 5000, tape }])
+    describe(history ? 'under history' : 'with no history', () => {
+      it.each([
+        ['overrun, alone', 'overrun', undefined],
+        ['overrun, after one that ended in budget', 'overrun', 60],
+        ['overrun, after one that ended past it', 'overrun', 120],
+        ['instant', 'instant', undefined],
+      ] as const)('is placed once it does, %s', (_, spill, before) => {
+        const m = mix<Row, Pose>(K, { history });
+        const s = wait(m, { spill }, before);
+        m.cue({ patch: write(20), owner: s, name: 'after' });
+        m.sync(100);
+        m.sync(125);
+        expect(s.state).not.toBe('done');
+        m.announce('go', { at: 150, score: 's' });
+        m.sync(130);
+        // An instant spill jumps both to their ends as it answers, and the span leaves with them.
+        expect(s.state === 'done').toBe(spill === 'instant');
+        if (spill === 'instant') return;
+        expect([at(m, 'kid', 'start'), at(m, 'after', 'start')]).toEqual([[150], [200]]);
+        m.sync(175);
+        expect(m.probe({ id: 'r' }).x).toBeCloseTo(0.5, 9);
+        m.sync(400);
+        expect(s.state).toBe('done');
+      });
+
+      it('is placed in a nested span', () => {
+        const m = mix<Row, Pose>(K, { history });
+        m.sync(0);
+        const outer = m.span({ duration: 100, spill: 'overrun' });
+        const s = m.span({ duration: 50, spill: 'overrun', owner: outer });
+        m.cue({ patch: write(50), owner: s, name: 'kid', earliest: mark });
+        m.sync(125);
+        m.announce('go', { at: 150, score: 's' });
+        m.sync(130);
+        m.sync(175);
+        expect(m.probe({ id: 'r' }).x).toBeCloseTo(0.5, 9);
+      });
+
+      it('leaves with an owner turned back', () => {
+        const m = mix<Row, Pose>(K, { history });
+        const s = wait(m, {});
+        m.sync(80);
+        s.rate = -1;
+        m.sync(200);
+        expect(s.state).toBe('done');
+      });
+    });
+});
