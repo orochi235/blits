@@ -1,6 +1,8 @@
 // Holds `Mixer`, `Voice` and `Transport` to the census: every field named, and each doing what it says
 // under a seek back and a projection.
+import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { kit, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import {
   type Fate,
   type Field,
@@ -10,8 +12,9 @@ import {
 } from '../../../src/engine/history/census.js';
 import { Store } from '../../../src/engine/history/seek/store.js';
 import { Lanes } from '../../../src/engine/lanes/lanes.js';
-import { Mixer } from '../../../src/engine/mix/mixer.js';
-import { Transport } from '../../../src/engine/time/transport/transport.js';
+import { Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { gridRevision, sampleOf } from '../../../src/engine/time/grid.js';
+import { Transport, transport } from '../../../src/engine/time/transport/transport.js';
 import { Voice } from '../../../src/engine/voice/voice.js';
 import type { Mix, MixOptions } from '../../../src/types.js';
 import { Motions } from '../../../src/values/motion/motions.js';
@@ -514,51 +517,196 @@ describe('what the census says nothing reads', () => {
     });
 });
 
+type Way = 'ahead' | 'back' | 'standing';
+
+/** Reads `m` at `at`, and names each field of its copies that is not what the census says. */
+function projected(m: AnyMixer, at: number, way: Way) {
+  const t = m.transport;
+  const copy = vi.spyOn(Voice.prototype, 'copy');
+  const join = vi.spyOn(Transport.prototype, 'join');
+  const places = m.places === null ? undefined : vi.spyOn(m.places, 'backTo');
+  const p = t.project(at).of(m as Mix<Part, Pose>);
+  const copies = copy.mock.contexts.map((v, i) => [v, copy.mock.results[i]?.value]) as [
+    object,
+    object,
+  ][];
+  const j = join.mock.calls.findIndex(([on]) => on.name === m.name);
+  const mixed = join.mock.calls[j]?.[0] as unknown as AnyMixer;
+  /** Filled by the copy's own reads, if at all. */
+  const sampled = (): boolean => {
+    const { sampledFor, sampledIs, sampledRev } = state(mixed);
+    return Number.isNaN(sampledFor)
+      ? sampledIs === null && sampledRev === -1
+      : sampledIs === sampleOf(mixed, sampledFor as number) && sampledRev === gridRevision();
+  };
+  const wrong: string[] = [];
+  const check = (fields: Fields, live: object, of: object, blank: State, name: string) => {
+    for (const [k, { copy: rule }] of Object.entries(fields)) {
+      const how =
+        typeof rule === 'string' ? rule : (way === 'standing' && rule.standing) || rule[by];
+      const a = state(live)[k];
+      const b = state(of)[k];
+      const ok = CACHED.has(k)
+        ? how === 'own' && sampled()
+        : how === 'view'
+          ? a === null
+            ? b === null
+            : places?.mock.results.length === 1 && b === places.mock.results[0]?.value
+          : how === 'resample'
+            ? b === m.reduced
+            : how === 'share'
+              ? Object.is(a, b)
+              : how === 'blank'
+                ? digest(b) === digest(blank[k])
+                : typeof a !== 'object' || a === null || a !== b;
+      if (!ok) wrong.push(`${name}.${k} is not ${how}: ${digest(a)} → ${digest(b)}`.slice(0, 400));
+    }
+  };
+  const by = way === 'ahead' ? 'ahead' : 'back';
+  // A read back takes each voice's controls as they stood then; one of now takes them as they are.
+  if (way === 'ahead')
+    for (const [live, of] of copies)
+      check(voiceFields, live, of, blankVoice(m), (live as AnyVoice).spec.name ?? '');
+  check(mixFields, m, mixed, blankMix(m), 'mix');
+  check(transportFields, t, mixed.transport, blankTransport(), 'transport');
+  return { p, wrong, voices: copies.length, mixed };
+}
+
+/** What each mix keeps of the last time it sampled, which its copies' own reads fill. */
+const CACHED = new Set(['sampledFor', 'sampledIs', 'sampledRev']);
+
+/** Mixes whose named fields differ from a new mix's, so a copy cannot match by chance. */
+interface Unlike {
+  name: string;
+  fields: string[];
+  /** `back` is left out where the mix refuses a read back. */
+  make(): { m: AnyMixer; now: number; back?: number; history?: false };
+}
+
+const K = kit<Pose>({ x: sum(), y: sum(), g: mul(), z: sum(), p: vec(2, sum()) });
+const lasting = patch<Part, Pose>(1000, (at) => ({ x: at }), { writes: ['x'] });
+const past = { ms: 1e6, every: 40, tape };
+const made = (opts: MixOptions) => mix<Part, Pose>(K, { name: 'unlike', ...opts }) as AnyMixer;
+
+const unlike: Unlike[] = [
+  {
+    name: 'made with options its copies are made with too',
+    fields: ['retargets', 'roleTags'],
+    make() {
+      const m = made({ retargets: true, roles: ['lead'], history: past });
+      m.cue({ patch: lasting, loop: true });
+      m.sync(0);
+      m.sync(100);
+      return { m, now: 100, back: 0 };
+    },
+  },
+  {
+    name: 'with an owner sought forward since the sync',
+    fields: ['leapt'],
+    make() {
+      const m = made({ history: past });
+      const h = m.owns({});
+      m.cue({ patch: lasting, owner: h });
+      m.sync(0);
+      m.sync(100);
+      h.seek(500);
+      return { m, now: 100, back: 0 };
+    },
+  },
+  {
+    name: 'with a wake pending',
+    fields: ['waking'],
+    make() {
+      const m = made({ history: past });
+      m.sync(0);
+      m.sync(100);
+      m.sync(200);
+      expect(m.inert).toBe(true);
+      m.cue({ patch: lasting });
+      return { m, now: 200, back: 0 };
+    },
+  },
+  {
+    name: 'with a grid sample out of date',
+    fields: ['sampledFor', 'sampledIs', 'sampledRev', 'grids'],
+    make() {
+      const t = transport({ history: past });
+      const m = made({ transport: t, grid: 40 });
+      m.cue({ patch: lasting, loop: true });
+      t.sync(0);
+      t.sync(100);
+      m.probe(parts[0] as Part);
+      made({ name: 'another', grid: 10 }).grid = 20;
+      expect(state(m).sampledRev).not.toBe(gridRevision());
+      return { m, now: 100, back: 0 };
+    },
+  },
+  {
+    name: 'with places and no history',
+    fields: ['places'],
+    make() {
+      const m = made({});
+      m.plot(parts, new Float64Array(8));
+      m.sync(0);
+      m.cue({ patch: lasting });
+      m.sync(100);
+      m.sync(200);
+      return { m, now: 200, back: 150, history: false };
+    },
+  },
+  {
+    // A start is pinned only once a rate is set, and with no history that ends reading back.
+    name: 'with a pinned start to come and no history',
+    fields: ['pins'],
+    make() {
+      const m = made({});
+      m.sync(0);
+      m.cue({ patch: lasting, start: 500 });
+      m.rate = 2;
+      m.sync(100);
+      return { m, now: 200, history: false };
+    },
+  },
+  {
+    name: 'with a pinned start to come and history',
+    fields: ['pins'],
+    make() {
+      const m = made({ history: past });
+      m.sync(0);
+      m.cue({ patch: lasting, start: 500 });
+      m.rate = 2;
+      m.sync(100);
+      return { m, now: 200, back: 0 };
+    },
+  },
+];
+
 describe('a projection’s copy takes of each field what the census says', () => {
+  for (const { name, fields, make } of unlike)
+    for (const back of [false, true])
+      it(`${name}, read ${back ? 'back' : 'at the mix’s own time'}`, () => {
+        const u = make();
+        if (back && u.back === undefined) {
+          expect(() => u.m.project(0)).toThrow('needs a mix made with history');
+          return;
+        }
+        const blank = blankMix(u.m);
+        for (const k of fields) expect(digest(state(u.m)[k]), k).not.toBe(digest(blank[k]));
+        const way = !back ? 'ahead' : u.history === false ? 'standing' : 'back';
+        const { p, wrong, mixed } = projected(u.m, back ? (u.back as number) : u.now, way);
+        expect(mixed).toBeDefined();
+        expect(wrong).toEqual([]);
+        p.probe(parts[0] as Part);
+      });
+
   for (const ways of WAYS.filter((w) => !w.store))
     for (const back of [false, true])
       it(`${said(ways)}, read ${back ? 'back' : 'at the mix’s own time'}`, () => {
         const s = scene(ways);
         s.until(LATER);
-        const copy = vi.spyOn(Voice.prototype, 'copy');
-        const join = vi.spyOn(Transport.prototype, 'join');
-        const places = s.m.places === null ? undefined : vi.spyOn(s.m.places, 'backTo');
         const before = takeAll(s);
-        const p = s.t.project(back ? BACK : s.t.now).of(s.m as Mix<Part, Pose>);
-        const copies = copy.mock.contexts.map((v, i) => [v, copy.mock.results[i]?.value]) as [
-          object,
-          object,
-        ][];
-        const j = join.mock.calls.findIndex(([m]) => m.name === s.m.name);
-        const mixed = join.mock.calls[j]?.[0] as unknown as AnyMixer;
-        const wrong: string[] = [];
-        const check = (fields: Fields, live: object, of: object, blank: State, name: string) => {
-          for (const [k, { copy: rule }] of Object.entries(fields)) {
-            const how = typeof rule === 'string' ? rule : back ? rule.back : rule.ahead;
-            const a = state(live)[k];
-            const b = state(of)[k];
-            const ok =
-              how === 'view'
-                ? b === (places?.mock.results[0]?.value ?? a)
-                : how === 'resample'
-                  ? b === s.m.reduced
-                  : how === 'share'
-                    ? Object.is(a, b)
-                    : how === 'blank'
-                      ? digest(b) === digest(blank[k])
-                      : typeof a !== 'object' || a === null || a !== b;
-            if (!ok)
-              wrong.push(`${name}.${k} is not ${how}: ${digest(a)} → ${digest(b)}`.slice(0, 400));
-          }
-        };
-        // A read back takes each voice's controls as they stood then; one of now takes them as they are.
-        if (!back) {
-          expect(copies.length).toBeGreaterThan(20);
-          for (const [live, of] of copies)
-            check(voiceFields, live, of, blankVoice(s.m), (live as AnyVoice).spec.name ?? '');
-        }
-        check(mixFields, s.m, mixed, blankMix(s.m), 'mix');
-        check(transportFields, s.t, mixed.transport, blankTransport(), 'transport');
+        const { p, wrong, voices } = projected(s.m, back ? BACK : s.t.now, back ? 'back' : 'ahead');
+        if (!back) expect(voices).toBeGreaterThan(20);
         expect(wrong).toEqual([]);
 
         // Reading through the copies writes to them alone.

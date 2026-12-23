@@ -1598,3 +1598,36 @@ describe('a stateful child stepped where its owner moves it', () => {
     readsBack(m, seen);
   });
 });
+
+it('samples each stop of a read ahead by the grid set by then', () => {
+  const a = { id: 'a' };
+  let stepped: number[] = [];
+  const steps = patch<Part, Pose, { t: number }>(0, (_p, _s, { state }) => ({ x: state.t }), {
+    writes: ['x'],
+    state: () => ({ t: 0 }),
+    step: (state, dt) => {
+      state.t += dt;
+      stepped.push(state.t);
+    },
+  });
+  const t = transport({ grid: 10, history: { ms: 10_000, tape } });
+  const m = mix<Part, Pose>(K, { transport: t });
+  m.cue({ patch: steps });
+  t.sync(0);
+  m.probe(a);
+  t.sync(10);
+  m.probe(a);
+  t.sync(25);
+  m.touch(a);
+  m.probe(a);
+  expect(stepped).toEqual([10, 20]);
+  // A grid set once the frame was read, whose cells start at 25.
+  t.grid = 5;
+  t.sync(40);
+  m.probe(a);
+  t.seek(10);
+  m.probe(a);
+  stepped = [];
+  expect(t.project(40).of(m).probe(a).x).toBe(40);
+  expect(stepped[0]).toBe(20);
+});

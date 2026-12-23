@@ -93,7 +93,8 @@ function writeGrid(
   let line: GridLine;
   let reached: readonly Any[];
   if (mix === null) {
-    t.grids ??= new GridLine(0);
+    // The stages of a read ahead share one line, and an earlier one is still to sample by it as it was.
+    t.grids = (t.projecting ? t.grids?.copy() : t.grids) ?? new GridLine(0);
     line = t.grids;
     reached = t.members;
   } else {

@@ -5,6 +5,7 @@ import { dozing } from '../../time/transport/doze.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { beforeRead } from '../seek/cut.js';
+import type { PlacedIn } from '../seek/places.js';
 import { calling, deferHeldCall, forkStaggers, record } from './tape.js';
 
 /** Adds `fn` to `fns`, answering the function that takes it off again. */
@@ -62,7 +63,9 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
   const transport = this.transport;
   if (deferHeldCall.get(transport)?.(() => (call<I, O>).call(this, label, fn))) return;
   // What `fn` calls on the mix is the call's own, made again with it, so it is not recorded apart.
-  const was = calling.has(transport);
+  const outer = calling.get(transport);
+  const was = outer !== undefined;
+  const by: PlacedIn = outer ?? { made: undefined };
   if (!was) forkStaggers(this);
   const before = new Set(
     transport.tape === undefined || was ? [] : transport.members.filter(beforeRead),
@@ -72,13 +75,13 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
   // Hushed, so an onWake listener runs once the call is taped, and what it does is taped apart.
   transport.hushed++;
   try {
-    calling.add(transport);
+    calling.set(transport, by);
     try {
       fn();
     } finally {
       if (!was) calling.delete(transport);
       // What `fn` made before it threw is kept, so it is made again too.
-      recordCall(this, label, fn, from, transport.nextId, sleeping, before);
+      recordCall(this, label, fn, from, transport.nextId, sleeping, before, by);
     }
   } finally {
     transport.unhush();
@@ -93,9 +96,10 @@ function recordCall<I, O>(
   to: number,
   sleeping: readonly Mixer<unknown, unknown>[],
   before: ReadonlySet<Mixer<unknown, unknown>>,
+  by: PlacedIn,
 ): void {
   const transport = mix.transport;
-  record(
+  const made = record(
     mix,
     label,
     (stage) => {
@@ -107,7 +111,7 @@ function recordCall<I, O>(
       transport.nextId = to > from ? from : top;
       transport.idsTo = to;
       transport.idsTop = top;
-      calling.add(transport);
+      calling.set(transport, by);
       try {
         fn();
       } catch (err) {
@@ -124,4 +128,6 @@ function recordCall<I, O>(
     sleeping,
     before,
   );
+  // One made inside another is the outer call's, which is recorded after it.
+  if (made !== undefined) by.made = made;
 }

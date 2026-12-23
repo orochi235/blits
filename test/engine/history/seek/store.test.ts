@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Masked } from '../../../../src/engine/history/seek/masked.js';
-import { Along, type Stand, Store } from '../../../../src/engine/history/seek/store.js';
+import { Along, Filled, type Stand, Store } from '../../../../src/engine/history/seek/store.js';
 
 describe('Store', () => {
   it('holds one id, then many, finding each through the move to a map', () => {
@@ -137,6 +137,29 @@ describe('Along', () => {
   });
 });
 
+it('keeps a key deleted at each copy that deleted it, through later deletes and a set', () => {
+  const shared = new Store<string, Stand<string>>();
+  const copies = Array.from({ length: 6 }, (_, at) => new Along(shared, at, () => 'made'));
+  const read = () => copies.map((c) => c.get('a'));
+  copies[0]?.get('a');
+  copies[1]?.delete('a');
+  copies[2]?.delete('a');
+  copies[4]?.delete('a');
+  expect(read().slice(0, 5)).toEqual(['made', undefined, undefined, undefined, undefined]);
+  copies[5]?.set('a', 'later');
+  expect(read()).toEqual(['made', undefined, undefined, undefined, undefined, 'later']);
+  expect(shared.get('a')?.gaps).toEqual([1, 4]);
+});
+
+it('fills a deleted key again once the store is cleared', () => {
+  const store = new Filled<string, string>((key) => `made ${key}`);
+  expect(store.get('a')).toBe('made a');
+  store.delete('a');
+  expect(store.get('a')).toBeUndefined();
+  store.clear();
+  expect(store.get('a')).toBe('made a');
+});
+
 it('does not extend a held value into unvisited copies when a later copy deletes it', () => {
   const shared = new Store<string, Stand<string>>();
   const copies = Array.from(
@@ -163,6 +186,9 @@ it('clears a masked view without clearing its backing store', () => {
   expect(under.get('under')).toBe(1);
   view.set('under', 3);
   expect(view.get('under')).toBe(3);
+  // A second clear hides what was set since the first.
+  view.clear();
+  expect(view.get('under')).toBeUndefined();
 });
 
 it('refuses to clear a single view of a shared line', () => {

@@ -662,7 +662,10 @@ export function forget<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
   if (history && !mix.projecting) {
     const paused = mix.transport.frames.firstAt(mix.sampled);
-    if (mix.transport.pager === null) mix.places?.prune(mix.transport.keepsFrom(), paused);
+    // Kept by the transport's clock, as its frames are, which a grid rounds `sampled` below.
+    const { transport, places } = mix;
+    if (places !== null && transport.pager === null)
+      places.prune(transport.keepsFrom(), transport.frames.firstAt(transport.now));
     const reach = mix.sampled - history.ms;
     expireLeavings(mix, reach, paused);
     pruneHostTouches(mix, reach);

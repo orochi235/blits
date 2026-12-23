@@ -22,15 +22,34 @@ export type Fate =
   /** Only moves on, so nothing stamped with it before a seek reads as current after. */
   | 'count';
 
-/**
- * What a projection's copy starts with: the same value or reference, one of its own, or what a new
- * mix, voice or transport has.
- */
-export type Copy = 'share' | 'own' | 'blank' | 'view' | 'resample';
+/** What a projection's copy starts with. */
+export type Copy =
+  /** The same value or reference. */
+  | 'share'
+  /** One of its own. */
+  | 'own'
+  /** What a new mix, voice or transport has. */
+  | 'blank'
+  /**
+   * What `Places.backTo` answers for the frame read: the indices as they were then, or the live ones
+   * themselves where nothing was placed or dropped after it.
+   */
+  | 'view'
+  /** The host's answer, asked again as the copy is made. */
+  | 'resample';
+
+/** What a copy takes by the way it is read, where that says. */
+export interface CopyBy {
+  readonly ahead: Copy;
+  /** Read back through history. */
+  readonly back: Copy;
+  /** Read back with no history, from how the mix stands: as `back` where left out. */
+  readonly standing?: Copy;
+}
 
 export interface Field {
   readonly back: Fate;
-  readonly copy: Copy | { readonly ahead: Copy; readonly back: Copy };
+  readonly copy: Copy | CopyBy;
   /** A seek leaves what a later frame wrote, which nothing reads before it is written again. */
   readonly stale?: true;
 }
@@ -251,15 +270,18 @@ export const mixFields: Readonly<Record<string, Field>> = {
   clock: { back: 'logged', copy: 'own' },
   name: { back: 'fixed', copy: 'share' },
   frame: { back: 'count', copy: 'own' },
-  // Filled again from each pending voice's `pinned`.
-  pins: { back: 'derived', copy: { ahead: 'own', back: 'blank' } },
+  // Filled again from each pending voice's `pinned`. The controls history kept say where each start
+  // was. With no history a read back would copy them, but it refuses a mix whose rate has pinned any.
+  pins: { back: 'derived', copy: { ahead: 'own', back: 'blank', standing: 'own' } },
   wantsPose: { back: 'host', copy: 'share' },
-  retargets: { back: 'fixed', copy: 'blank' },
+  // With `roleTags`, read from the options, which a copy is made with too.
+  retargets: { back: 'fixed', copy: 'share' },
   scratch: { back: 'scratch', copy: 'blank' },
   due: { back: 'derived', copy: 'blank' },
   retired: { back: 'derived', copy: 'blank' },
   walkAll: { back: 'fixed', copy: 'blank' },
-  leapt: { back: 'derived', copy: 'blank' },
+  // The copies of the owners sought since the last sync, whose children a move ahead has yet to turn.
+  leapt: { back: 'derived', copy: { ahead: 'own', back: 'blank' } },
   pulled: { back: 'derived', copy: 'blank' },
   pullDepth: { back: 'scratch', copy: 'blank' },
   pulledHeads: { back: 'derived', copy: 'blank' },
@@ -289,7 +311,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   inputs: { back: 'host', copy: 'blank' },
   self: { back: 'host', copy: 'blank' },
   // A seek can schedule a wake here. A leftover true flag with nothing waiting is harmless.
-  waking: { back: 'clock', copy: 'share' },
+  waking: { back: 'clock', copy: { ahead: 'share', back: 'blank' } },
   // A change woken since the frame sought keeps the time its wake gave it.
   dozed: { back: 'logged', copy: 'blank' },
   woke: { back: 'host', copy: 'blank' },
@@ -311,8 +333,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   linkLent: { back: 'scratch', copy: 'blank' },
   version: { back: 'count', copy: 'own' },
   // `back` undoes `place` and `drop`; what `plot` gave always reads as it is now. A read ahead
-  // shares them.
-  places: { back: 'logged', copy: { ahead: 'share', back: 'view' } },
+  // shares them, as does a read back with no history, which only reaches what stands unchanged.
+  places: { back: 'logged', copy: { ahead: 'share', back: 'view', standing: 'share' } },
   placeRevision: { back: 'count', copy: 'blank' },
   primed: { back: 'scratch', copy: 'blank' },
   steps: { back: 'derived', copy: 'own' },
@@ -336,7 +358,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   unmoved: { back: 'host', copy: 'share' },
   detours: { back: 'derived', copy: 'own' },
   roleVoices: { back: 'derived', copy: 'own' },
-  roleTags: { back: 'fixed', copy: 'blank' },
+  roleTags: { back: 'fixed', copy: 'share' },
   // Made with the first motion cued, and good for every one after.
   owner: { back: 'host', copy: 'blank' },
   anchored: { back: 'derived', copy: 'own' },
@@ -383,11 +405,11 @@ export const mixFields: Readonly<Record<string, Field>> = {
   outs: { back: 'host', copy: 'blank' },
   pose: { back: 'fixed', copy: 'blank' },
   grids: { back: 'logged', copy: 'own' },
-  // With `sampledIs` and `sampledRev`, kept for one clock time and grid revision, which a cut grid
-  // moves.
-  sampledFor: { back: 'derived', copy: { ahead: 'share', back: 'blank' }, stale: true },
-  sampledIs: { back: 'derived', copy: { ahead: 'share', back: 'blank' }, stale: true },
-  sampledRev: { back: 'derived', copy: { ahead: 'share', back: 'blank' }, stale: true },
+  // With `sampledIs` and `sampledRev`, each mix's own cache, for one clock time and grid revision,
+  // which a cut grid moves. A copy fills its own as it is first read.
+  sampledFor: { back: 'derived', copy: 'own', stale: true },
+  sampledIs: { back: 'derived', copy: 'own', stale: true },
+  sampledRev: { back: 'derived', copy: 'own', stale: true },
   readDepth: { back: 'scratch', copy: 'blank' },
   aside: { back: 'scratch', copy: 'blank' },
   apart: { back: 'scratch', copy: 'blank' },

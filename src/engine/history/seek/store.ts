@@ -102,6 +102,12 @@ export class Filled<K, V> extends Store<K, V> {
     this.gone ??= new Store();
     this.gone.set(key, true);
   }
+
+  /** Empties it, deletions included, so `make` fills every key again. */
+  override clear(): void {
+    super.clear();
+    this.gone = null;
+  }
 }
 
 /** Where a line of copies stands on one key. */
@@ -115,7 +121,7 @@ export interface Stand<V> {
   until: number;
   /** Whether the copy at `at` deleted the key. */
   gone: boolean;
-  /** Where the key was deleted before a later copy took it again, as first and last copy pairs. */
+  /** The copies before `at` that had the key deleted, as first and last copy pairs. */
   gaps?: number[];
 }
 
@@ -179,6 +185,7 @@ export class Along<K, V> extends Store<K, V> {
       this.ownGone().set(key, true);
     } else {
       if (e.at === at) e.until = Math.min(e.until, at - 1);
+      passed(e, at);
       e.at = at;
       e.gone = true;
     }
@@ -209,11 +216,18 @@ export class Along<K, V> extends Store<K, V> {
   }
 }
 
+/** Before the entry moves on to the copy at `at`, notes the copies up to it that had the key deleted. */
+function passed<V>(e: Stand<V>, at: number): void {
+  if (!e.gone || e.at >= at) return;
+  e.gaps ??= [];
+  const { gaps } = e;
+  // One deleted at every copy keeps one run, not one a copy.
+  if (gaps[gaps.length - 1] === e.at - 1) gaps[gaps.length - 1] = at - 1;
+  else gaps.push(e.at, at - 1);
+}
+
 function take<V>(e: Stand<V>, value: V, at: number): void {
-  if (e.gone && e.at < at) {
-    e.gaps ??= [];
-    e.gaps.push(e.at, at - 1);
-  }
+  passed(e, at);
   if (value !== e.value || e.until < at - 1) e.since = at;
   e.value = value;
   e.at = at;
