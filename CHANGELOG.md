@@ -15,6 +15,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix on a shared transport keeps a `grid` it asks for that equals the transport's, so turning the transport's off leaves the
+  mix on its own. It was forgotten, and the mix then sampled every frame. As that mix has now set one for itself, giving
+  the transport a different grid throws, as it did for any other mix with its own.
+
 - A `grid` cell begins where `next` says it does, on a grid of any size. One of a month began about 2.6 ms early, and on one
   of a thousandth of a millisecond late in a long run, `next` answered the same edge again and `trace` threw its point limit.
 

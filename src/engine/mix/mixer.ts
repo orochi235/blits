@@ -694,7 +694,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.clock = this.transport;
     this.sampledFor = Number.NaN;
   }
-  /** This mix's own grid settings, on a transport with none; null until it has one. */
+  /** This mix's own grid settings, read where its transport has none on; null until it has one. */
   grids: GridLine | null = null;
   private sampledFor = Number.NaN;
   // Begun as null so V8 keeps the field tagged: a double field hands out a fresh box on every

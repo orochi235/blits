@@ -42,7 +42,7 @@ function gridConflict(
 
 /**
  * Takes the `grid` a mix was made with: onto its own transport for a mix made alone, else as the
- * mix's own where its transport has none. Throws for one that differs from the transport's.
+ * mix's own, for whenever its transport has none. Throws for one that differs from the transport's.
  */
 export function joinGrid(mix: Any, grid: number | undefined): void {
   if (grid === undefined) return;
@@ -53,10 +53,7 @@ export function joinGrid(mix: Any, grid: number | undefined): void {
     return;
   }
   const shared = sharedGrid(t);
-  if (shared > 0) {
-    if (grid !== shared) throw conflict(mix, grid, shared);
-    return;
-  }
+  if (shared > 0 && grid !== shared) throw conflict(mix, grid, shared);
   if (grid > 0) mix.grids = new GridLine(grid);
 }
 
@@ -103,7 +100,6 @@ function writeGrid(
     line = t.grids;
     reached = t.members;
   } else {
-    if (shared > 0) return;
     mix.grids ??= new GridLine(0);
     line = mix.grids;
     reached = [mix];

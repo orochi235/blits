@@ -373,8 +373,8 @@ export interface Mix<I, O, H = unknown> {
    * calls lie ahead, it keeps them as a `rate` write does: it stands over the recorded grids until a
    * seek, and once the mix plays past the last recorded call it is the mix's own and taped. On a
    * shared transport with a grid, the
-   * mix reads the transport's, and writing a different one throws; on one without, the write is
-   * this mix's own. Throws for a grid that is not 0 or a finite number above 0.
+   * mix reads the transport's, and writing a different one throws, while an equal one is kept for
+   * when the transport's is turned off; on one without, the write is this mix's own. Throws for a grid that is not 0 or a finite number above 0.
    */
   grid: number;
   /**
