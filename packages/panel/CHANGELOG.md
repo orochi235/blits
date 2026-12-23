@@ -22,6 +22,9 @@ section here.
   tick where marks of several voices land is gray.
 - A cue canceled before it begins shows its marks in the plan and no bar. It had one from the left
   edge to its cancellation, as if it had played. `MarkInfo` carries an optional `unplayed`.
+- "read, not shown" marks only the channels the panel read itself. Pulling some of a subject's channels
+  had it on them all, and it was on the `weightOf` plot, whose weights are never read that way. `Sample`
+  carries an optional `readKeys`, and `Samples.series()` a `panelRead`.
 
 ## 3.0.0
 

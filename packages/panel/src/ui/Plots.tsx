@@ -46,7 +46,7 @@ export function Plots({
 }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: `drawn` says the samples changed
   const series = useMemo(() => samples.series(), [samples, drawn]);
-  const { times, values, colors, weights, read } = series;
+  const { times, values, colors, weights, panelRead } = series;
   const head = Number.isFinite(playhead) ? playhead : (times[times.length - 1] ?? Number.NaN);
   const range = axisOf(head, picked ? times : [], marks);
   const plan = mix && <Plan marks={marks} voices={voices} range={range} playhead={head} />;
@@ -57,7 +57,7 @@ export function Plots({
         <p className="bp-muted">Pick a subject to plot its channels.</p>
       </div>
     );
-  const unread = read[read.length - 1] === true ? ' · read, not shown' : '';
+  const labelOf = (key: string) => (panelRead.has(key) ? `${key} · read, not shown` : key);
   const weighed = weightSeriesFor(weights, voices, marks);
   return (
     <div className="bp-plots">
@@ -65,7 +65,7 @@ export function Plots({
       {[...colors].map(([key, c]) => (
         <ColorStrip
           key={key}
-          label={`${key}${unread}`}
+          label={labelOf(key)}
           times={times}
           colors={c}
           range={range}
@@ -75,7 +75,7 @@ export function Plots({
       {[...values].map(([key, v]) => (
         <ChannelPlot
           key={key}
-          label={`${key}${unread}`}
+          label={labelOf(key)}
           times={times}
           range={range}
           playhead={head}
@@ -84,7 +84,7 @@ export function Plots({
       ))}
       {weighed.length > 0 && (
         <ChannelPlot
-          label={`weightOf${unread}`}
+          label="weightOf"
           times={times}
           range={range}
           playhead={head}

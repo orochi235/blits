@@ -35,8 +35,8 @@ gives back any clock it holds.
     blend modes included, is a strip of the color it shows, with a thin strip per layer under an
     ordered mode; an `affine` channel is its parts (`x`, `y`, `rotate`, `skew`, `scaleX`,
     `scaleY`); any other channel is one plot per number.
-    A plot is marked "read, not shown" when the app did not read the subject that frame, so the
-    panel read it.
+    A channel's plot is marked "read, not shown" when the app did not read that channel of the
+    subject that frame, so the panel read it.
   - **The plan**, above the plots: what the mix has scheduled around now, a lane per voice
     `track` with each of its voices a bar on it, and a lane of its own for a voice with none. A
     tick marks each of a voice's marks, and a dashed line each mark the host announced. A cue
