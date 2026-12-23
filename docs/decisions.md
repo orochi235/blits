@@ -289,6 +289,10 @@ DevTools extension's are in their READMEs.
   its `end` when the last leaves. Each is unknown while any layer's is. The earliest was as defensible for `out`, but
   would have the marks of one cue go by different layers. They are read from the layers and not from a copy of the cue's
   fade, since a layer can end early or be faded by its own handle.
+- **An outline gives a show cue's length, not the anchor that stands in for its end** (2026-12-23, the agent's call,
+  scour `core.types.place` D85, D89). `OutlineVoice.endLength` is a plain optional field, as `endLayers` is, and `anchor`
+  then has no `end`. A target that moves once the cue plays moves neither its start nor its end, which an `end` anchor
+  would tell a reader it does. A `start` given beside an anchored end is listed in `anchor` too, since both place the voice.
 - **A cue's name wins over a layer's of the same name** (2026-12-23, the agent's call, scour `core.types.place` D94):
   `play` takes a cue's name off any voice a kind made, whichever is cued first, since a bare name in a cue's anchor
   means another cue of the show. A layer name no cue has still answers.

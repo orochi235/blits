@@ -15,6 +15,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `describe` gives a show cue anchored at its start with a `length` as `OutlineVoice.endLength`, and leaves `end` out of its `anchor`. It
+  gave an `end` that follows the cue's target, which the engine stops doing once the cue plays, so a graph drew the wrong end.
+
+- `describe` lists a voice's `start` in its `anchor` where only its end is anchored. It left the start out, so the voice read as placed
+  by its end alone.
+
 - A show played under an owner that freezes keeps its cues' last frames, as `KindCue.length` says. Only a `freeze` given to `play` itself
   was looked at, so a cue with a `length` ended there under one its show's owner took from another.
 

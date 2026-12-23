@@ -185,6 +185,10 @@ describe('a show', () => {
       },
       { ...KINDS, fc: flat('c', 2000) },
     );
+    const b = () => m.describe().voices.find((v) => v.name === 'b');
+    // Its end is a length from its start, not an anchor of its own that `a` moves.
+    expect(b()).toMatchObject({ anchor: { start: { after: 'a', by: -500 } }, endLength: 600 });
+    expect(b()?.anchor).not.toHaveProperty('end');
     at(m, 550);
     expect(h.cues[1]?.[0]?.state).toBe('live');
     expect(marksOf(m, 'b')).toMatchObject({ start: 500, end: 1100 });

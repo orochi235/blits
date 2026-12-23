@@ -22,6 +22,11 @@ export function endLength(anchor: Placement, length: number): Placement {
   return placement;
 }
 
+/** The length `endLength` placed a voice's end by, whose own `end` anchor is then a stand-in. */
+export function endLengthOf(anchor: Placed | undefined): number | undefined {
+  return (anchor as (Placed & { [END_LENGTH]?: number }) | undefined)?.[END_LENGTH];
+}
+
 /** A voice's start as mix time. */
 export function startOf<I, O>(voice: Voice<I, O>, marked = false): number {
   return voice.owner === null
@@ -94,7 +99,7 @@ export function outTarget<I, O>(
   anchor: Placed,
   keep = true,
 ): number | undefined | null {
-  const length = (anchor as Placed & { [END_LENGTH]?: number })[END_LENGTH];
+  const length = endLengthOf(anchor);
   if (length !== undefined && voice.state !== 'pending') return voice.start + length;
   const by = anchor.out ?? anchor.end;
   return by === undefined ? null : resolve(mix, by, voice, undefined, 'out', keep);
