@@ -230,6 +230,10 @@ DevTools extension's are in their READMEs.
   `core.fling` D40, D41, D49). The drag starts over from there, at the pointer's last place. An edge that moves in past
   the subject brings it to the farthest a drag could hold it, not to where a drag of the same length would have put it,
   so it moves as little as `give` allows; the fling's speed leaves that jump out. One caught out past `give` stays put.
+- **A booker tells marks from before a seek by when they were made, not by time alone** (left to the
+  agent, 2026-12-22). A mark announced, or a voice cued, right after a seek falls on the seek's own
+  host time, as one taken just before it can. The one made after is booked; the one before is not
+  taken again. Calls the tape makes again keep their first numbers, so they count as before.
 
 ## Source layout
 

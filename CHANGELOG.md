@@ -112,6 +112,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A mix whose `onWake` throws as a `ticker` adds it is not added, where it stayed half added and could keep the loop running.
   One whose unsubscribe throws as it is removed is still removed, and no longer syncs.
 
+- **A booker takes a mark announced, or a voice cued, right after a seek of the mix.** Made before the next sync, it fell
+  on the seek's own host time, and was skipped as one from before the seek.
+
 ## 3.0.0
 
 ### Breaking

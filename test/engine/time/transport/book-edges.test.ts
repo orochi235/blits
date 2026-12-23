@@ -216,6 +216,25 @@ describe('a seek before the host clock restarts', () => {
   });
 });
 
+describe('a mark made at the moment of a seek', () => {
+  it.each([
+    ['back', 50],
+    ['ahead', 150],
+  ])('is taken where it was made after a seek %s, and not where it was made before', (_, to) => {
+    const { m, took, sync } = booked({ ahead: 10 }, { history: { ms: 5000, tape } });
+    sync(0);
+    sync(100);
+    m.announce('before');
+    m.seek(to);
+    m.announce('after');
+    m.cue({ patch: still, loop: false });
+    sync(116);
+    sync(132);
+    const names = took.filter((t) => !t.canceled).map((t) => t.name);
+    expect(names).toEqual(['after', 'start', 'in']);
+  });
+});
+
 describe('a voice whose ramp turns it back', () => {
   it('books a hit it crosses before it turns', () => {
     const { m, hits, sync } = booked();

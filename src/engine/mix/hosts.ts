@@ -72,6 +72,9 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     get seekTime() {
       return mix.now;
     },
+    get nextId() {
+      return mix.nextId;
+    },
     hostOf: (t) => hostOf(mix, t),
     readingAt: (timestamp) => readingAt(mix, timestamp - mix.offset),
     endOf: (voice) => {

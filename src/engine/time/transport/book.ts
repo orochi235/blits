@@ -33,6 +33,8 @@ export interface BookHost<I, O> {
   readonly seekTime: number;
   /** The host timestamp the mix clock reads mix time `t` at; Infinity where it never will. */
   hostOf(t: number): number;
+  /** The number the next voice or announced mark takes: every one made so far has a lower one. */
+  readonly nextId: number;
   /** What the mix clock reads at host timestamp `timestamp`. */
   readingAt(timestamp: number): number;
   /** Mix time a voice is gone at, where something has fixed it. */
@@ -88,9 +90,12 @@ export class Book<I, O> implements Booker {
   private epoch = 0;
   /**
    * The host time the mix last sought at, less the offset then, so a host clock restarted since
-   * does not move it: a mark at or before it was taken before the seek.
+   * does not move it: a mark at or before it, of those numbered below `floorId`, was taken before
+   * the seek.
    */
   private floor = Number.NEGATIVE_INFINITY;
+  /** The number the next voice or announced mark was to take at that seek. */
+  private floorId = 0;
   /** Bookings of marks, by `keyOf`, kept while listed so one already taken is not taken late. */
   private readonly marked = new Map<number | string, Booking>();
   private readonly tracks = new Map<Voice<I, O>, Track>();
@@ -163,16 +168,7 @@ export class Book<I, O> implements Booker {
   pending(): boolean {
     const host = this.host;
     const now = host.timestamp;
-    if (
-      host
-        .marks(now, Infinity)
-        .some(
-          (m) =>
-            m.timestamp - host.offset > this.floor &&
-            this.fits(m.score, m.tags) &&
-            !this.marked.has(keyOf(m)),
-        )
-    )
+    if (host.marks(now, Infinity).some((m) => this.wants(m) && !this.marked.has(keyOf(m))))
       return true;
     for (const voice of host.voices) {
       const hits = voice.spec.hits;
@@ -231,6 +227,7 @@ export class Book<I, O> implements Booker {
     this.tracks.clear();
     const host = this.host;
     this.floor = host.timestamp - host.offset;
+    this.floorId = host.nextId;
     host.unretire();
     this.prev = host.seekTime;
     for (const voice of host.voices) {
@@ -269,13 +266,19 @@ export class Book<I, O> implements Booker {
     return (wants === undefined || score === wants) && (tag === undefined || tags.includes(tag));
   }
 
+  /** Whether a mark is one it books, and not one from before the last seek of the mix. */
+  private wants(m: Listed): boolean {
+    if (m.order < this.floorId && m.timestamp - this.host.offset <= this.floor) return false;
+    return this.fits(m.score, m.tags);
+  }
+
   private marks(due: Due<I>[], now: number, epoch: number): void {
     const host = this.host;
     const listed = host.marks(now - this.opts.late, now + this.opts.ahead);
     const marked = this.marked;
     const seen = new Set<number | string>();
     for (const m of listed) {
-      if (!this.fits(m.score, m.tags) || m.timestamp - host.offset <= this.floor) continue;
+      if (!this.wants(m)) continue;
       const key = keyOf(m);
       seen.add(key);
       const b = marked.get(key);
