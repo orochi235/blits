@@ -4,6 +4,12 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `rapier-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- The README's table of kinematic channels names `mean` for `goal` and `facing`, as the channels have been since 0.8.0.
+
 ## 0.9.0
 
 ### Breaking

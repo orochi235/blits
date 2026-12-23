@@ -90,8 +90,8 @@ through two more channels, `kinematic2` or `kinematic3`, spread into the kit bes
 
 | Channel | 2D (`kinematic2`) | 3D (`kinematic3`) |
 |---|---|---|
-| `goal` | `vec(2, last())`, a position | `vec(3, last())`, a position |
-| `facing` | `last()`, an angle in radians | `last()`, an `[x, y, z, w]` quaternion |
+| `goal` | `vec(2, mean())`, a position | `vec(3, mean())`, a position |
+| `facing` | a `mean` the short way round, an angle in radians | a `mean` the short way round, an `[x, y, z, w]` quaternion |
 
 ```ts
 const sim = physics(kit<Pose3 & Kinematic3>({ ...channels3, ...kinematic3 }), { rapier: RAPIER });
