@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
-import { lax, pipe } from '../src/engine/time/fit.js';
+import { conclude, lax, pipe } from '../src/engine/time/fit.js';
 import { MOST } from '../src/engine/time/limits.js';
 import { refit } from '../src/engine/time/spans.js';
 import { VoiceHandle } from '../src/engine/voice/handle.js';
@@ -654,4 +654,38 @@ it('restores a fitted child’s manual pin over a same-rate write', () => {
   expect(voice?.rateWritten).toBe(false);
   m.sync(150);
   expect(voice?.rateWritten).toBe(true);
+});
+
+describe('conclude under a span', () => {
+  const orders = ['queue', 'stagger'] as const;
+
+  it.each(orders)('jumps a child now behind a nested span, playing or pending, under %s', (order) => {
+    const m = mix<Row, Pose>(K, { history: { ms: 5000, tape } });
+    m.sync(0);
+    const s = m.span({ fit: conclude(), order });
+    m.span({ owner: s, duration: 400, name: 'nested' });
+    m.cue({ patch: write(100), owner: s, name: 'behind' });
+    expect(startOf(m, 'behind')).toEqual([0]);
+    m.sync(100);
+    m.cue({ patch: write(100), owner: s, name: 'late' });
+    m.span({ owner: s, duration: 200, name: 'next' });
+    const live = ['late', 'next'].map((name) => startOf(m, name));
+    expect(live).toEqual([[100], [order === 'queue' ? 400 : 250]]);
+    m.sync(200);
+    m.seek(50);
+    m.sync(250);
+    m.sync(300);
+    // The host's clock is 150 ms ahead of the mix's from the seek on.
+    expect(['late', 'next'].map((name) => startOf(m, name).map((t) => t - 150))).toEqual(live);
+  });
+
+  it.each(orders)('jumps each child at its own floor under %s', (order) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ fit: conclude(), order });
+    m.cue({ patch: write(100), owner: s, name: 'a', earliest: 200 });
+    m.cue({ patch: write(100), owner: s, name: 'b', earliest: 100 });
+    expect([startOf(m, 'a'), startOf(m, 'b')]).toEqual([[200], [100]]);
+    expect(s.result).toMatchObject({ length: 200, skipped: 2 });
+  });
 });

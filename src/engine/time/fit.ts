@@ -72,6 +72,12 @@ export interface FitPlan {
   skip: boolean[];
   share: number;
   allow: number;
+  /**
+   * How each skipped child jumps, per child in the order given. `floor` jumps it as early as its own
+   * floor allows and `now` jumps it at once, neither waiting for the child before it nor holding back
+   * the one after. Absent, a skipped child keeps its place in the span's order.
+   */
+  jump?: readonly ('floor' | 'now' | undefined)[];
 }
 
 /**
@@ -126,16 +132,12 @@ export function plannedLength(kid: Claim, plan: FitPlan, i: number): number {
  * Where a plan puts each child, and how long they take together. Times are span ms from now. A
  * playing child is where it is, at 0; each pending one starts its share through the one before it,
  * or at its floor where that is later. A floor already past places a child before now, so it starts
- * partway through; one without a floor starts no sooner than now.
+ * partway through; one without a floor starts no sooner than now. A skipped child the plan has
+ * {@link FitPlan.jump | `jump`} is placed by its floor alone, and the next is laid out as if it were not there.
  *
  * @category score
  */
-export function layout(
-  span: SpanClaim,
-  kids: readonly Claim[],
-  plan: FitPlan,
-  spilled?: readonly boolean[],
-): Layout {
+export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): Layout {
   const base = shareOf(span.order, span.share);
   const at: number[] = [];
   let length = 0;
@@ -146,15 +148,16 @@ export function layout(
     const len = plannedLength(k, plan, i);
     const share = k.overlap ? Math.min(plan.share, base) : base;
     const after = share === 0 ? prevAt : prevAt + share * prevLen;
+    const jump = k.canSkip !== false && plan.skip[i] ? plan.jump?.[i] : undefined;
     const t =
-      k.state === 'playing'
+      k.state === 'playing' || jump === 'now'
         ? 0
-        : spilled?.[i]
-          ? Math.max(0, (k.floor ?? 0) <= span.left ? (k.floor ?? 0) : 0)
+        : jump === 'floor'
+          ? Math.max(0, k.floor ?? 0)
           : Math.max(placed ? after : Number.NEGATIVE_INFINITY, k.floor ?? 0);
     at.push(t);
     length = Math.max(length, t + len);
-    if (!spilled?.[i]) {
+    if (jump === undefined) {
       prevAt = t;
       prevLen = len;
       placed = true;
@@ -262,7 +265,11 @@ export function shed(): Fit {
  * @category score
  */
 export function conclude(): Fit {
-  return (_span, kids, plan) => ({ ...plan, skip: kids.map(() => true) });
+  return (_span, kids, plan) => ({
+    ...plan,
+    skip: kids.map(() => true),
+    jump: kids.map((k) => (k.canSkip === false ? undefined : 'floor')),
+  });
 }
 
 /**
@@ -328,18 +335,31 @@ const rank = { weak: 0, strong: 1, required: 2 } as const;
  * A span's fit settled: the plan, and what it had to do past the strategy, which starts from the
  * children retimed toward the budget. Where the children still
  * do not fit, a span weaker than `strong` lets them run long; otherwise `spill` either skips
- * every child weaker than the span (`instant`), or lets them run long (`overrun`).
+ * every child weaker than the span (`instant`), now where its floor lies past what is left of the
+ * budget, or lets them run long (`overrun`). The plan is the one that plays, and the one judged.
  */
 export function settle(
   span: SpanClaim,
   kids: readonly Claim[],
   fit: Fit,
   spill: 'instant' | 'overrun',
-): { plan: FitPlan; fell: boolean; spilled?: boolean[] } {
-  let plan = fit(span, kids, rescale(span, kids, plain(span, kids)));
+): { plan: FitPlan; fell: boolean } {
+  const asked = fit(span, kids, rescale(span, kids, plain(span, kids)));
+  const plan: FitPlan = {
+    ...asked,
+    skip: kids.map((k, i) => k.canSkip !== false && asked.skip[i] === true),
+  };
   if (fits(span, kids, plan) || rank[span.priority] === 0 || spill === 'overrun')
     return { plan, fell: !fits(span, kids, plan) && rank[span.priority] > 0 };
-  const spilled = kids.map((k) => k.canSkip !== false && rank[k.priority] < rank[span.priority]);
-  plan = { ...plan, skip: kids.map((_, i) => plan.skip[i] === true || spilled[i] === true) };
-  return { plan, fell: true, spilled };
+  const spills = (k: Claim) => k.canSkip !== false && rank[k.priority] < rank[span.priority];
+  return {
+    plan: {
+      ...plan,
+      skip: kids.map((k, i) => plan.skip[i] === true || spills(k)),
+      jump: kids.map((k, i) =>
+        spills(k) ? ((k.floor ?? 0) <= span.left ? 'floor' : 'now') : plan.jump?.[i],
+      ),
+    },
+    fell: true,
+  };
 }

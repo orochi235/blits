@@ -149,7 +149,6 @@ export interface Planned<I, O> {
   claims: Claim[];
   plan: FitPlan;
   fell: boolean;
-  spilled?: boolean[];
 }
 
 /** A fit asked before its cue changes anything. */
@@ -208,16 +207,12 @@ export function endOf(budget: number, reach: number): number {
 
 /** Where a span would end by `planned`, laid out as `fit` does. */
 function endBy<I, O>(span: Voice<I, O>, planned: Planned<I, O>, local: number): number {
-  const { kids, claim, claims, plan: settled, spilled } = planned;
+  const { kids, claim, claims, plan: settled } = planned;
   const plan = {
     ...settled,
-    skip: claims.map((c, i) => c.canSkip !== false && settled.skip[i] === true),
     rate: kids.map((c, i) => (c.rateWritten ? 1 : (settled.rate[i] as number))),
   };
-  return endOf(
-    (span.fitting as Fitting).budget,
-    local + layout(claim, claims, plan, spilled).length,
-  );
+  return endOf((span.fitting as Fitting).budget, local + layout(claim, claims, plan).length);
 }
 
 /**

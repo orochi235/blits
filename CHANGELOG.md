@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `conclude()` jumps each child at its own floor. A child behind a nested span, or behind one with a later `earliest`,
+  used to wait for it. A plan says so per child in the new optional `FitPlan.jump`, which a fit of your own can set.
+
 - Grid changes made over recorded calls keep their original tape ownership when playback catches up during a debugger hold.
 
 - Watched subjects expire after two host frames during paused holds and across seeks.
