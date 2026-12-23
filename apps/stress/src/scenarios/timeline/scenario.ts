@@ -1,6 +1,6 @@
 import { rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
-import { build, FRAME_MS, playhead, readAt, readInto, where } from './build';
+import { build, copyInto, FRAME_MS, playhead, readAt, readInto, where } from './build';
 import { editor } from './script';
 import { draw } from './view';
 
@@ -35,15 +35,15 @@ export const timeline: Make = ({ seed, size, lanes }) => {
   let checked = 0;
   let framedAt = 0;
 
-  /** Keeps a uniform sample of `CHECKPOINTS` frames out of however many play. */
+  /** Keeps a uniform sample of `CHECKPOINTS` frames out of however many play, each as `read` just left it. */
   function sample(f: number): void {
     const at = playhead(t);
-    if (!Number.isFinite(at) || (f > 0 && at <= 0)) return;
+    if (!Number.isFinite(at) || at < 0) return;
     seen++;
     const slot = kept.length < CHECKPOINTS ? kept.length : pick.int(seen);
     if (slot >= CHECKPOINTS) return;
     const values = new Float64Array(width);
-    readInto(t, values);
+    copyInto(t, values);
     kept[slot] = {
       frame: f,
       now: t.m.now,
@@ -58,13 +58,18 @@ export const timeline: Make = ({ seed, size, lanes }) => {
     if (!scrubbing) {
       if (wasScrubbing) t.m.rebase();
       t.m.sync(f * FRAME_MS);
+      ed.played();
     }
     wasScrubbing = scrubbing;
-    sample(f);
   }
 
-  /** Runs fresh references on their own frame grids and projects the checkpoints between syncs. */
+  /**
+   * Runs fresh references on their own frame grids and projects every checkpoint from them, so they
+   * differ from each other by frame length alone.
+   */
   function check(): Finding[] {
+    checked = 0;
+    framedAt = 0;
     const found: Finding[] = [...ed.findings()];
     const order = kept.slice().sort((a, b) => a.at - b.at || a.frame - b.frame);
     const runs = STEPS.map((ms) => {
@@ -81,6 +86,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
             run.fresh.m.sync(++run.frame * run.ms);
             readInto(run.fresh, run.got);
           }
+          // A reference's reel starts at 0 and plays at rate 1, so its mix time is its reel time.
           readAt(run.fresh, cp.at, run.got);
         }
         checked++;
@@ -115,7 +121,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
             at: cp.frame,
             what:
               `frame ${cp.frame}, reel at ${cp.at.toFixed(3)} (mix time ${cp.now.toFixed(3)}): ` +
-              `clip ${clip} ${field} live ${cp.values[k]} fresh ${base.got[k]}, ${failing.length} of ${width} numbers differ; ` +
+              `clip ${clip} ${field} live (pulled) ${cp.values[k]}, fresh (projected) ${base.got[k]}; ${failing.length} of ${width} numbers differ; ` +
               `recent: ${cp.recent.join('; ')}`,
           });
         }
@@ -133,6 +139,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
     width,
     step,
     read: (out) => readInto(t, out),
+    verify: sample,
     stats: () => ({
       voices: t.m.voices().length,
       now: t.m.now,

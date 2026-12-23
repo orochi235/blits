@@ -43,6 +43,8 @@ function engine({ seed, size, lanes }: MakeOptions) {
   const hue = new Float64Array(n * HEAT);
   let retargets = 0;
   let tickBudget = 0;
+  /** Whether `value` and `hue` hold the frame last advanced to. */
+  let fresh = false;
 
   function advance(f: number, ticking: boolean): void {
     if (ticking) {
@@ -62,9 +64,14 @@ function engine({ seed, size, lanes }: MakeOptions) {
     for (let i = 0; i < n; i++) heat[i] = (heat[i] as number) * 0.97;
     for (const w of weights) w.touch();
     m.sync(f * FRAME_MS);
+    fresh = false;
+  }
+  function pulled(): void {
+    m.pull(cells, { value, heat: hue });
+    fresh = true;
   }
   function read(out: Float64Array): void {
-    m.pull(cells, { value, heat: hue });
+    pulled();
     out.set(value, 0);
     out.set(hue, n);
   }
@@ -73,6 +80,11 @@ function engine({ seed, size, lanes }: MakeOptions) {
     target,
     advance,
     read,
+    /** Each cell's heat now, pulled only if this frame has not been read. */
+    heat: () => {
+      if (!fresh) pulled();
+      return hue;
+    },
     voices: () => m.voices().length,
     retargets: () => retargets,
     close: () => m.close(),
@@ -88,7 +100,6 @@ export const heatmap: Make = (opts) => {
   const snaps = new Map<number, Float64Array>();
   let stride = 30;
   let frame = -1;
-  let view: Float64Array | undefined;
 
   const snap = (f: number, out: Float64Array) => {
     if (f % stride !== 0) return;
@@ -154,8 +165,7 @@ export const heatmap: Make = (opts) => {
     },
     read: (out) => {
       live.read(out);
-      if (opts.browser) view = out;
-      else snap(frame, out);
+      if (!opts.browser) snap(frame, out);
     },
     stats: () => ({ voices: live.voices(), retargets: live.retargets() }),
     check: () => {
@@ -164,13 +174,7 @@ export const heatmap: Make = (opts) => {
       live.read(out);
       return [...settled(out), ...twinFindings(out)];
     },
-    draw: (ctx, w, h) => {
-      if (view === undefined || !opts.browser) {
-        view ??= new Float64Array(n * (1 + HEAT));
-        live.read(view);
-      }
-      draw(ctx, w, h, n, view.subarray(n), HEAT);
-    },
+    draw: (ctx, w, h) => draw(ctx, w, h, n, live.heat(), HEAT),
     close: () => live.close(),
   };
   return scenario;

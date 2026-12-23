@@ -15,7 +15,17 @@ import {
   track,
   unitAxis,
 } from './clips';
-import { angle, type Member, meanBlend, posBlend, roleBlend, sample, samplePos } from './expect';
+import {
+  angle,
+  type Member,
+  meanBlend,
+  offset,
+  posBlend,
+  roleBlend,
+  sample,
+  samplePos,
+} from './expect';
+import { crossfade } from './gait';
 import { draw } from './view';
 
 const FRAME_MS = 1000 / 60;
@@ -34,7 +44,7 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
   const rand = rng(seed);
   const pick = rng(seed ^ 0x5bd1e995);
   const during = new Set<number>();
-  for (let k = 0; k < CHECKS; k++) during.add(pick.int(frames));
+  while (during.size < Math.min(CHECKS, frames)) during.add(pick.int(frames));
   const bones: Bone[] = Array.from({ length: n }, (_, i) => ({
     char: Math.floor(i / BONES),
     bone: i % BONES,
@@ -113,6 +123,7 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
 
   const found: Finding[] = [];
   let last = -1;
+  let finalized = false;
   let held = 0;
   let threeWay = 0;
   let checked = 0;
@@ -124,23 +135,14 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
   let rotWorst = 0;
 
   function drive(t: number): void {
-    const fall = FRAME_MS / CROSSFADE_MS;
+    const rise = FRAME_MS / CROSSFADE_MS;
     for (let c = 0; c < chars; c++) {
       if (t >= (nextGait[c] as number)) {
         gait[c] = ((gait[c] as number) + 1 + rand.int(CLIPS.length - 1)) % CLIPS.length;
         const quick = rand.next() < 0.4;
         nextGait[c] = t + (quick ? 100 + rand.next() * 150 : 1200 + rand.next() * 2000);
       }
-      let total = 0;
-      for (let k = 0; k < CLIPS.length; k++) {
-        const j = c * CLIPS.length + k;
-        const goal = k === gait[c] ? 1 : 0;
-        const w = W[j] as number;
-        W[j] = w + Math.max(-fall, Math.min(fall, goal - w));
-        total += W[j] as number;
-      }
-      for (let k = 0; k < CLIPS.length; k++)
-        W[c * CLIPS.length + k] = (W[c * CLIPS.length + k] as number) / total;
+      crossfade(W, c * CLIPS.length, CLIPS.length, gait[c] as number, rise);
       let s = t - (reachAt[c] as number);
       if (s >= REACH.rise + REACH.hold + REACH.fall) {
         reach(c, t + 1000 + rand.next() * 2000);
@@ -156,6 +158,8 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
               : (REACH.rise + REACH.hold + REACH.fall - s) / REACH.fall;
       if ((H[c] as number) > 0) held++;
     }
+    for (const weight of body) weight.touch();
+    for (const weight of armRot) weight.touch();
     ik.touch();
   }
 
@@ -164,6 +168,7 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
     const t = f * FRAME_MS;
     drive(t);
     m.sync(t);
+    fresh = false;
   }
 
   const phaseOf = (b: Bone, k: number, t: number) => {
@@ -204,16 +209,15 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
     checked++;
     for (const b of bones) {
       const want = wantPos(b, t);
-      let off = 0;
-      for (let j = 0; j < 3; j++)
-        off = Math.max(off, Math.abs((pos[b.i * 3 + j] as number) - (want[j] as number)));
+      const got = pos.subarray(b.i * 3, b.i * 3 + 3);
+      const off = offset(got, want);
       posWorst = Math.max(posWorst, off);
       if (off <= POS_TOL) continue;
       if (++posFails > MAX_FAILS) continue;
       found.push({
         kind: 'fail',
         at: f,
-        what: `character ${b.char} bone ${b.bone}: pos reads [${Array.from(pos.subarray(b.i * 3, b.i * 3 + 3)).join(', ')}]; its role's blend of the clips, with the IK height held, makes [${want.join(', ')}]`,
+        what: `character ${b.char} bone ${b.bone}: pos reads [${got.join(', ')}]; its role's blend of the clips, with the IK height held, makes [${want.join(', ')}]`,
       });
     }
     for (const b of bones) {
@@ -237,8 +241,31 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
 
   const rot = new Float64Array(n * 4);
   const pos = new Float64Array(n * 3);
+  /** Whether `rot` and `pos` hold the frame last stepped. */
+  let fresh = false;
   function pulled(): void {
     m.pull(bones, { rot, pos });
+    fresh = true;
+  }
+
+  /** Plays on through the last checkpoints, then sums up the findings past the cap. */
+  function finish(): void {
+    for (let k = 0; k < CHECKS; k++) {
+      const gap = 1 + pick.int(12);
+      for (let g = 0; g < gap; g++) step(last + 1);
+      pulled();
+      checkpoint(last);
+    }
+    if (fails > MAX_FAILS)
+      found.push({
+        kind: 'fail',
+        what: `${fails - MAX_FAILS} more bones read a rot off their role's blend`,
+      });
+    if (posFails > MAX_FAILS)
+      found.push({
+        kind: 'fail',
+        what: `${posFails - MAX_FAILS} more bones read a pos off their role's blend`,
+      });
   }
 
   const scenario: Scenario = {
@@ -268,26 +295,14 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
       posWorst,
     }),
     check: () => {
-      for (let k = 0; k < CHECKS; k++) {
-        const gap = 1 + pick.int(12);
-        for (let g = 0; g < gap; g++) step(last + 1);
-        pulled();
-        checkpoint(last);
+      if (!finalized) {
+        finalized = true;
+        finish();
       }
-      if (fails > MAX_FAILS)
-        found.push({
-          kind: 'fail',
-          what: `${fails - MAX_FAILS} more bones read a rot off their role's blend`,
-        });
-      if (posFails > MAX_FAILS)
-        found.push({
-          kind: 'fail',
-          what: `${posFails - MAX_FAILS} more bones read a pos off their role's blend`,
-        });
-      return found;
+      return found.slice();
     },
     draw: (ctx, w, h) => {
-      pulled();
+      if (!fresh) pulled();
       draw(ctx, w, h, chars, pos);
     },
     close: () => m.close(),

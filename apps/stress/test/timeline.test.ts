@@ -1,5 +1,6 @@
 import { scenarios } from '@stress/registry';
 import * as random from '@stress/rng';
+import type { Scenario } from '@stress/scenario';
 import * as timelineBuild from '@stress/scenarios/timeline/build';
 import { timeline } from '@stress/scenarios/timeline/scenario';
 import { editor } from '@stress/scenarios/timeline/script';
@@ -15,10 +16,18 @@ const play = (name: string, size: number, frames: number, seed = 1, lanes?: bool
   for (let f = 0; f < frames; f++) {
     s.step(f);
     s.read(buf);
+    s.verify?.(f);
     trace.push(Array.from(buf));
   }
   return { s, trace };
 };
+
+/** Plays frame `f` as the runner does. */
+function frame(s: Scenario, f: number): void {
+  s.step(f);
+  s.read(new Float64Array(s.width));
+  s.verify?.(f);
+}
 
 test('the timeline after scrubs, jumps and rate changes reads as one played straight through', async () => {
   const { s } = play('timeline', 0.1, 400);
@@ -81,7 +90,7 @@ test('drawing and stats see the reel after a debugger seek between steps', () =>
 
 test('reference playback keeps each nominal cadence between checkpoint reads', async () => {
   const s = timeline({ seed: 1, size: 0.1, lanes: false });
-  for (let f = 0; f <= 3; f++) s.step(f);
+  for (let f = 0; f <= 3; f++) frame(s, f);
   const builds = timelineBuild.build;
   const grids: number[][] = [];
   const references = vi.spyOn(timelineBuild, 'build').mockImplementation((...args) => {
@@ -117,10 +126,75 @@ test('a live checkpoint with an infinite clip coordinate fails against finite re
     return out;
   });
   try {
-    s.step(0);
+    frame(s, 0);
     expect(
-      (await s.check()).some((f) => f.kind === 'fail' && f.what.includes('live Infinity fresh')),
+      (await s.check()).some(
+        (f) => f.kind === 'fail' && f.what.includes('live (pulled) Infinity,'),
+      ),
     ).toBe(true);
+  } finally {
+    s.close();
+  }
+});
+
+test('a pull that disagrees with a projection is reported against the live read, not the frame rate', async () => {
+  const builds = timelineBuild.build;
+  const built = vi.spyOn(timelineBuild, 'build').mockImplementation((...args) => {
+    const t = builds(...args);
+    const pull = t.m.pull.bind(t.m);
+    vi.spyOn(t.m, 'pull').mockImplementation((subjects, out) => {
+      pull(subjects, out);
+      t.x[0] = (t.x[0] as number) + 100;
+      return out;
+    });
+    return t;
+  });
+  const s = timeline({ seed: 1, size: 0.1, lanes: false });
+  try {
+    for (let f = 0; f <= 3; f++) frame(s, f);
+    const found = await s.check();
+    expect(found).toHaveLength(4);
+    for (const { what } of found) expect(what).toContain('clip 0 x live (pulled)');
+    expect(s.stats().framedAt).toBe(0);
+  } finally {
+    s.close();
+    built.mockRestore();
+  }
+});
+
+test('checkpoints keep the measured read and pull nothing themselves', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  const built = vi.spyOn(timelineBuild, 'build').mockReturnValueOnce(t);
+  const s = timeline({ seed: 1, size: 0.1, lanes: false });
+  built.mockRestore();
+  const pull = vi.spyOn(t.m, 'pull');
+  try {
+    s.step(0);
+    expect(pull).not.toHaveBeenCalled();
+    s.read(new Float64Array(s.width));
+    s.verify?.(0);
+    expect(pull).toHaveBeenCalledOnce();
+  } finally {
+    s.close();
+  }
+});
+
+test('keeps a checkpoint where a later frame returns to the reel head', async () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  const built = vi.spyOn(timelineBuild, 'build').mockReturnValueOnce(t);
+  const restore = scriptedEditor(1, [0.3, 0]);
+  const s = timeline({ seed: 1, size: 0.1, lanes: false });
+  restore();
+  built.mockRestore();
+  try {
+    for (let f = 0; f < 30; f++) s.step(f);
+    for (let f = 30; f < 40; f++) frame(s, f);
+    expect(t.m.now).toBe(0);
+    expect(timelineBuild.playhead(t)).toBe(0);
+    expect(await s.check()).toEqual([]);
+    expect(s.stats().checked).toBe(10);
+    await s.check();
+    expect(s.stats().checked).toBe(10);
   } finally {
     s.close();
   }
@@ -132,9 +206,9 @@ test('does not keep a post-start checkpoint in preroll', async () => {
   const s = timeline({ seed: 1, size: 0.1, lanes: false });
   built.mockRestore();
   try {
-    s.step(0);
+    frame(s, 0);
     t.reel.seek(-100);
-    s.step(1);
+    frame(s, 1);
     await s.check();
     expect(s.stats().checked).toBe(1);
   } finally {
@@ -142,18 +216,23 @@ test('does not keep a post-start checkpoint in preroll', async () => {
   }
 });
 
-test('respects the retained history horizon after a rewind', () => {
+test.each([
+  ['jump', [0.1, 0, 0.9], 30],
+  ['scrub', [0.3, 0], 37],
+])('a %s back past what history keeps lands on the earliest time it does', (_, next, last) => {
   const t = timelineBuild.build(1, 0.1, false);
-  const restore = scriptedEditor(1, [0.1, 0, 0.9]);
+  const restore = scriptedEditor(1, next);
   const ed = editor(1, t);
   restore();
   try {
     t.m.sync(0);
-    t.m.sync(80_000);
-    t.m.seek(30_000);
-    expect(t.m.horizon).toBeGreaterThan(3000);
-    ed.act(30, 5000);
-    expect(ed.stats().seeks).toBe(0);
+    for (let at = 1000; at <= 80_000; at += 1000) t.m.sync(at);
+    t.m.seek(21_000);
+    const { horizon } = t.m;
+    expect(horizon).toBeGreaterThan(19_000);
+    for (let f = 30; f <= last; f++) ed.act(f, 5000);
+    expect(t.m.now).toBe(horizon);
+    expect(ed.stats().seeks).toBe(last - 29);
     expect(ed.findings()).toEqual([]);
   } finally {
     t.m.close();
@@ -172,15 +251,78 @@ test.each([0.5, 0.7])(
       t.reel.seek(5000);
       ed.act(30, 5000);
       t.m.sync(300);
+      ed.played();
       expect(t.reel.rate).toBeGreaterThan(0);
       ed.act(60, 5000);
       t.m.sync(4000);
+      ed.played();
       expect(t.reel.rate).toBe(1);
+      expect(ed.stats().reversals).toBe(0);
     } finally {
       t.m.close();
     }
   },
 );
+
+test.each([
+  ['rate', 0.5],
+  ['ramp', 0.7],
+])(
+  'a %s that turns the reel backward counts one reversal, and a seek across it none',
+  (_, roll) => {
+    const t = timelineBuild.build(1, 0.1, false);
+    const restore = scriptedEditor(1, [roll, 0.1, 0.9, 0.5], [0]);
+    const ed = editor(1, t);
+    restore();
+    try {
+      t.m.sync(0);
+      t.reel.seek(30_000);
+      for (let f = 1; f <= 200; f++) {
+        if (f === 30) ed.act(f, 30_000);
+        t.m.sync(f * FRAME_MS);
+        ed.played();
+      }
+      expect(t.reel.rate).toBe(-1);
+      expect(ed.stats().reversals).toBe(1);
+      t.m.seek(100);
+      expect(t.reel.rate).toBe(1);
+      ed.played();
+      ed.act(60, 30_000);
+      expect(t.reel.rate).toBe(-1);
+      ed.played();
+      expect(ed.stats()).toEqual({ seeks: 1, reversals: 1 });
+    } finally {
+      t.m.close();
+    }
+  },
+);
+
+test('a shuttle ramp turns the reel and changes speed over the same host time', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  // Rate 4 at frame 30, then a ramp to -2 over 1400 ms at frame 60.
+  const restore = scriptedEditor(1, [0.5, 0.7], [6, 0]);
+  const ed = editor(1, t);
+  restore();
+  try {
+    t.m.sync(0);
+    t.reel.seek(30_000);
+    ed.act(30, 30_000);
+    t.m.sync(1000);
+    expect(t.m.rate).toBe(4);
+    ed.act(60, 30_000);
+    t.m.sync(1700);
+    expect(t.m.rate).toBeCloseTo(3);
+    expect(t.reel.rate).toBeGreaterThan(-1);
+    t.m.sync(2390);
+    expect(t.m.rate).toBeGreaterThan(2);
+    expect(t.reel.rate).toBeGreaterThan(-1);
+    t.m.sync(2400);
+    expect(t.m.rate).toBeCloseTo(2, 9);
+    expect(t.reel.rate).toBeCloseTo(-1, 9);
+  } finally {
+    t.m.close();
+  }
+});
 
 test('scrubs by the specified mix time without advancing between seeks', () => {
   const restore = scriptedEditor(1, [0.3, 0.6 - 100 / 6000]);

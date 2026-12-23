@@ -91,6 +91,17 @@ export function angle(a: ArrayLike<number>, b: ArrayLike<number>): number {
   return 2 * Math.acos(Math.min(1, Math.abs(dot(a, b)) / (na * nb)));
 }
 
+/** The largest gap between two positions on any axis, or infinity where either is not finite. */
+export function offset(a: ArrayLike<number>, b: ArrayLike<number>): number {
+  let off = 0;
+  for (let j = 0; j < 3; j++) {
+    const d = Math.abs((a[j] as number) - (b[j] as number));
+    if (!Number.isFinite(d)) return Infinity;
+    off = Math.max(off, d);
+  }
+  return off;
+}
+
 /** A track's position at `phase`, each key to the next in a straight line. */
 export function samplePos(t: Track, phase: number): number[] {
   let k = 0;

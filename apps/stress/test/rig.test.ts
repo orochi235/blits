@@ -1,6 +1,7 @@
 import { scenarios } from '@stress/registry';
 import { BONES } from '@stress/scenarios/rig/clips';
-import { angle } from '@stress/scenarios/rig/expect';
+import { angle, offset } from '@stress/scenarios/rig/expect';
+import { crossfade } from '@stress/scenarios/rig/gait';
 import { draw } from '@stress/scenarios/rig/view';
 import { expect, test, vi } from 'vitest';
 import { Mixer } from '../../../src/engine/mix/mixer.js';
@@ -26,11 +27,16 @@ test('each bone turns and moves as its role blends the clips and the IK hold', a
   expect(found.filter((x) => x.kind === 'fail')).toEqual([]);
   expect(found.filter((x) => x.kind === 'gap')).toEqual([]);
   const stats = s.stats();
-  const during = stats.checkedDuring ?? 0;
-  expect(during).toBeGreaterThan(20);
-  expect(stats.checked).toBe(30 + during);
+  expect(stats.checkedDuring).toBe(30);
+  expect(stats.checked).toBe(60);
   expect(stats.threeWay).toBeGreaterThan(0);
   expect(stats.held).toBeGreaterThan(0);
+  s.close();
+});
+
+test('a run no longer than the checkpoint count checks every frame', () => {
+  const { s } = play('rig', 0.1, 30);
+  expect(s.stats().checkedDuring).toBe(30);
   s.close();
 });
 
@@ -74,6 +80,62 @@ test('checks benchmark rotation columns after the measured read, without a secon
   }
 });
 
+test('drawing a rig pulls only a frame that was not read', () => {
+  const pull = vi.spyOn(Mixer.prototype, 'pull');
+  const { s } = play('rig', 0.1, 1);
+  try {
+    const paint = () => {
+      const points: number[] = [];
+      s.draw?.(
+        {
+          beginPath() {},
+          moveTo() {},
+          lineTo: (x: number, y: number) => points.push(x, y),
+          stroke() {},
+          arc() {},
+          fill() {},
+        } as unknown as CanvasRenderingContext2D,
+        400,
+        80,
+      );
+      return points;
+    };
+    const first = paint();
+    expect(pull).toHaveBeenCalledOnce();
+    s.step(1);
+    expect(paint()).not.toEqual(first);
+    expect(pull).toHaveBeenCalledTimes(2);
+  } finally {
+    s.close();
+    pull.mockRestore();
+  }
+});
+
+test('checking a finished rig again returns the same findings and plays no further', async () => {
+  const pull = Mixer.prototype.pull;
+  const read = vi.spyOn(Mixer.prototype, 'pull').mockImplementation(function (
+    this: Mixer<unknown, unknown>,
+    subjects,
+    columns,
+  ) {
+    pull.call(this, subjects, columns);
+    (columns as { pos?: Float64Array }).pos?.fill(9);
+  });
+  const { s } = play('rig', 0.1, 1);
+  try {
+    const first = await s.check();
+    const kept = structuredClone(first);
+    const { checked } = s.stats();
+    expect(first.at(-1)?.what).toContain('more bones read a pos');
+    expect(await s.check()).toEqual(kept);
+    expect(first).toEqual(kept);
+    expect(s.stats().checked).toBe(checked);
+  } finally {
+    s.close();
+    read.mockRestore();
+  }
+});
+
 test('the angular oracle rejects malformed rotations even with a matching dot product', () => {
   const identity = [0, 0, 0, 1];
   expect(angle([0, 0, 0, -1], identity)).toBe(0);
@@ -82,13 +144,21 @@ test('the angular oracle rejects malformed rotations even with a matching dot pr
   expect(angle([0, 0, 0, NaN], identity)).toBe(Infinity);
 });
 
+test('the position oracle rates a coordinate that is not finite as infinitely far off', () => {
+  expect(offset([1, 2, 3], [1, 2.5, 2])).toBe(1);
+  expect(offset([NaN, 0, 0], [0, 0, 0])).toBe(Infinity);
+  expect(offset([0, 0, Infinity], [0, 0, Infinity])).toBe(Infinity);
+});
+
 test('rig drawing distinguishes reach heights and keeps animated joints in their row', () => {
   function paint(raise: number) {
+    const xs: number[] = [];
     const ys: number[] = [];
     const ctx = {
       beginPath() {},
       moveTo() {},
-      lineTo(_x: number, y: number) {
+      lineTo(x: number, y: number) {
+        xs.push(x);
         ys.push(y);
       },
       stroke() {},
@@ -97,15 +167,31 @@ test('rig drawing distinguishes reach heights and keeps animated joints in their
     } as unknown as CanvasRenderingContext2D;
     const pose = new Float64Array(BONES * 3);
     pose[12 * 3 + 1] = raise;
-    pose[8 * 3 + 1] = 0.15;
+    pose[8 * 3 + 1] = -0.15;
     draw(ctx, 400, 80, 1, pose);
-    return ys;
+    return { xs, ys };
   }
-  const low = paint(0.5);
-  const mid = paint(1);
-  const high = paint(1.5);
-  expect(low[11]).toBeLessThan(mid[11] as number);
-  expect(mid[11]).toBeLessThan(high[11] as number);
+  const { xs, ys: low } = paint(0.5);
+  const mid = paint(1).ys;
+  const high = paint(1.5).ys;
+  // The spine rests on the center line: one character takes the whole canvas.
+  expect(xs.slice(0, 4)).toEqual([200, 200, 200, 200]);
+  expect(low[11]).toBeGreaterThan(mid[11] as number);
+  expect(mid[11]).toBeGreaterThan(high[11] as number);
   expect(Math.min(...high)).toBeGreaterThan(0);
   expect(Math.max(...high)).toBeLessThan(80);
+});
+
+test.each([
+  ['one gait', [1, 0, 0]],
+  ['two gaits', [0.5, 0.5, 0]],
+])('a gait fades in over the whole crossfade as %s leave', (_, start) => {
+  const weights = Float64Array.from(start);
+  for (let tick = 1; tick <= 24; tick++) {
+    crossfade(weights, 0, 3, 2, 1 / 24);
+    expect(weights[2]).toBeCloseTo(tick / 24, 12);
+    expect((weights[0] as number) + (weights[1] as number)).toBeCloseTo(1 - tick / 24, 12);
+  }
+  crossfade(weights, 0, 3, 2, 1 / 24);
+  expect(Array.from(weights)).toEqual([0, 0, 1]);
 });

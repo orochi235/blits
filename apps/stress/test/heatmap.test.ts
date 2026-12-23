@@ -1,6 +1,7 @@
 import { scenarios } from '@stress/registry';
 import { draw } from '@stress/scenarios/heatmap/view';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import { Mixer } from '../../../src/engine/mix/mixer.js';
 
 const play = (name: string, size: number, frames: number, seed = 1, lanes?: boolean) => {
   const entry = scenarios[name];
@@ -52,6 +53,7 @@ test('a single cell keeps retargeting at the 20 Hz trough', () => {
 test('heatmap tiles share edges and leave the incomplete row empty past its last cell', () => {
   const rects: number[][] = [];
   const ctx = {
+    getTransform: () => ({ a: 1, d: 1 }),
     fillRect: (...rect: number[]) => rects.push(rect),
   } as unknown as CanvasRenderingContext2D;
   draw(ctx, 500, 497, 101, new Float64Array(505), 5);
@@ -61,4 +63,67 @@ test('heatmap tiles share edges and leave the incomplete row empty past its last
     expect(y + height).toBe(rects[99]?.[1]);
   }
   expect((rects[100]?.[1] ?? 0) + (rects[100]?.[3] ?? 0)).toBe(497);
+});
+
+test('the page draws the current heatmap frame, whoever last read it', () => {
+  const pull = vi.spyOn(Mixer.prototype, 'pull');
+  const s = scenarios.heatmap?.make({ seed: 1, size: 0.05, browser: true });
+  if (!s) throw new Error('missing heatmap');
+  const paint = () => {
+    const fills: string[] = [];
+    const ctx = {
+      fillStyle: '',
+      getTransform: () => ({ a: 1, d: 1 }),
+      fillRect() {
+        fills.push(this.fillStyle);
+      },
+    };
+    s.draw?.(ctx as unknown as CanvasRenderingContext2D, 400, 400);
+    return fills;
+  };
+  try {
+    const out = new Float64Array(s.width);
+    for (let f = 0; f < 10; f++) s.step(f);
+    s.read(out);
+    const read = paint();
+    expect(pull).toHaveBeenCalledOnce();
+    out.fill(0);
+    expect(paint()).toEqual(read);
+    for (let f = 10; f < 20; f++) s.step(f);
+    const stepped = paint();
+    expect(stepped).not.toEqual(read);
+    s.read(out);
+    expect(paint()).toEqual(stepped);
+  } finally {
+    s.close();
+    pull.mockRestore();
+  }
+});
+
+test.each([1, 2])('every cell of a dense heatmap is drawn at pixel ratio %s', (ratio) => {
+  const n = 100_000;
+  const lefts = new Set<number>();
+  const rights = new Set<number>();
+  const tops = new Set<number>();
+  const bottoms = new Set<number>();
+  let thinnest = Number.POSITIVE_INFINITY;
+  const ctx = {
+    getTransform: () => ({ a: ratio, d: ratio }),
+    fillRect(x: number, y: number, w: number, h: number) {
+      thinnest = Math.min(thinnest, w, h);
+      lefts.add(Math.round(x * 1e6));
+      rights.add(Math.round((x + w) * 1e6));
+      tops.add(Math.round(y * 1e6));
+      bottoms.add(Math.round((y + h) * 1e6));
+    },
+  } as unknown as CanvasRenderingContext2D;
+  draw(ctx, 240, 400, n, new Float64Array(n * 5), 5);
+  expect(thinnest).toBeGreaterThan(0);
+  expect(lefts.size * tops.size).toBeGreaterThanOrEqual(n);
+  rights.delete(240e6);
+  bottoms.delete(400e6);
+  lefts.delete(0);
+  tops.delete(0);
+  expect(rights).toEqual(lefts);
+  expect(bottoms).toEqual(tops);
 });

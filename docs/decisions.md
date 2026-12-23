@@ -410,3 +410,17 @@ A seek reconstructs each subject from the capped step batches taken when that su
 A seek between reads takes any remaining due steps as one new capped batch. The batch history stays
 in memory. When it cannot reach the restored state, including history loaded from a store, the mix
 falls back to transport frames and retains the existing warning for missing frame times.
+
+## Stress demos
+
+- **A heatmap axis with more tiles than device pixels blends them** (2026-12-23, the agent's call): its
+  tiles meet on whole device pixels while each has at least one, and otherwise keep their exact
+  edges. Snapping there drops whole rows or columns, where softer edges keep every cell in the picture.
+- **The timeline's references are always read by projection** (2026-12-23, the agent's call): one whose
+  frame lands on a checkpoint could pull it, but then the frame-rate comparison compares two read
+  paths as well. A pull that disagrees with a projection is reported against the live read.
+- **The timeline's `reversals` counts turns, not commands** (2026-12-23, the agent's call): the reel's
+  rate going from 0 or above to below 0 in played frames. A ramp canceled before it turns counts
+  none, and neither does a rate a seek restores.
+- **One shuttle ramp has one duration, in host time** (2026-12-23, the agent's call): the mix's ramp takes
+  host ms and the reel's takes mix ms, so the reel is given the mix time its mix covers meanwhile.

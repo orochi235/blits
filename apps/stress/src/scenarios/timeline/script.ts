@@ -30,28 +30,32 @@ export function editor(seed: number, t: Timeline) {
   let scrub: { left: number; per: number } | undefined;
   let seeks = 0;
   let reversals = 0;
+  /** The reel's rate at the last frame played or sought. */
+  let rate = t.reel.rate;
 
   const log = (f: number, what: string) => {
     recent.push(`f${f} ${what}`);
     if (recent.length > RECENT) recent.shift();
   };
 
+  /** Where a seek toward mix time `to` lands: no earlier than history reaches. */
+  const reachable = (to: number) => Math.max(t.m.horizon, to);
+
   function seek(f: number, to: number, what: string): void {
     const { m } = t;
-    const target = Math.max(0, to);
+    const target = reachable(to);
     const from = m.now;
-    const horizon = m.horizon;
     try {
       m.seek(target);
       seeks++;
+      // The rate a seek restores is no turn.
+      rate = t.reel.rate;
     } catch (e) {
-      if (target >= horizon) {
-        found.push({
-          kind: 'fail',
-          at: f,
-          what: `${what} from mix time ${from.toFixed(3)} to ${target.toFixed(3)} threw ${String(e)}; recent: ${recent.join('; ')}`,
-        });
-      }
+      found.push({
+        kind: 'fail',
+        at: f,
+        what: `${what} from mix time ${from.toFixed(3)} to ${target.toFixed(3)} threw ${String(e)}; recent: ${recent.join('; ')}`,
+      });
     }
   }
 
@@ -69,17 +73,11 @@ export function editor(seed: number, t: Timeline) {
     return { kind: 'jump', to: r.next() * END };
   }
 
-  function direction(s: number, over: number): void {
-    const { reel } = t;
-    if (s < 0 && reel.rate >= 0) reversals++;
-    reel.ramp(Math.sign(s), over);
-  }
-
   function apply(f: number, op: Op): void {
     const { m, reel } = t;
     switch (op.kind) {
       case 'seek':
-        log(f, `seek ${m.now.toFixed(1)} → ${Math.max(0, op.to).toFixed(1)}`);
+        log(f, `seek ${m.now.toFixed(1)} → ${reachable(op.to).toFixed(1)}`);
         seek(f, op.to, 'a jump');
         return;
       case 'scrub':
@@ -88,13 +86,16 @@ export function editor(seed: number, t: Timeline) {
         return;
       case 'rate':
         log(f, `rate ${op.to}`);
-        direction(op.to, 0);
+        reel.ramp(Math.sign(op.to), 0);
         m.rate = Math.abs(op.to);
         return;
       case 'ramp': {
         log(f, `ramp to ${op.to} over ${op.over} ms`);
-        direction(op.to, op.over);
-        m.ramp(Math.abs(op.to), op.over);
+        // The mix's ramp runs on host time and the reel's on mix time, so the reel is given the mix
+        // time the mix covers over its ramp and both end together.
+        const to = Math.abs(op.to);
+        reel.ramp(Math.sign(op.to), (op.over * (m.rate + to)) / 2);
+        m.ramp(to, op.over);
         return;
       }
       case 'jump':
@@ -123,8 +124,16 @@ export function editor(seed: number, t: Timeline) {
     return true;
   }
 
+  /** Counts a reversal where the frame just synced turned the reel backward. */
+  function played(): void {
+    const was = rate;
+    rate = t.reel.rate;
+    if (was >= 0 && rate < 0) reversals++;
+  }
+
   return {
     act,
+    played,
     recent: () => recent.slice(),
     findings: () => found,
     stats: () => ({ seeks, reversals }),

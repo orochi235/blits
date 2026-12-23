@@ -128,17 +128,21 @@ export function build(seed: number, size: number, lanes: boolean | undefined): T
 /** Writes every clip's pose into `out`: all `x`, then all `opacity`, then four `tint` numbers each. */
 export function readInto(t: Timeline, out: Float64Array): void {
   t.m.pull(t.clips, { x: t.x, opacity: t.opacity, tint: t.tint });
+  copyInto(t, out);
+}
+
+/** Writes the poses `t` last pulled into `out`, laid out as `readInto` does. */
+export function copyInto(t: Timeline, out: Float64Array): void {
   out.set(t.x, 0);
   out.set(t.opacity, t.clips.length);
   out.set(t.tint, t.clips.length * 2);
 }
 
-/** Reads an exact reel time without changing the reference timeline's cadence. */
+/**
+ * Reads the pose at mix time `at`, always by projection: a sync there would change the reference
+ * timeline's cadence, and a pull where a frame happens to land would change how it is read.
+ */
 export function readAt(t: Timeline, at: number, out: Float64Array): void {
-  if (at === t.m.now) {
-    readInto(t, out);
-    return;
-  }
   const projection = t.m.project(at);
   const pose = t.m.pose();
   const n = t.clips.length;
