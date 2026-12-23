@@ -1,3 +1,4 @@
+import { tellEach, throwLater } from './deliver.js';
 import type { Command, Event, Source } from './protocol.js';
 
 /**
@@ -58,17 +59,32 @@ function message(text: string): Message | null {
  * panel was listening is missed. Additional subscribers get the latest state immediately.
  */
 export function wireSource(wire: Wire): Source & { refresh(): void; close(): void } {
-  type Listener = (event: Event) => void;
-  const fns = new Map<Listener, Listener>();
+  /** One subscription. While it is `opening`, what it throws is kept for its `subscribe` to throw. */
+  interface Subscriber {
+    fn: (event: Event) => void;
+    opening: boolean;
+    failed?: { error: unknown };
+  }
+  const subscribers = new Set<Subscriber>();
   const latest = new Map<Event['kind'], Event>();
   const pending: (() => void)[] = [];
   let closed = false;
   let delivering = false;
-  const deliver = (events: readonly Event[], to: readonly [Listener, Listener][]) => {
+  const failed = (error: unknown, to: Subscriber) => {
+    if (!to.opening) return throwLater(error);
+    to.failed ??= { error };
+    subscribers.delete(to);
+  };
+  const deliver = (events: readonly Event[], to: readonly Subscriber[]) => {
     pending.push(() => {
       for (const event of events)
-        for (const [fn, registration] of to)
-          if (fns.get(fn) === registration) registration(structuredClone(event));
+        tellEach(
+          to,
+          (one) => {
+            if (subscribers.has(one)) one.fn(structuredClone(event));
+          },
+          failed,
+        );
     });
     if (delivering) return;
     delivering = true;
@@ -84,7 +100,7 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
     if (closed || m === null || !('e' in m) || !record(m.e)) return;
     const event = m.e;
     if (event.kind !== 'samples') latest.set(event.kind, event);
-    deliver([event], [...fns]);
+    deliver([event], [...subscribers]);
   });
   const refresh = () => {
     if (closed) return;
@@ -93,18 +109,21 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
   };
   return {
     subscribe(fn) {
-      if (closed || fns.has(fn)) return () => {};
-      const registration: Listener = (event) => fn(event);
+      if (closed) return () => {};
+      const own: Subscriber = { fn, opening: true };
       const off = () => {
-        if (fns.get(fn) === registration) fns.delete(fn);
+        subscribers.delete(own);
       };
-      fns.set(fn, registration);
+      subscribers.add(own);
       try {
-        if (fns.size === 1) refresh();
-        else deliver([...latest.values()], [[fn, registration]]);
+        if (subscribers.size === 1) refresh();
+        else deliver([...latest.values()], [own]);
+        if (own.failed !== undefined) throw own.failed.error;
       } catch (error) {
         off();
         throw error;
+      } finally {
+        own.opening = false;
       }
       return off;
     },
@@ -117,7 +136,7 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
     close() {
       if (closed) return;
       closed = true;
-      fns.clear();
+      subscribers.clear();
       latest.clear();
       stop();
     },

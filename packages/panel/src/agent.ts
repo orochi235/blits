@@ -1,5 +1,6 @@
 import { type Finder, type Hold, type Watched, type WatchedFrame, watched } from '@msb235/blits';
 import { Circles, type Ring, type Screen } from './circles.js';
+import { tellEach } from './deliver.js';
 import { Ids, sameSubject } from './ids.js';
 import { marksOf } from './marks.js';
 import { offered } from './offer.js';
@@ -94,7 +95,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let disposed = false;
 
   const emit = (event: Event) => {
-    for (const fn of [...fns]) if (fns.has(fn)) fn(structuredClone(event));
+    tellEach(fns, (fn) => {
+      if (fns.has(fn)) fn(structuredClone(event));
+    });
   };
   const entries = () => registry.entries();
   const byId = (id: number) => entries().find((e) => e.id === id);

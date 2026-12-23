@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { kit, mix, patch, sum } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
+import { messages, thrownLater } from '../../../test/later.js';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
 import { decode, encode, serve, type Wire, wireSource } from '../src/wire.js';
@@ -246,4 +247,87 @@ it('keeps a new registration when old cleanup is called again', () => {
   page.send(encode({ e: { kind: 'circles', on: true } }));
   expect(seen).toEqual([{ kind: 'circles', on: true }]);
   source.close();
+});
+
+it('tells every subscriber what a command raised, past one that throws', () => {
+  const [page, panel] = joined();
+  const m = mix<unknown, { x: number }>(kit<{ x: number }>({ x: sum() }), { name: 'wire-throws' });
+  m.sync(0);
+  const a = agent();
+  const stop = serve(a, page);
+  const source = wireSource(panel);
+  try {
+    let id = 0;
+    source.subscribe((e) => {
+      if (e.kind === 'mixes') id = e.mixes.find((x) => x.name === 'wire-throws')?.id ?? 0;
+      if (e.kind !== 'circles' || !e.on) return;
+      source.send({ kind: 'hold', on: true });
+      throw new Error('listener');
+    });
+    const heard: string[] = [];
+    source.subscribe((e) => {
+      if (e.kind === 'circles') heard.push(`circles ${e.on}`);
+      if (e.kind === 'hold') heard.push(e.hold.state);
+    });
+    source.send({ kind: 'mix', id });
+    heard.length = 0;
+    const errors = thrownLater(() => source.send({ kind: 'circles', on: true }));
+    expect(heard).toEqual(['circles true', 'held']);
+    expect(messages(errors)).toEqual(['listener']);
+  } finally {
+    source.close();
+    stop();
+    a.dispose();
+    m.close();
+  }
+});
+
+it('throws a subscriber its own error from the state it opens with, and drops it', () => {
+  const [page, panel] = joined();
+  const a = agent();
+  const stop = serve(a, page);
+  const source = wireSource(panel);
+  const throwing = () => {
+    let calls = 0;
+    const fn = () => {
+      calls++;
+      throw new Error('opening');
+    };
+    expect(() => source.subscribe(fn)).toThrow('opening');
+    return () => calls;
+  };
+  try {
+    const first = throwing();
+    source.subscribe(() => {});
+    const second = throwing();
+    source.send({ kind: 'circles', on: true });
+    expect([first(), second()]).toEqual([1, 1]);
+  } finally {
+    source.close();
+    stop();
+    a.dispose();
+  }
+});
+
+it('keeps two subscriptions of one handler apart', () => {
+  const [page, panel] = joined();
+  const a = agent();
+  const stop = serve(a, page);
+  const source = wireSource(panel);
+  try {
+    let circles = 0;
+    const handler = (e: Event) => {
+      if (e.kind === 'circles') circles++;
+    };
+    const off = source.subscribe(handler);
+    source.subscribe(handler);
+    expect(circles).toBe(2);
+    off();
+    source.send({ kind: 'circles', on: true });
+    expect(circles).toBe(3);
+  } finally {
+    source.close();
+    stop();
+    a.dispose();
+  }
 });

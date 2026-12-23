@@ -29,6 +29,12 @@ section here.
   showed.
 - An announced mark that only a history store has no longer hides every other mark. The rest show,
   those ahead among them.
+- A subscriber that throws no longer keeps an event from the others, or cuts short the command that
+  raised it, in `agent` and in `wireSource`. Its error is thrown again on a microtask, so `dispose`
+  and an unmount no longer throw it. One that throws from the state it is first sent still throws
+  from `subscribe`.
+- Two subscriptions of one handler to a `wireSource` are two, as with `agent`. The second heard
+  nothing of its own, and the first one's cleanup stopped both.
 
 ## 3.0.0
 
