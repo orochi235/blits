@@ -15,6 +15,45 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A transport with no `history` and no mix reads the `grid` in force at the time it runs or seeks back to. It read the last one set, or
+  the one before it, by whether a sync had come between.
+
+- `Transport.next` leaves out a mix at rest while another moves, so one with no `grid` no longer keeps a `ticker` running every frame
+  between the cells of the mix that moves.
+
+- `Transport.next` with no mix on the transport goes by its own `grid` and rate. It answered the timestamp it was given, even
+  paused, so a `ticker` ran every frame. Before the first sync, `next` on a grid answers the timestamp it is given, as that sync
+  is what the mix waits for.
+
+- `next` answers no later than the next recorded call plays again after a seek back, so a `ticker` wakes for a grid or rate change, or a cue,
+  inside a cell. It went by the settings already made, and slept past one the tape was about to make.
+
+- A mix's `grid` set after a seek back stands over one recorded later on its transport until a seek, or until the mix plays past the last
+  recorded call, as `Mix.grid` says. The recorded one took over as soon as it played, and a projection past it threw.
+
+- A seek back that restores a dropped mix restores the `grid` recorded for it. It came back on one set after an earlier seek back, which
+  a seek ends.
+
+- Grids set on a transport and a mix on it after a seek back all stand once the mixes play past the last recorded call. Turning a
+  mix's off and then the transport's on lost the transport's.
+
+- A `grid` set while the mix runs back starts at the time it was written, however the mix gets there. Turned round or paused before that
+  time, the mix took it at once.
+- A `grid` set after a call has cut off the recorded ones stands. One set earlier, over those recorded calls, took its place at the next sync.
+
+- A transport's `grid` set after a seek back wakes every mix on it, even where an `onWake` listener drops one. The mix after
+  the dropped one was skipped, so a sleeping loop kept its old pose.
+
+- Writing `grid` the value it already has starts its cells at the clock's time, as any other write does. It did nothing, so the
+  mix kept sampling from the old cells.
+
+- A mix on a shared transport keeps a `grid` it asks for that equals the transport's, so turning the transport's off leaves the
+  mix on its own. It was forgotten, and the mix then sampled every frame. As that mix has now set one for itself, giving
+  the transport a different grid throws, as it did for any other mix with its own.
+
+- A `grid` cell begins where `next` says it does, on a grid of any size. One of a month began about 2.6 ms early, and on one
+  of a thousandth of a millisecond late in a long run, `next` answered the same edge again and `trace` threw its point limit.
+
 - `Mix.timing` answers with the placement the next sync will make: a voice anchored to a mark, or a span's child whose
   `earliest` is, moves as soon as a call moves what it follows, through a chain of anchors and other mixes on the transport,
   and a start given in host time moves with the mix's rate. It gave the start, `out` or `end` the last sync had placed.

@@ -1,4 +1,6 @@
 import type { Mixer } from '../mix/mixer.js';
+import { timeRounding } from '../trace/trace-time.js';
+import { above } from './transport/stamps.js';
 
 /**
  * One grid setting on a timeline: from mix time `at`, set in frame `seq`, sampling reads round
@@ -101,15 +103,24 @@ export class GridLine {
     return marks[i] as GridMark;
   }
 
-  /** Sets `grid` from mix time `at` in frame `seq`, counting its cells from `origin`. */
+  /**
+   * Sets `grid` from mix time `at` in frame `seq`, counting its cells from `origin`. With `cuts`, on
+   * a clock with no history, whose settings no seek takes back by frame, those from `at` on go.
+   */
   set(
     grid: number,
     at: number,
     seq: number,
     origin = Number.isNaN(at) ? 0 : at,
     debuggerWrite = false,
+    cuts = false,
   ): void {
     revision++;
+    if (cuts) {
+      let n = this.marks.length;
+      while (n > 1 && (this.marks[n - 1] as GridMark).at >= at) n--;
+      this.marks.length = n;
+    }
     const mark = {
       seq,
       at: Number.isNaN(at) ? Number.NEGATIVE_INFINITY : at,
@@ -165,26 +176,57 @@ class KeptLine extends GridLine {
   override shed(): void {}
 }
 
+/** Where cell `n` of `mark`'s grid starts. */
+function edgeOf(mark: GridMark, n: number): number {
+  return mark.origin + n * mark.grid;
+}
+
+/**
+ * The number of the cell of `mark`'s grid that `t` is in. A boundary the host lands on by a computed
+ * time can fall a few representable steps short of it, and is in the cell it starts.
+ */
+function cellOf(t: number, mark: GridMark): number {
+  const n = Math.floor((t - mark.origin) / mark.grid);
+  const slack = Math.min(2 * timeRounding(t, mark.origin), mark.grid / 4);
+  return t >= edgeOf(mark, n + 1) - slack ? n + 1 : n;
+}
+
 /** `t` rounded down onto `mark`'s grid; `t` itself where the grid is off. */
 export function snap(t: number, mark: GridMark): number {
-  const grid = mark.grid;
-  if (grid === 0) return t;
-  // A boundary the host lands on by a computed time can fall an ulp short of it.
-  const n = Math.floor((t - mark.origin) / grid + 1e-9);
-  return mark.origin + n * grid;
+  return mark.grid === 0 ? t : edgeOf(mark, cellOf(t, mark));
 }
 
 /**
  * The grid setting `mix` reads by at mix time `t`: its transport's where that one is on then,
- * else its own; undefined where neither has ever had one.
+ * else its own; undefined where neither has ever had one. One the host holds on the mix over the
+ * tape stands over one recorded on the transport after it, too.
  */
 export function gridMarkOf<I, O>(mix: Mixer<I, O>, t: number): GridMark | undefined {
-  const shared = mix.clock.grids;
+  return gridMarkOn(mix.clock.grids, mix.grids, t);
+}
+
+/** `gridMarkOf` by the grid lines of a transport and of a mix on it, null for one with none. */
+function gridMarkOn(
+  shared: GridLine | null,
+  own: GridLine | null,
+  t: number,
+): GridMark | undefined {
   if (shared !== null) {
     const mark = shared.at(t);
-    if (mark.grid > 0 || mix.grids === null) return mark;
+    if (own === null) return mark;
+    if (mark.grid > 0) {
+      const over = own.held;
+      // The two agree where the transport's was on as the mix's was written, and then it stands.
+      const holds =
+        over !== null &&
+        over.grid > 0 &&
+        t >= over.at &&
+        mark !== shared.held &&
+        (mark.at > over.at || mark.grid !== over.grid);
+      return holds ? over : mark;
+    }
   }
-  return mix.grids?.at(t);
+  return own?.at(t);
 }
 
 /** The time `mix` samples at when its clock reads `t`: `t` rounded down onto its grid then. */
@@ -200,18 +242,28 @@ export function gridOf<I, O>(mix: Mixer<I, O>): number {
 }
 
 /**
- * The mix time where `mix`'s sampling time next moves as its clock runs from `t`, forward for `way`
- * 1 and back for -1: the edge of the cell it is in or, where that is nearer, where a setting was
+ * The mix time where sampling by a transport's grid line, `shared`, and a mix's `own` next moves as
+ * the clock runs from `t`, forward for `way` 1 and back for -1: the edge of the cell it is in or, where that is nearer, where a setting was
  * made. Running back, `t` itself on such an edge, since any time before it samples another. `t` too
  * where it has no grid then, so every frame moves it.
  */
-export function nextBoundary<I, O>(mix: Mixer<I, O>, t: number, way: 1 | -1): number {
-  const mark = gridMarkOf(mix, t);
+export function nextBoundary(
+  shared: GridLine | null,
+  own: GridLine | null,
+  t: number,
+  way: 1 | -1,
+): number {
+  const mark = gridMarkOn(shared, own, t);
   if (mark === undefined || mark.grid === 0) return t;
-  const cell = snap(t, mark);
-  if (way > 0) return Math.min(cell + mark.grid, nextSettingAfter(mix, t));
+  const n = cellOf(t, mark);
+  if (way > 0) {
+    // A cell finer than the clock tells apart there ends at the next time it can read.
+    const top = edgeOf(mark, n + 1);
+    return Math.min(top > t ? top : above(t), nextSettingAfter(shared, own, t));
+  }
+  const cell = edgeOf(mark, n);
   // A time an ulp short of an edge samples from it, as if it were past it.
-  return Math.min(t, Math.max(cell, settingAt(mix.clock.grids, t), settingAt(mix.grids, t)));
+  return Math.min(t, Math.max(cell, settingAt(shared, t), settingAt(own, t)));
 }
 
 /** The mix time `line`'s setting in force at `t` was made; -Infinity for no line. */
@@ -230,7 +282,9 @@ export function boundariesIn<I, O>(
   most: number,
 ): number[] {
   const out: number[] = [];
-  for (let b = nextBoundary(mix, from, 1); b < to; b = nextBoundary(mix, b, 1)) {
+  const { grids: shared } = mix.clock;
+  const own = mix.grids;
+  for (let b = nextBoundary(shared, own, from, 1); b < to; b = nextBoundary(shared, own, b, 1)) {
     out.push(b);
     if (out.length > most)
       throw new RangeError(`blits: a trace reads at most ${most} points; this grid gives more`);
@@ -249,15 +303,16 @@ export function griddedIn<I, O>(
 ): 'none' | 'some' | 'all' {
   let on = false;
   let off = false;
-  for (let t = from; t < to; t = nextSettingAfter(mix, t))
+  for (let t = from; t < to; t = nextSettingAfter(mix.clock.grids, mix.grids, t))
     if ((gridMarkOf(mix, t)?.grid ?? 0) > 0) on = true;
     else off = true;
   return on ? (off ? 'some' : 'all') : 'none';
 }
 
-/** The mix time of the first grid setting after `t` on either of `mix`'s lines; Infinity for none. */
-function nextSettingAfter<I, O>(mix: Mixer<I, O>, t: number): number {
-  const shared = mix.clock.grids?.after(t) ?? Number.POSITIVE_INFINITY;
-  const own = mix.grids?.after(t) ?? Number.POSITIVE_INFINITY;
-  return Math.min(shared, own);
+/** The mix time of the first grid setting after `t` on either line; Infinity for none. */
+function nextSettingAfter(shared: GridLine | null, own: GridLine | null, t: number): number {
+  return Math.min(
+    shared?.after(t) ?? Number.POSITIVE_INFINITY,
+    own?.after(t) ?? Number.POSITIVE_INFINITY,
+  );
 }

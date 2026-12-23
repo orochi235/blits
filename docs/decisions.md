@@ -191,6 +191,20 @@ DevTools extension's are in their READMEs.
   end were made on, a host's grid held over the tape winning there as it does in `project`, and steps at each call too,
   since one can cue or drop a voice inside a cell. A window behind the mix, where a host touch is no call, or with the
   grid off for part of it, is not called exact.
+- **Writing a grid the interval it already has starts its cells anew** (2026-12-23, the agent's call, scour
+  `core.time.grid~b1` D15), over ignoring the write: `Mix.grid` says a write counts its cells from the clock's time, and a
+  host that writes one means a cell to start there. Only a write that changes neither interval nor origin, or turns off
+  a grid already off, does nothing.
+- **A grid set under a reverse drive starts where it was written** (2026-12-23, the agent's call, scour
+  `core.time.grid~b1` D18), over starting wherever the drive ended. Until the clock comes to that time again it stays held and
+  off the tape, whose calls are made at the present. A seek drops it, as it does any held grid, and so does a new write.
+- **A grid held on a mix stands over one recorded later on its transport** (2026-12-23, the agent's call, scour
+  `core.time.grid~b1` D12), over the transport's always winning: `Mix.grid` says a grid written after a seek back stands
+  over the recorded ones. A transport's grid the host holds too wins as it does live, as does one already on when the mix's
+  equal one was written. A mix's held 0 only turns its own off. Past the last recorded call a recorded grid wins a conflict.
+- **A shared transport with no history keeps every grid it was set** (2026-12-23, the agent's call, scour
+  `core.time.grid~b1` D16), over trimming them to the clock as a mix's are: once its last mix is gone it runs and seeks back
+  anywhere, and which grid it read there turned on when it last synced. A new one replaces those at or after its own time.
 - **`grid` is a rounding layer, writable like `rate`** (2026-12-11), named over `snap`, `frames` and
   `quantize`. An ambiguous grid is an error. Steps follow the rounded gap, and a host call is stamped
   at the rounded time, so a cue between grid points shows from its cell's start. A grid write after a

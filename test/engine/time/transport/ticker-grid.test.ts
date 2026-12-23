@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ticker } from '../../../../src/engine/time/transport/ticker.js';
+import { kit, mix, patch, sum, transport } from '../../../../src/index.js';
 import type { Ticked } from '../../../../src/types.js';
 
 /** A stand-in mix on a 100 ms grid that never sleeps, and counts syncs. */
@@ -66,6 +67,29 @@ describe('ticker over gridded mixes', () => {
     t.after((at) => drawn.push(at));
     for (const at of [0, 16, 33, 50, 66, 83, 100, 116]) for (const cb of queued.splice(0)) cb(at);
     expect(drawn).toEqual([0, 100]);
+  });
+
+  it('waits for the boundaries of a mix that moves, past one at rest with no grid', () => {
+    const K = kit<{ x: number }>({ x: sum() });
+    const line = patch<object, { x: number }>(1e6, (p) => ({ x: p }), { writes: ['x'] });
+    const t = transport();
+    const rests = mix<object, { x: number }>(K, { transport: t });
+    const moves = mix<object, { x: number }>(K, { transport: t, grid: 100 });
+    moves.cue({ patch: line });
+    const queued: ((t: number) => void)[] = [];
+    const ticks = ticker({ raf: (cb) => queued.push(cb) });
+    ticks.hold();
+    ticks.add(t);
+    const drawn: number[] = [];
+    ticks.after((at) => drawn.push(at));
+    for (const at of [0, 16, 33, 50, 66, 83, 100, 116]) for (const cb of queued.splice(0)) cb(at);
+    expect(drawn).toEqual([0, 100]);
+    expect(t.next(116)).toBe(200);
+    // One that moves with no grid needs every frame.
+    rests.cue({ patch: line });
+    expect(t.next(116)).toBe(116);
+    t.sync(130);
+    expect(t.next(130)).toBe(130);
   });
 
   it('leaves no timer after a close, where an after callback woke it before it slept', () => {

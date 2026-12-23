@@ -202,6 +202,51 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     expect(() => m.trace(0, 2000)).toThrow(RangeError);
   });
 
+  it.each([
+    ['a month', 30 * 24 * 3600 * 1000, 0, 1],
+    ['a thousandth of a ms', 0.001, 32768, 0.0004],
+  ])(
+    'steps at the edge next answers and a trace lists, on a grid of %s',
+    (_, grid, from, short) => {
+      const m = mix<Dot, Pose>(K, { lanes, history: { ms: 1e12, tape } });
+      m.cue({
+        patch: patch<Dot, Pose>(1e12, (_p, _s, setting) => ({ x: setting.elapsed }), {
+          writes: ['x'],
+        }),
+      });
+      m.sync(0);
+      m.sync(from);
+      m.grid = grid;
+      const x = () => m.probe(dot).x;
+      const start = x();
+      const edge = m.next(from);
+      expect(edge).toBeCloseTo(from + grid, 9);
+      m.sync(edge - short);
+      expect(x()).toBe(start);
+      expect(m.next(edge - short)).toBe(edge);
+      m.sync(edge);
+      expect(x()).toBe(edge);
+      expect(m.next(edge)).toBeCloseTo(from + 2 * grid, 9);
+      const run = m.trace(from, from + 2.5 * grid).of(dot, 'x');
+      expect(run.at).toEqual([from, edge, edge, m.next(edge), m.next(edge), from + 2.5 * grid]);
+      m.sync(edge + short);
+      m.rate = -1;
+      expect(m.next(edge + short)).toBeCloseTo(edge + 2 * short, 9);
+      m.sync(edge + 3 * short);
+      expect(x()).toBe(start);
+    },
+  );
+
+  it('counts a thousand cells of a thousandth of a ms late on the clock', () => {
+    const m = made({ lanes, grid: undefined });
+    m.sync(0);
+    m.sync(32768);
+    m.grid = 0.001;
+    const at = new Set(m.trace(32768, 32769).of(dot, 'x').at);
+    expect(at.size).toBeGreaterThanOrEqual(1000);
+    expect(at.size).toBeLessThan(1003);
+  });
+
   it('samples a window the grid is on for only part of', () => {
     const m = mix<Dot, Pose>(K, { lanes, history: { ms: 10_000, tape } });
     m.cue({ patch: clock });

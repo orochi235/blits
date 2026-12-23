@@ -1,7 +1,7 @@
 import { muteHeldTape, record } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { refuseInAnyRead } from '../mix/refuse.js';
-import { checkGrid, GridLine, nextBoundary } from './grid.js';
+import { checkGrid, GridLine, type GridMark, nextBoundary } from './grid.js';
 import type { Transport } from './transport/transport.js';
 
 type Any = Mixer<unknown, unknown>;
@@ -42,7 +42,7 @@ function gridConflict(
 
 /**
  * Takes the `grid` a mix was made with: onto its own transport for a mix made alone, else as the
- * mix's own where its transport has none. Throws for one that differs from the transport's.
+ * mix's own, for whenever its transport has none. Throws for one that differs from the transport's.
  */
 export function joinGrid(mix: Any, grid: number | undefined): void {
   if (grid === undefined) return;
@@ -53,10 +53,7 @@ export function joinGrid(mix: Any, grid: number | undefined): void {
     return;
   }
   const shared = sharedGrid(t);
-  if (shared > 0) {
-    if (grid !== shared) throw conflict(mix, grid, shared);
-    return;
-  }
+  if (shared > 0 && grid !== shared) throw conflict(mix, grid, shared);
   if (grid > 0) mix.grids = new GridLine(grid);
 }
 
@@ -88,14 +85,11 @@ function writeGrid(
   checkGrid(grid);
   const at = t.now;
   mix?.attached();
-  const recorded = t.replaying || promoting;
+  // A projection's copies are only ever written by the calls the tape plays on them.
+  const recorded = t.replaying || t.projecting || promoting;
   const shared = mix === null ? 0 : gridForWrite(t.grids, at, recorded);
   const incompatible = gridConflict(t, grid, mix, shared, recorded);
-  if (incompatible) {
-    if (!promoting) throw incompatible;
-    for (const m of mix === null ? t.members : [mix]) m.stir();
-    return;
-  }
+  if (incompatible) throw incompatible;
   let line: GridLine;
   let reached: readonly Any[];
   if (mix === null) {
@@ -103,26 +97,34 @@ function writeGrid(
     line = t.grids;
     reached = t.members;
   } else {
-    if (shared > 0) return;
     mix.grids ??= new GridLine(0);
     line = mix.grids;
     reached = [mix];
   }
   // A call the tape plays again goes under a grid held over it, so the tape's own is what it changes.
-  const was = t.replaying ? line.made : line.current;
-  if (was.grid === grid) {
+  const was = recorded ? line.made : line.at(at);
+  // One held from a time a drive has run back past would take over from this one there.
+  const pending = !recorded && line.held !== null && at < line.held.at;
+  if (was.grid === grid && !pending) {
     // The host's write over a debugger's equal one is still made, on its cells, for the tape to keep.
     if (!debuggerWrite && was.debuggerWrite) origin ??= was.origin;
-    else if (grid === 0 || origin === undefined || origin === was.origin) return;
+    else if (grid === 0 || (origin ?? (Number.isNaN(at) ? 0 : at)) === was.origin) return;
   }
-  if (!t.replaying && (t.callsAhead || t.drive !== null)) {
+  if (!recorded && (t.callsAhead || t.drive !== null)) {
     line.hold(grid, at, t.seq, origin ?? at, debuggerWrite);
     t.gridsHeld = true;
-    for (const m of reached) m.stir();
-    t.woke();
+    t.hushed++;
+    try {
+      for (const m of reached) m.stir();
+      t.woke();
+    } finally {
+      t.unhush();
+    }
     return;
   }
-  line.set(grid, at, t.seq, origin, debuggerWrite);
+  // The host's latest write stands over one it held before; a debugger's leaves the host's to be taped.
+  if (!recorded && (pending || !debuggerWrite)) line.release();
+  line.set(grid, at, t.seq, origin, debuggerWrite, t.history === undefined);
   t.hushed++;
   try {
     for (const m of reached) m.stir();
@@ -141,63 +143,132 @@ function writeGrid(
 
 /**
  * The host timestamp from `timestamp` on at which `mix` next samples a new time: where its clock
- * reaches the next boundary on its grid, running either way. `timestamp` itself with no grid, and
- * Infinity where its clock never gets there, as one standing still doesn't.
+ * reaches the next boundary on its grid, running either way, or where a recorded call plays again,
+ * which may set a grid or a rate, or cue or drop a voice inside a cell. `timestamp` itself with no
+ * grid, and Infinity where its clock never gets there, as one standing still doesn't.
  */
 export function nextFrameAt(mix: Any, timestamp: number): number {
   // No frame reaches a dropped mix.
   if (mix.dropped) return Number.POSITIVE_INFINITY;
-  if (mix.grids === null && mix.clock.grids === null) return timestamp;
-  const t = mix.time(timestamp);
-  if (Number.isNaN(t)) return timestamp;
-  const top = nextBoundary(mix, t, 1);
-  if (top === t) return timestamp;
-  const at = mix.transport.leaves(timestamp, top, nextBoundary(mix, t, -1));
+  return byReplay(mix.transport, nextStepAt(mix.transport, mix.grids, timestamp), timestamp);
+}
+
+/** `at`, or the host timestamp from `timestamp` on at which `t` plays a recorded call again if sooner. */
+function byReplay(t: Transport, at: number, timestamp: number): number {
+  if (!(at > timestamp)) return at;
+  const due = t.replaysAt;
+  return due < at ? Math.max(due, timestamp) : at;
+}
+
+/**
+ * `nextFrameAt`, by the grid settings already made alone: `t`'s, and those of a mix on it, `own`,
+ * null for one with none or for the transport by itself.
+ */
+function nextStepAt(t: Transport, own: GridLine | null, timestamp: number): number {
+  const shared = t.grids;
+  if (own === null && shared === null) return timestamp;
+  // The first sync samples a new time whenever it comes.
+  if (Number.isNaN(t.now)) return timestamp;
+  const now = t.time(timestamp);
+  const top = nextBoundary(shared, own, now, 1);
+  if (top === now) return timestamp;
+  const at = t.leaves(timestamp, top, nextBoundary(shared, own, now, -1));
   return at < timestamp ? timestamp : at;
 }
 
-/** `nextFrameAt` for every mix on a transport: the soonest any of them needs. */
+/**
+ * `nextFrameAt` for every mix on a transport: the soonest any of them needs, one at rest needing
+ * none while another does. With no mix, the transport's own clock on its own grid.
+ */
 export function nextFrameOn(t: Transport, timestamp: number): number {
+  if (t.members.length === 0) return byReplay(t, nextStepAt(t, null, timestamp), timestamp);
+  const moves = t.driveMoves;
   let next = Number.POSITIVE_INFINITY;
-  if (t.members.length === 0) return timestamp;
+  let resting = Number.POSITIVE_INFINITY;
+  let awake = false;
   for (const m of t.members) {
-    const at = nextFrameAt(m, timestamp);
-    if (at < next) next = at;
+    const at = nextStepAt(t, m.grids, timestamp);
+    // Whether it rests matters only where it would be the soonest. Not `inert`, which puts it to sleep.
+    if (awake && !(at < next)) continue;
+    if (!moves && !m.stirred && m.restful()) resting = Math.min(resting, at);
+    else {
+      awake = true;
+      next = at;
+    }
   }
-  return next;
+  return byReplay(t, awake ? next : resting, timestamp);
 }
 
-/** Each line's setting made over the tape, from the transport's down. */
-function heldLines(t: Transport): [GridLine, Any | null][] {
-  const lines: [GridLine, Any | null][] = [];
-  if (t.grids?.held) lines.push([t.grids, null]);
-  for (const m of t.members) if (m.grids?.held) lines.push([m.grids, m]);
-  return lines;
+/** The setting held on `line` that is to be made for real now: a debugger's hold keeps the host's back. */
+function dueOn(t: Transport, line: GridLine | null): GridMark | null {
+  const over = line?.held ?? null;
+  if (over === null || t.now < over.at) return null;
+  return !over.debuggerWrite && muteHeldTape.get(t)?.() ? null : over;
 }
 
 /**
  * Once no recorded call lies ahead, makes the grids the host set over the tape's for real, on the
- * cells they were counting. A grid that conflicts with the tape is dropped.
+ * cells they were counting. They are judged together, by the grids each level is left with: one
+ * that conflicts with a recorded grid none of them replaces is dropped. One held from a time a drive
+ * ran back past waits for the clock to come to it again.
  */
 export function commitGrids(t: Transport): void {
   if (t.replaying || t.callsAhead || t.drive !== null) return;
+  // Taken off first, so each is written over the recorded ones. The transport's stands over a mix's.
+  const mine: [Any, GridMark][] = [];
   t.gridsHeld = false;
-  for (const [line, mix] of heldLines(t)) {
-    const over = line.held as NonNullable<GridLine['held']>;
-    if (!over.debuggerWrite && muteHeldTape.get(t)?.()) {
-      t.gridsHeld = true;
-      continue;
-    }
-    line.release();
-    writeGrid(t, over.grid, mix, over.origin, over.debuggerWrite ?? false, true);
+  let shared = dueOn(t, t.grids);
+  if (shared === null) t.gridsHeld = (t.grids?.held ?? null) !== null;
+  for (const m of t.members) {
+    const over = dueOn(t, m.grids);
+    if (over !== null) mine.push([m, over]);
+    else if (m.grids?.held) t.gridsHeld = true;
   }
+  // A dropped mix keeps the grid it was dropped with, which a drive back brings it back on.
+  for (const d of t.dropped) if (d.mix.grids?.held) t.gridsHeld = true;
+  if (shared === null && mine.length === 0) return;
+  const was = gridForWrite(t.grids, t.now, true);
+  t.hushed++;
+  try {
+    if (shared !== null) {
+      t.grids?.release();
+      const { grid } = shared;
+      const refused = t.members.some((m) => {
+        const own = dueOn(t, m.grids) === null ? gridForWrite(m.grids, t.now, true) : 0;
+        return grid > 0 && own > 0 && own !== grid;
+      });
+      if (refused) shared = null;
+      for (const m of t.members) m.stir();
+    }
+    for (const [m] of mine) {
+      m.grids?.release();
+      m.stir();
+    }
+    const stands = shared?.grid ?? was;
+    const kept = mine.filter(
+      ([, { grid }]) => stands === 0 || grid === stands || (grid === 0 && shared !== null),
+    );
+    // Each is a call of its own on the tape, checked again as it replays, so the transport's old grid
+    // goes off before a mix's changes under it, and its new one on after.
+    if (shared !== null && (stands === 0 || (was > 0 && kept.some(([, o]) => o.grid !== was))))
+      promote(t, 0, null, shared);
+    for (const [m, over] of kept) promote(t, over.grid, m, over);
+    if (shared !== null && stands > 0) promote(t, stands, null, shared);
+  } finally {
+    t.unhush();
+  }
+}
+
+/** Makes a grid for real that `over` held, on its cells. */
+function promote(t: Transport, grid: number, mix: Any | null, over: GridMark): void {
+  writeGrid(t, grid, mix, over.origin, over.debuggerWrite ?? false, true);
 }
 
 /** A seek the host made drops the grids set over the tape's: the ones recorded there stand. */
 export function dropGrids(t: Transport): void {
   t.gridsHeld = false;
-  for (const [line, mix] of heldLines(t)) {
-    line.release();
-    for (const m of mix === null ? t.members : [mix]) m.stir();
-  }
+  if (t.grids?.release()) for (const m of t.members) m.stir();
+  for (const m of t.members) if (m.grids?.release()) m.stir();
+  // The seek may bring one of these back.
+  for (const d of t.dropped) d.mix.grids?.release();
 }

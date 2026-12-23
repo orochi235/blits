@@ -373,13 +373,14 @@ export interface Mix<I, O, H = unknown> {
    * calls lie ahead, it keeps them as a `rate` write does: it stands over the recorded grids until a
    * seek, and once the mix plays past the last recorded call it is the mix's own and taped. On a
    * shared transport with a grid, the
-   * mix reads the transport's, and writing a different one throws; on one without, the write is
-   * this mix's own. Throws for a grid that is not 0 or a finite number above 0.
+   * mix reads the transport's, and writing a different one throws, while an equal one is kept for
+   * when the transport's is turned off; on one without, the write is this mix's own. Throws for a grid that is not 0 or a finite number above 0.
    */
   grid: number;
   /**
    * The host timestamp, from `timestamp` on, at which the mix next samples a new time: where its
-   * clock, running either way, comes to the next boundary on its grid or to where the grid was set.
+   * clock, running either way, comes to the next boundary on its grid or to where the grid was set,
+   * or, after a seek back, where the next recorded call plays again.
    * `timestamp` itself with no grid, and Infinity where its clock never gets there, as while it is
    * paused. A frame loop sleeps until it, as `ticker` does.
    */
