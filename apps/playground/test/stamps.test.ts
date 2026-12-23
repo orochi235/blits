@@ -36,6 +36,14 @@ describe('stampWeights', () => {
     const scale = stampWeights(flowOf(crossfade), weights).nodes.find((n) => n.id === 'ch:scale');
     expect(scale?.stampWeight).toBe(1);
   });
+
+  it('rounds a weight halfway between two tenths up', () => {
+    const drawn = (w: number) =>
+      stampWeights(flowOf(crossfade), new Map([['warm', w]])).nodes.find((n) => n.id === 'ch:scale')
+        ?.stampWeight;
+    const halves = Array.from({ length: 10 }, (_, i) => (2 * i + 1) / 20);
+    expect(halves.map(drawn)).toEqual([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]);
+  });
 });
 
 describe('stampDelays', () => {

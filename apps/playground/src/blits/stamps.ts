@@ -11,8 +11,8 @@ import { type Subject, subjectsOf } from './stage';
 import { delaysIn } from './stagger';
 import { drawnWeight } from './weight';
 
-/** How finely a stamp follows its weight: a stamp is redrawn only when this much has changed. */
-const STAMP_STEP = 0.1;
+/** How many steps a stamp follows its weight in: it is redrawn only when the nearest one changes. */
+const STAMP_STEPS = 10;
 
 /** `flow` with each stamped channel drawn at the weight of the strongest voice writing it now, by
  *  `weights` (a voice's `weightOf` by its id), to a tenth; the same flow when nothing moved. */
@@ -28,9 +28,8 @@ export function stampWeights(flow: Flow, weights: ReadonlyMap<string, number>): 
   let moved = false;
   const nodes = flow.nodes.map((n) => {
     if (n.stamp === undefined) return n;
-    const w =
-      Math.round(Math.min(Math.max(strongest.get(n.id) ?? 0, 0), 1) / STAMP_STEP) * STAMP_STEP;
-    const stampWeight = Number(w.toFixed(1));
+    const w = Math.min(Math.max(strongest.get(n.id) ?? 0, 0), 1);
+    const stampWeight = Math.round(w * STAMP_STEPS) / STAMP_STEPS;
     if (n.stampWeight === stampWeight) return n;
     moved = true;
     return { ...n, stampWeight };
