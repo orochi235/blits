@@ -131,15 +131,21 @@ it('falls back when a custom fit returns a throwing plan getter', () => {
   expect(c.faults).toEqual({ count: 1, first: 'bad rate' });
 });
 
-it.each(['rate: []', 'rate: [0]', 'rate: [,]', 'skip: [0]', 'skip: []', 'share: NaN'])(
-  'falls back for an invalid fit plan field (%s)',
-  (fields) => {
-    const c = compileFit(`(_s, _k, plan) => ({ ...plan, ${fields} })`);
-    if ('error' in c) throw new Error(c.error);
-    expect(c.fn(SPAN, [KID], PLAN)).toBe(PLAN);
-    expect(c.faults).toEqual({ count: 1, first: 'a fit returns a plan' });
-  },
-);
+it.each([
+  'rate: []',
+  'rate: [0]',
+  'rate: [,]',
+  'skip: [0]',
+  'skip: []',
+  'share: NaN',
+  "jump: ['later']",
+  'jump: []',
+])('falls back for an invalid fit plan field (%s)', (fields) => {
+  const c = compileFit(`(_s, _k, plan) => ({ ...plan, ${fields} })`);
+  if ('error' in c) throw new Error(c.error);
+  expect(c.fn(SPAN, [KID], PLAN)).toBe(PLAN);
+  expect(c.faults).toEqual({ count: 1, first: 'a fit returns a plan' });
+});
 
 it('leaves the original fit plan intact when an in-place edit makes it invalid', () => {
   const c = compileFit('(_s, _k, plan) => { plan.rate.pop(); return plan; }');
@@ -174,4 +180,43 @@ it('isolates a fit that reorders and edits its claims before failing', () => {
   expect(c.fn(span, kids, plan)).toBe(plan);
   expect(span).toEqual(SPAN);
   expect(kids.map((kid) => kid.natural)).toEqual([100, 200]);
+});
+
+describe("a plan's jumps through a code step", () => {
+  const kid = { ...KID, floor: 5 } as const;
+  const KEEP = '(_s, _k, plan) => plan';
+
+  it('reach the engine as the code returns them', () => {
+    // The second of two queued voices, skipped: at its place in the queue, or at once.
+    const stateAt100 = (jump: string) => {
+      const code = `(_s, _k, plan) => ({ ...plan, skip: [false, true]${jump} })`;
+      const m = mix<Subject, Mixed>(KIT, { stepMs: FRAME });
+      m.sync(0);
+      const owner = m.span({ duration: 600, fit: made([{ kind: 'code', code }]) });
+      const patch = () => keys<Subject, Mixed>(400, stops);
+      m.cue({ patch: patch(), loop: false, owner });
+      const second = m.cue({ patch: patch(), loop: false, owner });
+      m.sync(100);
+      return second.state;
+    };
+    expect(stateAt100(", jump: [undefined, 'now']")).toBe('done');
+    expect(stateAt100('')).toBe('pending');
+  });
+
+  it('stay as an earlier step set them when the code returns its plan', () => {
+    const c = compileFit(KEEP);
+    if ('error' in c) throw new Error(c.error);
+    const concluded = conclude()(SPAN, [kid], PLAN);
+    expect(concluded.jump).toEqual(['floor']);
+    expect(c.fn(SPAN, [kid], concluded)).toEqual(concluded);
+    expect(c.fn(SPAN, [kid], PLAN)).not.toHaveProperty('jump');
+  });
+
+  it('are not changed by code that edits them and then throws', () => {
+    const c = compileFit("(_s, _k, plan) => { plan.jump[0] = 'now'; throw Error('no'); }");
+    if ('error' in c) throw new Error(c.error);
+    const plan: ReturnType<Fit> = { ...PLAN, skip: [true], jump: ['floor'] };
+    expect(c.fn(SPAN, [kid], plan)).toBe(plan);
+    expect(plan.jump).toEqual(['floor']);
+  });
 });

@@ -1,6 +1,7 @@
 import {
   type Easing,
   type Fit,
+  type FitPlan,
   gate,
   input,
   lag,
@@ -212,33 +213,49 @@ function readsBy(code: string, scope: Scope): readonly object[] {
   return reads;
 }
 
+/** Every field of a plan, so one added to `FitPlan` fails to type until `planOf` copies it. */
+type PlanFields = { [K in keyof Required<FitPlan>]: FitPlan[K] };
+
+/** A plan of its own from `fields`, sharing no array with them. */
+function planOf(fields: PlanFields): FitPlan {
+  const { jump, ...rest } = {
+    rate: [...fields.rate],
+    skip: [...fields.skip],
+    share: fields.share,
+    allow: fields.allow,
+    jump: fields.jump && [...fields.jump],
+  } satisfies PlanFields;
+  return jump === undefined ? rest : { ...rest, jump };
+}
+
 /** Snapshot the fields so fit consumers never need to read a user-defined getter again. */
-function fitPlanOf(x: unknown, count: number): ReturnType<Fit> | null {
+function fitPlanOf(x: unknown, count: number): FitPlan | null {
   if (typeof x !== 'object' || x === null) return null;
-  const { rate, skip, share, allow } = x as Partial<ReturnType<Fit>>;
+  const { rate, skip, share, allow, jump } = x as Partial<FitPlan>;
   if (
     !Array.isArray(rate) ||
     !Array.isArray(skip) ||
     rate.length !== count ||
     skip.length !== count ||
     typeof share !== 'number' ||
-    typeof allow !== 'number'
+    typeof allow !== 'number' ||
+    (jump !== undefined && !(Array.isArray(jump) && jump.length === count))
   )
     return null;
-  const rates = Array.from(rate);
-  const skips = Array.from(skip);
+  const plan = planOf({ rate, skip, share, allow, jump });
   if (
-    rates.length !== count ||
-    skips.length !== count ||
-    !rates.every((r) => Number.isFinite(r) && r > 0) ||
-    !skips.every((s) => typeof s === 'boolean') ||
+    plan.rate.length !== count ||
+    plan.skip.length !== count ||
+    !plan.rate.every((r) => Number.isFinite(r) && r > 0) ||
+    !plan.skip.every((s) => typeof s === 'boolean') ||
+    !(plan.jump ?? []).every((j) => j === undefined || j === 'floor' || j === 'now') ||
     !Number.isFinite(share) ||
     share < 0 ||
     share > 1 ||
     !(allow >= 0)
   )
     return null;
-  return { rate: rates, skip: skips, share, allow };
+  return plan;
 }
 
 /**
@@ -250,7 +267,7 @@ export function compileFit(code: string): Compiled<Fit> {
   if ('error' in r) return r;
   const fit: Fit = (span, kids, plan) => {
     try {
-      const draft = { ...plan, rate: [...plan.rate], skip: [...plan.skip] };
+      const draft = planOf({ ...plan, jump: plan.jump });
       const faults = r.faults.count;
       const out: unknown = r.fn(
         { ...span },
