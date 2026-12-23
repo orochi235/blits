@@ -1,0 +1,279 @@
+{
+ "run": 497,
+ "areas": [
+  {
+   "area": "apps.playground.widgets.CodePane",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f191864982175c7a8d8bfdfeb8ef4ebc2df3a847",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/playground/test/codePane.test.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/playground/test/codePane.test.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/widgets/draft.ts",
+        "apps/playground/test/codePane.test.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/CodePane/CodePane.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/CodePane/CodePane.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/CodePane/CodePane.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/CodePane/CodePane.module.css"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/CodePane/CodePane.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Ctrl+Tab edits source in the focused editor (scour): fixed 5e8b9cb13",
+       "sha": "5e8b9cb13"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Tab replaces selected code with no undo step (scour): fixed 073cc3f03. Undo restores the text and selection in real Chromium and WebKit; Firefox would not launch here, so it is unchecked.",
+       "sha": "073cc3f03"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Uncommitted edits move the error highlight onto unrelated code (scour): fixed ce7777c3d",
+       "sha": "ce7777c3d"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Nothing says how to leave the editor by keyboard (scour): fixed 8591864e0, with a CSS rule-order follow-up for lint in d0ea80dae. In Chromium and WebKit the hint appears on focus with no layout shift.",
+       "sha": "8591864e0"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] An edit back to the original text is lost after Tab (scour): fixed 073cc3f03",
+       "sha": "073cc3f03"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Code with CR line endings loses its gutter numbering (scour): fixed b7798d17c",
+       "sha": "b7798d17c"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Long error tokens widen a narrow pane (scour): fixed 642ac46c3. No permanent test; a throwaway browser page showed a 200 px pane staying 200 px with a 127-character token.",
+       "sha": "642ac46c3"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] The Controls story allows error lines with no gutter row (scour): fixed 4a4241ccc. Story only, no test; typechecked, not opened in the story browser.",
+       "sha": "4a4241ccc"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour497-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 62,
+       "total": 62
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.1493661000000004,
+     "minutes": 5.6578333333333335
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.expr",
+   "ledgerCommit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f191864982175c7a8d8bfdfeb8ef4ebc2df3a847",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/expr.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/expr.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/pointer.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/pointer.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/expr.ts",
+        "apps/playground/src/blits/pointer.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/place.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/around.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stamps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Compiled fits discard the plan's skip placement (scour): fixed 954e391ff",
+       "sha": "954e391ff"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] The fit draft shares the caller's jump array (scour): fixed 954e391ff. One helper now copies every plan field, and a field added to `FitPlan` fails typecheck there.",
+       "sha": "954e391ff"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Cached pointer easings bypass rejection of mixed forms (scour): fixed 4ef0a0d0b",
+       "sha": "4ef0a0d0b"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Distinct radii exhaust a live mix's pointer cache (scour): fixed 7e50437d0. A cache hit gains one counter write. When a composition reads more than 128 radii or curves in rotation, each miss builds a signal and scans up to 128 entries; before, each such read threw an error.",
+       "sha": "7e50437d0"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Reading back replays an old pointer weight after the pointer moves (scour): fixed 7e50437d0. I reproduced it through `mix.project` into the past, not through `transport.seek`, which already read the current pointer in my runs. The test covers both. An expression that reads both a level and `around` is still an input signal, so its recorded weight, pointer included, still replays.",
+       "sha": "7e50437d0"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Place accepts arrays with extra coordinates (scour): fixed fa4586255",
+       "sha": "fa4586255"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] A direct pointer weight loses the engine's spatial bound (scour): fixed 7e50437d0. The test checks that the voice is given the engine's own `around` signal, which carries the bound; it does not inspect the bound itself.",
+       "sha": "7e50437d0"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Stamp weights round some decimal midpoints down (scour): fixed 76b0ebfc1",
+       "sha": "76b0ebfc1"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour497-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 62,
+       "total": 62
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.1493661000000004,
+     "minutes": 5.6578333333333335
+    }
+   ]
+  }
+ ],
+ "commit": "f191864982175c7a8d8bfdfeb8ef4ebc2df3a847",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T18:07:20.050Z"
+}

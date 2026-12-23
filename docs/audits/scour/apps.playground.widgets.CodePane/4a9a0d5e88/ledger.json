@@ -61,6 +61,61 @@
    "at": "2026-12-07T02:18:30.393Z",
    "matcher": "gpt-6.2-sol",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1315182,
+   "minutes": 0.7344166666666667,
+   "at": "2026-12-23T04:57:04.470Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1291551,
+   "minutes": 0.7031166666666667,
+   "at": "2026-12-23T04:57:48.342Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1235222,
+   "minutes": 0.613,
+   "at": "2026-12-23T04:58:27.108Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1400605,
+   "minutes": 0.8259,
+   "at": "2026-12-23T04:59:18.463Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1392296,
+   "minutes": 0.73105,
+   "at": "2026-12-23T05:00:03.585Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -271,7 +326,223 @@
      3
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "Tab can replace selected code without leaving an undo step",
+   "where": "apps/playground/src/widgets/CodePane/CodePane.tsx:47 (CodePane key)",
+   "severity": "medium",
+   "scenario": "Select an expression and press Tab in Chrome. The handler replaces the entire selection with two spaces using setRangeText. That programmatic edit bypasses the native undo stack, so Ctrl+Z cannot reliably restore the selected expression as the last edit.",
+   "size": "function",
+   "cause": "programmatic replacement bypasses native edit history",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/playground/test/codePane.test.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Uncommitted edits can move the error highlight onto unrelated code",
+   "where": "apps/playground/src/widgets/CodePane/CodePane.tsx:58 (CodePane)",
+   "severity": "medium",
+   "scenario": "In ErrorOnLine2, insert a newline above the first line without blurring or committing. The original second line moves to line 3, while the gutter marks line 2 and the message still reports line 2. The diagnostic should identify the text it was computed for or stop marking a line while that diagnostic is stale.",
+   "size": "function",
+   "cause": "committed diagnostic rendered against draft line numbers",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/draft.ts",
+    "apps/playground/test/codePane.test.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Imported code with CR line endings loses its gutter numbering",
+   "where": "apps/playground/src/widgets/CodePane/CodePane.tsx:50 (CodePane)",
+   "severity": "low",
+   "scenario": "Open a composition through the JSON file loader with a function patch whose at string contains eight lines separated by escaped CR characters. The loader accepts the string and the textarea displays eight lines after browser newline normalization. The gutter counts one source line and renders only the minimum number of rows, leaving source lines unnumbered until an edit normalizes the draft.",
+   "size": "line",
+   "cause": "line count uses raw text while textarea normalizes CR",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Long error tokens can force a narrow pane beyond its allotted width",
+   "where": "apps/playground/src/widgets/CodePane/CodePane.module.css:66 (.error)",
+   "severity": "low",
+   "scenario": "Set the Controls story width to 200 and enter a diagnostic containing a long unbroken identifier. The error contributes the full token's min-content width to the pane's implicit grid column, widening the editor past its container. The diagnostic should wrap within the available width.",
+   "size": "line",
+   "cause": "unbreakable diagnostic in an auto-sized grid track",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Ctrl+Tab edits source in the focused editor",
+   "where": "apps/playground/src/widgets/CodePane/CodePane.tsx:41 (CodePane key)",
+   "severity": "medium",
+   "scenario": "With a callback selected, press Ctrl+Tab to switch browser tabs. In a browser that delivers the shortcut to the page, the handler cancels it and replaces the selection with two spaces. Modified browser navigation shortcuts should leave the draft alone.",
+   "fix": [
+    "apps/playground/test/codePane.test.ts"
+   ],
+   "size": "line",
+   "cause": "Tab branch ignores navigation modifiers",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The Controls story allows error lines with no corresponding gutter row",
+   "where": "apps/playground/src/widgets/CodePane/CodePane.stories.tsx:45 (Controls)",
+   "severity": "low",
+   "scenario": "With the default four-line source and six rows, enter an error in Controls and choose error line 7. The story displays a line-7 diagnostic with no line 7 to mark. The control should offer line numbers the sample can actually display in its current state.",
+   "size": "function",
+   "cause": "fixed diagnostic slider range independent of displayed lines",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The editor gives no indication of the keyboard way to move focus forward out of it, since Tab indents",
+   "where": "apps/playground/src/widgets/CodePane/CodePane.tsx:41 (CodePane key)",
+   "severity": "medium",
+   "scenario": "Focus a playground code field with the keyboard and press Tab to advance → the field inserts spaces on every attempt. Escape followed by Tab works, but neither the visible field nor its accessible description discloses that exit sequence.",
+   "size": "function",
+   "cause": "intercepted focus navigation with an undocumented escape sequence",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A native edit back to the original text can be lost after Tab indentation",
+   "where": "apps/playground/src/widgets/CodePane/CodePane.tsx:47 (CodePane)",
+   "severity": "medium",
+   "scenario": "In the Clean story, place the caret and press Tab, then select all and paste the exact original text in one edit. The textarea displays the original text, but Cmd/Ctrl-Enter or blur can commit the version with the added spaces. React tracks changes through its value setter. setRangeText bypasses that setter, and the controlled render sees the desired text already in the DOM and skips assigning it. The paste then matches React's old tracked value, so React suppresses onChange and the draft still contains the spaces.",
+   "size": "function",
+   "cause": "native range replacement bypasses React's value tracker",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
- "lines": 210
+ "lines": 210,
+ "reviewAt": "959aa8c2363ab846550de4299557c535cc7710d3",
+ "fixMoves": [
+  {
+   "run": 142,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "a66a88def1103aefc12bce18655ca4812612992a",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a66a88def1103aefc12bce18655ca4812612992a",
+   "to": "32a31ef3be7d4cb3455f248143c60feabf11d8d8",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "32a31ef3be7d4cb3455f248143c60feabf11d8d8",
+   "to": "32a31ef3be7d4cb3455f248143c60feabf11d8d8",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "32a31ef3be7d4cb3455f248143c60feabf11d8d8",
+   "to": "959aa8c2363ab846550de4299557c535cc7710d3",
+   "kept": 1
+  }
+ ]
 }
