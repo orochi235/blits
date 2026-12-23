@@ -349,6 +349,13 @@ DevTools extension's are in their READMEs.
 Pointer signals in the playground share a moving circle by radius. Custom easing functions
 are cached weakly by identity, so an inline closure does not consume a permanent cache slot.
 
+## Playground score
+
+- **A clip dragged under a group that ends stops 1 ms short of that end** (2026-12-23, the agent's call, scour
+  `apps.playground.widgets.ScoreLanes.index` D48). Past it the clip has no bar left to drag back. The preview, the
+  release, and the arrow keys share the limit. An end that moves with
+  the clip does not hold it: its own, where that waits on its start, or a group's that ends with its last member.
+
 ## GPU stagger clock edges
 
 The GPU keeps the staggered subject clock in two parts when it classifies a start, pass seam or

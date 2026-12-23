@@ -37,6 +37,9 @@ export function headerOf(
     end: t?.plays?.to ?? Number.POSITIVE_INFINITY,
     folded,
   };
+  const { out, end } = g.anchor ?? {};
+  if (g.kind === 'owner' && clock > 0 && out === undefined && end === undefined)
+    h.endsWithMembers = true;
   if (owner) h.entry = t?.shows?.from ?? Math.max(owner.entry ?? owner.start, start);
   // The fades blits placed, which reduced motion or an end with nothing to fade can shorten to none.
   const fadeIn = p?.start !== undefined && p.in !== undefined ? p.in - p.start : g.fade.in;
@@ -54,12 +57,14 @@ export function headerOf(
     const fade = Math.max(owner.fadeOut ?? 0, owner.end === h.end ? (h.fadeOut ?? 0) : 0);
     if (owner.end < h.end || fade > (h.fadeOut ?? 0)) delete h.fadePeak;
     h.end = owner.end;
+    if (!owner.endsWithMembers) delete h.endsWithMembers;
     if (fade > 0) h.fadeOut = fade;
     else delete h.fadeOut;
   }
   // A group running back past this one's start stops it there, with no fade.
   if (t?.shows !== undefined && t.shows.to < h.end) {
     h.end = t.shows.to;
+    delete h.endsWithMembers;
     delete h.fadeOut;
     delete h.fadePeak;
   }
@@ -105,5 +110,15 @@ export function cutUnder(above: readonly Header[]): Clip['cut'] {
         (h.end === first.end && (h.fadeOut ?? 0) > (first.fadeOut ?? 0)))
     )
       first = h;
-  return first && { at: first.end, fade: first.fadeOut ?? 0 };
+  if (!first) return undefined;
+  const until = heldUnder(above);
+  return {
+    at: first.end,
+    fade: first.fadeOut ?? 0,
+    ...(until > first.end ? { moves: { until, grows: true as const } } : {}),
+  };
 }
+
+/** The earliest end among the headers above a clip that no member moves; Infinity for none. */
+export const heldUnder = (above: readonly Header[]): number =>
+  above.reduce((ms, h) => (h.endsWithMembers ? ms : Math.min(ms, h.end)), Number.POSITIVE_INFINITY);

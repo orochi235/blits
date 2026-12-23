@@ -11,13 +11,22 @@ export function dragEdit(
   viewEnd = Number.POSITIVE_INFINITY,
 ): ClipEdit | null {
   if (c.skipped) return null;
-  if (handle === 'body')
-    return c.locked ? null : { clip: c.id, kind: 'move', start: Math.max(0, c.start + dt) };
+  if (handle === 'body') {
+    if (c.locked) return null;
+    const start = Math.min(c.start + dt, Math.max(c.start, moveRoom(c)));
+    return { clip: c.id, kind: 'move', start: Math.max(0, start) };
+  }
   if (handle === 'end') return endEdit(c, dt, viewEnd);
   const was = handle === 'fadeIn' ? c.fadeIn : c.fadeOut;
   const ms = Math.min(fadeRoom(c, handle), Math.max(0, was + dt));
   return { clip: c.id, kind: handle, ms };
 }
+
+/** The latest a clip can start and still show 1 ms of its first pass before a cut that stays put. */
+const moveRoom = (c: Clip): number =>
+  c.cut
+    ? (c.cut.moves?.until ?? c.cut.at) - 1 - (bodyStart(c) - c.start)
+    : Number.POSITIVE_INFINITY;
 
 /** An open loop made finite: its first stop, or one pass. */
 export const endLoop = (c: Clip): ClipEdit | null => dragEdit(c, 'end', 0);
@@ -28,9 +37,11 @@ function nearest(c: Clip, x: number): number {
   return c.stops.reduce((best, s) => (Math.abs(s - x) < Math.abs(best - x) ? s : best));
 }
 
-/** The group's cut as a position in passes, or Infinity for a clip without one. */
-const endRoom = (c: Clip): number =>
-  c.cut ? (c.cut.at - bodyStart(c)) / c.pass : Number.POSITIVE_INFINITY;
+/** Where the cut holds the clip's end, as a position in passes; Infinity where nothing does. */
+function endRoom(c: Clip): number {
+  if (!c.cut) return Number.POSITIVE_INFINITY;
+  return ((c.cut.moves?.grows ? c.cut.moves.until : c.cut.at) - bodyStart(c)) / c.pass;
+}
 
 function atCut(c: Clip, room: number): number {
   return c.stops

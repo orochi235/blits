@@ -1,8 +1,9 @@
 import { compile } from '@pg/blits/compile';
-import type { Composition, Voice } from '@pg/blits/composition';
+import type { Composition, Group, Voice } from '@pg/blits/composition';
 import { applyEdit, clipsOf } from '@pg/blits/score';
 import { linksOf } from '@pg/blits/scoreLinks';
 import { hatchOf, markAt } from '@pg/widgets/ScoreLanes';
+import { dragEdit } from '@pg/widgets/ScoreLanes/drag';
 import {
   bodyStart,
   clipPolygon,
@@ -241,6 +242,46 @@ it('uses the chronological entry of an inner owner under a reverse ancestor', ()
     ],
   );
   expect(drawn(c).clip('a')).toMatchObject({ start: 200, passes: 1 });
+});
+
+it('says which cuts move with the voice’s start', () => {
+  const cutOf = (v: Partial<Voice>, end?: number) => {
+    const b = once('b', { owner: 'o', anchor: { start: { with: 'a' } } });
+    const c = comp(
+      [once('a', { owner: 'o', loop: 3, ...v }), b, once('z', { owner: 'o', start: 200 })],
+      [group({ id: 'o', ...(end === undefined ? {} : { anchor: { end } }) })],
+    );
+    return drawn(c).clip('a')?.cut;
+  };
+  const own = { at: 400, fade: 0 };
+  expect(cutOf({ anchor: { end: 400 } })).toEqual(own);
+  expect(cutOf({ anchor: { end: { after: 'z' } } })).toEqual({ at: 600, fade: 0 });
+  expect(cutOf({ anchor: { end: { after: 'b' } } })).toEqual({
+    ...own,
+    moves: { until: Infinity },
+  });
+  expect(cutOf({ anchor: { end: { after: 'b' } } }, 1000)).toEqual({
+    ...own,
+    moves: { until: 1000 },
+  });
+  expect(cutOf({ anchor: { end: { after: 'b' } } }, 400)).toEqual(own);
+});
+
+it('holds no member to the end of a group that ends when its members do', () => {
+  const c = (over: Partial<Group>[]) =>
+    comp(
+      [once('a', { owner: 'o' }), once('b', { owner: 'o', loop: 2 })],
+      over.map((g, i) =>
+        group({ id: 'og'[i] ?? '', ...(i === 0 && over[1] ? { owner: 'g' } : {}), ...g }),
+      ),
+    );
+  const free = drawn(c([{}])).clip('b');
+  expect(free?.cut).toEqual({ at: 800, fade: 0, moves: { until: Infinity, grows: true } });
+  expect(free && dragEdit(free, 'end', 400)).toMatchObject({ passes: 3 });
+  expect(free && dragEdit(free, 'body', 5000)).toMatchObject({ start: 5000 });
+  const held = drawn(c([{}, { anchor: { end: 1000 } }])).clip('a');
+  expect(held?.cut).toEqual({ at: 800, fade: 0, moves: { until: 1000, grows: true } });
+  expect(held && dragEdit(held, 'body', 5000)).toMatchObject({ start: 999 });
 });
 
 it('keeps its own earlier fade when ending with its owner', () => {

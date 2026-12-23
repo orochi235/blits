@@ -552,6 +552,20 @@ it('commits an unlocked clip’s keyboard move in the Groups story', () => {
   expect(host.querySelector('polygon[aria-label^="settle"]')?.getAttribute('points')).not.toBe(was);
 });
 
+it('previews a move under a group’s cut where its release puts it', () => {
+  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+  const host = mountStory(Groups);
+  const svg = host.querySelector('svg[aria-label="score"]') as SVGSVGElement;
+  svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 100 }) as DOMRect;
+  const settle = () => host.querySelector('polygon[aria-label^="settle"]');
+  pointer(settle() as Element, 'pointerdown', 720);
+  pointer(svg, 'pointermove', 960);
+  const shown = settle()?.getAttribute('points');
+  expect(shown).toBeTruthy();
+  pointer(svg, 'pointerup', 960);
+  expect(settle()?.getAttribute('points')).toBe(shown);
+});
+
 const key = (el: Element | null, value: string, shiftKey = false) =>
   act(() =>
     el?.dispatchEvent(new KeyboardEvent('keydown', { key: value, shiftKey, bubbles: true })),

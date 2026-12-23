@@ -24,6 +24,17 @@ describe('dragEdit', () => {
     expect(dragEdit(clip({}), 'body', 40)).toEqual({ clip: 'a', kind: 'move', start: 140 });
     expect(dragEdit(clip({}), 'body', -500)).toEqual({ clip: 'a', kind: 'move', start: 0 });
   });
+  it('moves the body no later than its cut, unless the cut moves with it', () => {
+    const move = (c: Partial<Clip>, dt: number) => dragEdit(clip(c), 'body', dt);
+    const to = (start: number) => ({ clip: 'a', kind: 'move', start });
+    const cut = { at: 700, fade: 0 };
+    expect(move({ cut }, 5000)).toEqual(to(699));
+    expect(move({ cut, lead: 100 }, 5000)).toEqual(to(599));
+    expect(move({ cut: { ...cut, moves: { until: Infinity } } }, 5000)).toEqual(to(5100));
+    expect(move({ cut: { ...cut, moves: { until: 900 } } }, 5000)).toEqual(to(899));
+    expect(move({ start: 800, cut }, 50)).toEqual(to(800));
+    expect(move({ start: 800, cut }, -50)).toEqual(to(750));
+  });
   it('does not move an anchored clip', () => {
     expect(dragEdit(clip({ locked: true }), 'body', 40)).toBeNull();
   });
