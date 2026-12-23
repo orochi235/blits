@@ -1,0 +1,151 @@
+import { runInNewContext } from 'node:vm';
+import { describe, expect, it } from 'vitest';
+import { fold } from '../../../src/engine/fold/stack.js';
+import { kit, last, mean, mix, patch } from '../../../src/index.js';
+import type { Channel, Kit } from '../../../src/types.js';
+
+/** Folds `deltas` in order, each by a voice of its own. */
+type Folds = <O>(channels: Kit<O>, deltas: readonly Partial<O>[]) => O;
+
+const mixed =
+  (role?: string): Folds =>
+  <O>(channels: Kit<O>, deltas: readonly Partial<O>[]) => {
+    const m = mix<string, O>(channels, { lanes: false });
+    for (const delta of deltas)
+      m.cue({
+        patch: patch<string, O>(0, () => delta, { writes: Object.keys(delta) as (keyof O)[] }),
+        ...(role === undefined ? {} : { role }),
+      });
+    m.sync(0);
+    return m.probe('a');
+  };
+
+const ways: [string, Folds][] = [
+  ['the standalone fold', fold],
+  ['a mix', mixed()],
+  ['a role', mixed('r')],
+];
+
+describe.each(ways)('what %s puts in a pose', (_name, folds) => {
+  it('is a copy of a plain object, first or merged, on last and mean', () => {
+    const a = { color: 'red', at: [1] };
+    const b = { color: 'blue', at: [2] };
+    const step = (x: typeof a, y: typeof a, u: number) => (u < 0.5 ? x : y);
+    const channels = kit<{ l?: typeof a; m?: typeof a }>({
+      l: last<typeof a>(),
+      m: mean<typeof a>({ lerp: step }),
+    });
+    for (const deltas of [
+      [{ l: a, m: a }],
+      [
+        { l: a, m: a },
+        { l: b, m: b },
+      ],
+    ]) {
+      const given = deltas.at(-1) as { l: typeof a; m: typeof a };
+      const pose = folds(channels, deltas);
+      expect(pose).toEqual(given);
+      for (const v of [pose.l, pose.m] as (typeof a)[]) {
+        expect(v).not.toBe(given.l);
+        expect(v.at).not.toBe(given.l.at);
+      }
+    }
+  });
+
+  it('keeps what a channel knows by each array it made', () => {
+    const units = new WeakMap<object, string>();
+    const tag = (v: readonly number[], unit: string | undefined): number[] => {
+      const out = [...v];
+      units.set(out, unit ?? 'none');
+      return out;
+    };
+    const base: Channel<number[]> = {
+      copy: (v) => tag(v, units.get(v)),
+      merge: (_a, b) => b,
+      lerp: (_a, b) => b,
+    };
+    const channels = kit<{ rested: number[]; longer: number[]; l?: number[]; m?: number[] }>({
+      rested: { ...base, rest: tag([0, 0], 'px'), scale: (v) => tag(v, units.get(v)) },
+      longer: { ...base, rest: tag([0], 'px'), scale: (v) => tag(v, units.get(v)) },
+      l: base,
+      m: Object.assign(mean<number[]>({ lerp: (_a, b) => b }), { copy: base.copy }),
+    });
+    const em = () => tag([1, 2], 'em');
+    const delta = () => ({ rested: em(), longer: em(), l: em(), m: em() });
+    for (const deltas of [[delta()], [delta(), delta()]]) {
+      const pose = folds(channels, deltas) as Record<string, number[]>;
+      for (const key of ['rested', 'longer', 'l', 'm']) {
+        expect(pose[key]).toEqual([1, 2]);
+        expect(units.get(pose[key] as number[])).toBe('em');
+      }
+    }
+  });
+
+  it('never writes into an array the channel froze, merging or clamping', () => {
+    const frozen: Channel<readonly number[]> = {
+      rest: [0, 0],
+      bounds: [0, 2.5],
+      copy: (v) => Object.freeze([...v]),
+      merge: (_a, b) => b,
+      scale: (v) => v,
+      lerp: (a, b, u) => (u < 0.5 ? a : b),
+    };
+    const pose = folds(kit<{ v: readonly number[] }>({ v: frozen }), [{ v: [2, 3] }]);
+    expect(pose.v).toEqual([2, 2.5]);
+    expect(Object.isFrozen(pose.v)).toBe(true);
+  });
+});
+
+it('hands merge the objects contributed, so a channel can know one by identity', () => {
+  interface Item {
+    n: number;
+  }
+  const once: Channel<Item> = {
+    merge: (a, b) => (a === b ? a : { n: a.n + b.n }),
+    lerp: (a) => a,
+  };
+  const channels = kit<{ item?: Item }>({ item: once });
+  const item = { n: 1 };
+  for (const folds of [fold, mixed()]) {
+    const pose = folds(channels, [{ item }, { item }]);
+    expect(pose.item).toEqual({ n: 1 });
+    expect(pose.item).not.toBe(item);
+    expect(folds(channels, [{ item }, { item: { n: 1 } }]).item).toEqual({ n: 2 });
+  }
+});
+
+it('leaves no object of a patch’s in the output of a probe that threw', () => {
+  const item = { n: 1 };
+  const m = mix<string, { item?: typeof item }>(kit<{ item?: typeof item }>({ item: last() }));
+  m.cue({ patch: patch(0, () => ({ item }), { writes: ['item'] }) });
+  m.cue({
+    patch: patch<string, { item?: typeof item }>(
+      0,
+      () => {
+        throw new Error('partway');
+      },
+      { writes: ['item'] },
+    ),
+  });
+  m.sync(0);
+  const out: { item?: typeof item } = {};
+  expect(() => m.probe('a', out)).toThrow('partway');
+  expect(out.item).not.toBe(item);
+});
+
+it('compares a bounded rest as the channel’s own copy makes it', () => {
+  const Foreign = runInNewContext('Float32Array') as typeof Float32Array;
+  const channel: Channel<Float32Array> = {
+    rest: new Foreign([1]),
+    bounds: [0.2, 0.8],
+    copy: (v) => new Foreign(v),
+    equals: (a, b) => a instanceof Foreign && b instanceof Foreign && a[0] === b[0],
+    merge: (_a, b) => b,
+    lerp: (a) => a,
+    scale: (v) => v,
+  };
+  const m = mix<null, { f: Float32Array }>(kit({ f: channel }));
+  m.sync(0);
+  m.probe(null);
+  expect(m.atRest(null)).toBe(true);
+});

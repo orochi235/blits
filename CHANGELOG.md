@@ -8,6 +8,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Every value a pose takes from a patch or a channel is copied by one rule.** A plain object on a channel with no rest
+  was the patch's own, so editing a probed pose edited the patch. A channel's `copy` was asked only for its rest, so a
+  value it tells apart by the array it made lost what went with it. An array `copy` had frozen was written into, which threw.
+  `fold` copied an object before `merge` saw it, where a mix did not. A bounded rest is compared as `copy` makes it.
+
 - Grid changes made over recorded calls keep their original tape ownership when playback catches up during a debugger hold.
 
 - Watched subjects expire after two host frames during paused holds and across seeks.

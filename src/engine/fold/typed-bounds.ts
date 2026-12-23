@@ -1,4 +1,4 @@
-import { typedArrayKind } from '../mix/debug/clone.js';
+import { copy, typedArrayKind } from '../mix/debug/clone.js';
 import type { Indexed } from './rest-equality.js';
 
 const bits32 = new Uint32Array(1);
@@ -48,26 +48,33 @@ function clampBigInt(value: Indexed, lo: number, hi: number, unsigned: boolean):
   }
 }
 
-/** Clamp to the closest storable endpoint on the inside of the channel's bounds. */
-export function clampIndexed(value: Indexed, lo: number, hi: number): void {
+/**
+ * Clamps to the closest storable endpoint on the inside of the channel's bounds, in place: a frozen
+ * array with a value to clamp is left as it is and a clamped copy given back.
+ */
+export function clampIndexed(given: Indexed, lo: number, hi: number): Indexed {
+  let value = given;
   const kind = ArrayBuffer.isView(value) ? typedArrayKind(value) : undefined;
   if (kind === 'BigInt64Array' || kind === 'BigUint64Array') {
     clampBigInt(value, lo, hi, kind === 'BigUint64Array');
-    return;
+    return value;
   }
   const exact = kind === undefined || kind === 'Float64Array';
   let min: number | undefined;
   let max: number | undefined;
   for (let i = 0; i < value.length; i++) {
     const x = value[i] as number;
+    if (!(x < lo || x > hi)) continue;
+    if (value === given && Object.isFrozen(given)) value = copy(given) as Indexed;
     if (x < lo) {
       min ??= exact ? lo : fitting(kind, lo, true);
       value[i] = min;
-    } else if (x > hi) {
+    } else {
       max ??= exact ? hi : fitting(kind, hi, false);
       value[i] = max;
-    } else continue;
+    }
     const stored = value[i] as number;
     if (stored < lo || stored > hi) noFit();
   }
+  return value;
 }

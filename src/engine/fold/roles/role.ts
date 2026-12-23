@@ -1,6 +1,5 @@
 import type { Channel } from '../../../types.js';
 import { orderedRoleTravel } from '../../../values/color/stacked-modes.js';
-import { first } from '../../mix/debug/clone.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { RoleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
@@ -165,7 +164,7 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
         k.values[slot] =
           this.lerpsInto[slot] !== undefined && channel.scale && Array.isArray(value)
             ? own(k, slot, value, channel)
-            : first(value);
+            : value;
         continue;
       }
       const total = (taken[slot] as number) + weight;
@@ -173,7 +172,7 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
       if (channel.kind === 'last') {
         if (weight >= (k.heaviest[slot] as number)) {
           k.heaviest[slot] = weight;
-          k.values[slot] = first(value);
+          k.values[slot] = value;
         }
         continue;
       }

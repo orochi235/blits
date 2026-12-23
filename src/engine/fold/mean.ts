@@ -1,7 +1,7 @@
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
-import { first } from '../mix/debug/clone.js';
 import { keepsEnds, lerpNumber } from './channels.js';
+import { take } from './take.js';
 
 /**
  * What `mean` takes.
@@ -57,7 +57,7 @@ const taken = new WeakMap<object, Float64Array>();
 /**
  * Folds `value` at weight `w` into the mean `channel` holds at `key` in `pose`: the first writer's
  * value, then each next one lerped toward by its share of the weight so far. `slot` and `slots`
- * number the channel among the pose's channels.
+ * number the channel among the pose's channels. Called between `openLent` and `closeLent`.
  */
 export function foldMean(
   pose: Record<string, unknown>,
@@ -76,12 +76,12 @@ export function foldMean(
   const was = pose[key];
   if (was === undefined) {
     weights[slot] = w;
-    pose[key] = first(value);
+    pose[key] = take(channel, key, value);
     return;
   }
   const total = (weights[slot] as number) + w;
   weights[slot] = total;
   const r = channel.lerp(was, value, w / total);
   // A lerp that hands back `value` itself would leave the patch's own array in the pose.
-  pose[key] = r === value ? first(r) : r;
+  pose[key] = r === value ? take(channel, key, r) : r;
 }
