@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- Authored holds `prepare` loaded are kept for the seek as long as the mix keeps what it loaded, and then let go of.
+  Those of a paused stretch stayed in memory for as long as the mix stayed paused, and the rest went at the next sync.
 - Seeking back and playing on again and again no longer keeps the authored holds of every run it replaced.
 - A seek into the middle of a frame that took several steps, played on from there, no longer changes the pushes and
   goals a later replay gives the steps before it. They were read from the frame played after the seek.

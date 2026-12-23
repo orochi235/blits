@@ -10,7 +10,7 @@ export const BRANCH = 'blits-rapier branch ';
 /** A world paging its frames through a store: whose they are, and how to take them back. */
 export interface Pages {
   ours(r: Paged): boolean;
-  restore(records: readonly Paged[], from: number): void;
+  restore(records: readonly Paged[], from: number, t: number): void;
   name: string;
 }
 
@@ -67,6 +67,7 @@ export function physicsStore(store: HistoryStore): HistoryStore {
                 load.pages,
               ),
               from,
+              t,
             );
         return all.filter((r) => !physicsRecord(r));
       } finally {

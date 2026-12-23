@@ -72,3 +72,51 @@ it.each([false, true])(
     expect(inMemory(sim.mix.seq).length).toBeLessThanOrEqual(12);
   },
 );
+
+it('keeps the holds a prepare loaded for the seek, then ages them out while still paused', async () => {
+  const { sim, ball, read } = posed(200, memory());
+  let host = 0;
+  const step = () => {
+    sim.sync(host);
+    host += 10;
+  };
+  const pause = (frames: number, from: number) => {
+    sim.mix.rate = 0;
+    const seqs: number[] = [];
+    for (let n = 0; n < frames; n++) {
+      read.x = from + n;
+      step();
+      seqs.push(sim.mix.seq);
+    }
+    return seqs;
+  };
+  for (let n = 0; n < 3; n++) step();
+  const early = pause(10, 100)[5] as number;
+  sim.mix.rate = 1;
+  for (let n = 0; n < 60; n++) step();
+  const later = pause(60, 200)[5] as number;
+  const now = sim.mix.seq;
+  const held = inMemory(now);
+  expect(held).not.toContain(early);
+  expect(held).not.toContain(later);
+
+  await sim.mix.prepare({ frame: early });
+  expect(inMemory(now)).toEqual(expect.arrayContaining([early, later]));
+  // The host syncs again at the time the load landed at, then moves on.
+  host -= 10;
+  step();
+  step();
+  expect(inMemory(now)).toEqual(expect.arrayContaining([early, later]));
+  for (let n = 0; n < 40; n++) step();
+  // Down to those within the memory's length, as before the load.
+  expect(inMemory(now)).toEqual(held.filter((seq) => seq < later));
+
+  await sim.mix.prepare({ frame: early });
+  step();
+  sim.mix.seek({ frame: early });
+  ball.simulated.weight = 1;
+  sim.mix.rate = 1;
+  step();
+  const x = (sim.world() as unknown as R2.World).getRigidBody(0).translation().x;
+  expect(x).toBe(105);
+});

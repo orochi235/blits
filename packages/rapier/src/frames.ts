@@ -39,15 +39,34 @@ export class FrameLog implements Pages {
    */
   private readonly aside = new Map<string, { from: number; frames: Frame[] }>();
 
-  private readonly bySeq = new Map<number, { at: number; holds: Holds; host: number }>();
+  /** Each frame's holds by its number, with the host time it was played or `restored` at. */
+  private readonly bySeq = new Map<
+    number,
+    { at: number; holds: Holds; host: number; restored: boolean }
+  >();
+  /** The last load that reached further back than one still fresh: the time it was for, and when it landed. */
+  private loaded: { t: number; now: number; host: number } | undefined;
 
   constructor(
     readonly name: string,
     private readonly stepAt: (at: number) => number,
+    /** The mix's own clocks, read as a load lands and as it ages. */
+    private readonly clock: () => { readonly now: number; readonly timestamp: number },
+    /** How long memory keeps what it holds, `history.ms`. */
+    private readonly ms: number,
   ) {}
 
-  hold(seq: number, at: number, holds: Holds, host = -Infinity): void {
-    this.bySeq.set(seq, { at, holds, host });
+  hold(seq: number, at: number, holds: Holds, host: number): void {
+    this.bySeq.set(seq, { at, holds, host, restored: false });
+  }
+
+  /** Whether the engine may still seek with what the last load gave it, which it keeps this long. */
+  private fresh(): boolean {
+    if (this.loaded === undefined) return false;
+    const { now, timestamp } = this.clock();
+    if (Math.max(now - this.loaded.now, timestamp - this.loaded.host) <= this.ms) return true;
+    this.loaded = undefined;
+    return false;
   }
 
   holdsAt(seq: number): { at: number; holds: Holds } | undefined {
@@ -59,12 +78,16 @@ export class FrameLog implements Pages {
     for (const n of this.bySeq.keys()) if (n > seq) this.bySeq.delete(n);
   }
 
-  /** A paused run ages in host time while its mix time stands still. */
-  forgetPaused(at: number, host: number, keep: number, newest: number): Paged[] {
+  /**
+   * A paused run ages in host time while its mix time stands still, from when a store gave a hold
+   * back. Of those played at one host time it keeps the newest 32.
+   */
+  forgetPaused(at: number, host: number, newest: number): Paged[] {
     const records: Paged[] = [];
     for (const [seq, h] of this.bySeq) {
-      if (h.at !== at || !Number.isFinite(h.host)) continue;
-      if (h.host >= host - keep && !(h.host === host && seq + 32 <= newest)) continue;
+      if (h.at !== at) continue;
+      if (h.host >= host - this.ms && (h.restored || h.host !== host || seq + 32 > newest))
+        continue;
       this.bySeq.delete(seq);
       records.push({ mix: this.name, stream: 'host', subject: HOLDS, seq, at, data: h.holds });
     }
@@ -73,6 +96,7 @@ export class FrameLog implements Pages {
 
   forgetHolds(t: number): Paged[] {
     const records: Paged[] = [];
+    if (this.fresh()) return records;
     for (const [seq, { at, holds }] of this.bySeq) {
       if (at >= t) continue;
       this.bySeq.delete(seq);
@@ -84,12 +108,18 @@ export class FrameLog implements Pages {
   readonly ours = (r: Paged): boolean =>
     r.mix === this.name && r.stream === 'host' && r.voice === undefined && framesSubject(r.subject);
 
-  /** Takes back the frames a store loaded, from the latest at or before `from` on. */
-  readonly restore = (records: readonly Paged[], from: number): void => {
+  /** Takes back the frames a store loaded for a seek to `t`, from the latest at or before `from` on. */
+  readonly restore = (records: readonly Paged[], from: number, t: number): void => {
+    const { now, timestamp: host } = this.clock();
+    // As the engine does, one that reaches as far back stands until it is too old.
+    if (!this.fresh() || t < (this.loaded as { t: number }).t) this.loaded = { t, now, host };
     for (const r of records) {
       if (r.mix !== this.name || r.stream !== 'host' || r.voice !== undefined) continue;
-      if (r.subject === HOLDS) this.hold(r.seq, r.at, r.data as Holds);
-      else if (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)) {
+      if (r.subject === HOLDS) {
+        // One still in memory keeps its own age.
+        if (!this.bySeq.has(r.seq))
+          this.bySeq.set(r.seq, { at: r.at, holds: r.data as Holds, host, restored: true });
+      } else if (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)) {
         const key = r.subject.slice(BRANCH.length);
         if (!this.aside.has(key)) this.aside.set(key, { from: r.at, frames: r.data as Frame[] });
       }
@@ -262,5 +292,6 @@ export class FrameLog implements Pages {
     this.list = [];
     this.aside.clear();
     this.bySeq.clear();
+    this.loaded = undefined;
   }
 }

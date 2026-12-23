@@ -27,7 +27,7 @@ function memory() {
 it('takes the later page of a branch paged again while the store loads', async () => {
   const inner = memory();
   const store = physicsStore(inner);
-  const frames = new FrameLog('test', Math.floor);
+  const frames = new FrameLog('test', Math.floor, () => ({ now: 0, timestamp: 0 }), 0);
   paging.get(store)?.add(frames);
   const leave = (force: number) => {
     frames.record({ at: 20, seq: force, pushes: { 0: [force] }, holds: {}, goals: {} }, 10);

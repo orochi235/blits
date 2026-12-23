@@ -140,7 +140,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   let stepFrom = 0;
   // Match the mix's fixed grid, including its rounding of a whole count.
   const stepAt = (at: number) => Math.floor((at - stepFrom) / stepMs + 1e-9);
-  const frames = new FrameLog(name, stepAt);
+  const frames = new FrameLog(name, stepAt, () => m, history?.ms ?? 0);
   const keep = history === undefined ? 0 : history.ms + (history.every ?? 200) + 2 * stepMs;
   // Every subject is the driver's own: the world, each body and each body's controls.
   const keys = new WeakMap<object, string>();
@@ -411,7 +411,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     if (after !== undefined) authored.adopt(after.holds, at);
     if (history !== undefined) {
       frames.hold(seq, at, authored.holding, m.timestamp);
-      const paused = frames.forgetPaused(at, m.timestamp, history.ms, seq);
+      const paused = frames.forgetPaused(at, m.timestamp, seq);
       if (store !== undefined && paused.length > 0) store.page(paused);
     }
   };
