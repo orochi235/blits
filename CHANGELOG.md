@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Query` says that a voice that left beyond history's reach, or at all without history, answers only where nothing the mix
+  still knows matches, whatever the `resolver`.
+
 - `Hit` says that it plays only as its voice's clock runs forward, as an owner's `hits` already did.
 
 - An item whose `take` threw is not taken again when its time moves, as `BookOptions.take` says. It was when a retime, a

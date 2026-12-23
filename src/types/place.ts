@@ -24,7 +24,11 @@ export type MarkName = Mark | (string & {});
  * already the asker's own. Where several match, the resolver picks one:
  * `last` cued (the default), `first` cued, `next` (the earliest whose mark is still to come),
  * `earliest` or `latest` by the mark's time. For departed voices, `next` includes marks within
- * history's reach. Without history it only includes marks the mix has yet to pass. An announcement
+ * history's reach. Without history it only includes marks the mix has yet to pass. Whatever the
+ * resolver, a voice that left further back than history reaches, or left at all without history,
+ * answers only where no voice or announcement the mix still knows matches, so `first` and `earliest`
+ * can pass over an older one. Of those voices the mix keeps only some marks for each name, tag, and
+ * channel. An announcement
  * can match on name or tag for a top-level cue, or when the query names its score. Announcements
  * have no writes and answer every requested mark with their one timestamp.
  *
