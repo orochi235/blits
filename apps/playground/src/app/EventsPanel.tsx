@@ -113,6 +113,18 @@ export function eventText(event: unknown): string {
   }
 }
 
+/**
+ * The tag `text` books: itself where something in `c` carries it exactly, as an imported tag may
+ * hold outer spaces, or else trimmed where something carries that, as the tags editor writes one.
+ */
+export function tagIn(c: Composition, text: string): string {
+  const carried = new Set(
+    [...c.voices, ...(c.groups ?? []), ...(c.announced ?? [])].flatMap((x) => x.tags ?? []),
+  );
+  const trimmed = text.trim();
+  return !carried.has(text) && carried.has(trimmed) ? trimmed : text;
+}
+
 type Cells = { id: string; canceled?: boolean } & Record<
   string,
   string | number | boolean | undefined
@@ -197,7 +209,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
   const write = (path: string, value: unknown) => {
     if (path === 'name') setName(String(value));
     if (path === 'tag') {
-      player.setTag(String(value) || undefined);
+      player.setTag(tagIn(comp, String(value)) || undefined);
       onActed();
     }
     // blits' default is kept as no value, so a composition goes on following it.

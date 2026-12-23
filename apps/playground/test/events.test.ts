@@ -1,5 +1,5 @@
 import type { Marked } from '@msb235/blits';
-import { eventText, marksNear, newest } from '@pg/app/EventsPanel';
+import { eventText, marksNear, newest, tagIn } from '@pg/app/EventsPanel';
 import { tagsOf } from '@pg/app/MarksFields';
 import {
   mergePlacement,
@@ -21,7 +21,7 @@ import { clipsOf } from '@pg/blits/score';
 import { subjectsOf } from '@pg/blits/stage';
 import { tickTimes } from '@pg/widgets/ScoreLanes/Marks';
 import { describe, expect, it } from 'vitest';
-import { comp, play as playTo, scoreOf, subjects, voice } from './helpers';
+import { comp, group, play as playTo, scoreOf, subjects, voice } from './helpers';
 
 const KEYS: PatchSource = {
   kind: 'keys',
@@ -98,6 +98,18 @@ describe('the event tables', () => {
     expect(newest([1, 2], 5)).toEqual([2, 1]);
     expect(newest([1, 2], 0)).toEqual([]);
   });
+});
+
+it('books the tag typed exactly where something carries it, or else the trimmed one that is', () => {
+  const tagged = (...tags: string[]) => comp([once('a', { tags })]);
+  expect(tagIn(tagged('sound'), 'sound ')).toBe('sound');
+  expect(tagIn(tagged(' sound '), ' sound ')).toBe(' sound ');
+  expect(tagIn(tagged('sound', ' sound '), ' sound ')).toBe(' sound ');
+  expect(tagIn(tagged('sound', ' sound '), 'sound')).toBe('sound');
+  expect(tagIn(tagged('lead'), 'sound ')).toBe('sound ');
+  expect(tagIn(comp([], [group({ id: 'g', tags: ['sound'] })]), ' sound')).toBe('sound');
+  const announced = [{ name: 'beat', at: 0, tags: ['sound'] }];
+  expect(tagIn({ ...comp([]), announced }, ' sound')).toBe('sound');
 });
 
 describe('a placement typed as JSON', () => {
