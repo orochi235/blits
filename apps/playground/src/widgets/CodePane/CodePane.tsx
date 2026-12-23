@@ -38,7 +38,7 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
       e.preventDefault();
       commit();
     }
-    if (e.key !== 'Tab') return;
+    if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
     const released = release.current;
     release.current = false;
     if (released || e.shiftKey) return;

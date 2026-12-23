@@ -52,6 +52,16 @@ describe('CodePane', () => {
     expect(press(el, 'Tab')).toBe(true);
   });
 
+  it.each(['ctrlKey', 'metaKey', 'altKey'])('leaves Tab with %s to the browser', (mod) => {
+    const el = mount({ value: 'one', onCommit: () => {}, label: 'code' });
+    el.setSelectionRange(0, 3);
+    press(el, 'Escape');
+    expect(press(el, 'Tab', { [mod]: true })).toBe(false);
+    expect(el.value).toBe('one');
+    // Escape's release is still there for the next plain Tab.
+    expect(press(el, 'Tab')).toBe(false);
+  });
+
   it('indents at the DOM selection and moves the caret immediately', () => {
     const el = mount({ value: 'one\ntwo', onCommit: () => {}, label: 'code' });
     el.setSelectionRange(4, 7);
