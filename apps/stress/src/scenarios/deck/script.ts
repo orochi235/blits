@@ -17,7 +17,8 @@ export interface Target {
 /**
  * A presenter stepping through the deck. NEXT (70%), BACK (15%), a jump to a seeded slide (5%), and
  * NEXT pressed again mid-build (10%); each is a `seek` to the target build's start mark. A press
- * that another cuts short is superseded and never settles.
+ * that another cuts short is superseded and never settles. A press whose seek throws or lands
+ * elsewhere is an error, and counts as no action.
  */
 export function presenter(seed: number, d: Deck) {
   const r = rng(seed ^ 0x9e3779b9);
@@ -28,8 +29,10 @@ export function presenter(seed: number, d: Deck) {
   let at = 0;
   let next = 20 + r.int(MIN_GAP);
   let second = -1;
-  let pending: Target | undefined;
-  let latest: (Target & { at: number }) | undefined;
+  /** Playback starts on the first build, so it is the target until a press; it is not a press itself. */
+  const opening: Target = { build: d.builds[0] as Build, recent: [] };
+  let pending: Target | undefined = opening;
+  let latest: Target | undefined = opening;
   let seeks = 0;
   let backs = 0;
   let jumps = 0;
@@ -41,32 +44,40 @@ export function presenter(seed: number, d: Deck) {
     if (recent.length > RECENT) recent.shift();
   };
 
-  function go(f: number, to: number, what: string): void {
+  /** Seeks to a build's start, and returns whether the mix landed there. */
+  function go(f: number, to: number, what: string): boolean {
     const b = d.builds[to] as Build;
     log(
       f,
       `${what} → slide ${b.slide} build ${b.build} (mix ${d.m.now.toFixed(1)} → ${b.start.toFixed(1)})`,
     );
+    const miss = (key: string, how: string) => {
+      if (errors.size >= MAX_ERRORS || errors.has(`${to}: ${key}`)) return;
+      errors.set(
+        `${to}: ${key}`,
+        `${what} to slide ${b.slide} build ${b.build} ${how}; recent: ${recent.join('; ')}`,
+      );
+    };
     try {
       d.m.seek(b.start);
     } catch (e) {
-      const key = `${to}: ${String(e)}`;
-      if (errors.size < MAX_ERRORS && !errors.has(key)) {
-        errors.set(
-          key,
-          `${what} to slide ${b.slide} build ${b.build} threw ${String(e)}; recent: ${recent.join('; ')}`,
-        );
-      }
-      return;
+      // The mix is where it was, so the last press still stands.
+      miss(String(e), `threw ${String(e)}`);
+      return false;
+    }
+    if (d.m.now !== b.start) {
+      miss('landed', `landed at mix ${d.m.now}, not ${b.start}`);
+      if (pending && pending !== opening) superseded++;
+      pending = undefined;
+      latest = undefined;
+      return false;
     }
     seeks++;
-    if (pending) superseded++;
+    if (pending && pending !== opening) superseded++;
     at = to;
-    pending = {
-      build: b,
-      recent: recent.slice(),
-    };
-    latest = { ...pending, at: f };
+    pending = { build: b, recent: recent.slice() };
+    latest = pending;
+    return true;
   }
 
   const press = (f: number) => go(f, at >= last ? 0 : at + 1, at >= last ? 'wrap' : 'next');
@@ -74,8 +85,7 @@ export function presenter(seed: number, d: Deck) {
   /** Makes frame `f`'s presses, before its sync. */
   function act(f: number): void {
     if (f === second) {
-      mids++;
-      press(f);
+      if (press(f)) mids++;
       second = -1;
     }
     if (f !== next) return;
@@ -84,24 +94,21 @@ export function presenter(seed: number, d: Deck) {
     if (roll < 0.7) press(f);
     else if (roll < 0.85) {
       if (at > 0) {
-        backs++;
-        go(f, at - 1, 'back');
+        if (go(f, at - 1, 'back')) backs++;
       } else press(f);
     } else if (roll < 0.9) {
-      jumps++;
       const s = r.int(slides);
-      go(
-        f,
-        d.builds.findIndex((b) => b.slide === s),
-        `jump to slide ${s}`,
-      );
+      const to = d.builds.findIndex((b) => b.slide === s);
+      if (go(f, to, `jump to slide ${s}`)) jumps++;
     } else {
-      press(f);
-      second = f + MID_MIN + r.int(MID_SPREAD);
+      const landed = press(f);
+      // Drawn either way, so a miss leaves the rest of the script as it was.
+      const after = f + MID_MIN + r.int(MID_SPREAD);
+      if (landed) second = after;
     }
   }
 
-  /** The press whose entrance has played out, handed over once. */
+  /** The target whose entrance has played out, handed over once. */
   function settled(): Target | undefined {
     if (!pending || d.m.now < buildEnd(pending.build)) return undefined;
     const t = pending;
@@ -112,7 +119,7 @@ export function presenter(seed: number, d: Deck) {
   return {
     act,
     settled,
-    /** The last press that went through, and the frame it was made at, settled or not. */
+    /** The build last sought to, or the opening one, settled or not; unset after a seek that missed. */
     latest: () => latest,
     recent: () => recent.slice(),
     errors: () => [...errors.values()],

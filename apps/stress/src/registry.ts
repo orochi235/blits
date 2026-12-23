@@ -1,6 +1,6 @@
 import type { Entry } from '@stress/scenario';
 import { cues } from '@stress/scenarios/cues/scenario';
-import { deck } from '@stress/scenarios/deck/scenario';
+import { deck, MAX_DECK_SIZE } from '@stress/scenarios/deck/scenario';
 import { feed, MAX_FEED_SIZE } from '@stress/scenarios/feed/scenario';
 import { heatmap, MAX_HEATMAP_SIZE } from '@stress/scenarios/heatmap/scenario';
 import { idle } from '@stress/scenarios/idle';
@@ -82,6 +82,7 @@ export const scenarios: Record<string, Entry> = Object.assign(
     deck: {
       make: deck,
       size: 1,
+      maxSize: MAX_DECK_SIZE,
       frames: 3600,
       blurb:
         'A slide deck: 40 slides of builds, stepped with next, back, jump, and next pressed mid-build.',

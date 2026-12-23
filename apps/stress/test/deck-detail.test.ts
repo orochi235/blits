@@ -1,11 +1,14 @@
-import type { Handle } from '@msb235/blits';
+import type { Handle, Marked } from '@msb235/blits';
 import { build, FRAME_MS, SLIDE_MS } from '@stress/scenarios/deck/build';
 import { doneWatch } from '@stress/scenarios/deck/done';
 import { presenter } from '@stress/scenarios/deck/script';
 import { draw } from '@stress/scenarios/deck/view';
 import { expect, test, vi } from 'vitest';
 
-const injected = vi.hoisted(() => ({ lateMark: false }));
+const injected = vi.hoisted(() => ({
+  marks: undefined as ((mark: Marked) => Marked[]) | undefined,
+  closed: vi.fn(),
+}));
 
 vi.mock(import('@msb235/blits'), async (original) => {
   const real = await original();
@@ -13,13 +16,17 @@ vi.mock(import('@msb235/blits'), async (original) => {
     ...real,
     mix: <I, O, H = unknown>(...args: Parameters<typeof real.mix<I, O, H>>) => {
       const m = real.mix<I, O, H>(...args);
-      if (!injected.lateMark) return m;
+      const change = injected.marks;
+      if (!change) return m;
       const marks = m.marks.bind(m);
+      const close = m.close.bind(m);
+      vi.spyOn(m, 'close').mockImplementation(() => {
+        injected.closed();
+        close();
+      });
       vi.spyOn(m, 'marks').mockImplementation((...range) =>
-        marks(...range).map((mark) =>
-          mark.name === 's0b1' && mark.mark === 'start'
-            ? { ...mark, timestamp: mark.timestamp + 50 }
-            : mark,
+        marks(...range).flatMap((mark) =>
+          mark.name === 's0b1' && mark.mark === 'start' ? change(mark) : [mark],
         ),
       );
       return m;
@@ -27,21 +34,37 @@ vi.mock(import('@msb235/blits'), async (original) => {
   };
 });
 
-test('late start marks are reported without replacing the scheduled start', () => {
-  injected.lateMark = true;
+const moved = (mark: Marked) => ({ ...mark, timestamp: mark.timestamp + 50 });
+test.each<[string, string, (mark: Marked) => Marked[]]>([
+  ['a late start mark', 'start mark for slide 0 build 1', (k) => [moved(k)]],
+  ['a duplicate before the right one', '2 start marks for slide 0 build 1', (k) => [moved(k), k]],
+  ['a duplicate after the right one', '2 start marks for slide 0 build 1', (k) => [k, moved(k)]],
+  ['an omitted start mark', 'missing start mark for slide 0 build 1', () => []],
+])('%s fails without replacing the scheduled start', (_name, what, change) => {
+  injected.marks = change;
   try {
     const d = build(0, 0.05, undefined);
     try {
-      expect(d.markIssue).toMatchObject({
-        kind: 'fail',
-        what: expect.stringContaining('start mark for slide 0 build 1'),
-      });
+      expect(d.markIssue).toEqual({ kind: 'fail', what: expect.stringContaining(what) });
       expect(d.builds[1]?.start).toBe(d.builds[0]?.ms);
     } finally {
       d.m.close();
     }
   } finally {
-    injected.lateMark = false;
+    injected.marks = undefined;
+  }
+});
+
+test('a deck that throws during setup closes its mix', () => {
+  injected.closed.mockClear();
+  injected.marks = () => {
+    throw new Error('no marks');
+  };
+  try {
+    expect(() => build(0, 0.05, undefined)).toThrow('no marks');
+    expect(injected.closed).toHaveBeenCalledOnce();
+  } finally {
+    injected.marks = undefined;
   }
 });
 
@@ -103,6 +126,34 @@ test('repeated failed presses coalesce by target and error', () => {
   }
 });
 
+type Seek = ReturnType<typeof build>['m']['seek'];
+test.each<[string, string, (seek: Seek, at: number) => void]>([
+  [
+    'throws',
+    'threw Error: no seek',
+    () => {
+      throw new Error('no seek');
+    },
+  ],
+  ['lands a frame off', 'landed at mix', (seek, at) => seek(Math.abs(at - FRAME_MS))],
+])('a press whose seek %s counts as no action and is reported', (_name, what, press) => {
+  const d = build(0, 0.05, undefined);
+  try {
+    const p = presenter(0, d);
+    p.act(41);
+    const before = p.latest();
+    expect(before).toBeDefined();
+    const seek = d.m.seek.bind(d.m);
+    vi.spyOn(d.m, 'seek').mockImplementation((at) => press(seek, at as number));
+    for (let frame = 42; frame < 5000; frame++) p.act(frame);
+    expect(p.stats()).toMatchObject({ seeks: 1, backs: 0, jumps: 0, mids: 0 });
+    expect(p.errors()[0]).toContain(what);
+    expect(p.latest()).toBe(what.startsWith('threw') ? before : undefined);
+  } finally {
+    d.m.close();
+  }
+});
+
 test('the deck draws only active builds and centers labels in short cards', () => {
   const d = build(0, 0.05, undefined);
   const fillText = vi.fn();
@@ -129,6 +180,26 @@ test('the deck draws only active builds and centers labels in short cards', () =
   }
 });
 
+test.each([80, 166, 500])('cards stay inside a canvas %i px wide all through the slide', (w) => {
+  const d = build(0, 0.05, undefined);
+  const fillRect = vi.fn();
+  const ctx = { fillText: vi.fn(), fillRect } as unknown as CanvasRenderingContext2D;
+  try {
+    for (let now = 0; now < SLIDE_MS; now += 50) {
+      d.m.sync(now);
+      draw(d, ctx, w, 300);
+    }
+    expect(fillRect).toHaveBeenCalled();
+    for (const [x, , width] of fillRect.mock.calls) {
+      expect(width).toBeGreaterThan(0);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + width).toBeLessThanOrEqual(w);
+    }
+  } finally {
+    d.m.close();
+  }
+});
+
 function completion() {
   let resolve = () => {};
   const promise = new Promise<void>((done) => {
@@ -137,22 +208,20 @@ function completion() {
   return { promise, resolve };
 }
 
+/** A handle whose state and promise the test sets, and the watcher over it. */
+function watched(state: Handle<never>['state'], done: Promise<void>) {
+  const handle = { id: 42, state, done };
+  return { handle, watch: doneWatch([handle as Handle<never>]) };
+}
+
 test('duplicate done findings identify the frame the duplicate resolved', async () => {
   const original = completion();
   const duplicate = completion();
-  let done = original.promise;
-  const handle = {
-    id: 42,
-    state: 'done',
-    get done() {
-      return done;
-    },
-  } as Handle<never>;
-  const watch = doneWatch([handle]);
+  const { handle, watch } = watched('done', original.promise);
   watch.scan(1);
   original.resolve();
   await null;
-  done = duplicate.promise;
+  handle.done = duplicate.promise;
   watch.scan(2);
   watch.scan(3);
   duplicate.resolve();
@@ -160,4 +229,47 @@ test('duplicate done findings identify the frame the duplicate resolved', async 
   expect(watch.findings()).toEqual([
     { kind: 'fail', at: 3, what: expect.stringContaining('resolved done a second time') },
   ]);
+});
+
+test('a replacement done promise gets a grace window of its own', async () => {
+  const original = completion();
+  const { handle, watch } = watched('done', original.promise);
+  original.resolve();
+  for (let f = 0; f <= 100; f++) {
+    watch.scan(f);
+    await null;
+  }
+  handle.done = Promise.resolve();
+  watch.scan(101);
+  await null;
+  watch.scan(102);
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 101, what: expect.stringContaining('resolved done a second time') },
+  ]);
+});
+
+test('a done that resolves a frame before its voice is done is flagged as early', async () => {
+  const c = completion();
+  const { handle, watch } = watched('live', c.promise);
+  watch.scan(1);
+  c.resolve();
+  await null;
+  watch.scan(2);
+  handle.state = 'done';
+  watch.scan(3);
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 1, what: expect.stringContaining('before it was done') },
+  ]);
+});
+
+test('a done whose voice a seek back revived before its handler ran is not early', async () => {
+  const c = completion();
+  const { handle, watch } = watched('done', c.promise);
+  watch.scan(1);
+  c.resolve();
+  handle.state = 'live';
+  handle.done = completion().promise;
+  await null;
+  watch.scan(2);
+  expect(watch.findings()).toEqual([]);
 });

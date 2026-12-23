@@ -5,9 +5,13 @@ import { doneWatch } from './done';
 import { presenter, type Target } from './script';
 import { draw } from './view';
 
+/** Up to 200 slides, built whole before the first frame at a cost that grows faster than their count. */
+export const MAX_DECK_SIZE = 5;
 const CHECKPOINTS = 40;
-/** Frames sampled anywhere after a press, mid-build or not. */
-const ANYTIME = 40;
+/** Frames sampled while the last target's build is playing, in slots no settled frame can take. */
+const MID_BUILD = 20;
+/** Frames sampled anywhere after that build, until the next press. */
+const AFTER_BUILD = 20;
 const TOLERANCE = 1e-6;
 /** The fresh decks' frame lengths; the first is the live one. */
 const STEPS = [FRAME_MS, 1000 / 45];
@@ -28,18 +32,23 @@ const same = (a: number, b: number) =>
   Object.is(a, b) || Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b));
 
 export const deck: Make = ({ seed, size, lanes }) => {
+  if (!(size > 0 && size <= MAX_DECK_SIZE))
+    throw new RangeError(`deck size must be greater than 0 and at most ${MAX_DECK_SIZE}`);
   const d = build(seed, size, lanes);
   const pres = presenter(seed, d);
   const watch = doneWatch(d.handles);
   const width = d.elems.length * 2;
   const pick = rng(seed + 0x2545f491);
   const kept: Checkpoint[] = [];
-  const anytime: Checkpoint[] = [];
+  const midBuild: Checkpoint[] = [];
+  const afterBuild: Checkpoint[] = [];
   let seen = 0;
-  let seenAny = 0;
+  let seenMid = 0;
+  let seenAfter = 0;
   let checked = 0;
   let checkedMid = 0;
   let framedAt = 0;
+  let frame = -1;
 
   /** Keeps a uniform sample of `cap` of the `seen` frames offered to `into`. */
   function keep(into: Checkpoint[], cap: number, seen: number, f: number, t: Target): void {
@@ -62,13 +71,34 @@ export const deck: Make = ({ seed, size, lanes }) => {
     const t = pres.settled();
     if (t) keep(kept, CHECKPOINTS, ++seen, f, t);
     const l = pres.latest();
-    if (l) keep(anytime, ANYTIME, ++seenAny, f, l);
+    if (!l) return;
+    if (d.m.now < buildEnd(l.build)) keep(midBuild, MID_BUILD, ++seenMid, f, l);
+    else keep(afterBuild, AFTER_BUILD, ++seenAfter, f, l);
+  }
+
+  function advance(f: number): void {
+    frame = f;
+    d.m.sync(f * FRAME_MS);
   }
 
   function step(f: number): void {
     pres.act(f);
-    d.m.sync(f * FRAME_MS);
+    advance(f);
+  }
+
+  /** Runs outside the step measurement, so the promise checker's pass over the deck is not timed. */
+  function verify(f: number): void {
     watch.scan(f);
+    record(f);
+  }
+
+  /** Plays on with no presses until every build already done has resolved or used up its grace. */
+  async function settleDone(): Promise<void> {
+    while (watch.outstanding()) {
+      advance(frame + 1);
+      watch.scan(frame);
+      await null;
+    }
   }
 
   /**
@@ -76,7 +106,8 @@ export const deck: Make = ({ seed, size, lanes }) => {
    * frame length and at another. Numbers on which they disagree depend on the frame rate alone, so
    * they are reported once and left out of the comparison with the live deck.
    */
-  function check(): Finding[] {
+  async function check(): Promise<Finding[]> {
+    await settleDone();
     checked = 0;
     checkedMid = 0;
     framedAt = 0;
@@ -87,9 +118,17 @@ export const deck: Make = ({ seed, size, lanes }) => {
     if (d.markIssue) found.push(d.markIssue);
     let framed: Finding | undefined;
     const sampled = new Map(kept.map((cp) => [cp.frame, cp]));
-    for (const cp of anytime) sampled.set(cp.frame, cp);
+    for (const cp of [...midBuild, ...afterBuild]) sampled.set(cp.frame, cp);
     for (const cp of [...sampled.values()].sort((a, b) => a.frame - b.frame)) {
       const runs = STEPS.flatMap((ms) => {
+        const failed = (how: string) => {
+          found.push({
+            kind: 'fail',
+            at: cp.frame,
+            what: `fresh replay of ${cp.label} at mix ${cp.now.toFixed(3)} and ${(1000 / ms).toFixed(0)} fps ${how}`,
+          });
+          return [];
+        };
         try {
           const fresh = build(seed, size, lanes);
           const got = new Float64Array(width);
@@ -97,6 +136,8 @@ export const deck: Make = ({ seed, size, lanes }) => {
           const n = Math.max(1, Math.ceil(delta / ms - 1e-9));
           try {
             fresh.m.seek(cp.start);
+            if (fresh.m.now !== cp.start)
+              return failed(`landed at mix ${fresh.m.now}, not ${cp.start}`);
             for (let j = 1; j <= n; j++) fresh.m.sync(j === n ? delta : j * ms);
             readInto(fresh, got);
           } finally {
@@ -104,18 +145,9 @@ export const deck: Make = ({ seed, size, lanes }) => {
           }
           return [{ ms, got }];
         } catch (e) {
-          found.push({
-            kind: 'fail',
-            at: cp.frame,
-            what: `fresh replay of ${cp.label} at mix ${cp.now.toFixed(3)} and ${(1000 / ms).toFixed(0)} fps threw ${String(e)}`,
-          });
-          return [];
+          return failed(`threw ${String(e)}`);
         }
       });
-      const [base] = runs;
-      if (!base || runs.length !== STEPS.length) continue;
-      checked++;
-      if (cp.mid) checkedMid++;
       const poses = [
         { label: 'live', values: cp.values },
         ...runs.map(({ ms, got }) => ({
@@ -133,8 +165,13 @@ export const deck: Make = ({ seed, size, lanes }) => {
           at: cp.frame,
           what: `nonfinite pose at ${cp.label} at mix ${cp.now.toFixed(3)}: ${invalid.join(', ')}`,
         });
-        continue;
       }
+      // A pose is finite or not by itself; comparing it needs every replay.
+      const [base] = runs;
+      if (!base || runs.length !== STEPS.length) continue;
+      checked++;
+      if (cp.mid) checkedMid++;
+      if (invalid.length > 0) continue;
       const unstable = new Set<number>();
       for (const run of runs.slice(1)) {
         for (let k = 0; k < width; k++) {
@@ -176,7 +213,7 @@ export const deck: Make = ({ seed, size, lanes }) => {
     width,
     step,
     read: (out) => readInto(d, out),
-    verify: record,
+    verify,
     stats: () => ({
       voices: d.m.voices().length,
       now: d.m.now,

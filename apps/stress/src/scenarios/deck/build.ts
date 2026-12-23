@@ -14,6 +14,8 @@ export const FRAME_MS = 1000 / 60;
 export const SLIDES = 40;
 export const SLIDE_MS = 4000;
 export const HISTORY_MS = 600_000;
+/** The furthest an entrance carries a card, in the pose's own units. */
+export const MAX_X = 240;
 const MIN_BUILDS = 2;
 const MAX_BUILDS = 6;
 
@@ -38,7 +40,7 @@ export interface Deck {
   builds: Build[];
   elems: Elem[];
   handles: Handle<Elem>[];
-  markIssue?: { kind: 'gap' | 'fail'; what: string };
+  markIssue?: { kind: 'fail'; what: string };
   x: Float64Array;
   opacity: Float64Array;
 }
@@ -46,7 +48,7 @@ export interface Deck {
 /** Plays its entrance in `ms`, then holds the finished pose until `rest` ms in, where the voice ends. */
 function patch(seed: number, i: number, ms: number, rest: number) {
   const r = rng(seed * 7919 + i);
-  const x1 = 40 + r.next() * 200;
+  const x1 = 40 + r.next() * (MAX_X - 40);
   const built = ms / rest;
   return keys<Elem, Pose>(
     rest,
@@ -59,11 +61,6 @@ function patch(seed: number, i: number, ms: number, rest: number) {
   );
 }
 
-/**
- * Slides are owners laid end to end on the mix clock. A slide's builds each start where the one
- * before has built, by anchor rather than a span's queue, and hold their finished pose until the
- * slide's length is up, where they all end together and their `done` resolves.
- */
 export function build(seed: number, size: number, lanes: boolean | undefined): Deck {
   const slides = Math.max(2, Math.round(size * SLIDES));
   const m = mix<Elem, Pose>(BUILD, {
@@ -72,6 +69,20 @@ export function build(seed: number, size: number, lanes: boolean | undefined): D
     // The order to wrap can come after the last slide has already ended.
     history: { ms: Math.max(HISTORY_MS, (slides + 1) * SLIDE_MS), tape },
   });
+  try {
+    return fill(m, seed, slides);
+  } catch (e) {
+    m.close();
+    throw e;
+  }
+}
+
+/**
+ * Slides are owners laid end to end on the mix clock. A slide's builds each start where the one
+ * before has built, by anchor rather than a span's queue, and hold their finished pose until the
+ * slide's length is up, where they all end together and their `done` resolves.
+ */
+function fill(m: Mix<Elem, Pose>, seed: number, slides: number): Deck {
   const builds: Build[] = [];
   const elems: Elem[] = [];
   const handles: Handle<Elem>[] = [];
@@ -116,24 +127,28 @@ export function build(seed: number, size: number, lanes: boolean | undefined): D
   };
 }
 
+/** Every build must be listed with exactly one `start` mark, at its scheduled time. */
 function checkStartMarks(m: Mix<Elem, Pose>, builds: Build[], slides: number): Deck['markIssue'] {
-  const byName = new Map<string, number>();
+  const byName = new Map<string, number[]>();
   for (const k of m.marks(0, slides * SLIDE_MS + 1)) {
-    if (k.mark === 'start' && k.name) byName.set(k.name, k.timestamp);
+    if (k.mark !== 'start' || !k.name) continue;
+    const times = byName.get(k.name);
+    if (times) times.push(k.timestamp);
+    else byName.set(k.name, [k.timestamp]);
   }
-  let missing: Deck['markIssue'];
   for (const b of builds) {
-    const t = byName.get(`s${b.slide}b${b.build}`);
-    if (t === undefined) {
-      missing ??= { kind: 'gap', what: `missing start mark for slide ${b.slide} build ${b.build}` };
-    } else if (t !== b.start) {
-      return {
-        kind: 'fail',
-        what: `start mark for slide ${b.slide} build ${b.build} is at ${t}, expected ${b.start}`,
-      };
-    }
+    const times = byName.get(`s${b.slide}b${b.build}`) ?? [];
+    if (times.length === 1 && times[0] === b.start) continue;
+    const at = `slide ${b.slide} build ${b.build}`;
+    const what =
+      times.length === 0
+        ? `missing start mark for ${at}, expected at ${b.start}`
+        : times.length === 1
+          ? `start mark for ${at} is at ${times[0]}, expected ${b.start}`
+          : `${times.length} start marks for ${at}, at ${times.join(', ')}, expected one at ${b.start}`;
+    return { kind: 'fail', what };
   }
-  return missing;
+  return undefined;
 }
 
 /** Writes every element's pose into `out`: all `x`, then all `opacity`. */

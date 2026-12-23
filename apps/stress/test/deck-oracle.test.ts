@@ -53,7 +53,7 @@ test('a failed fresh replay preserves existing findings and checks later checkpo
   const compare = vi.mocked(build);
   compare.mockImplementationOnce((...args) => ({
     ...real(...args),
-    markIssue: { kind: 'gap', what: 'missing start mark' },
+    markIssue: { kind: 'fail', what: 'missing start mark' },
   }));
   const live = make();
   const failed = real(0, 0.05, undefined);
@@ -65,11 +65,29 @@ test('a failed fresh replay preserves existing findings and checks later checkpo
   try {
     play(live);
     expect(await live.check()).toEqual([
-      { kind: 'gap', what: 'missing start mark' },
-      { kind: 'fail', at: 41, what: expect.stringContaining('60 fps threw Error: bad seek') },
+      { kind: 'fail', what: 'missing start mark' },
+      { kind: 'fail', at: 0, what: expect.stringContaining('60 fps threw Error: bad seek') },
     ]);
     expect(close).toHaveBeenCalledOnce();
-    expect(live.stats().checked).toBe(2);
+    expect(live.stats().checked).toBe(39);
+  } finally {
+    live.close();
+  }
+});
+
+test('a fresh replay whose seek lands elsewhere is reported', async () => {
+  const real = vi.mocked(build).getMockImplementation();
+  if (!real) throw new Error('missing deck builder');
+  const live = make();
+  const off = real(0, 0.05, undefined);
+  const seek = off.m.seek.bind(off.m);
+  vi.spyOn(off.m, 'seek').mockImplementation((at) => seek((at as number) + FRAME_MS));
+  vi.mocked(build).mockReturnValueOnce(off);
+  try {
+    play(live);
+    expect(await live.check()).toEqual([
+      { kind: 'fail', at: 0, what: expect.stringContaining('60 fps landed at mix') },
+    ]);
   } finally {
     live.close();
   }
@@ -94,3 +112,60 @@ test.each([NaN, Infinity])(
     }
   },
 );
+
+test('a completion still pending when the frames stop is judged before the check reports', async () => {
+  const real = vi.mocked(build).getMockImplementation();
+  if (!real) throw new Error('missing deck builder');
+  let state = 'live';
+  vi.mocked(build).mockImplementationOnce((...args) => {
+    const d = real(...args);
+    const stuck = { id: -1, done: new Promise<void>(() => {}) };
+    Object.defineProperty(stuck, 'state', { get: () => state });
+    return { ...d, handles: [...d.handles, stuck as unknown as (typeof d.handles)[number]] };
+  });
+  const live = make();
+  try {
+    play(live, 20);
+    state = 'done';
+    live.step(20);
+    live.verify?.(20);
+    const found = await live.check();
+    expect(found).toEqual([
+      { kind: 'fail', at: 81, what: expect.stringContaining('its done never resolved') },
+    ]);
+    const stats = live.stats();
+    expect(stats.seeks).toBe(0);
+    expect(await live.check()).toEqual(found);
+    expect(live.stats()).toEqual(stats);
+  } finally {
+    live.close();
+  }
+});
+
+test('a failed replay does not hide nonfinite values in the live pose', async () => {
+  const real = vi.mocked(build).getMockImplementation();
+  const read = vi.mocked(readInto).getMockImplementation();
+  if (!real || !read) throw new Error('missing deck builder');
+  const live = make();
+  const failed = real(0, 0.05, undefined);
+  vi.spyOn(failed.m, 'seek').mockImplementation(() => {
+    throw new Error('bad seek');
+  });
+  vi.mocked(build).mockReturnValueOnce(failed);
+  let playing = true;
+  vi.mocked(readInto).mockImplementation((d, out) => {
+    read(d, out);
+    if (playing) out[0] = Number.NaN;
+  });
+  try {
+    play(live);
+    playing = false;
+    const opening = (await live.check()).filter((f) => f.at === 0);
+    expect(opening).toEqual([
+      { kind: 'fail', at: 0, what: expect.stringContaining('60 fps threw Error: bad seek') },
+      { kind: 'fail', at: 0, what: expect.stringMatching(/nonfinite pose .*: live .* is NaN$/) },
+    ]);
+  } finally {
+    live.close();
+  }
+});
