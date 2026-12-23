@@ -789,4 +789,40 @@ describe('a child whose handle turns it back, or on again, as its span fits', ()
     m.cue({ patch: write(50), owner: s, name: 'next' });
     expect(startOf(m, 'next')).toEqual([240]);
   });
+
+  it.each([
+    ['shed', undefined, 'overrun', -0.25, null, 640],
+    ['an instant spill', undefined, 'instant', -0.25, null, 640],
+    ['conclude', conclude(), 'overrun', -0.25, null, 240],
+    ['shed, turning back by a ramp', undefined, 'overrun', 1, -1, 600],
+    ['shed, turning on by a ramp', undefined, 'overrun', -1, 1, 600],
+  ] as const)(
+    'never counts one still waiting as skipped, under %s',
+    (_, fit, spill, rate, to, length) => {
+      const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+      m.sync(0);
+      const s = m.span({ duration: 500, spill, ...(fit && { fit }) });
+      m.cue({ patch: write(400), owner: s, priority: 'required' });
+      const c = m.cue({ patch: write(60), owner: s, ballast: true, name: 'back' });
+      c.rate = rate;
+      if (to !== null) c.ramp(to, 200);
+      refit(m, VoiceHandle.voiceOf(s as unknown as VoiceHandle<Row, Pose>) as never);
+      expect(s.result.length).toBeCloseTo(length, 3);
+    },
+  );
+
+  it('plays back in full where an earlier fit had skipped it', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ duration: 500, spill: 'overrun' });
+    m.cue({ patch: write(480), owner: s, priority: 'required' });
+    const c = m.cue({ patch: write(50), owner: s, ballast: true });
+    expect(s.result.skipped).toBe(1);
+    c.rate = -1;
+    m.cue({ patch: write(10), owner: s, name: 'next' });
+    expect(s.result.skipped).toBe(0);
+    expect(startOf(m, 'next')).toEqual([530]);
+    m.sync(500);
+    expect(c.elapsed).toBe(30);
+  });
 });

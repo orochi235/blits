@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A fit no longer counts as skipped a child still waiting that its handle turned back, which plays back in full whatever
+  the fit asked.
+
 - A span times a child its handle turned back, or on again, by where that child’s clock really leaves. One turned back
   while it waited, or by a ramp from its start, counted for no time, so the next played over it.
 

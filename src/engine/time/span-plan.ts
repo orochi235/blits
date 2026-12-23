@@ -2,7 +2,7 @@ import { Ambient } from '../../nest.js';
 import { arcEnd } from '../marks/arcs.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Voice } from '../voice/voice.js';
-import { elapsedWith } from './clock.js';
+import { elapsedWith, rateWith } from './clock.js';
 import { type Claim, type FitPlan, layout, type SpanClaim, settle } from './fit.js';
 import { untilOut } from './map.js';
 import type { Holding } from './owner.js';
@@ -53,9 +53,14 @@ function cuedNow<I, O>(child: Voice<I, O>): boolean {
   return child.cuedSeq === fitFrame.now && child.begunSeq === fitFrame.now;
 }
 
-/** Where a child starts, apart from the end a prior fit may have skipped it to. */
+/**
+ * Where a child starts, apart from the end a prior fit may have skipped it to: its end where its
+ * handle turned it back while it waited, as `ramp` puts one no fit skipped.
+ */
 export function initialElapsed<I, O>(child: Voice<I, O>): number {
-  return child.skipped ? (child.spec.seek ?? 0) : child.anchorElapsed;
+  if (!child.skipped) return child.anchorElapsed;
+  const back = (child.ramp?.from ?? child.rate) < 0 && Number.isFinite(child.span);
+  return child.spec.seek ?? (back ? child.span : 0);
 }
 
 function forwardEnd<I, O>(child: Voice<I, O>, playing: boolean): number {
@@ -67,6 +72,11 @@ function forwardEnd<I, O>(child: Voice<I, O>, playing: boolean): number {
 
 export function goingBack<I, O>(child: Voice<I, O>): boolean {
   return child.rate < 0 || (child.ramp !== null && child.ramp.to < 0);
+}
+
+/** Whether a child runs back, now or as it starts, or will by its ramp. */
+function runsBack<I, O>(child: Voice<I, O>, local: number, playing: boolean): boolean {
+  return goingBack(child) || rateWith(child, playing ? local : Number.NEGATIVE_INFINITY) < 0;
 }
 
 /**
@@ -164,7 +174,7 @@ export function planFit<I, O>(
   const claims: Claim[] = kids.map((c, i) => {
     const s = c.spec;
     const playing = begun(c, by);
-    const canSkip = c.holding === null && !(playing && goingBack(c));
+    const canSkip = c.holding === null && !runsBack(c, local, playing);
     return {
       floor: floors[i],
       natural: remaining(c, local, by),
