@@ -8,6 +8,7 @@ import { untilOut } from './map.js';
 import type { Holding } from './owner.js';
 import { resolve } from './resolve.js';
 import { clockOf } from './span-clock.js';
+import { staggersOf } from './span-staggers.js';
 import type { Fitting } from './spans.js';
 
 /**
@@ -63,13 +64,6 @@ export function initialElapsed<I, O>(child: Voice<I, O>): number {
   return child.spec.seek ?? (back ? child.span : 0);
 }
 
-function forwardEnd<I, O>(child: Voice<I, O>, playing: boolean): number {
-  const length = child.fitting?.end ?? (child.arc !== null ? arcEnd(child) : child.span);
-  // A fit placing a replayed voice afresh has only its named delays established at the cue.
-  const stagger = playing ? child.latest : (child.named?.latest ?? 0);
-  return length + stagger;
-}
-
 export function goingBack<I, O>(child: Voice<I, O>): boolean {
   return child.rate < 0 || (child.ramp !== null && child.ramp.to < 0);
 }
@@ -83,17 +77,19 @@ function runsBack<I, O>(child: Voice<I, O>, local: number, playing: boolean): bo
  * How long until a child leaves, span ms: from where its clock is, or from where it starts while it
  * waits. At its own rate, which a fit scales, unless a handle's rate or ramp holds it.
  */
-function remaining<I, O>(child: Voice<I, O>, local: number, by: number): number {
+function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by: number): number {
   const playing = begun(child, by);
-  const top = forwardEnd(child, playing);
+  const { latest, soonest } = playing ? child : staggersOf(mix, child);
+  const length = child.fitting?.end ?? (child.arc !== null ? arcEnd(child) : child.span);
+  const top = length + latest;
   if (!child.rateWritten && !goingBack(child)) {
     const left = top - (playing ? elapsedWith(child, local) : initialElapsed(child));
     return left > 0 ? left / (child.spec.rate ?? 1) : 0;
   }
-  if (playing) return untilOut(child, top, child.soonest, local);
+  if (playing) return untilOut(child, top, soonest, local);
   const { rate, ramp, lastWay } = child;
   const clock = { anchorNow: 0, anchorElapsed: initialElapsed(child), rate, ramp, lastWay };
-  return untilOut(clock, top, child.soonest, 0);
+  return untilOut(clock, top, soonest, 0);
 }
 
 /**
@@ -114,7 +110,7 @@ export function lineUp<I, O>(
       c.state !== 'done' &&
       c.state !== 'frozen' &&
       c.out === null &&
-      (remaining(c, local, by) > 0 || (c.state === 'pending' && !begun(c, by))),
+      (remaining(mix, c, local, by) > 0 || (c.state === 'pending' && !begun(c, by))),
   );
   const kids = live.filter((c) => begun(c, by));
   const floors: (number | undefined)[] = kids.map(() => undefined);
@@ -177,7 +173,7 @@ export function planFit<I, O>(
     const canSkip = c.holding === null && !runsBack(c, local, playing);
     return {
       floor: floors[i],
-      natural: remaining(c, local, by),
+      natural: remaining(mix, c, local, by),
       state: playing ? 'playing' : 'pending',
       faster: c.rateWritten ? 1 : Math.max(1, s.faster ?? 1),
       slower: c.rateWritten ? 1 : Math.max(1, s.slower ?? 1),

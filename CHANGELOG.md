@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A child cued after its sibling was read in the same frame waits for the stagger that read found. It was placed as if
+  the subject had not been met, and overlapped it.
+
 - A fit no longer counts as skipped a child still waiting that its handle turned back, which plays back in full whatever
   the fit asked.
 

@@ -24,6 +24,7 @@ import {
   planFit,
   ranBackOver,
 } from './span-plan.js';
+import { placedBy, staggersOf } from './span-staggers.js';
 import { entered, type Standing, standing, unlisted } from './stints.js';
 
 /** What a span keeps beside its owner: its claim, its fit, and how the last fit came out. */
@@ -130,7 +131,8 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     let moved = false;
     if (!playing) {
       const start = local + time;
-      const elapsed = skipped ? c.span + (c.named?.latest ?? 0) : initial;
+      const elapsed = skipped ? c.span + staggersOf(mix, c).latest : initial;
+      placedBy(mix, c);
       if (c.start !== start || c.rate !== rate || c.anchorElapsed !== elapsed || c.ramp !== ramp) {
         c.start = start;
         c.anchorNow = start;

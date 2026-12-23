@@ -6,6 +6,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
 import { stepOf } from '../../time/clock.js';
 import { originOf } from '../../time/map.js';
+import { metAtCue } from '../../time/span-staggers.js';
 import { startedAt } from '../../time/started.js';
 
 import { refile, schedule } from '../due.js';
@@ -150,6 +151,8 @@ export function held<I, O>(
   // Transfer any earlier shared sighting to the real record.
   if (this.share?.hasSample(voice, slot)) this.share.inherit(voice, held, slot);
   voice.seen++;
+  if (voice.cuedSeq === this.transport.seq && voice.owner?.fitting && !this.projecting)
+    metAtCue(voice, delay);
   // A voice already fading out at its end keeps that end, so a seek back replays it unread.
   if (delay > voice.latest && !leaving(voice, now)) {
     voice.latest = delay;

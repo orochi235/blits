@@ -8,6 +8,7 @@ import { refit } from '../src/engine/time/spans.js';
 import { VoiceHandle } from '../src/engine/voice/handle.js';
 import type { Mix } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
+import { memoryStore } from './store.js';
 
 interface Pose {
   x: number;
@@ -825,4 +826,46 @@ describe('a child whose handle turns it back, or on again, as its span fits', ()
     m.sync(500);
     expect(c.elapsed).toBe(30);
   });
+});
+
+describe('a stagger met in the frame a span’s child was cued in', () => {
+  const late = { id: 'late' };
+  const stagger = (r: Row) => (r.id === 'late' ? 150 : 0);
+  type Act = (m: M, s: ReturnType<M['span']>) => void;
+  const first: Act = (m, s) => m.cue({ patch: write(300), owner: s, stagger, name: 'first' });
+  const next: Act = (m, s) => m.cue({ patch: write(50), owner: s, name: 'next' });
+  const probe: Act = (m) => m.probe(late);
+  const cases: [string, Act[], Act[], number][] = [
+    ['probed, then the next cued', [first, probe, next], [], 450],
+    ['the next cued, then probed', [first, next, probe], [], 300],
+    ['probed a frame later', [first, next], [probe], 300],
+  ];
+  for (const stored of [false, true])
+    it.each(cases)(
+      `places the next, ${stored ? 'paged to a store, ' : ''}%s`,
+      async (_, now, later, start) => {
+        const history = stored ? { ms: 30, store: memoryStore() } : { ms: 5000 };
+        const m = mix<Row, Pose>(K, {
+          history: { ...history, every: 50, tape },
+          keyOf: (r) => r.id,
+        });
+        m.sync(0);
+        const s = m.span({ duration: 2000 });
+        m.sync(100);
+        for (const act of now) act(m, s);
+        expect(startOf(m, 'next')).toEqual([100 + start]);
+        m.sync(150);
+        for (const act of later) act(m, s);
+        let host = 700;
+        for (let t = 200; t <= host; t += 50) m.sync(t);
+        for (const to of [50, 100, 150]) {
+          if (stored) await m.prepare(to);
+          m.seek(to);
+          host += 160;
+          m.sync(host);
+          const ahead = host - m.now;
+          expect(startOf(m, 'next').map((t) => t - ahead)).toEqual([100 + start]);
+        }
+      },
+    );
 });

@@ -135,6 +135,9 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   // The staggers met end the voice on replay too, read or not.
   latest: { back: 'host', copy: 'share' },
   soonest: { back: 'host', copy: 'share' },
+  // Those met by the end of its cue frame, which a replay places it by.
+  cueStaggers: { back: 'host', copy: 'share' },
+  fitStaggers: { back: 'host', copy: 'share' },
   restedCount: { back: 'derived', copy: 'share' },
   restedRecords: { back: 'derived', copy: 'blank' },
   parked: { back: 'clock', copy: 'share' },
