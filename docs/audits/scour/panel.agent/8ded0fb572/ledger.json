@@ -4,7 +4,6 @@
  "files": [
   "packages/panel/src/agent.ts",
   "packages/panel/src/circles.ts",
-  "packages/panel/src/ids.ts",
   "packages/panel/src/offer.ts",
   "packages/panel/src/outline.ts",
   "packages/panel/src/picking.ts"
@@ -74,6 +73,61 @@
    "at": "2026-12-11T19:14:22.193Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2427278,
+   "minutes": 1.6292,
+   "at": "2026-12-23T04:35:34.304Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.24734879999999998,
+   "minutes": 1.5029333333333332,
+   "at": "2026-12-23T04:37:05.992Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1964472,
+   "minutes": 1.0038,
+   "at": "2026-12-23T04:38:08.256Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.209734,
+   "minutes": 1.17095,
+   "at": "2026-12-23T04:39:20.156Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.21308500000000002,
+   "minutes": 1.0680166666666666,
+   "at": "2026-12-23T04:40:27.116Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -145,17 +199,18 @@
    "sightings": [
     1,
     2,
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4
+     3
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D4",
@@ -331,6 +386,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "panel.index",
+    "id": "D27"
    }
   },
   {
@@ -597,6 +656,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "panel.index",
+    "id": "D28"
    }
   },
   {
@@ -622,6 +685,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "panel.index",
+    "id": "D29"
    }
   },
   {
@@ -642,6 +709,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "panel.index",
+    "id": "D30"
    }
   },
   {
@@ -662,6 +733,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "panel.index",
+    "id": "D31"
    }
   },
   {
@@ -692,6 +767,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "panel.index",
+    "id": "D32"
    }
   },
   {
@@ -715,6 +794,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "panel.index",
+    "id": "D33"
    }
   },
   {
@@ -738,6 +821,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "panel.index",
+    "id": "D34"
    }
   },
   {
@@ -1020,10 +1107,442 @@
      6
     ]
    }
+  },
+  {
+   "id": "D41",
+   "claim": "While page picking with a stationary pointer, the outline stays behind when the subject under it animates away",
+   "where": "packages/panel/src/picking.ts:35 (follow)",
+   "severity": "medium",
+   "scenario": "Arm picking over a moving Three.js subject in the live Three.js guide and hold the pointer still. The outline stays at the bounds from the last pointer event, even when that subject has moved away and another is under the pointer. The page hover needs to follow the current hit and its bounds as the scene moves.",
+   "size": "function",
+   "cause": "frame updates only run for row hover",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Circle overlays draw the wrong boundary when the screen mapping is nonlinear",
+   "where": "packages/panel/src/circles.ts:48 (Circles.draw)",
+   "severity": "low",
+   "scenario": "Supply a screen callback that projects the plotted plane through a tilted perspective camera, as the documented point-to-client-coordinate signature permits. The rendered ellipse passes through the mapped positive X and Y extrema but puts the opposite extrema at their reflections about the mapped center. Perspective does not preserve those midpoints, so the overlay disagrees with the voice boundary.",
+   "size": "design",
+   "cause": "three projected points are treated as an affine transform",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/panel/src/circles.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "A rebuilt mix can take the panel back after the user has explicitly selected another mix",
+   "where": "packages/panel/src/agent.ts:283 (pickMix)",
+   "severity": "medium",
+   "scenario": "Hold named mix A, then close it with no remaining member on its transport. Before the next animation frame, select another mix B and let the app recreate A. The queued adoption selects and holds A even though B was explicitly selected after the closure.",
+   "size": "function",
+   "cause": "an explicit selection leaves the pending rebuild hold live",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Releasing a hold that is pending across a rebuild does not cancel it, so the hold still returns",
+   "where": "packages/panel/src/agent.ts:349 (send)",
+   "severity": "medium",
+   "scenario": "A source client sends hold off in response to the selection clearing when its held mix closes. If the named mix returns before the next frame, the agent holds it anyway. The release only clears the live handle, which was already freed at closure.",
+   "size": "function",
+   "cause": "hold off leaves pending reacquisition live",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Releasing a hold during a mix switch can reinstall a watcher after the agent is disposed",
+   "where": "packages/panel/src/agent.ts:283 (pickMix)",
+   "severity": "medium",
+   "scenario": "Hold a mix, let its transport enter held-still state, and switch to a mix on another clock. If the original mix's onWake listener disposes the agent as Hold.free wakes the transport or its members, disposal removes the existing watcher. The interrupted switch then resumes and installs a new watcher on the other mix. A later dispose is a no-op, so the new watcher remains installed.",
+   "size": "function",
+   "cause": "mix switch continues after a reentrant release callback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "A throwing subscriber stops other panels from receiving state changes",
+   "where": "packages/panel/src/agent.ts:96 (emit)",
+   "severity": "medium",
+   "scenario": "Two subscribers share an agent. The first has a rendering error when handling the new selection, and the second is healthy. A mix switch commits the selection and changes its watcher, but the first subscriber's exception aborts dispatch before the second sees the selection and also skips the ensuing sample reset and list refresh.",
+   "size": "function",
+   "cause": "subscriber exceptions escape synchronous dispatch",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "A new subscriber can change the seek acknowledgment sent to other viewers",
+   "where": "packages/panel/src/agent.ts:512 (subscribe)",
+   "severity": "low",
+   "scenario": "After a viewer seek, subscribe and adjust the received hold event's mutable seekAck object while normalizing it for display. The initial event shares the agent's stored object, so the following hold event delivers the changed viewer or sequence to existing subscribers too.",
+   "size": "line",
+   "cause": "initial hold event bypasses the snapshot copy used by emit",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A throwing subject label can leave a hold on the previous clock after its selected mix closes",
+   "where": "packages/panel/src/agent.ts:448 (registry change listener)",
+   "severity": "medium",
+   "scenario": "Hold mix A on a transport it shares with B, then close A while B has a subject whose labelOf throws, for example while its backing application record is being removed. The registry tries to select B, but pickMix computes labels before changing curId or unwatching A. The selected id remains gone and the shared clock stays held until another command repairs it.",
+   "size": "function",
+   "cause": "registry recovery depends on successful subject labeling before switching",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Clicking an unrelated overlay can pick a DOM subject obscured beneath it",
+   "where": "packages/panel/src/picking.ts:78 (at)",
+   "severity": "medium",
+   "scenario": "Open an app menu or dialog over a DOM element listed as a subject, then arm picking and click the overlay. Neither the overlay nor its ancestors owns a subject, but elementsFromPoint returns elements behind it too. The picker selects the obscured subject even though the clicked element is outside that subject's DOM subtree.",
+   "size": "function",
+   "cause": "fallback traverses occluded DOM hit-test results",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "An unmount during page picking can install a watcher after the agent is disposed",
+   "where": "packages/panel/src/agent.ts:332 (page picking hooks)",
+   "severity": "medium",
+   "scenario": "Arm picking with two mixes and click a subject in the other mix. A subscriber disposes the agent in response to the disarmed event. The click handler still invokes the picked hook, which calls pickMix and installs a watch after dispose has already cleared the old one. A subsequent dispose returns immediately.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "function",
+   "cause": "click completion continues after synchronous teardown",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Reentrant subscribers can leave another subscriber with an inverted circles state",
+   "where": "packages/panel/src/agent.ts:96 (emit)",
+   "severity": "medium",
+   "scenario": "Use the synchronous reply sequence exercised by packages/panel/test/wire.test.ts directly against agent. Subscriber A sends circles off when it sees circles on. Subscriber B receives off in the nested broadcast and then on from the outer broadcast, leaving its last state on with the overlay already cleared.",
+   "size": "function",
+   "cause": "nested broadcasts interleave delivery",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Keyboard activation while picking can pick an unrelated scene subject at the viewport origin",
+   "where": "packages/panel/src/picking.ts:114 (onClick)",
+   "severity": "medium",
+   "scenario": "With picking armed, press Enter on a focused page button. The keyboard-generated click has no pointer location and reports zero coordinates. The custom scene picker can return a subject at the viewport origin before the button's event path is considered, and the button's activation is canceled.",
+   "size": "function",
+   "cause": "every click is treated as a pointer hit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Circle overlays drift when the viewport moves without a mix frame",
+   "where": "packages/panel/src/agent.ts:208 (drawCircles)",
+   "severity": "medium",
+   "scenario": "Show circles over a scrollable canvas whose screen callback uses getBoundingClientRect, pause the demo by stopping sync, and scroll the page. The circles are fixed to the viewport and keep the old screen coordinates while the canvas moves. The mapping is only read again on a mix frame or another panel command that draws circles.",
+   "fix": [
+    "packages/panel/src/circles.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "screen mapping refresh depends on mix frames",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A synchronous subscribe callback keeps receiving snapshots after the agent is disposed",
+   "where": "packages/panel/src/agent.ts:512 (subscribe)",
+   "severity": "low",
+   "scenario": "A subscriber disposes the agent when the initial mixes snapshot arrives, for example when it determines that the panel should close. Dispose clears the subscriber set, but the initial snapshot calls the same callback directly for every remaining event after teardown.",
+   "size": "function",
+   "cause": "initial snapshot bypasses subscription liveness",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A resume sent from the wake that acquiring a hold triggers is lost, so the hold stays",
+   "where": "packages/panel/src/agent.ts:272 (takeHold)",
+   "severity": "low",
+   "scenario": "A mix onWake listener sends hold off when acquiring the hold wakes it. The resume command sees hold still null and returns, then takeHold installs the acquired handle and publishes held.",
+   "size": "function",
+   "cause": "acquisition has no cancellation state while entry.hold runs",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A subject that has vanished remains selected after the subject list refreshes",
+   "where": "packages/panel/src/agent.ts:237 (sendSubjects)",
+   "severity": "medium",
+   "scenario": "Select a DOM subject, then drop it from a long-lived mix and remove it from the page. Once the mix stops listing it, the refresh removes its row but leaves its selection live and keeps a strong reference to the detached element until the user selects something else or closes the panel.",
+   "size": "function",
+   "cause": "list refresh never reconciles the current selection",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "An outline callback that disposes the agent can leave an overlay behind after disposal",
+   "where": "packages/panel/src/picking.ts:24 (redraw)",
+   "severity": "low",
+   "scenario": "An app tears down the agent during its custom outline callback and returns the rectangle it just computed. Disposal clears the outline, but the original redraw then uses the returned rectangle to create the fixed overlay again, with no future cleanup.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "drawing commits a callback result after its selection was cleared",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A delayed outline command can highlight a subject from the previous mix",
+   "where": "packages/panel/src/agent.ts:396 (send)",
+   "severity": "low",
+   "scenario": "Hover a subject row for mix A and deliver its outline command after switching to mix B. While A remains live, its subject ID remains in the global ID table and the command draws its outline, even though the row belongs to a mix that is no longer selected.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "line",
+   "cause": "outline command checks global identity without checking the selected mix",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Disposing the agent from a subscriber on the picked event can repopulate the subject owner cache after disposal",
+   "where": "packages/panel/src/agent.ts:296 (pickMix)",
+   "severity": "low",
+   "scenario": "A local subscriber disposes the agent when it receives a mix selection event → pickMix continues into sendSubjects and repopulates owners with subjects from every remaining live mix. Keeping the disposed Source then keeps those subjects alive despite dispose clearing owners.",
+   "size": "function",
+   "cause": "synchronous callbacks can dispose during event delivery",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 637,
- "reviewAt": "5bc8c7867401ecba86c1ab973cdb0b8ef8ba0aed",
+ "reviewAt": "e4ab2258b3214a37818e5260c50e2c826d783cff",
  "fixMoves": [
   {
    "run": 42,
@@ -1031,6 +1550,22 @@
    "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
    "to": "5bc8c7867401ecba86c1ab973cdb0b8ef8ba0aed",
    "changed": true
+  },
+  {
+   "run": 377,
+   "after": 6,
+   "from": "5bc8c7867401ecba86c1ab973cdb0b8ef8ba0aed",
+   "to": "964d12653d91611adc0ef67b0389ccbfa3b5381e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "964d12653d91611adc0ef67b0389ccbfa3b5381e",
+   "to": "e4ab2258b3214a37818e5260c50e2c826d783cff",
+   "kept": 0.939,
+   "lost": 1
   }
  ]
 }

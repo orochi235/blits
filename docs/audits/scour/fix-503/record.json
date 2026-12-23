@@ -1,0 +1,296 @@
+{
+ "run": 503,
+ "areas": [
+  {
+   "area": "panel.agent",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c15b46f7159fa812968f94763660a4164b11421b",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/circles.ts",
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/circles.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] a throwing subscriber stops the others (scour): fixed 5582fa857",
+       "sha": "5582fa857"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] reentrant replies invert another subscriber's circles state (scour): fixed 5582fa857",
+       "sha": "5582fa857"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] circles drift without a mix frame (scour): fixed d80a0014c. Cost, as ruled: one animation-frame loop runs while circles are on, a row is outlined, or picking is armed with the pointer on the page. While picking, the app's `pick` runs every frame.",
+       "sha": "d80a0014c"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] a release sent from the wake of taking a hold is lost (scour): fixed d32dfc9ba",
+       "sha": "d32dfc9ba"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] a rebuilt mix takes the panel back from an explicit pick (scour): fixed d32dfc9ba",
+       "sha": "d32dfc9ba"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] a mix switch goes on after the release callback disposes (scour): fixed b005038f2",
+       "sha": "b005038f2"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] a dispose on `picked` refills the subject owners (scour): fixed 5582fa857. Events now go out only after `sendSubjects` has run, and it returns once disposed. I checked this with a throwaway test and kept no permanent one.",
+       "sha": "5582fa857"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] releasing a pending hold does not cancel it (scour): fixed d32dfc9ba",
+       "sha": "d32dfc9ba"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] a delayed outline command outlines a subject of the previous mix (scour): fixed 988ed1cb0",
+       "sha": "988ed1cb0"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] a throwing label leaves the hold on a closed mix's clock (scour): fixed 78f83e485",
+       "sha": "78f83e485"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] a new subscriber can change the stored seek acknowledgment (scour): fixed 5582fa857",
+       "sha": "5582fa857"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] the first snapshot goes on after a dispose (scour): fixed 5582fa857",
+       "sha": "5582fa857"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] circles are wrong through a nonlinear `screen` (scour): fixed c7aafba59. Cost, as ruled: `screen` runs at least 32 times per circle per draw, where it ran 3 times, and more often for large or strongly curved circles.",
+       "sha": "c7aafba59"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] an outline callback that disposes leaves an overlay (scour): fixed 75493d251",
+       "sha": "75493d251"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour503-panel.agent-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 82,
+       "total": 82
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.4960466,
+     "minutes": 20.077683333333333
+    },
+    {
+     "n": 2,
+     "on": "3a6ee531696077aa3242f4e1f610612abce942c2",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "not a defect",
+       "line": "- [D50] An unmount during page picking installs a watcher after disposal (scour): not a defect (no longer applies). 9ef8711c8 made the page click one delivery unit, so a dispose on the disarm event runs only after the pick is complete. `delivery.test.ts`, \"say a pick on the page ended only once the pick is made\", covers this scenario and passes.",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "- [D41] The page-pick outline stays behind when the subject moves under a still pointer (scour): not a defect (no longer applies). b64946e6a added one frame loop that hit-tests the last pointer position again each frame and redraws the outline and circles. `follow.test.ts`, \"outlines what moves under a still pointer, and stops once the pointer leaves\", covers it and passes.",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] Clicking an unrelated overlay picks the DOM subject behind it (scour): fixed c998ba71b. The walk through covered elements is gone. Hover, frame and click now use only the topmost element and what holds it. The new test in `follow.test.ts` covers all three and failed before the fix.",
+       "sha": "c998ba71b"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] Keyboard activation while picking picks a scene subject at the viewport origin (scour): fixed 8180ba76d. A click with `detail` 0 skips the app's `pick` and looks only at its own path. With no subject there, the button still works and picking stays armed. This also covers a script's `el.click()`. The call is recorded in `docs/decisions.md`, and the new test in `agent.test.ts` failed before the fix.",
+       "sha": "8180ba76d"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour503-panel.agent-b2",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 82,
+       "total": 82
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.45867539999999996,
+     "minutes": 3.0611333333333333
+    }
+   ]
+  }
+ ],
+ "commit": "c15b46f7159fa812968f94763660a4164b11421b",
+ "on": "main",
+ "started": "2026-12-23T18:31:35.056Z"
+}

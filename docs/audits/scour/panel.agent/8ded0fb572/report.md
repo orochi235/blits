@@ -1,11 +1,11 @@
 # panel.agent: saturation
 
-Repeated blind reviews of the area `panel.agent` (6 files, 637 lines) at the frozen commit
+Repeated blind reviews of the area `panel.agent` (5 files, 637 lines) at the frozen commit
 `8ded0fb572`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (13.5%). The next defect should cost about $0.15. `skulkr scour report panel.agent` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D42 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report panel.agent` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,9 +18,14 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |       12 |  12 |       12 |  12 |   0 |          – |      – |        – | $0.22 |    $0.02 |     1.7 |
 |   2 | codex  |       15 |   6 |       18 |   9 |   9 |       20.3 |    2.3 |    11.1% | $0.15 |    $0.02 |     1.7 |
 |   3 | codex  |       13 |   3 |       21 |   9 |   5 |       26.4 |    5.4 |    14.5% | $0.23 |    $0.03 |     1.8 |
-|   4 | codex  |        8 |   7 |       28 |  16 |   5 |       47.2 |   19.2 |    27.6% | $0.37 |    $0.03 |     1.9 |
-|   5 | codex  |        7 |   3 |       31 |  15 |   9 |       41.0 |   10.0 |    21.0% | $0.33 |    $0.04 |     1.9 |
-|   6 | codex  |       10 |   2 |       33 |  12 |  11 |       38.5 |    5.5 |    13.5% | $0.38 |    $0.05 |     2.0 |
+|   4 | codex  |        8 |   7 |       28 |  16 |   5 |       47.2 |   19.2 |    28.2% | $0.37 |    $0.03 |     1.9 |
+|   5 | codex  |        7 |   3 |       31 |  15 |   9 |       41.0 |   10.0 |    21.4% | $0.33 |    $0.04 |     1.9 |
+|   6 | codex  |       10 |   2 |       33 |  12 |  11 |       38.5 |    5.5 |    13.7% | $0.38 |    $0.05 |     2.0 |
+|   7 | codex  |        9 |   9 |       42 |  21 |  11 |       59.2 |   17.2 |    24.5% | $0.24 |    $0.05 |     1.6 |
+|   8 | codex  |        9 |   5 |       47 |  22 |  15 |       61.1 |   14.1 |    22.5% | $0.25 |    $0.05 |     1.5 |
+|   9 | codex  |        9 |   3 |       50 |  22 |  15 |       64.3 |   14.3 |    20.7% | $0.20 |    $0.05 |     1.0 |
+|  10 | codex  |        7 |   1 |       51 |  21 |  15 |       64.2 |   13.2 |    18.5% | $0.21 |    $0.05 |     1.2 |
+|  11 | codex  |        6 |   1 |       52 |  21 |  15 |       65.4 |   13.4 |    17.7% | $0.21 |    $0.05 |     1.1 |
 
 ## Estimates
 
@@ -29,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       13 |       13.9 |    0.9 |     6.4% |       – |
-| all sources | Chao2     |         6 |       33 |        6.0 |    5.5 |    13.5% |       – |
+| codex       | Chao2     |         5 |       19 |       27.1 |    8.1 |    18.4% |       – |
+| all sources | Chao2     |        11 |       52 |       11.0 |   13.4 |    17.7% |       – |
 
 ## Defects
 
@@ -40,7 +45,7 @@ Each source's column counts the occasions that found the defect.
 |-----|--------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------|------:|------:|----------|
 | D1  | A throwing arming subscriber leaves the agent partially disposed                                                   | packages/panel/src/agent.ts:346 (dispose)                  |     1 |     3 | medium   |
 | D2  | An initial subscription error leaves the callback subscribed                                                       | packages/panel/src/agent.ts:367 (subscribe)                |     1 |     3 | medium   |
-| D3  | Circle overlays misrepresent bounds under unequal axis scaling                                                     | packages/panel/src/circles.ts:49 (Circles.draw)            |     1 |     4 | medium   |
+| D3  | Circle overlays misrepresent bounds under unequal axis scaling                                                     | packages/panel/src/circles.ts:49 (Circles.draw)            |     1 |     3 | medium   |
 | D4  | Page picking can use an obsolete mix owner                                                                         | packages/panel/src/agent.ts:268 (page owner hook)          |     1 |     3 | medium   |
 | D5  | An around voice can stay unbounded in the panel after the first plot                                               | packages/panel/src/agent.ts:100 (voices)                   |     1 |     3 | medium   |
 | D6  | The agent cannot select an undefined subject from its own list                                                     | packages/panel/src/agent.ts:254 (pickSubject)              |     1 |     3 | medium   |
@@ -78,3 +83,22 @@ Each source's column counts the occasions that found the defect.
 | D38 | Custom page picking cannot select a subject whose value is undefined                                               | packages/panel/src/picking.ts:39 (at)                      |     5 |     2 | low      |
 | D39 | The page hover outline stays visible when the pointer leaves the document                                          | packages/panel/src/picking.ts:87 (arm)                     |     6 |     1 | low      |
 | D40 | Scrolling leaves a visible outline at the subject's old screen coordinates                                         | packages/panel/src/picking.ts:21 (outline)                 |     6 |     1 | medium   |
+| D41 | While page picking with a stationary pointer, the outline stays behind when the subject under it animates away     | packages/panel/src/picking.ts:35 (follow)                  |     7 |     4 | medium   |
+| D42 | Circle overlays draw the wrong boundary when the screen mapping is nonlinear                                       | packages/panel/src/circles.ts:48 (Circles.draw)            |     7 |     5 | low      |
+| D43 | A rebuilt mix can take the panel back after the user has explicitly selected another mix                           | packages/panel/src/agent.ts:283 (pickMix)                  |     7 |     4 | medium   |
+| D44 | Releasing a hold that is pending across a rebuild does not cancel it, so the hold still returns                    | packages/panel/src/agent.ts:349 (send)                     |     7 |     4 | medium   |
+| D45 | Releasing a hold during a mix switch can reinstall a watcher after the agent is disposed                           | packages/panel/src/agent.ts:283 (pickMix)                  |     7 |     3 | medium   |
+| D46 | A throwing subscriber stops other panels from receiving state changes                                              | packages/panel/src/agent.ts:96 (emit)                      |     7 |     3 | medium   |
+| D47 | A new subscriber can change the seek acknowledgment sent to other viewers                                          | packages/panel/src/agent.ts:512 (subscribe)                |     7 |     1 | low      |
+| D48 | A throwing subject label can leave a hold on the previous clock after its selected mix closes                      | packages/panel/src/agent.ts:448 (registry change listener) |     7 |     2 | medium   |
+| D49 | Clicking an unrelated overlay can pick a DOM subject obscured beneath it                                           | packages/panel/src/picking.ts:78 (at)                      |     7 |     1 | medium   |
+| D50 | An unmount during page picking can install a watcher after the agent is disposed                                   | packages/panel/src/agent.ts:332 (page picking hooks)       |     8 |     1 | medium   |
+| D51 | Reentrant subscribers can leave another subscriber with an inverted circles state                                  | packages/panel/src/agent.ts:96 (emit)                      |     8 |     1 | medium   |
+| D52 | Keyboard activation while picking can pick an unrelated scene subject at the viewport origin                       | packages/panel/src/picking.ts:114 (onClick)                |     8 |     1 | medium   |
+| D53 | Circle overlays drift when the viewport moves without a mix frame                                                  | packages/panel/src/agent.ts:208 (drawCircles)              |     8 |     2 | medium   |
+| D54 | A synchronous subscribe callback keeps receiving snapshots after the agent is disposed                             | packages/panel/src/agent.ts:512 (subscribe)                |     8 |     2 | low      |
+| D55 | A resume sent from the wake that acquiring a hold triggers is lost, so the hold stays                              | packages/panel/src/agent.ts:272 (takeHold)                 |     9 |     1 | low      |
+| D56 | A subject that has vanished remains selected after the subject list refreshes                                      | packages/panel/src/agent.ts:237 (sendSubjects)             |     9 |     1 | medium   |
+| D57 | An outline callback that disposes the agent can leave an overlay behind after disposal                             | packages/panel/src/picking.ts:24 (redraw)                  |     9 |     2 | low      |
+| D58 | A delayed outline command can highlight a subject from the previous mix                                            | packages/panel/src/agent.ts:396 (send)                     |    10 |     1 | low      |
+| D59 | Disposing the agent from a subscriber on the picked event can repopulate the subject owner cache after disposal    | packages/panel/src/agent.ts:296 (pickMix)                  |    11 |     1 | low      |
