@@ -2,9 +2,12 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { HistoryMiss } from '../../../src/engine/history/paging.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { projectAll } from '../../../src/engine/history/tape/project.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { slew } from '../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
+import type { Placed } from '../../../src/engine/time/anchor.js';
+import { outTarget } from '../../../src/engine/time/place.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import type { Handle, Mix, MixOptions, Patch } from '../../../src/types.js';
@@ -609,6 +612,48 @@ describe('history with a store', () => {
       expect({ ...p.probe(a) }).toEqual(seen.get(t));
       expect(p.assess(a)).toEqual({ x: 'exact', gain: 'exact' });
     }
+  });
+});
+
+describe('a read back and a seek to before a rate change, once a mark after it has paged', () => {
+  // The clock at 60 reads the mark as 100, and the one set at 80 reads it as 90.
+  async function played() {
+    const m = mix<string, { x: number }>(kit<{ x: number }>({ x: sum() }), {
+      history: { ms: 50, tape, store: memoryStore() },
+    }) as Mixer<string, { x: number }>;
+    m.sync(0);
+    m.announce('hit', { at: 100, score: 's' });
+    m.cue({
+      patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+      anchor: { out: { after: { name: 'hit', score: 's' } } },
+      name: 'until the hit',
+    });
+    let frame = 0;
+    for (let t = 20; t <= 400; t += 20) {
+      m.sync(t);
+      if (t === 60) frame = m.seq;
+      if (t === 80) m.rate = 0.5;
+      m.probe('a');
+    }
+    await m.prepare(0);
+    return { m, frame };
+  }
+  // What the voice's anchor answers there, which `place` puts its fade out by.
+  const outOf = (m: Mixer<string, { x: number }>) => {
+    const voice = m.cued.find((v) => v.spec.name === 'until the hit') as (typeof m.cued)[number];
+    return outTarget(m, voice, voice.spec.anchor as Placed, false);
+  };
+
+  it.each(['time', 'frame'])('answers the mark alike, by %s', async (by) => {
+    const { m, frame } = await played();
+    const to = by === 'time' ? 65 : { frame };
+    let read: number | null | undefined;
+    projectAll(m.transport, to, undefined, undefined, undefined, false, (copies) => {
+      read = outOf(copies.get(m as never) as never);
+    });
+    expect(read).toBe(100);
+    m.seek(to);
+    expect(outOf(m)).toBe(100);
   });
 });
 

@@ -16,6 +16,7 @@ import type { Snap, Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
 import { place } from '../../time/place.js';
+import { unfixAhead } from '../../time/transport/announce.js';
 import { changedAsleep } from '../../time/transport/doze.js';
 import { HELD } from '../../time/transport/stamps.js';
 import type { Frame, Transport } from '../../time/transport/transport.js';
@@ -512,8 +513,7 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
   transport.undrop(seq, t === frame.at);
   // What history kept after the frame is let go; the tape holds the calls that made it.
   transport.announced = transport.announced.filter((a) => a.seq <= seq);
-  // A mark still ahead of the moment sought is read through the clocks played on from there.
-  for (const a of transport.announced) if (a.t !== undefined && a.t > t) a.t = undefined;
+  unfixAhead(transport.announced, u);
   transport.frames.set(transport.frames.all().filter((f) => f.seq <= seq));
   if (transport.pacedSeq > seq) {
     transport.pace = null;

@@ -5,6 +5,7 @@ import { Mixer } from '../../mix/mixer.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
+import { unfixAhead } from '../../time/transport/announce.js';
 import { motionWakeAt } from '../../time/transport/doze.js';
 import { type Frame, Transport } from '../../time/transport/transport.js';
 import { fadesThen } from '../../voice/fade.js';
@@ -109,6 +110,7 @@ export function projectAll(
   c.announced = (
     ahead ? transport.announced : transport.announced.filter((a) => within(cut, a.seq))
   ).map((a) => ({ ...a }));
+  if (!ahead && kept) unfixAhead(c.announced, u);
   const copies = new Map<Mixer<unknown, unknown>, Mixer<unknown, unknown>>();
   // Read back, a mix dropped after the cut is on, as a seek there puts it back.
   let members = stopped === undefined ? transport.members : [stopped];

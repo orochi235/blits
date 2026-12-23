@@ -29,6 +29,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   the values `touch(subject)` had recorded in that frame, before and after it, so a read back could show another subject's value, or call a
   channel `exact` whose step had read a value since replaced. A touch of one subject no longer shows in what another reads back.
 
+- A read back to before a rate change times a paged mark still ahead of it by the rate then, as a seek there does, and both
+  tell a mark ahead by host time, so one behind a clock that later ran backward is timed right too.
+
 - Pages loaded by `prepare` and never read are let go of after `history.ms` of host time on a paused mix with nothing left to page, where they stayed for good.
 
 - A history store is given the host fields a touched subject read where `keyOf` threw at the first probe and answered at the next.

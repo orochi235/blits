@@ -54,6 +54,15 @@ export function announce(
   });
 }
 
+/**
+ * Unfixes the marks still ahead of host time `u`, where a seek or a read back lands: they are read
+ * through the clocks in force there, not those a store fixed them by later. By host time, since a
+ * clock run backward can read an earlier mix time at a mark still ahead.
+ */
+export function unfixAhead(marks: readonly Announced[], u: number): void {
+  for (const a of marks) if (a.t !== undefined && a.at > u) a.t = undefined;
+}
+
 /** Lands marks announced as now before the first sync. */
 export function stampAnnounced(transport: Transport): void {
   for (const a of transport.announced) if (Number.isNaN(a.at)) a.at = transport.u;
