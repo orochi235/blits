@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Grids set on a transport and a mix on it after a seek back all stand once the mixes play past the last recorded call. Turning a
+  mix's off and then the transport's on lost the transport's.
+
 - A `grid` set while the mix runs back starts at the time it was written, however the mix gets there. Turned round or paused before that
   time, the mix took it at once.
 - A `grid` set after a call has cut off the recorded ones stands. One set earlier, over those recorded calls, took its place at the next sync.

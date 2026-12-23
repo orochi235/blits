@@ -145,4 +145,71 @@ describe('grid writes', () => {
     m.sync(650);
     expect(m.grid).toBe(30);
   });
+
+  describe('held at both levels and then made for real', () => {
+    /** Seeks back before a recorded call, runs `write`, and plays past the call. */
+    const held = (recorded: (t: Transport, m: Mix<Dot, Pose>) => void, write: typeof recorded) => {
+      const t = transport({ history });
+      const m = on(t);
+      recorded(t, m);
+      t.sync(0);
+      t.sync(500);
+      on(t);
+      t.sync(600);
+      t.seek(200);
+      write(t, m);
+      t.sync(650);
+      const grids = () => [t.grid, m.grid, x(m)];
+      const short = grids();
+      t.sync(1000);
+      const past = grids();
+      const made = t.now;
+      // Taped as calls of their own, which a replay makes again.
+      t.sync(1100);
+      t.seek(100);
+      t.seek(made);
+      expect(grids()).toEqual(past);
+      return { short, past };
+    };
+    it('a mix off, then the transport on', () => {
+      const { short, past } = held(
+        (_t, m) => {
+          m.grid = 50;
+        },
+        (t, m) => {
+          m.grid = 0;
+          t.grid = 25;
+        },
+      );
+      expect(short.slice(0, 2)).toEqual([25, 25]);
+      expect(past.slice(0, 2)).toEqual([25, 25]);
+    });
+    it('the transport off, then a mix on', () => {
+      const { past } = held(
+        (t) => {
+          t.grid = 50;
+        },
+        (t, m) => {
+          t.grid = 0;
+          m.grid = 25;
+        },
+      );
+      expect(past.slice(0, 2)).toEqual([0, 25]);
+    });
+    it('both moved to one new grid', () => {
+      const { past } = held(
+        (t, m) => {
+          m.grid = 50;
+          t.grid = 50;
+        },
+        (t, m) => {
+          t.grid = 0;
+          m.grid = 0;
+          t.grid = 25;
+          m.grid = 25;
+        },
+      );
+      expect(past.slice(0, 2)).toEqual([25, 25]);
+    });
+  });
 });
