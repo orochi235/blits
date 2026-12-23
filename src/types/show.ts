@@ -144,7 +144,8 @@ export interface Show {
   /**
    * The host's length for it, ms. For a kind cue with a numeric start and neither a `length` nor an
    * `end`, `play` reads it as the default end and as the {@link KindInput.length | `length`} its
-   * factory is given. A cue that freezes after gets that length and no end. It does not stop the show.
+   * factory is given. A voice that freezes after gets no end from it, unless it is a motion. It does not
+   * stop the show.
    */
   duration?: number;
   cues: readonly Cue[];
