@@ -54,6 +54,8 @@ section here.
   hears of the change it was drawn for.
 - A voice's circle is drawn along its real boundary through any `screen`, a perspective camera's among them,
   and left out where `screen` gives no finite point. It was an ellipse fitted to three points.
+- Picking on the page takes the element clicked and what holds it, and no longer a subject behind it: a click
+  on a menu or dialog open over a listed element is a miss.
 
 ## 3.0.0
 

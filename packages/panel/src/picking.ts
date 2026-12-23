@@ -29,14 +29,9 @@ function* outward(el: Element | null): Generator<Element> {
     }
 }
 
-const stackAt = ({ x, y }: Point): Element[] =>
-  typeof document.elementsFromPoint === 'function'
-    ? document.elementsFromPoint(x, y)
-    : [document.elementFromPoint(x, y)].filter((el): el is Element => el !== null);
-
 /** The path an event at a point would have: a finished event's own is empty. */
 function pathAt(p: Point): Element[] {
-  let el = stackAt(p)[0] ?? null;
+  let el = document.elementFromPoint(p.x, p.y);
   for (;;) {
     // Hit testing the document returns a shadow root's host.
     const inner: Element | null = el?.shadowRoot?.elementFromPoint?.(p.x, p.y) ?? null;
@@ -99,19 +94,11 @@ export function picking(
       const e = hooks.owner(custom);
       if (e !== undefined) return [custom, e];
     }
-    // The event path reaches inside an open shadow root even when document hit testing
-    // returns its host.
+    // Only the topmost element and what holds it: one it covers is not what was pointed at.
     for (const el of path) {
       if (!(el instanceof Element)) continue;
       const e = hooks.owner(el);
       if (e !== undefined) return [el, e];
-    }
-    for (const el of stackAt({ x, y })) {
-      if (el === box.el || opts.ignore?.contains(el)) continue;
-      for (let n: Element | null = el; n !== null; n = n.parentElement) {
-        const e = hooks.owner(n);
-        if (e !== undefined) return [n, e];
-      }
     }
     return undefined;
   };

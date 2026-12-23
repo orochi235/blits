@@ -284,7 +284,6 @@ describe('the agent', () => {
     const { a, last } = setup();
     a.send({ kind: 'arm', on: true });
     expect(last('arming')?.on).toBe(true);
-    document.elementsFromPoint = () => [inner, card, document.body];
     inner.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 5, clientY: 5 }));
     expect(last('arming')?.on).toBe(false);
     const picked = last('picked');
@@ -330,7 +329,6 @@ describe('the agent', () => {
     m.cue({ patch: clock, subjects: [mesh] });
     const { a, last } = setup({ pick: () => mesh });
     a.send({ kind: 'arm', on: true });
-    document.elementsFromPoint = () => [document.body];
     document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 1, clientY: 1 }));
     expect(last('subjects')?.subjects.find((s) => s.id === last('picked')?.subject)?.label).toBe(
       'mesh',
@@ -348,7 +346,6 @@ describe('the agent', () => {
     const ids = last('mixes')?.mixes ?? [];
     a.send({ kind: 'mix', id: ids.find((x) => x.name === 'agent-meshes')?.id as number });
     a.send({ kind: 'arm', on: true });
-    document.elementsFromPoint = () => [document.body];
     document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 1, clientY: 1 }));
     expect(last('picked')?.mix).toBe(ids.find((x) => x.name === 'agent-field')?.id);
     expect(last('picked')?.subject).not.toBeNull();
@@ -679,13 +676,8 @@ it('picks a registered child in an open shadow root', () => {
   const id = last('mixes')?.mixes.find((x) => x.name === 'agent-shadow')?.id as number;
   a.send({ kind: 'mix', id });
   a.send({ kind: 'arm', on: true });
-  const hit = vi.spyOn(document, 'elementsFromPoint').mockReturnValue([host]);
-  try {
-    button.dispatchEvent(new MouseEvent('click', { composed: true, bubbles: true }));
-    expect(last('picked')).toMatchObject({ mix: id, subject: expect.any(Number) });
-  } finally {
-    hit.mockRestore();
-  }
+  button.dispatchEvent(new MouseEvent('click', { composed: true, bubbles: true }));
+  expect(last('picked')).toMatchObject({ mix: id, subject: expect.any(Number) });
 });
 
 it('clears the page hover outline on entering the panel', () => {

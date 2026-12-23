@@ -58,7 +58,7 @@ const circles = () => document.querySelector('[data-blits-panel="circles"]');
 const move = (el: Element) =>
   el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, composed: true }));
 const under = (el: () => Element) => {
-  document.elementsFromPoint = () => [el()];
+  document.elementFromPoint = el;
 };
 
 it('keeps circles where the page shows them while the mix is not synced', () => {
@@ -147,4 +147,20 @@ it('goes on after the app’s own pick, outline or screen throws, leaving nothin
     expect(box()).not.toBeNull();
     expect(circles()).not.toBeNull();
   }
+});
+
+it('takes what covers a subject for a miss, by pointer, by frame and by click', () => {
+  const card = document.body.appendChild(document.createElement('section'));
+  const menu = document.body.appendChild(document.createElement('menu'));
+  const { a, events } = setup([card], { outline: () => new DOMRect(1, 1, 1, 1) });
+  document.elementsFromPoint = () => [menu, card, document.body];
+  under(() => menu);
+  a.send({ kind: 'arm', on: true });
+  move(menu);
+  expect(box()).toBeNull();
+  frame();
+  expect(box()).toBeNull();
+  events.length = 0;
+  menu.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  expect(events.map((e) => e.kind)).toEqual(['arming']);
 });
