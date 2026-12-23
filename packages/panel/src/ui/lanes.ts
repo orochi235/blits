@@ -1,13 +1,16 @@
 import type { MarkInfo, VoiceInfo } from '../protocol.js';
 import { AHEAD_CAP_MS, AHEAD_MS, WINDOW_MS } from '../store.js';
-import { voiceHue } from './hue.js';
 
 /** One voice's stretch of the plan. */
 export interface Span {
   voice: number;
   label: string;
   marks: MarkInfo[];
-  /** Its start, or -Infinity where that lies before what was listed. */
+  /**
+   * Its start, or -Infinity where that lies before what was listed. A voice canceled before it
+   * began has its end here too, and one whose cancellation is still ahead starts after it ends:
+   * neither plays.
+   */
   from: number;
   /** Its end, or Infinity where none is known: it loops for good, or ends past the cap. */
   to: number;
@@ -18,7 +21,6 @@ export interface Lane {
   /** Unique among the lanes: `track:` and the track's name, or `voice:` and the id of a voice with none. */
   key: string;
   label: string;
-  hue: number;
   spans: Span[];
   /** Where its earliest voice starts. */
   from: number;
@@ -65,6 +67,7 @@ export function lanesOf(
     s.marks.push(m);
     if (m.mark === 'start') s.from = m.at;
     if (m.mark === 'end') s.to = m.at;
+    if (m.unplayed) s.from = s.to = m.at;
   }
   for (const v of voices) if (playing.has(v.state)) span(v.id, v.name, v.track);
 
@@ -73,7 +76,7 @@ export function lanesOf(
     const key = track === null ? `voice:${s.voice}` : `track:${track}`;
     let lane = byKey.get(key);
     if (lane === undefined) {
-      lane = { key, label: track ?? s.label, hue: voiceHue(s.voice), spans: [], from: s.from };
+      lane = { key, label: track ?? s.label, spans: [], from: s.from };
       byKey.set(key, lane);
     }
     lane.spans.push(s);
@@ -97,8 +100,9 @@ export function lanesIn(lanes: readonly Lane[], [lo, hi]: readonly [number, numb
 }
 
 /**
- * The span the plan and plots share: back to the first sample, or the earliest mark within the
- * plots' window, and ahead `AHEAD_MS`, stretched to the furthest mark up to `AHEAD_CAP_MS`.
+ * The span the plan and plots share: back to the first sample, or to the earliest mark within the
+ * plots' window where that is earlier, and ahead `AHEAD_MS`, stretched to the furthest mark up to
+ * `AHEAD_CAP_MS`. On a mix running back, the marks before the first sample are those to come.
  */
 export function axisOf(
   head: number,
@@ -108,13 +112,13 @@ export function axisOf(
   const first = times[0];
   const last = times[times.length - 1];
   if (!Number.isFinite(head)) return [first ?? 0, Math.max((first ?? 0) + 1, last ?? 1)];
-  let earliest = head - AHEAD_MS;
+  let earliest = first ?? head - AHEAD_MS;
   let furthest = head + AHEAD_MS;
   for (const m of marks) {
     if (m.at < earliest) earliest = m.at;
     if (m.at > furthest) furthest = m.at;
   }
-  const from = first ?? Math.max(head - WINDOW_MS, earliest);
+  const from = Math.min(first ?? head, Math.max(head - WINDOW_MS, earliest));
   const to = Math.max(Math.min(furthest, head + AHEAD_CAP_MS), last ?? head);
   return [from, Math.max(from + 1, to)];
 }

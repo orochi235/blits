@@ -49,8 +49,13 @@ export interface Sample {
   /** By channel: the color it shows, then an ordered blend mode's layers, bottom first. */
   colors?: Record<string, string[]>;
   weights: Record<number, number>;
-  /** The host did not read the subject this frame, so the panel read it. */
+  /** The host did not read the subject this frame, or not every channel of it, so the panel read the rest. */
   read: boolean;
+  /**
+   * With `read`, the keys of `values` and `colors` the panel read, where the host pulled the others.
+   * Left out where the panel read them all, and by older agents: then `read` speaks for every key.
+   */
+  readKeys?: string[];
 }
 
 /**
@@ -68,6 +73,8 @@ export interface MarkInfo {
   tags: string[];
   /** Its voice's track; null for none, or for an announced mark. */
   track: string | null;
+  /** Its voice was canceled before it began, so it never played. Left out otherwise, and by older agents. */
+  unplayed?: true;
 }
 
 export interface HoldInfo {

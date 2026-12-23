@@ -15,6 +15,7 @@ export const sampleOf = (
   let pose: unknown;
   for (const p of frame.probed) if (sameSubject(p.subject, subject)) pose = p.pose;
   let read = false;
+  let readKeys: string[] | undefined;
   if (pose === undefined) {
     const pulled = pulledPose(e, frame.pulled, subject);
     pose = pulled;
@@ -23,6 +24,11 @@ export const sampleOf = (
         const whole = e.read(subject);
         pose = pulled === undefined ? whole : { ...(whole as object), ...pulled };
         read = true;
+        if (pulled !== undefined) {
+          const rest = Object.entries(whole as object).filter(([k]) => !Object.hasOwn(pulled, k));
+          const { values, colors } = readPose(Object.fromEntries(rest), e);
+          readKeys = [...Object.keys(values), ...Object.keys(colors)];
+        }
       } catch {
         if (pulled === undefined) return null;
       }
@@ -32,7 +38,9 @@ export const sampleOf = (
     try {
       weights[h.id] = h.weightOf(subject);
     } catch {}
-  return { now: frame.now, ...readPose(pose, e), weights, read };
+  const sample: Sample = { now: frame.now, ...readPose(pose, e), weights, read };
+  if (readKeys !== undefined) sample.readKeys = readKeys;
+  return sample;
 };
 
 export const backfill = (e: Watched, subject: unknown): Sample[] => {

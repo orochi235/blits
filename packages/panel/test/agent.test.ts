@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { agent } from '../src/agent.js';
 import { flatten } from '../src/pose.js';
 import type { Event } from '../src/protocol.js';
+import { Samples } from '../src/store.js';
 
 interface Pose {
   x: number;
@@ -686,4 +687,39 @@ it('frees a hold when its wake synchronously disposes the agent', () => {
       .entries()
       .find((entry) => entry.id === id)?.held,
   ).toBe(false);
+});
+
+it("says which of the picked subject's channels the panel read, channel by channel", () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-read-keys', history: { ms: 1000 } });
+  m.cue({ patch: clock, start: 0, subjects: ['s'] });
+  m.sync(0);
+  m.sync(100);
+  const { a, events, last } = setup();
+  a.send({
+    kind: 'mix',
+    id: last('mixes')?.mixes.find((x) => x.name === 'agent-read-keys')?.id as number,
+  });
+  a.send({ kind: 'subject', id: last('subjects')?.subjects[0]?.id as number });
+  const kept = new Samples();
+  const drain = () => {
+    for (const e of events.splice(0))
+      if (e.kind === 'samples') for (const s of e.samples) kept.push(s);
+    return [...kept.series().panelRead];
+  };
+  const all = ['x', 'at[0]', 'at[1]'];
+  expect(drain()).toEqual(all); // backfilled
+  const reads: [() => void, string[]][] = [
+    [() => m.probe('s'), []],
+    [() => m.pull(['s'], { x: new Float64Array(1), at: new Float64Array(2) }), []],
+    [() => m.pull(['s'], { x: new Float64Array(1) }), ['at[0]', 'at[1]']],
+    [() => m.pull(['s'], { at: new Float64Array(2) }), ['x']],
+    [() => m.probe('another'), all],
+  ];
+  m.sync(200);
+  drain();
+  reads.forEach(([read, panel], i) => {
+    read();
+    m.sync(300 + i * 100);
+    expect(drain()).toEqual(panel);
+  });
 });

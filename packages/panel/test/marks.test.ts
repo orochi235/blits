@@ -1,10 +1,14 @@
-import { kit, mix, sum, watched } from '@msb235/blits';
+import { HistoryMiss, kit, mix, patch, sum, watched } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { marksOf } from '../src/marks.js';
+import { lanesOf } from '../src/ui/lanes.js';
 
-function clock() {
-  const m = mix(kit({ x: sum() }), { name: 'test-marks', history: { ms: 20_000, tape } });
+const still = patch<unknown, { x: number }>(100, () => ({ x: 1 }), { writes: ['x'] });
+
+function clock(kept = true) {
+  const history = kept ? { ms: 20_000, tape } : undefined;
+  const m = mix<unknown, { x: number }>(kit({ x: sum() }), { name: 'test-marks', history });
   const e = watched()
     .entries()
     .find((entry) => entry.mix === m);
@@ -48,4 +52,76 @@ it('shows late host marks reached by a slow ramp to a pause', () => {
   } finally {
     m.close();
   }
+});
+
+describe('a cue canceled before it begins', () => {
+  /** Each voice's stretch of the plan, by name. */
+  const spans = (e: Parameters<typeof marksOf>[0], backMs: number) =>
+    Object.fromEntries(
+      lanesOf(marksOf(e, backMs), []).lanes.flatMap((l) =>
+        l.spans.map((s) => [s.label, [s.from, s.to]]),
+      ),
+    );
+
+  it('has no stretch of the plan, while a voice that began before the window keeps its own', () => {
+    const { m, e } = clock();
+    try {
+      m.sync(0);
+      const real = m.cue({ patch: still, start: 0, loop: true, name: 'real' });
+      const cut = m.cue({ patch: still, start: 1900, loop: true, name: 'cut' });
+      cut.fade({ at: 1850, over: 0 });
+      // Starts past what the plan lists, and is canceled within it.
+      const far = m.cue({ patch: still, start: 60_000, loop: true, name: 'far' });
+      far.fade({ at: 5000, over: 0 });
+      m.sync(1700);
+      // Its cancellation still ahead: it would start after it ends.
+      expect(spans(e, 1000).cut).toEqual([1900, 1850]);
+      real.fade({ over: 100 });
+      m.sync(1860);
+      const after = {
+        real: [Number.NEGATIVE_INFINITY, 1800],
+        cut: [1850, 1850],
+        far: [5000, 5000],
+      };
+      expect(spans(e, 1000)).toEqual(after);
+      expect(marksOf(e, 1000).filter((k) => k.voice === cut.id && k.mark === 'end')).toHaveLength(
+        1,
+      );
+      m.rate = -1;
+      m.sync(1865);
+      expect(spans(e, 1000)).toMatchObject({ real: after.real, cut: after.cut });
+    } finally {
+      m.close();
+    }
+  });
+
+  it('is not told apart where the marks before the window are paged out', () => {
+    const { m, e } = clock();
+    try {
+      m.sync(0);
+      m.cue({ patch: still, start: 100, loop: true, name: 'cut' }).fade({ at: 50, over: 0 });
+      m.sync(60);
+      const marks = m.marks.bind(m);
+      vi.spyOn(m, 'marks').mockImplementation((from, to) => {
+        if (from === Number.NEGATIVE_INFINITY) throw new HistoryMiss('', 'mark', 0);
+        return marks(from, to);
+      });
+      expect(spans(e, 1000)).toEqual({ cut: [Number.NEGATIVE_INFINITY, 50] });
+    } finally {
+      m.close();
+    }
+  });
+
+  it('draws nothing of its own on a mix without history, before or after', () => {
+    const { m, e } = clock(false);
+    try {
+      m.sync(0);
+      m.cue({ patch: still, start: 100, loop: true, name: 'cut' }).fade({ at: 50, over: 0 });
+      expect(spans(e, 1000)).toEqual({ cut: [100, 50] });
+      m.sync(60);
+      expect(spans(e, 1000)).toEqual({});
+    } finally {
+      m.close();
+    }
+  });
 });

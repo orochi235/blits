@@ -16,6 +16,22 @@ section here.
 - The subject filter wraps below the pick button when the sidebar is too narrow to show both.
 - The floating panel and its collapsed pill fit beside classic scrollbars.
 - The floating window fits the available height when mobile browser bars are visible.
+- A voice that runs past the plan's axis is drawn over the time it plays: its arrow no longer begins
+  before the voice does, names the voice on hover, and stays clear of the arrow on the next row.
+- Voices that share a track each keep their own hue in the plan, the one their weight is plotted in. A
+  tick where marks of several voices land is gray.
+- A cue canceled before it begins shows its marks in the plan and no bar. It had one from the left
+  edge to its cancellation, as if it had played. `MarkInfo` carries an optional `unplayed`.
+- "read, not shown" marks only the channels the panel read itself. Pulling some of a subject's channels
+  had it on them all, and it was on the `weightOf` plot, whose weights are never read that way. `Sample`
+  carries an optional `readKeys`, and `Samples.series()` a `panelRead`.
+- Hovering a `ChannelPlot` where lines coincide or cross names them all, where it named only the top one.
+- `ChannelPlot` draws values past `1e300` where they lie on its axis. It drew them outside the plot, so a
+  channel that stays at `1e308` showed nothing.
+- Picking a subject keeps the plan's marks from before its first sample on the axis. On a mix running
+  backward those are the marks to come, and they vanished.
+- `ColorStrip` keeps its last pixel for the color shown there when a later sample starts right at the end of
+  its `range`.
 
 ## 3.0.0
 

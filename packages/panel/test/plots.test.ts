@@ -1,6 +1,9 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { VoiceInfo } from '../src/protocol.js';
-import { weightSeriesFor } from '../src/ui/Plots.js';
+import type { Sample, VoiceInfo } from '../src/protocol.js';
+import { Samples } from '../src/store.js';
+import { Plots, weightSeriesFor } from '../src/ui/Plots.js';
 
 const voice = (id: number, name: string | null): VoiceInfo =>
   ({ id, name }) as unknown as VoiceInfo;
@@ -33,4 +36,35 @@ it('labels retired weight series from retained marks', () => {
     ],
   );
   expect(series.map((s) => s.label)).toEqual(['live', 'retired', '#3']);
+});
+
+it('marks only the channels the panel read, and never the weights', () => {
+  const captions = (sample: Partial<Sample>) => {
+    const samples = new Samples();
+    samples.push({
+      now: 0,
+      values: { x: 1, y: 2 },
+      colors: { ink: ['red'] },
+      weights: { 1: 1 },
+      read: false,
+      ...sample,
+    });
+    const html = renderToStaticMarkup(
+      createElement(Plots, {
+        samples,
+        drawn: 0,
+        voices: [],
+        marks: [],
+        playhead: 0,
+        picked: true,
+        mix: false,
+      }),
+    );
+    return [...html.matchAll(/<figcaption[^>]*>([^<]*)/g)].map((m) => m[1]);
+  };
+  const read = ' · read, not shown';
+  expect(captions({})).toEqual(['ink', 'x', 'y', 'weightOf']);
+  expect(captions({ read: true, readKeys: ['y'] })).toEqual(['ink', 'x', `y${read}`, 'weightOf']);
+  // As a sample read whole comes, and every read one from an older agent.
+  expect(captions({ read: true })).toEqual([`ink${read}`, `x${read}`, `y${read}`, 'weightOf']);
 });

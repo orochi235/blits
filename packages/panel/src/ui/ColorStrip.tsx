@@ -52,7 +52,9 @@ export function cellsOf(
     const following = times[i + 1];
     const projected = following === undefined ? Number.NaN : x(following);
     const hasNext = Number.isFinite(projected);
-    if (!Number.isFinite(at) || at > width || (hasNext ? projected <= 0 : at < 0)) return;
+    if (!Number.isFinite(at)) return;
+    // One with a next sample shows only where its stretch overlaps the strip.
+    if (hasNext ? at >= width || projected <= 0 : at > width || at < 0) return;
     const next = hasNext ? projected : at + 1;
     const x0 = Math.max(0, Math.min(width - 1, Math.floor(at)));
     const x1 = Math.min(width, Math.max(x0 + 1, Math.floor(next)));

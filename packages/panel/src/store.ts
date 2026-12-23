@@ -45,7 +45,8 @@ export class Samples {
 
   /**
    * The times, and each key's values in the same order: NaN where a sample lacks a number,
-   * undefined where it lacks a color.
+   * undefined where it lacks a color. `panelRead` holds the keys of the latest sample's values and
+   * colors that the panel read, not the host.
    */
   series(): {
     times: number[];
@@ -53,6 +54,7 @@ export class Samples {
     colors: Map<string, (readonly string[] | undefined)[]>;
     weights: Map<number, number[]>;
     read: boolean[];
+    panelRead: ReadonlySet<string>;
   } {
     const times = this.list.map((s) => s.now);
     const values = new Map<string, number[]>();
@@ -85,6 +87,12 @@ export class Samples {
         col[i] = v;
       }
     });
-    return { times, values, colors, weights, read: this.list.map((s) => s.read) };
+    const last = this.list[this.list.length - 1];
+    const panelRead = new Set(
+      last?.read
+        ? (last.readKeys ?? [...Object.keys(last.values), ...Object.keys(last.colors ?? {})])
+        : [],
+    );
+    return { times, values, colors, weights, read: this.list.map((s) => s.read), panelRead };
   }
 }

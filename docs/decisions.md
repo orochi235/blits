@@ -362,6 +362,10 @@ DevTools extension's are in their READMEs.
 - **A code pane names an error's line only while its text is the text the error was found in** (2026-12-23, the agent's
   call, scour `apps.playground.widgets.CodePane` D11). An uncommitted edit keeps the message and drops the line and its
   gutter mark, rather than follow the line through the edit, which could only guess.
+- **The panel's plan gives a cue canceled before it began ticks and no bar** (2026-12-23, scour `panel.ui.Plots~b1`
+  D37). The engine lists such a voice's end and no start, which in a window of marks looks the same as a start before
+  the window, so the page side asks the mix for the earlier marks and sends `unplayed` with each of the voice's own.
+  Where those are paged out it still reads as a start before the window: the panel does not guess at a cancellation.
 
 Pointer signals in the playground share a moving circle by radius. Custom easing functions
 are cached weakly by identity, so an inline closure does not consume a permanent cache slot.
