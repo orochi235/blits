@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- A branch paged again while `prepare` loads comes back with the inputs it was last played with, not those of the
+  copy the load had already read.
 - The README's table of kinematic channels names `mean` for `goal` and `facing`, as the channels have been since 0.8.0.
 
 ## 0.9.0

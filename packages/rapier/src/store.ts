@@ -59,7 +59,13 @@ export function physicsStore(store: HistoryStore): HistoryStore {
         }
         for (const [w, records, from] of ready)
           if (worlds.has(w))
-            w.restore([...records.filter((r) => r.seq <= load.through), ...load.pages], from);
+            w.restore(
+              merged(
+                records.filter((r) => r.seq <= load.through),
+                load.pages,
+              ),
+              from,
+            );
         return all.filter((r) => !physicsRecord(r));
       } finally {
         pending.delete(load);
@@ -68,6 +74,16 @@ export function physicsStore(store: HistoryStore): HistoryStore {
   };
   paging.set(wrapped, worlds);
   return wrapped;
+}
+
+/** What a load read, with the pages written meanwhile over the older copies it may have read of them. */
+function merged(records: readonly Paged[], pages: readonly Paged[]): readonly Paged[] {
+  if (pages.length === 0) return records;
+  const byKey = new Map<string, Paged>();
+  for (const list of [records, pages])
+    for (const r of list)
+      byKey.set(JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]), r);
+  return [...byKey.values()];
 }
 
 function physicsRecord(r: Paged): boolean {
