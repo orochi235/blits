@@ -265,6 +265,36 @@ describe('trace', () => {
     matches(m, run, a, 'x');
   });
 
+  it('bends the rest of a stretch its voice was paused in, once its rate ramps back up', () => {
+    const a = { id: 'a' };
+    const patches = [
+      keys<Part, Pose>(400, [
+        { at: 0, delta: { x: 0 } },
+        { at: 1, delta: { x: 100 }, ease: 'ease-in-out' },
+      ]),
+      tween<Part, Pose>('x', { from: 0, to: 100, ms: 400, ease: 'ease-in' }),
+      spring<Part, Pose>('x', { from: 0, to: 100, damping: 8 }),
+      wave<Part, Pose>(400, { depth: { x: 10 } }),
+    ];
+    for (const patch of patches) {
+      const m = mix<Part, Pose>(K);
+      m.sync(0);
+      const h = m.cue({ patch, freeze: 'after' });
+      m.probe(a);
+      m.sync(100);
+      h.rate = 0;
+      m.sync(200);
+      h.ramp(1, 50);
+      const run = m.trace(200, 460, { bends: true }).of(a, 'x');
+      matches(m, run, a, 'x', 3);
+      // Past the ramp, where only the stretch itself bends.
+      const after = m.trace(260, 460, { bends: true }).of(a, 'x');
+      expect(after.exact).toBe(true);
+      expect(after.bends?.length).toBeGreaterThan(0);
+      matches(m, after, a, 'x', 3);
+    }
+  });
+
   it('samples a channel a signal weighs, one with bounds, and one folded by max', () => {
     const a = { id: 'a' };
     const m = mix<Part, Pose>(K);

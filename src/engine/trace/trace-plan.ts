@@ -108,9 +108,12 @@ function shapeOf<I, O>(
   };
   const held = voice.sharing ? undefined : voice.subjects.get(subject);
   const delay = held?.delay ?? delayAhead(mix, voice, subject, 'trace');
+  const reached = voice.elapsedAt(from);
   // A ramp's clock inverts within rounding; a jump is read on its own side only at or after it.
   const time = (raw: number): number => {
     let t = voice.timeAt(raw + delay);
+    // One a clock ramping up from rest has passed is behind the window, not never.
+    if (t === Number.POSITIVE_INFINITY && raw + delay <= reached) return Number.NEGATIVE_INFINITY;
     let step = Math.abs(t) * Number.EPSILON || Number.MIN_VALUE;
     for (let i = 0; i < 64 && voice.elapsedAt(t) < raw + delay; i++, step *= 2) t += step;
     return t;
