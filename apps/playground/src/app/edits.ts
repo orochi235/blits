@@ -71,6 +71,11 @@ export function createEdits<T>(
     settle() {
       if (held) set(now);
     },
+    /** Shows `next` in place of the value now, after recording any drafts, with no step of its own. */
+    replace(next: T) {
+      edits.settle();
+      show(next);
+    },
     undo() {
       if (!drop()) history.undo();
     },

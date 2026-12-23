@@ -358,6 +358,10 @@ are cached weakly by identity, so an inline closure does not consume a permanent
 - **A burst of commits belongs to the key, button or wheel that began it** (2026-12-23, scour
   `apps.playground.app.drafting` D32, D35, D36, D38, D42, D47, D48, D51): only that press ending, focus leaving its
   field, the window losing focus, or another edit makes it an undo step. It rests on a timer only while nothing is held.
+- **Undo and redo across an opened preset, link or file unfold the score** (2026-12-23, scour
+  `apps.playground.app.drafting` D54), as opening one does: a group in the composition that comes back may share an id
+  with one folded in the other. Undo within one composition keeps its folds. Opening the composition already showing is
+  no undo step, but starts its folds over.
 
 ## GPU stagger clock edges
 

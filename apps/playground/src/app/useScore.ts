@@ -19,7 +19,8 @@ export function foldsIn(folded: ReadonlySet<string>, comp: Composition): Readonl
 
 /**
  * The score of `comp`, and the folds it is viewed with, which are not part of the composition.
- * Each composition `opened` counts starts with no folds, even where it reuses a folded group's id.
+ * Whenever `opened` changes, by an opening or an undo or redo across one, the score starts with no
+ * folds, even where the composition reuses a folded group's id.
  * A compile of its own that syncs only at 0 reads where blits placed each clip; `built` is that
  * compile, which `applyEdit` reads a move against.
  */
