@@ -193,13 +193,15 @@ const tables: Record<string, string[]> = {
     'engine/time/resolve.ts: list',
     'engine/time/resolve.ts: liveOf',
     'engine/time/resolve.ts: owned',
-    'engine/voice/due.ts: every',
-    'engine/voice/due.ts: spare',
     'engine/lanes/lanes.ts: offBounds',
     'engine/lanes/lanes.ts: offIndex',
     'engine/lanes/lanes.ts: offNamed',
     'engine/lanes/lanes.ts: touched',
   ],
+  'the move that takes a retired voice off the list, by `pruneRetired`': [
+    'engine/voice/due.ts: every',
+  ],
+  'the move that visits it, by `finishEvery`': ['engine/voice/due.ts: spare'],
   'the next pull, or `settle` once none is recorded': [
     'engine/lanes/pull/trail.ts: forgotten',
     'engine/lanes/pull/trail.ts: index',

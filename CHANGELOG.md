@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An owner that leaves with its last child is let go of in the frame they leave. A mix not synced again held both, with their patches'
+  state.
+
 - A voice sought past the end of its passes, or back past its start, and then ramped or given a rate ends at the next sync. It stayed `live` for
   good, showing nothing, and its `played` never settled.
 
