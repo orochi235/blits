@@ -579,8 +579,7 @@ const SPLICED = 4;
 function prune<I, O>(mix: Mixer<I, O>): void {
   const retired = mix.retired;
   mix.retired = [];
-  if (mix.bookers !== null)
-    for (const voice of retired) if (voice.spec.hits !== undefined) mix.unbooked.push(voice);
+  if (mix.bookers !== null) for (const voice of retired) mix.unbooked.push(voice);
   const voices = mix.cued;
   let at: number[] | null = null;
   // A projection's list holds copies of voices gone before it, which only a pass takes out.

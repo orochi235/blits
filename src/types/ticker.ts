@@ -60,14 +60,15 @@ export interface Ticker {
   /**
    * Calls `fn` with the frame's timestamp once every mix has synced, on each frame where a mix may
    * show something new or that something woke. It skips a frame that reaches no mix's
-   * {@link Ticked.next | `next`} boundary, and one where every mix is inert, even while a `hold`
-   * keeps frames coming. Returns an unsubscribe. Throws once the ticker is closed.
+   * {@link Ticked.next | `next`} boundary, as between the lines of a {@link MixOptions.grid | `grid`},
+   * and one where every mix is inert, even while a `hold` keeps frames coming. Returns an
+   * unsubscribe. Throws once the ticker is closed.
    */
   after(fn: (timestamp: number) => void): () => void;
   /**
    * Keeps frames and their syncs coming whatever the mixes say, until the returned release is
-   * called. It does not have `after` called on a frame that shows nothing new. Throws once the
-   * ticker is closed.
+   * called. It does not have {@link Ticker.after | `after`} called on a frame that shows nothing new;
+   * `wake` does, for one frame. Throws once the ticker is closed.
    */
   hold(): () => void;
   /**

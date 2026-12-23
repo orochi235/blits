@@ -13,7 +13,7 @@ import '../../styles/guide-frame-loop.css';
 
 ## Use a ticker
 
-`ticker()` is a frame loop you can add mixes to. Each frame it syncs every mix it holds, then calls the functions you gave `after` with the frame's timestamp, which is where you probe and draw. Once every mix is inert it stops asking for frames, and a cue, a fade, or any other change that needs frames again wakes it.
+`ticker()` is a frame loop you can add mixes to. Each frame it syncs every mix it holds. After each frame that may show something new, it calls the functions you gave `after` with the frame's timestamp, which is where you probe and draw. With every mix on a [`grid`](MixOptions.grid), a frame between grid lines syncs but skips them, unless something woke the loop. Once every mix is inert it stops asking for frames, and a cue, a fade, or any other change that needs frames again wakes it.
 
 <Listing of="snippets/guides/frame-loop/ticker.ts" />
 
@@ -23,7 +23,7 @@ Below, a ticker runs one mix. Once the trip ends, the mix is inert and the frame
 
 A mix is **inert** when another frame would change no pose: every voice is done, frozen at a steady weight, or a motion that has landed. A voice that loops for good is never inert, so a page with one never sleeps. A steady weight is a number, or a signal built on `level`s and `input`s that report their changes, once any `slew` or `lag` over them has landed (in a mix with history, a signal with a `slew`, `lag` or `gate` in it never counts); setting the level or touching the input wakes the loop.
 
-`ticker` takes [`fps`](TickerOptions.fps) to cap the frame rate, and `grain: 'timer'` to run on `setTimeout` where there are no animation frames, as in a worker. [`hold()`](Ticker.hold) keeps frames coming whatever the mixes say, until you call the release it returns. [`close()`](Ticker.close) ends the loop for good, letting go of every mix and callback it holds, as the example's `stop` does when the host unmounts.
+`ticker` takes [`fps`](TickerOptions.fps) to cap the frame rate, and `grain: 'timer'` to run on `setTimeout` where there are no animation frames, as in a worker. [`hold()`](Ticker.hold) keeps frames and syncs coming whatever the mixes say, until you call the release it returns; `after` still skips the frames that show nothing new, and [`wake()`](Ticker.wake) makes it run for one. [`close()`](Ticker.close) ends the loop for good, letting go of every mix and callback it holds, as the example's `stop` does when the host unmounts.
 
 ## Capping the rate vs quantizing the clock
 

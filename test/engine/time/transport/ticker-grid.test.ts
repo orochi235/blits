@@ -67,4 +67,58 @@ describe('ticker over gridded mixes', () => {
     for (const at of [0, 16, 33, 50, 66, 83, 100, 116]) for (const cb of queued.splice(0)) cb(at);
     expect(drawn).toEqual([0, 100]);
   });
+
+  it('leaves no timer after a close, where an after callback woke it before it slept', () => {
+    vi.useFakeTimers();
+    const t = ticker({ grain: 'timer' });
+    t.add(gridded(1000));
+    let wakes = 1;
+    t.after(() => {
+      if (wakes-- > 0) t.wake();
+    });
+    vi.advanceTimersByTime(50);
+    expect(vi.getTimerCount()).toBe(1);
+    t.close();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(['frame', 'timer'] as const)('sleeps toward a boundary a month off, by %s', (grain) => {
+    vi.useFakeTimers();
+    const month = 30 * 24 * 3600 * 1000;
+    let asked = 0;
+    const now = () => performance.now();
+    const raf = (cb: (t: number) => void) => {
+      asked++;
+      return setTimeout(() => cb(now()), 16) as unknown as number;
+    };
+    const t = ticker({ grain, now, raf });
+    const a = gridded(month);
+    const from = now();
+    a.next = (at) => (at < from + month ? from + month : Number.POSITIVE_INFINITY);
+    t.add(a);
+    vi.advanceTimersByTime(month - 100);
+    expect(a.synced).toHaveLength(1);
+    expect(asked).toBeLessThan(2);
+    vi.advanceTimersByTime(200);
+    expect(a.synced).toHaveLength(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('sleeps toward the soonest mix left, and toward none once the last is removed', () => {
+    vi.useFakeTimers();
+    const t = ticker({ grain: 'timer', now: () => performance.now() });
+    const soon = gridded(1000);
+    const later = gridded(60000);
+    const offSoon = t.add(soon);
+    const offLater = t.add(later);
+    vi.advanceTimersByTime(20);
+    expect(vi.getTimerCount()).toBe(1);
+    offSoon();
+    vi.advanceTimersByTime(50000);
+    expect(later.synced).toHaveLength(1);
+    vi.advanceTimersByTime(10100);
+    expect(later.synced).toHaveLength(2);
+    offLater();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

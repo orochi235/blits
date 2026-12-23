@@ -261,10 +261,10 @@ describe('book', () => {
     clock.jitter = 0;
     sync(128);
     expect(hits()).toHaveLength(2);
-    clock.skew = 1100;
+    clock.skew = 1055;
     sync(144);
     expect(hits()[1]?.canceled).toBe(true);
-    expect(hits()[2]?.when).toBe(1300);
+    expect(hits()[2]?.when).toBe(1255);
   });
 
   it('cancels everything ahead on cancel, and books nothing after', () => {

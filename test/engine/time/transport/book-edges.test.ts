@@ -216,6 +216,25 @@ describe('a seek before the host clock restarts', () => {
   });
 });
 
+describe('a mark made at the moment of a seek', () => {
+  it.each([
+    ['back', 50],
+    ['ahead', 150],
+  ])('is taken where it was made after a seek %s, and not where it was made before', (_, to) => {
+    const { m, took, sync } = booked({ ahead: 10 }, { history: { ms: 5000, tape } });
+    sync(0);
+    sync(100);
+    m.announce('before');
+    m.seek(to);
+    m.announce('after');
+    m.cue({ patch: still, loop: false });
+    sync(116);
+    sync(132);
+    const names = took.filter((t) => !t.canceled).map((t) => t.name);
+    expect(names).toEqual(['after', 'start', 'in']);
+  });
+});
+
 describe('a voice whose ramp turns it back', () => {
   it('books a hit it crosses before it turns', () => {
     const { m, hits, sync } = booked();
@@ -287,6 +306,76 @@ it('books a late hit crossed just before a ramp reversed', () => {
   expect(hits()[0]?.lateBy).toBeCloseTo(20 + Math.sqrt(200));
   sync(130);
   expect(hits()).toHaveLength(1);
+});
+
+it('takes a hit at the very turn of a ramp once, whether the turn is as late as may be or at the last sync', () => {
+  const turning = (late: number, frames: number[]) => {
+    const { m, hits, sync } = booked({ ahead: 20, late });
+    sync(0);
+    const h = m.cue({ patch: still, loop: false, hits: [{ at: 50, event: 'top' }] });
+    h.ramp(-1, 200);
+    for (const t of frames) sync(t);
+    return hits().map((t) => [t.when, t.lateBy]);
+  };
+  expect(turning(20, [0, 120, 136])).toEqual([[1120, 20]]);
+  expect(turning(100, [0, 100, 210, 226])).toEqual([[1100, 0]]);
+});
+
+describe('a hit where an owner’s turn is the furthest its voice reads', () => {
+  /** Voices whose last one reads 100 at 0, runs up to 125 as the first turns at 50, and back. */
+  const nested = {
+    'one owner': [-1, -1],
+    'two owners, the nearer running on': [-1, 1, -1],
+    'two owners, both running back': [-1, -1, 1],
+  };
+  const over = (rates: number[], opts: Partial<BookOptions>) => {
+    const b = booked(opts);
+    b.sync(0);
+    const top = b.m.owns({ rate: rates[0] as number, seek: 100 });
+    top.ramp(1, 100);
+    let owner = top;
+    if (rates.length === 3) {
+      const rate = rates[1] as number;
+      owner = b.m.owns({ owner, start: 0, rate, seek: rate < 0 ? 200 : 0 });
+    }
+    const rate = rates.at(-1) as number;
+    const hits = [{ at: 120, event: 'top' }];
+    b.m.cue({ owner, start: 0, patch: still, loop: false, rate, seek: rate < 0 ? 200 : 0, hits });
+    return b;
+  };
+  // The first owner reads 80 there: 100 - t + t² / 100.
+  const crossed = 50 * (1 - Math.sqrt(0.2));
+
+  it.each(Object.entries(nested))('is booked ahead under %s', (_, rates) => {
+    const { hits, sync } = over(rates, { ahead: 100 });
+    for (let t = 0; t <= 200; t += 16) sync(t);
+    expect(hits()).toHaveLength(1);
+    expect(hits()[0]).toMatchObject({ lateBy: 0, canceled: false });
+    expect(hits()[0]?.when).toBeCloseTo(1000 + crossed, 6);
+  });
+
+  it.each(Object.entries(nested))('is taken late under %s', (_, rates) => {
+    const { hits, sync } = over(rates, { ahead: 0, late: 100 });
+    for (const t of [0, 100, 116]) sync(t);
+    expect(hits()).toHaveLength(1);
+    expect(hits()[0]?.lateBy).toBeCloseTo(100 - crossed, 6);
+  });
+});
+
+it('books a hit as its voice comes up to it, not as it runs back through it before a turn', () => {
+  const { m, hits, sync } = booked();
+  sync(0);
+  const h = m.cue({
+    patch: still,
+    loop: false,
+    rate: -1,
+    seek: 100,
+    hits: [{ at: 90, event: 'up' }],
+  });
+  h.ramp(1, 100);
+  for (let t = 0; t <= 160; t += 16) sync(t);
+  expect(hits()).toHaveLength(1);
+  expect(hits()[0]?.when).toBeCloseTo(1050 + Math.sqrt(1500), 6);
 });
 
 it('finishes the outer hit batch when a take syncs again', () => {
@@ -525,5 +614,102 @@ describe('an item whose take threw', () => {
       sync(270);
     });
     expect(asked()).toEqual(['clunk#0', 'clunk#0', 'mid', 'mid']);
+  });
+});
+
+describe('an outside clock apart from host time', () => {
+  /**
+   * A booker on a clock set by hand, told only of a hit and an announced mark, both at 100 and named
+   * `hit#0` and `mark`, and what it took: when, how late, and whether canceled.
+   */
+  function apart(opts: Partial<BookOptions> = {}, mixOpts: MixOptions = {}) {
+    const clock = { at: 0 };
+    const b = booked({ clock: () => clock.at, ahead: 150, ...opts }, mixOpts);
+    const voice = b.m.cue({ patch: still, loop: false, hits: [{ at: 100, event: 'hit' }] });
+    b.m.announce('mark', { at: 100 });
+    const sync = (host: number, outside: number) => {
+      clock.at = outside;
+      b.m.sync(host);
+    };
+    const both = () =>
+      ['hit#0', 'mark'].map((name) =>
+        b.took
+          .filter((t) => t.name === name)
+          .map((t) => [t.when, t.lateBy, t.canceled ? 'canceled' : 'kept']),
+      );
+    return { ...b, voice, clock, sync, both };
+  }
+  const twice = <T>(x: T) => [x, x];
+
+  it('takes nothing again that the outside clock jumped past', () => {
+    const { m, sync, both } = apart();
+    sync(0, 0);
+    sync(16, 120);
+    m.rate = 0.5;
+    for (let t = 32; t <= 300; t += 16) sync(t, t + 104);
+    expect(both()).toEqual(twice([[100, 0, 'kept']]));
+  });
+
+  it('takes a queued item again, late, once the mix passes it with the outside clock suspended', () => {
+    const { sync, both } = apart();
+    sync(0, 0);
+    sync(120, 0);
+    sync(136, 16);
+    expect(both()).toEqual(
+      twice([
+        [100, 0, 'canceled'],
+        [0, 20, 'kept'],
+      ]),
+    );
+  });
+
+  it('cancels what the outside clock has yet to play, though host time passed it', () => {
+    const { booker, sync, both } = apart();
+    sync(0, 0);
+    sync(80, 80);
+    sync(105, 80);
+    booker.cancel();
+    // The 25 ms it fell behind is jitter, not a jump, so what is queued is not taken again.
+    expect(both()).toEqual(twice([[100, 0, 'canceled']]));
+  });
+
+  it('leaves alone what the outside clock played before a seek between syncs', () => {
+    const { m, clock, sync, both } = apart({}, { history: { ms: 5000, tape } });
+    sync(0, 0);
+    sync(16, 16);
+    clock.at = 120;
+    m.seek(10);
+    expect(both()).toEqual(twice([[100, 0, 'kept']]));
+  });
+
+  it.each([
+    ['without history', {}],
+    ['under history', { history: { ms: 5000, tape } }],
+  ])(
+    'keeps what is queued as a voice ends just before the outside clock gets there, %s',
+    (_, o) => {
+      const { m, sync, booker, took } = apart({ late: 0 }, o);
+      const short = patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
+      m.cue({ patch: short, loop: false, name: 'short', hits: [{ at: 99, event: 'tail' }] });
+      sync(0, 0);
+      sync(98, 90);
+      for (const t of [106, 107]) sync(t, t - 8);
+      expect(took.filter((t) => t.canceled)).toEqual([]);
+      // Still queued, so a cancel reaches them.
+      booker.cancel();
+      const canceled = took.filter((t) => t.canceled).map((t) => t.name);
+      expect(canceled).toEqual(expect.arrayContaining(['tail#0', 'hit#0', 'mark', 'coast', 'end']));
+    },
+  );
+
+  it('cancels what a voice cut short never reached, though host time passed it', () => {
+    const { voice, sync, took } = apart({ ahead: 500, late: 0 });
+    sync(0, 0);
+    sync(80, 75);
+    voice.fade({ over: 0 });
+    sync(500, 98);
+    const canceled = took.filter((t) => t.canceled).map((t) => t.name);
+    expect(canceled).toEqual(expect.arrayContaining(['hit#0', 'coast', 'out', 'end']));
+    expect(canceled).not.toContain('mark');
   });
 });

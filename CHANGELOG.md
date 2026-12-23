@@ -183,6 +183,31 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   met for the first time was checked against every voice off lanes, so cueing 10,000 one-subject `fn` voices made the
   first frame take about 430 ms. It is back to about 22 ms: the voices off lanes that name subjects are looked up by subject.
 
+- `Ticker.after` and `Ticker.hold` say when a frame skips the `after` callbacks: one that shows nothing new, as between the
+  lines of a `grid`, even under a hold.
+
+- A `ticker` keeps one timer for its sleep. A `wake` from an `after` callback left a second one, which could ask for a frame
+  after `close`. A boundary more than 24.8 days off, past what `setTimeout` takes, had it ask for frame after frame, and
+  removing a mix left the timer toward its boundary running.
+
+- A mix whose `onWake` throws as a `ticker` adds it is not added, where it stayed half added and could keep the loop running.
+  One whose unsubscribe throws as it is removed is still removed, and no longer syncs.
+
+- **A booker takes a mark announced, or a voice cued, right after a seek of the mix.** Made before the next sync, it fell
+  on the seek's own host time, and was skipped as one from before the seek.
+
+- **A booker goes by its outside clock alone for what has played.** Going by host time, it booked a note again that a clock
+  jumping ahead had played, dropped one still queued on a suspended clock, so `cancel` couldn't reach it, and on a seek
+  canceled notes already heard. A note a suspended clock stalled short of is now taken again, late. Where a voice's hit had
+  passed but not yet sounded, seeking that voice cancels it.
+
+- A booker takes a hit exactly where a ramp turned its voice back, where the turn was as late as `late` allows.
+
+- **A booker takes a hit that a voice reaches as its owner's clock turns.** A voice run back by its own rate runs forward
+  while its owner does run back, and where the owner turned, the hits nearest its furthest reading were never taken. Hits are
+  now timed where the voice comes up to them: one it first ran back through was booked at that moment instead, and
+  one already played could be taken again once a later hit moved.
+
 ## 3.0.0
 
 ### Breaking

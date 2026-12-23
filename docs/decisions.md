@@ -247,6 +247,18 @@ DevTools extension's are in their READMEs.
   D64). The transport takes one frozen copy, builds its tape and pager from it, and every mix on it reads that copy.
   Replacing a live store was not built: what the old one holds would have to move, and nothing asks for it. The copy
   reads each field by name, so options a class or a prototype gives still count.
+- **A booker tells marks from before a seek by when they were made, not by time alone** (left to the
+  agent, 2026-12-22). A mark announced, or a voice cued, right after a seek falls on the seek's own
+  host time, as one taken just before it can. The one made after is booked; the one before is not
+  taken again. Calls the tape makes again keep their first numbers, so they count as before.
+- **The outside clock says whether a booking has played, and host time never does** (left to the agent,
+  2026-12-22). A suspended or lagging audio clock leaves a booking queued past its host time, and one
+  that jumps ahead plays it before. So a cancel or a seek cancels just what that clock has not
+  passed; a booking it stalled short of by a jump is taken again, late, where one it trails by jitter
+  stays queued, being due; and one it played stays taken. Reading exactly the booking's time, it is
+  only about to play it. A booking the mix passed as
+  planned stays queued when its voice then ends or it falls out of `late`; only one the timeline
+  moved or took away is canceled.
 
 ## Source layout
 

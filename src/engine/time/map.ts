@@ -185,6 +185,7 @@ interface Sought {
   readonly dates?: boolean;
 }
 const FIRST: Sought = { first: true, jumps: true, shuts: false };
+const FIRST_RUN: Sought = { first: true, jumps: false, shuts: false };
 const LAST: Sought = { first: false, jumps: false, shuts: false };
 const LAST_DATED: Sought = { ...LAST, dates: true };
 const LAST_BEFORE: Sought = { ...LAST_DATED, before: true };
@@ -399,6 +400,29 @@ export function crossing<I, O>(
   let from = Math.max(after, voice.rebuiltAt);
   if (ran) for (let o = voice.owner; o !== null; o = o.owner) from = Math.max(from, o.rebuiltAt);
   return search(voice, elapsed, direction, from, now, LAST, after);
+}
+
+/**
+ * The first mix time from `from` on a voice's clock runs forward through `elapsed`, by every clock it
+ * was given and its controls now; Infinity where it never will. Like `crossing` with `ran`, it looks
+ * no further back than a seek of the voice or of one above it.
+ */
+export function nextForward<I, O>(voice: Voice<I, O>, elapsed: number, from: number): number {
+  let lo = from;
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) lo = Math.max(lo, v.rebuiltAt);
+  return search(voice, elapsed, 1, lo, Infinity, FIRST_RUN, Infinity);
+}
+
+/** The first mix time from `from` on an owner takes what it holds through its local time `t`, either way; Infinity for none. */
+export function nextTook<I, O>(owner: Voice<I, O>, t: number, from: number): number {
+  const on = search(owner, ownTimeFor(owner, t, false), 1, from, Infinity, FIRST_RUN, Infinity);
+  return search(owner, ownTimeFor(owner, t, true), -1, from, Infinity, FIRST_RUN, on);
+}
+
+/** The last mix time from `from` to `to` an owner took what it holds through its local time `t`, either way; -Infinity for none. */
+export function lastTook<I, O>(owner: Voice<I, O>, t: number, from: number, to: number): number {
+  const on = search(owner, ownTimeFor(owner, t, false), 1, from, to, LAST, -Infinity);
+  return search(owner, ownTimeFor(owner, t, true), -1, from, to, LAST, on);
 }
 
 /** What a voice's owner reads as it reads `elapsed`, on a clock it has only run straight on; NaN for any other. */

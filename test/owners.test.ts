@@ -236,6 +236,7 @@ const tables: Record<string, string[]> = {
     'engine/mix/mixer.ts: linkVoices',
     'engine/mix/mixer.ts: linking',
     'engine/mix/mixer.ts: roleScratch',
+    'engine/time/transport/book.ts: into',
     'engine/voice/records/relink.ts: linkHeld',
   ],
   'a drop of the subject, or its collection where it is an object': [
@@ -282,6 +283,8 @@ const tables: Record<string, string[]> = {
   'the host, by reading its events, closing its book, or dropping its mix': [
     'engine/mix/mixer.ts: bookers',
     'engine/mix/mixer.ts: sent',
+    'engine/time/transport/book.ts: booked',
+    'engine/time/transport/book.ts: marked',
     'engine/time/transport/book.ts: retired',
     'engine/time/transport/book.ts: tracks',
     'engine/time/transport/book.ts: voices',

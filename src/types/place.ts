@@ -209,7 +209,8 @@ export interface BookedHit<E = unknown, I = unknown> {
 export interface BookOptions<E = unknown, I = unknown> {
   /**
    * The outside clock, in ms. It is `audio.currentTime * 1000`, `performance.now()`, or whatever
-   * the host schedules against. Read once a sync and on cancellation. The mix maps its host time onto it by an offset
+   * the host schedules against. Read once a sync, on a seek of the mix and on cancellation. It alone says
+   * whether a booking has played, however far host time has got. The mix maps its host time onto it by an offset
    * that folds in 5% of each frame's difference, and starts over from the clock's own reading on a
    * jump past 50 ms, such as a suspended context or a hidden tab.
    */
@@ -225,7 +226,8 @@ export interface BookOptions<E = unknown, I = unknown> {
    * more than 1 ms or that went away (a seek, a rate or ramp on the voice or the mix, a fade, a
    * {@link Mix.rebase | `rebase`}, an anchor's target moving, the voice leaving). A moved item is
    * taken again at the same sync if still within the booking window, or later when it comes into
-   * range. A take that throws stops neither the sync nor the takes after it,
+   * range. One the outside clock played is not taken again unless a seek has the mix or the voice reach
+   * it again. A take that throws stops neither the sync nor the takes after it,
    * and its item is not taken again; its error is thrown again on a microtask.
    */
   // biome-ignore lint/suspicious/noConfusingVoidType: separately typed callbacks can return void.
@@ -252,7 +254,7 @@ export interface Taken {
  * @category score
  */
 export interface Booker {
-  /** Cancels every booking still ahead, and books nothing more. */
+  /** Cancels every booking the outside clock has yet to play, and books nothing more. */
   cancel(): void;
   /**
    * Where host `timestamp` falls on the outside clock. It goes by the offset as the last sync left
