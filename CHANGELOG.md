@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix's `grid` set after a seek back stands over one recorded later on its transport until a seek, or until the mix plays past the last
+  recorded call, as `Mix.grid` says. The recorded one took over as soon as it played, and a projection past it threw.
+
 - A seek back that restores a dropped mix restores the `grid` recorded for it. It came back on one set after an earlier seek back, which
   a seek ends.
 

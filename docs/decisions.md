@@ -198,6 +198,10 @@ DevTools extension's are in their READMEs.
 - **A grid set under a reverse drive starts where it was written** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D18), over starting wherever the drive ended. Until the clock comes to that time again it stays held and
   off the tape, whose calls are made at the present. A seek drops it, as it does any held grid, and so does a new write.
+- **A grid held on a mix stands over one recorded later on its transport** (2026-12-23, the agent's call, scour
+  `core.time.grid~b1` D12), over the transport's always winning: `Mix.grid` says a grid written after a seek back stands
+  over the recorded ones. A transport's grid the host holds too wins as it does live, as does one already on when the mix's
+  equal one was written. A mix's held 0 only turns its own off. Past the last recorded call a recorded grid wins a conflict.
 - **`grid` is a rounding layer, writable like `rate`** (2026-12-11), named over `snap`, `frames` and
   `quantize`. An ambiguous grid is an error. Steps follow the rounded gap, and a host call is stamped
   at the rounded time, so a cue between grid points shows from its cell's start. A grid write after a

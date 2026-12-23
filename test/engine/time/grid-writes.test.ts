@@ -246,4 +246,49 @@ describe('grid writes', () => {
       expect([m.grid, x(m)]).toEqual([0, 215]);
     });
   });
+
+  it("holds a mix's grid over one recorded later on its transport, either way", () => {
+    const t = transport({ history });
+    const [a, b] = [on(t), on(t)];
+    t.sync(0);
+    t.sync(500);
+    t.grid = 40;
+    t.sync(700);
+    on(t);
+    t.sync(800);
+    t.seek(200);
+    a.grid = 25;
+    const ahead = t.project(570);
+    expect([ahead.of(a).probe(dot).x, ahead.of(b).probe(dot).x]).toEqual([550, 540]);
+    const run = a.trace(450, 560).of(dot, 'x');
+    expect(run.at.filter((at, i) => run.value[i] !== run.value[i - 1] && at > 450)).toEqual([
+      475, 500, 525, 550,
+    ]);
+    t.sync(1160);
+    expect([t.now, a.grid, b.grid, x(a), x(b)]).toEqual([560, 25, 40, 550, 540]);
+    expect([a.next(1160), b.next(1160), t.next(1160)]).toEqual([1175, 1180, 1175]);
+    t.rate = -1;
+    t.sync(1180);
+    expect([t.now, a.grid, b.grid, x(a), x(b)]).toEqual([540, 25, 40, 525, 540]);
+    t.sync(1230);
+    expect([t.now, a.grid, b.grid, x(a), x(b)]).toEqual([490, 25, 0, 475, 490]);
+    t.rate = 1;
+    t.sync(1300);
+    expect([t.now, a.grid, b.grid]).toEqual([560, 25, 40]);
+    // Past the last recorded call, the recorded one wins.
+    t.sync(1500);
+    expect([a.grid, b.grid]).toEqual([40, 40]);
+  });
+
+  it("reads the transport's cells through an equal grid held on a mix while it was on", () => {
+    const t = transport({ grid: 100, history });
+    const a = on(t);
+    t.sync(0);
+    t.sync(500);
+    on(t);
+    t.sync(600);
+    t.seek(230);
+    a.grid = 100;
+    expect(x(a)).toBe(200);
+  });
 });

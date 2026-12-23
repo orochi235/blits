@@ -189,13 +189,26 @@ export function snap(t: number, mark: GridMark): number {
 
 /**
  * The grid setting `mix` reads by at mix time `t`: its transport's where that one is on then,
- * else its own; undefined where neither has ever had one.
+ * else its own; undefined where neither has ever had one. One the host holds on the mix over the
+ * tape stands over one recorded on the transport after it, too.
  */
 export function gridMarkOf<I, O>(mix: Mixer<I, O>, t: number): GridMark | undefined {
   const shared = mix.clock.grids;
   if (shared !== null) {
     const mark = shared.at(t);
-    if (mark.grid > 0 || mix.grids === null) return mark;
+    const own = mix.grids;
+    if (own === null) return mark;
+    if (mark.grid > 0) {
+      const over = own.held;
+      // The two agree where the transport's was on as the mix's was written, and then it stands.
+      const holds =
+        over !== null &&
+        over.grid > 0 &&
+        t >= over.at &&
+        mark !== shared.held &&
+        (mark.at > over.at || mark.grid !== over.grid);
+      return holds ? over : mark;
+    }
   }
   return mix.grids?.at(t);
 }
