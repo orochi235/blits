@@ -1,6 +1,6 @@
 import type { Handle, Sent, WatchedFrame } from '../../../types.js';
 import type { PullRead } from '../../lanes/pull/pull.js';
-import type { Transport } from '../../time/transport/transport.js';
+import type { Debugging, Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
 import { reading } from '../signals/reading.js';
 import { copyPose, copySent, FrameDelivery } from './frame.js';
@@ -14,14 +14,29 @@ export interface Held {
   free(): void;
 }
 
-/** What one transport has swapped while watched or held. */
-interface Ctl {
-  tapped: number;
-  frame: number;
-  pending: Set<WeakRef<Any>>;
-  held: Held | null;
-  /** Puts `sync` back; null while it is the prototype's. */
-  unsync: (() => void) | null;
+/** What watches and holds one transport, which hands it the host's syncs meanwhile. */
+class Ctl implements Debugging {
+  tapped = 0;
+  frame = 0;
+  readonly pending = new Set<WeakRef<Any>>();
+  held: Held | null = null;
+
+  constructor(private readonly transport: Transport) {}
+
+  sync(ts: number): void {
+    const t = this.transport;
+    flushEach(t);
+    const { held } = this;
+    const seq = t.seq;
+    try {
+      if (!held?.active) t.syncChecked(ts);
+      else held.sync(ts);
+    } catch (error) {
+      if (t.seq !== seq) ageEach(t, this);
+      throw error;
+    }
+    ageEach(t, this);
+  }
 }
 
 const ctls = new WeakMap<Transport, Ctl>();
@@ -29,36 +44,16 @@ const ctls = new WeakMap<Transport, Ctl>();
 export function ctlOf(t: Transport): Ctl {
   let c = ctls.get(t);
   if (c === undefined) {
-    c = { tapped: 0, frame: 0, pending: new Set(), held: null, unsync: null };
+    c = new Ctl(t);
     ctls.set(t, c);
   }
   return c;
 }
 
-/** Puts `sync` on the transport while anything needs it, and takes it off when nothing does. */
+/** Has the transport hand its syncs over while anything watches or holds it, and not after. */
 export function fit(t: Transport): void {
   const c = ctlOf(t);
-  const wants = c.tapped > 0 || c.held !== null;
-  if (wants && c.unsync === null) {
-    c.unsync = swap(t, 'sync', (ts: number) => {
-      // Refused before the frame is handed over, which a sync that throws does not end.
-      t.validateSync(ts);
-      flushEach(t);
-      const held = c.held;
-      const seq = t.seq;
-      try {
-        if (!held?.active) t.syncChecked(ts);
-        else held.sync(ts);
-      } catch (error) {
-        if (t.seq !== seq) ageEach(t, c);
-        throw error;
-      }
-      ageEach(t, c);
-    });
-  } else if (!wants && c.unsync !== null) {
-    c.unsync();
-    c.unsync = null;
-  }
+  t.debug = c.tapped > 0 || c.held !== null ? c : null;
 }
 
 /** Whether a mix on the transport, or dropped from it, has read a frame its watchers have yet to be handed. */
@@ -88,10 +83,10 @@ export function ageEach(t: Transport, ctl = ctls.get(t)): void {
 
 /**
  * Sets `key` on `on` itself, and returns what puts back the function it had. That stays an own
- * property: deleting one added before another drops the mix or transport into dictionary mode
- * for good, which slows every later call on it.
+ * property: deleting one added before another drops the mix into dictionary mode for good, which
+ * slows every later call on it.
  */
-export function swap(on: object, key: string, fn: unknown): () => void {
+function swap(on: object, key: string, fn: unknown): () => void {
   const o = on as Record<string, unknown>;
   const was = o[key];
   o[key] = fn;
@@ -100,7 +95,7 @@ export function swap(on: object, key: string, fn: unknown): () => void {
   };
 }
 
-export function proto(o: object): Record<string, unknown> {
+function proto(o: object): Record<string, unknown> {
   return Object.getPrototypeOf(o) as Record<string, unknown>;
 }
 

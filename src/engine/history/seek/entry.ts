@@ -3,16 +3,23 @@ import { ageEach, cutReads, flushEach, owesFrames } from '../../mix/debug/tap.js
 import { refuseInAnyRead } from '../../mix/refuse.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { told } from '../tape/onseek.js';
-import { calling } from '../tape/tape.js';
+import { calling, deferHeldCall } from '../tape/tape.js';
 import { seekable, seekableFrame } from '../unpage.js';
 import { checkSeek, seekTo } from './seek.js';
 
 /**
  * Moves every mix on the transport to mix time `to`, as it stood at the end of that frame, or to
- * the end of the frame numbered `to.frame`.
+ * the end of the frame numbered `to.frame`. While a debugger holds it, that waits for the hold's end.
  */
 export function seek(transport: Transport, to: number | { readonly frame: number }): void {
+  const defer = deferHeldCall.get(transport);
+  if (defer !== undefined) {
+    const where = pin(transport, to);
+    if (defer(() => seek(transport, where()))) return;
+  }
   seekNotice(transport, to)();
+  // With no mix on it to stir, the transport itself was changed.
+  if (transport.members.length === 0) transport.woke();
 }
 
 /** Validates and applies a seek, returning its listener notification. */

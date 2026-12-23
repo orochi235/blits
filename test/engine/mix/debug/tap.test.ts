@@ -8,7 +8,7 @@ import { taps } from '../../../../src/engine/mix/debug/tap.js';
 
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
-import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Mix, Watched, WatchedFrame } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 
@@ -171,15 +171,15 @@ describe('watching', () => {
       t.drop(m);
       return new WeakRef(m);
     })();
-    const own = Object.getPrototypeOf(t).sync;
-    expect(t.sync).not.toBe(own);
-    for (let i = 0; i < 20 && t.sync !== own; i++) {
+    const debugged = () => (t as Transport).debug !== null;
+    expect(debugged()).toBe(true);
+    for (let i = 0; i < 20 && debugged(); i++) {
       await new Promise((r) => setTimeout(r, 0));
       t.sync(16 * (i + 1));
       gc();
     }
     expect(ref.deref()).toBeUndefined();
-    expect(t.sync).toBe(own);
+    expect(debugged()).toBe(false);
   });
 });
 

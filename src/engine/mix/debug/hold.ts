@@ -1,14 +1,13 @@
 import type { Hold } from '../../../types.js';
 import { pin, reachOf, refuseSeek, seekUntold } from '../../history/seek/entry.js';
 import { deferHeldCall, hostAhead, muteHeldTape, nextStamp } from '../../history/tape/tape.js';
-import { checkGrid } from '../../time/grid.js';
 import { commitGrids, setGrid as writeGrid } from '../../time/grid-set.js';
 import { above, jumpFrom } from '../../time/transport/stamps.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
 import { refuseInAnyRead } from '../refuse.js';
-import { ageEach, ctlOf, fit, flushEach, proto, swap } from './tap.js';
+import { ageEach, ctlOf, fit, flushEach } from './tap.js';
 
 type Any = Mixer<unknown, unknown>;
 
@@ -16,14 +15,9 @@ export function hold(t: Transport): Hold {
   refuseInAnyRead(t.members, 'hold');
   const c = ctlOf(t);
   if (c.held !== null) throw new Error('blits: that mix is held already; free it first');
-  const p = proto(t);
-  const ramp = p.ramp as Transport['ramp'];
-  const rebase = p.rebase as Transport['rebase'];
-  const seekT = p.seek as Transport['seek'];
-  const setGrid = p.setGrid as Transport['setGrid'];
   const queue: (() => void)[] = [];
   const pending = t.takeDozedRamp();
-  if (pending !== null) queue.push(() => ramp.call(t, pending.rate, pending.over));
+  if (pending !== null) queue.push(() => t.ramp(pending.rate, pending.over));
   let rate = 0;
   let quiet = false;
   let running = false;
@@ -53,9 +47,6 @@ export function hold(t: Transport): Hold {
     queue.push(fn);
     return true;
   };
-  const later = (fn: () => void) => {
-    if (!defer(fn)) fn();
-  };
   /**
    * Syncs the transport at `line`, its own timestamp moved by the host's gaps at `rate`; its rate is
    * left alone, so nothing the hold does lands in its history. `host` is the host's timestamp.
@@ -72,48 +63,21 @@ export function hold(t: Transport): Hold {
   };
 
   deferHeldCall.set(t, defer);
-  const puts: (() => void)[] = [() => deferHeldCall.delete(t)];
   const tape = t.tape;
-  if (tape !== undefined) {
-    // Behind its last call, leave the tape's future alone.
+  // Behind its last call, leave the tape's future alone.
+  if (tape !== undefined)
     muteHeldTape.set(
       t,
       () => quiet || (running && !freed) || tape.timestampAt(tape.undoDepth()) !== undefined,
     );
-    puts.push(() => muteHeldTape.delete(t));
-  }
-  puts.push(
-    swap(t, 'ramp', (r: number, over: number) => {
-      refuseInAnyRead(t.members, 'ramp');
-      t.checkRamp(r, over);
-      later(() => ramp.call(t, r, over));
-    }),
-    swap(t, 'rebase', () => {
-      refuseInAnyRead(t.members, 'rebase');
-      later(() => rebase.call(t));
-    }),
-    swap(t, 'setGrid', (g: number, m: Any | null, origin?: number) => {
-      refuseInAnyRead(t.members, 'set the grid');
-      checkGrid(g);
-      later(() => setGrid.call(t, g, m, origin));
-    }),
-    swap(t, 'seek', (to: number | { readonly frame: number }) => {
-      const where = pin(t, to);
-      later(() => seekT.call(t, where()));
-    }),
-  );
-  for (const m of t.members) {
-    const mixSeek = proto(m).seek as Any['seek'];
-    puts.push(
-      swap(m, 'seek', (to: number | { readonly frame: number }) => {
-        if (t.shared) mixSeek.call(m, to);
-        else {
-          const where = pin(t, to);
-          later(() => mixSeek.call(m, where()));
-        }
-      }),
-    );
-  }
+  /** Gives the host's calls back to the transport. A handle kept after keeps none of those queued. */
+  const letGo = () => {
+    queue.length = 0;
+    deferHeldCall.delete(t);
+    muteHeldTape.delete(t);
+    c.held = null;
+    fit(t);
+  };
 
   /** Moves the held mixes `ms` of mix time on. */
   const stepBy = (ms: number) => {
@@ -159,6 +123,7 @@ export function hold(t: Transport): Hold {
     },
     free: () => handle.free(),
   };
+  fit(t);
 
   const live = () => {
     if (freed) throw new Error('blits: that hold was freed');
@@ -236,7 +201,7 @@ export function hold(t: Transport): Hold {
       const still = t.heldStill;
       t.heldStill = false;
       try {
-        rebase.call(t);
+        t.rebase();
         if (t.gridsHeld) commitGrids(t);
         // Still behind the guard on the tape, so a call made behind its last one cuts nothing.
         // One that throws now leaves the rest to run, and `free` to finish, as a ticker does.
@@ -247,12 +212,7 @@ export function hold(t: Transport): Hold {
             throwLater(err);
           }
       } finally {
-        // A handle kept after its free keeps none of the calls it made.
-        queue.length = 0;
-        for (const put of puts.reverse()) put();
-        puts.length = 0;
-        c.held = null;
-        fit(t);
+        letGo();
         t.woke();
         if (still) for (const m of [...t.members]) if (!m.dropped) m.wake();
       }
@@ -268,19 +228,14 @@ export function hold(t: Transport): Hold {
     } catch (error) {
       if (!freed) {
         freed = true;
-        queue.length = 0;
-        for (const put of puts.reverse()) put();
-        puts.length = 0;
-        c.held = null;
+        letGo();
         t.heldStill = false;
         t.restoreDozedRamp(pending);
-        fit(t);
       }
       throw error;
     }
   }
   if (freed) return handle;
-  fit(t);
   t.woke();
   // Each mix's own listeners too, as the hold's rate does; none where a woken host freed it.
   for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();

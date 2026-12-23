@@ -271,6 +271,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Watched subjects expire after two host frames during paused holds and across seeks.
 
+- A debugger's hold stops the clock however the host calls it. A `sync`, `seek`, `ramp` or `rebase` the host had bound before the hold
+  went past it and moved the paused mix.
+
+- Watching or holding a mix leaves a host's own wrapper on `transport.sync` in place. One made before the watch was skipped while it
+  lasted, and one made during it was lost when it stopped.
+
 - A seek to `{ frame }` made with a watched read pending goes to the frame it was given, on a mix or through a debugger's hold. A
   watcher that changed the object, or sought back past that frame, sent it to another frame or had it throw.
 

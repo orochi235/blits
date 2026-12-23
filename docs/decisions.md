@@ -310,6 +310,12 @@ DevTools extension's are in their READMEs.
   placement is one no frame will show. It places copies of the transport's mixes by the code a sync places them by, rather
   than work an anchor out a second time, and keeps them until something changes, since a panel asks of every voice.
 
+- **A debugger takes a transport's calls from inside the engine** (2026-12-23, scour `core.mix.debug.watch` D123, D124).
+  `Transport.sync` hands the timestamp to `Transport.debug` where one watches or holds it, and `seek`, `ramp`, `rebase` and `setGrid` ask
+  the hold whether to wait. Assigning over the public methods, as before, missed a method the host had bound earlier and threw
+  away a wrapper of the host's own. The cost is one null check a sync. `probe`, `pull` and `drain` are still swapped on a
+  watched mix, since an unwatched one pays nothing for them.
+
 ## Source layout
 
 - **`src/` has two levels** (Mike, 2026-12-06): `engine/` and `values/`, split into topical folders

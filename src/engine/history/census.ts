@@ -440,6 +440,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   grids: { back: 'logged', copy: 'own' },
   gridsHeld: { back: 'clock', copy: 'blank' },
   pace: { back: 'logged', copy: 'own' },
+  debug: { back: 'host', copy: 'blank' },
   heldStill: { back: 'host', copy: 'blank' },
   forgotTo: { back: 'host', copy: 'blank' },
   // Read only by a projection of a mix with no history.

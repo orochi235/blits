@@ -689,3 +689,51 @@ describe.each([true, false])('a numbered seek a watcher runs before, held %s', (
     m.close();
   });
 });
+
+it('holds the clock however the host kept its calls to it', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const m = mix<object, Pose>(K, { transport: t });
+  const [sync, seek, ramp, rebase] = [
+    t.sync.bind(t),
+    t.seek.bind(t),
+    t.ramp.bind(t),
+    t.rebase.bind(t),
+  ];
+  sync(0);
+  sync(100);
+  const h = entryOf(m).hold();
+  sync(200);
+  ramp(2, 0);
+  rebase();
+  seek(50);
+  sync(300);
+  expect(t.now).toBe(100);
+  expect(t.rate).toBe(1);
+  h.free();
+  expect(t.now).toBe(50);
+  m.close();
+});
+
+it('leaves a host’s own sync wrapper running, made before the watch or during it', () => {
+  const t = transport();
+  const m = mix<object, Pose>(K, { transport: t });
+  const heard: string[] = [];
+  const wrap = (name: string) => {
+    const sync = t.sync.bind(t);
+    t.sync = (at) => {
+      heard.push(name);
+      sync(at);
+    };
+  };
+  wrap('before');
+  const stop = entryOf(m).watch(() => {});
+  t.sync(0);
+  wrap('during');
+  const h = entryOf(m).hold();
+  t.sync(16);
+  h.free();
+  stop();
+  t.sync(32);
+  expect(heard).toEqual(['before', 'during', 'before', 'during', 'before']);
+  m.close();
+});

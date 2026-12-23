@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { lean } from '../../../../src/lean.js';
@@ -305,8 +305,7 @@ describe('watching', () => {
     two();
     for (const k of ['probe', 'pull', 'drain'])
       expect(m[k as 'probe']).toBe(Object.getPrototypeOf(m)[k]);
-    const t = (m as unknown as { transport: { sync: unknown } }).transport;
-    expect(t.sync).toBe(Object.getPrototypeOf(t).sync);
+    expect(debugOf(m)).toBeNull();
   });
 
   it('lists subjects the voices name and those the host read', () => {
@@ -730,8 +729,9 @@ describe('holding', () => {
       m.rate = Number.NaN;
     }).toThrow(RangeError);
     h.free();
-    const t = (m as unknown as { transport: { ramp: unknown } }).transport;
-    expect(t.ramp).toBe(Object.getPrototypeOf(t).ramp);
+    expect(debugOf(m)).toBeNull();
+    m.rate = 3;
+    expect(m.rate).toBe(3);
   });
 
   it('refuses a second hold, and holds every mix on a shared transport', () => {
@@ -763,6 +763,9 @@ describe('holding', () => {
   });
 });
 
+/** What takes the host's syncs while the mix is watched or held. */
+const debugOf = (m: Mix<Part, Pose>) => (m as Mixer<Part, Pose>).transport.debug;
+
 describe('closing a mix', () => {
   it('takes it off the list and tells listeners, once', () => {
     const m = mix<Part, Pose>(K, { name: 'closing' });
@@ -789,8 +792,7 @@ describe('closing a mix', () => {
     m.close();
     for (const k of ['probe', 'pull', 'drain'])
       expect(m[k as 'probe']).toBe(Object.getPrototypeOf(m)[k]);
-    const t = (m as unknown as { transport: { sync: unknown } }).transport;
-    expect(t.sync).toBe(Object.getPrototypeOf(t).sync);
+    expect(debugOf(m)).toBeNull();
     m.sync(100);
     m.sync(200);
     expect(m.probe(a).x).toBe(100);
@@ -807,8 +809,7 @@ describe('closing a mix', () => {
     expect(() => e.hold()).toThrow(/closed/);
     for (const k of ['probe', 'pull', 'drain'])
       expect(m[k as 'probe']).toBe(Object.getPrototypeOf(m)[k]);
-    const t = (m as unknown as { transport: { sync: unknown } }).transport;
-    expect(t.sync).toBe(Object.getPrototypeOf(t).sync);
+    expect(debugOf(m)).toBeNull();
   });
 
   it('frees a hold whose waking closes the last mix on its transport', () => {
@@ -823,7 +824,7 @@ describe('closing a mix', () => {
     expect(() => {
       if (h) h.rate = 1;
     }).toThrow(/freed/);
-    expect(t.sync).toBe(Object.getPrototypeOf(t).sync);
+    expect(debugOf(m)).toBeNull();
   });
 
   it('leaves a hold that another listed mix on its transport shares', () => {
