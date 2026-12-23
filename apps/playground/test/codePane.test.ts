@@ -19,6 +19,16 @@ function mount(props: Parameters<typeof CodePane>[0]) {
   act(() => root?.render(createElement(CodePane, props)));
   return host.querySelector('textarea') as HTMLTextAreaElement;
 }
+/** Sets the text as one native edit does, past React's own value setter. */
+const type = (el: HTMLTextAreaElement, text: string) =>
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(el, text);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+const blur = (el: Element) =>
+  act(() => {
+    el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  });
 const press = (el: Element, key: string, init: KeyboardEventInit = {}) => {
   const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
   act(() => {
@@ -46,9 +56,7 @@ describe('CodePane', () => {
     press(el, 'Shift');
     expect(press(el, 'Tab')).toBe(false);
     press(el, 'Escape');
-    act(() => {
-      el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-    });
+    blur(el);
     expect(press(el, 'Tab')).toBe(true);
   });
 
@@ -71,6 +79,16 @@ describe('CodePane', () => {
     expect(el.selectionEnd).toBe(6);
   });
 
+  it('commits nothing when an edit after Tab puts the text back', () => {
+    const onCommit = vi.fn();
+    const el = mount({ value: 'one', onCommit, label: 'code' });
+    press(el, 'Tab');
+    expect(el.value).not.toBe('one');
+    type(el, 'one');
+    blur(el);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
   it('marks lines only while it has an error', () => {
     const el = mount({ value: 'x', onCommit: () => {}, label: 'code', errorLine: 2 });
     expect(el.parentElement?.querySelectorAll('li[class]')).toHaveLength(0);
@@ -80,35 +98,21 @@ describe('CodePane', () => {
   it('sends a draft the parent turned down once, not again on blur', () => {
     const onCommit = vi.fn();
     const el = mount({ value: 'x', onCommit, label: 'code', error: 'bad' });
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(el, 'y');
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+    type(el, 'y');
     expect(press(el, 'Enter', { metaKey: true, isComposing: true })).toBe(false);
     expect(onCommit).not.toHaveBeenCalled();
     expect(press(el, 'Enter', { metaKey: true })).toBe(true);
-    act(() => {
-      el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-    });
+    blur(el);
     expect(onCommit.mock.calls).toEqual([['y']]);
   });
 
   it('resubmits a rejected draft when another edit restored its text', () => {
     const onCommit = vi.fn();
     const el = mount({ value: 'x', onCommit, label: 'code' });
-    const edit = (text: string) => {
-      act(() => {
-        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(
-          el,
-          text,
-        );
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-    };
-    edit('y');
+    type(el, 'y');
     press(el, 'Enter', { ctrlKey: true });
-    edit('z');
-    edit('y');
+    type(el, 'z');
+    type(el, 'y');
     press(el, 'Enter', { ctrlKey: true });
     expect(onCommit.mock.calls).toEqual([['y'], ['y']]);
   });

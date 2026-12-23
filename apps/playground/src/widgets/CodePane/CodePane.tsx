@@ -11,6 +11,14 @@ export interface CodePaneProps {
   rows?: number;
 }
 
+/** Puts `text` in place of the selection as typing does, so it can be undone and `onChange` hears it. */
+function insert(el: HTMLTextAreaElement, text: string) {
+  // Deprecated, but no other call leaves the browser an undo step.
+  if (document.execCommand?.('insertText', false, text)) return;
+  el.setRangeText(text, el.selectionStart, el.selectionEnd, 'end');
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }: CodePaneProps) {
   const { draft, setDraft, commit } = useDraft(value, onCommit);
   const errorId = `${useId()}-error`;
@@ -43,9 +51,7 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
     release.current = false;
     if (released || e.shiftKey) return;
     e.preventDefault();
-    const el = e.currentTarget;
-    el.setRangeText('  ', el.selectionStart, el.selectionEnd, 'end');
-    setDraft(el.value);
+    insert(e.currentTarget, '  ');
   };
   const lines = Math.max(rows, draft.split('\n').length);
   return (
