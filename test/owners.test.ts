@@ -116,6 +116,7 @@ const kept: Record<string, string[]> = {
     'engine/mix/held-poses.ts: epochs',
     'engine/mix/move.ts: frames',
     'engine/time/grid.ts: revision',
+    'engine/time/stints.ts: written',
     'gpu/shader-patch.ts: made',
   ],
   'a switch a bench, a test or the platform sets': [

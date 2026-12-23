@@ -220,30 +220,38 @@ describe('when a clock reads a time', () => {
       expect(markOf(m, h.id, 'coast')).toBe(200);
     });
 
-  it('keeps the date a child’s seek gave a time once a ramp turns the child short of that seek', () => {
-    const m = mix<number, Pose>({ x: sum() }, history);
-    m.sync(0);
-    const owner = m.owns({});
-    const h = m.cue({ patch: stepped(1000), owner, loop: false });
-    play(m, 100);
-    h.ramp(-1, 40);
-    play(m, 110);
-    owner.seek(300, { state: 'keep' });
-    h.seek(400, { state: 'keep' });
-    const dates = () => [50, 130].map((e) => originOf(childOf(m), e, true));
-    // It first read 50 at 50, and the seek took it past 130.
-    expect(dates()).toEqual([50, 110]);
-    play(m, 120);
-    owner.rate = -1;
-    // Its owner takes it back before the seek, where the ramp's turn lists the seek ahead again.
-    play(m, 350);
-    expect(dates()).toEqual([50, 110]);
-    owner.rate = 1;
-    play(m, 420);
-    expect(dates()).toEqual([50, 110]);
-    m.seek(200);
-    expect(dates()).toEqual([50, 110]);
-  });
+  // Sought to 300, its owner takes it back short of 50, and its own seek starts it over from there; to
+  // 140, it leaves it past 50.
+  it.each([
+    [140, { back: 180, on: 250, seek: 150 }, [50, 110]],
+    [300, { back: 350, on: 420, seek: 200 }, [110, 110]],
+  ])(
+    'keeps the date a child’s seek gave a time once a ramp turns the child short of that seek, its owner at %i',
+    (to, times, kept) => {
+      const m = mix<number, Pose>({ x: sum() }, history);
+      m.sync(0);
+      const owner = m.owns({});
+      const h = m.cue({ patch: stepped(1000), owner, loop: false });
+      play(m, 100);
+      h.ramp(-1, 40);
+      play(m, 110);
+      owner.seek(to, { state: 'keep' });
+      h.seek(400, { state: 'keep' });
+      const dates = () => [50, 130].map((e) => originOf(childOf(m), e, true));
+      // The seek took it past 130.
+      expect(dates()).toEqual(kept);
+      play(m, 120);
+      owner.rate = -1;
+      // Its owner takes it back before the seek, where the ramp's turn lists the seek ahead again.
+      play(m, times.back);
+      expect(dates()).toEqual(kept);
+      owner.rate = 1;
+      play(m, times.on);
+      expect(dates()).toEqual(kept);
+      m.seek(times.seek);
+      expect(dates()).toEqual(kept);
+    },
+  );
 
   it('meets a time where its owner runs back over a seek, its rate written at that seek', () => {
     const m = mix<number, Pose>({ x: sum() }, history);

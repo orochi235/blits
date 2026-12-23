@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Two seeks of an owner made at one mix time date its children’s state as two seeks of a child do: one the first seek took
+  short of its start begins again from there.
+
 - A voice an anchor starts while its owner’s clock stands still is dated from that start, not from when the clock first
   stopped there, so its state steps through none of the time it waited. An owner waiting so shows its children nothing.
 
