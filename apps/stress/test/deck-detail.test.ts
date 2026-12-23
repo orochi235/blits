@@ -180,6 +180,26 @@ test('the deck draws only active builds and centers labels in short cards', () =
   }
 });
 
+test.each([80, 166, 500])('cards stay inside a canvas %i px wide all through the slide', (w) => {
+  const d = build(0, 0.05, undefined);
+  const fillRect = vi.fn();
+  const ctx = { fillText: vi.fn(), fillRect } as unknown as CanvasRenderingContext2D;
+  try {
+    for (let now = 0; now < SLIDE_MS; now += 50) {
+      d.m.sync(now);
+      draw(d, ctx, w, 300);
+    }
+    expect(fillRect).toHaveBeenCalled();
+    for (const [x, , width] of fillRect.mock.calls) {
+      expect(width).toBeGreaterThan(0);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + width).toBeLessThanOrEqual(w);
+    }
+  } finally {
+    d.m.close();
+  }
+});
+
 function completion() {
   let resolve = () => {};
   const promise = new Promise<void>((done) => {

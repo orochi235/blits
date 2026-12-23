@@ -14,6 +14,8 @@ export const FRAME_MS = 1000 / 60;
 export const SLIDES = 40;
 export const SLIDE_MS = 4000;
 export const HISTORY_MS = 600_000;
+/** The furthest an entrance carries a card, in the pose's own units. */
+export const MAX_X = 240;
 const MIN_BUILDS = 2;
 const MAX_BUILDS = 6;
 
@@ -46,7 +48,7 @@ export interface Deck {
 /** Plays its entrance in `ms`, then holds the finished pose until `rest` ms in, where the voice ends. */
 function patch(seed: number, i: number, ms: number, rest: number) {
   const r = rng(seed * 7919 + i);
-  const x1 = 40 + r.next() * 200;
+  const x1 = 40 + r.next() * (MAX_X - 40);
   const built = ms / rest;
   return keys<Elem, Pose>(
     rest,
