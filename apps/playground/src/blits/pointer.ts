@@ -9,13 +9,12 @@ import { lettersIn, type Subject } from './stage';
 const MAX_CIRCLES = 128;
 
 type EaseKey = string | undefined;
-const easeKey = (e: Exclude<Easing, (u: number) => number> | undefined): EaseKey => {
-  if (typeof e !== 'object' || e === null) return e;
-  // Only the curve fields matter, in a stable order independent of property order.
-  if (e.bezier !== undefined) return JSON.stringify({ bezier: e.bezier });
-  if (e.linear !== undefined) return JSON.stringify({ linear: e.linear });
-  return JSON.stringify({ steps: e.steps, jump: e.jump });
-};
+/** Each easing's own key. It has every form given, so one mixing two never finds a curve of either
+ *  and goes to the engine, which refuses it. */
+const easeKey = (e: Exclude<Easing, (u: number) => number> | undefined): EaseKey =>
+  typeof e !== 'object' || e === null
+    ? e
+    : JSON.stringify({ bezier: e.bezier, linear: e.linear, steps: e.steps, jump: e.jump });
 
 /** Where the stage's pointer is, in dots: `x` by column, `y` by row. Every `around` circle follows it. */
 export class Pointer {
