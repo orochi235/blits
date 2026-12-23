@@ -71,7 +71,8 @@ export function markOf<I, O>(
   if (mark === 'start') return start;
   if (voice.arc !== null && (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end'))
     return arcMark(mix, voice, start, mark as 'in' | 'coast' | 'out' | 'end');
-  if (mark === 'in' || !(voiceMarks as readonly string[]).includes(mark)) {
+  // A cue's boundary voice keeps its layers' start and end; every other mark is theirs.
+  if (mark !== 'end') {
     const layers = cueLayersOf(voice.spec.anchor?.end);
     if (layers !== undefined) return layerMark(mix, layers, mark);
   }
@@ -118,12 +119,16 @@ export function markOf<I, O>(
   return limit(outAt === undefined ? undefined : outAt + fadeMsFor(mix, over));
 }
 
-/** When every layer is in, or when the first layer defining a custom mark reaches it. */
+/**
+ * When the last layer is in, coasts or begins to fade out, undefined while any of them has no such
+ * time, or when the first layer defining a custom mark reaches it.
+ */
 function layerMark<I, O>(
   mix: Mixer<I, O>,
   layers: readonly symbol[],
   mark: MarkName,
 ): number | undefined {
+  const every = (voiceMarks as readonly string[]).includes(mark);
   let last = -Infinity;
   for (const token of layers) {
     const matches = (v: Voice<I, O>) => (v.spec as CueLayer)[cueLayer] === token;
@@ -137,7 +142,7 @@ function layerMark<I, O>(
         }
     const at =
       layer === undefined ? departed && departedMark(departed, mark) : markOf(mix, layer, mark);
-    if (mark !== 'in') {
+    if (!every) {
       const marks = layer?.spec.marks ?? departed?.marks;
       if (marks !== undefined && Object.hasOwn(marks, mark)) return at;
     } else {
@@ -145,7 +150,7 @@ function layerMark<I, O>(
       last = Math.max(last, at);
     }
   }
-  return mark === 'in' ? last : undefined;
+  return every ? last : undefined;
 }
 
 /**

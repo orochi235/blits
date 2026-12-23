@@ -39,7 +39,11 @@ export interface Fade extends Omit<FadeSpec, 'ease'> {
  * @category show
  */
 export interface CueBase {
-  /** What other cues' anchors call it by. A layered cue ends when its last layer leaves. */
+  /**
+   * What other cues' anchors call it by. A layered cue's `in`, `coast`, `out`, and `end` are its last
+   * layer's: when every layer is in, has coasted, has begun to fade out, and has left. Each is
+   * unknown while any layer's is.
+   */
   name?: string;
   /** Ms on the show's clock, or an anchor to another cue. Default 0. */
   start?: number | Anchor;
