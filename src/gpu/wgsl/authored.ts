@@ -269,7 +269,11 @@ const tableHelper = (name: string) => `fn ${name}(at: u32, w: u32, h: u32, x: f3
   return values[at + u32(floor(y)) * w + u32(floor(x))];
 }`;
 
-/** Module declarations with their own names under `scope`, refusing what only a body may read. */
+/**
+ * Module declarations with their own names under `scope`, refusing what only a body may read. An
+ * override's `@id` is dropped: it is one number across the whole module, which another patch may
+ * have taken, and the kernel's pipeline sets no override by it.
+ */
 function scopedHelpers(
   src: string,
   module: ReadonlySet<string>,
@@ -280,8 +284,17 @@ function scopedHelpers(
   const tokens = wgslTokens(src);
   const words = tokens.map(([word]) => word);
   const edits: Edit[] = [];
+  const lists = templateLists(words);
+  let dropped = -1;
   for (const [i, meaning] of meanings(words, module, false).entries()) {
+    if (i <= dropped) continue;
     const word = words[i] as string;
+    if (word === '@' && words[i + 1] === 'id' && words[i + 2] === '(') {
+      dropped = callOf(words, i + 2, lists).close;
+      const from = tokens[i]?.index as number;
+      edits.push({ from, to: (tokens[dropped]?.index as number) + 1, text: '' });
+      continue;
+    }
     if (meaning === 'module') {
       const at = tokens[i]?.index as number;
       edits.push({ from: at, to: at, text: scope });

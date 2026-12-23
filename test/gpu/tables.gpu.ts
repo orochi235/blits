@@ -291,6 +291,22 @@ test('tables: a local or a helper named f32 leaves the casts of a table call alo
   await agree(device, [odd, both, hidden, helper, plain], [250, 750]);
 });
 
+test('tables: patches whose overrides have one id fold together', async (device) => {
+  const patch = (helpers: string, v: number) =>
+    shaderPatch<C, P>(1000, {
+      helpers,
+      wgsl: 'out.v = gain;',
+      at: () => ({ v }),
+      writes: ['v'],
+    });
+  const patches = [
+    patch('@id(1) override gain: f32 = 1.0;', 1),
+    patch('@id(1) override gain: f32 = 2.0;', 2),
+    patch('const at = 1; @ id ( (at) , )override gain: f32 = 4.0;', 4),
+  ];
+  await agree(device, patches, [10]);
+});
+
 test('tables: combines patches with different controls for a module diagnostic', async (device) => {
   const patch = (severity: 'off' | 'warning', v: number) =>
     shaderPatch<C, P>(1000, {

@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Two `shaderPatch`es whose helpers give an `override` the same `@id` can play at once. The shader failed to compile.
+  The `@id` is dropped, since blits sets no override by it.
+
 - A `shaderPatch` body can name a local `f32` and still read a table with it. The shader failed to compile.
 
 - **In a `shaderPatch`, a copy of `subject` or `out` has the fields and channels it was declared with**, as in
