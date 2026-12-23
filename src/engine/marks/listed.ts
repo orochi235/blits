@@ -13,8 +13,7 @@ export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed
   const out = marksOf(mix, from, to);
   const clock = mix.clock;
   for (const a of announcedMarks(clock, mix.transport.pager, from, to, mix.slot))
-    if (a.slot === mix.slot || (a.score !== undefined && clock.keeps(a)))
-      out.push(a.listed);
+    if (a.slot === mix.slot || (a.score !== undefined && clock.keeps(a))) out.push(a.listed);
   return sorted(out);
 }
 
