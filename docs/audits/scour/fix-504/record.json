@@ -1,0 +1,349 @@
+{
+ "run": 504,
+ "areas": [
+  {
+   "area": "core.types.place",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b05e37f230c8a7bc7d458558f78f4f5fcc239140",
+     "defects": [
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "src/show.ts",
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "src/show.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/describe.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/describe.ts",
+        "src/engine/time/place.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "src/types/place.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "src/types/place.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "src/types/outline.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "- `[D96]` ticker given `raf` alone sleeps by the wrong clock (scour): fixed 41ff17e5b. With `raf` and no `now`, the ticker asks for the next injected frame and sets no timer.",
+       "sha": "41ff17e5b"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "- `[D78]` an inert second mix keeps `after` firing during a hold (scour): fixed e49984f54. Cost, as a question: every awake mix's `next` is now asked each frame, where the scan used to stop at the first mix needing every frame. The ruling accepts this. Is it fine for tickers holding many mixes?",
+       "sha": "e49984f54"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "- `[D86]` removing a mix triggers an extra `after` with only inert mixes left (scour): fixed e49984f54, same cause and commit as D78.",
+       "sha": "e49984f54"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "- `[D92]` an `after` callback unsubscribed during the frame still runs (scour): fixed fa602cd9c",
+       "sha": "fa602cd9c"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "- `[D84]` starting a hold forces an `after` on an unchanged frame (scour): fixed 531c08058",
+       "sha": "531c08058"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "- `[D95]` a dropped mix's announced mark still places voices (scour): fixed dfb967418. One predicate, `Transport.keeps`, now answers for the listings, anchor lookup, the self-wait check and read-ahead. A dropped mix's own projection keeps hearing the mixes that were on with it; no test covers that part. Cost, as a question: each announced mark that matches an anchor and came from another mix now scans the transport's mixes, with no allocation. Is that acceptable, or should the transport keep a set of slots?",
+       "sha": "dfb967418"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "- `[D94]` a kind's layer name redirects a show anchor (scour): fixed ce69b5579",
+       "sha": "ce69b5579"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "- `[D88]` a show under a freezing owner still schedules its cues' ends (scour): fixed 44376c7bc. It asks `mix.timing(owner).freeze` once per `play`, and only when the show has an outer owner.",
+       "sha": "44376c7bc"
+      },
+      {
+       "id": "D87",
+       "verdict": "not a defect",
+       "line": "- `[D87]` a mix loses its explicit grid when it joins a matching transport (scour): not a defect (no longer applies). 08de3d2ee already records the mix's own grid; a throwaway test confirmed it for both a constructor grid and a later `grid` write.",
+       "sha": null
+      },
+      {
+       "id": "D82",
+       "verdict": "not a defect",
+       "line": "- `[D82]` a paused empty transport reports an immediate next frame (scour): not a defect (no longer applies). a00c1edcc already answers from the transport's own grid and clock; a throwaway test gave Infinity when paused, the next boundary when running, and the timestamp with the grid off.",
+       "sha": null
+      },
+      {
+       "id": "D99",
+       "verdict": "not a defect",
+       "line": "- `[D99]` an idle ungridded member keeps a transport ticker awake (scour): not a defect (no longer applies). 09b2f5dc4 already leaves mixes at rest out of the minimum; a throwaway test confirmed it with the idle member first and last, and after a cue on it.",
+       "sha": null
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "- `[D89]` the outline drops an explicit start beside an anchored end (scour): fixed 0940e6f36",
+       "sha": "0940e6f36"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "- `[D85]` the outline shows a moving end for a cue whose end is fixed to its start (scour): fixed 0940e6f36. It adds the optional public field `OutlineVoice.endLength` and omits `anchor.end` there. The panel and playground files the ruling names don't read a voice's `anchor`, so they needed no change.",
+       "sha": "0940e6f36"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "- `[D93]` the `next` resolver docs omit the asking voice's lower bound (scour): fixed 6397e1e5a, docs only",
+       "sha": "6397e1e5a"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- `[D79]` the `take` docs overstate the 1 ms retiming guarantee (scour): fixed 41a92b340, docs only",
+       "sha": "41a92b340"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "- `[D81]` the `'role'` lane docs omit muted blend members (scour): fixed 1d858ee96, docs only",
+       "sha": "1d858ee96"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour504-core.types.place-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 453,
+       "total": 453
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.050908,
+     "minutes": 8.496216666666667
+    },
+    {
+     "n": 2,
+     "on": "b1335949f5688fdfa5415a098dd55a01ea74abef",
+     "defects": [
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "src/types/show.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "src/types/show.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "src/types/timing.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "docs/schema.html"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/paging.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "- fixed aaa1c5d4b: [D80] the `Show.duration` docs left out the end put on a motion that freezes after (scour).",
+       "sha": "aaa1c5d4b"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "- fixed dc37e2fbf: [D91] the `KindInput.length` docs left out the clamp to zero (scour). The new wording also covers a numeric `end` before the start, which clamps the same way.",
+       "sha": "dc37e2fbf"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "- fixed 7218bdc89: [D83] a booking taken at exactly the outside clock's reading could not be canceled (scour). It is the same rule as D69, and the take loop still decided it separately. `playedBy` now decides there too, by strict comparison, and the half about late items is unchanged. Tests cover cancel and seek at an equal reading, the same once the clock has moved past, and a clock suspended across syncs. A seek to the very moment of an item now cancels it without booking it again, because `Book.sought` only books what comes after the moment sought.",
+       "sha": "7218bdc89"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "- fixed 415b028c7: [D90] the `Stretch` docs linked to `marks` instead of `timing` (scour).",
+       "sha": "415b028c7"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "- fixed e26c613bb: [D97] the `Timing` docs described subject-filtered bounds as voice-wide (scour). `state`, `plays`, `shows` and `elapsed` are all scoped this way, so the docs now say so on `Timing`, on `TimingOptions.subjects` and in `docs/schema.html`.",
+       "sha": "e26c613bb"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "- fixed 27790cb1f: [D98] preparing a resident frame loaded the store when a paged frame shares its time (scour). `prepare({ frame })` and `seekableFrame` now share one check, `residentFrame`. A bare time keeps the strict comparison.",
+       "sha": "27790cb1f"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour504-core.types.place-b2",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 453,
+       "total": 453
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.2834462000000002,
+     "minutes": 9.489166666666666
+    }
+   ]
+  }
+ ],
+ "commit": "b05e37f230c8a7bc7d458558f78f4f5fcc239140",
+ "on": "main",
+ "started": "2026-12-23T18:34:31.409Z"
+}

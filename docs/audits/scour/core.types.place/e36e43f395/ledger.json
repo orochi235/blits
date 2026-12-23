@@ -2,13 +2,12 @@
  "area": "core.types.place",
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
-  "src/types/arc.ts",
   "src/types/outline.ts",
   "src/types/place.ts",
   "src/types/show.ts",
   "src/types/ticker.ts",
   "src/types/timing.ts",
-  "src/types/trace.ts"
+  "src/types/transport.ts"
  ],
  "occasions": [
   {
@@ -174,6 +173,105 @@
    "at": "2026-12-23T01:07:08.826Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.22864600000000002,
+   "minutes": 1.2163666666666668,
+   "at": "2026-12-23T04:11:47.739Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.49484449999999996,
+   "minutes": 2.54695,
+   "at": "2026-12-23T04:14:23.350Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.45698930000000004,
+   "minutes": 2.26965,
+   "at": "2026-12-23T04:16:41.954Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5221959,
+   "minutes": 3.1355,
+   "at": "2026-12-23T04:19:52.710Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.3863805,
+   "minutes": 2.2015833333333332,
+   "at": "2026-12-23T04:22:06.681Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.4753545,
+   "minutes": 2.1549333333333336,
+   "at": "2026-12-23T04:24:20.653Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.2871243,
+   "minutes": 1.6370333333333333,
+   "at": "2026-12-23T04:26:02.907Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.2933523,
+   "minutes": 1.35135,
+   "at": "2026-12-23T04:27:30.913Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.3557857,
+   "minutes": 1.8331,
+   "at": "2026-12-23T04:29:25.206Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1380,6 +1478,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.types.trace",
+    "id": "D1"
    }
   },
   {
@@ -1407,6 +1509,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.types.trace",
+    "id": "D2"
    }
   },
   {
@@ -1436,6 +1542,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.types.trace",
+    "id": "D3"
    }
   },
   {
@@ -1465,6 +1575,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.types.trace",
+    "id": "D4"
    }
   },
   {
@@ -1494,6 +1608,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.types.trace",
+    "id": "D5"
    }
   },
   {
@@ -1520,6 +1638,10 @@
       4
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.types.trace",
+    "id": "D6"
    }
   },
   {
@@ -1550,6 +1672,10 @@
       5
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.types.trace",
+    "id": "D7"
    }
   },
   {
@@ -1582,6 +1708,10 @@
       9
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.types.trace",
+    "id": "D8"
    }
   },
   {
@@ -1614,6 +1744,10 @@
       10
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.types.trace",
+    "id": "D9"
    }
   },
   {
@@ -1644,6 +1778,10 @@
       9
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.types.trace",
+    "id": "D10"
    }
   },
   {
@@ -1673,6 +1811,10 @@
       10
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.types.trace",
+    "id": "D11"
    }
   },
   {
@@ -1771,14 +1913,16 @@
     12,
     13,
     14,
-    15
+    15,
+    16
    ],
    "sources": {
     "codex": [
      12,
      13,
      14,
-     15
+     15,
+     16
     ]
    }
   },
@@ -1869,11 +2013,13 @@
    "confidence": "sure",
    "firstOccasion": 13,
    "sightings": [
-    13
+    13,
+    16
    ],
    "sources": {
     "codex": [
-     13
+     13,
+     16
     ]
    }
   },
@@ -1999,10 +2145,528 @@
      15
     ]
    }
+  },
+  {
+   "id": "D77",
+   "claim": "A frame cap can admit consecutive display frames closer together than its interval",
+   "where": "src/types/ticker.ts:25 (TickerOptions.fps)",
+   "severity": "low",
+   "scenario": "Use fps: 60 on a 90 Hz display. After syncing at 0 and 22.22 ms, the internal last grid line is 16.67 ms, so the display frame at 33.33 ms syncs too. Those consecutive syncs are only 11.11 ms apart, although the option says it skips a frame that arrives sooner than the cap's interval.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "function",
+   "cause": "cap compares against a synthetic grid line instead of the last sync",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    22
+   ],
+   "sources": {
+    "codex": [
+     16,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "An inert second mix can keep after callbacks firing during a hold",
+   "where": "src/types/ticker.ts:61 (Ticker.after)",
+   "severity": "low",
+   "scenario": "Add an active ungridded mix first, then an inert mix, and take a hold. Let one frame run so the due scan stops at the first mix and leaves the second without a due entry. Remove the first mix between frames. On the next held frame the remaining mix is inert and nothing woke, but the draw check substitutes the current timestamp for its missing due entry and calls after.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "function",
+   "cause": "due-time cache only refreshed for a prefix of the mixes",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "The booker's documentation overstates the retiming guarantee for unplayed items behind host time",
+   "where": "src/types/place.ts:225 (BookOptions.take)",
+   "severity": "low",
+   "scenario": "Schedule a future mark against an audio clock, then let the audio clock lag while host time passes the mark. A smoothed outside-time shift of more than 1 ms and at most 50 ms leaves the original booking queued when the mark itself stays put. Book.retake implements the decision in docs/decisions.md to leave these passed bookings queued through jitter. The take documentation omits that exception and promises the cancellation callback at the 1 ms threshold.",
+   "size": "line",
+   "cause": "documented retiming threshold omits passed bookings",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Show duration documentation omits the end imposed on a motion that freezes after",
+   "where": "src/types/show.ts:146 (Show.duration)",
+   "severity": "low",
+   "scenario": "A show supplies duration 1000 and a kind cue starting at 200 with freeze 'after'. If the factory returns a motion, playKind gives the factory length 800 and keeps the placement end at 1000. The Show.duration contract says the cue gets no end, although KindCue.length and playKind distinguish motions.",
+   "size": "line",
+   "cause": "missing motion exception in the duration contract",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    24
+   ],
+   "sources": {
+    "codex": [
+     17,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "The outline's role lane explanation omits explicitly muted blend members",
+   "where": "src/types/outline.ts:110 (OffLane)",
+   "severity": "low",
+   "scenario": "Give a blend a muted member with an ordinary keys patch on a numeric channel. After a probe, the member's outline says 'role' because whyOff rejects a muted blend member before checking the patch or other role members. A graph tool following OffLane's explanation can only attribute this to a motion or another member, neither of which is needed.",
+   "size": "line",
+   "cause": "undocumented role rejection for muted blend members",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A paused empty transport reports an immediate next frame despite its grid",
+   "where": "src/types/transport.ts:69 (Transport.next)",
+   "severity": "low",
+   "scenario": "Sync a transport with grid 100 at host time 0, pause it at mix time 50, and ask next with a host timestamp after the pause. With no mixes attached, nextFrameOn returns that timestamp immediately. The documented Mix.next rule for a paused clock between grid boundaries gives Infinity, and that is what the same grid reports through a member mix. A host using next directly to schedule clock updates sees a frame due on every iteration.",
+   "fix": [
+    "src/engine/time/grid-set.ts"
+   ],
+   "size": "function",
+   "cause": "empty transport bypasses both the grid and clock state",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A booking taken exactly at the outside clock's current time cannot be canceled",
+   "where": "src/types/place.ts:209 (BookOptions)",
+   "severity": "medium",
+   "scenario": "Use the documented performance clock with host and outside timestamps equal, and sync on an announced mark’s timestamp. The take schedules it for the current clock reading. Cancel immediately while the outside clock still reads that same time, as on a millisecond-resolution clock. The cancel callback is skipped because Book.sync initialized played with at <= c. At equality the decision and playedBy say the booking is still about to play, so cancellation should retract it.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "design",
+   "cause": "taking at the current clock reading also marks the booking played",
+   "confidence": "sure",
+   "recurs": "D69",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    21,
+    22,
+    24
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     21,
+     22,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Starting a hold forces an after callback on an unchanged frame",
+   "where": "src/types/ticker.ts:73 (Ticker.hold)",
+   "severity": "medium",
+   "scenario": "Add a gridded mix, let its first sync run at 0, then call hold while the ticker is sleeping until 100 ms. The queued frame at 16 ms runs after callbacks despite reaching no boundary. hold calls wake, which sets the same forced-draw flag as an explicit wake. The hold contract says it keeps syncs coming without calling after on an unchanged frame.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "function",
+   "cause": "hold uses the explicit wake path",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "The outline exposes a moving end anchor for a show cue whose end is fixed to its start",
+   "where": "src/types/outline.ts:66 (OutlineVoice.anchor)",
+   "severity": "low",
+   "scenario": "Use the running anchored cue from test/values/motion/show.test.ts, where b starts at 500 and has length 600. Fade its anchor target a so a ends at 600 instead of 1000. The actual b still ends at 1100. The outline copies b’s end as { after: 'a', by: 100 }, which tells a graph using the public Placement rules that b ends at 700. The outline needs to represent the derived end’s dependence on the fixed start.",
+   "fix": [
+    "src/engine/mix/describe.ts",
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "outline discards the private anchored length while copying its placeholder end",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Removing a mix can trigger an extra ticker after callback when only inert mixes are left",
+   "where": "src/types/ticker.ts:61 (Ticker.after)",
+   "severity": "low",
+   "scenario": "Register a frame-driven mix first and an inert mix second. Run one frame, then remove the first mix before the already requested next frame. The boundary scan stopped at the first mix and never recorded the second mix's inert boundary. On the next frame the missing boundary counts as due, so after fires even though every remaining mix is inert and nothing woke the ticker.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "function",
+   "cause": "an unrecorded boundary counts as due even for an inert mix",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A mix loses its explicit grid if it joins a transport already using that grid",
+   "where": "src/types/transport.ts:63 (Transport.grid)",
+   "severity": "medium",
+   "scenario": "Create a transport with grid 100 and join a mix with its own grid explicitly set to 100. Set the transport grid to 0. The mix becomes ungridded instead of falling back to its own 100 ms grid. Creating the mix with grid 100 before setting the transport to 100 preserves its own grid through the same transition.",
+   "fix": [
+    "src/engine/time/grid-set.ts"
+   ],
+   "size": "line",
+   "cause": "matching constructor grid is validated but never recorded on the mix",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A show nested under a freezing owner still schedules its inherited-freeze cues to end",
+   "where": "src/types/show.ts:73 (KindCue.length)",
+   "severity": "medium",
+   "scenario": "Create an owner with freeze after and play a show under it with the show owner's freeze unset. Give a non-motion kind cue length 100 and a patch that runs at least that long. The show owner and cue inherit the outer owner's after freeze, but playKind sees only the immediate show options and schedules an end at 100. Playing the same cue with the show owner's freeze set explicitly to after omits the scheduled end and holds the last frame.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "function",
+   "cause": "show placement checks the immediate freeze option instead of effective inheritance",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "The outline drops an explicit start when the voice anchors only its end",
+   "where": "src/types/outline.ts:65 (OutlineVoice.anchor)",
+   "severity": "low",
+   "scenario": "Cue a voice with start 200 and anchor { end: { after: 'tail' } }, then read describe to draw its planned placement. The outline carries the end anchor but drops the explicit start timestamp, so its placement data is identical to that of a voice with an implicit start and the same end anchor. The legal combination of an explicit start and a placed end needs both to describe the placement.",
+   "fix": [
+    "src/engine/mix/describe.ts"
+   ],
+   "size": "function",
+   "cause": "the outline copies only the anchor fields of a mixed placement",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "The Stretch documentation sends callers to an API that returns individual timestamps",
+   "where": "src/types/timing.ts:19 (Stretch)",
+   "severity": "low",
+   "scenario": "A caller looking for a voice's from/to stretch follows the API reference to Mix.marks. That method returns Marked entries with one timestamp each. Mix.timing supplies the documented Stretch values through plays, shows, and subjects.",
+   "fix": [
+    "src/types/timing.ts"
+   ],
+   "size": "line",
+   "cause": "the type links to the mark listing instead of the timing query",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "The length documented for a kind factory differs from the one it gets when the cue starts beyond the show's duration",
+   "where": "src/types/show.ts:175 (KindInput.length)",
+   "severity": "low",
+   "scenario": "Play a show with `duration: 1000` and a cue starting at 1200 with neither length nor end, for example after shortening the show without moving its last cue. The factory gets length 0, while the documented time from the cue's start to the show's duration is -200. The contract should describe the zero clamp that makes the cue an instant.",
+   "size": "line",
+   "cause": "length contract omits the zero clamp",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "An after callback unsubscribed during the frame still runs in that frame",
+   "where": "src/types/ticker.ts:67 (Ticker.after)",
+   "severity": "medium",
+   "scenario": "Register a callback that tears down a view and unsubscribes its render callback, then register that render callback. On the next shared frame the teardown runs first, but the ticker calls the unsubscribed render against the torn-down view. The unsubscribe should prevent a callback that has yet to run from starting, as removal already does for mixes in the sync phase.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "function",
+   "cause": "callback snapshot is called without checking registration",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    24
+   ],
+   "sources": {
+    "codex": [
+     20,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "The documented next resolver skips a departed mark even though history still keeps it",
+   "where": "src/types/place.ts:26 (Query)",
+   "severity": "low",
+   "scenario": "With 1000 ms of history, sync at 0 with a named 100 ms voice cued at 0 with `loop: false` and no fade. Sync through its end to 200, then cue another voice with `anchor: { start: { of: { name: 'lead', resolver: 'next' }, mark: 'end' } }`. The lead's end at 100 is within history's reach. The pick still rejects times earlier than the new cue's current floor at 200, so the documented historical lookup does not place the cue. The contract should state the separate lower bound imposed by the asking voice.",
+   "size": "line",
+   "cause": "retention window documented as the resolver's time window",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A kind's layer name can redirect a show anchor away from its named cue",
+   "where": "src/types/show.ts:47 (CueBase.name)",
+   "severity": "medium",
+   "scenario": "Play a cue named intro, then a layered cue named bridge whose factory names one layer intro. Place a third cue at { after: 'intro' }. The bridge layer keeps its name because playKind only strips names equal to bridge, so the last resolver sees that layer as the newer intro and follows its end. The anchor should follow the cue named intro.",
+   "fix": [
+    "src/show.ts",
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "design",
+   "cause": "factory layer names and public cue names share an anchor lookup namespace",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A dropped mix's announced mark still places voices on other mixes",
+   "where": "src/types/place.ts:37 (Query)",
+   "severity": "medium",
+   "scenario": "On a shared transport, mix A announces ready on score scene at host 200 ms. Drop A before 200 ms while mix B stays on the transport, then cue a voice on B anchored to { with: { score: 'scene', name: 'ready' } }. Transport.marks omits ready because A is off the transport, but the query still finds the same announcement in the transport's announcement list and places the voice at 200 ms. A score query across the mixes on the transport should exclude A's announcement while A is dropped.",
+   "fix": [
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "function",
+   "cause": "anchor lookup skips the announcement origin membership check used by marks",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A ticker driven by injected animation frames can sleep against the wrong clock",
+   "where": "src/types/ticker.ts:43 (TickerOptions.raf)",
+   "severity": "low",
+   "scenario": "A test supplies a queued animation-frame driver, fires its first frame at 0, and adds a mix whose next grid boundary is 1000 ms away. With no `now` override, sync and `next` use the injected frame timestamps, but the sleep timer subtracts the real `performance.now()` from that boundary. The ticker can wait in real time while the scripted clock is ready to deliver a frame, or keep requesting early frames when the real clock is already beyond the scripted boundary. An injected frame clock needs a matching sleep clock or a documented requirement to supply one.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "function",
+   "cause": "sleeping and syncing use different clock origins",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "Timing documents subject-filtered playback bounds as voice-wide",
+   "where": "src/types/timing.ts:71 (Timing.plays)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch on two named subjects with staggers of 0 and 50 ms. Default timing reports passes through 150 ms after the start. Asking with `{ subjects: [first] }` reports passes through 100 ms, so a caller using the documented voice-wide bound stops drawing 50 ms early. The timing tests expect subject-scoped bounds, and the public documentation needs to describe that scope.",
+   "fix": [
+    "docs/schema.html"
+   ],
+   "size": "line",
+   "cause": "aggregate timing documentation omits the subject filter",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Preparing a resident frame can load the store when a paged frame shares its time",
+   "where": "src/types/transport.ts:85 (Transport.prepare)",
+   "severity": "medium",
+   "scenario": "Keep a mix paused at one mix time while recording enough frames for the store to receive earlier frames at that same time. Call `prepare({ frame: transport.seq })` for the latest, still-resident frame. The implementation finds it in memory, but compares its time strictly against the newest paged frame's time and calls the store anyway. A store outage can therefore reject preparation for a frame already in memory, where the API promises no load.",
+   "fix": [
+    "src/engine/history/paging.ts"
+   ],
+   "size": "function",
+   "cause": "residency check loses the requested frame number",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "An idle ungridded member prevents a transport ticker from sleeping between grid boundaries",
+   "where": "src/types/transport.ts:69 (Transport.next)",
+   "severity": "medium",
+   "scenario": "Put an idle mix with no grid and a playing mix with its own 100 ms grid on one transport, then add the transport to a ticker. At an in-between timestamp, only the playing mix has another sample pending. The idle member still answers with the current timestamp through nextFrameAt, so the transport demands every frame and the ticker runs its after callbacks between grid samples. Adding the two mixes directly to the ticker filters out the inert one and allows the ticker to sleep.",
+   "fix": [
+    "src/engine/time/grid-set.ts"
+   ],
+   "size": "function",
+   "cause": "transport deadline reduction includes inert members",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
   }
  ],
  "lines": 568,
- "reviewAt": "d3befe21bd824dd31cc7d100f83330ed0232e371",
+ "reviewAt": "928a4338e3c0520ea23b53eab8edf1517d4c4567",
  "fixMoves": [
   {
    "run": 74,
@@ -2037,6 +2701,13 @@
    "after": 10,
    "from": "69c6f2725c69c91d1ed9ca96896774e57324a28c",
    "to": "d6ec2117b62e60e0d96d482a08c0c6852e5de8ba",
+   "changed": true
+  },
+  {
+   "run": 457,
+   "after": 15,
+   "from": "d3befe21bd824dd31cc7d100f83330ed0232e371",
+   "to": "21e597415ba41c02b0f8271e634eddcff0a47058",
    "changed": true
   }
  ],
@@ -2085,6 +2756,15 @@
    "from": "1c4614d28dfa030712f373eadd5fe9e84abdc6f0",
    "to": "ecc9c2e46c05a68e94c8ebac770707f023e2d612",
    "changed": true
+  },
+  {
+   "id": "D63",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "21e597415ba41c02b0f8271e634eddcff0a47058",
+   "to": "21e597415ba41c02b0f8271e634eddcff0a47058",
+   "changed": false
   }
  ],
  "drifts": [
@@ -2094,6 +2774,12 @@
    "to": "d3befe21bd824dd31cc7d100f83330ed0232e371",
    "kept": 0.88,
    "gained": 3
+  },
+  {
+   "after": 15,
+   "from": "21e597415ba41c02b0f8271e634eddcff0a47058",
+   "to": "928a4338e3c0520ea23b53eab8edf1517d4c4567",
+   "kept": 0.983
   }
  ]
 }
