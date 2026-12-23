@@ -26,11 +26,16 @@ test('each bone turns and moves as its role blends the clips and the IK hold', a
   expect(found.filter((x) => x.kind === 'fail')).toEqual([]);
   expect(found.filter((x) => x.kind === 'gap')).toEqual([]);
   const stats = s.stats();
-  const during = stats.checkedDuring ?? 0;
-  expect(during).toBeGreaterThan(20);
-  expect(stats.checked).toBe(30 + during);
+  expect(stats.checkedDuring).toBe(30);
+  expect(stats.checked).toBe(60);
   expect(stats.threeWay).toBeGreaterThan(0);
   expect(stats.held).toBeGreaterThan(0);
+  s.close();
+});
+
+test('a run no longer than the checkpoint count checks every frame', () => {
+  const { s } = play('rig', 0.1, 30);
+  expect(s.stats().checkedDuring).toBe(30);
   s.close();
 });
 

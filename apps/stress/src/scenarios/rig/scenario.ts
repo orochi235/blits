@@ -34,7 +34,7 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
   const rand = rng(seed);
   const pick = rng(seed ^ 0x5bd1e995);
   const during = new Set<number>();
-  for (let k = 0; k < CHECKS; k++) during.add(pick.int(frames));
+  while (during.size < Math.min(CHECKS, frames)) during.add(pick.int(frames));
   const bones: Bone[] = Array.from({ length: n }, (_, i) => ({
     char: Math.floor(i / BONES),
     bone: i % BONES,
