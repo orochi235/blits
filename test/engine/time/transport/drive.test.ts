@@ -165,3 +165,19 @@ it('lands a start given in host time on time after the drive ends', () => {
   m.sync(1000);
   expect(h.state).toBe('live');
 });
+
+it('lands a start given in host time in the sync that first holds the drive at the floor', () => {
+  const m = mix<Part, Pose>(KIT, { history: { ms: 50, tape } });
+  m.sync(0);
+  m.rate = 0.5;
+  m.sync(20);
+  const h = m.cue({ patch: keys<Part, Pose>(300, [{ at: 0, delta: { x: 1 } }]), start: 1000 });
+  for (let u = 40; u <= 300; u += 20) {
+    m.sync(u);
+    if (u === 280) h.weight = 0.5;
+  }
+  m.rate = -1;
+  m.sync(1000);
+  expect(m.rate).toBe(0);
+  expect(h.state).toBe('live');
+});

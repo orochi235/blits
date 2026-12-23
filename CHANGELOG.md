@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A start given in host time lands in the sync that first holds a mix running back at the start of its history, where that sync
+  reaches it. It landed one sync later.
+
 - A `ticker` asks every mix's `next` after each frame. It stopped at the first mix needing every frame, so once that one was
   taken off, the last change of another could go undrawn, or `after` run for a mix at rest.
 
