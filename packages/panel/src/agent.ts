@@ -309,11 +309,22 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     return handle;
   };
 
+  /** How many picks have begun, so one the app's code interrupts can tell. */
+  let picks = 0;
   const pickMix = (id: number | null) => {
+    const pick = ++picks;
+    // `labelOf` and `onWake` are the app's: either can dispose, pick another mix or close this one.
+    const overtaken = () => disposed || pick !== picks;
     const e = id === null ? undefined : byId(id);
     const prepared = e === undefined ? undefined : subjectList(e);
+    if (overtaken()) return;
     const hold = held();
     if (hold !== null && (e === undefined || !hold.mixes.includes(e.mix))) freeHold();
+    if (overtaken()) return;
+    if (e !== undefined && byId(e.id) === undefined) {
+      pickMix(null);
+      return;
+    }
     unwatch?.();
     unwatch = null;
     curId = e?.id ?? null;
@@ -366,7 +377,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         pickMix(e);
       }
       sendSubjects();
-      if (disposed) return;
+      if (disposed || curId !== e) return;
       pickSubject(ids.of(s));
     },
   });

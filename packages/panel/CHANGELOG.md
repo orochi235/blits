@@ -40,6 +40,8 @@ section here.
 - A subscriber that changes an event of its first snapshot no longer changes what others are sent.
 - Letting go of a hold cancels it while it waits for a closed mix to be made again, and while it is being
   taken. Picking another mix cancels one that waits, so the rebuilt mix no longer takes the panel back.
+- Switching mixes from a held one stops where the app's `onWake` or `labelOf` disposes the panel or picks
+  another mix meanwhile. It went on to watch the mix it was switching to, for good after a dispose.
 
 ## 3.0.0
 

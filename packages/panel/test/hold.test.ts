@@ -99,3 +99,29 @@ it('lets go of a hold the app turned off as taking it woke the mix', () => {
   expect(heldOn(idOf('woken'))).toBe(false);
   expect(last('hold')?.hold.state).toBe('free');
 });
+
+it('watches nothing when freeing the old hold disposes the agent in a mix switch', () => {
+  const old = made('switch-from');
+  const next = made('switch-to');
+  const { a, idOf, holdOn } = setup();
+  holdOn('switch-from');
+  const off = old.onWake(() => a.dispose());
+  a.send({ kind: 'mix', id: idOf('switch-to') });
+  off();
+  for (const m of [old, next]) expect(m.probe).toBe(Object.getPrototypeOf(m).probe);
+});
+
+it('keeps the mix the app picks as freeing the old hold wakes it in a mix switch', () => {
+  const old = made('nested-from');
+  const next = made('nested-to');
+  const chosen = made('nested-chosen');
+  const { a, last, idOf, holdOn } = setup();
+  holdOn('nested-from');
+  const off = old.onWake(() => a.send({ kind: 'mix', id: idOf('nested-chosen') }));
+  a.send({ kind: 'mix', id: idOf('nested-to') });
+  off();
+  expect(last('picked')?.mix).toBe(idOf('nested-chosen'));
+  expect(next.probe).toBe(Object.getPrototypeOf(next).probe);
+  a.dispose();
+  expect(chosen.probe).toBe(Object.getPrototypeOf(chosen).probe);
+});
