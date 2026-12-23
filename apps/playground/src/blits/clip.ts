@@ -226,8 +226,8 @@ export function loopAt(p: Played, cue: number, passes: number): Voice['loop'] {
   return stops.find((s) => Math.abs(s.passes - passes) < 1e-9)?.loop ?? v.loop;
 }
 
-/** What a clip says of its voice whenever it plays. */
-function plainClip(v: Voice, lane: number, backward: boolean): Clip {
+/** What a clip says of its voice whenever it plays; with `reduce`, the mix snaps its fades. */
+function plainClip(v: Voice, lane: number, backward: boolean, reduce: boolean): Clip {
   const motion = isMotion(v.patch);
   return {
     id: v.id,
@@ -237,8 +237,8 @@ function plainClip(v: Voice, lane: number, backward: boolean): Clip {
     start: v.start,
     pass: 0,
     passes: Number.POSITIVE_INFINITY,
-    fadeIn: v.fade.in ?? 0,
-    fadeOut: v.fade.out ?? 0,
+    fadeIn: reduce ? 0 : (v.fade.in ?? 0),
+    fadeOut: reduce ? 0 : (v.fade.out ?? 0),
     spread: 0,
     freezeBefore: false,
     freezeAfter: false,
@@ -256,8 +256,8 @@ function hatch(clip: Clip, freeze: Hatch, backward: boolean): void {
 }
 
 /** A voice that failed to compile, which no mix holds: one pass at its own start, to move but not to loop. */
-export function authoredClip(v: Voice, lane: number): Clip {
-  const clip = plainClip(v, lane, v.rate < 0);
+export function authoredClip(v: Voice, lane: number, reduce = false): Clip {
+  const clip = plainClip(v, lane, v.rate < 0, reduce);
   const pass = (periodOf(v.patch) ?? 0) / Math.abs(v.rate);
   if (pass > 0 && Number.isFinite(pass)) Object.assign(clip, { pass, passes: 1, stops: [] });
   if (!isMotion(v.patch)) hatch(clip, freezeOf(v), v.rate < 0);
@@ -279,10 +279,16 @@ function intoOf(p: Played, pass: number): number {
  * Voice `v`'s clip, from what the mix says of when it plays and where it put its marks, `placed`.
  * Its start is its cue's mark, or where it first shows under a group that opens late or runs back.
  */
-export function clipOf(p: Played, lane: number, placed: Placed, fitted: boolean): Clip {
+export function clipOf(
+  p: Played,
+  lane: number,
+  placed: Placed,
+  fitted: boolean,
+  reduce = false,
+): Clip {
   const { v, h, t } = p;
   const back = t.rate < 0;
-  const clip = plainClip(v, lane, back);
+  const clip = plainClip(v, lane, back, reduce);
   hatch(clip, t.freeze ?? null, back);
   if (t.ownersFreeze !== undefined) clip.groupHatch = t.ownersFreeze;
   if (t.freeze !== undefined && v.freeze === undefined) clip.inheritedHatch = true;

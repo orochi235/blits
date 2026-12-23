@@ -83,6 +83,13 @@ describe('clips placed from a build', () => {
   });
 });
 
+it('cuts nothing off a voice whose fade reduced motion snaps', () => {
+  const c = { ...comp([once('a', { loop: 2, fade: { out: 100 } })]), mix: { reduce: true } };
+  const clip = drawn(c).clip('a');
+  expect(clip).toMatchObject({ passes: 2, fadeOut: 0 });
+  expect(clip?.cut).toBeUndefined();
+});
+
 describe('a group that ends', () => {
   const looped = (id: string, owner: string) =>
     voice({ id, owner, patch: { kind: 'keys', period: 800, stops: [{ at: 0, delta: {} }] } });

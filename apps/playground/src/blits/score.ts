@@ -77,12 +77,12 @@ export function clipsOf(c: Composition, subjects: readonly Subject[], opts: Scor
             lane,
             o.placed.get(v.id) ?? {},
             fitted,
+            o.reduce,
           )
-        : authoredClip(v, lane);
+        : authoredClip(v, lane, o.reduce);
       if (row.depth > 0) clip.depth = row.depth;
       if (fitted) clip.locked = true;
       if (blendOf(c, v)) clip.label += ' · blend';
-      if (o.reduce) [clip.fadeIn, clip.fadeOut] = [0, 0];
       const cut = cutUnder(above);
       if (
         cut &&
