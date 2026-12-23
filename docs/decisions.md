@@ -152,6 +152,9 @@ DevTools extension's are in their READMEs.
   (2026-12-08)) throws. Listeners that run between reads (`onWake`, `onSeek`, `Mix.call`'s `fn`, a
   booker's `take`, ticker callbacks, watchers) keep their documented freedoms. A callback that
   throws still leaves the mix usable: the repairs after a throw stay.
+- **`keyOf` is asked for a subject's key once, and the mix keeps it** (2026-12-23, scour `core.voice.records.held` D15).
+  Keys are unique for the session, so one answer stands. Paging and letting go of a subject file by the key it
+  was met under, even where the host's registry has forgotten it since. A `keyOf` that throws is asked again.
 - **What blits copies has a limit, and past it nothing is a defect** (2026-12-15). The table under
   "What a mix copies" in the patch library guide says what is promised. A difference from
   `structuredClone` that shows only with proxies, objects from another realm, replaced built-in

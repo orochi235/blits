@@ -43,6 +43,47 @@ describe('a subject met under a store', () => {
     expect(asked).toBe(2);
   });
 
+  for (const [how, forget] of [
+    [
+      'throws',
+      () => {
+        throw new Error('not registered');
+      },
+    ],
+    ['answers otherwise', () => 'b'],
+  ] as const)
+    for (const leave of ['drop', 'fade'] as const)
+      it(`leaves by a ${leave} under the key it was met under, where keyOf ${how} by then`, () => {
+        let keyOf = (d: Dot): string => d.id as string;
+        const m = mix<Dot, P>(kit<P>({ x: sum() }), {
+          history: { ms: 1000, every: 0, store: memoryStore(), tape: createHistory },
+          keyOf: (d) => keyOf(d),
+        });
+        m.sync(0);
+        const h = m.cue({
+          patch: spring<Dot, P, number>('x', { from: 0, to: 10 }),
+          stagger: () => 500,
+        });
+        const voice = (mixerOf(m) as unknown as { cued: Voice<Dot, P>[] }).cued[0] as Voice<Dot, P>;
+        const dot: Dot = { id: 'a' };
+        m.sync(10);
+        m.probe(dot);
+        expect([...(voice.keyed ?? [])]).toEqual(['a']);
+        m.sync(20);
+        keyOf = forget;
+        if (leave === 'drop') m.drop(dot);
+        else h.fade({ subject: dot, over: 0 });
+        m.sync(30);
+        m.probe(dot);
+        if (leave === 'drop') m.drop(dot);
+        expect(voice.met).toBeNull();
+        if (leave === 'drop') expect([...(voice.keyed ?? [])]).toEqual([]);
+        m.sync(40);
+        m.seek(15);
+        expect([...(voice.met ?? [])]).toEqual([dot]);
+        expect(voice.subjects.get(dot)?.reaches).toBe(true);
+      });
+
   it('pages a motion meeting of an object subject marked as one, so a seek back skips it once collected', () => {
     const store = memoryStore();
     const m = mix<Dot, P>(kit<P>({ x: sum() }), {

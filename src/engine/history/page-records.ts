@@ -35,6 +35,9 @@ export const GONE = Symbol('collected history subject');
 export class Keys {
   private readonly refs = new Map<string | number, WeakRef<object>>();
   private readonly primitives = new Map<string | number, unknown>();
+  /** The key `keyOf` gave each subject, asked once: teardown and paging file by it whatever it says later. */
+  private readonly objects = new WeakMap<object, string | number>();
+  private readonly others = new Map<unknown, string | number>();
   private readonly gone = new FinalizationRegistry<string | number>((key) => {
     const ref = this.refs.get(key);
     if (ref !== undefined && ref.deref() === undefined) this.refs.delete(key);
@@ -42,23 +45,47 @@ export class Keys {
 
   constructor(private readonly of: ((subject: never) => string | number) | undefined) {}
 
-  /** The key a subject is paged under; throws for an object subject without `keyOf`. */
+  /**
+   * The key a subject is paged under, asked of the host at first and kept; throws for an object
+   * subject without `keyOf`.
+   */
   key(subject: unknown): Key {
     if (subject === undefined || typeof subject === 'string' || typeof subject === 'number')
       return subject;
+    const known = this.known(subject);
+    if (known === undefined) return this.ask(subject);
+    if (isObjectSubject(subject)) this.refer(known, subject);
+    return known;
+  }
+
+  /** The key a subject was given; undefined for the unit subject, and for one never asked about. */
+  known(subject: unknown): Key {
+    if (subject === undefined || typeof subject === 'string' || typeof subject === 'number')
+      return subject;
+    return isObjectSubject(subject) ? this.objects.get(subject) : this.others.get(subject);
+  }
+
+  private ask(subject: unknown): string | number {
     const of = this.of;
     if (of === undefined)
       throw new Error(
         'blits: a mix whose history has a store pages its subjects by key; give it keyOf for subjects that are not strings or numbers',
       );
     const key = of(subject as never);
-    if (!isObjectSubject(subject)) {
+    if (isObjectSubject(subject)) {
+      this.objects.set(subject, key);
+      this.refer(key, subject);
+    } else {
+      this.others.set(subject, key);
       this.primitives.set(key, subject);
-    } else if (this.refs.get(key)?.deref() !== subject) {
-      this.refs.set(key, new WeakRef(subject));
-      this.gone.register(subject, key);
     }
     return key;
+  }
+
+  private refer(key: string | number, subject: object): void {
+    if (this.refs.get(key)?.deref() === subject) return;
+    this.refs.set(key, new WeakRef(subject));
+    this.gone.register(subject, key);
   }
 
   /** The subject a key stands for: an object the mix met under it, else the key itself. */

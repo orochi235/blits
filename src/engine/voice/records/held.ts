@@ -292,7 +292,8 @@ export function rememberKey<I, O>(voice: Voice<I, O>, subject: I, key: Key): voi
 /** Lets go of the key a store pages a subject's record in this voice under. */
 export function unkey<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
   if (voice.keyed === null || mix.keys === null) return;
-  const key = mix.keys.key(subject);
+  // As it was met: a host asked again may no longer know the subject.
+  const key = mix.keys.known(subject);
   voice.keyed.delete(key);
   weakKeys.get(voice)?.refs.delete(key);
 }

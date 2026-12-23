@@ -616,9 +616,9 @@ it('archives a touched subject’s host value once a key that threw can be read'
     ),
   });
   m.sync(0);
-  m.probe(subject);
   host.x = 2;
   m.touch(subject);
+  // Not met yet: the mix keeps the key of a subject it has met, and asks no more.
   fail = true;
   expect(() => m.probe(subject)).toThrow('no key yet');
   fail = false;

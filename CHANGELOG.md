@@ -27,6 +27,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`drop` and a subject's fade finish where `keyOf` no longer knows the subject.** The mix asks `keyOf` once for each subject and keeps
+  the answer. It asked again as it let go, so one that threw left the drop half made, and a new id left the old key behind.
+
 - **A subject met by a read inside `target`, `stagger`, `keyOf` or a patch's `state` is met once**, with the delay that meeting used.
   From `keyOf` it was counted twice, so a fade at rest never ended; `state` ran again; and history kept the other read's delay.
 
