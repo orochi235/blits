@@ -57,6 +57,15 @@ export default demo((d) => {
   const read = document.createElement('p');
   read.className = 'rig-read debug-read';
   read.tabIndex = 0;
+  // A text node for each line, so one that changes leaves a selection in the others standing.
+  const lines = Array.from({ length: ROWS + 2 }, () =>
+    read.appendChild(document.createTextNode('')),
+  );
+  const write = (i: number, text: string) => {
+    const line = lines[i] as Text;
+    const data = i < lines.length - 1 ? `${text}\n` : text;
+    if (line.data !== data) line.data = data;
+  };
   wrap.append(stage, controls, read);
   root.append(wrap);
   d.stops(() => wrap.remove());
@@ -157,23 +166,33 @@ export default demo((d) => {
       el.style.setProperty('--glow', Math.min(1, pose.glow).toFixed(3));
     }
     const label = `lamp ${picked.dataset.name}`;
-    const lines = [
+    write(
+      0,
       `${pad(' id', 4)}${pad('voice', 7)}${pad('tags', 10)}${pad('state', 9)}weightOf(${label})`,
-    ];
+    );
     const voices = m.voices();
-    for (const [i, h] of voices.entries()) {
-      if (i === ROWS - 1 && voices.length > ROWS) {
-        lines.push(`    and ${voices.length - i} more`);
-        break;
+    // Past the rows there are, the middle is summed up and the newest voice keeps the last row.
+    const left = voices.length > ROWS ? voices.length - (ROWS - 1) : 0;
+    for (let i = 0; i < ROWS; i++) {
+      if (left > 0 && i === ROWS - 2) {
+        write(i + 1, `    and ${left} more`);
+        continue;
+      }
+      const h = left > 0 && i === ROWS - 1 ? voices[voices.length - 1] : voices[i];
+      if (h === undefined) {
+        write(i + 1, '');
+        continue;
       }
       const v = entry?.voice(h);
-      lines.push(
+      write(
+        i + 1,
         `${String(h.id).padStart(3)} ${pad(v?.name ?? '?', 7)}${pad(v?.tags.join(',') ?? '', 10)}${pad(h.state, 9)}${h.weightOf(picked).toFixed(2).padStart(4)}`,
       );
     }
-    for (let i = lines.length; i <= ROWS; i++) lines.push('');
-    lines.push(`m.atRest(${label})  ${pad(String(m.atRest(picked)), 5)}   m.inert  ${m.inert}`);
-    read.textContent = lines.join('\n');
+    write(
+      ROWS + 1,
+      `m.atRest(${label})  ${pad(String(m.atRest(picked)), 5)}   m.inert  ${m.inert}`,
+    );
   };
   d.frame(m, (now) => m.sync(now), paint);
 });

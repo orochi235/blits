@@ -108,3 +108,44 @@ it('keeps a Hop pressed while a debugger holds the mix at its live end', () => {
     finish();
   }
 });
+
+it('keeps the newest Hop in the last voice row, and sums up those in the middle', () => {
+  const { read, hop, finish } = guide();
+  const rows = () => (read.textContent ?? '').split('\n');
+  try {
+    const count = rows().length;
+    for (let i = 0; i < 4; i++) {
+      hop.click();
+      vi.advanceTimersByTime(50);
+    }
+    expect(rows()).toHaveLength(count);
+    expect(rows()[4]).toBe('    and 2 more');
+    expect(rows()[5]).toMatch(/^ *6 hop +hop +pending /);
+  } finally {
+    finish();
+  }
+});
+
+it('keeps a selection in a readout row while other rows change', () => {
+  const { read, hop, finish } = guide();
+  try {
+    vi.advanceTimersByTime(1000);
+    const nodes = [...read.childNodes];
+    const row = nodes[1] as Text;
+    const text = row.data;
+    const selection = document.getSelection();
+    selection?.setBaseAndExtent(row, 0, row, 5);
+    const before = read.textContent;
+    vi.advanceTimersByTime(16);
+    expect(read.textContent).toBe(before);
+    expect(selection?.toString()).toBe(text.slice(0, 5));
+    hop.click();
+    vi.advanceTimersByTime(32);
+    expect(read.textContent).not.toBe(before);
+    expect([...read.childNodes]).toEqual(nodes);
+    expect(selection?.toString()).toBe(text.slice(0, 5));
+  } finally {
+    document.getSelection()?.removeAllRanges();
+    finish();
+  }
+});
