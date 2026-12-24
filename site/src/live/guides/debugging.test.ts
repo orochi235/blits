@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
+import { mount } from '@msb235/blits-panel';
+import { act } from 'react';
 import { expect, it, vi } from 'vitest';
 import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
@@ -147,5 +149,24 @@ it('keeps a selection in a readout row while other rows change', () => {
   } finally {
     document.getSelection()?.removeAllRanges();
     finish();
+  }
+});
+
+it('says the panel is on while it is mounted, and offers it again after', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const { panel, finish } = guide();
+  let unmount = () => {};
+  try {
+    expect([panel.disabled, panel.textContent]).toEqual([false, 'Open the debug panel']);
+    await act(async () => {
+      unmount = mount();
+    });
+    expect([panel.disabled, panel.textContent]).toEqual([true, 'The debug panel is on']);
+    await act(async () => unmount());
+    expect([panel.disabled, panel.textContent]).toEqual([false, 'Open the debug panel']);
+  } finally {
+    await act(async () => unmount());
+    finish();
+    vi.unstubAllGlobals();
   }
 });

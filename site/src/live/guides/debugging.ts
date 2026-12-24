@@ -139,7 +139,8 @@ export default demo((d) => {
   });
 
   // The site mounts the panel at page load for `?panel`, before any mix is made, so it can scrub.
-  const panelOn = () => document.body.querySelector(':scope > [data-blits-panel=""]') !== null;
+  // Its overlays carry the attribute too, with a name in it.
+  const panelOn = () => document.querySelector('[data-blits-panel=""]') !== null;
   const showPanel = () => {
     const on = panelOn();
     panelButton.disabled = on;
@@ -153,7 +154,8 @@ export default demo((d) => {
   });
   showPanel();
   const panelCheck = new MutationObserver(showPanel);
-  panelCheck.observe(document.body, { childList: true });
+  // `mount` puts the panel beside the body.
+  panelCheck.observe(document.documentElement, { childList: true });
   d.stops(() => panelCheck.disconnect());
 
   const pose = m.pose();
