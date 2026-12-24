@@ -326,6 +326,21 @@ describe('the agent', () => {
     ]);
   });
 
+  it('says whose arm stands, by viewer, and keeps it from another viewer’s disarm', () => {
+    const { a, events } = setup();
+    const heard = () => events.splice(0).filter((e) => e.kind === 'arming');
+    heard();
+    a.send({ kind: 'arm', on: true, seq: 5, viewer: 'a' });
+    a.send({ kind: 'arm', on: true, seq: 1, viewer: 'b' });
+    a.send({ kind: 'arm', on: false, viewer: 'a' });
+    expect(heard()).toEqual([
+      { kind: 'arming', on: true, seq: 5, viewer: 'a' },
+      { kind: 'arming', on: true, seq: 1, viewer: 'b' },
+    ]);
+    a.send({ kind: 'arm', on: false });
+    expect(heard()).toEqual([{ kind: 'arming', on: false, seq: 1, viewer: 'b' }]);
+  });
+
   it('picks through the app’s own function for subjects the DOM cannot see', () => {
     const m = mix<unknown, Pose>(K, { name: 'agent-g' });
     const mesh = { name: 'mesh' };

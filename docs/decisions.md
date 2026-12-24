@@ -468,6 +468,10 @@ DevTools extension's are in their READMEs.
 - **A click with no pointer behind it picks only from its own path** (2026-12-23, scour `panel.agent~b2` D52). One from the
   keyboard has `detail` 0 and reports 0,0, so the app's `pick` is not asked about it. With no subject on the path the
   button keeps its activation and picking stays armed, rather than cancel both: the user has not pointed at anything.
+- **The page side settles whose arm stands** (2026-12-23, scour `panel.protocol~b1` D36). Two panels on their own
+  connections each count `seq` from 1, so `arm` names its `viewer`, as `seek` does. The latest arm on wins whatever its
+  `seq`, and an off from a panel closing counts only for its own arm; the pick button's off names no viewer and always
+  counts. A panel does not give up its arm on hearing another's: that event can be older than an arm still on its way.
 - **A `dispose` made from inside a subscriber returns before its own events go out** (2026-12-23, scour
   `panel.protocol~b1` D30), as any command sent there does. An event reaches every subscriber before the next one,
   so the one being heard goes to the rest first, then `arming` off, and then the subscribers are let go. Sending the

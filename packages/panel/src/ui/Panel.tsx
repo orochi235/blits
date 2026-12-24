@@ -25,15 +25,18 @@ const caseFold = (text: string) =>
 /** What the subject filter compares: labels case folded, with İ, which folds to a dotted i, as i. */
 const folded = (label: string) => caseFold(label).replaceAll('i\u0307', 'i');
 
-/** By source: the panel whose arm stands, null once it is disarmed, and the last arm's `seq`. */
-const arms = new WeakMap<Source, { owner: object | null; seq: number }>();
+/** By source: the viewer whose arm stands, null once it is disarmed, and the last arm's `seq`. */
+const arms = new WeakMap<Source, { owner: string | null; seq: number }>();
 
-/** Turns picking off where `owner` is the panel that armed it. */
-function disarm(source: Source, owner: object): void {
+/**
+ * Turns picking off where `viewer` is the panel that armed it. One on another connection may have
+ * armed it since, which is only known for sure on the page, so the command names whose arm it ends.
+ */
+function disarm(source: Source, viewer: string): void {
   const last = arms.get(source);
-  if (last?.owner !== owner) return;
+  if (last?.owner !== viewer) return;
   last.owner = null;
-  source.send({ kind: 'arm', on: false });
+  source.send({ kind: 'arm', on: false, viewer });
 }
 
 export interface PanelProps {
@@ -50,7 +53,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const samples = useRef(new Samples());
   const { place, style, move, drag, ref } = usePlace();
   const [query, setQuery] = useState('');
-  const picker = useRef({});
+  const [viewer] = useState(() => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36));
   const toggle = useRef<HTMLButtonElement>(null);
   const focusToggle = useRef(false);
   useLayoutEffect(() => {
@@ -62,12 +65,12 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     focusToggle.current = keyboard;
     move(open);
     // Last: another subscriber can throw from it.
-    if (!open) disarm(source, picker.current);
+    if (!open) disarm(source, viewer);
   };
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
   const hover = useOutline(source, docked || place.open ? shown : []);
-  const scrub = useScrub(s.hold, s.frontier, source);
+  const scrub = useScrub(s.hold, s.frontier, source, viewer);
   const { observe } = scrub;
 
   useEffect(() => {
@@ -122,29 +125,33 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         later();
       } else {
         if (e.kind === 'arming' && !e.on) {
-          // One from an earlier arm says nothing of the arm still on its way.
+          // One from an earlier arm, or another viewer's, says nothing of the arm still on its way.
           const last = arms.get(source);
-          if (last !== undefined && (e.seq === undefined || e.seq >= last.seq)) last.owner = null;
+          if (
+            last !== undefined &&
+            (e.viewer === undefined || e.viewer === last.owner) &&
+            (e.seq === undefined || e.seq >= last.seq)
+          )
+            last.owner = null;
         }
         dispatch(e);
       }
     });
-    const owner = picker.current;
     return () => {
       off();
       if (queued !== 0) cancelAnimationFrame(queued);
       // Last: another subscriber can throw from it.
-      disarm(source, owner);
+      disarm(source, viewer);
     };
-  }, [source, observe]);
+  }, [source, observe, viewer]);
 
   const send = (command: Command) => {
     if (command.kind !== 'arm') return source.send(command);
     const last = arms.get(source);
     if (command.on) {
       const seq = (last?.seq ?? 0) + 1;
-      arms.set(source, { owner: picker.current, seq });
-      source.send({ ...command, seq });
+      arms.set(source, { owner: viewer, seq });
+      source.send({ ...command, seq, viewer });
     } else {
       if (last !== undefined) last.owner = null;
       source.send(command);

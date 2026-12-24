@@ -115,8 +115,11 @@ export type Event =
   | { kind: 'hold'; hold: HoldInfo }
   /** Every mark from as far back as the plots reach to `AHEAD_CAP_MS` ahead, earliest first. */
   | { kind: 'marks'; marks: MarkInfo[] }
-  /** `seq`: that of the `arm` which armed picking, once disarmed too, so its sender knows it. */
-  | { kind: 'arming'; on: boolean; seq?: number }
+  /**
+   * `viewer` and `seq`: those of the `arm` which armed picking, once disarmed too, so its sender knows
+   * it. Sent again where another viewer arms picking that is armed already.
+   */
+  | { kind: 'arming'; on: boolean; seq?: number; viewer?: string }
   /** Whether the page draws each bounded voice's circle. */
   | { kind: 'circles'; on: boolean };
 
@@ -130,8 +133,12 @@ export type Command =
   | { kind: 'grid'; grid: number }
   /** `seq` numbers the seek, and `viewer` lets its sender recognize the acknowledgment. */
   | { kind: 'seek'; to: number; seq?: number; viewer?: string }
-  /** `seq` numbers the arm. The `arming` events that follow from it carry it. */
-  | { kind: 'arm'; on: boolean; seq?: number }
+  /**
+   * `seq` numbers the arm among those of its `viewer`. The `arming` events that follow from it carry
+   * both. One that turns picking off and names a viewer does nothing where another's arm stands; one
+   * that names none always turns it off.
+   */
+  | { kind: 'arm'; on: boolean; seq?: number; viewer?: string }
   | { kind: 'circles'; on: boolean }
   | { kind: 'outline'; subject: number | null };
 

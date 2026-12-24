@@ -102,6 +102,8 @@ section here.
   another event. It stayed subscribed. `serve` marks the events that are that state.
 - Marks ahead show for a mix made by a copy of blits before `Watched.marks` while its clock ramps to a stop or
   runs backward.
+- Closing or collapsing a panel no longer cancels the pick another panel armed over a connection of its own. `arm`
+  and `arming` carry an optional `viewer`, and an `arm` off that names one leaves another viewer's arm alone.
 
 ## 3.0.0
 
