@@ -94,6 +94,7 @@ section here.
   sends what taking the panel off raises. The others heard that first, and never the event itself.
 - A panel that subscribes to a `wireSource` just after another mix was picked is no longer sent the marks, voices,
   subjects and hold of the mix before.
+- A later subscriber to a `wireSource` gets the samples of a source that never sends a `picked` event.
 
 ## 3.0.0
 

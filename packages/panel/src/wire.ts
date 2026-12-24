@@ -70,13 +70,17 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
   /** The latest event of each kind but `samples`, which add up: `plotted` keeps those of the pick. */
   const latest = new Map<Event['kind'], Event>();
   const plotted = new Samples();
+  /** Whether the other end has sent any samples, as one that never sends a pick can. */
+  let sampled = false;
   const forget = () => {
     latest.clear();
     plotted.reset();
+    sampled = false;
   };
   /** Takes `event` into what an additional subscriber is sent. */
   const keep = (event: Event) => {
     if (event.kind === 'samples') {
+      sampled = true;
       if (event.reset) plotted.reset();
       for (const s of event.samples) plotted.push(s);
       return;
@@ -93,11 +97,9 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
   };
   /** The state as it stands, the samples after the pick they are of, which resets a panel's own. */
   const state = (): Event[] =>
-    [...latest.values()].flatMap((event): Event[] =>
-      event.kind === 'picked'
-        ? [event, { kind: 'samples', samples: plotted.all(), reset: true }]
-        : [event],
-    );
+    sampled
+      ? [...latest.values(), { kind: 'samples', samples: plotted.all(), reset: true }]
+      : [...latest.values()];
   const pending: (() => void)[] = [];
   let closed = false;
   let delivering = false;

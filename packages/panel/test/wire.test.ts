@@ -480,3 +480,10 @@ it('replays nothing of the mix before once another is picked, and all of one who
   ]);
   expect(kinds(replayed([...before, pick(1, 1)]))).toEqual(kinds(before));
 });
+
+it('replays the samples of a source that sends no pick', () => {
+  const sample = { now: 5, values: { x: 1 }, weights: {}, read: false };
+  const sent: Event = { kind: 'samples', samples: [sample], reset: true };
+  expect(replayed([sent])).toEqual([sent]);
+  expect(replayed([{ kind: 'mixes', mixes: [] }])).toEqual([{ kind: 'mixes', mixes: [] }]);
+});
