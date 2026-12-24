@@ -8,7 +8,7 @@ import { none, type Voice } from '../voice/voice.js';
 import type { Target } from './anchor.js';
 import { matchesCueLayer } from './cue-layer.js';
 import { nowSoFar } from './now.js';
-import { ownerAnchor, ownerReadingAt } from './origin.js';
+import { localAt, ownerAnchor, ownerReadingAt } from './origin.js';
 import { heading, ownerReading } from './owner.js';
 import { Pick } from './pick.js';
 import { startOf } from './place.js';
@@ -18,7 +18,7 @@ import { markAt } from './transport/pace.js';
 
 /** What a voice's own owner's clock reads now: the mix clock for a voice no owner holds. */
 export function localNow<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
-  return voice.owner === null ? mix.sampled : ownerReading(voice.owner, mix.sampled);
+  return localAt(voice, mix.sampled);
 }
 
 /** Mix time at host time `u`, for something pinned there; Infinity while the mix may never get there. */

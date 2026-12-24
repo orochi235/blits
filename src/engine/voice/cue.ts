@@ -12,6 +12,7 @@ import { insertById } from '../history/sorted.js';
 import { copyParked } from '../history/tape/copy.js';
 import { record, taping, unplayable } from '../history/tape/tape.js';
 import { calls } from '../lanes/qualify.js';
+import { stopOf } from '../marks/arcs.js';
 import { checkMarks } from '../marks/marks.js';
 import { scoredAdd } from '../marks/scored.js';
 import { handle } from '../mix/hosts.js';
@@ -127,7 +128,10 @@ function make<I, O>(
   if (voice.state === 'live' && !startsAtCue(mix, voice, local)) voice.state = 'pending';
   voice.offset = mix.offset;
   if (setup.fitting !== undefined) voice.fitting = setup.fitting;
-  if (setup.part !== undefined) voice.part = setup.part;
+  if (setup.part !== undefined) {
+    voice.part = setup.part;
+    voice.stopsAt = stopOf(owner as Voice<I, O>, voice);
+  }
   if (setup.blend !== undefined) voice.blend = setup.blend;
   if (patch === ownerPatch && mix.arcing !== null) {
     voice.arc = mix.arcing;

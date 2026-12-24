@@ -333,6 +333,10 @@ DevTools extension's are in their READMEs.
   one begun as the exit blends in plays the exit. Holding both parts at the shares of the cut was as continuous, but would
   leave a part on that the arc was already leaving. Without history, a part that has left gives way to the held one
   playing now.
+- **An enter standing in for a missing active holds at its `duration`, not at its patch's end** (2026-12-23, scour
+  `core.marks.arcs` D82). Its clock stops at the enter's end on the arc's clock, for every read of its time, so nothing in it
+  past there is reached, and running back plays it back. A fade begun before that end plays it on through the fade; one
+  begun after leaves it held. A patch that fits the enter is never stopped, so a stagger over it still runs out.
 - **An outline gives a show cue's length, not the anchor that stands in for its end** (2026-12-23, the agent's call,
   scour `core.types.place` D85, D89). `OutlineVoice.endLength` is a plain optional field, as `endLayers` is, and `anchor`
   then has no `end`. A target that moves once the cue plays moves neither its start nor its end, which an `end` anchor

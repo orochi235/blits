@@ -42,6 +42,7 @@ export function mixTime<I, O>(owner: Voice<I, O>, t: number, marked = false): nu
  */
 export function nextReach<I, O>(voice: Voice<I, O>, elapsed: number, back = false): number {
   const t = readsAt(voice, elapsed, back, elapsed, true);
+  if (t > voice.stopsAt) return Number.POSITIVE_INFINITY;
   return voice.owner === null ? t : through(voice.owner, t, false, true);
 }
 
@@ -366,7 +367,7 @@ function met<I, O>(
   got: number,
   leaves = false,
 ): number {
-  if (!Number.isFinite(at) || !(lo <= hi)) return got;
+  if (!Number.isFinite(at) || at > voice.stopsAt || !(lo <= hi)) return got;
   const owner = voice.owner;
   if (owner !== null)
     return search(owner, ownTimeFor(owner, at, up < 0 !== leaves), up, lo, hi, by, got, leaves);

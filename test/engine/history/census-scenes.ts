@@ -88,23 +88,36 @@ function sleeper(m: AnyMixer) {
 
 export const smalls: (() => Small)[] = [
   () =>
-    small('motion reduced under an arc', (m, to, reduce) => ({
-      first: () => {
-        m.sync(0);
-        m.arc({
-          enter: { patch: ramp(100), name: 'enter' },
-          active: { patch: ramp(400), name: 'active' },
-          blend: 40,
-          name: 'arc',
-        });
-        to(50);
+    small(
+      'motion reduced under an arc, and an enter held for one with no active',
+      (m, to, reduce) => {
+        let holds: Handle<Part> | undefined;
+        return {
+          first: () => {
+            m.sync(0);
+            holds = m.arc({
+              enter: { patch: ramp(300), duration: 100, name: 'held' },
+              hold: 200,
+              name: 'holds',
+            });
+            m.arc({
+              enter: { patch: ramp(100), name: 'enter' },
+              active: { patch: ramp(400), name: 'active' },
+              blend: 40,
+              name: 'arc',
+            });
+            to(50);
+          },
+          on: () => {
+            to(60);
+            holds?.fade({ over: 200 });
+            to(70);
+            reduce();
+            to(110);
+          },
+        };
       },
-      on: () => {
-        reduce();
-        to(110);
-        m.touch();
-      },
-    })),
+    ),
   () =>
     small('changed in a sleep', (m, to) => {
       let change = () => {};

@@ -3,7 +3,7 @@ import type { Voice } from '../voice/voice.js';
 import { type Clock, elapsedWith } from './clock.js';
 import { LIMIT, MOST } from './limits.js';
 import { type Change, changesOf, openedAt, ownerZone, past, shortOf } from './map.js';
-import { ownerReadingAt } from './origin.js';
+import { heldAt, ownerReadingAt } from './origin.js';
 import { startOf } from './place.js';
 import { type Before, orderOf, type Stint, soughtThen } from './stints.js';
 
@@ -88,7 +88,7 @@ export function trimmed<I, O>(
 /** The local time a voice stood at, held to its start where its owner had yet to bring it there. */
 function localAt<I, O>(voice: Voice<I, O>, at: number, before: Before): number {
   if (voice.owner === null) return at;
-  const t = ownerReadingAt(voice.owner, at, before);
+  const t = heldAt(voice, ownerReadingAt(voice.owner, at, before));
   return Number.isFinite(t) ? t : voice.start;
 }
 

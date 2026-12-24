@@ -1,7 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import type { ArcHandle } from '../../../src/types.js';
-import { at, type M, make, marksOf, part, type Row, r } from '../../arc-fixtures.js';
+import { keys } from '../../../src/values/motion/patch.js';
+import { at, type M, make, marksOf, type Pose, part, type Row, r } from '../../arc-fixtures.js';
 
 const history = { ms: 10_000, tape };
 
@@ -343,5 +344,77 @@ describe('a fade begun as an arc blends', () => {
     m.seek(150);
     const back = m.probe(r);
     expect(Math.round(back.b * 1000) / 1000).toBe(0.4);
+  });
+});
+
+describe.each([true, false])('an enter its arc holds where it has no active, lanes %s', (lanes) => {
+  /** Writes how far through its 300 ms it is, so a probe reads its time. */
+  const climb = keys<Row, Pose>(300, [
+    { at: 0, delta: { a: 0 } },
+    { at: 1, delta: { a: 300 } },
+  ]);
+  const standing = (own: Partial<Parameters<M['arc']>[0]> = {}) => {
+    const m = make({ history, lanes });
+    const h = m.arc({
+      name: 'arc',
+      enter: {
+        name: 'enter',
+        tags: ['t'],
+        patch: climb,
+        duration: 100,
+        marks: { inside: 80, past: 150 },
+      },
+      hold: 300,
+      ...own,
+    } as Parameters<M['arc']>[0]);
+    return { m, h };
+  };
+  const pose = (m: M, t: number) => at(m, t)[0];
+
+  it('holds the pose at the enter’s end, in a read ahead, a seek back and its marks', () => {
+    const { m, h } = standing({ exit: { patch: part('c', 100) }, blend: 40 });
+    expect(pose(m, 60)).toBe(60);
+    expect(m.project(200).probe(r).a).toBeCloseTo(100, 6);
+    expect(marksOf(m, 'enter')).toEqual({ start: 0, in: 0, inside: 80, out: 420, end: 420 });
+    expect(pose(m, 150)).toBe(100);
+    const enter = m.voices('t')[0];
+    if (enter === undefined) throw new Error('no enter');
+    expect(m.timing(enter)).toMatchObject({ rate: 0, shows: { from: 0, to: 420 } });
+    expect(pose(m, 370)).toBe(100);
+    expect(pose(m, 400)).toBe(50);
+    m.seek(200);
+    expect(m.probe(r).a).toBe(100);
+    m.seek(70);
+    expect(m.probe(r).a).toBeCloseTo(70, 6);
+    // Its clock running back plays it back.
+    h.seek(150);
+    h.rate = -1;
+    const now = m.timestamp;
+    expect(pose(m, now + 20)).toBe(100);
+    expect(pose(m, now + 80)).toBe(70);
+  });
+
+  it('plays on through a fade begun in it, and stays held through one begun after', () => {
+    for (const set of [true, false]) {
+      const { m, h } = standing();
+      if (set) h.fade({ at: 50, over: 1e9 });
+      m.sync(50);
+      if (!set) h.fade({ over: 1e9 });
+      expect(marksOf(m, 'enter').past).toBe(150);
+      expect(pose(m, 200)).toBeCloseTo(200, 2);
+      h.rise({ over: 0 });
+      expect(pose(m, 210)).toBe(100);
+    }
+    const { m, h } = standing();
+    m.sync(150);
+    h.fade({ over: 1e9 });
+    expect(marksOf(m, 'enter').past).toBeUndefined();
+    expect(pose(m, 200)).toBeCloseTo(100, 2);
+  });
+
+  it('leaves a stagger to run on where the patch fits its enter', () => {
+    const m = make({ lanes });
+    m.arc({ enter: { patch: climb, stagger: () => 50 }, hold: 300 });
+    expect(pose(m, 320)).toBe(270);
   });
 });

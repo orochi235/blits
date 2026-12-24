@@ -4,7 +4,7 @@ import { shownFrom } from '../voice/records/held.js';
 import { clampWeight, elapsedWith, voiceEnvelope } from './clock.js';
 import { boundsCue } from './cue-layer.js';
 import { mixTime } from './map.js';
-import { hasStarted, ownerReading } from './origin.js';
+import { hasStarted, heldAt, ownerReading } from './origin.js';
 import { startedAt } from './started.js';
 
 export { ownerReading };
@@ -76,12 +76,18 @@ export function clockSpeed<I, O>(voice: Voice<I, O>, now: number): number {
   const ownSpeed = clockSpeed(owner, now);
   const speed =
     r === null ? ownSpeed : childSpeed(r, owner.elapsedAt(now), ownSpeed < 0) * ownSpeed;
-  return voice.rateAt(ownerReading(owner, now)) * speed;
+  const t = ownerReading(owner, now);
+  return holdsAt(voice, t, speed) ? 0 : voice.rateAt(t) * speed;
+}
+
+/** Whether a voice's arc holds its pose where its owner's clock reads `t`, running `way`: running back from there it plays. */
+function holdsAt<I, O>(voice: Voice<I, O>, t: number, way: number): boolean {
+  return t > voice.stopsAt || (t === voice.stopsAt && way >= 0);
 }
 
 /** What a voice an owner holds reads at mix time `now`: -Infinity before the owner starts. */
 export function ownedElapsed<I, O>(voice: Voice<I, O>, owner: Voice<I, O>, now: number): number {
-  const t = ownerReading(owner, now);
+  const t = heldAt(voice, ownerReading(owner, now));
   return t === Number.NEGATIVE_INFINITY ? t : elapsedWith(voice, t);
 }
 
@@ -314,6 +320,7 @@ export function heading<I, O>(
   const above = heading(owner, now, true, pausedWay);
   if (above === 0) return 0;
   const t = owner === null ? now : ownerReading(owner, now);
+  if (holdsAt(voice, t, above)) return 0;
   const way = above * (Math.sign(voice.rateAt(t)) || (pausedWay ? (voice.backs ? -1 : 1) : 0));
   const stands =
     children && voice.remap !== null && childStands(voice.remap, elapsedWith(voice, t), way < 0);

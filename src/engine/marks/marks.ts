@@ -12,7 +12,7 @@ import { inPass, type Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import { type Departed, departedMark } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
-import { arcMark, leavesAt, partEnd } from './arcs.js';
+import { arcFadePart, arcMark, leavesAt, partEnd } from './arcs.js';
 
 /** A voice's marks, in the order `marks` lists those at one time. */
 export const voiceMarks = ['start', 'in', 'coast', 'out', 'end'] as const satisfies readonly Mark[];
@@ -92,6 +92,18 @@ export function markOf<I, O>(
   mark: MarkName,
   uncut = false,
 ): number | undefined {
+  // An enter its arc is to hold plays on through a fade set to begin in it.
+  const { owner, stopsAt } = voice;
+  if (stopsAt < Infinity && owner?.out === null && Number.isFinite(owner.outAt)) {
+    if (arcFadePart(mix, owner, owner.outAt) === 0) {
+      voice.stopsAt = Number.POSITIVE_INFINITY;
+      try {
+        return markOf(mix, voice, mark, uncut);
+      } finally {
+        voice.stopsAt = stopsAt;
+      }
+    }
+  }
   // A mark is known only while every clock above it is fixed.
   const start = Number.isFinite(voice.start) ? startOf(voice, true) : voice.start;
   if (!Number.isFinite(start)) {

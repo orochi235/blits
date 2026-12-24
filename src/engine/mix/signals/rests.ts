@@ -9,7 +9,7 @@ import { restsAt } from '../../fold/fold.js';
 import { Store } from '../../history/seek/store.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import type { Subject } from '../../subject/subject.js';
-import { ownerReading } from '../../time/owner.js';
+import { localAt } from '../../time/origin.js';
 import { isUnread, metLeft, unearly } from '../../voice/records/held.js';
 import { unmet } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
@@ -165,7 +165,7 @@ function runs<I, O>(voice: Voice<I, O>, now: number, dir: 1 | -1): boolean {
   let then = 1;
   let turns = false;
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
-    const rate = v.rateAt(v.owner === null ? now : ownerReading(v.owner, now));
+    const rate = v.rateAt(localAt(v, now));
     const to = v.ramp?.to ?? rate;
     // Nothing under a clock that stands still moves, whatever ramps wait on it.
     if (rate === 0 && to === 0) return false;

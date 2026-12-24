@@ -9,6 +9,7 @@ import { refit } from '../time/spans.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
 import { retire } from '../voice/fade.js';
+import { reorigin } from '../voice/records/held.js';
 import type { Ramp, Voice } from '../voice/voice.js';
 import { fullIn } from './marks.js';
 
@@ -49,6 +50,33 @@ function playingSegments<I, O>(
   return arc.has[0] && part === 0
     ? [[0, Number.POSITIVE_INFINITY], null, null]
     : segments(arc, hold);
+}
+
+/**
+ * Where an arc stops one of its voices to hold its pose: an enter whose patch outlasts it, at the enter's end
+ * where no active follows. Infinity for any other.
+ */
+export function stopOf<I, O>(arcVoice: Voice<I, O>, child: Voice<I, O>): number {
+  const arc = arcVoice.arc as Arc;
+  const outlasts = child.span > arc.enter * Math.abs(child.spec.rate ?? 1);
+  return child.part === 0 && !arc.has[1] && outlasts ? arc.enter : Number.POSITIVE_INFINITY;
+}
+
+/**
+ * An owner's fade was begun, set, moved or taken back: the marks of what it holds stop elsewhere, and an
+ * enter an arc would hold plays on through a fade begun in it.
+ */
+export function cutMoved<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  if (voice.arc?.has[0] && !voice.arc.has[1])
+    for (const child of voice.holding?.children ?? []) {
+      const stop = voice.out?.arcPart === 0 ? Number.POSITIVE_INFINITY : stopOf(voice, child);
+      if (stop === child.stopsAt) continue;
+      child.stopsAt = stop;
+      child.seeks++;
+      reorigin(mix, child, mix.sampled);
+      noted(mix, child);
+    }
+  mix.markIx.cutMoved(mix, voice);
 }
 
 /** Where an arc ends on its own clock: Infinity while its hold is open. */

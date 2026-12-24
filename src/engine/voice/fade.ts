@@ -2,7 +2,7 @@ import type { Motions } from '../../values/motion/motions.js';
 import { leave, noteControls, noted, releasing } from '../history/history.js';
 import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
 import { forkStaggers } from '../history/tape/tape.js';
-import { arcFadePart, retireArc } from '../marks/arcs.js';
+import { arcFadePart, cutMoved, retireArc } from '../marks/arcs.js';
 import { markOf } from '../marks/marks.js';
 import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -316,7 +316,7 @@ export function beginFade<I, O>(
   }
   if (opts.authored) voice.out.authored = true;
   if (opts.ran) voice.out.ran = true;
-  mix.markIx.cutMoved(mix, voice);
+  cutMoved(mix, voice);
   noted(mix, voice);
   // A fade at rest, from a voice's start, or of a voice yet to start takes it off its lane.
   if (opts.at === 'rest' || opts.back || waiting) mix.lanes?.invalidate();
@@ -403,7 +403,7 @@ export function beginRise<I, O>(
     voice.outAt = Number.POSITIVE_INFINITY;
     voice.outOver = Number.NaN;
     voice.outSet = false;
-    mix.markIx.cutMoved(mix, voice);
+    cutMoved(mix, voice);
     noted(mix, voice);
     return true;
   }
@@ -468,7 +468,7 @@ export function beginRise<I, O>(
   if (waiting) changed(mix, voice);
   // One faded before its start and raised after it begins now, as it would have unfaded.
   else if (voice.begunSeq === Number.POSITIVE_INFINITY) begin(mix, voice, mix.sampled);
-  mix.markIx.cutMoved(mix, voice);
+  cutMoved(mix, voice);
   noted(mix, voice);
   if (waiting) mix.lanes?.invalidate();
   else mix.lanes?.refill();
@@ -498,7 +498,7 @@ export function fadeAt<I, O>(
   voice.outAt = at;
   voice.outOver = over ?? Number.NaN;
   voice.outSet = true;
-  mix.markIx.cutMoved(mix, voice);
+  cutMoved(mix, voice);
   noted(mix, voice);
 }
 
@@ -512,7 +512,7 @@ export function rouse<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): 
   const over = fadeMsFor(mix, out.over);
   voice.out = null;
   voice.back = over > 0 ? { from: 0, at, over } : null;
-  mix.markIx.cutMoved(mix, voice);
+  cutMoved(mix, voice);
   noted(mix, voice);
   mix.lanes?.refill();
 }

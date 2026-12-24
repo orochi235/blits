@@ -1,7 +1,7 @@
 import type { FitResult, SpanSpec } from '../../types.js';
 import { remapLength } from '../../values/motion/easing/remap.js';
 import { noteControls, noted } from '../history/history.js';
-import { arcEnd } from '../marks/arcs.js';
+import { arcEnd, cutMoved } from '../marks/arcs.js';
 import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
@@ -196,7 +196,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
   fitting.report = report;
   if (end !== fitting.end) {
     fitting.end = end;
-    mix.markIx.cutMoved(mix, span);
+    cutMoved(mix, span);
     noted(mix, span);
     if (span.owner?.fitting) refit(mix, span.owner, from, historical);
   } else if (

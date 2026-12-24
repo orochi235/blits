@@ -80,7 +80,8 @@ function equal(a: unknown, b: unknown, pairs?: Map<object, Set<object>>): boolea
 export function elapsedThen<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number): number {
   const log = voice.log;
   const c = log === null ? undefined : last(log, t, true);
-  return elapsedWith(c ?? voice, voice.owner === null ? t : ownerThen(mix, voice.owner, t));
+  const on = voice.owner === null ? t : ownerThen(mix, voice.owner, t);
+  return elapsedWith(c ?? voice, Math.min(on, (c ?? voice).stopsAt ?? Infinity));
 }
 
 /** What an owner's clock read at an earlier mix time; apart, so `elapsedThen` stays small. */

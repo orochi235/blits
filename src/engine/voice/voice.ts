@@ -86,6 +86,8 @@ export interface Controls extends Clock {
   rebuilds: number;
   /** An arc's hold. */
   hold: number;
+  /** Absent for one its arc never holds, and from a store written before a voice kept it. */
+  stopsAt?: number;
   /** Absent with no release, and from a store written before an arc kept it. */
   released?: Release | null;
   /** Absent with motion never reduced, and from a store written before an arc kept it. */
@@ -519,6 +521,11 @@ export class Voice<I, O> {
    * on in turn: what a part's blend already over went by. Null while none has.
    */
   stilled: readonly number[] | null = null;
+  /**
+   * For an arc's enter standing in for an active it lacks, where its arc's clock stops it to hold its pose,
+   * the enter's end; Infinity for every other voice, and while a fade begun in the enter plays it on.
+   */
+  stopsAt = Number.POSITIVE_INFINITY;
   /** For a voice an arc holds, which part it plays: 0 enter, 1 active, 2 exit; -1 for any other. */
   part = -1;
   /**
@@ -675,6 +682,7 @@ export class Voice<I, O> {
     this.rebuilds = c.rebuilds;
     this.rebuiltAt = c.rebuiltAt ?? Number.NEGATIVE_INFINITY;
     this.hold = c.hold;
+    this.stopsAt = c.stopsAt ?? Number.POSITIVE_INFINITY;
     this.released = c.released ?? null;
     this.stilled = c.stilled ?? null;
     this.dozedAt = c.dozedAt ?? Number.NaN;
@@ -1084,6 +1092,7 @@ export class Voice<I, O> {
       rebuilds: this.rebuilds,
       ...(this.rebuiltAt > -Infinity ? { rebuiltAt: this.rebuiltAt } : {}),
       hold: this.hold,
+      ...(this.stopsAt < Infinity ? { stopsAt: this.stopsAt } : {}),
       ...(this.released === null ? {} : { released: this.released }),
       ...(this.stilled === null ? {} : { stilled: this.stilled }),
       ...(Number.isNaN(this.dozedAt)

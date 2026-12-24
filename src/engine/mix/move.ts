@@ -9,6 +9,7 @@ import { outrunsFade } from '../marks/marks.js';
 import { scoredLeft, scoredRemove } from '../marks/scored.js';
 import { elapsedWith, riseEnd } from '../time/clock.js';
 import { sampleOf } from '../time/grid.js';
+import { localAt } from '../time/origin.js';
 import {
   descendants,
   type Holding,
@@ -275,7 +276,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     if (voice.freezesBefore) openWaiting(mix, voice);
   }
   if (shifts(voice)) unfit(mix, voice, now);
-  const t = voice.owner === null ? now : ownerReading(voice.owner, now);
+  const t = localAt(voice, now);
   const willStart = voice.state === 'pending' && starts(voice, t, now);
   if (
     voice.state === 'pending' &&
@@ -550,7 +551,7 @@ function wake<I, O>(mix: Mixer<I, O>, now: number): void {
 function turn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   const r = voice.ramp as NonNullable<Voice<I, O>['ramp']>;
   const at = voice.anchorNow + (r.over * r.from) / (r.from - r.to);
-  if ((voice.owner === null ? now : ownerReading(voice.owner, now)) < at) return;
+  if (localAt(voice, now) < at) return;
   const was = standing(voice);
   if (voice.owner !== null) voice.clockSince = at;
   voice.anchorElapsed = elapsedWith(voice, at);
