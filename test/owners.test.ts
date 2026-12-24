@@ -282,6 +282,7 @@ const tables: Record<string, string[]> = {
     'engine/subject/named.ts: list',
     'engine/subject/named.ts: places',
     'engine/time/span-plan.ts: kids',
+    'engine/time/span-plan.ts: seen',
     'engine/time/span-plan.ts: waiting',
     'engine/voice/records/early.ts: strong',
     'engine/voice/records/early.ts: weak',

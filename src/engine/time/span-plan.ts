@@ -168,12 +168,12 @@ interface Trial {
 /** A cue's trial fits, one a span, which the fits the cue then makes take where they ask the same. */
 let tried: Trial[] = [];
 
-/** Every fit asked in the rehearsal under way, in order. */
-let asked: Trial[] | null = null;
+/** Every fit asked in the rehearsal under way, in order; null outside one. */
+const asked = new Ambient<Trial[] | null>(null);
 
 /** Whether a cue is being played out on copies, whose spans are then fitted as the live ones will be. */
 export function inRehearsal(): boolean {
-  return asked !== null;
+  return asked.now !== null;
 }
 
 /**
@@ -181,15 +181,9 @@ export function inRehearsal(): boolean {
  * the plans it was given there.
  */
 export function rehearsing(fn: () => void): void {
-  const was = asked;
   const mine: Trial[] = [];
-  asked = mine;
-  try {
-    fn();
-    tried = mine;
-  } finally {
-    asked = was;
-  }
+  asked.within(mine, fn);
+  tried = mine;
 }
 
 /** Lines up a span's children at span ms `local` and asks its fit for their plan. */
@@ -235,7 +229,7 @@ export function planFit<I, O>(
       ? settle(claim, claims, fitting.fit, fitting.spill)
       : (tried.splice(at, 1)[0] as Trial).planned;
   const planned = { kids, waiting, seen, claim, claims, plan, fell };
-  asked?.push({ span: span.id, planned: planned as Planned<unknown, unknown> });
+  asked.now?.push({ span: span.id, planned: planned as Planned<unknown, unknown> });
   return planned;
 }
 
