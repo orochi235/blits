@@ -88,6 +88,8 @@ section here.
   on a menu or dialog open over a listed element is a miss.
 - Pressing a button from the keyboard while picking no longer asks `pick` about the page's top left corner. It
   picks the subject the button is or is inside, and otherwise the button works and picking stays armed.
+- A docked panel that turns into the closed pill disarms its pick, as collapsing the window does. The next
+  click on the page still picked, with no pick button showing.
 
 ## 3.0.0
 

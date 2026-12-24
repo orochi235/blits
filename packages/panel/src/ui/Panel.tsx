@@ -61,12 +61,15 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const toggleOpen = (open: boolean, keyboard: boolean) => {
     focusToggle.current = keyboard;
     move(open);
-    // Last: another subscriber can throw from it.
-    if (!open) disarm(source, picker.current);
   };
+  /** Whether the sidebar shows, and with it the pick button. */
+  const open = docked || place.open;
+  useLayoutEffect(() => {
+    if (!open) disarm(source, picker.current);
+  }, [open, source]);
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
-  const hover = useOutline(source, docked || place.open ? shown : []);
+  const hover = useOutline(source, open ? shown : []);
   const scrub = useScrub(s.hold, s.frontier, source);
   const { observe } = scrub;
 
@@ -153,7 +156,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const mix = s.mixes.find((m) => m.id === s.mix);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
-  if (!docked && !place.open)
+  if (!open)
     return (
       <div ref={ref} className="bp-pill" style={style} onPointerDown={drag}>
         <span className="bp-name" title={mix?.name}>
