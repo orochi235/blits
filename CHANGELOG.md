@@ -4,6 +4,21 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Fixed
+
+- **A projection answers for a dropped subject as it would have without the drop.** One first asked about the subject after the drop met it
+  afresh: a retargeted glide read 0, and a stepped patch its first state, though a projection is valid until the next sync or cue.
+  A drop now has each projection made since then answer for that subject first, so a patch they read may be called in the drop.
+  What such a call throws, the projection's `probe` and `assess` throw.
+
+- **A cue whose anchor moves a child of another span is refused whole when that span's `fit` throws.** The voice stayed in the mix with no
+  handle to it, missing from the tape. Every fit the cue's placing asks is now asked before the mix takes it.
+
+- **A span's child waiting on an anchored `earliest` is placed by the next sync after its span's `fit` throws.** The answer was marked
+  as seen before the fit had given a plan, so no later sync asked again, and the child never started.
+
 ## 3.1.0
 
 A minor that holds breaking changes, against the rule above (2026-12-24): read **Breaking** before upgrading.
@@ -65,17 +80,6 @@ A minor that holds breaking changes, against the rule above (2026-12-24): read *
   number from a number.
 
 ### Fixed
-
-- **A projection answers for a dropped subject as it would have without the drop.** One first asked about the subject after the drop met it
-  afresh: a retargeted glide read 0, and a stepped patch its first state, though a projection is valid until the next sync or cue.
-  A drop now has each projection made since then answer for that subject first, so a patch they read may be called in the drop.
-  What such a call throws, the projection's `probe` and `assess` throw.
-
-- **A cue whose anchor moves a child of another span is refused whole when that span's `fit` throws.** The voice stayed in the mix with no
-  handle to it, missing from the tape. Every fit the cue's placing asks is now asked before the mix takes it.
-
-- **A span's child waiting on an anchored `earliest` is placed by the next sync after its span's `fit` throws.** The answer was marked
-  as seen before the fit had given a plan, so no later sync asked again, and the child never started.
 
 - **A `pull` that throws keeps only the motion changes its reads reached.** In the row that threw, and in one a nested `pull` or `probe` threw
   on, a motion cued after the voice that threw stayed started, or its due retarget stayed made, though nothing had read it. It is now as with
