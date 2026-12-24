@@ -39,6 +39,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `marks` lists the `out` and `end` of a cue canceled while its anchor had yet to place it, as it does for one canceled before a known
+  start. It listed neither, and a cue placed after its `end` never started.
+
 - Keys retargeted with a function for an `ease` leave at the speed the subject had however steeply the function starts, as with the same
   curve written as `linear`. A start slope over 1000 was taken for a jump, and the keys set off at their own speed.
 

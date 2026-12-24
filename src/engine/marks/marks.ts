@@ -84,10 +84,14 @@ export function markOf<I, O>(
   voice: Voice<I, O>,
   mark: MarkName,
 ): number | undefined {
-  if (!Number.isFinite(voice.start)) return undefined;
   // A mark is known only while every clock above it is fixed.
-  const start = startOf(voice, true);
-  if (!Number.isFinite(start) || (voice.part >= 0 && start > partEnd(mix, voice))) return undefined;
+  const start = Number.isFinite(voice.start) ? startOf(voice, true) : voice.start;
+  if (!Number.isFinite(start)) {
+    // One canceled before anything placed it still left when it was canceled.
+    const left = (mark === 'out' || mark === 'end') && voice.state === 'done' && voice.part < 0;
+    return left && Number.isFinite(voice.doneAt) ? voice.doneAt : undefined;
+  }
+  if (voice.part >= 0 && start > partEnd(mix, voice)) return undefined;
   if (mark === 'start') return start;
   if (voice.arc !== null && (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end'))
     return arcMark(mix, voice, start, mark as 'in' | 'coast' | 'out' | 'end');

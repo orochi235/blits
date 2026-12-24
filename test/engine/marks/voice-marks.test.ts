@@ -154,3 +154,31 @@ it('keeps reached marks after another rate write', () => {
   h.rate = 0;
   expect(read('coast')).toBe(80);
 });
+
+it('lists when a voice no anchor had placed was canceled, and no start', () => {
+  for (const history of [{ ms: 1000, tape }, undefined]) {
+    const m = mix<Part, Pose>(K, { history });
+    const open = m.cue({ name: 'open', patch: still, loop: true });
+    const read = (h: Handle<Part>) =>
+      m
+        .marks(-1, 1000)
+        .filter((k) => k.voice === h.id)
+        .map((k) => [k.mark, k.timestamp]);
+    const early = m.cue({ patch: still, anchor: { start: { of: 'open', mark: 'out' } } });
+    early.fade({ over: 0 });
+    expect(read(early)).toEqual([]);
+    m.sync(0);
+    const h = m.cue({ name: 'h', patch: still, anchor: { start: { of: 'open', mark: 'out' } } });
+    const after = m.cue({ name: 'after', patch: still, anchor: { start: { of: 'h', mark: 'end' } } });
+    m.sync(50);
+    h.fade({ over: 0 });
+    m.sync(60);
+    if (history !== undefined)
+      expect(read(h)).toEqual([
+        ['out', 50],
+        ['end', 50],
+      ]);
+    m.sync(70);
+    expect(read(after)[0]).toEqual(['start', 50]);
+  }
+});
