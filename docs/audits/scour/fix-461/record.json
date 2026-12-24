@@ -1,0 +1,271 @@
+{
+ "run": 461,
+ "areas": [
+  {
+   "area": "core.time.trim",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb7758e9d89b2be67a87e2d309fe2ab841a560a7",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/stints.ts",
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/stints.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/doze.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 07f3ce4331 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "07f3ce4331"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 07f3ce4331 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "07f3ce4331"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 84ff98f609 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "84ff98f609"
+      },
+      {
+       "id": "D12",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed e4623e4072 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e4623e4072"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour461-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 442,
+       "total": 442
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 24.332258333333332
+    }
+   ]
+  },
+  {
+   "area": "core.time.owner",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb7758e9d89b2be67a87e2d309fe2ab841a560a7",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts",
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace-steps.ts",
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace.ts",
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts",
+        "src/engine/time/owner.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 720c445a74 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "720c445a74"
+      },
+      {
+       "id": "D24",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed fa26c605ee (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "fa26c605ee"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour461-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 442,
+       "total": 442
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 24.332258333333332
+    }
+   ]
+  }
+ ],
+ "commit": "eb7758e9d89b2be67a87e2d309fe2ab841a560a7",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T03:25:49.545Z",
+ "landing": "left out: scour461-group-b1 is not in main; not fast-forwarded: hint: Diverging branches can't be fast-forwarded, you need to either: hint:",
+ "finished": "2026-12-23T04:17:09.775Z"
+}

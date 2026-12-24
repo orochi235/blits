@@ -38,6 +38,116 @@
    "at": "2026-12-20T01:22:02.070Z",
    "matcher": "gpt-6.2-sol",
    "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2461817,
+   "minutes": 2.32445,
+   "at": "2026-12-23T00:35:29.618Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3536227,
+   "minutes": 3.2760333333333334,
+   "at": "2026-12-23T00:38:58.189Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.29217370000000004,
+   "minutes": 2.8078666666666665,
+   "at": "2026-12-23T00:42:06.450Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.41592,
+   "minutes": 3.9690833333333333,
+   "at": "2026-12-23T00:46:19.570Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.425918,
+   "minutes": 2.9217333333333335,
+   "at": "2026-12-23T00:49:23.580Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2199536,
+   "minutes": 1.6767833333333333,
+   "at": "2026-12-23T00:51:11.096Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3284338,
+   "minutes": 2.5953500000000003,
+   "at": "2026-12-23T00:53:51.831Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.24429479999999998,
+   "minutes": 1.8968833333333335,
+   "at": "2026-12-23T00:55:49.230Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2307266,
+   "minutes": 1.8588500000000001,
+   "at": "2026-12-23T00:57:47.495Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3023395,
+   "minutes": 2.2926166666666665,
+   "at": "2026-12-23T01:00:09.779Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -171,10 +281,285 @@
      2
     ]
    }
+  },
+  {
+   "id": "D7",
+   "claim": "Waking after a rate write moves an earlier seek's record rebuild",
+   "where": "src/engine/time/stints.ts:333 (wokeStints)",
+   "severity": "medium",
+   "scenario": "Seek a running voice with the default state behavior at 1200 ms, let the mix go inert in that frame, change the voice's rate while it sleeps, and wake at 1600 ms. The stint-number guard leaves the seek itself at 1200, but the function returns 1200 as the time of a rebuild to move. wakeVoice calls redated with that value and moves the voice's and its descendants' rebuild boundary to 1600. Stateful dates that should include play between the seek and the wake now start at the wake.",
+   "fix": [
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "design",
+   "cause": "wake conflates a shared timestamp with a rebuild performed during sleep",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     4,
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Trimming can lose the last arrival at an end when the clock later rests exactly there",
+   "where": "src/engine/time/trim.ts:281 (endings)",
+   "severity": "medium",
+   "scenario": "On a stateful voice frozen after elapsed 100 ms, run forward to 200, reverse to 50, pause, run forward to 150, then reverse to exactly 100 and pause. Resume with alternating positive rates until the earlier clocks are trimmed. The last forward crossing of 100 was midway through the run from 50 to 150. The backward scan stops at a leg whose low is exactly 100, so it never pins that earlier crossing. The thinning pass can delete the forward stint because the preceding pause at 50 stays within its replacement bounds and the first pass already reached 200. The frozen record then loses the date of the actual forward arrival.",
+   "size": "function",
+   "cause": "equality stops the search for a leg strictly short of the end",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/time/trim.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Trimming can erase a forward seek that reset a subject's origin",
+   "where": "src/engine/time/trim.ts:414 (joined)",
+   "severity": "medium",
+   "scenario": "Play a stateful voice with an already-met 100 ms stagger past the delay to elapsed 200, then run it backward at rate -1 to 55. Seek forward to 60 with state: 'keep', continue backward at -1 for 10 ms, then turn forward and cross 100 again. Keep writing rates at intervals of at least 100 ms. The seek lands short of the stagger, so lastShort uses it to start dating the subject again. The two short reverse legs can be joined as the oldest clocks compact. The seek went forward and the leg after it added no newly reached elapsed time, so neither the jump guard nor the protected dating ranges protect it. The joined clock carries only the first leg's seek flag and timestamp, so lastShort loses the reset and originOf can fall back to the original crossing of 100.",
+   "size": "function",
+   "cause": "merge eligibility tests jump direction instead of whether a seek resets an origin",
+   "confidence": "likely",
+   "recurs": "D2",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    12
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A long retained owner history can throw during a child clock write",
+   "where": "src/engine/time/trim.ts:222 (breaksOf)",
+   "severity": "medium",
+   "scenario": "Run an owner and child with a 30-minute history window and write both rates on each frame of a 120 Hz sync loop. Once the child has clocks old enough to compact, its owner can still have over 200,000 clock writes inside the history window. Each finite write contributes a change, and breaksOf passes all the changes as arguments to one push call, exceeding the argument limit on JavaScript engines such as V8. A valid child rate write then throws during compaction.",
+   "size": "line",
+   "cause": "unbounded argument spread over retained clocks",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Trimming misses readings just before a nested owner runs back out of its start",
+   "where": "src/engine/time/trim.ts:89 (localAt)",
+   "severity": "medium",
+   "scenario": "Start an inner owner under an outer owner and give the inner owner's looping child a start at local 100 ms. Let the child begin, reverse the outer owner, and write the child's negative rate while the inner owner is running backward, so that the write holds as the owner runs back. The child can advance while the inner owner's reading falls from 100 ms toward 0. Probe a staggered subject whose delay is first reached in that stretch. If the inner owner runs back past its opening before the next clock write, the trimming sweep treats the closed endpoint as local 100 ms. The sweep does not cut the leg at the inner owner's opening, so it misses the elapsed times reached on the way down to local 0. Later compaction can discard the clock that dated the already-observed delay.",
+   "size": "function",
+   "cause": "a closed owner is treated as the child's start, and owner start crossings are missing from the leg boundaries",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Trimming shifts the backward crossing used by a record frozen before its start",
+   "where": "src/engine/time/trim.ts:270 (endsOf)",
+   "severity": "medium",
+   "scenario": "On a mix kept active by another voice, cue a stateful patch with freeze before and delay 0. Run at rate 1 until mix time 400, at -1 until 820 (elapsed -20), then at 1 until 830 (elapsed -10). Make enough subsequent rate writes to trim while keeping elapsed between -19 and -1. The backward arrival at elapsed 0 was at mix time 800. No freeze-before edge is protected, so thinning joins the reversal and rebound into a line from elapsed 400 at 400 to elapsed -10 at 830. That line crosses 0 around 819.5, so a frozen record looking up its step boundary can use a later time.",
+   "fix": [
+    "src/engine/time/trim.ts"
+   ],
+   "size": "function",
+   "cause": "edge protection only covers the forward freeze",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The oldest history entry can leave a child clock used later in that same window unprotected from trimming",
+   "where": "src/engine/time/stints.ts:204 (trim)",
+   "severity": "medium",
+   "scenario": "Under a forward owner, let a child reach elapsed 400, run it back to 250, pause it, run it from 250 to 300 on a new clock, and pause it at 300. Reverse the owner into the 250-to-300 clock, then turn the owner forward again and make many child rate writes. Arrange for history's oldest retained control to be from the pause at 300, just before the owner's reversal. Its stint number is greater than that of the 250-to-300 clock, so trim considers that clock disposable even though the later rewind is still inside history. It can drop the clock because the pause at 250 would read 250 on both traversals, neither setting a record nor reading below the real legs. A projection from a recorded frame just before the owner crosses back into that clock then switches straight to the pause at 250 instead of following the 250-to-300 clock as it did live.",
+   "size": "design",
+   "cause": "assumes the running stint number cannot decrease after the oldest retained control",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "src/engine/time/stints.ts",
+    "src/engine/time/trim.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "An owned voice can keep every clock indefinitely with a rolling history window, so trimming never frees them",
+   "where": "src/engine/time/stints.ts:204 (trim)",
+   "severity": "medium",
+   "scenario": "In a mix with short rolling history, loop an owner by seeking it back to zero. On each lap let a child run onto its later clocks, write new rates later in the lap, and record a snapshot after returning to zero while the child is back on its first clock. Space the writes so the oldest retained snapshot is one of the zero snapshots on each trim pass. The snapshot's active stint is always zero, so the trim cutoff stays at zero and the child's list grows on every lap. The rolling window needs the first clock and clocks its snapshots can return to, but should not hold every obsolete rewrite between them indefinitely.",
+   "size": "design",
+   "cause": "one low active stint number pins the entire suffix",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Trimming can erase a reverse-started voice's last forward mark crossing",
+   "where": "src/engine/time/trim.ts:67 (trimmed), src/engine/time/trim.ts:277 (endings)",
+   "severity": "medium",
+   "scenario": "Cue a looping 1,000 ms patch running backward from elapsed 9,500 with a mark at 500. Run back to 3,400, turn forward, and increase the rate partway up so that only the faster stint crosses elapsed 3,500. Run backward again to 3,300, then turn forward and make enough distinct rate writes to trim the old crossing while still short of 3,500. The mark still refers to the last forward crossing of 3,500. The backwards scan used to pin that crossing stops on the recent below-mark leg. The historical faster stint established no new elapsed maximum and can be discarded if the earlier slower clock stays inside the allowed range, so the mark lookup loses the actual crossing and can fall back to a future one.",
+   "size": "function",
+   "cause": "last-below scan used for a last-forward-crossing query",
+   "confidence": "likely",
+   "recurs": "D4",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A reconstructed owned stint loses the range of a write made while its owner ran backward",
+   "where": "src/engine/time/stints.ts:163 (stintsBy)",
+   "severity": "low",
+   "scenario": "Write a child's rate while its owner runs backward and save the controls to a history store. The stint originally applies from negative infinity, so it continues to apply as the owner runs back below the local time of the write. If the stint has since been compacted into a neighbor and the store restores that saved count, stintsBy appends the saved clock with from set to its finite clockBoundary. A historical lookup below that boundary falls through to an older clock. The restored rate write should retain its backward applicability. The allowed approximation of old clock dates does not require treating an explicitly restored rate write as a forward-only change.",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "saved controls omit the stint's applicability boundary",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A clock write at an owner's automatic jump can date the child's old clock on the far side of the jump",
+   "where": "src/engine/time/trim.ts:123 (legsOf)",
+   "severity": "medium",
+   "scenario": "Give an inner owner a seek under an outer owner, then run the outer owner back across the inner owner's seek boundary. Write a child rate at the mix time of that crossing, then keep writing rates until trimming runs. The old child leg ends at the crossing and reads just before it, but the new leg begins by reading the exact boundary, where the inner owner can still be on the high side of its jump. Its endpoint is on the low side. Trimming treats the intervening local times as continuous reverse play, so it can keep or drop clocks based on elapsed values the child jumped over.",
+   "size": "function",
+   "cause": "a jump coincident with a stint boundary bypasses the right-side sample",
+   "confidence": "likely",
+   "recurs": "D1",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Trimming forgets the played portions of clocks restored from older owned-voice stores",
+   "where": "src/engine/time/trim.ts:103 (legsOf)",
+   "severity": "medium",
+   "scenario": "Restore an owned voice from a 2.0.0 store that contains several earlier owner-local clocks. In src/engine/time/old-clocks.ts, stintsGiven restores those clocks with valid local boundaries and since = -Infinity because the store kept their order but no write times. Keep playing forward and change the child's rate each frame until the first trim. For each legacy clock followed by another legacy clock, legsOf sees to = -Infinity and skips it before considering any owner-local boundaries. An intermediate legacy clock that dated a previously met stagger delay or mark is therefore treated as never played, and thinned drops it with an empty mine list. Reads after the trim can date that delay or mark differently from reads immediately after restoration, even below the limit for clocks in use.",
+   "fix": [
+    "src/engine/time/old-clocks.ts"
+   ],
+   "size": "design",
+   "cause": "legacy write-time sentinel treated as an actual end of play",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "lines": 875,
- "reviewAt": "c4381ba4d62dec7a07edaf56c108e07c00891831",
+ "reviewAt": "e36ca124e3b497b73faf7940de998527dfd4f37a",
  "fixMoves": [
   {
    "run": 396,
@@ -182,6 +567,21 @@
    "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
    "to": "c4381ba4d62dec7a07edaf56c108e07c00891831",
    "changed": true
+  },
+  {
+   "run": 415,
+   "after": 3,
+   "from": "c4381ba4d62dec7a07edaf56c108e07c00891831",
+   "to": "3ad6d024b62b13649dcfbe0f79fce35526724037",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "3ad6d024b62b13649dcfbe0f79fce35526724037",
+   "to": "e36ca124e3b497b73faf7940de998527dfd4f37a",
+   "kept": 1
   }
  ]
 }

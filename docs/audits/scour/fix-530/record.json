@@ -1,0 +1,133 @@
+{
+ "run": 530,
+ "areas": [
+  {
+   "area": "core.time.trim",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "16c27da3e1946511842b6fc8fbcdbfa44cc210c3",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/stints.ts",
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/stints.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] a later control's older clock is trimmed or joined away (scour): fixed dcd33bf49. The trim now cuts by the count written. It keeps each older clock a retained control ran on, with the changes still ahead of it then. The past-clocks entry in `docs/decisions.md` says so.",
+       "sha": "dcd33bf49"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] a low running clock number stops trimming under a rolling window (scour): fixed dcd33bf49",
+       "sha": "dcd33bf49"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] a reverse-started voice's last forward mark crossing is erased (scour): fixed 02c256d94. `endings` is replaced by one walk that takes a zone and a direction. It covers ends, starts, marks, `coast` and an arc's end, and refuses any drop or join that would add a later false crossing. Cost: about 10–15% more CPU at the median in a stress run that writes one voice's rate every frame, on a noisy machine. All of it is in the pass that runs every 128 writes.",
+       "sha": "02c256d94"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] the backward crossing of a `freeze: 'before'` start moves (scour): fixed 02c256d94",
+       "sha": "02c256d94"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] the last arrival at an end is lost when the clock rests exactly there (scour): fixed 02c256d94",
+       "sha": "02c256d94"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] a forward seek that reset a subject's origin is joined away (scour): fixed 4d8c62fc6",
+       "sha": "4d8c62fc6"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] a rebuilt clock loses the range of a write made while its owner ran back (scour): fixed dd4df86db. Controls gain an optional `ran` holding where the clock applies from, when it was written, and `sought`/`again`. The rebuilt clock keeps its own number, and the count of those written after it is kept. Cost: `note` allocates one small object, only when the clock alone doesn't say this.",
+       "sha": "dd4df86db"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour530-core.time.trim-b1",
+     "verify": {
+      "ok": true,
+      "files": 10,
+      "testFiles": {
+       "failed": 0,
+       "passed": 442,
+       "total": 442
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 4.9803924,
+     "minutes": 40.18776666666667
+    }
+   ]
+  }
+ ],
+ "commit": "16c27da3e1946511842b6fc8fbcdbfa44cc210c3",
+ "on": "scour461-group-b1",
+ "started": "2026-12-24T15:06:24.679Z",
+ "landing": "left out: scour530-core.time.trim-b1 is not in main; not fast-forwarded: error: Unable to create '/Users/mike/src/blits/.git/index.lock': File exists. Another git process seems to be running in this repository, or the lock file may be stale",
+ "finished": "2026-12-24T15:51:59.761Z",
+ "relanded": "2026-12-24T17:46:30.697Z"
+}
