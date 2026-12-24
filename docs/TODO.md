@@ -93,6 +93,11 @@ Owner tags:
   - `back` and `project` 166 and 248: a child waiting in a span whose owner is stopped, then sought
     past the child's start. Not traced.
   - `back` 93, 985, 1790, 3148, and 3524, and `project` 3165 and 3597: not traced. Most turn or stop an owner and then seek.
+- **[agent] 2 more scenes read differently after a seek back since `ae3873f8`** (2026-12-24, bisected), so
+  `npm run test:hardening` fails: `back` 1343 and 3764 in `test/hardening/back.test.ts`, neither in its
+  `KNOWN`. Seed 1343 taken back to 12 reads 0.667 at 16 where play read 0.333, and 3764 taken back to 25
+  reads 1 at 26 where play read 2. Seed 4140, past the range the test sweeps, fails the same way
+  (`BLITS_BACK_SEEDS=4140-4140`). Closes when all three read as play did and `KNOWN` lists neither.
 - **[agent] A child's start mark moves when its owner's rate changes** (2026-12-17, measured): a child that
   started at 50 reports `start` at 125 once its owner goes to rate 2 at 200, as if the owner had
   always run at 2. `startOf` (`src/engine/time/place.ts`) asks `mixTime`, which knows only the
