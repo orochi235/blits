@@ -85,8 +85,8 @@ export interface Watched<I = unknown, O = unknown> {
    */
   watch(fn: (frame: WatchedFrame<I, O>) => void): () => void;
   /**
-   * The subjects its voices still playing name. It also lists those the host read in the last two
-   * frames while watched.
+   * The subjects named by its voices that have not finished, those yet to start included. It also
+   * lists those the host read in the last two frames while watched.
    */
   subjects(): I[];
   /**
