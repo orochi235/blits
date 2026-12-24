@@ -82,9 +82,12 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
       return;
     }
     if (event.kind === 'picked') {
-      const was = latest.get('picked');
-      if (was?.kind !== 'picked' || was.mix !== event.mix || was.subject !== event.subject)
-        plotted.reset();
+      const last = latest.get('picked');
+      const was = last?.kind === 'picked' ? last : { mix: null, subject: null };
+      if (was.mix !== event.mix || was.subject !== event.subject) plotted.reset();
+      // As the panel does (`reduce` in ui/state.ts): these were of the mix before.
+      if (was.mix !== event.mix)
+        for (const kind of ['subjects', 'voices', 'marks', 'hold'] as const) latest.delete(kind);
     }
     latest.set(event.kind, event);
   };

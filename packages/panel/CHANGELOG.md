@@ -92,6 +92,8 @@ section here.
   the state.
 - A `dispose` made from inside a subscriber lets the event it was made on reach every other subscriber, then
   sends what taking the panel off raises. The others heard that first, and never the event itself.
+- A panel that subscribes to a `wireSource` just after another mix was picked is no longer sent the marks, voices,
+  subjects and hold of the mix before.
 
 ## 3.0.0
 

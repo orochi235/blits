@@ -443,3 +443,40 @@ it('answers the next refresh after one whose snapshot could not be sent', () => 
     stop();
   }
 });
+
+/** A `wireSource` fed `events` by hand, and what a subscriber that comes after them is sent. */
+function replayed(events: Event[]): Event[] {
+  const [page, panel] = joined();
+  const source = wireSource(panel);
+  source.subscribe(() => {});
+  for (const e of events) page.send(encode({ e }));
+  const heard: Event[] = [];
+  source.subscribe((e) => heard.push(e));
+  source.close();
+  return heard;
+}
+
+it('replays nothing of the mix before once another is picked, and all of one whose subject changed', () => {
+  const free = { state: 'free', rate: 1, now: 0, reach: 0 } as const;
+  const shared: Event[] = [
+    { kind: 'mixes', mixes: [] },
+    { kind: 'arming', on: true },
+    { kind: 'circles', on: true },
+  ];
+  const own: Event[] = [
+    { kind: 'subjects', subjects: [{ id: 1, label: 'a' }] },
+    { kind: 'voices', voices: [] },
+    { kind: 'marks', marks: [] },
+    { kind: 'hold', hold: free },
+  ];
+  const pick = (mix: number, subject: number | null): Event => ({ kind: 'picked', mix, subject });
+  const kinds = (events: Event[]) => events.map((e) => e.kind).filter((k) => k !== 'samples');
+  const before = [...shared, pick(1, null), ...own];
+  expect(kinds(replayed([...before, pick(2, null)])).sort()).toEqual([
+    'arming',
+    'circles',
+    'mixes',
+    'picked',
+  ]);
+  expect(kinds(replayed([...before, pick(1, 1)]))).toEqual(kinds(before));
+});
