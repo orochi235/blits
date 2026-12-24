@@ -1,5 +1,5 @@
 import type { MarkName, Paged } from '../../types.js';
-import { HistoryMiss, type Pager } from '../history/paging.js';
+import { HistoryMiss } from '../history/paging.js';
 import { lastIndex } from '../history/sorted.js';
 import { defaults, type Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
@@ -12,7 +12,7 @@ import { hostOf, listedMarkOf, listedVoice, voiceMarks } from './marks.js';
 export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
   const out = marksOf(mix, from, to);
   const clock = mix.clock;
-  for (const a of announcedMarks(clock, mix.transport.pager, from, to, mix.slot))
+  for (const a of announcedMarks(clock, mix.transport, from, to, mix.slot))
     if (sees(mix, a)) out.push(a.listed);
   return sorted(out);
 }
@@ -27,7 +27,7 @@ export function listedAll(transport: Transport, from: number, to: number): Liste
   const out: Listed[] = [];
   // One at a time: a spread of a mix's marks can pass the engine's limit on arguments.
   for (const m of transport.members) for (const k of marksOf(m, from, to)) out.push(k);
-  for (const a of announcedMarks(transport, transport.pager, from, to))
+  for (const a of announcedMarks(transport, transport, from, to))
     if (transport.keeps(a)) out.push(a.listed);
   return sorted(out);
 }
@@ -36,10 +36,10 @@ function sorted(out: Listed[]): Listed[] {
   return out.sort((a, b) => a.timestamp - b.timestamp || a.order - b.order);
 }
 
-/** The marks announced on a transport, or on a dropped mix's stopped copy of one, whose `pager` it is. */
+/** The marks announced on a transport, or on a dropped mix's stopped copy of one, `live`. */
 function announcedMarks(
   transport: Transport,
-  pager: Pager | null,
+  live: Transport,
   from: number,
   to: number,
   slot?: number,
@@ -47,7 +47,7 @@ function announcedMarks(
   const lo = from - transport.offset;
   const hi = to - transport.offset;
   const out: { score: string | undefined; slot: number; listed: Listed }[] = [];
-  for (const a of announcements(transport, pager, lo, hi, slot))
+  for (const a of announcements(transport, live, lo, hi, slot))
     if (a.at >= lo && a.at <= hi)
       out.push({
         score: a.score,
@@ -74,13 +74,13 @@ export function listedAnnounced(a: Announced, timestamp: number): Listed {
 
 function announcements(
   transport: Transport,
-  pager: Pager | null,
+  live: Transport,
   lo: number,
   hi: number,
   slot: number | undefined,
 ): readonly Announced[] {
-  const live = transport.announced;
-  if (pager === null || hi < lo) return live;
+  const { pager } = live;
+  if (pager === null || hi < lo) return transport.announced;
   let missing = Number.POSITIVE_INFINITY;
   for (const [scope, bySlot] of Object.entries(pager.markGaps)) {
     for (const [origin, gone] of bySlot) {
@@ -90,28 +90,43 @@ function announcements(
           : origin < 0 || transport.holds(origin);
       if (!visible) continue;
       for (let i = lastIndex(gone, lo, false) + 1; i < gone.length; i++) {
-        const { at, time } = gone[i] as (typeof gone)[number];
+        const { at, time, order } = gone[i] as (typeof gone)[number];
         if (at > hi) break;
-        if (time < missing) missing = time;
+        if (time < missing && transport.lacks(order)) missing = time;
       }
     }
   }
-  if (missing === Number.POSITIVE_INFINITY) return live;
+  if (missing === Number.POSITIVE_INFINITY) return resident(transport, live);
   const loaded = pager.loaded;
   if (loaded === null) throw new HistoryMiss('', 'mark', missing);
-  return withLoaded(transport, loaded.records);
+  return withLoaded(transport, live, loaded.records);
 }
 
-/** The announced marks memory holds, and those among the `records` a `prepare` loaded. */
-export function withLoaded(transport: Transport, records: readonly Paged[]): readonly Announced[] {
+/**
+ * The announced marks memory holds for a transport or a stopped copy of one, `live`. A seek puts what
+ * the store had back into the transport's memory, not the copy's, so the copy finds there what it heard.
+ */
+function resident(transport: Transport, live: Transport): readonly Announced[] {
+  if (transport === live || !transport.stored?.size) return transport.announced;
+  const back = live.announced.filter((a) => transport.lacks(a.order));
+  return back.length === 0 ? transport.announced : [...transport.announced, ...back];
+}
+
+/**
+ * The announced marks memory holds for a transport or a stopped copy of one, `live`, and those among
+ * the `records` a `prepare` loaded that it heard.
+ */
+export function withLoaded(
+  transport: Transport,
+  live: Transport,
+  records: readonly Paged[],
+): readonly Announced[] {
   // Every announcement has a distinct store key. Any prepared slice includes its latest row.
-  const marks = new Map(transport.announced.map((a) => [a.order, a]));
+  const marks = new Map(resident(transport, live).map((a) => [a.order, a]));
   for (const r of records) {
     if (r.stream !== 'mark') continue;
     const mark = r.data as Announced;
-    // A stopped clock hears nothing announced after it stopped.
-    if (transport.heard !== null && mark.seq > transport.seq) continue;
-    if (!marks.has(mark.order)) marks.set(mark.order, mark);
+    if (!marks.has(mark.order) && transport.lacks(mark.order)) marks.set(mark.order, mark);
   }
   return [...marks.values()];
 }

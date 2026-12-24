@@ -25,7 +25,7 @@ export function marksWithin<I, O>(mix: Mixer<I, O>, from: number, to: number): W
   });
 
   const records = mix.transport.pager?.loaded?.records ?? [];
-  for (const a of withLoaded(clock, records)) {
+  for (const a of withLoaded(clock, mix.transport, records)) {
     // One a seek back took the mix to before is not announced yet.
     if (!sees(mix, a) || a.seq > clock.seq) continue;
     const timestamp = a.at + clock.offset;

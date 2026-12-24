@@ -121,6 +121,11 @@ export class Transport implements TransportApi {
   dropped: { mix: Member; at: number; seq: number; before: number }[] = [];
   /** On a dropped mix's stopped copy, the slots of the mixes on the transport at the drop; else null. */
   heard: ReadonlySet<number> | null = null;
+  /**
+   * On a dropped mix's stopped copy, the `order` of each announced mark only the store had at the
+   * drop; else null. With its own `announced`, these are all the marks it heard.
+   */
+  stored: ReadonlySet<number> | null = null;
   /** The voices its seeks have parked, until the tape cues them again or no longer will. */
   readonly parked = new Parked();
   /** Numbers the mixes as they join, for their order and for whose unnamed score a mark is on. */
@@ -245,6 +250,15 @@ export class Transport implements TransportApi {
   }
 
   /**
+   * Whether the announced mark numbered `order`, which only the store or the transport's memory has,
+   * is one this clock heard and does not hold. A stopped copy holds every other mark it heard, and
+   * was never told of one announced after the drop.
+   */
+  lacks(order: number): boolean {
+    return this.heard === null || this.stored?.has(order) === true;
+  }
+
+  /**
    * Whether an announced mark is still on it: a mix's leave with the mix, and one the transport
    * announced stays. A read back to before a mix's drop has the mix, and its marks, on again.
    */
@@ -301,6 +315,12 @@ export class Transport implements TransportApi {
     const c = new Transport(undefined, true);
     c.members = [mix];
     c.heard = new Set([mix.slot, ...this.members.map((m) => m.slot)]);
+    if (this.pager !== null) {
+      const stored = new Set<number>();
+      for (const bySlot of Object.values(this.pager.markGaps))
+        for (const gone of bySlot.values()) for (const { order } of gone) stored.add(order);
+      c.stored = stored;
+    }
     c.now = this.now;
     c.u = this.u;
     c.last = timestamp;

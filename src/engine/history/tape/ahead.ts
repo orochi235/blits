@@ -185,6 +185,7 @@ export function restage(c: Transport): Transport {
   const next = new Transport(undefined, true);
   next.offset = c.offset;
   next.heard = c.heard;
+  next.stored = c.stored;
   next.u = c.u;
   next.nextId = c.nextId;
   next.seq = c.seq;

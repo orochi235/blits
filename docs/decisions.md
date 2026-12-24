@@ -100,8 +100,12 @@ DevTools extension's are in their READMEs.
   Where it had none, nothing is kept. A record first met later holds only `target` and `stagger` answers, so it goes
   once history has passed when the subject left.
 - **Memory keeps a few numbers for each announced mark a store took** (2026-12-22, the agent's call, scour
-  `core.history.paging` D68): its host time, mix time, and frame, so `marks` throws `HistoryMiss` only for a range that holds
+  `core.history.paging` D68): its host time, mix time, frame, and number, so `marks` throws `HistoryMiss` only for a range that holds
   one. An interval per mix was smaller, and threw for ranges between two marks that held none.
+- **A dropped mix keeps the numbers of the announced marks only the store had at the drop** (2026-12-24, scour
+  `core.marks.listed` D21, D22, D23). With its own copy of the rest, they say which marks it heard. Neither a frame nor the
+  next number tells that: marks are announced on both sides of a drop in one frame, and a drop the tape makes again comes
+  after numbers already given to later marks.
 - **A voice's past clocks are kept whole only so far back** (left to the agent, 2026-12-16): its
   latest 128 to 256, and every one a seek back within `history.ms` could return to. Of older ones it
   keeps those an origin can lie on, and past 256 of these joins neighbors, the shortest first. Times

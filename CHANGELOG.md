@@ -19,6 +19,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A span's child waiting on an anchored `earliest` is placed by the next sync after its span's `fit` throws.** The answer was marked
   as seen before the fit had given a plan, so no later sync asked again, and the child never started.
 
+- **A dropped mix's `marks` answers for just the announced marks it heard before the drop.** A mark announced after the drop, or one the
+  mix still had, made it throw a `HistoryMiss` once the running mixes let go of it, and one announced in the frame of the drop was
+  listed after a `prepare`. One let go of before the drop still throws until it is prepared, and is found after a seek puts it back.
+
 ## 3.1.0
 
 A minor that holds breaking changes, against the rule above (2026-12-24): read **Breaking** before upgrading.

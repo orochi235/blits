@@ -44,11 +44,15 @@ export class HistoryMiss extends Error {
   }
 }
 
-/** An announced mark let go of from memory: its host time, mix time, and the frame it was announced in. */
+/**
+ * An announced mark let go of from memory: its host time, mix time, the frame it was announced in,
+ * and the number that tells it apart.
+ */
 interface GoneMark {
   at: number;
   time: number;
   seq: number;
+  order: number;
 }
 
 /** A transport's history store: what left memory, and what `prepare` loaded back. */
@@ -173,11 +177,11 @@ function loadedExpired(transport: Transport, loaded: NonNullable<Pager['loaded']
   return Math.max(transport.now - loaded.now, transport.u - loaded.u) > ms;
 }
 
-function noteGone(pager: Pager, { score, slot, at, seq }: Announced, time: number): void {
+function noteGone(pager: Pager, { score, slot, at, seq, order }: Announced, time: number): void {
   const bySlot = score === undefined ? pager.markGaps.own : pager.markGaps.scored;
   const list = bySlot.get(slot);
-  if (list === undefined) bySlot.set(slot, [{ at, time, seq }]);
-  else list.splice(lastIndex(list, at, true) + 1, 0, { at, time, seq });
+  if (list === undefined) bySlot.set(slot, [{ at, time, seq, order }]);
+  else list.splice(lastIndex(list, at, true) + 1, 0, { at, time, seq, order });
 }
 
 /**
