@@ -107,6 +107,42 @@ describe("the agent's events", () => {
     ]);
   });
 
+  it('send nothing of a first snapshot that could not be made, at once or in turn', () => {
+    const m = mix<unknown, { x: number }>(K, {
+      name: 'label-throws',
+      labelOf: () => {
+        if (bad) throw new Error('label');
+        return 'it';
+      },
+    });
+    let bad = false;
+    disposers.push(() => m.close());
+    m.cue({ patch: still, subjects: [{}] });
+    const { a, idOf } = setup();
+    a.send({ kind: 'mix', id: idOf('label-throws') });
+    let calls = 0;
+    const subscribe = () => a.subscribe(() => calls++);
+    bad = true;
+    expect(subscribe).toThrow('label');
+    const nested: unknown[] = [];
+    a.send({ kind: 'mix', id: null });
+    bad = false;
+    a.send({ kind: 'mix', id: idOf('label-throws') });
+    a.subscribe((e) => {
+      if (e.kind !== 'circles' || !e.on) return;
+      bad = true;
+      try {
+        subscribe();
+      } catch (err) {
+        nested.push(err);
+      }
+      bad = false;
+    });
+    a.send({ kind: 'circles', on: true });
+    expect(nested).toEqual([new Error('label')]);
+    expect(calls).toBe(0);
+  });
+
   it('stop once a subscriber disposes the agent from its first snapshot', () => {
     const { a } = setup();
     const seen: Event[] = [];

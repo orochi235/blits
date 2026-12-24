@@ -49,6 +49,7 @@ export class Delivery {
   /**
    * Adds a subscriber, sent what `snapshot` sends before anything newer. One that throws from that
    * is let go, and its error thrown from here, or later where the snapshot had to wait its turn.
+   * Where `snapshot` itself throws, `fn` is never called.
    */
   subscribe(
     fn: (event: Event) => void,
@@ -65,11 +66,17 @@ export class Delivery {
     };
     this.subscribers = [...this.subscribers, sub];
     try {
-      this.unit(() =>
-        snapshot((event) => {
-          if (!this.ended) this.pending.push({ event, to: only, failed });
-        }),
-      )();
+      this.unit(() => {
+        try {
+          snapshot((event) => {
+            if (!this.ended) this.pending.push({ event, to: only, failed });
+          });
+        } catch (error) {
+          // Before the unit delivers the part of the state that was sent.
+          this.remove(sub);
+          throw error;
+        }
+      })();
       if (refused !== null) throw (refused as { error: unknown }).error;
     } catch (error) {
       this.remove(sub);
