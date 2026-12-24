@@ -22,11 +22,18 @@ export interface WaveOptions<O> {
   /** Where in its cycle the wave starts, 0..1. Default 0. */
   phase?: number;
   /** Peak swing per channel, either side of the channel's rest. Defined entries are the patch's writes,
-   *  and only a channel holding a number can take one. No kit has a channel named by a symbol. */
+   *  and only a channel that can hold any number can take one: a wave writes every number between its
+   *  peaks. No kit has a channel named by a symbol. */
   depth: {
-    [K in keyof O as K extends symbol ? never : NonNullable<O[K]> extends number ? K : never]?:
-      | number
-      | undefined;
+    // Every key is kept, the unusable ones as `never`: a map left with no keys would take any. The
+    // `as` keeps O from being inferred from the depths, so a wave written in a cue takes the mix's.
+    [K in keyof O as K]?: K extends symbol
+      ? never
+      : NonNullable<O[K]> extends number
+        ? [number] extends [O[K]]
+          ? number | undefined
+          : never
+        : never;
   };
   /** The channels this wave was written against, which `cue` checks a mix's kit against. Each
    *  channel swings around its rest here, so a `mul` channel pulses around 1; without it, around 0. */

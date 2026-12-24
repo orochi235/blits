@@ -401,6 +401,9 @@ DevTools extension's are in their READMEs.
 - **The options on `Patch.wave` cannot be changed in place** (2026-12-23, the agent's call, scour
   `core.motion.easing.easing` D37). Reading them again each frame would let a change name channels `writes` lacks after
   `cue` checked it. A copy carrying its own options has them read once, so the CPU, the GPU and a trace agree.
+- **A `wave`'s `depth` keeps every channel's key and types the unusable ones `never`** (2026-12-23, the agent's call, scour
+  `core.motion.easing.wave` D2 and D5). Leaving them out left an empty map, which takes any key. A channel of numeric
+  literals is unusable, as it is for a motion: a wave writes every number between its peaks.
 
 ## Source layout
 

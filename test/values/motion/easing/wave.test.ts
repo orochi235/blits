@@ -59,6 +59,12 @@ describe('wave', () => {
     wave<unknown, Sprite>(1000, { depth: { at: 1 } });
     // @ts-expect-error: nor can a string channel.
     wave<unknown, Sprite>(1000, { depth: { label: 1 } });
+    // @ts-expect-error: nor can one where no channel holds a number.
+    wave<unknown, { label: string }>(1000, { depth: { label: 1 } });
+    // @ts-expect-error: a wave writes the numbers between 0 and 1 too.
+    wave<unknown, { on: 0 | 1 }>(1000, { depth: { on: 1 } });
+    // @ts-expect-error: a channel that may hold a string is no number channel.
+    wave<unknown, { size: number | string }>(1000, { depth: { size: 1 } });
   });
 
   it('takes a depth for a numbered channel, and none for a symbol', () => {

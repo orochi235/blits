@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- **A `wave`'s `depth` takes only a channel that can hold any number.** It took a channel typed `0 | 1`, which the wave then set
+  to 0.5 or -1, and where no channel held a number it took a depth for any, writing a number to a string channel. Both are
+  now type errors.
+
 - **`Patch.wave` is read-only, and frozen on a patch `wave` made.** After `patch.wave.depth.x = 5` the patch still played its old
   depth, while a copy of it played the new one. Such a write now throws. Copy the patch with a `wave` of its own to change it,
   as `{ ...patch, wave: { ...patch.wave, depth: { x: 5 } } }`; the options object given to `wave` is left alone.
