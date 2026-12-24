@@ -458,14 +458,12 @@ export function kit<O>(channels: Kit<O>): Kit<O> {
 }
 
 /**
- * A kit's channel names, in kit order. A name every object inherits (`toString`, `constructor`,
- * `__proto__`) is refused: a pose or delta read by it would find `Object.prototype`'s.
+ * The first key a map keyed by channel inherits rather than holds, as a getter on its class is, if
+ * any. A class's methods are no channels. No getter is called.
  */
-export function namesOf<O>(channels: Kit<O>): string[] {
-  if (Object.getOwnPropertySymbols(channels).length > 0)
-    throw new TypeError('blits: a kit cannot contain symbol channel names');
-  const seen = new Set(Reflect.ownKeys(channels));
-  for (let proto: object | null = Object.getPrototypeOf(channels); proto !== null; ) {
+export function inheritedKey(map: object): PropertyKey | undefined {
+  const seen = new Set(Reflect.ownKeys(map));
+  for (let proto: object | null = Object.getPrototypeOf(map); proto !== null; ) {
     const parent: object | null = Object.getPrototypeOf(proto);
     const ctor = Object.getOwnPropertyDescriptor(proto, 'constructor')?.value;
     // Object.prototype from a foreign realm likewise contributes no channels.
@@ -479,12 +477,23 @@ export function namesOf<O>(channels: Kit<O>): string[] {
     for (const key of Reflect.ownKeys(proto)) {
       if (seen.has(key) || key === 'constructor') continue;
       seen.add(key);
-      const descriptor = Object.getOwnPropertyDescriptor(proto, key);
-      if (typeof descriptor?.value !== 'function')
-        throw new TypeError(`blits: kit channel "${String(key)}" must be an own property`);
+      if (typeof Object.getOwnPropertyDescriptor(proto, key)?.value !== 'function') return key;
     }
     proto = parent;
   }
+  return undefined;
+}
+
+/**
+ * A kit's channel names, in kit order. A name every object inherits (`toString`, `constructor`,
+ * `__proto__`) is refused: a pose or delta read by it would find `Object.prototype`'s.
+ */
+export function namesOf<O>(channels: Kit<O>): string[] {
+  if (Object.getOwnPropertySymbols(channels).length > 0)
+    throw new TypeError('blits: a kit cannot contain symbol channel names');
+  const inherited = inheritedKey(channels);
+  if (inherited !== undefined)
+    throw new TypeError(`blits: kit channel "${String(inherited)}" must be an own property`);
   const names = Object.getOwnPropertyNames(channels);
   for (const name of names) {
     if (name in Object.prototype)

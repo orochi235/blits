@@ -1,3 +1,4 @@
+import { inheritedKey } from '../../../engine/fold/channels.js';
 import { refuse } from '../../../refuse.js';
 import type { Patch, PatchKit } from '../../../types.js';
 import { checkDuration, patch, put } from '../patch.js';
@@ -75,6 +76,16 @@ type Taken<O> = NonNullable<Patch<unknown, O>['wave']>;
 
 const plans = new WeakMap<object, WavePlan>();
 
+/** Refuses a depth the wave would leave out: one for a symbol, or one its map only inherits. */
+function checkNames(depth: object): void {
+  for (const key of Object.getOwnPropertySymbols(depth))
+    if (depth[key as never] !== undefined)
+      throw new TypeError(`blits: a wave cannot swing a symbol channel, got ${String(key)}`);
+  const inherited = inheritedKey(depth);
+  if (inherited !== undefined)
+    throw new TypeError(`blits: wave depth.${String(inherited)} must be an own property`);
+}
+
 function planOf<O>(opts: Taken<O>): WavePlan {
   let plan = plans.get(opts);
   if (plan === undefined) {
@@ -86,9 +97,7 @@ function planOf<O>(opts: Taken<O>): WavePlan {
     const entries = Object.entries(depth).filter(
       (entry): entry is [string, number] => entry[1] !== undefined,
     );
-    for (const key of Object.getOwnPropertySymbols(depth))
-      if (depth[key as never] !== undefined)
-        throw new TypeError(`blits: a wave cannot swing a symbol channel, got ${String(key)}`);
+    checkNames(depth);
     for (const [channel, d] of entries)
       if (!Number.isFinite(d)) refuse('wave', `depth.${channel}`, 'finite', d);
     const writes = entries.map(([channel]) => channel);
@@ -122,6 +131,8 @@ export function wavePlanOf(patch: object): WavePlan | undefined {
  */
 export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, O, void> {
   checkDuration('wave', duration);
+  // Before the copy below, which drops what the map inherits.
+  checkNames(options.depth);
   // Frozen, so what the patch says of itself stays what it plays.
   const opts = Object.freeze({ ...options, depth: Object.freeze({ ...options.depth }) });
   const own = planOf<O>(opts as Taken<O>);

@@ -80,6 +80,29 @@ describe('wave', () => {
     expect(() => m.cue({ patch: copy })).toThrow(/cannot swing a symbol channel/);
   });
 
+  it('refuses a depth its map inherits, and takes a class’s own fields', () => {
+    class Getter {
+      get x() {
+        return 2;
+      }
+    }
+    const inherited = /wave depth\.x must be an own property/;
+    expect(() => wave<unknown, Bob>(1000, { depth: new Getter() })).toThrow(inherited);
+    const copy = {
+      ...wave<unknown, Bob>(1000, { depth: { x: 1 } }),
+      wave: { depth: new Getter() },
+    };
+    const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
+    expect(() => m.cue({ patch: copy })).toThrow(inherited);
+    class Own {
+      x = 2;
+      double() {
+        this.x *= 2;
+      }
+    }
+    expect(wave<unknown, Bob>(1000, { depth: new Own() }).writes).toEqual(['x']);
+  });
+
   it('writes only the channels depth names', () => {
     const p = wave<unknown, Bob>(1000, { shape: 'square', depth: { y: 3 } });
     expect(p.writes).toEqual(['y']);

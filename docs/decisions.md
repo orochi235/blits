@@ -404,6 +404,9 @@ DevTools extension's are in their READMEs.
 - **A `wave`'s `depth` keeps every channel's key and types the unusable ones `never`** (2026-12-23, the agent's call, scour
   `core.motion.easing.wave` D2 and D5). Leaving them out left an empty map, which takes any key. A channel of numeric
   literals is unusable, as it is for a motion: a wave writes every number between its peaks.
+- **A `wave` refuses a depth its map only inherits** (2026-12-23, the agent's call, scour `core.motion.easing.wave` D6), by the
+  same walk that refuses a kit's inherited channel. Reading it would call a class's getter to find out what it is, and
+  leaving it out hides the mistake. A class's own fields are depths and its methods are not.
 
 ## Source layout
 
