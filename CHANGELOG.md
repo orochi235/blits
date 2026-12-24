@@ -43,6 +43,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `patch`, `keys`, and `wave` copy the `kit` they are given. After a host replaced a channel in that object, `cue` checked the mix
+  against the new one: a wave built to swing around a `sum` channel's 0 was let into a mix where the channel was `mul`. A channel
+  the object only inherits is refused, as `kit` refuses it.
+
 - `wave`, or `cue` for a copy, refuses a depth its map only inherits, such as a getter on a class. It was left out without a word, so
   the wave did nothing.
 

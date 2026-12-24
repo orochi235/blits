@@ -1,7 +1,7 @@
 import { inheritedKey } from '../../../engine/fold/channels.js';
 import { refuse } from '../../../refuse.js';
 import type { Patch, PatchKit } from '../../../types.js';
-import { checkDuration, patch, put } from '../patch.js';
+import { checkDuration, keptKit, ownNamed, patch, put } from '../patch.js';
 
 /**
  * The shape of one cycle of a `wave`.
@@ -94,10 +94,10 @@ function planOf<O>(opts: Taken<O>): WavePlan {
     if (!Number.isFinite(cycles)) refuse('wave', 'cycles', 'finite', cycles);
     if (!(phase >= 0 && phase <= 1)) refuse('wave', 'phase', 'from 0 to 1', phase);
     const depth: Record<string, number | undefined> = opts.depth;
-    const entries = Object.entries(depth).filter(
+    checkNames(depth);
+    const entries = Object.entries(ownNamed(depth)).filter(
       (entry): entry is [string, number] => entry[1] !== undefined,
     );
-    checkNames(depth);
     for (const [channel, d] of entries)
       if (!Number.isFinite(d)) refuse('wave', `depth.${channel}`, 'finite', d);
     const writes = entries.map(([channel]) => channel);
@@ -133,8 +133,13 @@ export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, 
   checkDuration('wave', duration);
   // Before the copy below, which drops what the map inherits.
   checkNames(options.depth);
+  const kit = keptKit(options.kit);
   // Frozen, so what the patch says of itself stays what it plays.
-  const opts = Object.freeze({ ...options, depth: Object.freeze({ ...options.depth }) });
+  const opts = Object.freeze({
+    ...options,
+    depth: Object.freeze(ownNamed(options.depth)),
+    ...(kit && { kit }),
+  });
   const own = planOf<O>(opts as Taken<O>);
   const made = patch<I, O, void>(
     duration,
@@ -151,7 +156,7 @@ export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, 
         );
       return out as Partial<O>;
     },
-    { writes: own.writes as (keyof O)[], kit: opts.kit },
+    { writes: own.writes as (keyof O)[] },
   );
-  return { ...made, wave: opts };
+  return { ...made, kit, wave: opts };
 }

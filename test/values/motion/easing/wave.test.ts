@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { type WaveShape, wave, waveAt } from '../../../../src/values/motion/easing/wave.js';
-import { keys } from '../../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 interface Bob {
   x: number;
@@ -180,6 +180,24 @@ describe('wave', () => {
     const p = wave<unknown, Bob>(1000, { shape: 'square', depth: { x: 2, y: 0.25 }, kit: k });
     expect(read(p, 0.1)).toEqual({ x: 2, y: 1.25 });
     expect(read(p, 0.6)).toEqual({ x: -2, y: 0.75 });
+  });
+
+  it('leaves its patch as it was when the kit it was given is changed', () => {
+    const given: { x: ReturnType<typeof sum> } = { x: sum() };
+    const delta = { x: 1 };
+    const made = [
+      wave<unknown, { x: number }>(1000, { depth: { x: 1 }, kit: given }),
+      keys<unknown, { x: number }>(1000, [{ at: 0, delta }], { kit: given }),
+      patch<unknown, { x: number }>(1000, () => delta, { kit: given }),
+    ];
+    const before = given.x;
+    given.x = mul();
+    const m = mix<unknown, { x: number }>(kit(given));
+    for (const p of made) {
+      expect(p.kit?.x).toBe(before);
+      expect(() => m.cue({ patch: p })).toThrow(/x is mul in this kit.*written for sum/);
+    }
+    expect(Object.isFrozen(given)).toBe(false);
   });
 
   it('plays as a looping voice in a mix', () => {

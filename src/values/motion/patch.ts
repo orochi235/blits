@@ -1,4 +1,4 @@
-import { type LerpInto, lerpInto, lerpNumber } from '../../engine/fold/channels.js';
+import { inheritedKey, type LerpInto, lerpInto, lerpNumber } from '../../engine/fold/channels.js';
 import { arrayCopy, copySample } from '../../engine/mix/debug/clone.js';
 import { refuse } from '../../refuse.js';
 import type {
@@ -65,15 +65,15 @@ export function patch<I, O, S = void, H = unknown>(
   opts: PatchOptions<I, O, S, H> & PatchState<I, S>,
 ): Patch<I, O, S, H> {
   checkDuration('patch', duration);
-  const writes =
-    opts.writes ?? (opts.kit ? (Object.getOwnPropertyNames(opts.kit) as (keyof O)[]) : undefined);
+  const kit = keptKit(opts.kit);
+  const writes = opts.writes ?? (kit ? (Object.keys(kit) as (keyof O)[]) : undefined);
   if (writes === undefined)
     throw new Error('blits: a patch needs writes, or a kit to take them from');
   return {
     form: 'fn',
     duration,
     writes,
-    kit: opts.kit,
+    kit,
     reads: opts.reads,
     at,
     state: opts.state,
@@ -83,6 +83,26 @@ export function patch<I, O, S = void, H = unknown>(
     pack: opts.pack,
     unpack: opts.unpack,
   };
+}
+
+/**
+ * A patch's own copy of the kit it was written against, so a host changing its map later changes
+ * nothing the patch says of itself. The channels stay the ones given: one with no kind is known by
+ * its identity.
+ */
+export function keptKit<O>(kit: PatchKit<O> | undefined): PatchKit<O> | undefined {
+  if (kit === undefined) return undefined;
+  const inherited = inheritedKey(kit);
+  if (inherited !== undefined)
+    throw new TypeError(`blits: kit channel "${String(inherited)}" must be an own property`);
+  return Object.freeze(ownNamed(kit));
+}
+
+/** A copy of a map keyed by channel, with every name it holds, one not enumerable too. */
+export function ownNamed<T extends object>(map: T): T {
+  const out: Record<string, unknown> = {};
+  for (const name of Object.getOwnPropertyNames(map)) put(out, name, map[name as keyof T]);
+  return out as T;
 }
 
 /** Refuses a pass length that is NaN or below 0; 0 holds the phase at 0 and Infinity never ends. */
@@ -505,12 +525,13 @@ export function keys<I, O>(
   const writes = [...new Set(snapshot.flatMap((s) => Object.keys(s.delta) as (keyof O)[]))];
   if (face !== undefined) writes.push(face.channel as keyof O);
   const metadata = given(opts);
-  const made = build(snapshot, writes, duration, { ...opts, ease: metadata.ease });
+  const kit = keptKit(opts.kit);
+  const made = build(snapshot, writes, duration, { ...opts, kit, ease: metadata.ease });
   const p: Patch<I, O, void> = {
     form: 'keys',
     duration,
     writes,
-    kit: opts.kit,
+    kit,
     keys: snapshot,
     ...metadata,
     // A copy of the patch carries this `at` with fields of its own, which it is read by.
