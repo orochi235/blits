@@ -1,7 +1,7 @@
 import { kit, mix, patch, sum } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime, hasFuture } from '../loop';
-import { timeline } from '../play';
+import { timeline, unrecorded } from '../play';
 
 interface Dot {
   index: number;
@@ -65,9 +65,11 @@ export default demo((d) => {
   m.cue({ patch: bob, loop: true });
   // How far it has played, which the slider still reaches after a seek back.
   let latest = m.now;
+  const locked = unrecorded(m);
   // Each hop is a call on the mix, so the tape records it and a seek forward plays it again.
   for (const dot of dots)
     d.on(dot.el, 'click', () => {
+      if (locked()) return;
       m.cue({ patch: hop, subjects: [dot.subject] });
       // Cued after a seek back, it replaces what was played after.
       if (!hasFuture(m)) latest = m.now;
@@ -82,7 +84,9 @@ export default demo((d) => {
     scrubber.value = String(m.now);
     scrubber.disabled = slider.locked() || m.horizon >= latest;
     const ahead = m.project(m.now + AHEAD);
+    const off = locked();
     for (const dot of dots) {
+      dot.el.disabled = off;
       m.probe(dot.subject, pose);
       dot.el.style.transform = `translateY(${pose.y}px)`;
       ahead.probe(dot.subject, pose);

@@ -45,3 +45,66 @@ it('repaints its lamps, voice rows and idle button on a paused seek, then remove
     undo();
   }
 });
+
+/** The guide 600 ms in, with its mix's entry, its buttons, and its readout. */
+function guide() {
+  const undo = fakeClock();
+  const root = document.body.appendChild(document.createElement('div'));
+  const stop = debugging(root);
+  vi.advanceTimersByTime(600);
+  const entry = watched()
+    .entries()
+    .find((e) => e.name === 'debugging: lamps');
+  const read = root.querySelector<HTMLElement>('.debug-read');
+  const [hop, idle, panel] = root.querySelectorAll<HTMLButtonElement>('.rig-row button');
+  if (!entry || !read || !hop || !idle || !panel) throw new Error('debugging guide did not start');
+  const finish = () => {
+    stop();
+    root.remove();
+    undo();
+  };
+  return { mix: entry.mix, entry, read, hop, idle, panel, finish };
+}
+
+it('turns Hop and Stop idle off while a debugger holds the mix behind a recorded call', () => {
+  const { mix, entry, hop, idle, finish } = guide();
+  try {
+    const before = mix.now;
+    vi.advanceTimersByTime(100);
+    idle.click();
+    vi.advanceTimersByTime(1500);
+    const hold = entry.hold();
+    hold.seek(before);
+    expect([hop.disabled, idle.disabled]).toEqual([true, true]);
+    hop.dispatchEvent(new Event('click'));
+    idle.dispatchEvent(new Event('click'));
+    expect(mix.voices().map((h) => h.state)).toEqual(['live', 'live']);
+    hold.free();
+    vi.advanceTimersByTime(32);
+    expect([hop.disabled, idle.disabled]).toEqual([false, false]);
+    hop.click();
+    expect(mix.voices()).toHaveLength(3);
+  } finally {
+    finish();
+  }
+});
+
+it('keeps a Hop pressed while a debugger holds the mix at its live end', () => {
+  const { mix, entry, hop, finish } = guide();
+  try {
+    const before = mix.now - 200;
+    const hold = entry.hold();
+    vi.advanceTimersByTime(32);
+    const live = mix.now;
+    expect(hop.disabled).toBe(false);
+    hop.click();
+    expect(mix.voices()).toHaveLength(3);
+    hold.seek(before);
+    expect(mix.voices()).toHaveLength(2);
+    hold.seek(live);
+    expect(mix.voices()).toHaveLength(3);
+    hold.free();
+  } finally {
+    finish();
+  }
+});

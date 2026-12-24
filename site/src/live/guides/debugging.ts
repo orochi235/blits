@@ -1,6 +1,7 @@
 import { kit, mix, patch, sum, watched } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
+import { unrecorded } from '../play';
 
 interface Pose {
   y: number;
@@ -104,8 +105,10 @@ export default demo((d) => {
   for (const el of lamps) d.on(el, 'click', () => pick(el));
   pick(picked);
 
+  const locked = unrecorded(m);
   // Starts 400 ms from now, so it is listed as pending first.
   d.on(hopButton, 'click', () => {
+    if (locked()) return;
     m.cue({
       patch: hop,
       subjects: [picked],
@@ -121,6 +124,7 @@ export default demo((d) => {
     if (idleButton.textContent !== text) idleButton.textContent = text;
   };
   d.on(idleButton, 'click', () => {
+    if (locked()) return;
     if (!idling()) idle();
     else for (const h of m.voices('idle')) if (h.state !== 'fading') h.fade({ over: 1200 });
   });
@@ -146,6 +150,7 @@ export default demo((d) => {
   const pose = m.pose();
   const paint = () => {
     showIdle();
+    hopButton.disabled = idleButton.disabled = locked();
     for (const el of lamps) {
       m.probe(el, pose);
       el.style.setProperty('--y', `${pose.y.toFixed(2)}px`);
