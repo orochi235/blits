@@ -995,7 +995,9 @@ describe('a callback that reads the mix', () => {
     });
     const mixer = m as unknown as Mixer<Part, Pose>;
     const voice = mixer.cued[0] as Voice<Part, Pose>;
-    const read = (s: Part) => (where === 'state' ? mixer.held(voice, s, -1) : m.probe(s));
+    // With no lanes, a probe of a subject still being linked gets its chain as it stands and meets nothing.
+    const read = (s: Part) =>
+      where === 'state' || mixer.lanes === null ? mixer.held(voice, s, -1) : m.probe(s);
     const arm = (fn: () => void) => {
       act = fn;
     };
@@ -1072,11 +1074,14 @@ describe('a callback that reads the mix', () => {
       loop: true,
       target: (q) => q === first,
     });
-    const voice = (m as unknown as Mixer<Part, Pose>).cued[0] as Voice<Part, Pose>;
+    const mixer = m as unknown as Mixer<Part, Pose>;
+    const voice = mixer.cued[0] as Voice<Part, Pose>;
     m.probe(first);
     let inner: unknown;
     act = () => {
-      m.probe(s);
+      // With no lanes, only `held` meets a subject still being linked, as in `meeting`.
+      if (mixer.lanes === null) mixer.held(voice, s, -1);
+      else m.probe(s);
       inner = voice.subjects.get(s);
     };
     m.probe(s);
