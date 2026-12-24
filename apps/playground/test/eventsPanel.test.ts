@@ -17,9 +17,9 @@ afterEach(() => {
 });
 
 /** The live panel over `c`, played to 600 ms. */
-function shown(c: Composition) {
+function shown(c: Composition, until = 600) {
   const player = new Player(() => compile(c, subjects), subjects);
-  play(player, 600);
+  play(player, until);
   const host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
   const nothing = () => {};
@@ -68,4 +68,18 @@ it('announces the name as typed, as an authored mark does, so an anchor on it he
   act(() => now?.click());
   const marks = player.built.mix.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY);
   expect(marks.map((m) => m.name)).toEqual(['beat ']);
+});
+
+it.each([
+  [undefined, 'timed on the host’s clock'],
+  [{ rate: 2 }, 'timed on its own clock at 2×'],
+])('names the clock bookings are timed on, and the host ms they are late by', (clock, says) => {
+  const { host, rows } = shown({
+    ...comp([]),
+    announced: [{ name: 'beat', at: 500 }],
+    book: { clock },
+  });
+  const heads = [...host.querySelectorAll('h3')].map((h) => h.textContent ?? '');
+  expect(heads.find((h) => h.startsWith('booked'))).toContain(says);
+  expect(rows('booked')[0]).toHaveProperty('late by, host ms');
 });

@@ -169,7 +169,7 @@ const MARKS = [
 ];
 const BOOKED = [
   column('when', 'when', true),
-  column('late', 'late by', true),
+  column('late', 'late by, host ms', true),
   column('item', 'item'),
   column('of', 'of'),
   column('score', 'score'),
@@ -284,8 +284,8 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
         }))}
       />
       <h3 className={s.heading} title={docOf('Mix.book')}>
-        booked · mix.book, {built.ahead} ms ahead
-        {built.bookRate === null ? '' : `, on its own clock at ${built.bookRate}×`}
+        booked · mix.book, {built.ahead} ms ahead, timed on{' '}
+        {built.bookRate === null ? 'the host’s clock' : `its own clock at ${built.bookRate}×`}
       </h3>
       <Table
         label="booked"

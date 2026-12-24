@@ -9,7 +9,7 @@ export const JUMP = 500;
 /** The most entries each list keeps; the oldest go first. */
 export const MAX_EVENTS = 200;
 
-/** One item `mix.book` handed over: when on the host clock, how late, and whether it was taken back. */
+/** One item `mix.book` handed over: when on the booker's clock, how many host ms late, and whether it was taken back. */
 export interface Booked {
   item: Marked | BookedHit;
   when: number;
