@@ -91,10 +91,12 @@ function guards(prop: Property) {
     if (entry === undefined) continue;
     const { seeds, unknown = [] } = entry;
     const expected = new Set(unknown);
-    it(`${variant} programs, seeds 1 to ${seeds}: only the known failures fail`, () => {
+    it(`${variant} programs, seeds 1 to ${seeds}: only the known failures fail`, async () => {
       const unexpected: string[] = [];
       const fixed = new Set(expected);
       for (let seed = 1; seed <= seeds; seed++) {
+        // A WeakRef keeps each mix a seed made until a macrotask: all 150 in one ran out of memory.
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
         const failure = check(prop, program(seed, variants[variant]));
         if (failure === null) continue;
         fixed.delete(seed);
