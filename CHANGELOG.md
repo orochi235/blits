@@ -43,6 +43,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Watched.history.added` is true for a transport given the registry's history by another copy of blits on the page. Each copy
+  knew only the transports it had made.
+
 - `Hold.setGrid` takes a mix of any subject and pose type. It took only a `Mix<unknown, unknown>`, so the host's own typed mix
   needed a cast.
 
