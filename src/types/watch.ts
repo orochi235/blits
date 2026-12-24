@@ -63,7 +63,10 @@ export interface Watched<I = unknown, O = unknown> {
   sampledAt?(at: number): number;
   /** The kit's channel names, in kit order. */
   readonly channels: readonly string[];
-  /** Each channel's `kind`, in kit order, undefined for a channel with none. */
+  /**
+   * Each channel's `kind`, in kit order. A vector channel with none is given as `vec(n)`, `n` its
+   * numbers per value; any other channel with none is undefined.
+   */
   readonly kinds: readonly (string | undefined)[];
   /**
    * What a voice was cued with that its handle does not carry. Undefined for a handle not on this
