@@ -1,0 +1,110 @@
+import { refuse } from '../refuse.js';
+import type { Ease } from '../types.js';
+import { curve } from './motion/easing/easing.js';
+
+/**
+ * A value at a place on a ramp's line.
+ *
+ * @category patch
+ */
+export interface RampStop<T> {
+  /** Where it sits, in the ramp's own units. Left out, {@link placeStops} gives it one. */
+  readonly at?: number;
+  readonly value: T;
+  /** Shapes the way into this stop from the one before, as {@link Keyframe.ease} does. */
+  readonly ease?: Ease;
+}
+
+/**
+ * Values placed along a line, as plain data. {@link sampler} reads one.
+ *
+ * @category patch
+ */
+export interface Ramp<T> {
+  readonly stops: readonly RampStop<T>[];
+}
+
+/**
+ * The value `u` of the way from `a` to `b`. An easing may take `u` below 0 or above 1.
+ *
+ * @category patch
+ */
+export type RampLerp<T> = (a: T, b: T, u: number) => T;
+
+/**
+ * Copies of the stops, each with a place, in order of place. A stop with none is placed as CSS
+ * places a color stop: the first at 0, the last at 1, and a run spread evenly between the stops
+ * either side of it. They are then sorted, stably. Unlike CSS, no place is moved up to the one
+ * listed before it, so a stop placed outside 0..1 can sort past an end stop that was given none.
+ *
+ * Throws on no stops, a place that is `NaN` or not a number, or a stop with no place between
+ * `-Infinity` and `Infinity`.
+ *
+ * @category patch
+ */
+export function placeStops<T>(
+  stops: readonly RampStop<T>[],
+): (RampStop<T> & { readonly at: number })[] {
+  const n = stops.length;
+  if (n === 0) refuse('ramp', 'stops', 'one or more', 'no stops');
+  const ats = stops.map(({ at }, i) => {
+    if (at !== undefined && (typeof at !== 'number' || Number.isNaN(at)))
+      refuse('ramp', `stops[${i}].at`, 'a number', at);
+    return at;
+  });
+  ats[0] ??= 0;
+  ats[n - 1] ??= 1;
+  for (let i = 1; i < n - 1; i++) {
+    if (ats[i] !== undefined) continue;
+    let end = i + 1;
+    while (ats[end] === undefined) end++;
+    const a = ats[i - 1] as number;
+    const b = ats[end] as number;
+    if (Number.isNaN(a + b))
+      refuse('ramp', `stops[${i}].at`, 'given between -Infinity and Infinity', undefined);
+    for (let k = i; k < end; k++) {
+      const t = (k - i + 1) / (end - i + 1);
+      // Weighted rather than `a + (b - a) * t`, which is NaN from an infinite `a`.
+      ats[k] = a === b ? a : (1 - t) * a + t * b;
+    }
+    i = end;
+  }
+  return stops.map((stop, i) => ({ ...stop, at: ats[i] as number })).sort((x, y) => x.at - y.at);
+}
+
+/**
+ * A reader of a ramp: the value at a place, blended by `lerp` between the stops either side of it,
+ * and held at the first and last values past the ends. The stops are placed, as by
+ * {@link placeStops}, and their easings resolved here, once.
+ *
+ * Where stops share a place, the last of them wins at exactly that place, as in CSS gradients;
+ * {@link keys} answers the first. Across a span with an infinite end, the lower stop's value holds.
+ * A `NaN` place reads as the first stop. At a stop or past the ends the answer may be the stop's
+ * own value rather than a copy.
+ *
+ * @category patch
+ */
+export function sampler<T>(ramp: Ramp<T>, lerp: RampLerp<T>): (at: number) => T {
+  const stops = placeStops(ramp.stops);
+  const curves = stops.map((stop) => (stop.ease === undefined ? undefined : curve(stop.ease)));
+  const first = stops[0] as (typeof stops)[number];
+  return (at) => {
+    // How many stops are at or below `at`; none for NaN.
+    let lo = 0;
+    let hi = stops.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((stops[mid] as typeof first).at <= at) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo === 0) return first.value;
+    const a = stops[lo - 1] as typeof first;
+    const b = stops[lo];
+    if (b === undefined) return a.value;
+    const width = b.at - a.at;
+    if (!Number.isFinite(width)) return a.value;
+    const u = (at - a.at) / width;
+    const ease = curves[lo];
+    return lerp(a.value, b.value, ease ? ease(u) : u);
+  };
+}

@@ -42,6 +42,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- `sampler` reads a `Ramp`, values placed along a line, blending between them with a function you pass. A `RampStop` may
+  leave its place out, which `placeStops` fills as CSS places a color stop, and may ease the way into it. Where stops share
+  a place the last wins there, as in CSS gradients, where `keys` answers the first.
+
+- The main entry exports `Ease`, an easing as data, which `./show` already did.
+
 - `Probed.role` names the role a watched probe asked for alone, and `Probed.order` and `Pulled.order` number a frame's
   reads together, so a debugger can tell a side read from the pose and which read came last.
 

@@ -1,5 +1,5 @@
 import type { ArcFields, ArcHandle } from './arc.js';
-import type { Easing, PatchFor } from './patch.js';
+import type { Ease, PatchFor } from './patch.js';
 import type { Anchor } from './place.js';
 import type { Each, FadeSpec, Handle, Limited, OwnerHandle } from './voice.js';
 
@@ -16,13 +16,6 @@ export type Json =
   | null
   | readonly Json[]
   | { readonly [key: string]: Json };
-
-/**
- * An easing as data: a name or a shape, never a function.
- *
- * @category show
- */
-export type Ease = Exclude<Easing, (u: number) => number>;
 
 /**
  * A cue's ramps in and out, ms, as a voice's {@link FadeSpec} with its curve as data.
