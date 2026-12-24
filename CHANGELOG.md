@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+A minor that holds breaking changes, against the rule above (2026-12-24): read **Breaking** before upgrading.
+
 ### Breaking
 
 - **`Patch.writes` lists a channel named by a number as its string too.** For a channel `0`, `keys`, `wave`, and a `patch` that takes
