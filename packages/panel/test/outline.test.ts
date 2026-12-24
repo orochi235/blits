@@ -24,7 +24,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function open(docked: boolean) {
+async function open(docked: boolean, window = true) {
   const fns = new Set<(e: Event) => void>();
   const sent: Command[] = [];
   const source: Source = {
@@ -34,7 +34,7 @@ async function open(docked: boolean) {
     },
     send: (c) => sent.push(c),
   };
-  localStorage.setItem('blits-panel:place', JSON.stringify({ x: 16, y: 16, open: true }));
+  localStorage.setItem('blits-panel:place', JSON.stringify({ x: 16, y: 16, open: window }));
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
@@ -63,7 +63,7 @@ async function open(docked: boolean) {
   const emit = (e: Event) => {
     for (const fn of [...fns]) fn(e);
   };
-  return { host, root, sent, emit };
+  return { host, root, sent, emit, source };
 }
 
 const lastOutline = (sent: Command[]) => sent.filter((c) => c.kind === 'outline').at(-1);
@@ -227,5 +227,38 @@ it('still disarms on collapse after a late report that an earlier pick was cance
   });
   await press('collapse');
   expect(sent).toContainEqual({ kind: 'arm', on: false });
+  await act(async () => root.unmount());
+});
+
+it('disarms picking when a docked panel turns into the closed pill', async () => {
+  const { host, root, source, sent } = await open(true, false);
+  const pick = host.querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]');
+  await act(async () => pick?.click());
+  expect(sent.at(-1)).toEqual({ kind: 'arm', on: true, seq: 1 });
+  await act(async () => root.render(createElement(Panel, { source, docked: false })));
+  expect(host.querySelector('.bp-pill')).not.toBeNull();
+  expect(sent).toContainEqual({ kind: 'arm', on: false });
+  await act(async () => root.unmount());
+});
+
+it('tells a screen reader what is picked, and whether picking and circles are on', async () => {
+  const { host, root, emit } = await open(true);
+  const pressed = () =>
+    ['◎ pick', '◯ circles'].map((name) =>
+      [...host.querySelectorAll('button')]
+        .find((b) => b.textContent === name)
+        ?.getAttribute('aria-pressed'),
+    );
+  const current = () =>
+    Array.from(host.querySelectorAll('.bp-item[aria-current="true"]'), (b) => b.textContent);
+  expect(pressed()).toEqual(['false', 'false']);
+  expect(current()).toEqual([]);
+  await act(async () => {
+    emit({ kind: 'arming', on: true });
+    emit({ kind: 'circles', on: true });
+    emit({ kind: 'picked', mix: 1, subject: 8 });
+  });
+  expect(pressed()).toEqual(['true', 'true']);
+  expect(current()).toEqual(['box']);
   await act(async () => root.unmount());
 });

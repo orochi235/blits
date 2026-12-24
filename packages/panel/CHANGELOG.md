@@ -88,6 +88,16 @@ section here.
   on a menu or dialog open over a listed element is a miss.
 - Pressing a button from the keyboard while picking no longer asks `pick` about the page's top left corner. It
   picks the subject the button is or is inside, and otherwise the button works and picking stays armed.
+- A docked panel that turns into the closed pill disarms its pick, as collapsing the window does. The next
+  click on the page still picked, with no pick button showing.
+- The note over a mix without a tape offers stepping only once the clock is held and can step. While the
+  clock was free it promised stepping to a mix paused at rate 0, which has none.
+- The grid menu keeps every preset beside a grid close to one, such as 33.334 ms beside 30/s, and names in
+  ms a grid that is no round rate. The close grid took the preset's place and its label, so the preset could
+  not be chosen.
+- The floating window scrolls to its panes in a short viewport, as a short docked panel does. The bar and the
+  history note could fill it and leave the panes cut off.
+- Screen readers hear whether picking and circles are on, and which subject is picked. Only color said so.
 
 ## 3.0.0
 

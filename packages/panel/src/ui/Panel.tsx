@@ -61,12 +61,15 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const toggleOpen = (open: boolean, keyboard: boolean) => {
     focusToggle.current = keyboard;
     move(open);
-    // Last: another subscriber can throw from it.
-    if (!open) disarm(source, picker.current);
   };
+  /** Whether the sidebar shows, and with it the pick button. */
+  const open = docked || place.open;
+  useLayoutEffect(() => {
+    if (!open) disarm(source, picker.current);
+  }, [open, source]);
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
-  const hover = useOutline(source, docked || place.open ? shown : []);
+  const hover = useOutline(source, open ? shown : []);
   const scrub = useScrub(s.hold, s.frontier, source);
   const { observe } = scrub;
 
@@ -153,7 +156,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const mix = s.mixes.find((m) => m.id === s.mix);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
-  if (!docked && !place.open)
+  if (!open)
     return (
       <div ref={ref} className="bp-pill" style={style} onPointerDown={drag}>
         <span className="bp-name" title={mix?.name}>
@@ -235,11 +238,12 @@ function Notes({ mix, hold }: { mix: MixInfo; hold: HoldInfo }) {
   const h = mix.history;
   const duration =
     h === null ? '' : h.ms < 1000 ? `${h.ms} ms` : `${Number((h.ms / 1000).toFixed(2))} s`;
-  // As the step button reads it. An agent that leaves it out is older than the reading.
-  const held =
-    hold.canStep === false
-      ? 'playback available while held'
-      : 'playback and stepping available while held';
+  // A free clock's reading says nothing of stepping. A held one's leaves it out only where the agent is
+  // older than the field, and there the step button is on.
+  const steps = hold.canStep ?? hold.state === 'held';
+  const held = steps
+    ? 'playback and stepping available while held'
+    : 'playback available while held';
   const note =
     h === null
       ? `no history · ${held}`

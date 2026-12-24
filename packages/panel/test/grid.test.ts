@@ -81,9 +81,18 @@ describe('the panel over a gridded mix', () => {
   });
 });
 
-it('offers a grid close to a preset in its place, so no two options read the same', () => {
-  const grids = gridsWith(41.67);
-  expect(grids).toContain(41.67);
-  expect(grids.map(gridOption)).toEqual(gridsWith(0).map(gridOption));
-  expect(gridsWith(40).map(gridOption)).toContain('25/s');
+it('offers a grid close to a preset beside it, under a name of its own', () => {
+  const presets = gridsWith(0);
+  for (const [grid, name] of [
+    [33.334, '33.334 ms'],
+    [33.333333, '33.333 ms'],
+    [41.67, '41.67 ms'],
+    [40, '25/s'],
+  ] as const) {
+    const grids = gridsWith(grid);
+    expect(grids).toEqual(expect.arrayContaining([...presets, grid]));
+    expect(gridOption(grid)).toBe(name);
+    expect(new Set(grids.map(gridOption)).size).toBe(presets.length + 1);
+  }
+  expect(presets.map(gridOption)).toEqual(['no grid', '30/s', '24/s', '12/s', '8/s', '6/s']);
 });
