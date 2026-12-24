@@ -39,6 +39,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `marks` keeps a mark placed inside a voice once the voice has played past it, though its clock or its owner's then turns back. The turn
+  took every such mark off the list, even those already reached.
+
 - `marks` lists the `out` and `end` of a cue canceled while its anchor had yet to place it, as it does for one canceled before a known
   start. It listed neither, and a cue placed after its `end` never started.
 

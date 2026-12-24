@@ -52,15 +52,44 @@ describe('marks a fade moves', () => {
 });
 
 describe('marks an owner reads from its children', () => {
-  it('lists no mark inside a child its owner runs back through', () => {
+  it.each(['own', 'owner'])(
+    'keeps a mark reached before the clock turned back, and none past the turn (%s)',
+    (whose) => {
+      const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+      m.sync(0);
+      const o = m.owns({});
+      const c = m.cue({ owner: o, patch: still, marks: { hit: 50, far: 90 } });
+      const inner = () =>
+        m
+          .marks(-1, 1e9)
+          .filter((k) => k.voice === c.id && (k.mark === 'hit' || k.mark === 'far'))
+          .map((k) => [k.mark, k.timestamp]);
+      const both = [
+        ['hit', 50],
+        ['far', 90],
+      ];
+      expect(inner()).toEqual(both);
+      m.sync(80);
+      const turns = whose === 'own' ? c : o;
+      turns.rate = -1;
+      expect(inner()).toEqual([['hit', 50]]);
+      m.sync(120);
+      expect(inner()).toEqual([['hit', 50]]);
+      turns.rate = 1;
+      expect(inner()).toEqual([
+        ['hit', 50],
+        ['far', 170],
+      ]);
+    },
+  );
+
+  it('lists no mark for a voice cued running back from it', () => {
     const m = mix<Part, Pose>(K);
     m.sync(0);
-    const o = m.owns({});
-    const c = m.cue({ owner: o, patch: still, marks: { hit: 50 } });
-    expect(m.marks(-1, 1e9).some((k) => k.voice === c.id && k.mark === 'hit')).toBe(true);
-    m.sync(80);
-    o.rate = -1;
-    expect(m.marks(-1, 1e9).some((k) => k.voice === c.id && k.mark === 'hit')).toBe(false);
+    const h = m.cue({ patch: still, rate: -1, seek: 100, marks: { hit: 50, on: 100 } });
+    expect(
+      m.marks(-1, 1e9).filter((k) => k.voice === h.id && (k.mark === 'hit' || k.mark === 'on')),
+    ).toEqual([]);
   });
 
   it('moves an owner’s end when a child is cued under it', () => {

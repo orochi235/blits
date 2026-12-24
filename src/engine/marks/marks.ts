@@ -2,7 +2,7 @@ import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Clock, elapsedWith, fadeMsFor } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
-import { crossing, originOf } from '../time/map.js';
+import { crossing, nextForward, openedAt, originOf } from '../time/map.js';
 
 import { clockAt } from '../time/origin.js';
 import { ownerReading, turnedBack } from '../time/owner.js';
@@ -227,8 +227,8 @@ const REACHED = 1e-9;
 
 /**
  * When a voice reaches a mark it placed inside itself, mix time: `at` into the first pass that
- * reaches it from where the voice starts, while its clock runs forward and before it ends. None for
- * a mark it does not place.
+ * reaches it running forward from where the voice starts, before it ends. One reached stays where it
+ * fell as the clock runs back. None for a mark it does not place.
  */
 function insideOf<I, O>(
   mix: Mixer<I, O>,
@@ -238,12 +238,14 @@ function insideOf<I, O>(
 ): number | undefined {
   const marks = voice.spec.marks;
   if (marks === undefined || !Object.hasOwn(marks, name)) return undefined;
-  // Its clock runs back by its own rate, or by an odd number of owners running back.
-  if (voice.backs !== (voice.owner !== null && turnedBack(voice))) return undefined;
   const { from, turnedForward } = markStart(voice, start);
   const elapsed = markElapsed(voice, from, marks[name] as number);
   if (elapsed === undefined) return undefined;
-  let t = voice.backs ? voice.reaches(elapsed) : originOf(voice, elapsed, true);
+  // Its clock runs back by its own rate, or by an odd number of owners running back.
+  const back = voice.backs !== (voice.owner !== null && turnedBack(voice));
+  // One cued running back never ran forward through the mark it stood on.
+  if (back && elapsed <= from && nextForward(voice, elapsed, start) === Infinity) return undefined;
+  let t = voice.backs && !back ? voice.reaches(elapsed) : originOf(voice, elapsed, true);
   if (turnedForward) {
     const reached = crossing(voice, elapsed, -Infinity, mix.sampled, 1, true);
     t = Number.isFinite(reached) ? reached : voice.timeAt(elapsed);
@@ -251,7 +253,8 @@ function insideOf<I, O>(
   if (!Number.isFinite(t)) return undefined;
   const end = markOf(mix, voice, 'end');
   if ((end !== undefined && t >= end) || t >= partEnd(mix, voice)) return undefined;
-  return Math.max(start, t);
+  // An owner turned around comes to its start again, after the marks it already played.
+  return Math.max(Math.min(start, openedAt(voice)), t);
 }
 
 /**
