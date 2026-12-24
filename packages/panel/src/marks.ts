@@ -69,13 +69,8 @@ function hostEnd(mix: Watched['mix'], to: number): number {
 
 /** The marks of a copy of blits without `Watched.marks`: one range of its host clock, read across. */
 function listed({ mix }: Watched, from: number, to: number): (Marked & { at: number })[] {
-  const { timestamp } = mix;
-  const end = mix.when(to);
   return mix
-    .marks(
-      Math.min(timestamp, mix.when(from)),
-      Number.isFinite(end) ? Math.max(timestamp, end) : timestamp,
-    )
+    .marks(Math.min(mix.timestamp, mix.when(from)), hostEnd(mix, to))
     .map((k) => ({ ...k, at: mix.time(k.timestamp) }))
     .filter(({ at }) => at >= from && at <= to)
     .sort((a, b) => a.at - b.at);

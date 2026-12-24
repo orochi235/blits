@@ -55,6 +55,8 @@ function setup(subjects: unknown[], opts: Parameters<typeof agent>[0] = {}) {
 }
 const box = () => document.querySelector<HTMLElement>('[data-blits-panel="outline"]');
 const circles = () => document.querySelector('[data-blits-panel="circles"]');
+const lastOf = <K extends Event['kind']>(events: Event[], kind: K) =>
+  [...events].reverse().find((e) => e.kind === kind) as Extract<Event, { kind: K }> | undefined;
 const move = (el: Element) =>
   el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, composed: true }));
 const under = (el: () => Element) => {
@@ -163,4 +165,130 @@ it('takes what covers a subject for a miss, by pointer, by frame and by click', 
   events.length = 0;
   menu.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
   expect(events.map((e) => e.kind)).toEqual(['arming']);
+});
+
+it('outlines a hovered subject only while it has a box on the page', () => {
+  const el = document.body.appendChild(document.createElement('i'));
+  const { a, events } = setup([el]);
+  const id = lastOf(events, 'subjects')?.subjects[0]?.id as number;
+  // As a browser answers for `display: none`.
+  const rects = vi.spyOn(el, 'getClientRects').mockReturnValue([] as unknown as DOMRectList);
+  a.send({ kind: 'outline', subject: id });
+  expect(box()).toBeNull();
+  rects.mockRestore();
+  frame();
+  expect(box()).not.toBeNull();
+});
+
+it('hovers and picks what is under a captured pointer, not what captured it', () => {
+  const slider = document.body.appendChild(document.createElement('i'));
+  const card = document.body.appendChild(document.createElement('b'));
+  const { a, events } = setup([slider, card], {
+    outline: (s) => new DOMRect(s === card ? 20 : 10, 0, 5, 5),
+  });
+  under(() => card);
+  a.send({ kind: 'arm', on: true });
+  move(slider);
+  expect(box()?.style.left).toBe('20px');
+  slider.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  const picked = lastOf(events, 'picked')?.subject;
+  const listed = lastOf(events, 'subjects')?.subjects;
+  expect(listed?.find((s) => s.id === picked)?.label).toBe('b');
+});
+
+it('hovers what the panel uncovers under a still pointer', () => {
+  const card = document.body.appendChild(document.createElement('b'));
+  const panel = document.body.appendChild(document.createElement('div'));
+  const { a, events } = setup([card], { ignore: panel, outline: () => new DOMRect(1, 1, 1, 1) });
+  let top: Element = panel;
+  under(() => top);
+  a.send({ kind: 'arm', on: true });
+  move(panel);
+  frame();
+  expect(box()).toBeNull();
+  top = card;
+  frame();
+  expect(box()).not.toBeNull();
+  // A pointer let go over the panel, with the page's element still capturing it.
+  top = panel;
+  events.length = 0;
+  card.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  expect(events).toEqual([]);
+});
+
+it('drops a click whose own `pick` disarmed picking, or armed it again', () => {
+  const el = document.body.appendChild(document.createElement('i'));
+  let during = () => {};
+  const { a, events } = setup([el], {
+    pick: () => {
+      during();
+      return el;
+    },
+  });
+  under(() => el);
+  const click = (then: () => void) => {
+    a.send({ kind: 'arm', on: true });
+    events.length = 0;
+    during = then;
+    const ev = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
+    el.dispatchEvent(ev);
+    return [ev.defaultPrevented, events.map((e) => (e.kind === 'arming' ? e.on : e.kind))];
+  };
+  const off = () => a.send({ kind: 'arm', on: false });
+  const again = () => {
+    off();
+    a.send({ kind: 'arm', on: true });
+  };
+  expect(click(off)).toEqual([false, [false]]);
+  expect(click(again)).toEqual([false, [false, true]]);
+  const throwing = () => {
+    again();
+    throw new Error('pick');
+  };
+  expect(click(throwing)).toEqual([false, [false, true]]);
+});
+
+it('says picking ended, and makes the pick, where the outline of a hovered row throws', () => {
+  const el = document.body.appendChild(document.createElement('i'));
+  let bad = false;
+  const { a, events } = setup([el], {
+    outline: () => {
+      if (bad) throw new Error('outline');
+      return new DOMRect(1, 1, 1, 1);
+    },
+  });
+  under(() => el);
+  a.send({
+    kind: 'outline',
+    subject: lastOf(events, 'subjects')?.subjects[0]?.id as number,
+  });
+  // A listener's error reaches the window, not the caller of `dispatchEvent`.
+  const errors: unknown[] = [];
+  const caught = (ev: ErrorEvent) => {
+    ev.preventDefault();
+    errors.push(ev.error);
+  };
+  window.addEventListener('error', caught);
+  try {
+    for (const end of [
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      new MouseEvent('click', { bubbles: true, detail: 1 }),
+    ]) {
+      bad = false;
+      a.send({ kind: 'arm', on: true });
+      events.length = 0;
+      bad = true;
+      try {
+        el.dispatchEvent(end);
+      } catch (err) {
+        errors.push(err);
+      }
+      expect(events[0]).toEqual({ kind: 'arming', on: false });
+    }
+    expect(events.some((e) => e.kind === 'picked' && e.subject !== null)).toBe(true);
+    expect(errors).toEqual([new Error('outline'), new Error('outline')]);
+  } finally {
+    window.removeEventListener('error', caught);
+    bad = false;
+  }
 });

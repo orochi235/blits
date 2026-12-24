@@ -37,6 +37,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   that reads them. It leaves out an announced mark only a history store has, where `Mix.marks` throws a `HistoryMiss`,
   and one ahead that the clock as it now runs never gets to.
 
+- `Pulled.arrays` says which channels of a watched pull hold an array in a pose, so a debugger can tell an array of one
+  number from a number.
+
 ### Fixed
 
 - Keys retargeted with a function for an `ease` leave at the speed the subject had however steeply the function starts, as with the same

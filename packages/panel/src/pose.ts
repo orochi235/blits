@@ -100,7 +100,7 @@ export function pulledPose(
   subject: unknown,
 ): Record<string, unknown> | undefined {
   const fields: Record<string, unknown> = Object.create(null);
-  for (const { columns, axes, subjects } of pulls) {
+  for (const { columns, axes, arrays, subjects } of pulls) {
     if (axes === undefined) continue;
     let at = subjects.length - 1;
     while (at >= 0 && !sameSubject(subjects[at], subject)) at--;
@@ -110,13 +110,12 @@ export function pulledPose(
       if (column === undefined || width === undefined || width <= 0) continue;
       if ((at + 1) * width > column.length) continue;
       const start = at * width;
-      const kind = entry.kinds[entry.channels.indexOf(name)];
+      // A copy of blits that does not say leaves only the kind to go by, which is a label.
+      const array =
+        width > 1 ||
+        (arrays?.[name] ?? entry.kinds[entry.channels.indexOf(name)]?.startsWith('vec(') === true);
       const row = column.subarray(start, start + width);
-      fields[name] = row.every(Number.isNaN)
-        ? undefined
-        : width === 1 && !kind?.startsWith('vec(')
-          ? row[0]
-          : row;
+      fields[name] = row.every(Number.isNaN) ? undefined : array ? row : row[0];
     }
   }
   return Object.keys(fields).length === 0 ? undefined : fields;

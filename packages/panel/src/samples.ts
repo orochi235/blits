@@ -24,6 +24,8 @@ export const sampleOf = (
       ? frame.pulled
       : frame.pulled.filter((p) => since !== undefined && (p.order ?? since) > since);
   const pulled = pulledPose(e, pulls, subject);
+  // A watcher called before this one can have moved the mix on since the frame.
+  const moved = e.mix.seq !== frame.seq;
   let pose: unknown = probe?.pose;
   let read = false;
   let readKeys: string[] | undefined;
@@ -32,7 +34,7 @@ export const sampleOf = (
     (pulled === undefined || e.channels.some((name) => !Object.hasOwn(pulled, name)))
   )
     try {
-      pose = e.read(subject);
+      pose = moved ? e.mix.project({ frame: frame.seq }).probe(subject) : e.read(subject);
       read = true;
       if (pulled !== undefined) {
         const rest = Object.entries(pose as object).filter(([k]) => !Object.hasOwn(pulled, k));
@@ -43,11 +45,13 @@ export const sampleOf = (
       if (pulled === undefined) return null;
     }
   if (pulled !== undefined) pose = { ...(pose as object | undefined), ...pulled };
+  // A handle gives its weight as the mix stands now, and no history says what it was.
   const weights: Record<number, number> = {};
-  for (const h of frame.voices)
-    try {
-      weights[h.id] = h.weightOf(subject);
-    } catch {}
+  if (!moved)
+    for (const h of frame.voices)
+      try {
+        weights[h.id] = h.weightOf(subject);
+      } catch {}
   const sample: Sample = { now: frame.now, ...readPose(pose, e), weights, read };
   if (readKeys !== undefined) sample.readKeys = readKeys;
   return sample;
@@ -65,7 +69,8 @@ export const backfill = (e: Watched, subject: unknown): Sample[] => {
     if (!(t < now)) break;
     // Stamped as a live sample is, by the time it reads at: steps inside one grid cell are one sample.
     const at = e.sampledAt?.(t) ?? t;
-    if (at <= prev) continue;
+    // The grid can round the first back past the window, or past what history holds.
+    if (at < from || at <= prev) continue;
     prev = at;
     try {
       out.push({ now: at, ...readPose(e.read(subject, t), e), weights: {}, read: true });

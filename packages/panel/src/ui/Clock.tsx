@@ -16,15 +16,17 @@ export interface Scrub {
   observe(reading: HoldInfo): boolean;
 }
 
-/** The scrub bar's reach and position, kept by the panel so they outlast the pill and window. */
-export function useScrub(hold: HoldInfo, frontier: number, source: Source): Scrub {
+/**
+ * The scrub bar's reach and position, kept by the panel so they outlast the pill and window.
+ * `viewer` is the panel's own id.
+ */
+export function useScrub(hold: HoldInfo, frontier: number, source: Source, viewer: string): Scrub {
   // Where the scrub bar was put, shown until the page answers that seek, which can take frames:
   // without it the bar snaps back to a reading sent before the seek arrived.
   type Pending = { to: number; seq: number; on: HoldInfo; source: Source };
   const [sought, setSought] = useState<Pending | null>(null);
   const pending = useRef<Pending | null>(null);
   const seq = useRef(0);
-  const [viewer] = useState(() => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36));
   const observe = useCallback(
     (reading: HoldInfo) => {
       const seek = pending.current;
