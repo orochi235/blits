@@ -287,6 +287,114 @@ it('does not deliver the same frame again after a watcher probes reentrantly', (
   m.close();
 });
 
+describe('a last watcher that stops and subscribes another as it is handed a frame', () => {
+  /** Watches `m` with a watcher that on its first frame hands over to another, then calls `then`. */
+  const replacing = (m: Mix<Part, Pose>, then: () => void) => {
+    const e = entryOf(m);
+    const first: number[] = [];
+    const second: number[] = [];
+    const order: string[] = [];
+    const stop = e.watch((f) => {
+      first.push(f.now);
+      stop();
+      e.watch((g) => {
+        second.push(g.now);
+        order.push(`second ${g.now}`);
+      });
+      then();
+      order.push(`first ${f.now}`);
+    });
+    return { first, second, order };
+  };
+
+  it('hands the frame over once, and the next to the other', () => {
+    const m = mix<Part, Pose>(K);
+    const { first, second } = replacing(m, () => m.probe(a));
+    m.sync(0);
+    m.probe(a);
+    m.sync(100);
+    m.probe(a);
+    m.sync(200);
+    m.sync(300);
+    expect([first, second]).toEqual([[0], [100]]);
+    m.close();
+  });
+
+  it('hands over a frame the callback begins, once and after its own', () => {
+    const m = mix<Part, Pose>(K);
+    const { second, order } = replacing(m, () => {
+      m.sync(50);
+      m.probe(a);
+      m.sync(60);
+      m.probe(a);
+    });
+    m.sync(0);
+    m.probe(a);
+    m.sync(100);
+    m.sync(200);
+    expect(order).toEqual(['first 0', 'second 50', 'second 60']);
+    expect(second).toEqual([50, 60]);
+    m.close();
+  });
+
+  it('goes on delivering after a callback that throws', async () => {
+    const m = mix<Part, Pose>(K);
+    const later: unknown[] = [];
+    const queue = globalThis.queueMicrotask;
+    globalThis.queueMicrotask = (fn) => {
+      later.push(fn);
+    };
+    try {
+      const { second } = replacing(m, () => {
+        m.probe(a);
+        throw new Error('watcher');
+      });
+      m.sync(0);
+      m.probe(a);
+      m.sync(100);
+      m.probe(a);
+      m.sync(200);
+      expect(later).toHaveLength(1);
+      expect(second).toEqual([100]);
+    } finally {
+      globalThis.queueMicrotask = queue;
+    }
+    m.close();
+  });
+
+  it('still hands over later frames of a paused hold, which share one mix time', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+    const { first, second } = replacing(m, () => m.probe(a));
+    m.sync(0);
+    const h = entryOf(m).hold();
+    m.probe(a);
+    for (let i = 1; i <= 3; i++) {
+      m.sync(i);
+      m.probe(a);
+    }
+    m.sync(4);
+    expect(first).toEqual([0]);
+    expect(second).toEqual([0, 0, 0]);
+    h.free();
+    m.close();
+  });
+
+  it('records a mix watched again after the last watcher stopped in its own callback', () => {
+    const m = mix<Part, Pose>(K);
+    const e = entryOf(m);
+    const stop = e.watch(() => stop());
+    m.sync(0);
+    m.probe(a);
+    m.sync(100);
+    const seen: number[] = [];
+    e.watch((f) => seen.push(f.now));
+    m.probe(a);
+    m.sync(200);
+    expect(seen).toEqual([100]);
+    m.close();
+  });
+});
+
 it('drops symbol-keyed fields from a watched pose for one watcher and for two', () => {
   const tag = Symbol('tag');
   type Info = { info?: { x: number; nested: object } };

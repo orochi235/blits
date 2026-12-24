@@ -57,6 +57,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A watcher that stops and subscribes another in its callback has no frame delivered twice.** Where it was the last one, a read it made then
+  recorded the same frame again for the new watcher.
+
 - **A fold can no longer write into a patch's shared memory inside a record or an array.** A view over a `SharedArrayBuffer` nested in a
   channel's value was still the patch's own bytes, though one that was the value itself was copied.
 
