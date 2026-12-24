@@ -4,6 +4,7 @@ import { Pager, pageTransport, prepare } from '../../history/paging.js';
 import type { SeekEffects } from '../../history/seek/effects.js';
 import { seek } from '../../history/seek/entry.js';
 import { listen } from '../../history/tape/onseek.js';
+import type { Outstanding } from '../../history/tape/outstanding.js';
 import { projectAll } from '../../history/tape/project.js';
 import type { BranchAhead } from '../../history/tape/stagger-branches.js';
 import {
@@ -191,6 +192,8 @@ export class Transport implements TransportApi {
    * seeks there, so the mixes show what they showed when they played through it. Null otherwise.
    */
   drive: Drive | null = null;
+  /** The projections a drop has to have answer first; null where none may be outstanding. */
+  outstanding: Outstanding | null = null;
   /** True while a sync seeks by `drive`, so the seek leaves the drive's clock where it is. */
   driving = false;
   /** True while the tape makes a recorded call again, so it is not recorded twice. */

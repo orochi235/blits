@@ -57,6 +57,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A projection answers for a dropped subject as it would have without the drop.** One first asked about the subject after the drop met it
+  afresh: a retargeted glide read 0, and a stepped patch its first state, though a projection is valid until the next sync or cue.
+  A drop now has each projection made since then answer for that subject first, so a patch they read may be called in the drop.
+  What such a call throws, the projection's `probe` and `assess` throw.
+
 - **A cue whose anchor moves a child of another span is refused whole when that span's `fit` throws.** The voice stayed in the mix with no
   handle to it, missing from the tape. Every fit the cue's placing asks is now asked before the mix takes it.
 

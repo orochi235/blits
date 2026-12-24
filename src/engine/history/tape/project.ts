@@ -1,6 +1,15 @@
-import type { Mix, ProbeOptions, Projection, TransportProjection } from '../../../types.js';
+import type {
+  Channel,
+  Doubt,
+  Mix,
+  ProbeOptions,
+  Projection,
+  TransportProjection,
+} from '../../../types.js';
+import { owned } from '../../fold/blank.js';
 import { recount } from '../../fold/roles/roster.js';
 import { clone } from '../../mix/debug/clone.js';
+import { copyHeld as copyKept } from '../../mix/held-poses.js';
 import { Mixer } from '../../mix/mixer.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
@@ -22,6 +31,7 @@ import { cover, coverFrame } from '../unpage.js';
 import { playAhead, type Stages } from './ahead.js';
 import { copyAhead, copyVoices, recordOf, standIn } from './copy.js';
 import { assessHostChanges, doubts, noteSavedSample } from './doubt.js';
+import { outstand, type Settling } from './outstanding.js';
 import { branchAhead } from './stagger-branches.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAt, nextStamp } from './tape.js';
@@ -222,7 +232,37 @@ export function projectAll(
       reading.retimed = outerRetimed;
     }
   };
-  return {
+  // Read by `probe` and `assess`, so it lasts as long as anything the host can ask.
+  const settling: Settling & {
+    answers: Map<Mixer<unknown, unknown>, Store<unknown, Settled>> | null;
+  } = {
+    answers: null,
+    settle(mix, subject) {
+      const copy = copies.get(mix);
+      let of = this.answers?.get(mix);
+      if (copy === undefined || of?.get(subject) !== undefined) return;
+      let answer: Settled;
+      try {
+        const p = projection.of(mix);
+        const pose = p.probe(subject) as Record<string, unknown>;
+        const kept = copy.names.map((name, i) => {
+          const v = pose[name];
+          return v === undefined ? undefined : owned(copy.channels[i] as Channel<unknown>, v);
+        });
+        answer = { kept, doubts: p.assess(subject) as Record<string, Doubt> };
+      } catch (threw) {
+        // The host's to meet where it asks, not in its drop.
+        answer = { threw };
+      }
+      if (of === undefined) {
+        of = new Store();
+        this.answers ??= new Map();
+        this.answers.set(mix, of);
+      }
+      of.set(subject, answer);
+    },
+  };
+  const projection: TransportProjection = {
     timestamp: t,
     of<I, O, H>(mix: Mix<I, O, H>): Projection<I, O> {
       const key = mix as unknown as Mixer<unknown, unknown>;
@@ -248,20 +288,40 @@ export function projectAll(
             };
       return {
         timestamp: t,
-        probe: (subject, out) =>
-          read(key, () => {
+        probe: (subject, out) => {
+          const was = settling.answers?.get(key)?.get(subject);
+          if (was !== undefined) return copyKept(copy, keptBy(was).kept, out ?? copy.pose());
+          return read(key, () => {
             warm?.(subject);
             return fold(copy, subject, out);
-          }),
-        assess: (subject) =>
-          read(key, () => {
+          });
+        },
+        assess: (subject) => {
+          const was = settling.answers?.get(key)?.get(subject);
+          if (was !== undefined) return { ...keptBy(was).doubts } as { [K in keyof O]-?: Doubt };
+          return read(key, () => {
             warm?.(subject);
             fold(copy, subject);
             return doubts(copy, subject, earlier !== null);
-          }),
+          });
+        },
       };
     },
   };
+  // Not the engine's own reads, each over before anything can be dropped.
+  if (!live && options === undefined && originals === undefined && stand === undefined)
+    outstand(transport, settling);
+  return projection;
+}
+
+/** What a projection answered for a subject before a drop, its pose by channel, or what asking threw. */
+type Settled =
+  | { readonly kept: unknown[]; readonly doubts: Record<string, Doubt> }
+  | { readonly threw: unknown };
+
+function keptBy(was: Settled): Extract<Settled, { kept: unknown[] }> {
+  if ('threw' in was) throw was.threw;
+  return was;
 }
 
 /** A mix's copy for a read back to `t`, cut at `cut`: its voices then, from the controls and copies kept. */
