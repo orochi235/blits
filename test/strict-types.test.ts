@@ -12,6 +12,7 @@ import {
   type Mix,
   mix,
   multiply,
+  type NumberChannel,
   type OrderedRule,
   overlay,
   type Patch,
@@ -212,4 +213,19 @@ describe("a keys stop's handles", () => {
     const plain = stops.map(({ at, delta }) => ({ at, delta }));
     expect(() => keys<unknown, P>(100, plain, { pace: 'path', lerpBy: () => by })).not.toThrow();
   });
+});
+
+it('traces only a channel that can hold a number', () => {
+  interface Mixed {
+    x: number;
+    maybe?: number | null;
+    step: 1 | 2;
+    // biome-ignore lint/suspicious/noExplicitAny: a channel typed any may hold a number.
+    loose: any;
+    label: string;
+    nothing: null;
+    absent?: undefined;
+    none: never;
+  }
+  expectTypeOf<NumberChannel<Mixed>>().toEqualTypeOf<'x' | 'maybe' | 'step' | 'loose'>();
 });
