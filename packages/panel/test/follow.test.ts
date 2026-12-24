@@ -177,3 +177,39 @@ it('outlines a hovered subject only while it has a box on the page', () => {
   frame();
   expect(box()).not.toBeNull();
 });
+
+it('hovers and picks what is under a captured pointer, not what captured it', () => {
+  const slider = document.body.appendChild(document.createElement('i'));
+  const card = document.body.appendChild(document.createElement('b'));
+  const { a, events } = setup([slider, card], {
+    outline: (s) => new DOMRect(s === card ? 20 : 10, 0, 5, 5),
+  });
+  under(() => card);
+  a.send({ kind: 'arm', on: true });
+  move(slider);
+  expect(box()?.style.left).toBe('20px');
+  slider.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  const picked = events.findLast((e) => e.kind === 'picked')?.subject;
+  const listed = events.findLast((e) => e.kind === 'subjects')?.subjects;
+  expect(listed?.find((s) => s.id === picked)?.label).toBe('b');
+});
+
+it('hovers what the panel uncovers under a still pointer', () => {
+  const card = document.body.appendChild(document.createElement('b'));
+  const panel = document.body.appendChild(document.createElement('div'));
+  const { a, events } = setup([card], { ignore: panel, outline: () => new DOMRect(1, 1, 1, 1) });
+  let top: Element = panel;
+  under(() => top);
+  a.send({ kind: 'arm', on: true });
+  move(panel);
+  frame();
+  expect(box()).toBeNull();
+  top = card;
+  frame();
+  expect(box()).not.toBeNull();
+  // A pointer let go over the panel, with the page's element still capturing it.
+  top = panel;
+  events.length = 0;
+  card.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  expect(events).toEqual([]);
+});

@@ -463,8 +463,12 @@ DevTools extension's are in their READMEs.
   An arc is halved until its middle is within half the stroke's width of its chord, eight times at most so a mapping
   that jumps still ends, and the path breaks where `screen` gives no finite point. Affine mappings take the same path.
 - **What the panel draws over the page is followed by one frame loop** (2026-12-23, scour `panel.agent~b1` D53), which runs
-  while a subject is outlined, circles are on, or picking is armed with the pointer on the page. Scroll and resize events
-  and mix frames miss a page that lays out or animates with the mix paused. While picking, the app's `pick` runs each frame.
+  while a subject is outlined, circles are on, or picking is armed with the pointer in the document, over the panel too:
+  the panel can close or move away under a still pointer. Scroll and resize events and mix frames miss a page that lays
+  out or animates with the mix paused. While picking, the app's `pick` runs each frame the panel is not under the pointer.
+- **Picking asks the page what is under the pointer's coordinates, for a move, a frame, and a click alike**
+  (2026-12-23, scour `panel.protocol~b1` ids D27, D31). An event's own path is the capturing element while a pointer is
+  captured. It still decides that a click belongs to the panel, and what a click with no pointer behind it picks.
 - **A click with no pointer behind it picks only from its own path** (2026-12-23, scour `panel.agent~b2` D52). One from the
   keyboard has `detail` 0 and reports 0,0, so the app's `pick` is not asked about it. With no subject on the path the
   button keeps its activation and picking stays armed, rather than cancel both: the user has not pointed at anything.

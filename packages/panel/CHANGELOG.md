@@ -106,6 +106,9 @@ section here.
   and `arming` carry an optional `viewer`, and an `arm` off that names one leaves another viewer's arm alone.
 - Hovering the row of an element that is hidden or off the page draws no outline. It drew one at the page's top
   left corner.
+- Picking on the page goes by what is under the pointer while an element has the pointer captured, for the outline
+  and the click alike. A move outlined the element capturing it, and a click picked that.
+- Closing or moving the panel under a still pointer while picking outlines the subject it uncovers.
 
 ## 3.0.0
 

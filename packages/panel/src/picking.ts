@@ -29,7 +29,7 @@ function* outward(el: Element | null): Generator<Element> {
     }
 }
 
-/** The path an event at a point would have: a finished event's own is empty. */
+/** What is under a point, innermost first: the path an event there has with no pointer captured. */
 function pathAt(p: Point): Element[] {
   let el = document.elementFromPoint(p.x, p.y);
   for (;;) {
@@ -59,7 +59,7 @@ export function picking(
   const box = new Outline();
   let row: { subject: unknown } | null = null;
   let page: { subject: unknown } | null = null;
-  /** Where the page's hover is found again as the page moves under a still pointer. */
+  /** Where the page's hover is found again as the page, or the panel, moves under a still pointer. */
   let pointer: Point | null = null;
   const redraw = () => {
     let rect: DOMRect | undefined;
@@ -126,29 +126,30 @@ export function picking(
     hooks.follow();
     hoveredPage(null);
   };
+  // By the point, not the event's own path, which under pointer capture is the element capturing.
   const onMove = (ev: PointerEvent) => {
-    const path = ev.composedPath();
-    if (inPanel(path)) return leave();
     pointer = { x: ev.clientX, y: ev.clientY };
     hooks.follow();
-    hover(pointer, path);
+    hover(pointer, pathAt(pointer));
   };
   const onExit = (ev: PointerEvent) => {
     if (ev.relatedTarget === null) leave();
   };
   const onClick = hooks.unit((ev: MouseEvent) => {
-    const path = ev.composedPath();
-    if (inPanel(path)) return;
+    const own = ev.composedPath();
+    if (inPanel(own)) return;
     // A click from the keyboard, or a script's `click()`, points nowhere and reports 0,0.
-    const pointed = ev.detail !== 0;
+    const point = ev.detail === 0 ? null : { x: ev.clientX, y: ev.clientY };
+    const path = point === null ? own : pathAt(point);
+    if (inPanel(path)) return;
     let hit: ReturnType<typeof at>;
     try {
-      hit = at(pointed ? { x: ev.clientX, y: ev.clientY } : null, path);
+      hit = at(point, path);
     } catch {
       arm(false);
       return;
     }
-    if (!pointed && hit === undefined) return;
+    if (point === null && hit === undefined) return;
     ev.preventDefault();
     ev.stopPropagation();
     arm(false);
