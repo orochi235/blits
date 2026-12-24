@@ -395,6 +395,119 @@ describe('a callback that throws', () => {
     });
   });
 
+  for (const [name, opts] of [
+    ['with no history', {}],
+    ['under history', past],
+  ] as const) {
+    /** A mix whose span child waits on the end of `late`, and a switch to have the span's fit throw. */
+    const waiting = () => {
+      const fit = { throws: false, asked: 0 };
+      const m = mix<Part, Pose>(K(), opts);
+      m.sync(0);
+      const span = m.span({
+        duration: 1000,
+        fit: (_span, _kids, plan) => {
+          fit.asked++;
+          if (fit.throws) {
+            fit.throws = false;
+            boom();
+          }
+          return plan;
+        },
+      });
+      const base = m.cue({ patch: line(100), name: 'base', score: 'z' });
+      const kid = m.cue({
+        patch: line(100),
+        owner: span,
+        earliest: { of: { name: 'late', score: 'z' }, mark: 'end' },
+      });
+      return { m, fit, span, base, kid };
+    };
+    const after = { start: { of: { name: 'base', score: 'z' }, mark: 'end' } } as const;
+
+    it(`out of another span’s fit, in a cue its child waits on, leaves no voice behind, ${name}`, () => {
+      const { m, fit, span, base, kid } = waiting();
+      fit.throws = true;
+      const late = twice(() => m.cue({ patch: line(50), name: 'late', score: 'z', anchor: after }));
+      expect(m.voices()).toEqual([span, base, kid, late]);
+      m.sync(149);
+      expect(kid.state).toBe('pending');
+      m.sync(200);
+      expect([kid.state, kid.elapsed]).toEqual(['live', 50]);
+    });
+
+    it(`out of another span’s fit leaves a voice an arc’s part replaces playing, ${name}`, () => {
+      const { m, fit } = waiting();
+      const [s] = parts(1) as [Part];
+      const old = m.cue({
+        patch: spring<Part, Pose, number>('a', { from: 0, to: 4 }),
+        subjects: [s],
+        tags: ['go'],
+      });
+      m.sync(50);
+      const seen = m.probe(s).a;
+      const before = m.voices();
+      const arc = () =>
+        m.arc({
+          name: 'late',
+          score: 'z',
+          anchor: { out: { of: { name: 'base', score: 'z' }, mark: 'end' } },
+          enter: {
+            patch: spring<Part, Pose, number>('a', { from: 0, to: 9 }),
+            duration: 40,
+            subjects: [s],
+            replaces: 'go',
+          },
+          exit: { patch: line(50) },
+          hold: 10,
+        });
+      fit.throws = true;
+      expect(arc).toThrow('boom');
+      expect(m.voices()).toEqual(before);
+      expect([old.state, m.probe(s).a]).toEqual(['live', seen]);
+      fit.asked = 0;
+      arc();
+      expect([old.state, fit.asked]).toEqual(['done', 1]);
+    });
+
+    it(`asks another span’s fit once in a cue its child waits on, ${name}`, () => {
+      const { m, fit } = waiting();
+      fit.asked = 0;
+      m.cue({ patch: line(50), name: 'late', score: 'z', anchor: after });
+      expect(fit.asked).toBe(1);
+    });
+
+    it(`out of another span’s fit in an arc leaves none of its parts, ${name}`, () => {
+      const { m, fit } = waiting();
+      const before = m.voices();
+      const arc = () =>
+        m.arc({
+          name: 'late',
+          score: 'z',
+          anchor: after,
+          enter: { patch: line(50) },
+          exit: { patch: line(50) },
+        });
+      fit.throws = true;
+      expect(arc).toThrow('boom');
+      m.sync(10);
+      expect(m.voices()).toEqual(before);
+      fit.asked = 0;
+      arc();
+      expect(fit.asked).toBe(1);
+    });
+
+    it(`out of a span’s fit in a sync is asked again by the next, ${name}`, () => {
+      const { m, fit, kid } = waiting();
+      // With no anchor of its own, this cue leaves the span for the next sync to fit.
+      m.cue({ patch: line(50), name: 'late', score: 'z' });
+      fit.throws = true;
+      twice(() => m.sync(10));
+      m.sync(60);
+      expect([kid.state, kid.elapsed]).toEqual(['live', 10]);
+    });
+  }
+
   it('out of `reduce` in a cue leaves no voice behind', () => {
     let throws = false;
     const m = mix<Part, Pose>(K(), {

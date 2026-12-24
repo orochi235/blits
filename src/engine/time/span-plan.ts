@@ -96,14 +96,20 @@ function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by
  * A span's children still to fit, in the order it lays them out: those playing first, as cued, then
  * those still to start by rank. Each pending one's floor is where its `earliest` answers, span ms
  * from `local`, and before `local` only in the frame it was cued. One whose anchor has no answer yet waits unplaced, and under `queue` or `stagger`
- * so does every child after it, since each is laid out from the one before.
+ * so does every child after it, since each is laid out from the one before. `seen` is what each
+ * pending one's `earliest` answered, NaN for none.
  */
 export function lineUp<I, O>(
   mix: Mixer<I, O>,
   span: Voice<I, O>,
   local: number,
   by: number,
-): { kids: Voice<I, O>[]; floors: (number | undefined)[]; waiting: Voice<I, O>[] } {
+): {
+  kids: Voice<I, O>[];
+  floors: (number | undefined)[];
+  waiting: Voice<I, O>[];
+  seen: [Voice<I, O>, number][];
+} {
   // A child fading, or kept quiet past its passes, has nothing left to fit.
   const live = (span.holding?.children ?? []).filter(
     (c) =>
@@ -115,6 +121,7 @@ export function lineUp<I, O>(
   const kids = live.filter((c) => begun(c, by));
   const floors: (number | undefined)[] = kids.map(() => undefined);
   const waiting: Voice<I, O>[] = [];
+  const seen: [Voice<I, O>, number][] = [];
   const pending = live
     .filter((c) => !begun(c, by))
     .sort((a, b) => (a.spec.rank ?? 0) - (b.spec.rank ?? 0));
@@ -123,7 +130,7 @@ export function lineUp<I, O>(
     const e = c.spec.earliest;
     const t =
       e === undefined ? undefined : resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest');
-    c.floorSeen = t ?? Number.NaN;
+    seen.push([c, t ?? Number.NaN]);
     if ((e !== undefined && t == null) || (chained && waiting.length > 0)) {
       waiting.push(c);
       continue;
@@ -136,13 +143,15 @@ export function lineUp<I, O>(
       floor === undefined || c.cuedSeq === mix.transport.seq ? floor : Math.max(0, floor),
     );
   }
-  return { kids, floors, waiting };
+  return { kids, floors, waiting, seen };
 }
 
 /** What a fit decided for a span's children, before it moves any. */
 export interface Planned<I, O> {
   kids: Voice<I, O>[];
   waiting: Voice<I, O>[];
+  /** What each pending child's `earliest` answered, for a fit that moves them to say they have seen. */
+  seen: [Voice<I, O>, number][];
   claim: SpanClaim;
   claims: Claim[];
   plan: FitPlan;
@@ -151,12 +160,37 @@ export interface Planned<I, O> {
 
 /** A fit asked before its cue changes anything. */
 interface Trial {
-  span: object;
+  /** The span's id, which a read ahead's copy of it shares. */
+  span: number;
   planned: Planned<unknown, unknown>;
 }
 
 /** A cue's trial fits, one a span, which the fits the cue then makes take where they ask the same. */
 let tried: Trial[] = [];
+
+/** Every fit asked in the rehearsal under way, in order. */
+let asked: Trial[] | null = null;
+
+/** Whether a cue is being played out on copies, whose spans are then fitted as the live ones will be. */
+export function inRehearsal(): boolean {
+  return asked !== null;
+}
+
+/**
+ * Runs `fn`, which plays a cue out on copies of the mixes, and has the fits the cue then makes take
+ * the plans it was given there.
+ */
+export function rehearsing(fn: () => void): void {
+  const was = asked;
+  const mine: Trial[] = [];
+  asked = mine;
+  try {
+    fn();
+    tried = mine;
+  } finally {
+    asked = was;
+  }
+}
 
 /** Lines up a span's children at span ms `local` and asks its fit for their plan. */
 export function planFit<I, O>(
@@ -166,7 +200,7 @@ export function planFit<I, O>(
   by: number,
 ): Planned<I, O> {
   const fitting = span.fitting as Fitting;
-  const { kids, floors, waiting } = lineUp(mix, span, local, by);
+  const { kids, floors, waiting, seen } = lineUp(mix, span, local, by);
   const claims: Claim[] = kids.map((c, i) => {
     const s = c.spec;
     const playing = begun(c, by);
@@ -188,18 +222,21 @@ export function planFit<I, O>(
     };
   });
   const claim: SpanClaim = { ...fitting.claim, left: fitting.budget - local };
-  const at = tried.findIndex((t) => t.span === span);
-  const trial = at < 0 ? undefined : (tried.splice(at, 1)[0] as Trial);
-  if (
-    trial !== undefined &&
-    sameKids(trial.planned.kids, kids) &&
-    sameClaim(trial.planned.claim, claim) &&
-    trial.planned.claims.length === claims.length &&
-    trial.planned.claims.every((k, i) => sameClaim(k, claims[i] as Claim))
-  )
-    return { ...(trial.planned as Planned<I, O>), waiting };
-  const settled = settle(claim, claims, fitting.fit, fitting.spill);
-  return { kids, waiting, claim, claims, ...settled };
+  const at = tried.findIndex(
+    ({ span: id, planned: p }) =>
+      id === span.id &&
+      sameKids(p.kids, kids) &&
+      sameClaim(p.claim, claim) &&
+      p.claims.length === claims.length &&
+      p.claims.every((k, i) => sameClaim(k, claims[i] as Claim)),
+  );
+  const { plan, fell } =
+    at < 0
+      ? settle(claim, claims, fitting.fit, fitting.spill)
+      : (tried.splice(at, 1)[0] as Trial).planned;
+  const planned = { kids, waiting, seen, claim, claims, plan, fell };
+  asked?.push({ span: span.id, planned: planned as Planned<unknown, unknown> });
+  return planned;
 }
 
 /** Where a span ends by a layout reaching `reach` on its clock: there, or at its budget if later. */
@@ -236,15 +273,13 @@ export function trialFit<I, O>(
   tried = [];
   const trials: Trial[] = [];
   const ends: [Fitting, number][] = [];
-  const floors: [Voice<I, O>, number][] = [];
   try {
     inFitFrame(mix.transport.seq, () => {
       for (let s: Voice<I, O> | null = span; s?.fitting && s.state !== 'done'; s = s.owner) {
         const local = clockOf(s, mix.sampled);
         if (ranBackOver(s, local)) return;
-        for (const c of (s.holding as Holding<Voice<I, O>>).children) floors.push([c, c.floorSeen]);
         const planned = planFit(mix, s, local, Number.NEGATIVE_INFINITY);
-        trials.push({ span: s, planned: planned as Planned<unknown, unknown> });
+        trials.push({ span: s.id, planned: planned as Planned<unknown, unknown> });
         const end = endBy(s, planned, local);
         if (end === s.fitting.end) return;
         ends.push([s.fitting, s.fitting.end]);
@@ -254,8 +289,6 @@ export function trialFit<I, O>(
     tried = trials;
   } finally {
     for (const [fitting, end] of ends) fitting.end = end;
-    // Where an anchor moved, only a fit that moves its children may say they have seen it.
-    for (const [c, floor] of floors) c.floorSeen = floor;
     for (const [i, child] of cued.entries()) {
       children.splice(children.indexOf(child), 1);
       Object.assign(child, were[i]);
@@ -267,7 +300,7 @@ export function trialFit<I, O>(
 export function trialOwn<I, O>(mix: Mixer<I, O>, span: Voice<I, O>): Trial {
   const local = clockOf(span, mix.sampled);
   const planned = planFit(mix, span, local, Number.NEGATIVE_INFINITY);
-  return { span, planned: planned as Planned<unknown, unknown> };
+  return { span: span.id, planned: planned as Planned<unknown, unknown> };
 }
 
 /** Has the next fit take `trial` where it asks the same. */
@@ -280,8 +313,8 @@ export function dropTrial(): void {
   tried = [];
 }
 
-function sameKids(a: readonly object[], b: readonly object[]): boolean {
-  return a.length === b.length && a.every((x, i) => x === b[i]);
+function sameKids(a: readonly { id: number }[], b: readonly { id: number }[]): boolean {
+  return a.length === b.length && a.every((x, i) => x.id === b[i]?.id);
 }
 
 function sameClaim(a: object, b: object): boolean {

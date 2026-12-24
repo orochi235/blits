@@ -21,6 +21,7 @@ import {
   goingBack,
   inFitFrame,
   initialElapsed,
+  inRehearsal,
   planFit,
   ranBackOver,
 } from './span-plan.js';
@@ -112,7 +113,9 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
   const local = clockOf(span, from, historical);
   if (ranBackOver(span, local)) return;
   const by = from < mix.sampled ? local : Number.NEGATIVE_INFINITY;
-  const { kids, waiting, claim, claims, plan, fell } = planFit(mix, span, local, by);
+  const { kids, waiting, seen, claim, claims, plan, fell } = planFit(mix, span, local, by);
+  // Only once the fit has answered: after one that throws, the next sync still finds the floor moved.
+  for (const [c, floor] of seen) c.floorSeen = floor;
   const { at } = layout(claim, claims, plan);
   let length = 0;
   kids.forEach((c, i) => {
@@ -263,6 +266,22 @@ function floorMoved<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, keep: boolean): b
   });
 }
 
+/**
+ * Whether a cue that places by anchors could have a host's fit asked by a child's `earliest` moving:
+ * the mix holds a span with a fit of the host's, and a child, there or in `cued`, that waits on an
+ * anchor. A span is fitted again by any it holds, so the two need not be the same.
+ */
+export function floorsMayMove<I, O>(mix: Mixer<I, O>, cued: readonly Voice<I, O>[]): boolean {
+  const spans = (mix.owners ?? []).filter((s) => s.fitting !== null && s.state !== 'done');
+  return (
+    spans.some((s) => (s.fitting as Fitting).fit !== defaultFit) &&
+    (cued.some((c) => anchoredEarliest(c.spec)) ||
+      spans.some((s) =>
+        s.holding?.children.some((c) => c.state === 'pending' && anchoredEarliest(c.spec)),
+      ))
+  );
+}
+
 /** Whether the next sync would fit a span again for a child's `earliest`. Asking changes nothing. */
 export function misfitted<I, O>(mix: Mixer<I, O>): boolean {
   return (mix.owners ?? []).some((span) => floorMoved(mix, span, false));
@@ -270,10 +289,11 @@ export function misfitted<I, O>(mix: Mixer<I, O>): boolean {
 
 /**
  * Fits again each span `floorMoved` finds. Whether it fit any. A read ahead leaves its copies' spans
- * as they were fitted, but for one that asks where the next sync puts them, with `ahead`.
+ * as they were fitted, but for one that asks where the next sync puts them, with `ahead`, or where a
+ * cue will.
  */
 export function refloor<I, O>(mix: Mixer<I, O>, ahead = false): boolean {
-  if (mix.projecting && !ahead) return false;
+  if (mix.projecting && !ahead && !inRehearsal()) return false;
   let any = false;
   for (const span of mix.owners ?? [])
     if (floorMoved(mix, span, true)) {

@@ -63,6 +63,14 @@ function placedCopies(transport: Transport): Copies | null {
 }
 
 function placed(transport: Transport): Copies {
+  const { on, copies } = standingCopies(transport);
+  for (const c of on.members) if (c.pins !== null) repin(c);
+  for (const c of on.members) if (c.anchored > 0) place(c, true);
+  return copies;
+}
+
+/** Copies of a transport's mixes as they stand, on a transport of their own. */
+export function standingCopies(transport: Transport): { on: Transport; copies: Copies } {
   const on = restage(transport);
   const copies: Copies = new Map();
   for (const m of transport.members) {
@@ -76,9 +84,7 @@ function placed(transport: Transport): Copies {
     takeLeft(m, c);
     copies.set(m, c);
   }
-  for (const c of on.members) if (c.pins !== null) repin(c);
-  for (const c of on.members) if (c.anchored > 0) place(c, true);
-  return copies;
+  return { on, copies };
 }
 
 /** Gives a copy the voices that have left its mix, which an anchor can still name, held by its copies of their owners. */

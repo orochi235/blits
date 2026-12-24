@@ -57,6 +57,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A cue whose anchor moves a child of another span is refused whole when that span's `fit` throws.** The voice stayed in the mix with no
+  handle to it, missing from the tape. Every fit the cue's placing asks is now asked before the mix takes it.
+
+- **A span's child waiting on an anchored `earliest` is placed by the next sync after its span's `fit` throws.** The answer was marked
+  as seen before the fit had given a plan, so no later sync asked again, and the child never started.
+
 - **A `pull` that throws keeps only the motion changes its reads reached.** In the row that threw, and in one a nested `pull` or `probe` threw
   on, a motion cued after the voice that threw stayed started, or its due retarget stayed made, though nothing had read it. It is now as with
   `lanes: false`.

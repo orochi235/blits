@@ -18,6 +18,7 @@ import { axisWeights, turnsOf } from '../fold/vec/axes.js';
 import { beforeRead, noteBegun, noteCue } from '../history/seek/cut.js';
 import { insertById } from '../history/sorted.js';
 import { copyParked } from '../history/tape/copy.js';
+import { standingCopies } from '../history/tape/placed.js';
 import { record, taping, unplayable } from '../history/tape/tape.js';
 import { calls } from '../lanes/qualify.js';
 import { type Arc, stopOf } from '../marks/arcs.js';
@@ -35,8 +36,8 @@ import { hasStarted } from '../time/origin.js';
 import { adopt, Holding, heading, ownerPatch, ownerReading, startsOn } from '../time/owner.js';
 import { pin, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
-import { dropTrial, takeTrial, trialFit, trialOwn } from '../time/span-plan.js';
-import { checkChild, checkPatchChild, type Fitting, refit } from '../time/spans.js';
+import { dropTrial, rehearsing, takeTrial, trialFit, trialOwn } from '../time/span-plan.js';
+import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from '../time/spans.js';
 import { startedAt } from '../time/started.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozing } from '../time/transport/doze.js';
@@ -211,8 +212,12 @@ function take<I, O>(
     // A span is cued alone.
     const span = voices.length === 1 && voices[0]?.fitting ? voices[0] : null;
     const own = span === null ? null : trialOwn(mix, span);
-    if (owner?.fitting) trialFit(mix, owner, voices);
-    const taking = replacing(mix, parts.length === 0 ? voices : [...voices, ...parts]);
+    const all = parts.length === 0 ? voices : [...voices, ...parts];
+    const places = owner?.fitting != null || all.some((v) => v.spec.anchor !== undefined);
+    const rehearsed = places && !mix.projecting && floorsMayMove(mix, voices);
+    if (!rehearsed && owner?.fitting) trialFit(mix, owner, voices);
+    const taking = replacing(mix, all);
+    if (rehearsed) rehearse(mix, voices, parts, taking, own);
     enter(mix, owner, voices, taking);
     const handles = voices.map((voice) => taken(mix, voice, own));
     for (const part of parts) {
@@ -227,6 +232,65 @@ function take<I, O>(
     dropTrial();
     mix.freeReduced(reduced);
     transport.unhush();
+  }
+}
+
+/**
+ * Plays a cue out on copies of the mixes, so every fit its placing asks, of any span in the mix, is
+ * asked before the mix takes the cue. One that throws leaves nothing behind, and the cue then takes
+ * the plans given here.
+ */
+function rehearse<I, O>(
+  mix: Mixer<I, O>,
+  voices: readonly Voice<I, O>[],
+  parts: readonly Voice<I, O>[],
+  taking: ReadonlyMap<Voice<I, O>, Replacing<I, O>> | undefined,
+  own: ReturnType<typeof trialOwn> | null,
+): void {
+  const { on, copies } = standingCopies(mix.transport);
+  const { drive } = mix.transport;
+  // Where a drive holds host time, an anchor given in it answers by where it holds.
+  if (drive !== null) on.drive = { ...drive };
+  const to = copies.get(mix as unknown as Mixer<unknown, unknown>) as unknown as Mixer<I, O>;
+  const made = new Map<Voice<I, O>, Voice<I, O>>();
+  const copied = (voice: Voice<I, O>): Voice<I, O> => {
+    const copy = aheadOf(mix, to, voice);
+    made.set(voice, copy);
+    return copy;
+  };
+  const takingThere = (): Map<Voice<I, O>, Replacing<I, O>> | undefined => {
+    if (taking === undefined) return undefined;
+    const there = new Map<Voice<I, O>, Replacing<I, O>>();
+    for (const [voice, one] of taking) {
+      const copy = made.get(voice);
+      if (copy === undefined) continue;
+      const going = new Map<Voice<I, O>, I[]>();
+      for (const [v, subjects] of one.going) {
+        const leaving = made.get(v) ?? cuedById(to, v.id);
+        if (leaving !== undefined) going.set(leaving, subjects);
+      }
+      there.set(copy, { ...one, going });
+    }
+    return there;
+  };
+  const reduced = to.holdReduced(mix.reduced);
+  try {
+    rehearsing(() => {
+      const there = voices.map(copied);
+      enter(to, there[0]?.owner ?? null, there, takingThere());
+      if (own !== null) {
+        takeTrial(own);
+        refit(to, there[0] as Voice<I, O>);
+      }
+      for (const part of parts) {
+        const copy = copied(part);
+        const arc = copy.owner as Voice<I, O>;
+        copy.state = startsAtCue(to, copy, ownerReading(arc, to.sampled)) ? 'live' : 'pending';
+        enter(to, arc, [copy], takingThere());
+      }
+    });
+  } finally {
+    to.freeReduced(reduced);
   }
 }
 

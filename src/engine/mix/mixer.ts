@@ -812,10 +812,13 @@ export class Mixer<I, O> implements Mix<I, O> {
     return this.moving ? this.reducedNow : (this.reducedHeld ?? this.askReduced());
   }
 
-  /** Asks whether motion is reduced, for a host call to hold until `holdReduced` is given `was` back. */
-  holdReduced(): boolean | null {
+  /**
+   * Asks whether motion is reduced, for a host call to hold until `freeReduced` is given back what this
+   * answers. A copy is given `now`, what the mix it copies holds.
+   */
+  holdReduced(now = this.reduced): boolean | null {
     const was = this.reducedHeld;
-    this.reducedHeld = this.reduced;
+    this.reducedHeld = now;
     return was;
   }
 
