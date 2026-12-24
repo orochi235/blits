@@ -78,6 +78,10 @@ const plans = new WeakMap<object, WavePlan>();
 function planOf<O>(opts: Taken<O>): WavePlan {
   let plan = plans.get(opts);
   if (plan === undefined) {
+    // Checked here rather than in `wave`, since a copy of a patch brings options of its own.
+    const { cycles = 1, phase = 0 } = opts;
+    if (!Number.isFinite(cycles)) refuse('wave', 'cycles', 'finite', cycles);
+    if (!(phase >= 0 && phase <= 1)) refuse('wave', 'phase', 'from 0 to 1', phase);
     const depth: Record<string, number | undefined> = opts.depth;
     const entries = Object.entries(depth).filter(
       (entry): entry is [string, number] => entry[1] !== undefined,
@@ -85,11 +89,13 @@ function planOf<O>(opts: Taken<O>): WavePlan {
     for (const key of Object.getOwnPropertySymbols(depth))
       if (depth[key as never] !== undefined)
         throw new TypeError(`blits: a wave cannot swing a symbol channel, got ${String(key)}`);
+    for (const [channel, d] of entries)
+      if (!Number.isFinite(d)) refuse('wave', `depth.${channel}`, 'finite', d);
     const writes = entries.map(([channel]) => channel);
     plan = {
       shape: opts.shape ?? 'sine',
-      cycles: opts.cycles ?? 1,
-      start: opts.phase ?? 0,
+      cycles,
+      start: phase,
       writes,
       depths: entries.map(([, depth]) => depth),
       rests: writes.map((c) => {
@@ -118,12 +124,6 @@ export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, 
   checkDuration('wave', duration);
   // Frozen, so what the patch says of itself stays what it plays.
   const opts = Object.freeze({ ...options, depth: Object.freeze({ ...options.depth }) });
-  const { cycles, phase } = opts;
-  if (cycles !== undefined && !Number.isFinite(cycles)) refuse('wave', 'cycles', 'finite', cycles);
-  if (phase !== undefined && !(phase >= 0 && phase <= 1))
-    refuse('wave', 'phase', 'from 0 to 1', phase);
-  for (const [channel, d] of Object.entries(opts.depth as Record<string, number | undefined>))
-    if (d !== undefined && !Number.isFinite(d)) refuse('wave', `depth.${channel}`, 'finite', d);
   const own = planOf<O>(opts as Taken<O>);
   const made = patch<I, O, void>(
     duration,

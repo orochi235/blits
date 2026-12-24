@@ -43,6 +43,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A copy of a `wave` with a `wave` of its own is refused, when cued or called, for a `phase` outside 0 to 1 or a `cycles` or depth
+  that isn't finite, as `wave` refuses them. The copy played a phase of 1.25 as 0.25, and a depth of NaN as NaN.
+
 - Keys retargeted with a function for an `ease` leave at the speed the subject had however steeply the function starts, as with the same
   curve written as `linear`. A start slope over 1000 was taken for a jump, and the keys set off at their own speed.
 

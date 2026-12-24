@@ -138,6 +138,20 @@ describe('wave', () => {
     expect(m.probe('a').x).toBe(5);
   });
 
+  it('holds a copy’s options to what wave takes, at cue and at a call', () => {
+    const p = wave<unknown, Bob>(1000, { depth: { x: 1 } });
+    const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
+    for (const [bad, message] of [
+      [{ phase: 1.25 }, 'wave phase must be from 0 to 1, got 1.25'],
+      [{ cycles: Number.POSITIVE_INFINITY }, 'wave cycles must be finite, got Infinity'],
+      [{ depth: { x: Number.NaN } }, 'wave depth.x must be finite, got NaN'],
+    ] as const) {
+      const copy = { ...p, wave: { depth: { x: 1 }, ...bad } };
+      expect(() => m.cue({ patch: copy })).toThrow(message);
+      expect(() => read({ ...copy, wave: { ...copy.wave } }, 0)).toThrow(message);
+    }
+  });
+
   it('swings each channel around its rest in the kit it is given', () => {
     const k = kit<Bob>({ x: sum(), y: mul() });
     const p = wave<unknown, Bob>(1000, { shape: 'square', depth: { x: 2, y: 0.25 }, kit: k });
