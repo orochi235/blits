@@ -320,14 +320,29 @@ export function fitsKit<I, O, S, H>(patch: Patch<I, O, S, H>, kit: Kit<O>): void
   for (const channel of patch.writes) {
     if (!Object.hasOwn(kit, channel))
       throw new Error(`blits: kit has no channel ${String(channel)}, which this patch writes`);
-    const wanted = patch.kit?.[channel] as Channel<unknown> | undefined;
+    const wanted = patch.kit?.[channel as keyof O] as Channel<unknown> | undefined;
     const here = kit[channel] as Channel<unknown>;
     checkFold(here, channel);
-    if (wanted && wanted !== here && (wanted.kind === undefined || wanted.kind !== here.kind))
-      throw new Error(
-        `blits: channel ${String(channel)} is ${here.kind ?? 'a custom channel'} in this kit, but the patch was written for ${wanted.kind ?? 'a custom channel'}`,
-      );
+    sameKind(channel, wanted, here, 'patch');
   }
+  // A copy's wave may carry another kit than the copy does, and it is the wave's that it swings by.
+  const plan = wavePlanOf(patch);
+  plan?.writes.forEach((channel, i) => {
+    sameKind(channel, plan.channels[i], kit[channel as keyof O] as Channel<unknown>, 'wave');
+  });
+}
+
+/** Refuses a channel of another kind than `what` was written for, or another object where it has none. */
+function sameKind(
+  channel: PropertyKey,
+  wanted: Channel<unknown> | undefined,
+  here: Channel<unknown>,
+  what: string,
+): void {
+  if (wanted && wanted !== here && (wanted.kind === undefined || wanted.kind !== here.kind))
+    throw new Error(
+      `blits: channel ${String(channel)} is ${here.kind ?? 'a custom channel'} in this kit, but the ${what} was written for ${wanted.kind ?? 'a custom channel'}`,
+    );
 }
 
 /**

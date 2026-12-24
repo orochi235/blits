@@ -239,9 +239,10 @@ export interface Patch<I, O, S = void, H = unknown> {
   /**
    * The channels this patch contributes to. Every key `at` sets, and no others: a mix drops any
    * other key, and warns once per patch outside production when it finds one in the first delta a
-   * voice's `at` returns.
+   * voice's `at` returns. A channel named by a number is listed as `keys`, `wave` and a `kit` name it, by
+   * its string, or as the number where `patch` or a motion was given that.
    */
-  readonly writes: readonly (keyof O)[];
+  readonly writes: readonly (keyof O | `${Exclude<keyof O, symbol>}`)[];
   /**
    * The channels this patch was written against. For each channel that appears both here and in
    * `writes`, `cue` requires the mix to use the same kind. When that channel has no kind, the mix
@@ -302,7 +303,8 @@ export interface Patch<I, O, S = void, H = unknown> {
    * What `wave` took, present on a `wave` patch, and frozen: to change it, copy the patch with a
    * `wave` of its own. A copy's is read once, when the patch is first cued or called, and a change
    * made to that object later does nothing. If a copy changes which channels have a depth, its
-   * `writes` must match. Calling `wave` again sets the matching `writes` and `kit` for you.
+   * `writes` must match. Its `kit` here is the one it swings by, so `cue` checks the mix against it as well as
+   * against {@link Patch.kit}. Calling `wave` again sets the matching `writes` and `kit` for you.
    */
   readonly wave?: { readonly [K in keyof WaveOptions<O>]: Readonly<WaveOptions<O>[K]> };
   /**

@@ -180,6 +180,10 @@ DevTools extension's are in their READMEs.
 - **`checkPatch` counts a function's own data as state, but not its code** (2026-12-21, the fixing agent's call). A
   function's methods, accessors and `prototype`, and everything on a class, are code a state may name and share:
   `Array` has writable methods and a configurable accessor, so counting those refuses a patch for naming it. A value such as a `count` on a callback still counts. A patch that swaps a shared function's method goes unseen.
+  One rule decides this wherever functions are copied, compared, or looked through (2026-12-23, the agent's call, scour
+  `core.deep` D40, D43 and D44). A clone that copies a callback with its data passes where the source, name, length and `prototype`
+  read the same, since a clone that shares it is refused and one of the two has to pass. What a closure or a bind holds
+  cannot be seen. A function that carries no data has nothing to copy, so it must be the same function.
 - **Numbers are checked where they are given, not each frame** (2026-12-08, the agent's call on the
   owner's ask for stricter input over fuzzer fixes). A constructor or `cue` refuses an option its
   docs put out of range with a `RangeError`, `blits: <constructor> <option> must be <rule>, got
@@ -433,6 +437,18 @@ DevTools extension's are in their READMEs.
 - **The options on `Patch.wave` cannot be changed in place** (2026-12-23, the agent's call, scour
   `core.motion.easing.easing` D37). Reading them again each frame would let a change name channels `writes` lacks after
   `cue` checked it. A copy carrying its own options has them read once, so the CPU, the GPU and a trace agree.
+- **A `wave`'s `depth` keeps every channel's key and types the unusable ones `never`** (2026-12-23, the agent's call, scour
+  `core.motion.easing.wave` D2 and D5). Leaving them out left an empty map, which takes any key. A channel of numeric
+  literals is unusable, as it is for a motion: a wave writes every number between its peaks.
+- **A `wave` refuses a depth its map only inherits** (2026-12-23, the agent's call, scour `core.motion.easing.wave` D6), by the
+  same walk that refuses a kit's inherited channel. Reading it would call a class's getter to find out what it is, and
+  leaving it out hides the mistake. A class's own fields are depths and its methods are not.
+- **`cue` checks a mix against both kits a `wave` patch carries** (2026-12-23, the agent's call, scour
+  `core.motion.easing.wave` D3): the patch's own, and the one in its options, which gives the rests it swings around. A copy
+  whose two disagree is refused, as one whose depths and `writes` disagree is, rather than one being taken over the other.
+- **`Patch.writes` is typed with the string form of a numbered channel** (2026-12-23, the agent's call, scour
+  `core.motion.easing.wave` D1), rather than turning the names back to numbers. An object's keys are strings, and so are the
+  channels a placement asks for. `keyof O` stays in the type, since `patch({ writes: [0] })` keeps the number.
 
 ## Source layout
 

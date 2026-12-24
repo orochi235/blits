@@ -156,8 +156,9 @@ function viewOf(view: ArrayBufferView) {
       };
 }
 
-/** Own keys other than contents already compared through built-in storage. */
+/** Own keys other than contents already compared through built-in storage, and a callable's code. */
 function keysOf(x: object): PropertyKey[] {
+  if (typeof x === 'function') return Array.from(callableData(x), ([key]) => key);
   const keys = Reflect.ownKeys(x);
   if (Array.isArray(x)) return keys.filter((key) => key !== 'length');
   if (ArrayBuffer.isView(x) && typedName.call(x) !== undefined) {
@@ -211,17 +212,24 @@ function shellOf(x: object, kind: string, copy: (value: unknown) => unknown): ob
   }
 }
 
+/** The function each callable in a snapshot was made for. */
+const standsFor = new WeakMap<object, object>();
+
+/** The function whose code a callable has: the one it stands for in a snapshot, or itself. */
+const codeOf = (fn: object): object => standsFor.get(fn) ?? fn;
+
 /**
  * A copy of `v` to compare against later, made before anything can change it: dates, patterns,
  * maps, sets and typed arrays copied with their contents, each object with its prototype and every
- * own property as it is defined and shared and cyclic parts kept so. With origins, subject
- * identity and a callable’s own data can be checked against the original.
+ * own property as it is defined and shared and cyclic parts kept so. A function is stood for by
+ * one with a copy of its data, as `callableData` gives it. With origins, subject identity can be
+ * checked against the original.
  */
 export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
   const made = new Map<object, object>();
   const pending: { source: object; out: object; kind: string }[] = [];
   const copy = (x: unknown): unknown => {
-    if (!reference(x) || (typeof x === 'function' && origins === undefined)) return x;
+    if (!reference(x)) return x;
     const was = made.get(x);
     if (was !== undefined) return was;
     const kind = brand(x);
@@ -229,6 +237,7 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
     const proto = Object.getPrototypeOf(x);
     if (Object.getPrototypeOf(out) !== proto) Object.setPrototypeOf(out, proto);
     made.set(x, out);
+    if (typeof x === 'function') standsFor.set(out, codeOf(x));
     origins?.set(out, x);
     pending.push({ source: x, out, kind });
     return out;
@@ -265,8 +274,11 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
  * maps, sets and typed arrays by contents in order, other objects by prototype and every own
  * property, and where one holds an object in two places the other must too. A view compares by the
  * bytes it views, wherever they lie in its buffer, unless the buffer is held some other way too or
- * carries properties of its own: then the buffers and the view's place in them must match. With
- * `origins`, `b` is a snapshot taken of `a`, and buffers always must.
+ * carries properties of its own: then the buffers and the view's place in them must match. Either
+ * way both buffers must be shared ones or neither. A function compares by the data it carries and
+ * by its code: the same function, or, where both carry data, one that reads the same (`sameCode`).
+ * With `origins`, `b` is a snapshot taken of `a`: buffers always must match, and a method swapped
+ * on a function goes unseen.
  */
 export function equal(
   a: unknown,
@@ -276,10 +288,14 @@ export function equal(
 ): boolean {
   const ab = new Map<object, object>();
   const ba = new Map<object, object>();
-  const pending: [unknown, unknown][] = [[a, b]];
+  // The third says the two are methods on a pair of functions.
+  const pending: [unknown, unknown, boolean?][] = [[a, b]];
   const views: [ArrayBufferView, ArrayBufferView][] = [];
-  const viewed = new Map<object, number>();
-  const count = (buffer: object) => viewed.set(buffer, (viewed.get(buffer) ?? 0) + 1);
+  // How many views each side has on a buffer, apart, since the two may look at one buffer.
+  const viewedA = new Map<object, number>();
+  const viewedB = new Map<object, number>();
+  const count = (viewed: Map<object, number>, buffer: object) =>
+    viewed.set(buffer, (viewed.get(buffer) ?? 0) + 1);
   while (pending.length > 0 || views.length > 0) {
     if (pending.length === 0) {
       // Every object has been reached, so what else holds each view's buffer is known.
@@ -289,8 +305,8 @@ export function equal(
         if (
           ab.has(a.buffer) ||
           ba.has(b.buffer) ||
-          (viewed.get(a.buffer) as number) > 1 ||
-          (viewed.get(b.buffer) as number) > 1
+          (viewedA.get(a.buffer) as number) > 1 ||
+          (viewedB.get(b.buffer) as number) > 1
         ) {
           if (a.offset !== b.offset) return false;
           pending.push([a.buffer, b.buffer]);
@@ -302,15 +318,13 @@ export function equal(
       }
       continue;
     }
-    const [x, y] = pending.pop() as [unknown, unknown];
+    const [x, y, method] = pending.pop() as [unknown, unknown, boolean?];
     if (!reference(x) || !reference(y)) {
       if (!Object.is(x, y)) return false;
       continue;
     }
-    if (origins === undefined && (typeof x === 'function' || typeof y === 'function')) {
-      if (!Object.is(x, y)) return false;
-      continue;
-    }
+    if (typeof x !== typeof y) return false;
+    if (typeof x === 'function' && origins === undefined && !sameCode(x, y, method)) return false;
     if (origins !== undefined && origins.get(y) !== x) return false;
     const paired = ab.get(x);
     if (paired !== undefined) {
@@ -320,7 +334,6 @@ export function equal(
     if (ba.has(y)) return false;
     ab.set(x, y);
     ba.set(y, x);
-    if (x === y) continue;
     if (descriptors && Object.isExtensible(x) !== Object.isExtensible(y)) return false;
     if (Object.getPrototypeOf(x) !== Object.getPrototypeOf(y)) return false;
     const kind = brand(x);
@@ -351,7 +364,8 @@ export function equal(
       if (!ArrayBuffer.isView(y)) return false;
       const a = viewOf(x);
       const b = viewOf(y);
-      if (a.name !== b.name || a.length !== b.length) return false;
+      if (a.name !== b.name || a.length !== b.length || brand(a.buffer) !== brand(b.buffer))
+        return false;
       if (
         origins !== undefined ||
         Reflect.ownKeys(a.buffer).length > 0 ||
@@ -360,8 +374,8 @@ export function equal(
         if (a.offset !== b.offset) return false;
         pending.push([a.buffer, b.buffer]);
       } else {
-        count(a.buffer);
-        count(b.buffer);
+        count(viewedA, a.buffer);
+        count(viewedB, b.buffer);
         views.push([x, y]);
       }
     } else if (ArrayBuffer.isView(y)) return false;
@@ -384,8 +398,15 @@ export function equal(
       )
         return false;
     }
-    const kx = keysOf(x);
-    if (kx.length !== keysOf(y).length) return false;
+    const callable = typeof x === 'function';
+    let kx = keysOf(x);
+    let ky = keysOf(y);
+    if (callable && origins !== undefined) {
+      const kept = (k: PropertyKey) => !swapped(x, y, k, origins);
+      kx = kx.filter(kept);
+      ky = ky.filter(kept);
+    }
+    if (kx.length !== ky.length) return false;
     for (const k of kx) {
       const dx = Object.getOwnPropertyDescriptor(x, k) as PropertyDescriptor;
       const dy = Object.getOwnPropertyDescriptor(y, k);
@@ -397,7 +418,8 @@ export function equal(
           dx.writable !== dy.writable)
       )
         return false;
-      if ('value' in dx) pending.push([dx.value, dy.value]);
+      if ('value' in dx)
+        pending.push([dx.value, dy.value, callable && typeof dx.value === 'function']);
       else if (dx.get !== dy.get || dx.set !== dy.set) return false;
     }
   }
@@ -421,6 +443,8 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 const classSource = /^class\b/;
+const isClass = (fn: object): boolean =>
+  Object.hasOwn(fn, 'prototype') && classSource.test(Function.prototype.toString.call(fn));
 
 /**
  * The data a callable carries for its holder, apart from the usual properties given to every
@@ -428,8 +452,7 @@ const classSource = /^class\b/;
  * statics belong to the class: a state that names it no more holds them than an instance does.
  */
 function* callableData(fn: object): Generator<[PropertyKey, PropertyDescriptor]> {
-  if (Object.hasOwn(fn, 'prototype') && classSource.test(Function.prototype.toString.call(fn)))
-    return;
+  if (isClass(fn)) return;
   for (const key of Reflect.ownKeys(fn)) {
     if (
       key === 'length' ||
@@ -442,6 +465,62 @@ function* callableData(fn: object): Generator<[PropertyKey, PropertyDescriptor]>
     const descriptor = Object.getOwnPropertyDescriptor(fn, key) as PropertyDescriptor;
     if ('value' in descriptor) yield [key, descriptor];
   }
+}
+
+/**
+ * Whether a key on a function is a method since added, replaced or taken away, `y` being the
+ * snapshot of `x`: that is code, not data.
+ */
+function swapped(x: object, y: object, key: PropertyKey, origins: WeakMap<object, object>) {
+  const now = Object.getOwnPropertyDescriptor(x, key);
+  const was = Object.getOwnPropertyDescriptor(y, key);
+  const code = (d: PropertyDescriptor | undefined) =>
+    d === undefined || !('value' in d) || typeof d.value === 'function';
+  return code(now) && code(was) && (was === undefined || origins.get(was.value) !== now?.value);
+}
+
+/** Whether a callable carries data of its own, or on a method of it. */
+function carriesData(fn: object): boolean {
+  const met = new Set([fn]);
+  for (const f of met)
+    for (const [, { value }] of callableData(f)) {
+      if (typeof value !== 'function') return true;
+      met.add(value);
+    }
+  return false;
+}
+
+/**
+ * Whether two callables are one function, or copies of one as far as can be seen: alike in source,
+ * name, length and prototype. What a closure or a bind holds cannot be seen, so only one that
+ * carries data, which a clone must copy, or a `method` on one may be a copy.
+ */
+function sameCode(x: object, y: object, method = false): boolean {
+  const a = codeOf(x);
+  const b = codeOf(y);
+  if (a === b) return true;
+  if (!method && !(carriesData(x) && carriesData(y))) return false;
+  const text = Function.prototype.toString;
+  const own = (fn: object, key: string) => Object.getOwnPropertyDescriptor(fn, key)?.value;
+  return (
+    !(isClass(a) || isClass(b)) &&
+    text.call(a) === text.call(b) &&
+    own(a, 'name') === own(b, 'name') &&
+    own(a, 'length') === own(b, 'length') &&
+    (own(a, 'prototype') === own(b, 'prototype') || (untouched(a) && untouched(b)))
+  );
+}
+
+/** Whether a function's `prototype` is as every `function` is given one of its own. */
+function untouched(fn: object): boolean {
+  const proto: unknown = Object.getOwnPropertyDescriptor(fn, 'prototype')?.value;
+  return (
+    typeof proto === 'object' &&
+    proto !== null &&
+    Reflect.ownKeys(proto).every(
+      (key) => key === 'constructor' && Object.getOwnPropertyDescriptor(proto, key)?.value === fn,
+    )
+  );
 }
 
 /** Whether a callable carries data that can change. A method on it is code, though what the method carries is looked through. */
@@ -496,21 +575,20 @@ const inert = (x: object): boolean =>
 /**
  * Different SharedArrayBuffer wrappers can address the same bytes, so a byte changed through one is
  * looked for through the other, then restored. Another thread can write that byte meanwhile, so only
- * an undisturbed probe tells them apart; one disturbed every time is taken as shared. Each probe
- * flips other bits, so a source that happens to hold one probe's value does not hold the next.
+ * an undisturbed probe the source does not show tells them apart. A source that follows every probe, or
+ * has each one disturbed, is taken as shared. Each probe flips other bits, so a source that
+ * happens to hold, or be given, one probe's value does not hold the next.
  */
 function sameStorage(a: object, b: object): boolean {
   const source = new Uint8Array(a as SharedArrayBuffer);
   const copy = new Uint8Array(b as SharedArrayBuffer);
   if (source.length === 0 || source.length !== copy.length) return false;
   for (const mask of [255, 1, 2, 4]) {
-    const before = Atomics.load(source, 0);
     const original = Atomics.xor(copy, 0, mask);
     const probe = original ^ mask;
     const seen = Atomics.load(source, 0);
     const undisturbed = Atomics.load(copy, 0) === probe;
     Atomics.compareExchange(copy, 0, probe, original);
-    if (seen === probe && before !== probe) return true;
     if (seen !== probe && undisturbed) return false;
   }
   return true;

@@ -21,8 +21,10 @@ export function noteBatch<I, O>(mix: Mixer<I, O>, held: Subject<unknown>, from: 
   if (rows[rows.length - 3] === mix.seq) rows[rows.length - 1] = held.ticks;
   else rows.push(mix.seq, mix.sampled, held.ticks);
 
-  const reach = mix.transport.memoryFrom();
-  while (log.head < rows.length && (rows[log.head + 1] as number) < reach) {
+  // A seek steps on from a copy of the record, so only the reads since its oldest copy matter. By
+  // their numbers, since the last copy before memory's reach is kept however old it is.
+  const oldest = held.snaps?.[0]?.seq ?? Number.NEGATIVE_INFINITY;
+  while (log.head < rows.length && (rows[log.head] as number) <= oldest) {
     log.covered = rows[log.head + 2] as number;
     log.head += 3;
   }

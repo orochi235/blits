@@ -1,6 +1,6 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
-import { sharedIn } from '../../../src/testing/deep.js';
+import { equal, sharedIn } from '../../../src/testing/deep.js';
 import { checkPatch } from '../../../src/testing.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -485,7 +485,7 @@ it('preserves a concurrent store when restoring an alias probe byte', () => {
   }) as typeof Atomics.compareExchange);
   try {
     expect(sharedIn(alias, source, 'state')).toBe('state');
-    expect(restore).toHaveBeenCalledOnce();
+    expect(restore).toHaveBeenCalledTimes(4);
     expect(Atomics.load(new Uint8Array(source), 0)).toBe(42);
   } finally {
     restore.mockRestore();
@@ -612,4 +612,162 @@ it('keeps serialization diagnostics out of comparisons while detecting dropped p
   expect(checkPatch({ ...p, unpack: () => new Counter(0) }, { subject: {} })).toEqual([
     'unpack(pack(state)) through structuredClone gives another state',
   ]);
+});
+
+describe('checkPatch on a callback that carries data', () => {
+  const unequal = 'clone() gives a state unequal to the one it was given';
+  type Counter = (() => number) & { count: number };
+  const counting = (count: number): Counter => {
+    const counter = (() => counter.count) as Counter;
+    counter.count = count;
+    return counter;
+  };
+  const holding = (clone: (count: number) => Counter) =>
+    checkPatch(
+      cloning(
+        () => ({ counter: counting(1) }),
+        ({ counter }) => ({ counter: clone(counter.count) }),
+      ),
+      { subject: {} },
+    );
+
+  it('takes a clone with a copy of it, and refuses one with other data or other code', () => {
+    expect(holding(counting)).toEqual([]);
+    expect(holding((n) => counting(n + 1))).toEqual([unequal]);
+    expect(holding((count) => Object.assign(() => 0, { count }))).toEqual([unequal]);
+  });
+
+  it('takes a copy of a function with a prototype and methods of its own', () => {
+    const make = (count: number) =>
+      Object.assign(
+        function read() {
+          return count;
+        },
+        { count, reset: (n: number) => n },
+      );
+    const p = cloning(
+      () => make(1),
+      (s) => make(s.count),
+    );
+    expect(checkPatch(p, { subject: {} })).toEqual([]);
+  });
+
+  it('still wants the same function where it carries none', () => {
+    const make = () => ({ ease: (u: number) => u });
+    const p = cloning(make, make);
+    expect(checkPatch(p, { subject: {} })).toEqual([unequal]);
+  });
+
+  it('keeps what a sample or a landing held when the callback changes later', () => {
+    const f = counting(0);
+    let calls = 0;
+    const sampled = patch<object, { f: Counter }>(
+      100,
+      (phase) => {
+        // Another count each replay, gone by the pass's end.
+        f.count = phase === 0.25 ? ++calls : 9;
+        return { f };
+      },
+      { writes: ['f'] },
+    );
+    expect(checkPatch(sampled, { subject: {} })).toEqual([
+      'at() gives a different delta for the same phase, subject and state',
+    ]);
+    const landing = patch<object, Pose, { f: Counter }>(0, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: () => {
+        f.count = 0;
+        return { f };
+      },
+      step: ({ f }) => {
+        f.count = ++calls;
+      },
+      clone: ({ f }) => ({ f: counting(f.count) }),
+    });
+    expect(checkPatch(landing, { subject: {} })).toContain(
+      'step() lands somewhere else from the same start and steps',
+    );
+  });
+
+  it('counts a subject’s callback data as its own, but not its methods or a class’s statics', () => {
+    class Row {
+      static drawn = 0;
+      x = 0;
+    }
+    const subject = {
+      Row,
+      onHit: Object.assign(() => {}, { count: 0, log: Object.assign(() => {}, { lines: 0 }) }),
+    };
+    type S = typeof subject;
+    const check = (touch: (s: S) => void) => checkPatch(touching(touch), { subject });
+    expect(check((s) => s.Row.drawn++)).toEqual([]);
+    expect(
+      check((s) => {
+        s.onHit.log = Object.assign(() => {}, { lines: 5 });
+      }),
+    ).toEqual([]);
+    expect(check((s) => s.onHit.count++)).toEqual([changed]);
+    expect(check((s) => s.onHit.log.lines++)).toEqual([changed]);
+  });
+});
+
+it('sees an alias a copy breaks where the two share the object that hides it', () => {
+  const point = Object.freeze({ x: 1 });
+  const record = Object.freeze({ point });
+  expect(equal({ record, point }, { record, point: { ...point } })).toBe(false);
+  expect(equal({ point, record }, { point: { ...point }, record })).toBe(false);
+  expect(equal({ record, point }, { record, point })).toBe(true);
+  const view = new Uint8Array(4);
+  const { buffer } = view;
+  expect(equal({ view, buffer }, { view, buffer: buffer.slice(0) })).toBe(false);
+  const read = Object.freeze(Object.assign(() => 1, { point }));
+  const p = cloning(
+    () => ({ read, point }),
+    (s) => ({ ...s, point: Object.freeze({ ...s.point }) }),
+  );
+  expect(checkPatch(p, { subject: {} })).toEqual([
+    'clone() gives a state unequal to the one it was given',
+  ]);
+});
+
+it('refuses a copy of a view on shared memory that is not on shared memory', () => {
+  const state = () => ({ view: new Int32Array(new SharedArrayBuffer(8), 4) });
+  const unshared = cloning(state, ({ view }) => ({ view: Int32Array.from(view) }) as never);
+  expect(checkPatch(unshared, { subject: {} })).toEqual([
+    'clone() gives a state unequal to the one it was given',
+  ]);
+  const compact = cloning(state, ({ view }) => {
+    const copy = new Int32Array(new SharedArrayBuffer(view.byteLength));
+    copy.set(view);
+    return { view: copy };
+  });
+  expect(checkPatch(compact, { subject: {} })).toEqual([]);
+});
+
+it('tells apart shared buffers when another thread stores a probe’s value in one', () => {
+  const source = new SharedArrayBuffer(1);
+  const copy = new SharedArrayBuffer(1);
+  const original = Atomics.xor;
+  const probe = vi.spyOn(Atomics, 'xor').mockImplementationOnce(((
+    array: Uint8Array,
+    i: number,
+    mask: number,
+  ) => {
+    const was = original(array, i, mask);
+    Atomics.store(new Uint8Array(source), 0, was ^ mask);
+    return was;
+  }) as typeof Atomics.xor);
+  try {
+    expect(sharedIn(copy, source, 'state')).toBeUndefined();
+    expect(new Uint8Array(copy)[0]).toBe(0);
+  } finally {
+    probe.mockRestore();
+  }
+});
+
+it('compares two lone views by their bytes though they lie in one buffer', () => {
+  const pool = new ArrayBuffer(4);
+  const at = (offset: number) => new Uint8Array(pool, offset, 2);
+  expect(equal(at(0), at(2))).toBe(true);
+  expect(equal([at(0), at(2)], [at(2), at(0)])).toBe(false);
 });

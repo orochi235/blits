@@ -77,7 +77,9 @@ export interface CheckOptions<I, O, H = unknown> {
  * own and `pack`/`unpack` an equal one through `structuredClone`, neither changing the state it is
  * given; that every field it `reads` is on `host`; and, given a kit, that `cue` would take it.
  * A custom clone's packed data is also compared where `pack` is given. Private fields go unchecked
- * without `pack`. A frozen class instance with mutable private state can be shared without a
+ * without `pack`, and so do the values a callback closes over or is bound to: where `state` holds a
+ * function that carries data, such as a `count`, the copy may hold another function of the same
+ * source with an equal `count`. A frozen class instance with mutable private state can be shared without a
  * diagnostic, and weak collection entries go unchecked. A change that shows only through a proxy, an
  * object from another realm, replaced built-in methods, or a getter whose answer changes may be
  * missed. To detect aliases in shared storage,
@@ -400,7 +402,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
 function openKit<I, O, S, H>(patch: Patch<I, O, S, H>): Kit<O> {
   const open: Partial<Channel<unknown>> = { merge: (_a, b) => b };
   return Object.fromEntries(
-    patch.writes.map((key) => [key, patch.kit?.[key] ?? open]),
+    patch.writes.map((key) => [key, patch.kit?.[key as keyof O] ?? open]),
   ) as unknown as Kit<O>;
 }
 

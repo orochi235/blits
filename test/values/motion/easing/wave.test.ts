@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
+import { checkPatch } from '../../../../src/testing.js';
 import { type WaveShape, wave, waveAt } from '../../../../src/values/motion/easing/wave.js';
-import { keys } from '../../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 interface Bob {
   x: number;
@@ -59,6 +60,12 @@ describe('wave', () => {
     wave<unknown, Sprite>(1000, { depth: { at: 1 } });
     // @ts-expect-error: nor can a string channel.
     wave<unknown, Sprite>(1000, { depth: { label: 1 } });
+    // @ts-expect-error: nor can one where no channel holds a number.
+    wave<unknown, { label: string }>(1000, { depth: { label: 1 } });
+    // @ts-expect-error: a wave writes the numbers between 0 and 1 too.
+    wave<unknown, { on: 0 | 1 }>(1000, { depth: { on: 1 } });
+    // @ts-expect-error: a channel that may hold a string is no number channel.
+    wave<unknown, { size: number | string }>(1000, { depth: { size: 1 } });
   });
 
   it('takes a depth for a numbered channel, and none for a symbol', () => {
@@ -72,6 +79,44 @@ describe('wave', () => {
     const copy = { ...wave<unknown, Bob>(1000, { depth: { x: 1 } }), wave: { depth } };
     const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
     expect(() => m.cue({ patch: copy })).toThrow(/cannot swing a symbol channel/);
+  });
+
+  it('refuses a depth its map inherits, and takes a class’s own fields', () => {
+    class Getter {
+      get x() {
+        return 2;
+      }
+    }
+    const inherited = /wave depth\.x must be an own property/;
+    expect(() => wave<unknown, Bob>(1000, { depth: new Getter() })).toThrow(inherited);
+    const copy = {
+      ...wave<unknown, Bob>(1000, { depth: { x: 1 } }),
+      wave: { depth: new Getter() },
+    };
+    const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
+    expect(() => m.cue({ patch: copy })).toThrow(inherited);
+    class Own {
+      x = 2;
+      double() {
+        this.x *= 2;
+      }
+    }
+    expect(wave<unknown, Bob>(1000, { depth: new Own() }).writes).toEqual(['x']);
+  });
+
+  it('types a numbered channel in its writes as the string it is', () => {
+    type Numbered = { 0: number };
+    const waved = wave<unknown, Numbered>(1000, { depth: { 0: 1 } });
+    const keyed = keys<unknown, Numbered>(1000, [{ at: 0, delta: { 0: 1 } }]);
+    for (const p of [waved, keyed]) {
+      const name: 0 | '0' | undefined = p.writes[0];
+      expect(name).toBe('0');
+      // @ts-expect-error: it may be the string, as here.
+      const number: 0 | undefined = p.writes[0];
+      expect(number).not.toBe(0);
+    }
+    const again = patch<unknown, Numbered>(1000, () => ({}), { writes: waved.writes });
+    expect(again.writes).toEqual(['0']);
   });
 
   it('writes only the channels depth names', () => {
@@ -132,11 +177,43 @@ describe('wave', () => {
     expect(m.probe('a').x).toBe(5);
   });
 
+  it('holds a copy’s options to what wave takes, at cue and at a call', () => {
+    const p = wave<unknown, Bob>(1000, { depth: { x: 1 } });
+    const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
+    for (const [bad, message] of [
+      [{ phase: 1.25 }, 'wave phase must be from 0 to 1, got 1.25'],
+      [{ cycles: Number.POSITIVE_INFINITY }, 'wave cycles must be finite, got Infinity'],
+      [{ depth: { x: Number.NaN } }, 'wave depth.x must be finite, got NaN'],
+    ] as const) {
+      const copy = { ...p, wave: { depth: { x: 1 }, ...bad } };
+      expect(() => m.cue({ patch: copy })).toThrow(message);
+      expect(() => read({ ...copy, wave: { ...copy.wave } }, 0)).toThrow(message);
+    }
+  });
+
   it('swings each channel around its rest in the kit it is given', () => {
     const k = kit<Bob>({ x: sum(), y: mul() });
     const p = wave<unknown, Bob>(1000, { shape: 'square', depth: { x: 2, y: 0.25 }, kit: k });
     expect(read(p, 0.1)).toEqual({ x: 2, y: 1.25 });
     expect(read(p, 0.6)).toEqual({ x: -2, y: 0.75 });
+  });
+
+  it('leaves its patch as it was when the kit it was given is changed', () => {
+    const given: { x: ReturnType<typeof sum> } = { x: sum() };
+    const delta = { x: 1 };
+    const made = [
+      wave<unknown, { x: number }>(1000, { depth: { x: 1 }, kit: given }),
+      keys<unknown, { x: number }>(1000, [{ at: 0, delta }], { kit: given }),
+      patch<unknown, { x: number }>(1000, () => delta, { kit: given }),
+    ];
+    const before = given.x;
+    given.x = mul();
+    const m = mix<unknown, { x: number }>(kit(given));
+    for (const p of made) {
+      expect(p.kit?.x).toBe(before);
+      expect(() => m.cue({ patch: p })).toThrow(/x is mul in this kit.*written for sum/);
+    }
+    expect(Object.isFrozen(given)).toBe(false);
   });
 
   it('plays as a looping voice in a mix', () => {
@@ -171,4 +248,24 @@ it('writes a __proto__ channel as an own delta property', () => {
   const delta = p.at(0.25, null, undefined as never);
   expect(Object.getOwnPropertyDescriptor(delta, '__proto__')?.value).toBe(5);
   expect(Object.getPrototypeOf(delta)).toBe(Object.prototype);
+});
+
+it('refuses to cue a copied wave whose kit is not the mix’s, whichever kit the copy changed', () => {
+  type X = { x: number };
+  const added = kit<X>({ x: sum() });
+  const scaled = kit<X>({ x: mul() });
+  const p = wave<unknown, X>(1000, { shape: 'square', depth: { x: 0.25 }, kit: added });
+  const swings = { ...p, wave: { ...p.wave, depth: { x: 0.25 }, kit: scaled } };
+  const says = { ...p, kit: scaled };
+  const wave_ = /x is \w+ in this kit, but the wave was written for/;
+  const patch_ = /x is \w+ in this kit, but the patch was written for/;
+  expect(() => mix<unknown, X>(added).cue({ patch: swings })).toThrow(wave_);
+  expect(() => mix<unknown, X>(scaled).cue({ patch: swings })).toThrow(patch_);
+  expect(() => mix<unknown, X>(scaled).cue({ patch: says })).toThrow(wave_);
+  expect(checkPatch(swings, { subject: null, kit: added })).toEqual([expect.stringMatching(wave_)]);
+  const both = { ...swings, kit: scaled };
+  const m = mix<unknown, X>(scaled);
+  m.cue({ patch: both, start: 0 });
+  m.sync(100);
+  expect(m.probe({}).x).toBe(1.25);
 });

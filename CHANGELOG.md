@@ -8,6 +8,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- **`Patch.writes` lists a channel named by a number as its string too.** For a channel `0`, `keys`, `wave`, and a `patch` that takes
+  its writes from its `kit` list `'0'`, but the type said `0`, so `patch.writes.includes(0)` compiled and was false. The type is
+  now `keyof O` or its string form, and `patch` takes either in `writes`. A channel named by a string is typed as before.
+
+- **A `wave`'s `depth` takes only a channel that can hold any number.** It took a channel typed `0 | 1`, which the wave then set
+  to 0.5 or -1, and where no channel held a number it took a depth for any, writing a number to a string channel. Both are
+  now type errors.
+
 - **`Patch.wave` is read-only, and frozen on a patch `wave` made.** After `patch.wave.depth.x = 5` the patch still played its old
   depth, while a copy of it played the new one. Such a write now throws. Copy the patch with a `wave` of its own to change it,
   as `{ ...patch, wave: { ...patch.wave, depth: { x: 5 } } }`; the options object given to `wave` is left alone.
@@ -95,6 +103,44 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - `Cloned` types the copy of a `Float16Array`, or any typed array newer than the package knows, as that array. It was `never`, so a
   watcher could not read it.
+- A seek back under `maxDt` runs the steps play ran where the state is put back from a copy older than `history.ms`. The frames those
+  steps were capped by had been forgotten, so the seek ran a different set and the state came out different.
+
+- A voice sought again and again while the mix is paused no longer has its history of sent events grow for as long as the pause
+  lasts. It grew where the pause stood off the `grid`, and where frames were made at one host time.
+
+- A seek back to a frame in a `grid` cell longer than `history.ms` finds how many of its steps had sent. The count was let go of while
+  the frame was still held, so which events to send again was judged by their timestamps.
+
+- `checkPatch` no longer reports two `SharedArrayBuffer`s as one when a worker happens to store the value it is probing with.
+
+- `checkPatch` refuses a `clone` that copies a view on a `SharedArrayBuffer` onto an ordinary buffer, where `Atomics.wait` on it throws.
+
+- `checkPatch` refuses a `clone` that shares a frozen callback and copies an object the callback also holds. The state held one object in two
+  places, and the copy held two.
+
+- `checkPatch` takes a `clone` that copies a callback along with the data it carries, such as a `count`. It refused a clone that shared
+  such a callback and one that copied it, so no `clone` could pass. The copy must read the same: source, name, length, and
+  `prototype`.
+
+- `checkPatch` keeps what a callback carried when a sample or a landing was read. A patch that changed a callback's data later changed
+  the earlier samples too, so a replay that differed went unreported.
+
+- `checkPatch` no longer reports a subject as changed when a patch changes a static on a class the subject names, or replaces a method on
+  one of its callbacks. Those are code, not the subject's data.
+
+- `cue` and `checkPatch` hold the mix to the kit in a copied `wave`'s own options as well as the copy's `kit`. A copy that changed one of
+  them was let into a mix it did not fit, and swung a `mul` channel around 0.
+
+- `patch`, `keys`, and `wave` copy the `kit` they are given. After a host replaced a channel in that object, `cue` checked the mix
+  against the new one: a wave built to swing around a `sum` channel's 0 was let into a mix where the channel was `mul`. A channel
+  the object only inherits is refused, as `kit` refuses it.
+
+- `wave`, or `cue` for a copy, refuses a depth its map only inherits, such as a getter on a class. It was left out without a word, so
+  the wave did nothing.
+
+- A copy of a `wave` with a `wave` of its own is refused, when cued or called, for a `phase` outside 0 to 1 or a `cycles` or depth
+  that isn't finite, as `wave` refuses them. The copy played a phase of 1.25 as 0.25, and a depth of NaN as NaN.
 
 - Keys retargeted with a function for an `ease` leave at the speed the subject had however steeply the function starts, as with the same
   curve written as `linear`. A start slope over 1000 was taken for a jump, and the keys set off at their own speed.

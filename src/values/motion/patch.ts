@@ -1,4 +1,4 @@
-import { type LerpInto, lerpInto, lerpNumber } from '../../engine/fold/channels.js';
+import { inheritedKey, type LerpInto, lerpInto, lerpNumber } from '../../engine/fold/channels.js';
 import { arrayCopy, copySample } from '../../engine/mix/debug/clone.js';
 import { refuse } from '../../refuse.js';
 import type {
@@ -24,6 +24,9 @@ import {
 } from './key-path.js';
 import { AT, NOTHING, seg, segment, shifted } from './key-segment.js';
 
+/** A channel's name as an object's keys give it: a string, where `O` names it by a number too. */
+type Name<O> = `${Exclude<keyof O, symbol>}`;
+
 /**
  * What `patch` takes besides its duration and its function.
  *
@@ -31,7 +34,7 @@ import { AT, NOTHING, seg, segment, shifted } from './key-segment.js';
  */
 export interface PatchOptions<I, O, S, H = unknown> {
   /** The channels this patch contributes to. Every key {@link Patch.at | `at`} sets, and no others. Default: `kit`'s. */
-  writes?: readonly (keyof O)[];
+  writes?: readonly (keyof O | `${Exclude<keyof O, symbol>}`)[];
   /** The channels this patch was written against, which `cue` checks a mix's kit against. */
   kit?: PatchKit<O>;
   /** The fields of `setting.host` this patch reads, which `cue` checks the mix's host for. */
@@ -65,15 +68,15 @@ export function patch<I, O, S = void, H = unknown>(
   opts: PatchOptions<I, O, S, H> & PatchState<I, S>,
 ): Patch<I, O, S, H> {
   checkDuration('patch', duration);
-  const writes =
-    opts.writes ?? (opts.kit ? (Object.getOwnPropertyNames(opts.kit) as (keyof O)[]) : undefined);
+  const kit = keptKit(opts.kit);
+  const writes = opts.writes ?? (kit ? (Object.keys(kit) as Name<O>[]) : undefined);
   if (writes === undefined)
     throw new Error('blits: a patch needs writes, or a kit to take them from');
   return {
     form: 'fn',
     duration,
     writes,
-    kit: opts.kit,
+    kit,
     reads: opts.reads,
     at,
     state: opts.state,
@@ -83,6 +86,26 @@ export function patch<I, O, S = void, H = unknown>(
     pack: opts.pack,
     unpack: opts.unpack,
   };
+}
+
+/**
+ * A patch's own copy of the kit it was written against, so a host changing its map later changes
+ * nothing the patch says of itself. The channels stay the ones given: one with no kind is known by
+ * its identity.
+ */
+export function keptKit<O>(kit: PatchKit<O> | undefined): PatchKit<O> | undefined {
+  if (kit === undefined) return undefined;
+  const inherited = inheritedKey(kit);
+  if (inherited !== undefined)
+    throw new TypeError(`blits: kit channel "${String(inherited)}" must be an own property`);
+  return Object.freeze(ownNamed(kit));
+}
+
+/** A copy of a map keyed by channel, with every name it holds, one not enumerable too. */
+export function ownNamed<T extends object>(map: T): T {
+  const out: Record<string, unknown> = {};
+  for (const name of Object.getOwnPropertyNames(map)) put(out, name, map[name as keyof T]);
+  return out as T;
 }
 
 /** Refuses a pass length that is NaN or below 0; 0 holds the phase at 0 and Infinity never ends. */
@@ -171,7 +194,7 @@ export interface Built {
 
 function build<O>(
   stops: readonly Keyframe<O>[],
-  writes: readonly (keyof O)[],
+  writes: Patch<never, O>['writes'],
   duration: number,
   opts: KeysOptions<O>,
 ): Built {
@@ -180,8 +203,8 @@ function build<O>(
   const face = opts.face;
   let faced = -1;
   let followed: { track: Track; handles: (KeyHandles | undefined)[] } | undefined;
-  for (const channel of writes) {
-    const name = String(channel) as `${Exclude<keyof O, symbol>}`;
+  for (const channel of writes as readonly (keyof O)[]) {
+    const name = String(channel) as Name<O>;
     if (face !== undefined && name === face.channel) {
       faced = tracks.length;
       tracks.push(undefined as unknown as Track);
@@ -445,7 +468,7 @@ function sampleKeys<O>(built: Built, phase: number, base?: Partial<O>): Partial<
 /** Evaluates a stop list into a fresh delta. */
 export function evalKeys<O>(
   stops: readonly Keyframe<O>[],
-  writes: readonly (keyof O)[],
+  writes: Patch<never, O>['writes'],
   phase: number,
   duration: number,
   opts: KeysOptions<O>,
@@ -502,15 +525,16 @@ export function keys<I, O>(
   }));
   const face = opts.face;
   if (face !== undefined) checkFace(face, snapshot);
-  const writes = [...new Set(snapshot.flatMap((s) => Object.keys(s.delta) as (keyof O)[]))];
-  if (face !== undefined) writes.push(face.channel as keyof O);
+  const writes = [...new Set(snapshot.flatMap((s) => Object.keys(s.delta) as Name<O>[]))];
+  if (face !== undefined) writes.push(face.channel as Name<O>);
   const metadata = given(opts);
-  const made = build(snapshot, writes, duration, { ...opts, ease: metadata.ease });
+  const kit = keptKit(opts.kit);
+  const made = build(snapshot, writes, duration, { ...opts, kit, ease: metadata.ease });
   const p: Patch<I, O, void> = {
     form: 'keys',
     duration,
     writes,
-    kit: opts.kit,
+    kit,
     keys: snapshot,
     ...metadata,
     // A copy of the patch carries this `at` with fields of its own, which it is read by.

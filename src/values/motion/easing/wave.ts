@@ -1,6 +1,7 @@
+import { inheritedKey } from '../../../engine/fold/channels.js';
 import { refuse } from '../../../refuse.js';
-import type { Patch, PatchKit } from '../../../types.js';
-import { checkDuration, patch, put } from '../patch.js';
+import type { Channel, Patch, PatchKit } from '../../../types.js';
+import { checkDuration, keptKit, ownNamed, patch, put } from '../patch.js';
 
 /**
  * The shape of one cycle of a `wave`.
@@ -22,11 +23,18 @@ export interface WaveOptions<O> {
   /** Where in its cycle the wave starts, 0..1. Default 0. */
   phase?: number;
   /** Peak swing per channel, either side of the channel's rest. Defined entries are the patch's writes,
-   *  and only a channel holding a number can take one. No kit has a channel named by a symbol. */
+   *  and only a channel that can hold any number can take one: a wave writes every number between its
+   *  peaks. No kit has a channel named by a symbol. */
   depth: {
-    [K in keyof O as K extends symbol ? never : NonNullable<O[K]> extends number ? K : never]?:
-      | number
-      | undefined;
+    // Every key is kept, the unusable ones as `never`: a map left with no keys would take any. The
+    // `as` keeps O from being inferred from the depths, so a wave written in a cue takes the mix's.
+    [K in keyof O as K]?: K extends symbol
+      ? never
+      : NonNullable<O[K]> extends number
+        ? [number] extends [O[K]]
+          ? number | undefined
+          : never
+        : never;
   };
   /** The channels this wave was written against, which `cue` checks a mix's kit against. Each
    *  channel swings around its rest here, so a `mul` channel pulses around 1; without it, around 0. */
@@ -61,6 +69,8 @@ export interface WavePlan {
   writes: string[];
   depths: number[];
   rests: number[];
+  /** Per write, the channel its rest was taken from, where the wave's kit has one. */
+  channels: (Channel<unknown> | undefined)[];
 }
 
 /** A wave's options as a patch carries them. */
@@ -68,27 +78,41 @@ type Taken<O> = NonNullable<Patch<unknown, O>['wave']>;
 
 const plans = new WeakMap<object, WavePlan>();
 
+/** Refuses a depth the wave would leave out: one for a symbol, or one its map only inherits. */
+function checkNames(depth: object): void {
+  for (const key of Object.getOwnPropertySymbols(depth))
+    if (depth[key as never] !== undefined)
+      throw new TypeError(`blits: a wave cannot swing a symbol channel, got ${String(key)}`);
+  const inherited = inheritedKey(depth);
+  if (inherited !== undefined)
+    throw new TypeError(`blits: wave depth.${String(inherited)} must be an own property`);
+}
+
 function planOf<O>(opts: Taken<O>): WavePlan {
   let plan = plans.get(opts);
   if (plan === undefined) {
+    // Checked here rather than in `wave`, since a copy of a patch brings options of its own.
+    const { cycles = 1, phase = 0 } = opts;
+    if (!Number.isFinite(cycles)) refuse('wave', 'cycles', 'finite', cycles);
+    if (!(phase >= 0 && phase <= 1)) refuse('wave', 'phase', 'from 0 to 1', phase);
     const depth: Record<string, number | undefined> = opts.depth;
-    const entries = Object.entries(depth).filter(
+    checkNames(depth);
+    const entries = Object.entries(ownNamed(depth)).filter(
       (entry): entry is [string, number] => entry[1] !== undefined,
     );
-    for (const key of Object.getOwnPropertySymbols(depth))
-      if (depth[key as never] !== undefined)
-        throw new TypeError(`blits: a wave cannot swing a symbol channel, got ${String(key)}`);
+    for (const [channel, d] of entries)
+      if (!Number.isFinite(d)) refuse('wave', `depth.${channel}`, 'finite', d);
     const writes = entries.map(([channel]) => channel);
+    const kit = opts.kit as Partial<Record<string, Channel<unknown>>> | undefined;
+    const channels = writes.map((c) => kit?.[c]);
     plan = {
       shape: opts.shape ?? 'sine',
-      cycles: opts.cycles ?? 1,
-      start: opts.phase ?? 0,
+      cycles,
+      start: phase,
       writes,
       depths: entries.map(([, depth]) => depth),
-      rests: writes.map((c) => {
-        const rest = opts.kit?.[c as keyof O]?.rest;
-        return typeof rest === 'number' ? rest : 0;
-      }),
+      rests: channels.map((c) => (typeof c?.rest === 'number' ? c.rest : 0)),
+      channels,
     };
     plans.set(opts, plan);
   }
@@ -109,14 +133,15 @@ export function wavePlanOf(patch: object): WavePlan | undefined {
  */
 export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, O, void> {
   checkDuration('wave', duration);
+  // Before the copy below, which drops what the map inherits.
+  checkNames(options.depth);
+  const kit = keptKit(options.kit);
   // Frozen, so what the patch says of itself stays what it plays.
-  const opts = Object.freeze({ ...options, depth: Object.freeze({ ...options.depth }) });
-  const { cycles, phase } = opts;
-  if (cycles !== undefined && !Number.isFinite(cycles)) refuse('wave', 'cycles', 'finite', cycles);
-  if (phase !== undefined && !(phase >= 0 && phase <= 1))
-    refuse('wave', 'phase', 'from 0 to 1', phase);
-  for (const [channel, d] of Object.entries(opts.depth as Record<string, number | undefined>))
-    if (d !== undefined && !Number.isFinite(d)) refuse('wave', `depth.${channel}`, 'finite', d);
+  const opts = Object.freeze({
+    ...options,
+    depth: Object.freeze(ownNamed(options.depth)),
+    ...(kit && { kit }),
+  });
   const own = planOf<O>(opts as Taken<O>);
   const made = patch<I, O, void>(
     duration,
@@ -133,7 +158,7 @@ export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, 
         );
       return out as Partial<O>;
     },
-    { writes: own.writes as (keyof O)[], kit: opts.kit },
+    { writes: own.writes as Patch<I, O>['writes'][number][] },
   );
-  return { ...made, wave: opts };
+  return { ...made, kit, wave: opts };
 }

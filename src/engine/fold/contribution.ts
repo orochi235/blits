@@ -309,7 +309,11 @@ export function contribution<I, O>(
     return NOTHING;
   }
 
-  if (voice.out?.rest && !this.stop && this.isRest(delta, voice.patch.writes))
+  if (
+    voice.out?.rest &&
+    !this.stop &&
+    this.isRest(delta, voice.patch.writes as readonly (keyof O)[])
+  )
     return settleAtRest(voice, held, now, this.seq);
   this.w = weight;
   return delta;
