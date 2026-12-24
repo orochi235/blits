@@ -238,11 +238,12 @@ function Notes({ mix, hold }: { mix: MixInfo; hold: HoldInfo }) {
   const h = mix.history;
   const duration =
     h === null ? '' : h.ms < 1000 ? `${h.ms} ms` : `${Number((h.ms / 1000).toFixed(2))} s`;
-  // As the step button reads it. An agent that leaves it out is older than the reading.
-  const held =
-    hold.canStep === false
-      ? 'playback available while held'
-      : 'playback and stepping available while held';
+  // A free clock's reading says nothing of stepping. A held one's leaves it out only where the agent is
+  // older than the field, and there the step button is on.
+  const steps = hold.canStep ?? hold.state === 'held';
+  const held = steps
+    ? 'playback and stepping available while held'
+    : 'playback available while held';
   const note =
     h === null
       ? `no history · ${held}`

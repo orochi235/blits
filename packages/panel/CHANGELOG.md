@@ -90,6 +90,8 @@ section here.
   picks the subject the button is or is inside, and otherwise the button works and picking stays armed.
 - A docked panel that turns into the closed pill disarms its pick, as collapsing the window does. The next
   click on the page still picked, with no pick button showing.
+- The note over a mix without a tape offers stepping only once the clock is held and can step. While the
+  clock was free it promised stepping to a mix paused at rate 0, which has none.
 
 ## 3.0.0
 

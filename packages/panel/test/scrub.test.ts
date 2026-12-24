@@ -170,8 +170,20 @@ describe('the scrub bar', () => {
     });
     const step = document.querySelector<HTMLButtonElement>('[title="step one frame"]');
     expect(step?.disabled).toBe(true);
-    expect(document.querySelector('.bp-note')?.textContent).not.toContain('stepping');
     expect(scrub.disabled).toBe(false);
+    const note = () => document.querySelector('.bp-note')?.textContent;
+    expect(note()).not.toContain('stepping');
+    await act(async () => {
+      emit({ kind: 'hold', hold: { ...held(1000, 0).hold, canStep: true } });
+      await frame();
+    });
+    expect(note()).toContain('stepping');
+    // A free clock's reading does not say whether a held one could step.
+    await act(async () => {
+      emit({ kind: 'hold', hold: { state: 'free', rate: 1, now: 1000, reach: 1000 } });
+      await frame();
+    });
+    expect(note()).not.toContain('stepping');
     await act(async () => root.unmount());
   });
 
