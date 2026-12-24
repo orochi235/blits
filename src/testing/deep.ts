@@ -329,7 +329,6 @@ export function equal(
     if (ba.has(y)) return false;
     ab.set(x, y);
     ba.set(y, x);
-    if (x === y && typeof x !== 'function') continue;
     if (descriptors && Object.isExtensible(x) !== Object.isExtensible(y)) return false;
     if (Object.getPrototypeOf(x) !== Object.getPrototypeOf(y)) return false;
     const kind = brand(x);

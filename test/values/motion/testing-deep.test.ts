@@ -1,6 +1,6 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
-import { sharedIn } from '../../../src/testing/deep.js';
+import { equal, sharedIn } from '../../../src/testing/deep.js';
 import { checkPatch } from '../../../src/testing.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -709,4 +709,23 @@ describe('checkPatch on a callback that carries data', () => {
     expect(check((s) => s.onHit.count++)).toEqual([changed]);
     expect(check((s) => s.onHit.log.lines++)).toEqual([changed]);
   });
+});
+
+it('sees an alias a copy breaks where the two share the object that hides it', () => {
+  const point = Object.freeze({ x: 1 });
+  const record = Object.freeze({ point });
+  expect(equal({ record, point }, { record, point: { ...point } })).toBe(false);
+  expect(equal({ point, record }, { point: { ...point }, record })).toBe(false);
+  expect(equal({ record, point }, { record, point })).toBe(true);
+  const view = new Uint8Array(4);
+  const { buffer } = view;
+  expect(equal({ view, buffer }, { view, buffer: buffer.slice(0) })).toBe(false);
+  const read = Object.freeze(Object.assign(() => 1, { point }));
+  const p = cloning(
+    () => ({ read, point }),
+    (s) => ({ ...s, point: Object.freeze({ ...s.point }) }),
+  );
+  expect(checkPatch(p, { subject: {} })).toEqual([
+    'clone() gives a state unequal to the one it was given',
+  ]);
 });

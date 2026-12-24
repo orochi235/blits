@@ -47,6 +47,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkPatch` refuses a `clone` that shares a frozen callback and copies an object the callback also holds. The state held one object in two
+  places, and the copy held two.
+
 - `checkPatch` takes a `clone` that copies a callback along with the data it carries, such as a `count`. It refused a clone that shared
   such a callback and one that copied it, so no `clone` could pass. The copy must read the same: source, name, length, and
   `prototype`.
