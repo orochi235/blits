@@ -410,15 +410,16 @@ function readAll<I, O>(
     if (lanes !== null && lanes.queued > 0) lanes.pulls.flush(lanes);
     const folded = mix.foldWith(subject, scratch, head, laned, false);
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;
-    if (!inside) mix.keep(subject, pose as O, scratch, head);
-    else if (mix.moving) outdate(mix, head);
-    if (!inside) stampRest(mix, subject, pose as O);
+    // Before the pose is kept: a column that cannot hold its value throws, and the host never has it.
     for (const c of columns) writeValue(c, pose[c.key], n);
     if (staged !== undefined)
       for (let c = 0; c < columns.length; c++) {
         const col = columns[c] as Column;
         writeValue(col, pose[col.key], n, staged[c]);
       }
+    if (!inside) mix.keep(subject, pose as O, scratch, head);
+    else if (mix.moving) outdate(mix, head);
+    if (!inside) stampRest(mix, subject, pose as O);
     trail?.readThrough(n + 1);
     if (!live && !mix.projecting) readEarly(mix, subject);
   }

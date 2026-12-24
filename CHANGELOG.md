@@ -57,6 +57,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `pull` that throws over a column keeps no pose for that row.** A retarget from `'current'` started from it, though the host had never been
+  given it.
+
 - **`pull` reads the subjects it was handed, whatever a patch does to the array meanwhile.** One that took a subject out made `pull` read
   `undefined` in its place, and one that put another there had that one read.
 

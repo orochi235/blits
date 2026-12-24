@@ -351,6 +351,33 @@ it('keeps scalar channels and no zero-width vector in pull history', () => {
   expect(pose).not.toHaveProperty('p');
 });
 
+it.each([false, true])(
+  'retargets from the last pose pulled, not one whose pull threw, lanes %s',
+  (lanes) => {
+    type Pose = { x: number; list?: number[] };
+    const m = mix<Part, Pose>(kit<Pose>({ x: sum(), list: last<number[]>() }), {
+      retargets: true,
+      lanes,
+    });
+    const a = parts[0] as Part;
+    const h = m.cue({
+      patch: patch<Part, Pose>(1000, (p) => ({ x: p * 100, list: [1, 2] }), {
+        writes: ['x', 'list'],
+      }),
+    });
+    m.sync(100);
+    m.pull([a], { x: new Float64Array(1) });
+    m.sync(500);
+    expect(() => m.pull([a], { x: new Float64Array(1), list: new Float64Array(2) })).toThrow(
+      /width/,
+    );
+    h.weight = 0;
+    m.cue({ from: 'current', patch: keys(100, [{ at: 1, delta: { x: 100 } }]) });
+    m.sync(500);
+    expect(m.probe(a).x).toBe(10);
+  },
+);
+
 it('takes an empty column inside the buffer of another as overlapping nothing', () => {
   const x = column('x', [0, 0]);
   const p = { ...column('p', [], 0), out: new Float64Array(x.out.buffer, 8, 0) };
