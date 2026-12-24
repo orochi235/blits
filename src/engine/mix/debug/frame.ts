@@ -7,10 +7,11 @@ export function copyFrame<I, O>(frame: WatchedFrame<I, O>): WatchedFrame<I, O> {
   return {
     ...frame,
     probed: frame.probed.map((p) => ({ ...p, pose: copyPose(p.pose) })),
-    pulled: frame.pulled.map(({ subjects, columns, axes, ...rest }) => ({
+    pulled: frame.pulled.map(({ subjects, columns, axes, arrays, ...rest }) => ({
       ...rest,
       subjects: subjects.slice(),
       ...(axes === undefined ? {} : { axes: { ...axes } }),
+      ...(arrays === undefined ? {} : { arrays: { ...arrays } }),
       columns: Object.fromEntries(
         Object.entries(columns).map(([key, column]) => [key, column?.slice()]),
       ),

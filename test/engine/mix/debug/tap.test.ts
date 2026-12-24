@@ -85,6 +85,7 @@ describe('watching', () => {
         const column = pull.columns.x;
         if (column) column[0] = -1;
         if (pull.axes) pull.axes.x = 2;
+        if (pull.arrays) pull.arrays.x = true;
       }
     });
     const stopSecond = entry.watch((frame) => frames.push(frame));
@@ -99,7 +100,13 @@ describe('watching', () => {
       expect(frames[0]?.probed).toEqual([{ subject: a, pose: { x: 10 }, order: 0 }]);
       expect(frames[0]?.probed[0]?.subject).toBe(a);
       expect(frames[0]?.pulled).toEqual([
-        { subjects: [b], columns: { x: new Float64Array([10]) }, axes: { x: 1 }, order: 1 },
+        {
+          subjects: [b],
+          columns: { x: new Float64Array([10]) },
+          axes: { x: 1 },
+          arrays: { x: false },
+          order: 1,
+        },
       ]);
       expect(frames[0]?.pulled[0]?.subjects[0]).toBe(b);
     } finally {

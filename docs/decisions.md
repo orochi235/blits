@@ -463,11 +463,31 @@ DevTools extension's are in their READMEs.
   An arc is halved until its middle is within half the stroke's width of its chord, eight times at most so a mapping
   that jumps still ends, and the path breaks where `screen` gives no finite point. Affine mappings take the same path.
 - **What the panel draws over the page is followed by one frame loop** (2026-12-23, scour `panel.agent~b1` D53), which runs
-  while a subject is outlined, circles are on, or picking is armed with the pointer on the page. Scroll and resize events
-  and mix frames miss a page that lays out or animates with the mix paused. While picking, the app's `pick` runs each frame.
+  while a subject is outlined, circles are on, or picking is armed with the pointer in the document, over the panel too:
+  the panel can close or move away under a still pointer. Scroll and resize events and mix frames miss a page that lays
+  out or animates with the mix paused. While picking, the app's `pick` runs each frame the panel is not under the pointer.
+- **Picking asks the page what is under the pointer's coordinates, for a move, a frame, and a click alike**
+  (2026-12-23, scour `panel.protocol~b1` ids D27, D31). An event's own path is the capturing element while a pointer is
+  captured. It still decides that a click belongs to the panel, and what a click with no pointer behind it picks.
 - **A click with no pointer behind it picks only from its own path** (2026-12-23, scour `panel.agent~b2` D52). One from the
   keyboard has `detail` 0 and reports 0,0, so the app's `pick` is not asked about it. With no subject on the path the
   button keeps its activation and picking stays armed, rather than cancel both: the user has not pointed at anything.
+- **A watched pull says which of its channels are arrays** (2026-12-23, scour `panel.protocol~b1` ids D30), as
+  `Pulled.arrays`. A column one number wide looks the same for a number and an array of one. The panel guessed from
+  the channel's `kind`, which is a label the kit's author picks; the engine knows it from the rest and the channel.
+- **The panel's outline and circles are popovers in the top layer** (2026-12-23, scour `panel.protocol~b1` ids D29,
+  D34). There the viewport places them whatever the page's root does, and a dialog cannot cover them. The top layer is
+  stacked in the order things enter it, so they enter again when a dialog, popover or fullscreen element opens, on its
+  event or its `open` attribute, not by searching the page each frame. One that opens inside a shadow root gives no
+  sign outside it and covers them until they are next drawn afresh. Without popovers they stay fixed elements.
+- **The page side settles whose arm stands** (2026-12-23, scour `panel.protocol~b1` D36). Two panels on their own
+  connections each count `seq` from 1, so `arm` names its `viewer`, as `seek` does. The latest arm on wins whatever its
+  `seq`, and an off from a panel closing counts only for its own arm; the pick button's off names no viewer and always
+  counts. A panel does not give up its arm on hearing another's: that event can be older than an arm still on its way.
+- **A `dispose` made from inside a subscriber returns before its own events go out** (2026-12-23, scour
+  `panel.protocol~b1` D30), as any command sent there does. An event reaches every subscriber before the next one,
+  so the one being heard goes to the rest first, then `arming` off, and then the subscribers are let go. Sending the
+  teardown at once would keep `dispose` synchronous and lose the others an event.
 
 Pointer signals in the playground share a moving circle by radius. Custom easing functions
 are cached weakly by identity, so an inline closure does not consume a permanent cache slot.

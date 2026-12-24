@@ -24,7 +24,13 @@ afterEach(() => {
   for (const d of disposers.splice(0)) d();
   for (const el of document.querySelectorAll('[data-blits-panel]')) el.remove();
   document.body.innerHTML = '';
+  Reflect.deleteProperty(document, 'elementFromPoint');
 });
+
+/** Has `el` under every point, as nothing is in a DOM with no layout. */
+const under = (el: Element) => {
+  document.elementFromPoint = () => el;
+};
 
 function setup(opts: Parameters<typeof agent>[0] = {}) {
   const a = agent(opts);
@@ -285,6 +291,7 @@ describe('the agent', () => {
     const { a, last } = setup();
     a.send({ kind: 'arm', on: true });
     expect(last('arming')?.on).toBe(true);
+    under(inner);
     inner.dispatchEvent(
       new MouseEvent('click', { detail: 1, bubbles: true, clientX: 5, clientY: 5 }),
     );
@@ -324,6 +331,21 @@ describe('the agent', () => {
       { kind: 'arming', on: true, seq: 2 },
       { kind: 'arming', on: false, seq: 3 },
     ]);
+  });
+
+  it('says whose arm stands, by viewer, and keeps it from another viewer’s disarm', () => {
+    const { a, events } = setup();
+    const heard = () => events.splice(0).filter((e) => e.kind === 'arming');
+    heard();
+    a.send({ kind: 'arm', on: true, seq: 5, viewer: 'a' });
+    a.send({ kind: 'arm', on: true, seq: 1, viewer: 'b' });
+    a.send({ kind: 'arm', on: false, viewer: 'a' });
+    expect(heard()).toEqual([
+      { kind: 'arming', on: true, seq: 5, viewer: 'a' },
+      { kind: 'arming', on: true, seq: 1, viewer: 'b' },
+    ]);
+    a.send({ kind: 'arm', on: false });
+    expect(heard()).toEqual([{ kind: 'arming', on: false, seq: 1, viewer: 'b' }]);
   });
 
   it('picks through the app’s own function for subjects the DOM cannot see', () => {
@@ -711,6 +733,8 @@ it('picks a registered child in an open shadow root', () => {
   const id = last('mixes')?.mixes.find((x) => x.name === 'agent-shadow')?.id as number;
   a.send({ kind: 'mix', id });
   a.send({ kind: 'arm', on: true });
+  under(host);
+  Object.assign(shadow, { elementFromPoint: () => button });
   button.dispatchEvent(new MouseEvent('click', { detail: 1, composed: true, bubbles: true }));
   expect(last('picked')).toMatchObject({ mix: id, subject: expect.any(Number) });
 });
@@ -724,9 +748,11 @@ it('clears the page hover outline on entering the panel', () => {
   m.cue({ patch: clock, subjects: [el] });
   const { a } = setup({ ignore: panel, pick: () => el });
   a.send({ kind: 'arm', on: true });
+  under(el);
   el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
   const outline = () => document.querySelector('[data-blits-panel="outline"]');
   expect(outline()).not.toBeNull();
+  under(panel);
   panel.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
   expect(outline()).toBeNull();
 });

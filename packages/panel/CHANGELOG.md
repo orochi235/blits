@@ -98,6 +98,39 @@ section here.
 - The floating window scrolls to its panes in a short viewport, as a short docked panel does. The bar and the
   history note could fill it and leave the panes cut off.
 - Screen readers hear whether picking and circles are on, and which subject is picked. Only color said so.
+- A `subscribe` that throws because the app's `labelOf` did no longer calls the subscriber first, with part of
+  the state.
+- A `dispose` made from inside a subscriber lets the event it was made on reach every other subscriber, then
+  sends what taking the panel off raises. The others heard that first, and never the event itself.
+- A panel that subscribes to a `wireSource` just after another mix was picked is no longer sent the marks, voices,
+  subjects and hold of the mix before.
+- A later subscriber to a `wireSource` gets the samples of a source that never sends a `picked` event.
+- `serve` unsubscribes from its source when the snapshot for a refresh cannot be sent. Each failed refresh left
+  one more subscription that closing it did not end.
+- A subscriber to a `wireSource` that throws from the state it is first sent is let go when that state arrives
+  after `subscribe` returned: over a channel that answers later, as the extension's does, or from inside
+  another event. It stayed subscribed. `serve` marks the events that are that state.
+- Marks ahead show for a mix made by a copy of blits before `Watched.marks` while its clock ramps to a stop or
+  runs backward.
+- Closing or collapsing a panel no longer cancels the pick another panel armed over a connection of its own. `arm`
+  and `arming` carry an optional `viewer`, and an `arm` off that names one leaves another viewer's arm alone.
+- Hovering the row of an element that is hidden or off the page draws no outline. It drew one at the page's top
+  left corner.
+- Picking on the page goes by what is under the pointer while an element has the pointer captured, for the outline
+  and the click alike. A move outlined the element capturing it, and a click picked that.
+- Closing or moving the panel under a still pointer while picking outlines the subject it uncovers.
+- A `pick` callback that turns picking off while it answers a click leaves that click to the page and picks nothing.
+- The pick button turns off, and a click still picks, where the app's `outline` throws for a hovered row as picking
+  ends.
+- The outline and the circles show over an open dialog, popover or fullscreen element, and where their subjects are
+  on a page whose root element is transformed, filtered or contained. A dialog hid them, and such a root moved and
+  scaled them.
+- Where another watcher moves the mix on before the panel hears of a frame, the channels the host did not pull
+  plot as that frame had them, from history, or not at all. They plotted the newer frame's values, and the
+  voices' newer weights, at the older time.
+- A picked subject's plot on a grid starts within the ten seconds it is filled for, not up to one grid interval before.
+- A channel whose value is an array of one number keeps one line in the plots whether the host pulls or probes it.
+  Pulled, it plotted as `offset`, and probed as `offset[0]`, unless its `kind` was a `vec`.
 
 ## 3.0.0
 

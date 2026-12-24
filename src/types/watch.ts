@@ -265,6 +265,11 @@ export interface Pulled<I> {
   columns: { [channel: string]: Float64Array | undefined };
   /** Numbers per subject in each column. Older copies of blits may omit this. */
   axes?: { [channel: string]: number | undefined };
+  /**
+   * Whether each channel's value in a pose is an array, which one number wide the column cannot say.
+   * Older copies of blits may omit this.
+   */
+  arrays?: { [channel: string]: boolean | undefined };
   /** Its place among the frame's reads, as {@link Probed.order | `Probed.order`} numbers them. */
   order?: number;
 }
