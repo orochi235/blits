@@ -133,6 +133,36 @@ describe('the marks between two mix times', () => {
     ]);
   });
 
+  it('reads a mark announced behind the clocks memory has by the clock prepared for it', async () => {
+    for (const drops of [false, true]) {
+      const t = transport({ history: { ms: 100, tape, store: memoryStore() } });
+      const { marks } = made({ transport: t, name: `runs ${drops}` });
+      const { m: other, marks: dropped } = made({ transport: t, name: `drops ${drops}` });
+      for (const at of [0, 100]) t.sync(at);
+      t.rate = 2;
+      for (let at = 120; at <= 400; at += 20) t.sync(at);
+      // From the stretch at rate 1, whose clock is gone.
+      for (const at of [40, 50, 60]) t.announce('beat', { score: 's', at });
+      if (drops) t.drop(other);
+      for (let at = 420; at <= 600; at += 20) t.sync(at);
+      expect(marks(45, 55)).toEqual([]);
+      const live = t.rate;
+      await t.prepare(0);
+      expect(marks(45, 55)).toEqual([['beat', 50]]);
+      expect(marks()).toEqual([
+        ['beat', 40],
+        ['beat', 50],
+        ['beat', 60],
+      ]);
+      expect(dropped()).toEqual(marks());
+      expect(t.rate).toBe(live);
+      const before = marks();
+      t.seek(700);
+      expect(marks()).toEqual(before);
+      expect(dropped()).toEqual(before);
+    }
+  });
+
   it('has only what a dropped mix reached, and answers nothing before the first sync', () => {
     const t = transport({ history: { ms: 1000, tape } });
     const { m, marks } = made({ transport: t });
