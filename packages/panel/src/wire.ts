@@ -1,4 +1,4 @@
-import { tellEach, throwLater } from './deliver.js';
+import { Delivery } from './delivery.js';
 import type { Command, Event, Source } from './protocol.js';
 import { Samples } from './store.js';
 
@@ -12,7 +12,8 @@ export interface Wire {
   listen(fn: (text: string) => void): () => void;
 }
 
-type Message = { e: Event } | { c: Command } | { hello: true };
+/** `opening`: the event is part of the state that answers a hello. An older `serve` leaves it out. */
+type Message = { e: Event; opening?: boolean } | { c: Command } | { hello: true };
 
 /** JSON, keeping the numbers JSON has no word for: NaN and the infinities. */
 export function encode(value: unknown): string {
@@ -57,16 +58,12 @@ function message(text: string): Message | null {
 /**
  * The panel's side of a wire: a `Source` whose events come from `serve` on the other end. Asks
  * the other end for the state as it stands on its first subscriber, so nothing sent before the
- * panel was listening is missed. Additional subscribers get the latest state immediately.
+ * panel was listening is missed. Additional subscribers get the latest state immediately. A
+ * subscriber that throws from the state it is first sent is let go, however late the wire brings it,
+ * and its error thrown from `subscribe` where that is still running.
  */
 export function wireSource(wire: Wire): Source & { refresh(): void; close(): void } {
-  /** One subscription. While it is `opening`, what it throws is kept for its `subscribe` to throw. */
-  interface Subscriber {
-    fn: (event: Event) => void;
-    opening: boolean;
-    failed?: { error: unknown };
-  }
-  const subscribers = new Set<Subscriber>();
+  const delivery = new Delivery();
   /** The latest event of each kind but `samples`, which add up: `plotted` keeps those of the pick. */
   const latest = new Map<Event['kind'], Event>();
   const plotted = new Samples();
@@ -100,65 +97,37 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
     sampled
       ? [...latest.values(), { kind: 'samples', samples: plotted.all(), reset: true }]
       : [...latest.values()];
-  const pending: (() => void)[] = [];
   let closed = false;
-  let delivering = false;
-  const failed = (error: unknown, to: Subscriber) => {
-    if (!to.opening) return throwLater(error);
-    to.failed ??= { error };
-    subscribers.delete(to);
-  };
-  const deliver = (events: readonly Event[], to: readonly Subscriber[]) => {
-    pending.push(() => {
-      for (const event of events)
-        tellEach(
-          to,
-          (one) => {
-            if (subscribers.has(one)) one.fn(structuredClone(event));
-          },
-          failed,
-        );
-    });
-    if (delivering) return;
-    delivering = true;
-    try {
-      for (let i = 0; i < pending.length; i++) pending[i]?.();
-    } finally {
-      pending.length = 0;
-      delivering = false;
-    }
-  };
+  /** Whether a hello is being sent: what arrives meanwhile answers it, flagged or not. */
+  let asking = false;
+  const hear = delivery.unit(({ e, opening }: { e: Event; opening?: boolean }) => {
+    keep(e);
+    delivery.emit(e, asking || opening === true);
+  });
   const stop = wire.listen((text) => {
     const m = message(text);
     if (closed || m === null || !('e' in m) || !record(m.e)) return;
-    const event = m.e;
-    keep(event);
-    deliver([event], [...subscribers]);
+    hear(m);
   });
   const refresh = () => {
     if (closed) return;
     forget();
-    wire.send(encode({ hello: true }));
+    delivery.renew();
+    asking = true;
+    try {
+      wire.send(encode({ hello: true }));
+    } finally {
+      asking = false;
+    }
   };
   return {
     subscribe(fn) {
       if (closed) return () => {};
-      const own: Subscriber = { fn, opening: true };
-      const off = () => {
-        subscribers.delete(own);
-      };
-      subscribers.add(own);
-      try {
-        if (subscribers.size === 1) refresh();
-        else deliver(state(), [own]);
-        if (own.failed !== undefined) throw own.failed.error;
-      } catch (error) {
-        off();
-        throw error;
-      } finally {
-        own.opening = false;
-      }
-      return off;
+      const first = delivery.size === 0;
+      return delivery.subscribe(fn, (send) => {
+        if (first) refresh();
+        else for (const event of state()) send(event);
+      });
     },
     send(command) {
       if (closed) return;
@@ -169,14 +138,18 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
     close() {
       if (closed) return;
       closed = true;
-      subscribers.clear();
+      delivery.stop();
       forget();
       stop();
     },
   };
 }
 
-/** The page's side of a wire: hands `source`'s events across and its commands back. */
+/**
+ * The page's side of a wire: hands `source`'s events across and its commands back. What `source`
+ * sends while its `subscribe` runs goes as the state a panel opens with. One that sends its state
+ * later than that has it taken for changes, so a panel that throws from it stays subscribed.
+ */
 export function serve(source: Source, wire: Wire): () => void {
   let off: (() => void) | undefined;
   let stop: (() => void) | undefined;
@@ -205,7 +178,7 @@ export function serve(source: Source, wire: Wire): () => void {
       const unsubscribe = source.subscribe((e) => {
         if (closed || version !== epoch || unsent !== undefined) return;
         try {
-          wire.send(encode({ e }));
+          wire.send(encode(subscribing ? { e, opening: true } : { e }));
         } catch (error) {
           if (!subscribing) throw error;
           // Thrown through `subscribe`, it would lose what unsubscribes.

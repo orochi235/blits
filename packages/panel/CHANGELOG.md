@@ -97,6 +97,9 @@ section here.
 - A later subscriber to a `wireSource` gets the samples of a source that never sends a `picked` event.
 - `serve` unsubscribes from its source when the snapshot for a refresh cannot be sent. Each failed refresh left
   one more subscription that closing it did not end.
+- A subscriber to a `wireSource` that throws from the state it is first sent is let go when that state arrives
+  after `subscribe` returned: over a channel that answers later, as the extension's does, or from inside
+  another event. It stayed subscribed. `serve` marks the events that are that state.
 
 ## 3.0.0
 

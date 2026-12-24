@@ -488,3 +488,117 @@ it('replays the samples of a source that sends no pick', () => {
   expect(replayed([sent])).toEqual([sent]);
   expect(replayed([{ kind: 'mixes', mixes: [] }])).toEqual([{ kind: 'mixes', mixes: [] }]);
 });
+
+describe('a subscriber that throws from the state it is first sent', () => {
+  /** A subscriber that throws `name` from every event, and how many it heard. */
+  const throwing = (name: string) => {
+    const fn = () => {
+      fn.calls++;
+      throw new Error(name);
+    };
+    fn.calls = 0;
+    return fn;
+  };
+
+  /** Wire ends joined as `joined` does, holding what each sends until `flush`. */
+  function delayed() {
+    const [page, panel] = joined();
+    const held: (() => void)[] = [];
+    const later = (end: Wire): Wire => ({
+      send: (text) => held.push(() => end.send(text)),
+      listen: end.listen,
+    });
+    const flush = () => {
+      for (let next = held.shift(); next !== undefined; next = held.shift()) next();
+    };
+    return { page: later(page), panel: later(panel), flush };
+  }
+
+  it('is let go when the wire answers after `subscribe` returned', () => {
+    const { page, panel, flush } = delayed();
+    const a = agent();
+    const stop = serve(a, page);
+    const source = wireSource(panel);
+    try {
+      flush();
+      const bad = throwing('opening');
+      source.subscribe(bad);
+      const heard: Event[] = [];
+      source.subscribe((e) => heard.push(e));
+      expect(messages(thrownLater(flush))).toEqual(['opening']);
+      expect(heard.length).toBeGreaterThan(1);
+      source.send({ kind: 'circles', on: true });
+      flush();
+      expect(bad.calls).toBe(1);
+      expect(heard.at(-1)).toEqual({ kind: 'circles', on: true });
+    } finally {
+      source.close();
+      stop();
+      a.dispose();
+    }
+  });
+
+  it('is kept once that state is behind it, through a refresh too', () => {
+    const { page, panel, flush } = delayed();
+    const a = agent();
+    const stop = serve(a, page);
+    const source = wireSource(panel);
+    try {
+      let bad = false;
+      let calls = 0;
+      source.subscribe(() => {
+        calls++;
+        if (bad) throw new Error('late');
+      });
+      flush();
+      bad = true;
+      calls = 0;
+      source.refresh();
+      const errors = messages(thrownLater(flush));
+      expect(calls).toBeGreaterThan(1);
+      expect(errors).toHaveLength(calls);
+    } finally {
+      source.close();
+      stop();
+      a.dispose();
+    }
+  });
+
+  it('is let go when its subscribe was made from inside another event', () => {
+    const [page, panel] = joined();
+    const a = agent();
+    const stop = serve(a, page);
+    const source = wireSource(panel);
+    const bad = throwing('nested');
+    try {
+      let nested = false;
+      source.subscribe((e) => {
+        if (e.kind !== 'circles' || !e.on || nested) return;
+        nested = true;
+        source.subscribe(bad);
+      });
+      const errors = thrownLater(() => source.send({ kind: 'circles', on: true }));
+      expect(messages(errors)).toEqual(['nested']);
+      source.send({ kind: 'circles', on: false });
+      expect(bad.calls).toBe(1);
+    } finally {
+      source.close();
+      stop();
+      a.dispose();
+    }
+  });
+
+  it('is kept where an older page does not say what is state', () => {
+    const { page, panel, flush } = delayed();
+    const source = wireSource(panel);
+    const bad = throwing('old');
+    try {
+      source.subscribe(bad);
+      page.send(encode({ e: { kind: 'mixes', mixes: [] } }));
+      page.send(encode({ e: { kind: 'circles', on: true } }));
+      expect(messages(thrownLater(flush))).toEqual(['old', 'old']);
+    } finally {
+      source.close();
+    }
+  });
+});

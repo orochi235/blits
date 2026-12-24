@@ -4,17 +4,33 @@ import type { Event } from './protocol.js';
 interface Subscriber {
   readonly fn: (event: Event) => void;
   live: boolean;
+  /** Whether nothing newer than the state it opens with has reached it, or been asked for. */
+  opening: boolean;
+  heard: boolean;
+  /** Lets it go for what it threw from that state. */
+  readonly refuse: (error: unknown) => void;
 }
 
 interface Pending {
   readonly event: Event;
   readonly to: readonly Subscriber[];
-  /** Hears what a subscriber threw from its first snapshot, in place of `throwLater`. */
-  readonly failed?: (error: unknown) => void;
+  /** Hears what a subscriber threw from an event that is state, not a change to it. */
+  readonly failed?: (error: unknown, sub: Subscriber) => void;
 }
 
+const refuse = (error: unknown, sub: Subscriber) => sub.refuse(error);
+const refuseOpening = (error: unknown, sub: Subscriber) =>
+  sub.opening ? sub.refuse(error) : throwLater(error);
+
+const tell = (sub: Subscriber, { event, failed }: Pending) => {
+  if (!sub.live) return;
+  sub.heard = true;
+  if (failed === undefined) sub.opening = false;
+  sub.fn(structuredClone(event));
+};
+
 /**
- * Hands the agent's events to its subscribers in one order. Everything that sends an event runs as
+ * Hands a source's events to its subscribers in one order. Everything that sends an event runs as
  * a `unit`, and what it sends waits until the outermost one is done, so a subscriber never runs
  * inside a half-made change. An event reaches every subscriber before the next one does, and what
  * a subscriber's own command sends goes to the back. One that throws stops nothing: its error is
@@ -28,9 +44,23 @@ export class Delivery {
   private draining = false;
   private ended = false;
 
-  emit(event: Event): void {
-    if (!this.ended && this.subscribers.length > 0)
-      this.pending.push({ event, to: this.subscribers });
+  get size(): number {
+    return this.subscribers.length;
+  }
+
+  /**
+   * Sends `event` to every subscriber. `state`: it is part of the state as it stands, sent from
+   * elsewhere, so it belongs to the first snapshot of one that has heard nothing newer.
+   */
+  emit(event: Event, state = false): void {
+    if (this.ended || this.subscribers.length === 0) return;
+    const to = this.subscribers;
+    this.pending.push(state ? { event, to, failed: refuseOpening } : { event, to });
+  }
+
+  /** The state is about to be sent again: to a subscriber that has heard any, it is not its first. */
+  renew(): void {
+    for (const sub of this.subscribers) if (sub.heard) sub.opening = false;
   }
 
   /** Wraps `fn` as a unit, which throws only what `fn` threw. */
@@ -55,21 +85,26 @@ export class Delivery {
     fn: (event: Event) => void,
     snapshot: (send: (event: Event) => void) => void,
   ): () => void {
-    const sub: Subscriber = { fn, live: true };
-    const only = [sub];
     let subscribing = true;
     let refused: { error: unknown } | null = null;
-    const failed = (error: unknown) => {
-      this.remove(sub);
-      if (subscribing) refused = { error };
-      else throwLater(error);
+    const sub: Subscriber = {
+      fn,
+      live: true,
+      opening: true,
+      heard: false,
+      refuse: (error) => {
+        this.remove(sub);
+        if (subscribing) refused = { error };
+        else throwLater(error);
+      },
     };
+    const only = [sub];
     this.subscribers = [...this.subscribers, sub];
     try {
       this.unit(() => {
         try {
           snapshot((event) => {
-            if (!this.ended) this.pending.push({ event, to: only, failed });
+            if (!this.ended) this.pending.push({ event, to: only, failed: refuse });
           });
         } catch (error) {
           // Before the unit delivers the part of the state that was sent.
@@ -102,7 +137,13 @@ export class Delivery {
     if (!this.draining) this.drain();
   }
 
-  /** Lets every subscriber go at once, whatever is waiting or going out. */
+  /** Lets every subscriber go at once, and forgets what is waiting. */
+  stop(): void {
+    this.ended = true;
+    this.drop();
+    this.release();
+  }
+
   private release(): void {
     for (const sub of this.subscribers) sub.live = false;
     this.subscribers = [];
@@ -116,14 +157,8 @@ export class Delivery {
   private drain(): void {
     this.draining = true;
     for (let next = this.pending.shift(); next !== undefined; next = this.pending.shift()) {
-      const { event, to, failed } = next;
-      tellEach(
-        to,
-        (sub) => {
-          if (sub.live) sub.fn(structuredClone(event));
-        },
-        failed,
-      );
+      const now = next;
+      tellEach(now.to, (sub) => tell(sub, now), now.failed);
     }
     this.draining = false;
     if (this.ended) this.release();
