@@ -142,13 +142,16 @@ export function picking(
     const point = ev.detail === 0 ? null : { x: ev.clientX, y: ev.clientY };
     const path = point === null ? own : pathAt(point);
     if (inPanel(path)) return;
+    // The app's `pick` can disarm, arm again or dispose: the click is then no longer this arm's.
+    const arming = arms;
     let hit: ReturnType<typeof at>;
     try {
       hit = at(point, path);
     } catch {
-      arm(false);
+      if (arms === arming) arm(false);
       return;
     }
+    if (arms !== arming) return;
     if (point === null && hit === undefined) return;
     ev.preventDefault();
     ev.stopPropagation();
@@ -159,9 +162,12 @@ export function picking(
     if (ev.key === 'Escape') arm(false);
   };
   let armed = false;
+  /** Counts every arm and disarm, so one can be told from the next. */
+  let arms = 0;
   const arm = hooks.unit((on: boolean) => {
     if (on === armed) return;
     armed = on;
+    arms++;
     if (on) {
       document.addEventListener('pointermove', onMove, true);
       document.addEventListener('pointerout', onExit, true);

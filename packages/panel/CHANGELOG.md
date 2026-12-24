@@ -109,6 +109,7 @@ section here.
 - Picking on the page goes by what is under the pointer while an element has the pointer captured, for the outline
   and the click alike. A move outlined the element capturing it, and a click picked that.
 - Closing or moving the panel under a still pointer while picking outlines the subject it uncovers.
+- A `pick` callback that turns picking off while it answers a click leaves that click to the page and picks nothing.
 
 ## 3.0.0
 

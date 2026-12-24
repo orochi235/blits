@@ -213,3 +213,35 @@ it('hovers what the panel uncovers under a still pointer', () => {
   card.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
   expect(events).toEqual([]);
 });
+
+it('drops a click whose own `pick` disarmed picking, or armed it again', () => {
+  const el = document.body.appendChild(document.createElement('i'));
+  let during = () => {};
+  const { a, events } = setup([el], {
+    pick: () => {
+      during();
+      return el;
+    },
+  });
+  under(() => el);
+  const click = (then: () => void) => {
+    a.send({ kind: 'arm', on: true });
+    events.length = 0;
+    during = then;
+    const ev = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
+    el.dispatchEvent(ev);
+    return [ev.defaultPrevented, events.map((e) => (e.kind === 'arming' ? e.on : e.kind))];
+  };
+  const off = () => a.send({ kind: 'arm', on: false });
+  const again = () => {
+    off();
+    a.send({ kind: 'arm', on: true });
+  };
+  expect(click(off)).toEqual([false, [false]]);
+  expect(click(again)).toEqual([false, [false, true]]);
+  const throwing = () => {
+    again();
+    throw new Error('pick');
+  };
+  expect(click(throwing)).toEqual([false, [false, true]]);
+});
