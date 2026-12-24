@@ -216,6 +216,7 @@ function settle<I, O>(mix: Mixer<I, O>): void {
         if (out !== voice.outAt || !same(over, voice.outOver)) {
           voice.outAt = out;
           voice.outOver = over;
+          mix.markIx.cutMoved(mix, voice);
           noted(mix, voice);
           moved = true;
         }

@@ -196,6 +196,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
   fitting.report = report;
   if (end !== fitting.end) {
     fitting.end = end;
+    mix.markIx.cutMoved(mix, span);
     noted(mix, span);
     if (span.owner?.fitting) refit(mix, span.owner, from, historical);
   } else if (

@@ -215,3 +215,46 @@ it('lists when a voice no anchor had placed was canceled, and no start', () => {
     expect(read(after)[0]).toEqual(['start', 50]);
   }
 });
+
+describe('marks under an owner that leaves first', () => {
+  const child = (m: Mix<Part, Pose>, h: Handle<Part>) =>
+    Object.fromEntries(
+      m
+        .marks(-1, 1e9)
+        .filter((k) => k.voice === h.id)
+        .map((k) => [k.mark, k.timestamp]),
+    );
+
+  it('lists nothing past an owner’s fade, as it is set, moved and taken back', () => {
+    for (const nested of [false, true]) {
+      const m = mix<Part, Pose>(K);
+      m.sync(0);
+      const top = m.owns({});
+      const owner = nested ? m.owns({ owner: top }) : top;
+      const own = { owner, patch: still, fade: { in: 150, out: 20 } };
+      const h = m.cue({ ...own, marks: { early: 60, late: 200 } });
+      const late = m.cue({ owner, patch: still, start: 300 });
+      const all = { start: 0, early: 60, in: 150, late: 200, coast: 400, out: 400, end: 420 };
+      expect(child(m, h)).toEqual(all);
+      top.fade({ at: 100, over: 0 });
+      expect(child(m, h)).toEqual({ start: 0, early: 60, out: 100, end: 100 });
+      expect(child(m, late)).toEqual({ out: 100, end: 100 });
+      top.rise();
+      expect(child(m, h)).toEqual(all);
+      expect(child(m, late).start).toBe(300);
+      m.sync(50);
+      top.fade({ over: 120 });
+      expect(child(m, h)).toMatchObject({ in: 150, out: 170, end: 170 });
+      expect(child(m, h).late).toBeUndefined();
+    }
+  });
+
+  it('ends an arc where its owner is set to take it', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({});
+    const arc = m.arc({ owner, enter: { patch: still, duration: 50 }, hold: 'open' });
+    owner.fade({ at: 100, over: 30 });
+    expect(child(m, arc)).toEqual({ start: 0, in: 50, end: 130 });
+  });
+});

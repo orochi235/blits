@@ -77,22 +77,7 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     },
     hostOf: (t) => hostOf(mix, t),
     readingAt: (timestamp) => readingAt(mix, timestamp - mix.offset),
-    endOf: (voice) => {
-      let end = markOf(mix, voice, 'end');
-      for (let owner = voice.owner; owner !== null; owner = owner.owner) {
-        if (
-          owner.state !== 'done' &&
-          owner.out === null &&
-          !Number.isFinite(owner.outAt) &&
-          owner.fitting === null &&
-          owner.arc === null
-        )
-          continue;
-        const cutoff = markOf(mix, owner, 'end');
-        if (cutoff !== undefined && (end === undefined || cutoff < end)) end = cutoff;
-      }
-      return end;
-    },
+    endOf: (voice) => markOf(mix, voice, 'end'),
     refuseCancel: () => refuseInRead(mix, 'cancel a booker'),
     marks: (from, to) => listed(mix, from, to),
     voiceOf: (id) => cuedById(mix, id) ?? mix.unbooked.find((v) => v.id === id) ?? null,

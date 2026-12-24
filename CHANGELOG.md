@@ -39,6 +39,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `marks` lists nothing of a voice after an owner takes it out: with an owner fading, set to fade, or a span or an arc about to end, the
+  voice's marks past that are left out, and its `out` and `end` are no later. They were listed, and anchors placed by them, as if
+  the voice would play on, while `book` already stopped there.
+
 - Fading an arc as one part blends into the next starts from the pose it shows, and the blend plays on under the fade. It cut to one of the
   two at full weight. An exit that had begun to blend in now plays on through a fade, as one past its boundary did.
 

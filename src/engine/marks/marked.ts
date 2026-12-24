@@ -86,6 +86,11 @@ export class MarkIndex<I, O> {
     this.dirty.push(v.ref);
   }
 
+  /** An owner's fade was begun, set, moved or taken back, or a span's end moved, and with it where the marks of what it holds stop. */
+  cutMoved(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+    if (voice.holding !== null) this.clockMoved(mix, voice);
+  }
+
   /** Descendants read the owner’s new clock, including gone voices it no longer lists. */
   clockMoved(mix: Mixer<I, O>, owner: Voice<I, O>): void {
     this.moves++;
