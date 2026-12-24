@@ -153,11 +153,11 @@ export function stepOf(hold: HoldInfo): number {
   return grid > 0 ? grid : STEP_MS;
 }
 
-/** The grids the menu offers: the presets, and the mix's own, in place of one that reads the same. */
+/** The grids the menu offers: the presets, and the mix's own where it is none of them. */
 export function gridsWith(grid: number): number[] {
-  if (GRIDS.includes(grid) || !Number.isFinite(grid)) return GRIDS;
-  const others = GRIDS.filter((g) => gridOption(g) !== gridOption(grid));
-  return [...others, grid].sort((a, b) => a - b);
+  return GRIDS.includes(grid) || !Number.isFinite(grid)
+    ? GRIDS
+    : [...GRIDS, grid].sort((a, b) => a - b);
 }
 
 /** The picked mix's grid, beside the rate. */

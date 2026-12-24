@@ -92,6 +92,9 @@ section here.
   click on the page still picked, with no pick button showing.
 - The note over a mix without a tape offers stepping only once the clock is held and can step. While the
   clock was free it promised stepping to a mix paused at rate 0, which has none.
+- The grid menu keeps every preset beside a grid close to one, such as 33.334 ms beside 30/s, and names in
+  ms a grid that is no round rate. The close grid took the preset's place and its label, so the preset could
+  not be chosen.
 
 ## 3.0.0
 
