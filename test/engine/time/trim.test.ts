@@ -4,7 +4,13 @@ import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { markOf } from '../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { LIMIT, MOST } from '../../../src/engine/time/limits.js';
-import { originOf, ownerZone, turnsOf } from '../../../src/engine/time/map.js';
+import {
+  endReached,
+  lastRunBack,
+  originOf,
+  ownerZone,
+  turnsOf,
+} from '../../../src/engine/time/map.js';
 import type { Stint } from '../../../src/engine/time/stints.js';
 import { trimmed } from '../../../src/engine/time/trim.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
@@ -405,7 +411,13 @@ describe('an owner whose ramp turns it, under an owner that runs back', () => {
         const inner = m.owns({ owner: outer, start: over ? 0 : 100 });
         m.cue({ owner: inner, patch: beside, start: -1e4 });
         const start = over ? 0 : 100;
-        const h = m.cue({ owner: inner, patch: ten(), start, freeze: 'both', stagger: (s) => s.delay });
+        const h = m.cue({
+          owner: inner,
+          patch: ten(),
+          start,
+          freeze: 'both',
+          stagger: (s) => s.delay,
+        });
         const delays = Array.from({ length: 45 }, (_, i) => i * 10);
         for (const delay of [0, 440]) m.probe({ delay });
         const child = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
@@ -473,4 +485,83 @@ it('lists a ramp’s turn only where the ramp ran as far as it', () => {
   };
   expect(turns(true)).toEqual([]);
   expect(turns(false)).toEqual([100]);
+});
+
+describe('what a voice last went through, once its clocks are let go of', () => {
+  type Read = (m: Mixer<Part, Pose>, voice: Voice<Part, Pose>) => number | undefined;
+  interface Case {
+    spec: VoiceSpec<Part, Pose>;
+    /** What is done at each mix time, and from when its rate is written every 10 ms, by turns. */
+    at: Record<number, (h: Handle<Part>) => void>;
+    from: number;
+    rates: readonly number[];
+    read: Read;
+  }
+  const rate = (to: number) => (h: Handle<Part>) => {
+    h.rate = to;
+  };
+  const steps = (duration: number) => counted(duration);
+  const pass = patch<Part, Pose>(1000, () => ({ x: 10 }), { writes: ['x'] });
+  const turned = { patch: pass, loop: true, seek: 9500, rate: -1, marks: { m: 500 } } as const;
+  const mark: Read = (m, voice) => markOf(m, voice, 'm');
+  const end: Read = (m, voice) => endReached(voice, 100, m.now);
+  const back: Read = (m, voice) => lastRunBack(voice, 0, Number.NEGATIVE_INFINITY, m.now);
+  // To 200, back to 50, held, on to 150, and back to 100 or beside it.
+  const ended = (held: number): Case['at'] => ({
+    200: rate(-1),
+    350: rate(0),
+    360: rate(1),
+    460: rate(-1),
+    [held]: rate(0),
+  });
+  // Back from 3400, on by 3500 at the faster of two rates, and back to where it is left.
+  const marked = (held: number): Case['at'] => ({
+    6100: rate(0.5),
+    6200: rate(2),
+    6300: rate(-1),
+    [held]: rate(0),
+  });
+  const cases: Record<string, Case> = {
+    'an end, resting short of it': {
+      ...{ spec: { patch: steps(100), freeze: 'after' }, at: ended(530), from: 540 },
+      ...{ rates: [0.01, -0.01], read: end },
+    },
+    'an end, rested at and passed by a seek': {
+      ...{ spec: { patch: steps(100), freeze: 'after' }, from: 540, read: end },
+      ...{ at: { ...ended(510), 530: (h) => void h.seek(110, { state: 'keep' }) } },
+      ...{ rates: [0.01, -0.01] },
+    },
+    'an end, resting past it': {
+      ...{ spec: { patch: steps(100), freeze: 'after' }, at: ended(490), from: 540 },
+      ...{ rates: [0.01, -0.01], read: end },
+    },
+    'a start it freezes before, run back out of': {
+      ...{ spec: { patch: steps(1e9), freeze: 'before' }, from: 830, read: back },
+      ...{ at: { 400: rate(-1), 820: rate(1) }, rates: [0.01, -0.01, 0.02, -0.02] },
+    },
+    'a mark, short of it again': {
+      ...{ spec: turned, at: marked(6750), from: 6760, rates: [0.01, 0.02], read: mark },
+    },
+    'a mark, past it': {
+      ...{ spec: turned, at: marked(6310), from: 6320, rates: [0.01, 0.02], read: mark },
+    },
+  };
+  for (const [name, { spec, at, from, rates, read }] of Object.entries(cases))
+    it(`keeps when it went through ${name}`, () => {
+      const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+      m.sync(0);
+      m.cue({ patch: ten() });
+      const h = m.cue(spec);
+      const voice = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+      let before: number | undefined;
+      for (let t = FRAME; t <= from + 4 * MOST * FRAME; t += FRAME) {
+        m.sync(t);
+        at[t]?.(h);
+        if (t === from + 5 * FRAME) before = read(m, voice);
+        if (t >= from) h.rate = rates[(t / FRAME) % rates.length] as number;
+      }
+      expect(voice.stints?.length).toBeLessThan(3 * MOST);
+      expect(before).toBeGreaterThan(0);
+      expect(read(m, voice)).toBeCloseTo(before as number, 6);
+    });
 });

@@ -13,7 +13,7 @@ import {
 } from './map.js';
 import { ownerReadingAt } from './origin.js';
 import { startOf } from './place.js';
-import { type Before, orderOf, type Stint, soughtThen } from './stints.js';
+import { type Before, nextBelow, orderOf, type Stint, soughtThen, stintCount } from './stints.js';
 
 /** A stretch of elapsed time, its ends included. */
 type Zone = [from: number, to: number];
@@ -48,10 +48,44 @@ interface Answer {
 }
 
 /**
+ * Elapsed times read by when the clock last went through them, forward in mix time for a `way` of 1
+ * and back for -1: what `endReached`, `lastRunBack` and `crossing` are asked of a voice.
+ */
+interface Ask {
+  readonly way: 1 | -1;
+  /** In order and apart. */
+  readonly zones: Zone[];
+  /** Whether being taken past one by a seek counts as going through it. */
+  readonly jumps: boolean;
+  /** Whether nothing before the voice's last seek is looked at. */
+  readonly sinceSeek: boolean;
+}
+
+/** A stretch of an ask's times, and which leg last went through it; -1 for none. */
+interface Passed {
+  readonly from: number;
+  readonly to: number;
+  readonly leg: number;
+}
+
+/** An ask, and what answers it now and at the first leg past the stints let go of, both in order. */
+interface Asked {
+  readonly ask: Ask;
+  readonly now: readonly Passed[];
+  readonly cut: readonly Passed[];
+}
+
+/** What a clock read as it ran on. */
+type Run = Pick<Leg, 'first' | 'last' | 'low' | 'peak'>;
+
+/** Whether reading `runs` in place of what was played up to a leg would answer an ask that leg does not. */
+type Misread = (runs: readonly Run[], from: number, to: number) => boolean;
+
+/**
  * What a voice keeps of its first `count` stints as it lets go of the rest: those that date an elapsed
  * time, for a record that counts from the voice's first reading or for a stateful one since the last
- * rebuild and seek back, and those an end was last reached from. Each run of others it played through
- * becomes one stint that reads what the first began at and the last ended at.
+ * rebuild and seek back, and those it last went through an end or a mark on. Each run of others it played through becomes one stint that reads what the
+ * first began at and the last ended at.
  *
  * Past `MOST`, neighbors are joined, so a voice whose rate is written every frame keeps no more the
  * longer it plays: docs/decisions.md says what that gives up.
@@ -68,28 +102,46 @@ export function trimmed<I, O>(
   const rebuiltAt = (voice.log?.[0] ?? voice).rebuiltAt ?? Number.NEGATIVE_INFINITY;
   const legs = legsOf(voice, stints, opened);
   const { answers, reached } = dating(legs, rebuiltAt);
-  const zone = endsOf(voice);
-  const ending = endings(legs, zone, rebuiltAt);
-  // A voice that began running back and turned dates its marks where it last ran forward through them.
-  const marked = marksOf(voice);
-  if (marked.last) for (const e of marked.at) ending.push(...endings(legs, [e, e], rebuiltAt));
+  // What it reads now, and what it read when the last of these was in force, where a seek back can go.
+  const ending = new Set<number>();
+  const later = legs.findIndex((leg) => leg.in >= count);
+  const played = later < 0 ? legs.length : later;
+  const asked = asksOf(voice).map((ask): Asked => {
+    const cut = passes(legs, played, stints, ask, rebuiltAt, ending);
+    // Only an owner takes a voice onto one of these once it was given all of them.
+    if (voice.owner === null) return { ask, now: cut, cut };
+    return { ask, now: passes(legs, legs.length, stints, ask, rebuiltAt, ending), cut };
+  });
+  const misread: Misread = (runs, from, to) =>
+    misreads(asked, legs, stints, played, runs, from, to);
+  // The lowest it read, which says which pass its marks are read in once it turns forward.
+  if (marksOf(voice, true).last) {
+    let lowest: Leg | undefined;
+    for (const leg of legs) if (leg.low < (lowest?.low ?? Infinity)) lowest = leg;
+    if (lowest !== undefined) ending.add(lowest.on);
+  }
   const needed = new Array<boolean>(stints.length).fill(false);
   needed[0] = true;
   for (const { on } of answers) needed[on] = true;
   for (const on of ending) needed[on] = true;
-  const ahead = aheadOf(voice, stints);
-  for (const i of ahead) needed[i] = true;
+  const held = heldBy(voice, stints, count);
+  for (const i of held) needed[i] = true;
 
-  const items = thinned(stints, count, legs, needed, reached, rebuiltAt);
+  const items = thinned(stints, count, legs, needed, reached, rebuiltAt, misread);
   if (items.length <= MOST) return items.map(({ stint }) => stint);
-  const pinned = new Set([...ending, ...ahead]);
   const zones = zonesOf(voice);
-  const dates = new Set(pinned);
+  const dates = new Set([...ending, ...held]);
   for (const { on, base, peak } of answers) if (within(zones, base, peak)) dates.add(on);
-  let out = joined(items, MOST, dates, count);
-  if (out.length > LIMIT) out = joined(out, LIMIT, new Set(ahead), count);
-  // What an owner took back and forth can't be joined; the oldest of it goes.
-  if (out.length > LIMIT) out = [out[0] as Item, ...out.slice(1 - LIMIT)];
+  let out = joined(items, MOST, dates, count, misread);
+  if (out.length > LIMIT) out = joined(out, LIMIT, held, count, misread);
+  if (out.length > LIMIT) {
+    // What an owner took back and forth can't be joined; the oldest of it goes.
+    let spare = LIMIT - 1 - held.size;
+    const keeps = out.map(() => false);
+    for (let i = out.length - 1; i >= 0; i--)
+      keeps[i] = i === 0 || held.has((out[i] as Item).first) || spare-- > 0;
+    out = out.filter((_, i) => keeps[i]);
+  }
   return out.map(({ stint }) => stint);
 }
 
@@ -318,40 +370,205 @@ function endsOf<I, O>(voice: Voice<I, O>): Zone | null {
   return [span + Math.min(0, soonest), span + latest];
 }
 
-/** The stints that were the last short of a time in `zone`, and those that took it on from there. */
-function endings(legs: readonly Leg[], zone: Zone | null, rebuiltAt: number): number[] {
-  const out: number[] = [];
-  if (zone === null) return out;
-  let least = Infinity;
-  for (let i = legs.length - 1; i >= 0 && least > zone[0]; i--) {
-    const leg = legs[i] as Leg;
-    if (!counts(leg, rebuiltAt)) break;
-    if (leg.low >= least) continue;
-    if (leg.low <= zone[1]) {
-      out.push(leg.on);
-      const next = legs[i + 1];
-      if (next !== undefined) out.push(next.on);
-    }
-    least = leg.low;
+/** The times a voice is read by when its clock last went through them, by every reader that asks so. */
+function asksOf<I, O>(voice: Voice<I, O>): Ask[] {
+  const { span, soonest, latest, arc } = voice;
+  const asks: Ask[] = [];
+  const add = (way: 1 | -1, zones: Zone[], how: { jumps?: boolean; sinceSeek?: boolean } = {}) => {
+    const real = zones.filter(([from, to]) => Number.isFinite(from) && Number.isFinite(to));
+    if (real.length > 0)
+      asks.push({ way, zones: apart(real), jumps: false, sinceSeek: false, ...how });
+  };
+  // Where its subjects step to: `endReached` and `lastRunBack`.
+  const ends = endsOf(voice);
+  if (ends !== null) add(1, [ends], { jumps: true });
+  const owned = voice.owner !== null;
+  if (voice.holdsFirst && !voice.beginless)
+    add(-1, [[Math.min(0, soonest), latest]], { jumps: owned, sinceSeek: !owned });
+  // Its marks, once it has turned forward from running back, and where it coasts and its arc ends.
+  const marks = marksOf(voice, true);
+  const through: Zone[] = marks.last ? marks.at.map((e) => [e, e]) : [];
+  if (voice.holding === null && voice.fitting === null) {
+    through.push([span + latest, span + latest]);
+    if (!voice.beginless) add(-1, [[soonest, soonest]]);
   }
-  return out;
+  if (arc !== null) {
+    const end = arc.enter + voice.hold + arc.exit;
+    through.push([end, end]);
+  }
+  add(1, through);
+  return asks;
 }
 
-/** The stints a voice's owner has yet to bring it to, which nothing written since hides. */
-function aheadOf<I, O>(voice: Voice<I, O>, stints: readonly Stint[]): number[] {
-  const out: number[] = [];
-  if (voice.owner === null) return out;
-  const on = stints.findIndex(({ n }) => n === voice.stint);
-  if (on < 0) return out;
-  // The one it runs on is as its own fields have it.
-  out.push(on);
-  let least = Infinity;
-  for (let i = stints.length - 1; i > on; i--) {
-    const { from } = stints[i] as Stint;
-    if (from < least && from > (stints[on] as Stint).from) out.push(i);
-    least = Math.min(least, from);
+/** The elapsed times a run went through one way, where it did, by as many turns as a ramp makes. */
+function wayOf({ first, last, low, peak }: Run, way: 1 | -1): Zone | null {
+  const turn = peak > Math.max(first, last) ? peak : low < Math.min(first, last) ? low : last;
+  if ((turn - first) * way > 0) return way > 0 ? [first, turn] : [turn, first];
+  if ((last - turn) * way > 0) return way > 0 ? [turn, last] : [last, turn];
+  return null;
+}
+
+/**
+ * Which of the first `count` legs last went through each of an ask's times, its stints added to
+ * `pinned`: those it ran on, and the two a seek took it between.
+ */
+function passes(
+  legs: readonly Leg[],
+  count: number,
+  stints: readonly Stint[],
+  { way, zones, jumps, sinceSeek }: Ask,
+  rebuiltAt: number,
+  pinned: Set<number>,
+): Passed[] {
+  const open = zones.map(([from, to]): Zone => [from, to]);
+  const out: Passed[] = [];
+  const take = (from: number, to: number, slack: number, leg: number, on: readonly number[]) => {
+    let i = firstPast(open, from - slack);
+    // Within rounding of an end of it, this can be what a search finds, or can not be.
+    if (i < open.length && (open[i] as Zone)[0] <= to + slack) for (const k of on) pinned.add(k);
+    for (; i < open.length && (open[i] as Zone)[0] <= to; ) {
+      const [a, b] = open[i] as Zone;
+      if (b < from) {
+        i++;
+        continue;
+      }
+      out.push({ from: Math.max(a, from), to: Math.min(b, to), leg });
+      const left: Zone[] = [];
+      if (a < from) left.push([a, from]);
+      if (b > to) left.push([to, b]);
+      open.splice(i, 1, ...left);
+      i += left.length;
+    }
+  };
+  for (let i = count - 1; i >= 0 && open.length > 0; i--) {
+    const leg = legs[i] as Leg;
+    if (!counts(leg, rebuiltAt)) break;
+    const prior = legs[i - 1];
+    const { sought } = stints[leg.on] as Stint;
+    // How far it reads within rounding of the time it was left.
+    const slope = leg.b === leg.a ? 0 : (leg.last - leg.first) / (leg.b - leg.a);
+    const slack = 1e-9 * (Math.max(1, Math.abs(leg.a), Math.abs(leg.b)) * Math.abs(slope) + 1);
+    // Most are clear of all that is left.
+    const least = (open[0] as Zone)[0] - slack;
+    const most = (open[open.length - 1] as Zone)[1] + slack;
+    const was = jumps && prior !== undefined ? prior.last : leg.first;
+    if (
+      !(sinceSeek && sought) &&
+      (Math.max(leg.peak, was) < least || Math.min(leg.low, was) > most)
+    )
+      continue;
+    const ran = wayOf(leg, way);
+    const over = prior === undefined ? 0 : (leg.first - prior.last) * way;
+    if (ran !== null) {
+      // Sought back to just there, it was already past it.
+      if (jumps && sought && over < 0 && way > 0 && ran[0] === leg.first) ran[0] = past(ran[0]);
+      if (ran[0] <= ran[1]) take(ran[0], ran[1], slack, i, [leg.on]);
+    }
+    if (sinceSeek && sought) {
+      pinned.add(leg.on);
+      break;
+    }
+    if (!jumps || prior === undefined || !(over > 0) || !counts(prior, rebuiltAt)) continue;
+    if (!leg.landed && !sought && !(stints[prior.on] as Stint).sought) continue;
+    const from = Math.min(prior.last, leg.first);
+    take(from, Math.max(prior.last, leg.first), 0, i, [prior.on, leg.on]);
   }
-  return out;
+  for (const [from, to] of open) out.push({ from, to, leg: -1 });
+  return out.sort((x, y) => x.from - y.from || x.to - y.to);
+}
+
+/** Whether an ask's times between `from` and `to` were last gone through before the leg at `leg`. */
+function passedBefore(passed: readonly Passed[], from: number, to: number, leg: number): boolean {
+  let lo = 0;
+  let hi = passed.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((passed[mid] as Passed).to < from) lo = mid + 1;
+    else hi = mid;
+  }
+  for (; lo < passed.length && (passed[lo] as Passed).from <= to; lo++) {
+    const p = passed[lo] as Passed;
+    // A stretch that only touches this one is read from its own side.
+    if (p.leg < leg && (p.from === p.to || (p.from < to && p.to > from))) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether `runs`, the last of them last, read in place of the legs from `from` to `to`, would go
+ * through a time an ask has last gone through before them, or have the seek after them do so.
+ */
+function misreads(
+  asked: readonly Asked[],
+  legs: readonly Leg[],
+  stints: readonly Stint[],
+  played: number,
+  runs: readonly Run[],
+  from: number,
+  to: number,
+): boolean {
+  const next = legs[to + 1];
+  const { last } = runs[runs.length - 1] as Run;
+  const lands = next !== undefined && (next.landed || (stints[next.on] as Stint).sought);
+  for (const { ask, now, cut } of asked) {
+    const { way, jumps } = ask;
+    for (const run of runs) {
+      const ran = wayOf(run, way);
+      if (ran === null) continue;
+      // One that stops within rounding of a time would be found to have got there.
+      if (passedBefore(from < played ? cut : now, shortOf(ran[0]), past(ran[1]), from)) return true;
+    }
+    if (!jumps || !lands || !((next.first - last) * way > 0)) continue;
+    const passed = to + 1 < played ? cut : now;
+    if (passedBefore(passed, Math.min(last, next.first), Math.max(last, next.first), to + 1))
+      return true;
+  }
+  return false;
+}
+
+/**
+ * Of the first `count` stints, the one a voice runs on, and those its owner has yet to bring it to,
+ * which nothing written since hides.
+ */
+function heldBy<I, O>(voice: Voice<I, O>, stints: readonly Stint[], count: number): Set<number> {
+  const held = new Set<number>();
+  if (voice.owner === null) return held;
+  let given = -1;
+  // The lowest local time one run on applies from, of the controls that had been given as many.
+  let least = Infinity;
+  const ahead = () => {
+    if (least === Infinity) return;
+    let k = numbered(stints, given - 1);
+    for (; k >= 0 && (stints[k] as Stint).from > least; k = nextBelow(stints, k))
+      if (k < count) held.add(k);
+  };
+  const add = (had: number | undefined, stint: number | undefined) => {
+    if (had === undefined || stint === undefined) return;
+    if (had !== given) {
+      ahead();
+      given = had;
+      least = Infinity;
+    }
+    const on = numbered(stints, stint);
+    if (on < 0 || on >= count || (stints[on] as Stint).n !== stint) return;
+    held.add(on);
+    least = Math.min(least, (stints[on] as Stint).from);
+  };
+  add(stintCount(stints), voice.stint);
+  ahead();
+  return held;
+}
+
+/** Where in a list the last stint numbered no more than `n` is; -1 for none. */
+function numbered(stints: readonly Stint[], n: number): number {
+  let lo = 0;
+  let hi = stints.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((stints[mid] as Stint).n <= n) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
 }
 
 /** A stint as it is kept, and what it was played through as, where its owner's clock only ran on. */
@@ -361,6 +578,8 @@ interface Item {
   readonly first: number;
   readonly last: number;
   readonly leg: Pick<Leg, 'a' | 'b' | 'first' | 'last' | 'peak'> | null;
+  /** The first and last of the legs it was played through. */
+  readonly legs: readonly [first: number, last: number];
   readonly needed: boolean;
 }
 
@@ -372,6 +591,7 @@ function thinned(
   needed: readonly boolean[],
   reached: Reached,
   rebuiltAt: number,
+  misread: Misread,
 ): Item[] {
   const played: number[][] = Array.from({ length: count }, () => []);
   // The least read after each leg, and the least a seek after it landed on.
@@ -394,6 +614,8 @@ function thinned(
     const mine = played[i] as number[];
     const only = mine.length === 1 ? (legs[mine[0] as number] as Leg) : null;
     const leg = only !== null && only.in === i && only.b >= only.a ? only : null;
+    const j = mine[0] ?? -1;
+    const item = { stint, first: i, last: i, leg, legs: [j, j], needed: needed[i] } as Item;
     if (!needed[i]) {
       const spare = mine.every((j) => {
         const l = legs[j] as Leg;
@@ -401,25 +623,41 @@ function thinned(
         if (held === null || held.peak > (reached.most[j] as number)) return false;
         if (!counts(l, rebuiltAt)) return true;
         const floor = Math.min(l.low, (l.landed ? lands[j] : least[j]) as number);
-        return held.peak <= (reached.since[j] as number) && held.low >= floor;
+        if (held.peak > (reached.since[j] as number) || held.low < floor) return false;
+        return !misread(held.runs, j, j);
       });
       if (spare) continue;
       const prior = out[out.length - 1];
-      if (leg !== null && prior?.leg && !prior.needed && prior.leg.b === leg.a) {
-        out[out.length - 1] = join(prior, { stint, first: i, last: i, leg, needed: false }, false);
+      if (
+        leg !== null &&
+        prior?.leg &&
+        !prior.needed &&
+        prior.leg.b === leg.a &&
+        !misread([straight(prior.leg.first, leg.last)], prior.legs[0], j)
+      ) {
+        out[out.length - 1] = join(prior, item, false);
         kept[kept.length - 1] = (out[out.length - 1] as Item).stint;
         continue;
       }
     }
-    out.push({ stint, first: i, last: i, leg, needed: needed[i] as boolean });
+    out.push(item);
     kept.push(stint);
   }
   return out;
 }
 
+/** What a clock run straight from `first` to `last` reads. */
+function straight(first: number, last: number): Run {
+  return { first, last, low: Math.min(first, last), peak: Math.max(first, last) };
+}
+
 /** What `kept` would read over a leg's stretch, with its own stint gone; null for what can't be said. */
-function replaced(kept: readonly Stint[], { a, b }: Leg): { low: number; peak: number } | null {
+function replaced(
+  kept: readonly Stint[],
+  { a, b }: Leg,
+): { low: number; peak: number; runs: Run[] } | null {
   if (kept.length === 0) return null;
+  const runs: Run[] = [];
   const from = Math.min(a, b);
   const to = Math.max(a, b);
   let low = Infinity;
@@ -427,10 +665,12 @@ function replaced(kept: readonly Stint[], { a, b }: Leg): { low: number; peak: n
   for (let t = to; ; ) {
     const k = covering(kept, kept.length - 1, t);
     const s = kept[k] as Stint;
-    const read = rangeOf(s, Math.max(from, s.from), t);
+    const least = Math.max(from, s.from);
+    const read = b < a ? rangeOf(s, t, least) : rangeOf(s, least, t);
+    runs.push(read);
     low = Math.min(low, read.low);
     peak = Math.max(peak, read.peak);
-    if (k === 0 || s.from <= from) return { low, peak };
+    if (k === 0 || s.from <= from) return { low, peak, runs: b < a ? runs : runs.reverse() };
     // Just short of where it applies, the one before it does.
     const below = s.from - 1e-9 * Math.max(1, Math.abs(s.from));
     if (!(below < t)) return null;
@@ -443,9 +683,15 @@ function replaced(kept: readonly Stint[], { a, b }: Leg): { low: number; peak: n
  * joined pair runs straight from where the first began to where the second ended, so an origin on it
  * is off by less than the pair lasted. Only neighbors with no stint let go of between them or after
  * them are joined, so a joined clock reads only where the two read. Those in `fixed`, by where they were
- * in the list, stay as they are; `count` were given in all.
+ * in the list, stay as they are, as do those `misread` joined; `count` were given in all.
  */
-function joined(items: Item[], most: number, fixed: ReadonlySet<number>, count: number): Item[] {
+function joined(
+  items: Item[],
+  most: number,
+  fixed: ReadonlySet<number>,
+  count: number,
+  misread: Misread,
+): Item[] {
   let all = items;
   while (all.length > most) {
     const lasts: number[] = [];
@@ -463,7 +709,8 @@ function joined(items: Item[], most: number, fixed: ReadonlySet<number>, count: 
         // a stint let go of between them or after them instead of what that one read.
         q.first !== p.last + 1 ||
         ((all[i + 2] as Item | undefined)?.first ?? count) !== q.last + 1 ||
-        q.leg.a !== p.leg.b;
+        q.leg.a !== p.leg.b ||
+        misread([straight(p.leg.first, joinedTo(p.leg, q.leg))], p.legs[0], q.legs[1]);
       lasts.push(apart ? Infinity : (q.leg as Leg).b - (p.leg as Leg).a);
     }
     let over = all.length - most;
@@ -482,18 +729,24 @@ function joined(items: Item[], most: number, fixed: ReadonlySet<number>, count: 
   return all;
 }
 
+/** What two neighbors joined read last: the most either did, or what the second ended at where neither read on. */
+function joinedTo(p: NonNullable<Item['leg']>, q: NonNullable<Item['leg']>): number {
+  const most = Math.max(p.peak, q.peak);
+  return most > p.first ? most : q.last;
+}
+
 /** Two neighbors as one, straight from where the first began to where the second ended, or with `peak` to the most they read. */
 function join(p: Item, q: Item, peak: boolean): Item {
   const from = p.leg as Leg;
   const to = q.leg as Leg;
-  const most = Math.max(from.peak, to.peak);
-  const last = peak && most > from.first ? most : to.last;
+  const last = peak ? joinedTo(from, to) : to.last;
   const over = to.b - from.a;
   const { clockSince: _, again: __, ...rest } = q.stint;
   const { from: applies, since, n, sought, again } = p.stint;
   return {
     first: p.first,
     last: q.last,
+    legs: [p.legs[0], q.legs[1]],
     needed: p.needed || q.needed,
     leg: { a: from.a, b: to.b, first: from.first, last, peak: Math.max(from.first, last) },
     stint: {
@@ -514,25 +767,33 @@ function join(p: Item, q: Item, peak: boolean): Item {
 /** Whether any of `zones`, in order and apart, meets the times after `from` up to `to`. */
 function within(zones: readonly Zone[], from: number, to: number): boolean {
   if (!(to > from)) return false;
+  let i = firstPast(zones, from);
+  if (i < zones.length && (zones[i] as Zone)[1] === from) i++;
+  return i < zones.length && (zones[i] as Zone)[0] <= to;
+}
+
+/** Where the first of `zones`, in order, that ends no sooner than `from` is. */
+function firstPast(zones: readonly Zone[], from: number): number {
   let lo = 0;
   let hi = zones.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if ((zones[mid] as Zone)[1] <= from) lo = mid + 1;
+    if ((zones[mid] as Zone)[1] < from) lo = mid + 1;
     else hi = mid;
   }
-  return lo < zones.length && (zones[lo] as Zone)[0] <= to;
+  return lo;
 }
 
 /**
  * The elapsed times a voice's marks are read at, in the pass the mark reader takes them from; `last`
- * where it reads them where its clock last ran forward through them, not where it first read them.
+ * where it reads them where its clock last ran forward through them, not where it first read them. With
+ * `ahead`, as one that began running back will read them once it runs forward.
  */
-function marksOf<I, O>(voice: Voice<I, O>): { at: number[]; last: boolean } {
+function marksOf<I, O>(voice: Voice<I, O>, ahead = false): { at: number[]; last: boolean } {
   const marks = voice.spec.marks;
   const start = marks === undefined ? Number.NaN : startOf(voice, true);
   if (marks === undefined || !Number.isFinite(start)) return { at: [], last: false };
-  const { from, turnedForward } = markStart(voice, start);
+  const { from, turnedForward } = markStart(voice, start, ahead);
   const at: number[] = [];
   for (const mark of Object.values(marks) as number[]) {
     const e = markElapsed(voice, from, mark);
@@ -546,7 +807,12 @@ function marksOf<I, O>(voice: Voice<I, O>): { at: number[]; last: boolean } {
  * its subjects' delays, where they freeze, its marks, and its children's own. In order and apart.
  */
 function zonesOf<I, O>(voice: Voice<I, O>): Zone[] {
-  const all = zonesIn(voice).sort((a, b) => a[0] - b[0]);
+  return apart(zonesIn(voice));
+}
+
+/** `zones` in order, those that meet as one. */
+function apart(zones: Zone[]): Zone[] {
+  const all = zones.sort((a, b) => a[0] - b[0]);
   const out: Zone[] = [];
   for (const z of all) {
     const last = out[out.length - 1];

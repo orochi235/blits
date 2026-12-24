@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A frozen voice keeps the state it stopped with, and a voice's marks and `coast` their times, however often its rate is written
+  after. The clock it last ran through an end, a start or a mark on could be let go of where it now stood short of it, rested at
+  it, or had run back out of its start, and a frozen subject was then stepped to a later time, or a mark moved.
 - A child keeps the date of what it read just before an owner above its own ran that owner back out of its start, however often
   its rate is written after. The clock that dated it could be let go of, and a staggered subject then started over.
 - A voice sought in the frame its mix went inert, then given a new rate while it slept, keeps its state from the seek. The wake
