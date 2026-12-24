@@ -5,7 +5,7 @@ import type { Composition } from '@pg/blits/composition';
 import { Player } from '@pg/blits/player';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { comp, play, subjects } from './helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -17,13 +17,13 @@ afterEach(() => {
 });
 
 /** The live panel over `c`, played to 600 ms. */
-function shown(c: Composition, until = 600) {
+function shown(c: Composition, until = 600, onComp: (c: Composition) => void = () => {}) {
   const player = new Player(() => compile(c, subjects), subjects);
   play(player, until);
   const host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
   const nothing = () => {};
-  const props = { player, comp: c, onComp: nothing, live: true, onActed: nothing };
+  const props = { player, comp: c, onComp, live: true, onActed: nothing };
   act(() => root?.render(createElement(EventsPanel, props)));
   /** A table's rows, each by its column headers. */
   const rows = (label: string) => {
@@ -68,6 +68,18 @@ it('announces the name as typed, as an authored mark does, so an anchor on it he
   act(() => now?.click());
   const marks = player.built.mix.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY);
   expect(marks.map((m) => m.name)).toEqual(['beat ']);
+});
+
+it('turns the booker’s own clock on and off by a checkbox', () => {
+  const set = (c: Composition) => {
+    const onComp = vi.fn();
+    const { host } = shown(c, 20, onComp);
+    const name = 'input[type=checkbox][aria-label="book on a clock of its own"]';
+    act(() => host.querySelector<HTMLInputElement>(name)?.click());
+    return onComp.mock.calls.map(([next]) => next.book?.clock);
+  };
+  expect(set(comp([]))).toEqual([{ rate: 1 }]);
+  expect(set({ ...comp([]), book: { clock: { rate: 2 } } })).toEqual([undefined]);
 });
 
 it.each([
