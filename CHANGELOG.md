@@ -39,6 +39,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Releasing an arc whose clock stands still or runs back ends its hold at the release. Its `coast`, `out` and `end`, and the start of its
+  exit, were dated when the clock first read that time, before the release was made, and one running back never left.
+
 - The end of an arc's part goes by whether motion is reduced as its blend is played. A setting turned on or off since the last sync did not
   move an `end` still ahead until the next one, and one turned on later moved an `end` already past, dropping marks the part had reached.
 

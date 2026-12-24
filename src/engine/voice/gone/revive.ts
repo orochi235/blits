@@ -31,7 +31,7 @@ import { freshOf, rememberKey } from '../records/held.js';
 import { trackStaggers } from '../stagger/ledger.js';
 import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
 import { motionOwner } from '../stagger/strays.js';
-import { type Controls, type Ramp, type Rise, Voice } from '../voice.js';
+import { type Controls, type Ramp, type Release, type Rise, Voice } from '../voice.js';
 import { pageVoiceReleases, subjectsOf } from './lives.js';
 
 /** A voice that has left, as plain data: the descriptor it was cued with, its controls and its records. */
@@ -62,6 +62,8 @@ interface PackedVoice {
   /** Absent with no rebuild, and from a store written before it was kept. */
   rebuiltAt?: number;
   hold: number;
+  /** Absent with no release, and from a store written before an arc kept it. */
+  released?: Release | null;
   /** Absent with motion never reduced, and from a store written before an arc kept it. */
   stilled?: readonly number[] | null;
   /** Absent from a store 2.0.0 or before wrote, which has the three after them in their place. */
@@ -314,6 +316,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     rebuilds: voice.rebuilds,
     ...(voice.rebuiltAt > -Infinity ? { rebuiltAt: voice.rebuiltAt } : {}),
     hold: voice.hold,
+    ...(voice.released === null ? {} : { released: voice.released }),
     ...(voice.stilled === null ? {} : { stilled: voice.stilled }),
     stints: voice.stints,
     given: stintCount(voice.stints),

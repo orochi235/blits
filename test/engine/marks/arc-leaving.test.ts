@@ -179,3 +179,93 @@ describe('a part’s end under reduced motion', () => {
     expect(marksOf(m, 'enter').end).toBe(110);
   });
 });
+
+describe('a release', () => {
+  const held = (exit: boolean, blend = 0) => {
+    const m = make({ history });
+    const h = m.arc({
+      name: 'arc',
+      active: { name: 'active', patch: part('b', 100), loop: false },
+      ...(exit && { exit: { name: 'exit', patch: part('c', 100) } }),
+      hold: 'open',
+      blend,
+    });
+    return { m, h };
+  };
+
+  it('ends a paused arc when it was made, not when the clock stopped', () => {
+    for (const asleep of [false, true]) {
+      const { m, h } = held(false);
+      m.sync(100);
+      h.rate = 0;
+      m.sync(300);
+      if (asleep) expect(m.inert).toBe(true);
+      else m.cue({ patch: part('a', 50), loop: true });
+      if (!asleep) m.sync(301);
+      h.release();
+      const now = asleep ? 400 : 301;
+      if (!asleep) expect(marksOf(m, 'arc')).toMatchObject({ coast: 301, out: 301, end: 301 });
+      m.sync(400);
+      expect(h.state).toBe('done');
+      expect(marksOf(m, 'arc')).toMatchObject({ coast: now, out: now, end: now });
+      expect(marksOf(m, 'active').end).toBe(now);
+    }
+  });
+
+  it('starts a paused arc’s exit when it was made, and plays it as the clock runs on', () => {
+    const { m, h } = held(true);
+    m.sync(100);
+    h.rate = 0;
+    m.cue({ patch: part('a', 50), loop: true });
+    m.sync(300);
+    h.release();
+    expect(marksOf(m, 'arc')).toMatchObject({ coast: 300, out: 300 });
+    expect(marksOf(m, 'exit').start).toBe(300);
+    expect(marksOf(m, 'active').end).toBe(300);
+    m.sync(400);
+    h.rate = 1;
+    expect(marksOf(m, 'arc')).toMatchObject({ coast: 300, end: 500 });
+    expect(at(m, 450).slice(1)).toEqual([0, 1]);
+    // Put back by its handle, it comes to the same place on its clock again.
+    h.seek(50);
+    expect(marksOf(m, 'arc')).toMatchObject({ coast: 500, out: 500, end: 600 });
+    expect(marksOf(m, 'exit').start).toBe(500);
+  });
+
+  it('ends an arc on its way back when it was made', () => {
+    const { m, h } = held(false);
+    m.sync(200);
+    h.rate = -1;
+    m.sync(250);
+    h.release();
+    expect(marksOf(m, 'arc')).toMatchObject({ coast: 250, out: 250, end: 250 });
+    m.sync(260);
+    expect(h.state).toBe('done');
+    expect(marksOf(m, 'arc').end).toBe(250);
+  });
+
+  it('reaches no exit on its way back to the start', () => {
+    const { m, h } = held(true, 40);
+    m.sync(200);
+    h.rate = -1;
+    m.sync(250);
+    h.release();
+    expect(marksOf(m, 'arc')).toEqual({ start: 0, in: 0, end: 400 });
+    m.sync(410);
+    expect(marksOf(m, 'arc').end).toBe(400);
+  });
+
+  it('is taken back by a seek of the mix to before it', () => {
+    const { m, h } = held(false);
+    m.cue({ patch: part('a', 50), loop: true });
+    m.sync(100);
+    h.rate = 0;
+    m.sync(200);
+    m.sync(300);
+    h.release();
+    m.sync(310);
+    m.seek(200);
+    expect(marksOf(m, 'arc').end).toBeUndefined();
+    expect(h.state).toBe('live');
+  });
+});

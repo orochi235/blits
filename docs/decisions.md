@@ -324,6 +324,10 @@ DevTools extension's are in their READMEs.
   the host's answer now for a blend still ahead, and what each frame sampled for one already over, which the arc records
   and a seek back restores. A voice that has left still has its own fades read by the answer now, for its `in` and `end`: only
   the boundary between parts is recorded, since it also says which of a part's marks were reached.
+- **A release ends an arc's hold no earlier than it was made** (2026-12-23, scour `core.marks.arcs` D86): the arc keeps the
+  mix time of its release beside its new hold, and each boundary the hold sets is the first its clock comes to from then,
+  or the release itself where the clock already read it. After a handle seeks the arc back, it is where the clock next
+  comes to it.
 - **An outline gives a show cue's length, not the anchor that stands in for its end** (2026-12-23, the agent's call,
   scour `core.types.place` D85, D89). `OutlineVoice.endLength` is a plain optional field, as `endLayers` is, and `anchor`
   then has no `end`. A target that moves once the cue plays moves neither its start nor its end, which an `end` anchor

@@ -1,7 +1,7 @@
 import { noteControls, noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
-import { nextBackward, nextForward, openedAt, originOf } from '../time/map.js';
+import { mixTime, nextBackward, nextForward, openedAt, originOf } from '../time/map.js';
 import { elapsedAt } from '../time/origin.js';
 import { heading, ownerReading } from '../time/owner.js';
 import { startAt, startOf } from '../time/place.js';
@@ -145,8 +145,14 @@ export function release<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now?: number
   const at = Math.max(arc.enter, local + lead);
   if (!(at < arc.enter + voice.hold)) return;
   voice.hold = at - arc.enter;
-  for (const child of voice.holding?.children ?? [])
-    if (child.part === 2 && child.state !== 'done' && startAt(mix, child, at)) schedule(mix, child);
+  const since = now ?? mix.sampled;
+  if (!Number.isNaN(since)) voice.released = { at: since, past: local >= at };
+  for (const child of voice.holding?.children ?? []) {
+    if (child.part !== 2 || child.state === 'done') continue;
+    // A clock standing at the release, or running back from it, read that time before.
+    child.startFloor = mixTime(voice, at, true) < since ? since : Number.NEGATIVE_INFINITY;
+    if (startAt(mix, child, at)) schedule(mix, child);
+  }
   noteArc(mix, voice);
 }
 
@@ -175,7 +181,9 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
     const end = arc.enter + hold + arc.exit;
     // Between two frames only a ramp can take a clock out of the arc and back in.
     const turned = rampTurns(voice, now);
-    if (turned || !(local > 0 && local < end)) {
+    // One released with no exit on its way back is over there, though its clock now reads less.
+    const over = arc.exit === 0 && voice.released?.past === true;
+    if (turned || over || !(local > 0 && local < end)) {
       const at = leavesAt(mix, voice, hold);
       const run = Number.isFinite(local) && local <= 0 && heading(voice, now) < 0;
       if (at <= now || local >= end || run) {
@@ -191,8 +199,9 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
       const s = segs[child.part];
       if (s == null || s[1] === end || child.state === 'done') continue;
       const edge = s[1] + half;
-      if (local >= edge || (turned && nextForward(voice, edge, -Infinity) <= now))
-        retire(mix, child, markTime(mix, voice, edge));
+      if (!turned && local < edge) continue;
+      const at = edgeTime(mix, voice, edge, endsHold(arc, child));
+      if (local >= edge || at <= now) retire(mix, child, at);
     }
   }
 }
@@ -213,7 +222,7 @@ function rampTurns<I, O>(voice: Voice<I, O>, now: number): boolean {
  */
 export function leavesAt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, hold: number): number {
   const arc = voice.arc as Arc;
-  const on = markTime(mix, voice, arc.enter + hold + arc.exit);
+  const on = edgeTime(mix, voice, arc.enter + hold + arc.exit, true);
   return Math.max(openOf(voice), Math.min(on, nextBackward(voice, 0, -Infinity)));
 }
 
@@ -242,16 +251,16 @@ export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
   if (s == null) return Math.min(cut, end);
   if (s[1] <= s[0]) return -Infinity;
   if (s[1] === arc.enter + hold + arc.exit) return end;
-  return Math.min(end, handoff(mix, owner, s[1]));
+  return Math.min(end, handoff(mix, owner, s[1], endsHold(arc, child)));
 }
 
 /**
  * The mix time a part is gone at whose blend out is centered on `edge` of its arc's clock: as the blend is
  * over, or where motion was reduced by then, as that ended the blend, or at `edge` itself.
  */
-function handoff<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, edge: number): number {
+function handoff<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, edge: number, held: boolean): number {
   const half = (voice.arc as Arc).blend / 2;
-  const over = markTime(mix, voice, edge + half);
+  const over = edgeTime(mix, voice, edge + half, held);
   if (half === 0) return over;
   // Up to the last frame it goes by what each sampled, and past it by what the host answers now.
   const ahead = !(over <= mix.movedTo);
@@ -261,7 +270,7 @@ function handoff<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, edge: number): numb
   const recorded = n % 2 === 1;
   if (!(ahead ? mix.reduced : recorded)) return over;
   const since = recorded ? (switched[n - 1] as number) : mix.movedTo;
-  return Math.max(markTime(mix, voice, edge), since);
+  return Math.max(edgeTime(mix, voice, edge, held), since);
 }
 
 /**
@@ -281,6 +290,25 @@ function markTime<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, elapsed: number): 
   return Number.isFinite(reached) && reached <= mix.sampled ? reached : voice.timeAt(elapsed);
 }
 
+/** Whether a part ends as its arc's hold does: its active, or its enter where it has no active. */
+function endsHold<I, O>(arc: Arc, child: Voice<I, O>): boolean {
+  return child.part === 1 || !arc.has[1];
+}
+
+/** As `markTime`, for a boundary the hold sets where `held`: a release brings none in before it was made. */
+function edgeTime<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  elapsed: number,
+  held: boolean,
+): number {
+  const t = markTime(mix, voice, elapsed);
+  const by = voice.released;
+  if (!held || by === null || t >= by.at) return t;
+  const onHold = elapsed <= (voice.arc as Arc).enter + voice.hold;
+  return by.past && onHold ? by.at : nextForward(voice, elapsed, by.at);
+}
+
 /** An arc's marks: when its enter ends, its hold ends and its exit begins and ends. */
 export function arcMark<I, O>(
   mix: Mixer<I, O>,
@@ -290,8 +318,8 @@ export function arcMark<I, O>(
 ): number | undefined {
   const arc = voice.arc as Arc;
   const open = Math.min(start, openedAt(voice));
-  const at = (t: number) => {
-    const u = markTime(mix, voice, t);
+  const at = (t: number, held = false) => {
+    const u = edgeTime(mix, voice, t, held);
     return Number.isFinite(u) ? Math.max(open, u) : undefined;
   };
   const done = voice.state === 'done' ? voice.doneAt : Number.POSITIVE_INFINITY;
@@ -310,7 +338,7 @@ export function arcMark<I, O>(
   }
   if (mark === 'out' && cutShort) return cut <= last ? cut : undefined;
   if (mark !== 'end') {
-    const coast = cutShort ? undefined : at(arc.enter + voice.hold);
+    const coast = cutShort ? undefined : at(arc.enter + voice.hold, true);
     return coast !== undefined && coast <= last ? coast : undefined;
   }
   if (voice.state === 'done') return voice.doneAt;

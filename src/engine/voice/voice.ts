@@ -86,6 +86,8 @@ export interface Controls extends Clock {
   rebuilds: number;
   /** An arc's hold. */
   hold: number;
+  /** Absent with no release, and from a store written before an arc kept it. */
+  released?: Release | null;
   /** Absent with motion never reduced, and from a store written before an arc kept it. */
   stilled?: readonly number[] | null;
   /** Made in a sleep: the anchor the wake moves to the next sync, and how many stints were given before it. */
@@ -149,6 +151,12 @@ function written(
 ): Writing {
   const slots = writes.map((k) => slotOf.get(String(k)) as number);
   return { slots, lerps: slots.map((slot) => (channels[slot] as Channel<unknown>).lerp) };
+}
+
+/** A release of an arc's hold: when it took effect, mix time, and whether the clock then read where the hold ends. */
+export interface Release {
+  readonly at: number;
+  readonly past: boolean;
 }
 
 export interface Ramp {
@@ -504,6 +512,8 @@ export class Voice<I, O> {
   arc: Arc | null = null;
   /** For an arc, how long its hold lasts, ms on its clock: Infinity while open. */
   hold = 0;
+  /** For an arc, the release that last ended its hold; null for none. */
+  released: Release | null = null;
   /**
    * For an arc, the mix times the frames it played through found motion reduced after, then not, and so
    * on in turn: what a part's blend already over went by. Null while none has.
@@ -665,6 +675,7 @@ export class Voice<I, O> {
     this.rebuilds = c.rebuilds;
     this.rebuiltAt = c.rebuiltAt ?? Number.NEGATIVE_INFINITY;
     this.hold = c.hold;
+    this.released = c.released ?? null;
     this.stilled = c.stilled ?? null;
     this.dozedAt = c.dozedAt ?? Number.NaN;
     this.dozedStints = c.dozedStints ?? 0;
@@ -1073,6 +1084,7 @@ export class Voice<I, O> {
       rebuilds: this.rebuilds,
       ...(this.rebuiltAt > -Infinity ? { rebuiltAt: this.rebuiltAt } : {}),
       hold: this.hold,
+      ...(this.released === null ? {} : { released: this.released }),
       ...(this.stilled === null ? {} : { stilled: this.stilled }),
       ...(Number.isNaN(this.dozedAt)
         ? {}
