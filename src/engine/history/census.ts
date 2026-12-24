@@ -285,6 +285,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   // The copies of the owners sought since the last sync, whose children a move ahead has yet to turn.
   leapt: { back: 'derived', copy: { ahead: 'own', back: 'blank' } },
   pulled: { back: 'derived', copy: 'blank' },
+  pulling: { back: 'derived', copy: 'blank' },
   pullDepth: { back: 'scratch', copy: 'blank' },
   pulledHeads: { back: 'derived', copy: 'blank' },
   pulledSlots: { back: 'derived', copy: 'blank' },

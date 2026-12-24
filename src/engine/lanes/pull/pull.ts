@@ -103,6 +103,23 @@ export function pull<I, O>(
   }
 }
 
+/**
+ * The subjects a pull was handed, which a patch it calls may add to, take from, or replace in the
+ * host's array. A host mostly pulls the same ones each frame, so only what changed is written.
+ */
+function taken<I, O>(mix: Mixer<I, O>, subjects: readonly I[], nested: boolean): readonly I[] {
+  if (nested) return subjects.slice();
+  const list = mix.pulling;
+  const size = subjects.length;
+  if (list.length > size) list.length = size;
+  for (let n = 0; n < size; n++) {
+    const subject = subjects[n] as I;
+    if (n === list.length) list.push(subject);
+    else if (list[n] !== subject) list[n] = subject;
+  }
+  return list;
+}
+
 interface Batch<I, O> {
   was: I[];
   heads: (Subject<unknown> | undefined)[];
@@ -131,15 +148,16 @@ function pullBatch<I, O>(
       tightest = c.key;
     }
   }
-  // Read custom iterators no further than one past the room there is.
   let list: readonly I[];
   const iterate = subjects[Symbol.iterator];
-  if (Array.isArray(subjects) && iterate === arrayValues) list = subjects;
+  if (Array.isArray(subjects) && iterate === arrayValues)
+    list = subjects.length > room ? subjects : taken(mix, subjects, nested);
   else {
-    const taken: I[] = [];
+    // Read custom iterators no further than one past the room there is.
+    const read: I[] = [];
     const iterable = { [Symbol.iterator]: () => iterate.call(subjects) };
-    for (const subject of iterable) if (taken.push(subject) > room) break;
-    list = taken;
+    for (const subject of iterable) if (read.push(subject) > room) break;
+    list = read;
   }
   const size = list.length;
   if (size > room)
@@ -426,6 +444,7 @@ export function unpull<I, O>(mix: Mixer<I, O>): void {
   mix.pullTrail?.clear();
   mix.probes?.clear();
   mix.pulled = [];
+  mix.pulling = [];
   mix.pulledHeads = [];
   mix.pulledSlots = new Int32Array(0);
   mix.pulledVersion = Number.NaN;

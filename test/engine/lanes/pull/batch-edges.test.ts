@@ -27,6 +27,40 @@ it.each([false, true])('bounds a pull to the validated row count, lanes %s', (la
 });
 
 it.each([false, true])(
+  'reads the subjects it was handed though a patch changes the array, lanes %s',
+  (lanes) => {
+    type Part = { id: number };
+    const parts: Part[] = [{ id: 1 }, { id: 2 }, { id: 3 }];
+    let subjects = parts;
+    let change = false;
+    const m = mix<Part, { x: number }>(counter, { lanes });
+    m.cue({
+      patch: patch(
+        100,
+        (_p, subject) => {
+          if (change && subject === parts[0]) {
+            subjects.pop();
+            subjects[1] = { id: 9 };
+          }
+          return { x: subject.id };
+        },
+        { writes: ['x'], state: () => undefined },
+      ),
+    });
+    const x = new Float64Array(3);
+    for (const t of [0, 16, 32]) {
+      m.sync(t);
+      subjects = [...parts];
+      m.pull(subjects, { x });
+      expect([...x]).toEqual([1, 2, 3]);
+      x.fill(0);
+      if (t === 16) change = true;
+    }
+    expect(subjects).toEqual([{ id: 1 }, { id: 9 }]);
+  },
+);
+
+it.each([false, true])(
   'keeps a nested pull out of the outer pose and chain cache, lanes %s',
   (lanes) => {
     type Part = object | undefined;

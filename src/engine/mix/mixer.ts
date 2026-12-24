@@ -272,6 +272,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   leapt: Set<Voice<I, O>> | null = null;
   /** The last array `pull` read, by position, with each subject's chain head, to skip the lookup. */
   pulled: I[] = [];
+  /** The subjects the pull under way was handed, apart from the host's array, which a patch may change. */
+  pulling: I[] = [];
   pullDepth = 0;
   pulledHeads: (Subject<unknown> | undefined)[] = [];
   /**

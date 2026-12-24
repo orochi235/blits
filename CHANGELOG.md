@@ -57,6 +57,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`pull` reads the subjects it was handed, whatever a patch does to the array meanwhile.** One that took a subject out made `pull` read
+  `undefined` in its place, and one that put another there had that one read.
+
 - **A watcher that stops and subscribes another in its callback has no frame delivered twice.** Where it was the last one, a read it made then
   recorded the same frame again for the new watcher.
 
