@@ -61,6 +61,39 @@
    "at": "2026-12-07T02:19:31.360Z",
    "matcher": "gpt-6.2-sol",
    "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.119834,
+   "minutes": 0.5961166666666666,
+   "at": "2026-12-23T04:54:45.559Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1326934,
+   "minutes": 0.6617833333333334,
+   "at": "2026-12-23T04:55:26.932Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1281138,
+   "minutes": 0.6827166666666666,
+   "at": "2026-12-23T04:56:09.872Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -196,7 +229,82 @@
      4
     ]
    }
+  },
+  {
+   "id": "D7",
+   "claim": "Blurring during IME composition can leave the expression uncommitted",
+   "where": "apps/playground/src/widgets/ExprInput/ExprInput.tsx:76 (ExprInput)",
+   "severity": "medium",
+   "scenario": "In an inspector expression row with settleOnIdle disabled, enter text with an IME and click away while its candidate is still active. If blur arrives before compositionend, the blur handler skips the commit and compositionend clears the flag without submitting. The finished text stays in the local draft even though leaving the field should commit it.",
+   "size": "function",
+   "cause": "blur during composition is discarded instead of deferred",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Turning off idle settling leaves an already scheduled commit active",
+   "where": "apps/playground/src/widgets/ExprInput/ExprInput.tsx:38 (ExprInput)",
+   "severity": "medium",
+   "scenario": "Type an expression with idle settling enabled, then have the parent set settleOnIdle to false before the idle delay expires while the field keeps focus. The pending timer submits the draft without Enter or blur, although the current prop says to wait for one of those events.",
+   "size": "function",
+   "cause": "the prop gates timer scheduling but never cancels an existing wait",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
   }
  ],
- "lines": 130
+ "lines": 130,
+ "reviewAt": "d1a641b815ec9bb3d91d93ed9561253041e89b5b",
+ "fixMoves": [
+  {
+   "run": 143,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "a66a88def1103aefc12bce18655ca4812612992a",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a66a88def1103aefc12bce18655ca4812612992a",
+   "to": "32a31ef3be7d4cb3455f248143c60feabf11d8d8",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "32a31ef3be7d4cb3455f248143c60feabf11d8d8",
+   "to": "d1a641b815ec9bb3d91d93ed9561253041e89b5b",
+   "kept": 0.973
+  }
+ ]
 }

@@ -1,0 +1,273 @@
+{
+ "run": 523,
+ "areas": [
+  {
+   "area": "apps.playground.app.EventsPanel",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3715f81850a4138f81a14d1cc742e2ed9a9207fc",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/usePlayback.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/app/VoiceColumn.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/ReadBack.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- fixed 2c185d633 | [D21] the booked table names no clock for \"when\" (scour). The heading now says \"timed on the host's clock\" or \"its own clock at N×\", and the column reads \"late by, host ms\".",
+       "sha": "2c185d633"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- fixed 7a930adbb | [D22] an imported empty tag can't be booked or drained (scour). \"Only one tag\" is now its own checkbox, so an empty tag field means the empty tag. This is a different rule from D19: D19 was about which text matches a tag, this one is about \"no filter\" and the empty tag sharing one value.",
+       "sha": "7a930adbb"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- fixed 0156dcbc5 | [D25] Space on a focused, overflowing event list toggles playback (scour). I also corrected the README passage on Space, which wrongly said a focused button plays rather than being pressed.",
+       "sha": "0156dcbc5"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- fixed 080f88d35 | [D23] a pending file read replaces a composition opened after it (scour). `useComposition` now decides the order for presets, links and files, replacing the picker's own count from D2.",
+       "sha": "080f88d35"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- fixed 73ea93dbe | [D24] the project-back slider reaches past retained history (scour). Its reach now comes from `mix.horizon`.",
+       "sha": "73ea93dbe"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour523-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 78,
+       "total": 78
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.1382707272727275,
+     "minutes": 7.069257575757575
+    }
+   ]
+  },
+  {
+   "area": "apps.fireworks",
+   "ledgerCommit": "15dd256157aef8b9beeb69329093834aad8ea441",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3715f81850a4138f81a14d1cc742e2ed9a9207fc",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/fireworks/src/app.css"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/fireworks/src/launch.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/fireworks/src/sound.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- fixed 0dd2b762c | [D20] controls and instructions can't be reached in a short viewport (scour). Checked in headless Chromium with the page's HTML and CSS but without its script, at six viewports from 1280×720 to 256×144. The small ones stand in for high zoom. Start, the controls and the caption can all be reached, and the sky stays 16:9. No permanent test.",
+       "sha": "0dd2b762c"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- fixed 4c22f0752 | [D19] an automatic launch misses a whistle freed on the same frame (scour). The stored `expired` flag is gone: a launch now works it out from the current time, so a click just after a seek back is right too.",
+       "sha": "4c22f0752"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- fixed 9d5eee8b5 | [D21] burst cleanup compares ring deadlines with a future booking time (scour).",
+       "sha": "9d5eee8b5"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour523-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 78,
+       "total": 78
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.6829624363636365,
+     "minutes": 4.241554545454545
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.widgets.ExprInput",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3715f81850a4138f81a14d1cc742e2ed9a9207fc",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ExprInput/ExprInput.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ExprInput/ExprInput.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- fixed 4c6747663 | [D8] turning off idle settling leaves a scheduled commit active (scour). It uses `useIdleSettle`'s own `enabled` argument, which drops a pending wait, instead of a new effect.",
+       "sha": "4c6747663"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- fixed dadc6b780 | [D7] blur during IME composition leaves the expression uncommitted (scour).",
+       "sha": "dadc6b780"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour523-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 78,
+       "total": 78
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.45530829090909103,
+     "minutes": 2.8277030303030304
+    }
+   ]
+  },
+  {
+   "area": "apps.stress.grid",
+   "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3715f81850a4138f81a14d1cc742e2ed9a9207fc",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/grid.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- fixed e2e295295 | [D12] the fallback grid draws seams between adjacent cells (scour). The heatmap already snapped to device pixels, so its code moved to `apps/stress/src/paint.ts` as `fillTiles`, and both views use it.",
+       "sha": "e2e295295"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour523-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 78,
+       "total": 78
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.22765414545454551,
+     "minutes": 1.4138515151515152
+    }
+   ]
+  }
+ ],
+ "commit": "3715f81850a4138f81a14d1cc742e2ed9a9207fc",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-24T04:23:11.276Z"
+}

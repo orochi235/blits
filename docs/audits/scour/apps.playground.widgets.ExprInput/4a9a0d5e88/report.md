@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.playground.widgets.ExprInput` (4 files,
 `4a9a0d5e88`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report apps.playground.widgets.ExprInput` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.97). The next defect should cost about $0.13. `skulkr scour report apps.playground.widgets.ExprInput` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |        2 |   0 |        3 |   1 |   1 |        3.0 |    0.0 |     8.3% | $0.08 |    $0.07 |     0.9 |
 |   4 | codex  |        4 |   3 |        6 |   4 |   1 |        8.3 |    2.3 |    34.3% | $0.11 |    $0.06 |     0.9 |
 |   5 | codex  |        2 |   0 |        6 |   3 |   2 |        7.8 |    1.8 |    18.8% | $0.10 |    $0.07 |     1.0 |
+|   6 | codex  |        2 |   2 |        8 |   5 |   2 |       13.2 |    5.2 |    30.8% | $0.12 |    $0.07 |     0.6 |
+|   7 | codex  |        2 |   0 |        8 |   3 |   4 |        9.0 |    1.0 |    13.0% | $0.13 |    $0.09 |     0.7 |
+|   8 | codex  |        2 |   0 |        8 |   3 |   2 |       10.0 |    2.0 |    14.0% | $0.13 |    $0.10 |     0.7 |
 
 ## Estimates
 
@@ -28,8 +31,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |        6 |        7.8 |    1.8 |    18.8% |       – |
-| all sources | Chao2     |         5 |        6 |        5.0 |    1.8 |    18.8% |       – |
+| codex       | Chao2     |         3 |        2 |        2.0 |    0.0 |     0.0% |       – |
+| all sources | Chao2     |         8 |        8 |        8.0 |    2.0 |    14.0% |       – |
 
 ## Defects
 
@@ -43,3 +46,5 @@ Each source's column counts the occasions that found the defect.
 | D4  | Retyping a rejected expression after Escape cannot commit it again.              | apps/playground/src/widgets/ExprInput/ExprInput.tsx:32 (ExprInput)       |     4 |     1 | low      |
 | D5  | The Broken story still marks a corrected expression invalid.                     | apps/playground/src/widgets/ExprInput/ExprInput.stories.tsx:19 (Harness) |     4 |     2 | low      |
 | D6  | The single-line editor removes significant newlines from expressions.            | apps/playground/src/widgets/ExprInput/ExprInput.tsx:38 (ExprInput)       |     4 |     1 | medium   |
+| D7  | Blurring during IME composition can leave the expression uncommitted             | apps/playground/src/widgets/ExprInput/ExprInput.tsx:76 (ExprInput)       |     6 |     3 | medium   |
+| D8  | Turning off idle settling leaves an already scheduled commit active              | apps/playground/src/widgets/ExprInput/ExprInput.tsx:38 (ExprInput)       |     6 |     3 | medium   |
