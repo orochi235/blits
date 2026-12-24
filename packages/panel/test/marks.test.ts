@@ -158,3 +158,44 @@ it('lists the marks of a copy of blits that does not place them itself', () => {
     m.close();
   }
 });
+
+describe('a copy of blits that does not place marks itself lists what one that does lists', () => {
+  const cases: Record<string, (m: ReturnType<typeof clock>['m']) => void> = {
+    'on a ramp to a stop': (m) => {
+      m.ramp(0, 2000);
+      m.announce('ahead', { at: 1500 });
+      m.announce('never', { at: 9000 });
+    },
+    'running back': (m) => {
+      m.rate = -1;
+      m.announce('ahead', { at: 1010 });
+    },
+    'on a ramp through 0': (m) => {
+      m.ramp(-1, 1000);
+      m.announce('out', { at: 1200 });
+      m.announce('back', { at: 1900 });
+    },
+    paused: (m) => {
+      m.rate = 0;
+      m.announce('never', { at: 1010 });
+    },
+  };
+  it.each(Object.entries(cases))('%s', (_, turn) => {
+    const { m, e } = clock();
+    const old = Object.create(e, { marks: { value: undefined } }) as typeof e;
+    try {
+      m.sync(0);
+      m.cue({ patch: still, start: 300, name: 'v' });
+      m.announce('early', { at: 500 });
+      m.announce('late', { at: 900 });
+      m.sync(1000);
+      turn(m);
+      const listed = marksOf(old, 1000).map(({ name, mark, at }) => [name, mark, at]);
+      const placed = marksOf(e, 1000).map(({ name, mark, at }) => [name, mark, at]);
+      expect(listed).toEqual(placed);
+      expect(placed.length).toBeGreaterThan(3);
+    } finally {
+      m.close();
+    }
+  });
+});

@@ -100,6 +100,8 @@ section here.
 - A subscriber to a `wireSource` that throws from the state it is first sent is let go when that state arrives
   after `subscribe` returned: over a channel that answers later, as the extension's does, or from inside
   another event. It stayed subscribed. `serve` marks the events that are that state.
+- Marks ahead show for a mix made by a copy of blits before `Watched.marks` while its clock ramps to a stop or
+  runs backward.
 
 ## 3.0.0
 
