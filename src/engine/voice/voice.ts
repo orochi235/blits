@@ -43,7 +43,7 @@ import {
 import type { Bounds } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import { forgetStart } from '../time/started.js';
-import { type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
+import { type Ran, ranOn, type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
 import type { Group } from './gone/filed.js';
 import type { Early } from './records/early.js';
 import { Ref } from './ref.js';
@@ -93,14 +93,17 @@ export interface Controls extends Clock {
   released?: Release | null;
   /** Absent with motion never reduced, and from a store written before an arc kept it. */
   stilled?: readonly number[] | null;
-  /** Made in a sleep: the anchor the wake moves to the next sync, and how many stints were given before it. */
+  /** Made in a sleep: the anchor the wake moves to the next sync, and how many stints and rebuilds came before it. */
   dozedAt?: number;
   dozedStints?: number;
+  dozedRebuilds?: number;
   /** The frame a sleeping arc was released in. */
   releaseOnWake?: number;
   /** How many stints the voice had been given then, and which it ran on; absent from a store written before it kept them. */
   given?: number;
   stint?: number;
+  /** What a list let go of since has lost of the stint it ran on; absent where its clock says it all. */
+  ran?: Ran;
   /** In a store 2.0.0 or before wrote, how many clocks it had left, the clocks replaced, and those its owner ran back before. */
   past?: number;
   earlier?: Earlier | null;
@@ -460,6 +463,8 @@ export class Voice<I, O> {
   dozedSeq = 0;
   /** How many stints it had been given as the first change of that sleep was made: those after are the sleep's. */
   dozedStints = 0;
+  /** Its `rebuilds` as that change was made: a rebuild after is the sleep's. -1 where a store kept none. */
+  dozedRebuilds = -1;
   /** Whether its start is still to be fixed by an anchor, so it waits pending. */
   placing = false;
   /** What each member of a join last answered, kept for once its target has left. */
@@ -688,6 +693,7 @@ export class Voice<I, O> {
     this.stilled = c.stilled ?? null;
     this.dozedAt = c.dozedAt ?? Number.NaN;
     this.dozedStints = c.dozedStints ?? 0;
+    this.dozedRebuilds = c.dozedRebuilds ?? -1;
     this.releaseOnWake = c.releaseOnWake;
     if (c.given === undefined) {
       const old = stintsGiven(c, this.owner === null ? this.stints : null);
@@ -1062,7 +1068,9 @@ export class Voice<I, O> {
 
   /** Records this voice's controls as they stand, from mix time `at` in frame `seq`. */
   note(at: number, seq: number, sync = false): void {
-    this.log?.push({
+    if (this.log === null) return;
+    const ran = ranOn(this, at);
+    this.log.push({
       at,
       seq,
       sync,
@@ -1098,10 +1106,15 @@ export class Voice<I, O> {
       ...(this.stilled === null ? {} : { stilled: this.stilled }),
       ...(Number.isNaN(this.dozedAt)
         ? {}
-        : { dozedAt: this.dozedAt, dozedStints: this.dozedStints }),
+        : {
+            dozedAt: this.dozedAt,
+            dozedStints: this.dozedStints,
+            dozedRebuilds: this.dozedRebuilds,
+          }),
       ...(this.releaseOnWake === undefined ? {} : { releaseOnWake: this.releaseOnWake }),
       given: stintCount(this.stints),
       stint: this.stint,
+      ...(ran === undefined ? {} : { ran }),
       fitted: this.fitting === null ? null : { end: this.fitting.end, report: this.fitting.report },
     });
   }

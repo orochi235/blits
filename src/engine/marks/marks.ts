@@ -310,18 +310,19 @@ function insideOf<I, O>(
 
 /**
  * Where a voice that starts at mix time `start` reads its marks from: where its clock stood then, or,
- * for one that started running back and turned forward, the lowest it read before it did.
+ * for one that started running back and turned forward, the lowest it read before it did. With
+ * `ahead`, one still running back counts as turned forward now.
  */
 export function markStart<I, O>(
   voice: Voice<I, O>,
   start: number,
+  ahead = false,
 ): { from: number; turnedForward: boolean } {
   const local = voice.owner === null ? start : ownerReading(voice.owner, start);
   const first = clockAt(voice, local, start, true);
   const turnedForward =
     (first.ramp?.from ?? first.rate) < 0 &&
-    !voice.backs &&
-    (voice.owner === null || !turnedBack(voice));
+    (ahead || (!voice.backs && (voice.owner === null || !turnedBack(voice))));
   return {
     from: turnedForward ? lowestBeforeForward(voice) : elapsedWith(first, local),
     turnedForward,

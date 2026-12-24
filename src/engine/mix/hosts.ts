@@ -327,8 +327,11 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     },
     anchored: (voice, at) => {
       if (!dozes(mix)) return;
-      // The first change in a sleep: the stints written from here on are the sleep's.
-      if (Number.isNaN(voice.dozedAt)) voice.dozedStints = stintCount(voice.stints);
+      // The first change in a sleep: the stints written and rebuilds made from here on are the sleep's.
+      if (Number.isNaN(voice.dozedAt)) {
+        voice.dozedStints = stintCount(voice.stints);
+        voice.dozedRebuilds = voice.rebuilds;
+      }
       voice.dozedAt = at;
       voice.dozedSeq = mix.transport.seq;
     },

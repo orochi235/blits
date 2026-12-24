@@ -3,7 +3,7 @@ import { arcShare } from '../marks/arcs.js';
 import { shownFrom } from '../voice/records/held.js';
 import { clampWeight, elapsedWith, voiceEnvelope } from './clock.js';
 import { boundsCue } from './cue-layer.js';
-import { mixTime } from './map.js';
+import { comesTo, mixTime } from './map.js';
 import { hasStarted, heldAt, ownerReading } from './origin.js';
 import { startedAt } from './started.js';
 
@@ -119,7 +119,7 @@ export function orphan<I, O>(child: Voice<I, O>, now: number): Voice<I, O> | nul
 
 /**
  * Whether an owner holds a child at mix time `now` that is not kept quiet past its passes, nor
- * waits for a start its owner's clock, running back from at or before it, never reaches.
+ * waits for a start its owner's clock, running back from at or before it, never turns to reach.
  */
 export function plays<I, O>(owner: Voice<I, O>, now: number): boolean {
   // Where its owner's clock runs back from; Infinity for one that does not run back.
@@ -135,7 +135,7 @@ export function plays<I, O>(owner: Voice<I, O>, now: number): boolean {
       // no start to compare.
       if (back === Infinity || !(back <= child.start)) return true;
       // Held at its start by the owner's remap, it can start there: the clock it sees stands still.
-      if (startsOn(owner, child.start, back, now)) return true;
+      if (startsOn(owner, child.start, back, now) || comesTo(owner, child.start, now)) return true;
     } else if (!child.quietAt(now)) return true;
   }
   return false;
@@ -169,7 +169,8 @@ function behind<I, O>(owner: Voice<I, O>, now: number): boolean {
 
 /**
  * The mix time a child still to start leaves at, where its owner's clock runs back and reads
- * `t`, at or before 0, by `now`: nothing ahead of it starts again. NaN where it still waits.
+ * `t`, at or before 0, by `now`: nothing ahead of it starts again. NaN where it still waits, as it
+ * does while a ramp has yet to turn that clock toward its start.
  */
 export function leftUnstarted<I, O>(child: Voice<I, O>, t: number, now: number): number {
   const owner = child.owner;
@@ -179,7 +180,8 @@ export function leftUnstarted<I, O>(child: Voice<I, O>, t: number, now: number):
     child.state !== 'pending' ||
     t > 0 ||
     heading(owner, now) >= 0 ||
-    startsOn(owner, child.start, t, now)
+    startsOn(owner, child.start, t, now) ||
+    comesTo(owner, child.start, now)
   )
     return Number.NaN;
   const at = mixTime(owner, 0);

@@ -111,7 +111,10 @@ DevTools extension's are in their READMEs.
   pair, which grows with how long the voice has played (about 0.25 s after a minute of a rate
   written every frame, 8 s after twenty), as is anything a history store seeks back to from before
   `history.ms`; and where the times in use alone need more than 4096 clocks, they are joined too. An owner that runs
-  back past what is kept whole reads the joined clocks, as near as they are.
+  back past what is kept whole reads the joined clocks, as near as they are. A child's older clock is
+  kept whole where a control in the window ran on it, its owner having run back, with the changes its
+  owner had yet to bring it to then; those written after it are not kept for that, or an owner sent
+  back each lap would keep every clock of every lap (2026-12-24).
 - **Every valid spring constant has a closed form** (2026-11-25). Only a non-positive mass, a
   negative constant or a non-finite one is refused. Stiffness 0 coasts as a glide of
   `ms = 1000 · mass / damping`, its target ignored; stiffness and damping both 0 drift at the

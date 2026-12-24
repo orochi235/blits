@@ -181,27 +181,86 @@ export function stintsAt(stints: Stint[], count: number): Stint[] | null {
   return keep === 0 ? null : keep === stints.length ? stints : stints.slice(0, keep);
 }
 
-/** A list as it stood by a voice's controls `c`, made at mix time `at` where that is kept. */
+/** What a voice's controls say of the stint they ran on, besides its clock. */
+export interface Ran {
+  /** The local time it applies from where that is not where its clock began; null for -Infinity, which a store can lose. */
+  readonly applies?: number | null;
+  /** The mix time it was written, where the controls were made later. */
+  readonly wrote?: number;
+  readonly sought?: true;
+  readonly again?: true;
+}
+
+/** What controls made at mix time `at` say of the stint a voice runs on. */
+export function ranOn<I, O>(voice: Voice<I, O>, at: number): Ran | undefined {
+  if (voice.stints === null) return undefined;
+  const { from, since, sought, again } = voice.stints[running(voice, voice.stints)] as Stint;
+  const moved = from !== clockBoundary(voice);
+  const later = since !== at && Number.isFinite(since);
+  if (!moved && !later && !sought) return undefined;
+  return {
+    ...(moved && { applies: from === Number.NEGATIVE_INFINITY ? null : from }),
+    ...(later && { wrote: since }),
+    ...(sought && { sought }),
+    ...(again && { again }),
+  };
+}
+
+/** Has controls say again what stint they ran on, once the one a voice runs on was moved under them. */
+export function restate<I, O>(
+  voice: Voice<I, O>,
+  c: { at: number; stint?: number; ran?: Ran },
+): void {
+  if (c.stint !== voice.stint) return;
+  const ran = ranOn(voice, c.at);
+  if (ran !== undefined) c.ran = ran;
+  else delete c.ran;
+}
+
+/**
+ * A list as it stood by a voice's controls `c`, made at mix time `at` where that is kept, with the stint
+ * they ran on in it.
+ */
 export function stintsBy(
   stints: Stint[],
-  c: Clock & { given?: number; rebuilds: number; at?: number },
+  c: Clock & { given?: number; stint?: number; rebuilds: number; at?: number; ran?: Ran },
 ): Stint[] | null {
   const count = c.given ?? 0;
   const list = stintsAt(stints, count);
-  // Only a store's controls reach back past the stints kept whole, to where some are joined.
-  if (list === null || stintCount(list) === count) return list;
-  const from = clockBoundary(c);
-  return [
-    ...list,
-    {
-      ...standingOf(c),
-      from,
-      since: c.at ?? from,
+  if (list === null) return list;
+  const n = c.stint ?? count - 1;
+  let i = list.length - 1;
+  while (i >= 0 && (list[i] as Stint).n > n) i--;
+  const found = list[i];
+  // Only a store's controls reach back past the stints kept whole, to where some are joined or gone.
+  if (stintCount(list) === count && found?.n === n && found.from < Number.POSITIVE_INFINITY)
+    return list;
+  const { applies, wrote, sought = false, again } = c.ran ?? {};
+  const from = applies === undefined ? clockBoundary(c) : (applies ?? Number.NEGATIVE_INFINITY);
+  const since = wrote ?? c.at ?? from;
+  const before = list.slice(0, found?.n === n ? i : i + 1);
+  const soughtBy = before[before.length - 1]?.soughtBy ?? Number.NEGATIVE_INFINITY;
+  const stint: Stint = {
+    ...standingOf(c),
+    from,
+    since,
+    n,
+    sought,
+    ...(again && { again }),
+    soughtBy: sought && !again ? since : soughtBy,
+  };
+  const out = [...before, found?.n === n && found.from < Number.POSITIVE_INFINITY ? found : stint];
+  for (const s of list.slice(i + 1)) out.push(s);
+  // Those written after it that were let go of still count, so none written from here on is taken for
+  // one of them: one that never applies stands for them.
+  if (stintCount(out) < count)
+    out.push({
+      ...(out[out.length - 1] as Stint),
+      from: Number.POSITIVE_INFINITY,
       n: count - 1,
       sought: false,
-      soughtBy: (list[list.length - 1] as Stint).soughtBy,
-    },
-  ];
+    });
+  return out;
 }
 
 /** Where in a voice's list the stint it runs on is. */
@@ -230,8 +289,9 @@ function trim<I, O>(voice: Voice<I, O>, before: number): void {
   const given = stintCount(stints);
   if (turn(given) === turn(before)) return;
   let keep = given - MOST / 2;
+  // Older ones its controls ran on, its owner having run back, are for `trimmed` to keep.
   const oldest = voice.log?.[0];
-  if (oldest !== undefined) keep = Math.min(keep, (oldest.given ?? 0) - 1, oldest.stint ?? 0);
+  if (oldest !== undefined) keep = Math.min(keep, (oldest.given ?? 0) - 1);
   let count = 0;
   while (count < stints.length && (stints[count] as Stint).n < keep) count++;
   if (count > 1) voice.stints = [...trimmed(voice, stints, count), ...stints.slice(count)];

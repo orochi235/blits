@@ -464,6 +464,27 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   `let s = subject; out.v = s.x;`. The shader failed to compile. One named by a WGSL keyword is still read only as
   `subject.loop`. `params` read as a value is refused where the patch is made, not when the shader compiles.
 
+- A frozen voice keeps the state it stopped with, and a voice's marks and `coast` their times, however often its rate is written
+  after. The clock it last ran through an end, a start or a mark on could be let go of where it now stood short of it, rested at
+  it, or had run back out of its start, and a frozen subject was then stepped to a later time, or a mark moved.
+- A stateful subject whose voice was sought forward, state kept, to short of its stagger counts from when the voice next reached
+  the stagger, however often the voice's rate is written after. It could go back to counting from before the seek.
+- A child whose owner ran back within the history kept plays forward again as it did after a seek back, however many rates it was
+  given since. A clock it was taken back onto could be let go of.
+- A child whose owner is sent back each lap keeps no more past clocks the longer it plays, under a short `history.ms`. It could
+  keep every one, and each write then took longer.
+- A child's rate or seek written while its owner ran back still holds as the owner runs further back, after a seek back to it
+  through a history store. The child went back to the clock before.
+- A child keeps the date of what it read just before an owner above its own ran that owner back out of its start, however often
+  its rate is written after. The clock that dated it could be let go of, and a staggered subject then started over.
+- A voice sought in the frame its mix went inert, then given a new rate while it slept, keeps its state from the seek. The wake
+  counted the state from the wake instead, so what it played in between was lost; so did the state of what an owner holds.
+- A child's rate can be written after its owner's was written over 100,000 times within the history kept. The write threw a
+  `RangeError` as the child's oldest clocks were let go of.
+- A child waiting for its start stays while its owner's clock runs back but a ramp has yet to turn it forward again. It left
+  at the first frame the owner read below 0, though the owner went on to reach the child's start.
+- A grid set as a mix runs back takes hold from there where one of its size was set at a later time. It was dropped as a repeat,
+  though the later one was not in force yet, and the grid stayed as it was.
 - A mix with no history has a `horizon` of NaN once dropped as the last mix on its transport. It read -Infinity, as if it could
   seek anywhere, until another mix joined.
 

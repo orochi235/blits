@@ -30,6 +30,29 @@ describe.each([true, false])('an owner cued partway or backward, lanes %s', (lan
     expect([c.state, o.state]).toEqual(['done', 'done']);
   });
 
+  for (const on of ['its own rate', "its owner's"])
+    for (const held of [true, false])
+      it(`keeps a waiting child ${held ? 'beside one playing' : 'alone'} while a ramp of ${on} turns it back toward the start`, () => {
+        const m = mix<Part, Pose>(K, { lanes });
+        m.sync(0);
+        const outer = m.owns({});
+        const o = m.owns({ owner: outer, seek: 50 });
+        if (held) m.cue({ patch: clock, owner: o, start: -1e4 });
+        const c = m.cue({ patch: ramp, owner: o, start: 200 });
+        const turned = on === 'its own rate' ? o : outer;
+        turned.rate = -1;
+        turned.ramp(1, 400);
+        // It runs back to -50 by 200, and forward to 50 again by 400.
+        const starts = () => m.marks(0, 1000).filter((k) => k.voice === c.id && k.mark === 'start');
+        for (const t of [100, 200, 300, 540]) {
+          m.sync(t);
+          expect([c.state, o.state]).toEqual(['pending', 'live']);
+          expect(starts().map((k) => k.timestamp)).toEqual([550]);
+        }
+        m.sync(560);
+        expect(c.state).toBe('live');
+      });
+
   it('turned back past its children’s end, shows each nothing until it reaches it', () => {
     const m = mix<Part, Pose>(K, { lanes });
     // A child per subject, each naming its one, so on lanes they share a crowd.

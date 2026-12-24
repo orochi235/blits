@@ -4,12 +4,19 @@ import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { markOf } from '../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { LIMIT, MOST } from '../../../src/engine/time/limits.js';
-import { originOf, ownerZone, turnsOf } from '../../../src/engine/time/map.js';
-import type { Stint } from '../../../src/engine/time/stints.js';
+import {
+  endReached,
+  lastRunBack,
+  originOf,
+  ownerZone,
+  turnsOf,
+} from '../../../src/engine/time/map.js';
+import { type Stint, stintCount } from '../../../src/engine/time/stints.js';
 import { trimmed } from '../../../src/engine/time/trim.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, VoiceSpec } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
 
 interface Pose {
   x: number;
@@ -392,6 +399,54 @@ describe('an owner whose ramp turns it, under an owner that runs back', () => {
       expect(originOf(child, 170, true)).toBeCloseTo(reached, 6);
     });
 
+  // Its clock is written before, at and after the mix time an owner above takes that owner's own over a break.
+  for (const breaks of ['over a seek', 'out of its start'])
+    for (const off of [-4, 0, 4])
+      it(`dates a child as one that keeps every clock does, its owner taken back ${breaks} ${off} ms from a write`, () => {
+        const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+        m.sync(0);
+        const over = breaks === 'over a seek';
+        const outer = m.owns({});
+        const beside = patch<Part, Pose>(0, () => ({ x: 0 }), { writes: ['x'] });
+        m.cue({ owner: outer, patch: beside, start: -1e4 });
+        const inner = m.owns({ owner: outer, start: over ? 0 : 100 });
+        m.cue({ owner: inner, patch: beside, start: -1e4 });
+        const start = over ? 0 : 100;
+        const h = m.cue({
+          owner: inner,
+          patch: ten(),
+          start,
+          freeze: 'both',
+          stagger: (s) => s.delay,
+        });
+        const delays = Array.from({ length: 45 }, (_, i) => i * 10);
+        for (const delay of [0, 440]) m.probe({ delay });
+        const child = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+        const whole: Stint[] = [];
+        // The outer owner turns at 300, and is back over the inner one's seek, or its start, at 500.
+        const turns = (t: number) => {
+          if (over && t === 100) inner.seek(300, { state: 'keep' });
+          if (t === 210) h.rate = 0.25;
+          if (t === 300) outer.rate = -1;
+          if (t === (over ? 310 : 420)) h.rate = -1;
+          if (t === 500 + off) h.rate = over ? -0.5 : -2;
+          if (t === 560) outer.rate = 1;
+          if (t > 700) h.rate = 0.002 * (1 + (t % 2));
+        };
+        for (let t = 2; t <= 700 + 3 * MOST; t += t < 700 ? 2 : 1) {
+          m.sync(t);
+          turns(t);
+          const ran = whole.length - 1;
+          for (const s of child.stints ?? []) if (s.n >= ran) whole[s.n] = s;
+        }
+        expect(child.stints?.length).toBeLessThan(whole.length);
+        const twin = Object.assign(Object.create(Object.getPrototypeOf(child)), child, {
+          stints: whole,
+        }) as Voice<Part, Pose>;
+        for (const e of delays)
+          expect(originOf(child, e, true), `${e} in`).toBeCloseTo(originOf(twin, e, true), 5);
+      });
+
   it('takes in every reading of an owner running back that dates a child running back under it', () => {
     const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
     m.sync(0);
@@ -431,4 +486,235 @@ it('lists a ramp’s turn only where the ramp ran as far as it', () => {
   };
   expect(turns(true)).toEqual([]);
   expect(turns(false)).toEqual([100]);
+});
+
+describe('what a voice last went through, once its clocks are let go of', () => {
+  type Read = (m: Mixer<Part, Pose>, voice: Voice<Part, Pose>) => number | undefined;
+  interface Case {
+    spec: VoiceSpec<Part, Pose>;
+    /** What is done at each mix time, and from when its rate is written every 10 ms, by turns. */
+    at: Record<number, (h: Handle<Part>) => void>;
+    from: number;
+    rates: readonly number[];
+    read: Read;
+  }
+  const rate = (to: number) => (h: Handle<Part>) => {
+    h.rate = to;
+  };
+  const steps = (duration: number) => counted(duration);
+  const pass = patch<Part, Pose>(1000, () => ({ x: 10 }), { writes: ['x'] });
+  const turned = { patch: pass, loop: true, seek: 9500, rate: -1, marks: { m: 500 } } as const;
+  const mark: Read = (m, voice) => markOf(m, voice, 'm');
+  const end: Read = (m, voice) => endReached(voice, 100, m.now);
+  const back: Read = (m, voice) => lastRunBack(voice, 0, Number.NEGATIVE_INFINITY, m.now);
+  // To 200, back to 50, held, on to 150, and back to 100 or beside it.
+  const ended = (held: number): Case['at'] => ({
+    200: rate(-1),
+    350: rate(0),
+    360: rate(1),
+    460: rate(-1),
+    [held]: rate(0),
+  });
+  // Back from 3400, on by 3500 at the faster of two rates, and back to where it is left.
+  const marked = (held: number): Case['at'] => ({
+    6100: rate(0.5),
+    6200: rate(2),
+    6300: rate(-1),
+    [held]: rate(0),
+  });
+  const cases: Record<string, Case> = {
+    'an end, resting short of it': {
+      ...{ spec: { patch: steps(100), freeze: 'after' }, at: ended(530), from: 540 },
+      ...{ rates: [0.01, -0.01], read: end },
+    },
+    'an end, rested at and passed by a seek': {
+      ...{ spec: { patch: steps(100), freeze: 'after' }, from: 540, read: end },
+      ...{ at: { ...ended(510), 530: (h) => void h.seek(110, { state: 'keep' }) } },
+      ...{ rates: [0.01, -0.01] },
+    },
+    'an end, resting past it': {
+      ...{ spec: { patch: steps(100), freeze: 'after' }, at: ended(490), from: 540 },
+      ...{ rates: [0.01, -0.01], read: end },
+    },
+    'a start it freezes before, run back out of': {
+      ...{ spec: { patch: steps(1e9), freeze: 'before' }, from: 830, read: back },
+      ...{ at: { 400: rate(-1), 820: rate(1) }, rates: [0.01, -0.01, 0.02, -0.02] },
+    },
+    'a mark, short of it again': {
+      ...{ spec: turned, at: marked(6750), from: 6760, rates: [0.01, 0.02], read: mark },
+    },
+    'a mark, past it': {
+      ...{ spec: turned, at: marked(6310), from: 6320, rates: [0.01, 0.02], read: mark },
+    },
+  };
+  for (const [name, { spec, at, from, rates, read }] of Object.entries(cases))
+    it(`keeps when it went through ${name}`, () => {
+      const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+      m.sync(0);
+      m.cue({ patch: ten() });
+      const h = m.cue(spec);
+      const voice = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+      let before: number | undefined;
+      for (let t = FRAME; t <= from + 4 * MOST * FRAME; t += FRAME) {
+        m.sync(t);
+        at[t]?.(h);
+        if (t === from + 5 * FRAME) before = read(m, voice);
+        if (t >= from) h.rate = rates[(t / FRAME) % rates.length] as number;
+      }
+      expect(voice.stints?.length).toBeLessThan(3 * MOST);
+      expect(before).toBeGreaterThan(0);
+      expect(read(m, voice)).toBeCloseTo(before as number, 6);
+    });
+
+  it('keeps a seek forward that landed short of a stagger as where a record starts over from', () => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const h = m.cue({ patch: counted(), stagger: (s) => s.delay });
+    const voice = m.cued[0] as Voice<Part, Pose>;
+    for (const delay of [0, 100]) m.probe({ delay });
+    const at: Record<number, () => void> = {
+      200: () => {
+        h.rate = -1;
+      },
+      345: () => void h.seek(60, { state: 'keep' }),
+      355: () => {
+        h.rate = 1;
+      },
+    };
+    for (let t = 5; t <= 500; t += 5) {
+      m.sync(t);
+      at[t]?.();
+    }
+    const met = originOf(voice, 100, true);
+    expect(met).toBeCloseTo(405, 6);
+    for (let i = 1; i <= 6 * MOST; i++) {
+      m.sync(500 + i * 200);
+      h.rate = 1 + (i % 2) / 10;
+    }
+    expect(voice.stints?.length).toBeLessThan(3 * MOST);
+    expect(originOf(voice, 100, true)).toBeCloseTo(met, 6);
+  });
+});
+
+describe('a child whose owner takes it back onto older clocks within history', () => {
+  it('keeps those a later control ran on, though its first in history ran on a newer', () => {
+    const run = (writes: number) => {
+      const m = mix<Part, Pose>(K, { history: { ms: 1000, every: 50, tape } }) as Mixer<Part, Pose>;
+      m.sync(0);
+      const owner = m.owns({});
+      const h = m.cue({ owner, patch: ten(), start: 0 });
+      const child = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+      const at: Record<number, () => void> = {
+        400: () => {
+          h.rate = -1;
+        },
+        550: () => {
+          h.rate = 0;
+        },
+        560: () => {
+          h.rate = 1;
+        },
+        610: () => {
+          h.rate = 0;
+        },
+        1500: () => {
+          owner.rate = -10;
+        },
+        1610: () => {
+          owner.rate = 1;
+        },
+      };
+      const shown = new Map<number, number>();
+      for (let t = 5; t <= 1700; t += 5) {
+        m.sync(t);
+        shown.set(t, child.elapsedAt(m.now));
+        at[t]?.();
+      }
+      for (let i = 0; i < writes; i++) {
+        m.sync(1700 + (i + 1) * (850 / writes));
+        h.rate = 1 + (i % 2) / 10;
+      }
+      return { m, child, shown };
+    };
+    const { m, child, shown } = run(6 * MOST);
+    m.seek(1550);
+    for (let host = 2555; host <= 2620; host += 5) {
+      m.sync(host);
+      expect(child.elapsedAt(m.now), `at ${m.now}`).toBeCloseTo(shown.get(m.now) as number, 6);
+    }
+  });
+
+  it('keeps no more the longer its owner is sent back each lap', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 200, every: 50, tape } }) as Mixer<Part, Pose>;
+    m.sync(0);
+    const owner = m.owns({});
+    const h = m.cue({ owner, patch: ten(), start: 0 });
+    const child = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+    let most = 0;
+    for (let i = 1; i <= 16 * MOST; i++) {
+      m.sync(i * FRAME);
+      if (i % 40 === 0) owner.seek(0);
+      else if (i % 40 > 20) h.rate = wobble(i);
+      most = Math.max(most, child.stints?.length ?? 0);
+    }
+    expect(stintCount(child.stints)).toBeGreaterThan(7 * MOST);
+    expect(most).toBeLessThan(3 * MOST);
+  });
+
+  for (const how of ['rate', 'seek'])
+    it(`holds a ${how} written as its owner ran back, once a store gives it back`, async () => {
+      const store = memoryStore();
+      const m = mix<Part, Pose>(K, { history: { ms: 200, every: 50, tape, store } }) as Mixer<
+        Part,
+        Pose
+      >;
+      m.sync(0);
+      const owner = m.owns({});
+      const h = m.cue({ owner, patch: ten(), start: 0 });
+      const child = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+      const at: Record<number, () => void> = {
+        500: () => {
+          owner.rate = -1;
+        },
+        600: () => {
+          if (how === 'rate') h.rate = 1.2;
+          else h.seek(450, { state: 'keep' });
+        },
+        // Noted again on the same clock, later than it was written.
+        640: () => {
+          h.weight = 0.5;
+        },
+        900: () => {
+          owner.rate = 1;
+        },
+        // Its records start over from here, so nothing dates by the clocks before.
+        1000: () => void h.seek(-250, { state: 'keep' }),
+      };
+      const shown = new Map<number, number>();
+      let host = 0;
+      for (let t = FRAME; t <= 1400; t += FRAME) {
+        host = t;
+        m.sync(t);
+        shown.set(t, child.elapsedAt(t));
+        at[t]?.();
+      }
+      for (let i = 0; i < 5 * MOST; i++) {
+        host += FRAME;
+        m.sync(host);
+        h.rate = 1 + (i % 2) / 10;
+      }
+      const stint = child.log?.[0]?.stint as number;
+      expect(stint).toBeGreaterThan(1);
+      expect(child.stints?.some(({ n }) => n === 1)).toBe(false);
+      await m.prepare(650);
+      m.seek(650);
+      expect(child.stints?.find(({ n }) => n === child.stint)).toMatchObject({
+        ...{ from: Number.NEGATIVE_INFINITY, since: 600, sought: how === 'seek' },
+      });
+      for (let t = 660; t < 1000; t += FRAME) {
+        host += FRAME;
+        m.sync(host);
+        expect(child.elapsedAt(t), `at ${t}`).toBeCloseTo(shown.get(t) as number, 6);
+      }
+    });
 });

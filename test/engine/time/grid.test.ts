@@ -329,6 +329,22 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     expect(m.now).toBe(310);
   });
 
+  it('a grid set as the clock runs back takes hold before one of its size', () => {
+    const m = mix<Dot, Pose>(K, { lanes, history: { ms: 10_000, tape } });
+    m.cue({ patch: clock });
+    for (const t of [0, 250, 500]) m.sync(t);
+    m.rate = -1;
+    m.sync(510);
+    m.grid = 20;
+    m.sync(600);
+    expect([m.now, m.grid]).toEqual([400, 0]);
+    m.grid = 20;
+    expect(m.grid).toBe(20);
+    m.rate = 1;
+    m.sync(630);
+    expect([m.now, m.probe(dot).x]).toEqual([430, 420]);
+  });
+
   it('keeps the cells a held grid counted once it is taped, over a recorded grid of its size', () => {
     const m = mix<Dot, Pose>(K, { lanes, grid: 100, history: { ms: 10_000, tape } });
     m.cue({ patch: clock });
