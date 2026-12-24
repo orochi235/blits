@@ -118,6 +118,7 @@ section here.
 - Where another watcher moves the mix on before the panel hears of a frame, the channels the host did not pull
   plot as that frame had them, from history, or not at all. They plotted the newer frame's values, and the
   voices' newer weights, at the older time.
+- A picked subject's plot on a grid starts within the ten seconds it is filled for, not up to one grid interval before.
 
 ## 3.0.0
 

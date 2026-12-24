@@ -180,8 +180,8 @@ describe('a frame heard after another watcher moved the mix on', () => {
 });
 
 describe('the history a pick is plotted from', () => {
-  const stage = (grid: number) => {
-    const { m, e } = made({ history: { ms: 10_000, tape }, grid });
+  const stage = (grid: number, ms = 10_000) => {
+    const { m, e } = made({ history: { ms, tape }, grid });
     m.cue({
       patch: patch<string, Pose>(10_000, (p) => ({ x: p * 10_000, y: 0 }), { writes: ['x', 'y'] }),
       start: 0,
@@ -221,6 +221,13 @@ describe('the history a pick is plotted from', () => {
     expect(times.slice(0, 2)).toEqual([0, 250]);
     expect(times.at(-1)).toBeLessThanOrEqual(e.sampled);
     expect(times.length).toBeGreaterThan(3);
+  });
+
+  it('starts no earlier than its window, on a grid that rounds its first step back', () => {
+    const { m, e } = stage(1000, 20_000);
+    m.sync(0);
+    m.sync(10_650);
+    expect(backfill(e, s).map((p) => p.now)[0]).toBe(1000);
   });
 
   it('keeps the time asked for from a copy of blits that does not say', () => {

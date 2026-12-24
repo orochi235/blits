@@ -69,7 +69,8 @@ export const backfill = (e: Watched, subject: unknown): Sample[] => {
     if (!(t < now)) break;
     // Stamped as a live sample is, by the time it reads at: steps inside one grid cell are one sample.
     const at = e.sampledAt?.(t) ?? t;
-    if (at <= prev) continue;
+    // The grid can round the first back past the window, or past what history holds.
+    if (at < from || at <= prev) continue;
     prev = at;
     try {
       out.push({ now: at, ...readPose(e.read(subject, t), e), weights: {}, read: true });
