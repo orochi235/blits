@@ -1,6 +1,6 @@
 import { refuse } from '../refuse.js';
 import type { Ease } from '../types.js';
-import { curve } from './motion/easing/easing.js';
+import { curve, fillRuns } from './motion/easing/easing.js';
 
 /**
  * A value at a place on a ramp's line.
@@ -48,27 +48,20 @@ export function placeStops<T>(
   const n = stops.length;
   if (n === 0) refuse('ramp', 'stops', 'one or more', 'no stops');
   const ats = stops.map(({ at }, i) => {
-    if (at !== undefined && (typeof at !== 'number' || Number.isNaN(at)))
+    if (at === undefined) return Number.NaN;
+    if (typeof at !== 'number' || Number.isNaN(at))
       refuse('ramp', `stops[${i}].at`, 'a number', at);
     return at;
   });
-  ats[0] ??= 0;
-  ats[n - 1] ??= 1;
-  for (let i = 1; i < n - 1; i++) {
-    if (ats[i] !== undefined) continue;
-    let end = i + 1;
-    while (ats[end] === undefined) end++;
-    const a = ats[i - 1] as number;
-    const b = ats[end] as number;
+  if (Number.isNaN(ats[0])) ats[0] = 0;
+  if (Number.isNaN(ats[n - 1])) ats[n - 1] = 1;
+  fillRuns(ats, (a, b, k, of, from) => {
     if (Number.isNaN(a + b))
-      refuse('ramp', `stops[${i}].at`, 'given between -Infinity and Infinity', undefined);
-    for (let k = i; k < end; k++) {
-      const t = (k - i + 1) / (end - i + 1);
-      // Weighted rather than `a + (b - a) * t`, which is NaN from an infinite `a`.
-      ats[k] = a === b ? a : (1 - t) * a + t * b;
-    }
-    i = end;
-  }
+      refuse('ramp', `stops[${from}].at`, 'given between -Infinity and Infinity', undefined);
+    const t = k / of;
+    // Weighted rather than `a + (b - a) * t`, which is NaN from an infinite `a`.
+    return a === b ? a : (1 - t) * a + t * b;
+  });
   return stops.map((stop, i) => ({ ...stop, at: ats[i] as number })).sort((x, y) => x.at - y.at);
 }
 
@@ -79,8 +72,8 @@ export function placeStops<T>(
  *
  * Where stops share a place, the last of them wins at exactly that place, as in CSS gradients;
  * {@link keys} answers the first. Across a span with an infinite end, the lower stop's value holds.
- * A `NaN` place reads as the first stop. At a stop or past the ends the answer may be the stop's
- * own value rather than a copy.
+ * A `NaN` place reads as the first stop. At a stop's place, whatever eases the way on from it, and
+ * past the ends, the answer is that stop's own value, not a copy.
  *
  * @category patch
  */
@@ -100,10 +93,14 @@ export function sampler<T>(ramp: Ramp<T>, lerp: RampLerp<T>): (at: number) => T 
     if (lo === 0) return first.value;
     const a = stops[lo - 1] as typeof first;
     const b = stops[lo];
-    if (b === undefined) return a.value;
+    // An easing need not start at 0, so a stop's own place is not left to it.
+    if (b === undefined || at === a.at) return a.value;
+    if (a.at === -Infinity || b.at === Infinity) return a.value;
     const width = b.at - a.at;
-    if (!Number.isFinite(width)) return a.value;
-    const u = (at - a.at) / width;
+    // Two finite places can be farther apart than a number holds; their halves are not.
+    const u = Number.isFinite(width)
+      ? (at - a.at) / width
+      : (at / 2 - a.at / 2) / (b.at / 2 - a.at / 2);
     const ease = curves[lo];
     return lerp(a.value, b.value, ease ? ease(u) : u);
   };

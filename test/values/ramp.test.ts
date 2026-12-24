@@ -43,6 +43,60 @@ describe('sampler', () => {
       ])(0.75),
     ).toBe(0.5));
 
+  it("reads a stop's own value at its place, whatever eases the way on", () => {
+    const at = num([
+      { at: 0, value: 0 },
+      { at: 0.5, value: 1 },
+      { at: 0.5, value: 9 },
+      { at: 1, value: 20, ease: { steps: 1, jump: 'start' } },
+    ]);
+    expect([0.5, 0.5 + 1e-9].map(at)).toEqual([9, 20]);
+    const raised = num([
+      { at: 0, value: 10 },
+      { at: 1, value: 20, ease: { linear: [0.5, 1] } },
+    ]);
+    expect(raised(0)).toBe(10);
+  });
+
+  it('hands the blend an overshooting easing as it is', () => {
+    const over = num([
+      { at: 0, value: 0 },
+      { at: 1, value: 10, ease: { bezier: [0.3, 2, 0.7, 2] } },
+    ]);
+    expect(over(0.5)).toBeGreaterThan(10);
+  });
+
+  it('reads a lone stop everywhere', () => {
+    const at = num([{ at: 2, value: 7 }]);
+    expect([-Infinity, 0, 2, 3, Infinity, NaN].map(at)).toEqual([7, 7, 7, 7, 7, 7]);
+  });
+
+  it('reads stops all at one place as the first below it and the last from it', () => {
+    const at = num([
+      { at: 0.5, value: 1 },
+      { at: 0.5, value: 2 },
+      { at: 0.5, value: 3 },
+    ]);
+    expect([0, 0.5, 1].map(at)).toEqual([1, 3, 3]);
+  });
+
+  it('reads stops given out of order by place', () => {
+    const at = num([
+      { at: 4, value: 40 },
+      { at: 0, value: 0 },
+      { at: 2, value: 10 },
+    ]);
+    expect([1, 2, 3].map(at)).toEqual([5, 10, 25]);
+  });
+
+  it('blends between finite places farther apart than a number can hold', () => {
+    const at = num([
+      { at: -1e308, value: 0 },
+      { at: 1e308, value: 10 },
+    ]);
+    expect([-1e308, -5e307, 0, 5e307, 1e308].map(at)).toEqual([0, 2.5, 5, 7.5, 10]);
+  });
+
   it('takes any blend over any value', () => {
     const ramp: Ramp<string> = { stops: [{ value: 'a' }, { value: 'b' }] };
     expect(sampler(ramp, (a, b, u) => `${a}${b}${u}`)(0.25)).toBe('ab0.25');
@@ -138,6 +192,9 @@ describe('placeStops', () => {
       Infinity,
     ]);
   });
+
+  it('spreads a run between places farther apart than a number can hold', () =>
+    expect(places([-1e308, undefined, 1e308]).map(([at]) => at)).toEqual([-1e308, 0, 1e308]));
 
   it('refuses a run between -Infinity and Infinity, which has no even spread', () =>
     expect(() => places([-Infinity, undefined, Infinity])).toThrow(/stops\[1\]/));
