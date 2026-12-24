@@ -97,6 +97,7 @@ section here.
   not be chosen.
 - The floating window scrolls to its panes in a short viewport, as a short docked panel does. The bar and the
   history note could fill it and leave the panes cut off.
+- Screen readers hear whether picking and circles are on, and which subject is picked. Only color said so.
 
 ## 3.0.0
 

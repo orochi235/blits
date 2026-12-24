@@ -240,3 +240,25 @@ it('disarms picking when a docked panel turns into the closed pill', async () =>
   expect(sent).toContainEqual({ kind: 'arm', on: false });
   await act(async () => root.unmount());
 });
+
+it('tells a screen reader what is picked, and whether picking and circles are on', async () => {
+  const { host, root, emit } = await open(true);
+  const pressed = () =>
+    ['◎ pick', '◯ circles'].map((name) =>
+      [...host.querySelectorAll('button')]
+        .find((b) => b.textContent === name)
+        ?.getAttribute('aria-pressed'),
+    );
+  const current = () =>
+    Array.from(host.querySelectorAll('.bp-item[aria-current="true"]'), (b) => b.textContent);
+  expect(pressed()).toEqual(['false', 'false']);
+  expect(current()).toEqual([]);
+  await act(async () => {
+    emit({ kind: 'arming', on: true });
+    emit({ kind: 'circles', on: true });
+    emit({ kind: 'picked', mix: 1, subject: 8 });
+  });
+  expect(pressed()).toEqual(['true', 'true']);
+  expect(current()).toEqual(['box']);
+  await act(async () => root.unmount());
+});
