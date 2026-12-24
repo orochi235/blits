@@ -1,0 +1,82 @@
+// @vitest-environment happy-dom
+
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { Circles } from '../src/circles.js';
+import { Outline } from '../src/outline.js';
+
+/** What is in the top layer, bottom first, as a browser keeps it: this DOM has none. */
+let top: Element[] = [];
+const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+const matches = Element.prototype.matches;
+const circles = new Circles();
+const outline = new Outline();
+
+beforeEach(() => {
+  top = [];
+  proto.showPopover = function (this: Element) {
+    if (top.includes(this)) throw new Error('already open');
+    top.push(this);
+  };
+  proto.hidePopover = function (this: Element) {
+    top = top.filter((el) => el !== this);
+  };
+  Element.prototype.matches = function (this: Element, selector: string) {
+    return selector === ':popover-open' ? top.includes(this) : matches.call(this, selector);
+  } as typeof matches;
+});
+afterEach(() => {
+  outline.show(undefined);
+  circles.clear();
+  delete proto.showPopover;
+  delete proto.hidePopover;
+  Element.prototype.matches = matches;
+  document.body.innerHTML = '';
+});
+
+const names = () =>
+  top
+    .filter((el) => el.isConnected)
+    .map((el) => el.getAttribute('data-blits-panel') ?? el.tagName.toLowerCase());
+const ring = [{ voice: 1, x: 0, y: 0, r: 5 }];
+const rect = new DOMRect(1, 2, 3, 4);
+/** As `showModal` does. */
+const openDialog = async () => {
+  const dialog = document.body.appendChild(document.createElement('dialog'));
+  top.push(dialog);
+  dialog.setAttribute('open', '');
+  await new Promise((r) => setTimeout(r));
+};
+
+it('draws over a dialog open already, with the outline above the circles', async () => {
+  await openDialog();
+  outline.show(rect);
+  circles.draw(ring);
+  expect(names()).toEqual(['dialog', 'circles', 'outline']);
+});
+
+it('comes back over a dialog or popover opened after it, and stays put otherwise', async () => {
+  circles.draw(ring);
+  outline.show(rect);
+  await openDialog();
+  expect(names()).toEqual(['dialog', 'circles', 'outline']);
+  const menu = document.body.appendChild(document.createElement('menu'));
+  top.push(menu);
+  const toggled = (el: Element) =>
+    el.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+  toggled(menu);
+  expect(names()).toEqual(['dialog', 'menu', 'circles', 'outline']);
+  top.push(document.body);
+  outline.show(rect);
+  circles.draw(ring);
+  // Its own `toggle`, from being raised, must not raise it again.
+  for (const el of document.querySelectorAll('[data-blits-panel]')) toggled(el);
+  expect(names().at(-1)).toBe('body');
+});
+
+it('is a fixed element of the page in a browser without popovers', () => {
+  delete proto.showPopover;
+  outline.show(rect);
+  const el = document.querySelector<HTMLElement>('[data-blits-panel="outline"]');
+  expect(el?.style.position).toBe('fixed');
+  expect(el?.style.left).toBe('1px');
+});

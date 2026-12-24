@@ -112,6 +112,9 @@ section here.
 - A `pick` callback that turns picking off while it answers a click leaves that click to the page and picks nothing.
 - The pick button turns off, and a click still picks, where the app's `outline` throws for a hovered row as picking
   ends.
+- The outline and the circles show over an open dialog, popover or fullscreen element, and where their subjects are
+  on a page whose root element is transformed, filtered or contained. A dialog hid them, and such a root moved and
+  scaled them.
 
 ## 3.0.0
 

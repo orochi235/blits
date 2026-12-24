@@ -1,3 +1,4 @@
+import { Overlay } from './overlay.js';
 import { hueColor, voiceHue } from './ui/hue.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -82,6 +83,7 @@ function outlineOf(ring: Ring, screen: Screen): string {
 
 /** Draws each bounded voice's circle over the page, in the voice's hue. */
 export class Circles {
+  private readonly overlay = new Overlay('circles', 0);
   private svg: SVGSVGElement | null = null;
 
   /** Draws nothing where `screen` throws, and lets it out. */
@@ -97,17 +99,16 @@ export class Circles {
   private trace(rings: readonly Ring[], screen: Screen): void {
     if (this.svg === null) {
       this.svg = document.createElementNS(SVG, 'svg');
-      this.svg.setAttribute('data-blits-panel', 'circles');
       Object.assign(this.svg.style, {
-        position: 'fixed',
-        inset: '0',
+        display: 'block',
         width: '100vw',
         height: '100vh',
-        pointerEvents: 'none',
-        zIndex: '2147483646',
         overflow: 'visible',
       });
-      document.documentElement.appendChild(this.svg);
+      // An svg cannot be a popover itself.
+      const el = this.overlay.open();
+      Object.assign(el.style, { left: '0', top: '0' });
+      el.appendChild(this.svg);
     }
     const svg = this.svg;
     while (svg.childNodes.length > rings.length) svg.lastChild?.remove();
@@ -126,7 +127,7 @@ export class Circles {
   }
 
   clear(): void {
-    this.svg?.remove();
+    this.overlay.close();
     this.svg = null;
   }
 }

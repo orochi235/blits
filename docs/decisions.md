@@ -472,6 +472,11 @@ DevTools extension's are in their READMEs.
 - **A click with no pointer behind it picks only from its own path** (2026-12-23, scour `panel.agent~b2` D52). One from the
   keyboard has `detail` 0 and reports 0,0, so the app's `pick` is not asked about it. With no subject on the path the
   button keeps its activation and picking stays armed, rather than cancel both: the user has not pointed at anything.
+- **The panel's outline and circles are popovers in the top layer** (2026-12-23, scour `panel.protocol~b1` ids D29,
+  D34). There the viewport places them whatever the page's root does, and a dialog cannot cover them. The top layer is
+  stacked in the order things enter it, so they enter again when a dialog, popover or fullscreen element opens, on its
+  event or its `open` attribute, not by searching the page each frame. One that opens inside a shadow root gives no
+  sign outside it and covers them until they are next drawn afresh. Without popovers they stay fixed elements.
 - **The page side settles whose arm stands** (2026-12-23, scour `panel.protocol~b1` D36). Two panels on their own
   connections each count `seq` from 1, so `arm` names its `viewer`, as `seek` does. The latest arm on wins whatever its
   `seq`, and an off from a panel closing counts only for its own arm; the pick button's off names no viewer and always

@@ -1,27 +1,21 @@
+import { Overlay } from './overlay.js';
+
 /** The box drawn over a subject on the page while it is hovered or picked from. */
 export class Outline {
-  el: HTMLDivElement | null = null;
+  private readonly overlay = new Overlay('outline', 1);
 
   show(rect: DOMRect | undefined): void {
     if (rect === undefined) {
-      this.el?.remove();
-      this.el = null;
+      this.overlay.close();
       return;
     }
-    if (this.el === null) {
-      this.el = document.createElement('div');
-      this.el.setAttribute('data-blits-panel', 'outline');
-      Object.assign(this.el.style, {
-        position: 'fixed',
-        pointerEvents: 'none',
-        zIndex: '2147483647',
+    if (this.overlay.el === null)
+      Object.assign(this.overlay.open().style, {
         border: '2px solid #e0457b',
         borderRadius: '2px',
         boxSizing: 'border-box',
       });
-      document.documentElement.appendChild(this.el);
-    }
-    Object.assign(this.el.style, {
+    Object.assign(this.overlay.open().style, {
       left: `${rect.left}px`,
       top: `${rect.top}px`,
       width: `${Math.abs(rect.width)}px`,
