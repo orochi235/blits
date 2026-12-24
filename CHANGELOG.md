@@ -57,6 +57,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **An undamped `solveSpring` released at its goal reads as that goal at `Infinity`.** It wrote NaN for the value and the velocity.
+
 - **A `blend`'s read moves whole when `pull` gives a subject a new number.** The selector's input revision stayed behind, so the moved read could
   be made again, or an answer from before an input changed taken as current.
 

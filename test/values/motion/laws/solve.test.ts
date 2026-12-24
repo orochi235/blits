@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../../src/engine/fold/channels.js';
+import { closed, UNDER } from '../../../../src/values/motion/laws/closed.js';
 import { solveSpring } from '../../../../src/values/motion/laws/solve.js';
 
 interface Pose {
@@ -133,6 +134,32 @@ it.each([4, 20, 32])(
     expect(run.landsIn(0)).toBe(Infinity);
     expect(run.at(Infinity, value, velocity)).toBe(false);
     expect([...value, ...velocity]).toEqual([0, 0]);
+  },
+);
+
+it('holds an undamped spring released at its goal there at Infinity', () => {
+  const run = solveSpring({ to: [3], damping: 0, settle: 0 });
+  const value = Float64Array.of(9);
+  const velocity = Float64Array.of(9);
+  expect(run.at(Infinity, value, velocity)).toBe(false);
+  expect([...value, ...velocity]).toEqual([3, 0]);
+});
+
+it.each([0, 0.1])(
+  'lands no swinging axis at Infinity, and holds a resting one beside it (settle %s)',
+  (settle) => {
+    const law = Float64Array.of(UNDER, settle, 0, 1, 1);
+    const x = new Float64Array(2);
+    const v = new Float64Array(2);
+    const zero = [0, 0];
+    expect(closed(law, undefined, 2, 0, 0, [3, 1], 0, zero, 0, [3, 0], 0, Infinity, x, v)).toBe(
+      false,
+    );
+    expect([...x]).toEqual([3, Number.NaN]);
+    expect([...v]).toEqual([0, Number.NaN]);
+    expect(closed(law, undefined, 1, 0, 0, [3], 0, zero, 0, [3], 0, Infinity, x, v)).toBe(
+      settle > 0,
+    );
   },
 );
 
