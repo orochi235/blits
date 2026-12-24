@@ -1,0 +1,2036 @@
+{
+ "area": "core.deep",
+ "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+ "files": [
+  "src/testing/deep.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.20148349999999998,
+   "minutes": 1.1402833333333333,
+   "at": "2026-12-24T01:24:52.169Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.17079860000000002,
+   "minutes": 0.9304,
+   "at": "2026-12-24T01:25:51.864Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1989819,
+   "minutes": 0.9916833333333334,
+   "at": "2026-12-24T01:26:55.206Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1871805,
+   "minutes": 1.1427,
+   "at": "2026-12-24T01:28:09.432Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "snapshot throws for ordinary class instances with an inherited getter",
+   "where": "src/testing/deep.ts:42 (snapshot)",
+   "severity": "medium",
+   "scenario": "A subclass defines an own value field over a getter-only property inherited from its base → the field exists legally on the source, but assigning it to the snapshot invokes the inherited getter-only descriptor and throws before checkPatch can run.",
+   "size": "line",
+   "cause": "assignment invokes inherited property behavior",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D125",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D4",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D4",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D5",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Deep checks miss changes to symbol and nonenumerable state",
+   "where": "src/testing/deep.ts:42 (snapshot), src/testing/deep.ts:79 (equal), src/testing/deep.ts:117 (sharedIn)",
+   "severity": "medium",
+   "scenario": "A subject has a nonenumerable counter or a symbol-keyed status and at changes it → copying and comparison both omit the property, so checkPatch reports no mutation. A clone reusing a symbol-keyed nested object likewise passes ownership checking.",
+   "size": "function",
+   "cause": "own-key walks use Object.keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D126",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D5",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D5",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D6",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Deep equality treats sparse arrays of different lengths as equal",
+   "where": "src/testing/deep.ts:79 (equal)",
+   "severity": "medium",
+   "scenario": "A subject contains [1] and at changes its length to 2 without populating the new index → both arrays still have just the key '0', so checkPatch misses the mutation.",
+   "size": "line",
+   "cause": "array length excluded from comparison",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D127",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D6",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D6",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D7",
+        "sightings": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Deep equality treats signed zeros as interchangeable",
+   "where": "src/testing/deep.ts:59 (equal)",
+   "severity": "low",
+   "scenario": "at changes a subject field from 0 to -0, or alternates those values in its delta → the checker treats the two readings as equal even though division and Math.atan2 distinguish them.",
+   "size": "line",
+   "cause": "strict equality collapses signed zero",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D128",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D7",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D8",
+        "sightings": [
+         1,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Clone check misses shared map keys",
+   "where": "src/testing/deep.ts:108 (sharedIn)",
+   "severity": "medium",
+   "scenario": "clone returns new Map(state) for a state with object keys and primitive values → the checker only walks map values, so mutating a key through the copy still changes the original key without a diagnostic.",
+   "size": "function",
+   "cause": "map traversal omits keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D129",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D8",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D9",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Clone check misses backing memory shared by distinct views",
+   "where": "src/testing/deep.ts:117 (sharedIn)",
+   "severity": "medium",
+   "scenario": "clone returns state.subarray() for a Uint8Array state → comparison finds equal bytes and the ownership walk only sees primitive index values, so it approves a copy whose writes alter the original.",
+   "size": "function",
+   "cause": "ownership walk omits view buffers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D130",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D9",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D9",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D10",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Clone check approves shared mutable children behind a frozen parent",
+   "where": "src/testing/deep.ts:105 (sharedIn)",
+   "severity": "medium",
+   "scenario": "clone shallow-copies { node: Object.freeze({ values: [] }) } → the shared node ends the walk, even though pushing through clone.node.values mutates both states.",
+   "size": "function",
+   "cause": "shallow freeze treated as deep immutability",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D131",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D10",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D10",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D11",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Clone check misses source objects shared at different paths",
+   "where": "src/testing/deep.ts:102 (sharedIn)",
+   "severity": "medium",
+   "scenario": "State has a and b holding distinct but equal objects and clone returns { a: state.b, b: state.a } → each positional comparison sees different references, so the checker approves two shared objects.",
+   "size": "design",
+   "cause": "lockstep comparison instead of source identity membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D132",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D11",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D12",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Snapshots of Node Buffers share the bytes they are supposed to preserve",
+   "where": "src/testing/deep.ts:26 (snapshot)",
+   "severity": "medium",
+   "scenario": "A Node caller puts a Buffer in its subject and at increments a byte → Buffer.slice creates a view of the original bytes, so the baseline byte changes too and the checker misses the mutation.",
+   "size": "function",
+   "cause": "view snapshot dispatches to Buffer.slice",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D133",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D12",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D13",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "checkPatch can approve a clone that breaks aliasing inside state",
+   "where": "src/testing/deep.ts:61 (equal)",
+   "severity": "medium",
+   "scenario": "State has a and b pointing to one counter object, and clone copies that counter independently into a and b → equality accepts each pair and ownership finds no source references, but stepping the cloned state through a no longer changes the counter read through b.",
+   "size": "design",
+   "cause": "equality remembers compared pairs without preserving alias topology",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D134",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D10",
+     "sightings": [
+      2
+     ],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D13",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D13",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D14",
+        "sightings": [
+         1,
+         2,
+         3,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Deep checks treat distinct regular expressions as equal",
+   "where": "src/testing/deep.ts:79 (equal)",
+   "severity": "low",
+   "scenario": "A stateful patch clones a state containing /foo/i using /bar/i instead → both regular expressions have the same prototype and no enumerable own keys, so the checker accepts a clone that matches different input.",
+   "size": "function",
+   "cause": "comparison omits RegExp pattern and flags",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D135",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D14",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D14",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D15",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A no-op patch can be accused of mutating a Map or Set subclass",
+   "where": "src/testing/deep.ts:29 (snapshot)",
+   "severity": "medium",
+   "scenario": "A subject contains an instance of class Selection extends Set {} or class Cache extends Map {} → the snapshot substitutes a base Set or Map, and equal rejects the different prototype even if no callback changes anything.",
+   "size": "function",
+   "cause": "collection snapshots lose subclass prototypes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D136",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D15",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D15",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D16",
+        "sightings": [
+         1,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "checkPatch misses changes to SharedArrayBuffer contents",
+   "where": "src/testing/deep.ts:28 (shellOf)",
+   "severity": "low",
+   "scenario": "A patch changes a byte of a subject's SharedArrayBuffer via a Uint8Array. The original and snapshot compare equal because the snapshot holds only a prototype shell and equal never compares SharedArrayBuffer bytes. The mutation should be reported.",
+   "size": "function",
+   "cause": "buffer handling recognizes only ArrayBuffer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D137",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D39",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D39",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D52",
+        "sightings": [
+         4
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "checkPatch misses private state changes in class instances",
+   "where": "src/testing/deep.ts:114 (equal)",
+   "severity": "medium",
+   "scenario": "A patch state is an instance of a Counter with a private #count, an increment method and a public count getter. A custom clone returns a fresh Counter at zero after step increments the original. checkPatch accepts it because the prototypes and own keys match even though the clone reads a different count.",
+   "fix": [
+    "src/testing.ts"
+   ],
+   "size": "design",
+   "cause": "reflective equality cannot observe private fields and silently treats the comparison as conclusive",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D138",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D40",
+      "sightings": [
+       1,
+       2
+      ],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D40",
+       "sightings": [
+        1,
+        2,
+        3
+       ],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D53",
+        "sightings": [
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "checkPatch misses changes to a subject's property descriptors",
+   "where": "src/testing/deep.ts:119 (equal)",
+   "severity": "medium",
+   "scenario": "A patch's at freezes a plain subject such as { id: 'a' }. The subject's fields become non-writable and non-configurable, but checkPatch still accepts it because equal ignores descriptor flags and extensibility. The checker should report that the patch changed its subject.",
+   "fix": [
+    "src/testing.ts"
+   ],
+   "size": "function",
+   "cause": "mutation verification uses value equality instead of comparing captured object metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D139",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D41",
+      "sightings": [
+       2
+      ],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D41",
+       "sightings": [
+        1,
+        3
+       ],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D54",
+        "sightings": [
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "checkPatch can throw when subject data comes from another browser realm",
+   "where": "src/testing/deep.ts:13 (typedBaseOf)",
+   "severity": "low",
+   "scenario": "A host checks a patch with a subject that carries a Uint8Array created by a same-origin iframe. ArrayBuffer.isView accepts it, but its prototype chain never visits this realm's typed-array prototype. The walk reaches null and Object.getPrototypeOf throws before the checker calls the patch.",
+   "size": "function",
+   "cause": "typed array recognition mixes a cross-realm predicate with a realm-specific prototype sentinel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D140",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D45",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D45",
+       "sightings": [],
+       "from": {
+        "area": "core.index",
+        "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+        "id": "D62",
+        "sightings": [
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The clone comparison accepts views whose backing buffers no longer alias one another.",
+   "where": "src/testing/deep.ts:115 (equal)",
+   "severity": "medium",
+   "scenario": "A patch state holds two overlapping Uint8Array views on the same buffer and clone copies each with Uint8Array.slice(). The checker accepts the clone because the two view byte ranges still match and neither new view shares memory with the original. On replay, writing one view no longer updates the other.",
+   "size": "design",
+   "cause": "view snapshots and equality omit backing-buffer relationships",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D141",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D51",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D51",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The checker can miss mutations to a Map from another realm.",
+   "where": "src/testing/deep.ts:45 (shellOf)",
+   "severity": "low",
+   "scenario": "Use the same foreign-realm source as the typed-array test, but pass a Map from that realm, such as a browser iframe's selection map. A patch adds a selection through Map.set. The local instanceof check fails for the foreign Map, so the snapshot has no entries and equality only checks its prototype and own keys. The subject change is missed.",
+   "size": "design",
+   "cause": "realm-local brand checks for built-in contents",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D142",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D52",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D52",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The clone check accepts distinct shared-buffer wrappers that reference the same memory.",
+   "where": "src/testing/deep.ts:214 (sharedIn)",
+   "severity": "medium",
+   "scenario": "Use the SharedArrayBuffer pattern from testing-deep.test.ts in state and supply structuredClone as the custom clone. The returned buffer is a distinct object with matching bytes, so checkPatch passes it. A write to the cloned buffer by a projected step still changes live state because structuredClone preserves the shared memory.",
+   "size": "design",
+   "cause": "shared storage is tested only by object identity",
+   "confidence": "sure",
+   "fix": [
+    "src/testing.ts",
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D143",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D54",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D54",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Snapshotting views independently can break aliasing between views of the same backing buffer.",
+   "where": "src/testing/deep.ts:16 (copyView)",
+   "severity": "medium",
+   "scenario": "State has a Uint8Array and a DataView over the same ordinary buffer so a write through one can be read through the other. A custom clone copies each view to its own separate buffer. Equal compares only each view's exposed bytes, and sharedIn finds no alias with the original, so checkPatch accepts a clone whose views no longer communicate.",
+   "size": "design",
+   "cause": "view copies and equality omit the backing buffer graph",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D144",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D58",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D58",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Deep checks ignore changes to ordinary own properties on typed arrays.",
+   "where": "src/testing/deep.ts:29 (keysOf)",
+   "severity": "low",
+   "scenario": "A subject holds a typed array with a label attached using Object.assign. Its patch changes that label without touching the elements. The subject check passes because the snapshot and comparison ignore the custom property. A custom state clone dropping such a property can pass for the same reason.",
+   "size": "function",
+   "cause": "view property filtering discards metadata with the numeric indices",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D145",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D59",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D59",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Snapshot and equality ignore ordinary own properties attached to backing buffer objects.",
+   "where": "src/testing/deep.ts:28 (keysOf), src/testing/deep.ts:114 (equal)",
+   "severity": "low",
+   "scenario": "A caller uses Object.assign to attach a mutable metadata object to a Uint8Array in its subject. A patch changes the metadata but leaves the bytes intact. The checker misses the subject mutation because it drops custom own properties. The same omission lets separate views in fresh states share an attached metadata object without detection.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "function",
+   "cause": "byte containers bypass own-property traversal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D146",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D61",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D61",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Deep comparisons overlook the contents of cross-realm Sets and buffers.",
+   "where": "src/testing/deep.ts:35 (shellOf), src/testing/deep.ts:108 (equal)",
+   "severity": "low",
+   "scenario": "Use the cross-realm subject pattern from test/values/motion/testing-deep.test.ts with a Map created in the other realm. When at updates an entry, neither the snapshot nor equality visits entries because the foreign map fails the local instanceof check. Standalone buffers, dates, sets and regexps from that realm have the same issue for their internal data.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "design",
+   "cause": "built-in detection relies on the current realm's constructors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D147",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D63",
+      "sightings": [],
+      "from": {
+       "area": "core.testing",
+       "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+       "id": "D63",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "checkPatch accepts clones that lose a resizable buffer's growth capacity.",
+   "where": "src/testing/deep.ts:160 (shellOf)",
+   "severity": "low",
+   "scenario": "A patch holds a resizable ArrayBuffer for a growable sample cache and its custom clone makes a fixed buffer with the same bytes. checkPatch accepts it. The copy cannot grow when the patch next appends a sample. The engine's default clone has explicit handling for flexible buffers, but the testing snapshot drops that capability and equal compares only current bytes.",
+   "size": "design",
+   "cause": "buffer snapshots and comparisons omit resizing metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D148",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D71",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The shared-storage probe writes a transient value into live state",
+   "where": "src/testing/deep.ts:345 (sameStorage)",
+   "severity": "medium",
+   "scenario": "Check the SharedArrayBuffer-backed patch state pattern in testing-deep.test.ts while a worker polls its first byte as a flag. An alias check XORs the live byte with 255 before restoring it. A worker can read that transient byte and act on a flag the application never set, and a concurrent ordinary store between the XORs can itself be XORed by the attempted restoration.",
+   "size": "design",
+   "cause": "buffer alias detection modifies shared memory",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D149",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D75",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "checkPatch misses changes to entries in a subject's weak collections",
+   "where": "src/testing/deep.ts:153 (shellOf)",
+   "severity": "low",
+   "scenario": "A subject owns a WeakMap keyed by its child objects, and a patch increments a child's stored counter as it reads the subject. Snapshot replaces the map with a new empty WeakMap. Equality compares only the prototype and own properties, so the checker reports no subject mutation even though later code sees the changed counter.",
+   "size": "design",
+   "cause": "opaque weak collections are treated as empty comparable shells",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D150",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D76",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "checkPatch misses mutations to properties on a subject's callback",
+   "where": "src/testing/deep.ts:179 (snapshot)",
+   "severity": "medium",
+   "scenario": "Adapt the supported subject shape with an `onHit` function in testing.test.ts by attaching a numeric counter via `Object.assign(onHit, { count: 0 })`. A patch increments `subject.onHit.count` from `at`. The snapshot retains the same function reference and equality compares function identity only, so the mutated counter appears unchanged to the checker.",
+   "size": "design",
+   "cause": "functions' own properties are excluded from snapshots and equality",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts",
+    "src/testing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D151",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D77",
+      "sightings": [
+       2,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Custom clones can share mutable callable state without a diagnostic",
+   "where": "src/testing/deep.ts:376 (sharedIn)",
+   "severity": "medium",
+   "scenario": "A patch uses a custom clone as documented for function-valued state. Its state has a callable made with Object.assign(() => 1, { count: 0 }), at() reads the count, and step increments it. A shallow clone retains the same callable and checkPatch approves it. Stepping the copied state changes the original's count because sharedIn skips functions even when they have mutable own data.",
+   "size": "function",
+   "cause": "shared reference traversal excludes functions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D152",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D82",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The clone check treats frozen class instances with mutable private state as safe to share",
+   "where": "src/testing/deep.ts:331 (inert)",
+   "severity": "medium",
+   "scenario": "Wrap the private Counter pattern from test/values/motion/testing-deep.test.ts in an object, freeze the Counter, and give it a method that increments its private field. A shallow clone of the wrapper shares the Counter. The comparison passes even with a pack hook that reads the private value, because both wrappers have the same value until one increments it, and the alias check treats the frozen instance as inert.",
+   "size": "design",
+   "cause": "frozen own properties are mistaken for immutable instance state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D153",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D29",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D84",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "viewOf throws on a temporarily out-of-bounds DataView in the subject before the patch is tested",
+   "where": "src/testing/deep.ts:124 (viewOf)",
+   "severity": "low",
+   "scenario": "A subject holds a fixed-length DataView into a resizable ArrayBuffer. Its backing buffer is shrunk below the end of that view between uses, and a patch reading only the subject's ID is checked while the view is out of bounds. DataView's byteOffset and byteLength getters throw in that state. snapshot(subject) calls them outside the callback error handler, so checkPatch throws before calling the patch. The view and buffer are still valid objects and the view becomes usable again after the buffer grows.",
+   "fix": [
+    "src/testing.ts",
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "size": "design",
+   "cause": "view introspection assumes an in-bounds DataView",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D154",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D30",
+     "sightings": [
+      1,
+      2,
+      3,
+      5,
+      9
+     ],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D90",
+      "sightings": [
+       4,
+       5,
+       6,
+       8,
+       9
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Clone checking treats length-tracking and fixed-length views as the same",
+   "where": "src/testing/deep.ts:160 (shellOf), src/testing/deep.ts:283 (equal)",
+   "severity": "medium",
+   "scenario": "A state uses new Uint8Array(buffer) to track the length of a resizable backing buffer. Its custom clone correctly copies the buffer and capacity but constructs new Uint8Array(copiedBuffer, 0, state.length). The fixed-length copy compares equal at the current length and shares no storage. When a supported buffer grows, the original view exposes the new bytes and the clone does not. The checker itself constructs its comparison view with an explicit length.",
+   "size": "design",
+   "cause": "view comparison uses current dimensions alone",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D155",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D31",
+     "sightings": [
+      1,
+      2,
+      3,
+      5,
+      9
+     ],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D91",
+      "sightings": [
+       4,
+       5,
+       6,
+       7,
+       8,
+       9
+      ]
+     }
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D32",
+   "claim": "sameStorage misses distinct wrappers of the same empty growable shared buffer",
+   "where": "src/testing/deep.ts:415 (sameStorage)",
+   "severity": "low",
+   "scenario": "A patch starts a byte queue with a zero-byte growable SharedArrayBuffer and clones its state via structuredClone. That creates an equal wrapper over the same backing storage. The checker skips empty buffers, so the clone passes and later growing or writing through either record changes both queues.",
+   "size": "design",
+   "cause": "byte probe requires allocated storage",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D156",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D32",
+     "sightings": [
+      1,
+      2,
+      3,
+      5,
+      9
+     ],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D92",
+      "sightings": [
+       4,
+       5,
+       6,
+       8,
+       9
+      ]
+     }
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D33",
+   "claim": "Snapshot ignores inherited subject data, so mutations to it escape the mutation check",
+   "where": "src/testing/deep.ts:210 (snapshot)",
+   "severity": "low",
+   "scenario": "A subject inherits a settings object from its prototype. Its patch updates subject.settings.enabled and returns a constant delta. The settings change affects the subject and other instances sharing the prototype, but the checker reports no mutation because the original subject and baseline retain the same prototype and the comparison never inspects its data.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "design",
+   "cause": "prototypes are retained and compared only by identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D157",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D96",
+      "sightings": [
+       5,
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Deep checks treat boxed primitives holding different values as equal",
+   "where": "src/testing/deep.ts:190 (shellOf), src/testing/deep.ts:267 (equal)",
+   "severity": "medium",
+   "scenario": "A patch state includes a Number object holding a gain of 2 and reads it with valueOf(). Its clone constructs a fresh Number holding 0. The wrappers have the same prototype and no own keys, so the checker accepts the clone while the projected gain becomes 0.",
+   "fix": [
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "size": "design",
+   "cause": "boxed primitive internal values are absent from snapshots and equality",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D158",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D34",
+     "sightings": [
+      2,
+      5,
+      7,
+      9
+     ],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D100",
+      "sightings": [
+       6,
+       8
+      ]
+     }
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D35",
+   "claim": "The shared-storage check writes into live shared memory",
+   "where": "src/testing/deep.ts:345 (sameStorage)",
+   "severity": "medium",
+   "scenario": "A patch state holds a SharedArrayBuffer used for a worker's counters, and its default clone returns another wrapper over those bytes. While the checker probes for shared storage it flips all bits in byte 0. A worker can read the probe value or atomically store a new counter value before the checker flips the byte back, corrupting that new value. Checking state must leave concurrently used bytes alone.",
+   "size": "design",
+   "cause": "alias detection mutates application memory",
+   "confidence": "sure",
+   "fix": [
+    "test/values/motion/testing-deep.test.ts",
+    "src/testing/deep.ts"
+   ],
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D159",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D35",
+     "sightings": [
+      7,
+      9
+     ],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D106",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D106",
+       "sightings": [
+        6,
+        8,
+        9,
+        10,
+        11
+       ]
+      }
+     }
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D36",
+   "claim": "Deep equality accepts a clone that turns a resizable buffer into a fixed-length one",
+   "where": "src/testing/deep.ts:247 (equal)",
+   "severity": "low",
+   "scenario": "State uses a resizable ArrayBuffer to grow a sample queue, and a custom clone copies its bytes into a fixed ArrayBuffer. The checker compares bytes and accepts the clone, but the next step that calls resize works on live state and throws on projected state. It should compare the buffers' resizing capabilities as well as their current bytes.",
+   "size": "function",
+   "cause": "snapshots and equality omit native buffer capacity and resize flags",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D160",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D36",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D107",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D107",
+       "sightings": [
+        6,
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Clone check overlooks mutable function objects shared between state copies",
+   "where": "src/testing/deep.ts:375 (sharedIn)",
+   "severity": "medium",
+   "scenario": "A patch with a custom clone stores a callable counter in its state, with a mutable count property on the function. Its clone copies the containing object but retains the function. The checker passes the clone, yet advancing the cloned counter changes the original state used by the running mix.",
+   "size": "design",
+   "cause": "reachability traversal excludes callable objects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D161",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D110",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D110",
+       "sightings": [
+        7,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Snapshots miss mutations of data attached to function objects in the subject",
+   "where": "src/testing/deep.ts:179 (snapshot)",
+   "severity": "low",
+   "scenario": "Use a subject with a helper created by Object.assign(() => 1, { calls: 0 }), and have a patch increment subject.helper.calls while returning a constant delta. snapshot retains the live helper by reference and equal compares it by identity, so checkPatch misses the subject mutation. The same missing traversal lets a custom clone share a mutable callable field in state.",
+   "size": "design",
+   "cause": "function values are treated as opaque identities",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D162",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D38",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D115",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D117",
+       "sightings": [
+        9,
+        11
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Recursive graph walk overflows the call stack on a long linked state structure",
+   "where": "src/testing/deep.ts:367 (sharedIn)",
+   "severity": "low",
+   "scenario": "A state factory builds a linked sequence of thousands of samples for a recorded animation and returns a fresh sequence each time. The initial shared-state check recurses once per link → it can report a spurious state callback exception, and later equality checks can throw outside the callback wrapper. The graph walks should handle long chains iteratively, as the snapshot walk already does.",
+   "size": "function",
+   "cause": "recursive graph traversal grows the JavaScript stack with graph depth",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D163",
+    "sightings": [],
+    "from": {
+     "area": "core.fling",
+     "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+      "id": "D121",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D123",
+       "sightings": [
+        10
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Clone validation rejects a clone whose callback state was independently copied",
+   "where": "src/testing/deep.ts:311 (equal)",
+   "severity": "medium",
+   "scenario": "Extend the documented custom-clone pattern for callback-valued state using the counter callback in test/values/motion/testing-deep.test.ts. A callback factory creates the same behavior and initializes its own count to the source count. A clone using that factory is rejected by identity, while reusing the callback is rejected by sharedIn because count is writable. The checker should be able to accept an independent copy of the callback's own data.",
+   "fix": [
+    "src/testing.ts"
+   ],
+   "size": "design",
+   "cause": "function identity substitutes for comparison of callable state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Deep equality misses changes in alias topology when they are hidden behind shared subgraphs",
+   "where": "src/testing/deep.ts:323 (equal)",
+   "severity": "medium",
+   "scenario": "A patch state holds a shared frozen record with a frozen point inside it, plus a direct reference to the same point. The clone safely shares the frozen record but makes an independent copy for the direct reference. Equality skips the identical record and never pairs its child, so it accepts the clone even though the clone breaks the alias. The same shortcut can hide shared backing buffers reached through an identical view.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "function",
+   "cause": "identity shortcut skips descendant pairing",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Deep equality's view counts combine references from both compared graphs instead of counting each graph separately",
+   "where": "src/testing/deep.ts:363 (equal)",
+   "severity": "medium",
+   "scenario": "Compare new Uint8Array(buffer, 0, 2) with new Uint8Array(buffer, 2, 2) over one zero-filled four-byte buffer. Each graph has only one view and no explicit buffer reference, so the documented comparison is by viewed bytes. Both counts go to the same map entry, which makes equality require matching offsets and return false.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "function",
+   "cause": "backing-buffer reachability counted across comparison sides",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Snapshots do not preserve data attached to callbacks, so later writes to a callback's data rewrite earlier historical samples",
+   "where": "src/testing/deep.ts:224 (snapshot), src/testing/deep.ts:310 (equal)",
+   "severity": "medium",
+   "scenario": "A patch returns a callback-valued field and changes the returned callback's own count between samples. A replay that produces a different count at an earlier sample but later converges can pass checkPatch's sample comparison when the patch reuses the callback. Each saved sample still points to the callable and equality then considers only identity. The checker should preserve and compare the own data at each sample, as it does for an object counter.",
+   "size": "design",
+   "cause": "ordinary snapshots retain live callable data by reference",
+   "confidence": "sure",
+   "recurs": "D38",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Subject mutation checks count class statics and callback methods as subject state",
+   "where": "src/testing/deep.ts:245 (snapshot), src/testing/deep.ts:389 (equal)",
+   "severity": "medium",
+   "scenario": "Give checkPatch a subject with a property naming a class, as the existing clone tests do for patch state. Its patch updates a public static counter on that class while leaving the subject's reference intact. The identity snapshot copies the class's own properties and equality reports a subject mutation. The Behavior entry on callable state excludes class statics and callable methods. The same path reports replacing an attached callback method even though that entry expressly excludes it.",
+   "size": "function",
+   "cause": "identity snapshots and equality bypass the callable data filter",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Deep equality accepts a clone that replaces a shared backing buffer with an ordinary buffer",
+   "where": "src/testing/deep.ts:299 (equal)",
+   "severity": "medium",
+   "scenario": "A patch holds a single Int32Array backed by a fixed SharedArrayBuffer so its worker-side consumer can call Atomics.wait on the view. A custom clone returns Int32Array.from(state.view), which preserves the bytes but uses an ordinary ArrayBuffer. The checker accepts the independent copy even though Atomics.wait on it throws. A compact copy of a lone view can preserve its backing kind without preserving its offset.",
+   "size": "line",
+   "cause": "lone views compare bytes without comparing backing kind",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An independent worker write during the shared-storage check can make two separate shared buffers look aliased",
+   "where": "src/testing/deep.ts:513 (sameStorage)",
+   "severity": "low",
+   "scenario": "A patch clones a worker-owned byte buffer into a distinct SharedArrayBuffer and the first byte initially holds zero in both. The first probe changes only the copy's byte to 255. If the worker independently publishes 255 in the source between the two source loads, the checker reports that the clone shares storage. One matching observation can occur without aliasing even when the probe restores the copy correctly.",
+   "size": "design",
+   "cause": "a single coincident byte transition is accepted as proof of aliasing",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.index",
+  "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+  "reviewAt": "358c87617107ded0a9c39ae8fe257bb3402f3cc8",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.334124,
+    "minutes": 2.4420333333333337,
+    "at": "2026-12-07T13:52:17.076Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 20
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2647288,
+    "minutes": 2.297216666666667,
+    "at": "2026-12-07T13:54:35.887Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 17
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4652572,
+    "minutes": 3.5143666666666666,
+    "at": "2026-12-07T13:58:07.307Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 22
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.602595,
+    "minutes": 3.47175,
+    "at": "2026-12-09T01:44:00.500Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 15
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.4921654,
+    "minutes": 2.7852,
+    "at": "2026-12-09T01:46:48.598Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 10
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.633009,
+    "minutes": 3.61635,
+    "at": "2026-12-11T18:52:13.523Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.5521938,
+    "minutes": 2.6945166666666664,
+    "at": "2026-12-11T18:54:57.114Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.633591,
+    "minutes": 3.127483333333333,
+    "at": "2026-12-11T18:58:06.935Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.5715622,
+    "minutes": 2.936316666666667,
+    "at": "2026-12-11T19:01:05.151Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.5156534,
+    "minutes": 3.0248833333333334,
+    "at": "2026-12-11T19:04:08.519Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 11
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.6729550000000001,
+    "minutes": 3.9033333333333333,
+    "at": "2026-12-11T19:08:04.738Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   }
+  ],
+  "after": 11,
+  "lines": 876
+ },
+ "lines": 560
+}

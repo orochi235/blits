@@ -1,0 +1,117 @@
+{
+ "area": "core.fold.step-sends",
+ "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+ "files": [
+  "src/engine/fold/step-sends.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1276365,
+   "minutes": 1.0644166666666666,
+   "at": "2026-12-23T04:01:28.946Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2270703,
+   "minutes": 1.5213833333333333,
+   "at": "2026-12-23T04:03:06.212Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.19794089999999998,
+   "minutes": 1.4062333333333334,
+   "at": "2026-12-23T04:04:44.143Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Paused send history retains frames the transport removes from the middle of a run",
+   "where": "src/engine/fold/step-sends.ts:122 (trimHeldFrames)",
+   "severity": "medium",
+   "scenario": "Pause a history-enabled mix after probing a stateful sender, then repeatedly seek its voice, sync at the same later host timestamp, and probe again while the mix time stays fixed. Use alternating voice seeks that rebuild and send, as in the paused sender test in test/engine/history/unpage-voice.test.ts. The transport's Frames.push keeps the earlier host timestamp and the newest 32 frames at the repeated timestamp, cutting older frames of that timestamp from the middle. The earliest retained frame never changes, so the send log skips trimming and grows one entry or more per iteration. With a store, those counts also stay in memory instead of paging when their frames expire.",
+   "fix": [
+    "src/engine/history/frames.ts"
+   ],
+   "size": "design",
+   "cause": "earliest retained sequence used as the only indicator of paused frame eviction",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A pause off the sampling grid never trims its expired send frames",
+   "where": "src/engine/fold/step-sends.ts:121 (trimHeldFrames)",
+   "severity": "medium",
+   "scenario": "Pause a history-enabled gridded mix at an exact transport time between grid points. On successive host frames, seek a fixed-step voice between positions that rebuild it and probe a sender. The frame list ages out the earlier frames at the exact pause time, but firstAt looks for the rounded sampling time. If no retained transport frame has that time, the send triples accumulate indefinitely because the normal time cutoff also stands still.",
+   "size": "function",
+   "cause": "using a rounded sample timestamp to locate exact transport frames",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/history/frames.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A coarse sampling grid can evict send counts for frames still in history",
+   "where": "src/engine/fold/step-sends.ts:94 (trimSendLog)",
+   "severity": "medium",
+   "scenario": "Use a sampling interval longer than history.ms, with a fixed-step sender whose voice is sought and probed on successive transport frames within one grid interval. Once the exact transport clock has advanced by history.ms past the grid point, every count stamped with that grid point compares older than reach. Trimming keeps only the last send frame even when several of the preceding transport frames still lie within history. A seek to one of those frames reads the trimmed-log marker in place of its recorded count and falls back to event timestamps when deciding which sends to suppress.",
+   "size": "function",
+   "cause": "comparing sampled timestamps with an exact transport-time cutoff",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/unpage-voice.ts"
+   ]
+  }
+ ],
+ "lines": 161
+}
