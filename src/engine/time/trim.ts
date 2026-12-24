@@ -86,7 +86,8 @@ type Misread = (runs: readonly Run[], from: number, to: number) => boolean;
 /**
  * What a voice keeps of its first `count` stints as it lets go of the rest: those that date an elapsed
  * time, for a record that counts from the voice's first reading or for a stateful one since the last
- * rebuild and seek back, and those it last went through an end or a mark on. Each run of others it played through becomes one stint that reads what the
+ * rebuild and seek back, those it last went through an end or a mark on, and those a seek back within
+ * history can put it on. Each run of others it played through becomes one stint that reads what the
  * first began at and the last ended at.
  *
  * Past `MOST`, neighbors are joined, so a voice whose rate is written every frame keeps no more the
@@ -537,8 +538,8 @@ function misreads(
 }
 
 /**
- * Of the first `count` stints, the one a voice runs on, and those its owner has yet to bring it to,
- * which nothing written since hides.
+ * Of the first `count` stints, those a voice runs on now or did at a control its history keeps, and
+ * those its owner had yet to bring it to then, which nothing written by then hid.
  */
 function heldBy<I, O>(voice: Voice<I, O>, stints: readonly Stint[], count: number): Set<number> {
   const held = new Set<number>();
@@ -564,6 +565,7 @@ function heldBy<I, O>(voice: Voice<I, O>, stints: readonly Stint[], count: numbe
     held.add(on);
     least = Math.min(least, (stints[on] as Stint).from);
   };
+  for (const c of voice.log ?? []) add(c.given, c.stint);
   add(stintCount(stints), voice.stint);
   ahead();
   return held;

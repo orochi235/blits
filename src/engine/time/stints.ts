@@ -230,8 +230,9 @@ function trim<I, O>(voice: Voice<I, O>, before: number): void {
   const given = stintCount(stints);
   if (turn(given) === turn(before)) return;
   let keep = given - MOST / 2;
+  // Older ones its controls ran on, its owner having run back, are for `trimmed` to keep.
   const oldest = voice.log?.[0];
-  if (oldest !== undefined) keep = Math.min(keep, (oldest.given ?? 0) - 1, oldest.stint ?? 0);
+  if (oldest !== undefined) keep = Math.min(keep, (oldest.given ?? 0) - 1);
   let count = 0;
   while (count < stints.length && (stints[count] as Stint).n < keep) count++;
   if (count > 1) voice.stints = [...trimmed(voice, stints, count), ...stints.slice(count)];

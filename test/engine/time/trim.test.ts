@@ -11,7 +11,7 @@ import {
   ownerZone,
   turnsOf,
 } from '../../../src/engine/time/map.js';
-import type { Stint } from '../../../src/engine/time/stints.js';
+import { type Stint, stintCount } from '../../../src/engine/time/stints.js';
 import { trimmed } from '../../../src/engine/time/trim.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, VoiceSpec } from '../../../src/types.js';
@@ -592,5 +592,71 @@ describe('what a voice last went through, once its clocks are let go of', () => 
     }
     expect(voice.stints?.length).toBeLessThan(3 * MOST);
     expect(originOf(voice, 100, true)).toBeCloseTo(met, 6);
+  });
+});
+
+describe('a child whose owner takes it back onto older clocks within history', () => {
+  it('keeps those a later control ran on, though its first in history ran on a newer', () => {
+    const run = (writes: number) => {
+      const m = mix<Part, Pose>(K, { history: { ms: 1000, every: 50, tape } }) as Mixer<Part, Pose>;
+      m.sync(0);
+      const owner = m.owns({});
+      const h = m.cue({ owner, patch: ten(), start: 0 });
+      const child = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+      const at: Record<number, () => void> = {
+        400: () => {
+          h.rate = -1;
+        },
+        550: () => {
+          h.rate = 0;
+        },
+        560: () => {
+          h.rate = 1;
+        },
+        610: () => {
+          h.rate = 0;
+        },
+        1500: () => {
+          owner.rate = -10;
+        },
+        1610: () => {
+          owner.rate = 1;
+        },
+      };
+      const shown = new Map<number, number>();
+      for (let t = 5; t <= 1700; t += 5) {
+        m.sync(t);
+        shown.set(t, child.elapsedAt(m.now));
+        at[t]?.();
+      }
+      for (let i = 0; i < writes; i++) {
+        m.sync(1700 + (i + 1) * (850 / writes));
+        h.rate = 1 + (i % 2) / 10;
+      }
+      return { m, child, shown };
+    };
+    const { m, child, shown } = run(6 * MOST);
+    m.seek(1550);
+    for (let host = 2555; host <= 2620; host += 5) {
+      m.sync(host);
+      expect(child.elapsedAt(m.now), `at ${m.now}`).toBeCloseTo(shown.get(m.now) as number, 6);
+    }
+  });
+
+  it('keeps no more the longer its owner is sent back each lap', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 200, every: 50, tape } }) as Mixer<Part, Pose>;
+    m.sync(0);
+    const owner = m.owns({});
+    const h = m.cue({ owner, patch: ten(), start: 0 });
+    const child = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+    let most = 0;
+    for (let i = 1; i <= 16 * MOST; i++) {
+      m.sync(i * FRAME);
+      if (i % 40 === 0) owner.seek(0);
+      else if (i % 40 > 20) h.rate = wobble(i);
+      most = Math.max(most, child.stints?.length ?? 0);
+    }
+    expect(stintCount(child.stints)).toBeGreaterThan(7 * MOST);
+    expect(most).toBeLessThan(3 * MOST);
   });
 });
