@@ -48,7 +48,8 @@ the rate recorded then included. By `transport.seek`, the transport shows its `n
 inspector labels each channel with blits' `assess` answer for the picked subject: `exact`,
 `stepped`, or `held`. Space plays and pauses from anywhere but a text field, a menu, or a control
 that uses Space itself: a clip or group header on the score and a strip on the desk select theirs
-instead. On a focused button, a tab or a slider, Space plays rather than pressing it. The header
+instead, a focused button is pressed, and a focused list that overflows scrolls. On a tab, Space plays rather than
+pressing it. The header
 holds the preset menu, the title and the length.
 
 These composition edits go through the same history as every other, so undo, storage and share

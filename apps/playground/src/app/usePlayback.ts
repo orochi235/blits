@@ -2,11 +2,15 @@ import type { Composition } from '@pg/blits/composition';
 import type { Player } from '@pg/blits/player';
 import { type RefObject, useCallback, useEffect, useState } from 'react';
 
+/** Whether `el` holds more than it shows and scrolls down to it, as Space does once it has focus. */
+const scrollsDown = (el: Element): boolean =>
+  el.scrollHeight > el.clientHeight && /^(auto|scroll)$/.test(getComputedStyle(el).overflowY);
+
 /**
  * Plays `player` on the animation frame, syncing its transport at each frame's time, and looping
  * at the composition's length or stopping there. Paused, it stops syncing, and on playing again
  * `rebase` takes the time it stood still off the clock. Space toggles it from anywhere but a text
- * field or a control that uses it.
+ * field, a control that uses it, or a focused list it scrolls.
  */
 export function usePlayback(
   player: Player,
@@ -71,12 +75,13 @@ export function usePlayback(
       e.preventDefault();
       if (!e.repeat) play(!playing);
     };
-    // Controls keep the browser’s own Space action, along with custom controls that cancel it.
+    // Controls and lists that scroll keep the browser’s own Space action, along with custom controls that cancel it.
     const key = (e: KeyboardEvent) => {
       if (!space(e) || e.defaultPrevented) return;
       if (
         e.target instanceof Element &&
-        e.target.closest('button, input, textarea, select, [role="button"], [contenteditable]')
+        (scrollsDown(e.target) ||
+          e.target.closest('button, input, textarea, select, [role="button"], [contenteditable]'))
       )
         return;
       toggle(e);
