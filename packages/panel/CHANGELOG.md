@@ -119,6 +119,8 @@ section here.
   plot as that frame had them, from history, or not at all. They plotted the newer frame's values, and the
   voices' newer weights, at the older time.
 - A picked subject's plot on a grid starts within the ten seconds it is filled for, not up to one grid interval before.
+- A channel whose value is an array of one number keeps one line in the plots whether the host pulls or probes it.
+  Pulled, it plotted as `offset`, and probed as `offset[0]`, unless its `kind` was a `vec`.
 
 ## 3.0.0
 

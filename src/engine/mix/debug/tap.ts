@@ -190,10 +190,17 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
             ]),
           );
           const axes = Object.fromEntries(resolved.map(({ key, axes }) => [key, axes]));
+          const arrays = Object.fromEntries(resolved.map(({ key, array }) => [key, array]));
           recordFrame(
             mix,
             (frame) =>
-              frame.pulled.push({ subjects: [...read], columns, axes, order: readsIn(frame) }),
+              frame.pulled.push({
+                subjects: [...read],
+                columns,
+                axes,
+                arrays,
+                order: readsIn(frame),
+              }),
             read,
           );
         });

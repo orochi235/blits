@@ -472,6 +472,9 @@ DevTools extension's are in their READMEs.
 - **A click with no pointer behind it picks only from its own path** (2026-12-23, scour `panel.agent~b2` D52). One from the
   keyboard has `detail` 0 and reports 0,0, so the app's `pick` is not asked about it. With no subject on the path the
   button keeps its activation and picking stays armed, rather than cancel both: the user has not pointed at anything.
+- **A watched pull says which of its channels are arrays** (2026-12-23, scour `panel.protocol~b1` ids D30), as
+  `Pulled.arrays`. A column one number wide looks the same for a number and an array of one. The panel guessed from
+  the channel's `kind`, which is a label the kit's author picks; the engine knows it from the rest and the channel.
 - **The panel's outline and circles are popovers in the top layer** (2026-12-23, scour `panel.protocol~b1` ids D29,
   D34). There the viewport places them whatever the page's root does, and a dialog cannot cover them. The top layer is
   stacked in the order things enter it, so they enter again when a dialog, popover or fullscreen element opens, on its
