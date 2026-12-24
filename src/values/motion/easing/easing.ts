@@ -253,16 +253,27 @@ function linearPoints(list: readonly LinearPoint[]): { xs: number[]; ys: number[
     most = Math.max(most, x);
     xs[i] = most;
   }
+  fillRuns(xs, (a, b, k, of) => a + ((b - a) / of) * k);
+  return { xs, ys };
+}
+
+/**
+ * Fills each run of `NaN` in `xs` from the numbers either side of it, which the first and last must
+ * be: `between` gives the `k`th of the `of` equal steps from `a` to `b`, for the run at `from`.
+ */
+export function fillRuns(
+  xs: number[],
+  between: (a: number, b: number, k: number, of: number, from: number) => number,
+): void {
   for (let i = 1; i < xs.length; i++) {
     if (!Number.isNaN(xs[i])) continue;
     let j = i;
     while (Number.isNaN(xs[j])) j++;
     const a = xs[i - 1] as number;
-    const step = ((xs[j] as number) - a) / (j - i + 1);
-    for (let k = i; k < j; k++) xs[k] = a + step * (k - i + 1);
+    const b = xs[j] as number;
+    for (let k = i; k < j; k++) xs[k] = between(a, b, k - i + 1, j - i + 1, i);
     i = j;
   }
-  return { xs, ys };
 }
 
 /** CSS `linear()`: straight lines between the points, carried on past the first and last two. */

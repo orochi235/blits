@@ -42,6 +42,13 @@ export type Easing =
     };
 
 /**
+ * An easing as data: a name or a shape, never a function.
+ *
+ * @category patch
+ */
+export type Ease = Exclude<Easing, (u: number) => number>;
+
+/**
  * One point of a `linear` easing, as CSS's `linear()` takes it: an output alone, placed evenly
  * between its neighbors; an output and the input it sits at; or an output held from one input to
  * a second. Inputs are fractions, where CSS writes percentages.

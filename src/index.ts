@@ -69,6 +69,7 @@ export type {
   Described,
   Doubt,
   Each,
+  Ease,
   Easing,
   Engine,
   FadeOptions,
@@ -223,3 +224,5 @@ export type {
 export { glide, spring, tween } from './values/motion/motion.js';
 export type { KeysOptions, PatchOptions } from './values/motion/patch.js';
 export { keys, patch } from './values/motion/patch.js';
+export type { Ramp, RampLerp, RampStop } from './values/ramp.js';
+export { placeStops, sampler } from './values/ramp.js';
