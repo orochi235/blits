@@ -308,6 +308,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D1"
    }
   },
   {
@@ -327,6 +331,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D2"
    }
   },
   {
@@ -353,7 +361,11 @@
    },
    "fix": [
     "src/types/watch.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D3"
+   }
   },
   {
    "id": "D10",
@@ -433,18 +445,19 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3,
-    9
+    3
    ],
    "sources": {
     "codex": [
      1,
-     3,
-     9
+     3
     ]
    },
    "fix": [
     "src/types/patch.ts"
+   ],
+   "late": [
+    9
    ]
   },
   {
@@ -486,6 +499,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D4"
    }
   },
   {
@@ -530,6 +547,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D5"
    }
   },
   {
@@ -568,6 +589,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D6"
    }
   },
   {
@@ -590,6 +615,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D7"
    }
   },
   {
@@ -603,25 +632,27 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    5,
-    6,
-    7,
-    8
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     5,
-     6,
-     7,
-     8
+     3
     ]
    },
    "fix": [
     "src/engine/mix/debug/hold.ts",
     "src/engine/mix/debug/tap.ts"
-   ]
+   ],
+   "late": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D8"
+   }
   },
   {
    "id": "D22",
@@ -669,8 +700,7 @@
     5,
     6,
     7,
-    8,
-    9
+    8
    ],
    "sources": {
     "codex": [
@@ -678,10 +708,12 @@
      5,
      6,
      7,
-     8,
-     9
+     8
     ]
-   }
+   },
+   "late": [
+    9
+   ]
   },
   {
    "id": "D24",
@@ -701,24 +733,22 @@
     4,
     5,
     6,
-    8,
-    9,
-    11,
-    12,
-    13
+    8
    ],
    "sources": {
     "codex": [
      4,
      5,
      6,
-     8,
-     9,
-     11,
-     12,
-     13
+     8
     ]
-   }
+   },
+   "late": [
+    9,
+    11,
+    12,
+    13
+   ]
   },
   {
    "id": "D25",
@@ -762,6 +792,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D9"
    }
   },
   {
@@ -831,6 +865,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D10"
    }
   },
   {
@@ -856,6 +894,10 @@
      5,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D11"
    }
   },
   {
@@ -900,6 +942,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D12"
    }
   },
   {
@@ -924,6 +970,10 @@
      6,
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D13"
    }
   },
   {
@@ -962,15 +1012,16 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6,
-    13
+    6
    ],
    "sources": {
     "codex": [
-     6,
-     13
+     6
     ]
-   }
+   },
+   "late": [
+    13
+   ]
   },
   {
    "id": "D36",
@@ -995,6 +1046,10 @@
      6,
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D14"
    }
   },
   {
@@ -1043,6 +1098,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D15"
    }
   },
   {
@@ -1061,16 +1120,17 @@
    "firstOccasion": 7,
    "sightings": [
     7,
-    8,
-    9
+    8
    ],
    "sources": {
     "codex": [
      7,
-     8,
-     9
+     8
     ]
-   }
+   },
+   "late": [
+    9
+   ]
   },
   {
    "id": "D40",
@@ -1166,17 +1226,17 @@
    "confidence": "sure",
    "firstOccasion": 8,
    "sightings": [
-    8,
-    9,
-    10
+    8
    ],
    "sources": {
     "codex": [
-     8,
-     9,
-     10
+     8
     ]
-   }
+   },
+   "late": [
+    9,
+    10
+   ]
   },
   {
    "id": "D45",
@@ -1229,6 +1289,10 @@
      12,
      13
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D16"
    }
   },
   {
@@ -1259,6 +1323,10 @@
      12,
      13
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D17"
    }
   },
   {
@@ -1384,7 +1452,11 @@
    },
    "fix": [
     "src/types/watch.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D18"
+   }
   },
   {
    "id": "D53",
@@ -1427,6 +1499,10 @@
     "codex": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "core.types.watch",
+    "id": "D19"
    }
   },
   {
@@ -1472,10 +1548,810 @@
      13
     ]
    }
+  },
+  {
+   "id": "D57",
+   "claim": "Channel permits an additive rest without the scaling operation the mix requires",
+   "where": "src/types/channel.ts:29 (Channel.scale)",
+   "severity": "medium",
+   "scenario": "A custom Channel<number> with rest 0, additive merge and a lerp, but no scale, type-checks and can be cued. At weight 0.5 a delta of 10 contributes all 10 because the mixer treats it as a rest-less, band-switched channel. The type should require scale when rest is supplied so the invalid channel is caught before use.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/fold/channels.ts",
+    "src/engine/fold/vec/vec.ts",
+    "src/engine/fold/vec/vecwide.ts",
+    "src/types/channel.ts"
+   ],
+   "size": "design",
+   "cause": "rest and scale are independently optional",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D4",
+    "sightings": [
+     1,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A symbol-keyed kit passes type checking but its channel is never folded",
+   "where": "src/types/channel.ts:52 (Kit)",
+   "severity": "low",
+   "scenario": "Define a pose with a unique symbol channel and give it `sum()`. The kit type accepts the channel, and cue's kit membership check can find it. The mixer builds its channel list with Object.keys, which omits the symbol, so even an empty probe lacks the advertised numeric rest. The public types should reject unsupported symbol channels or the mixer should enumerate and support them.",
+   "size": "design",
+   "cause": "keyof admits symbol keys that runtime enumeration omits",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D11",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "In-place fold can mutate a nested array rest",
+   "where": "src/types/channel.ts:33 (Channel.fold)",
+   "severity": "medium",
+   "scenario": "Define a custom channel with rest `[[0, 0], [0, 0]]`, a scale, and a fold that changes one inner coordinate in place. Without a custom copy, the mix copies the outer array with spread and passes an accumulator whose inner arrays still alias the rest. Probing one subject then changes the starting value for later probes.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts",
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "function",
+   "cause": "shallow copy of an in-place fold accumulator",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A channel copy method loses its receiver when called to create a pose",
+   "where": "src/types/channel.ts:43 (Channel.copy)",
+   "severity": "medium",
+   "scenario": "Define a custom channel with copy(v) that reads this.rest, for example to preserve its configured vector width. Calling mix.pose() extracts the method and invokes it through the array of copiers, so this.rest is undefined. The fold reset path calls the same method with the channel as its receiver.",
+   "fix": [
+    "src/engine/fold/blank.ts"
+   ],
+   "size": "line",
+   "cause": "pose construction stores unbound copy methods",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D26",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Kit's type accepts channels defined as class getters, but kit enumeration skips them, so those channels are never folded",
+   "where": "src/types/channel.ts:52 (Kit)",
+   "severity": "low",
+   "scenario": "Define a class with a prototype getter x that returns sum(), and pass its instance to kit<{ x: number }>. The getter satisfies the mapped type, but namesOf only takes own enumerable keys, so the mix has no x channel and cue refuses a patch writing x. The kit contract should either support those channel properties or prevent this accepted declaration from silently producing an empty kit.",
+   "fix": [
+    "src/engine/fold/channels.ts"
+   ],
+   "size": "design",
+   "cause": "structural property contract differs from own enumerable key discovery",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D37",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A channel declared without a rest can still merge contributions, which its type is meant to rule out",
+   "where": "src/types/channel.ts:22 (Channel.rest)",
+   "severity": "low",
+   "scenario": "Define a pose with an optional pair channel built with `vec([sum(), last<number>()])`. Cue two full-weight voices contributing `[2, 10]` and `[3, 20]`. The channel has no rest, but the pose is `[5, 20]`, because both admitted contributions are merged. The declaration says the lack of a rest makes the later voice replace the earlier one, which would yield `[3, 20]`.",
+   "size": "line",
+   "cause": "replacement arithmetic is attributed to the absence of a rest",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D43",
+    "sightings": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A channel without a rest accepts a fold hook that probes silently ignore",
+   "where": "src/types/channel.ts:37 (Channel.fold)",
+   "severity": "low",
+   "scenario": "Define a rest-less channel for an optional object-valued field and supply fold as the documented in-place fast path. The type accepts the channel and cue accepts voices writing it. Once a second voice is active, probe uses merge and never invokes fold. A rest-less channel cannot satisfy the documented merge(into, scale(v, w)) equivalence because scale is documented as absent for that same channel.",
+   "size": "design",
+   "cause": "fold is available on the rest-less channel shape even though the weighted fold requires a rest and scale",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D49",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A kit accepts a channel whose merge arithmetic cannot handle the pose's values",
+   "where": "src/types/channel.ts:27 (Channel.merge)",
+   "severity": "medium",
+   "scenario": "Assign a custom `Channel<string>` to the `label` field of a `Kit<{ label: string | number }>`, then cue a patch that writes numeric labels. TypeScript's method bivariance permits the assignment. If the channel's `merge` calls `b.toLowerCase()`, folding a numeric label throws. The kit should reject a channel whose operations accept only a subset of the values the patch may write.",
+   "size": "design",
+   "cause": "bivariant arithmetic parameters",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D50",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "An own non-enumerable kit channel is skipped during mix construction and never folded",
+   "where": "src/types/channel.ts:53 (Kit)",
+   "severity": "low",
+   "scenario": "Start with `const channels = { x: sum() }` and hide the channel from generic object enumeration with `Object.defineProperty(channels, 'x', { enumerable: false })`. The object still satisfies the kit type and passes `kit`. Cue validation recognizes the own channel, but the mixer derives its slots from `Object.keys`, so that same channel has no slot and its rest is absent from the declared pose. Include own channels consistently or reject this descriptor during kit validation.",
+   "fix": [
+    "src/engine/fold/channels.ts"
+   ],
+   "size": "function",
+   "cause": "own property and enumerable key checks disagree",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D51",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Kit rejects a replacement channel whose value is intentionally nullable",
+   "where": "src/types/channel.ts:56 (Kit)",
+   "severity": "medium",
+   "scenario": "Model a selected item as `{ selection?: string | null }`, where a voice writes null to clear the selection and omits the field to leave the selection alone. `kit<Pose>({ selection: last<string | null>() })` fails type checking because the kit requires `Channel<string>`, even though the fold skips only undefined and can carry null as a replacement value. The kit should preserve null in the pose's value type.",
+   "fix": [
+    "src/types/channel.ts"
+   ],
+   "size": "design",
+   "cause": "NonNullable strips both the absence sentinel and a usable value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D58",
+    "sightings": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Trace accepts numeric channel keys that its lookup rejects",
+   "where": "src/types/trace.ts:65 (NumberChannel)",
+   "severity": "low",
+   "scenario": "A pose typed as `{ 0: number }` with a `sum()` channel permits `trace.of(subject, 0)`. The mix builds its channel map from Object.keys and stores the string \"0\", and trace's cast to string leaves the argument as the number 0 at runtime. The declared call throws \"the mix has no channel 0\" instead of returning the run.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "line",
+   "cause": "a type assertion substitutes for runtime key conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.types.place",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D52",
+     "sightings": [],
+     "from": {
+      "area": "core.types.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D48",
+      "sightings": [],
+      "from": {
+       "area": "core.types.mix",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D1",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Approximate trace documentation promises uniform point spacing",
+   "where": "src/types/trace.ts:50 (Run.exact)",
+   "severity": "low",
+   "scenario": "A sampled trace from 0 through 12 with grid 5 contains points at 0, 5, 10 and 12. A reader that reconstructs the times from the documented spacing places the last value at 15. The grid sets the sampling interval, with endpoints and any extra knots at their own times.",
+   "size": "line",
+   "cause": "grid interval described as spacing between all points",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.types.place",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D53",
+     "sightings": [],
+     "from": {
+      "area": "core.types.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D49",
+      "sightings": [],
+      "from": {
+       "area": "core.types.mix",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D3",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The trace grid limit is documented in points but enforced in intervals.",
+   "where": "src/types/trace.ts:9 (TraceOptions.grid)",
+   "severity": "low",
+   "scenario": "A sampled trace over 0 through 1000000 with grid 1 passes the guard because the quotient equals 1000000, then includes both endpoints for 1000001 points despite the documented refusal.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "line",
+   "cause": "point limit is checked against interval count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.types.place",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D54",
+     "sightings": [],
+     "from": {
+      "area": "core.types.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D50",
+      "sightings": [],
+      "from": {
+       "area": "core.types.mix",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D12",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "An exact trace can omit a jump at the end of its window",
+   "where": "src/types/trace.ts:47 (Run.exact)",
+   "severity": "medium",
+   "scenario": "Trace a sum channel with a two-step key easing through the timestamp of its midpoint jump, using that timestamp as `to`. The planner excludes the endpoint from its interior knots and the exact linear path extrapolates from two samples before the jump. The returned last value is the left-hand value even though probing at `to` gives the post-jump value, and the run claims exactness.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "function",
+   "cause": "exact path omits endpoint samples",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.types.place",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D55",
+     "sightings": [],
+     "from": {
+      "area": "core.types.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D51",
+      "sightings": [],
+      "from": {
+       "area": "core.types.mix",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D18",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Exact traces erase small jumps inside the window",
+   "where": "src/types/trace.ts:47 (Run.exact)",
+   "severity": "low",
+   "scenario": "Trace a steps-eased sum channel whose contribution jumps from 0 to 0.0000005 inside the window. The planner finds the breakpoint and the neighboring stretches supply different values at the same time, but the trace coalesces them under its 0.000001 tolerance. The output connects the previous point to the post-jump value as a slope and still reports exact.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "function",
+   "cause": "jump deduplication uses a value tolerance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.types.place",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D56",
+     "sightings": [],
+     "from": {
+      "area": "core.types.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D52",
+      "sightings": [],
+      "from": {
+       "area": "core.types.mix",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D21",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Run's interpolation instructions leave out bends, so a reader interpolates traces wrongly",
+   "where": "src/types/trace.ts:37 (Run)",
+   "severity": "low",
+   "scenario": "Ask for a trace with bends over the ease-in from 10 to 0 in the trace tests. The run reports exact and gives only the stretch endpoints and its bend. Following the Run description and drawing a straight line between those points gives the wrong midpoint. The interpolation instructions should include the bend offset.",
+   "size": "line",
+   "cause": "straight-line contract predates bends",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.types.place",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D57",
+     "sightings": [],
+     "from": {
+      "area": "core.types.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D53",
+      "sightings": [],
+      "from": {
+       "area": "core.types.mix",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D24",
+       "sightings": [
+        4
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A sampled trace draws a slope into a known jump at the window end",
+   "where": "src/types/trace.ts:39 (Run)",
+   "severity": "medium",
+   "scenario": "Cue a looping 100 ms square wave with depth 1 on a sum channel bounded to [-1, 1], and trace from 10 ms through its falling edge at 50 ms with the default grid. Bounds force sampling. The trace keeps +1 at 45 ms and only -1 at 50 ms, so it draws a ramp across the final five milliseconds. It should keep the left limit and the endpoint value as two points at 50 ms.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "src/engine/trace/trace-plan.ts"
+   ],
+   "size": "function",
+   "cause": "sampled endpoint uses only the post-jump value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.types.place",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D58",
+     "sightings": [],
+     "from": {
+      "area": "core.types.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D54",
+      "sightings": [],
+      "from": {
+       "area": "core.types.mix",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D29",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A trace covering a single timestamp marks an exact sample as approximate",
+   "where": "src/types/trace.ts:53 (Run.exact)",
+   "severity": "medium",
+   "scenario": "Cue a function patch on a sum channel, sync, and inspect trace(now, now).of(subject, 'x'). The run contains the actual projected value at its sole timestamp, but exact is false because the planner cannot certify the function's shape. There is no interval to approximate, so the run agrees with the mix everywhere in the window.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "test/engine/trace/trace.test.ts"
+   ],
+   "size": "line",
+   "cause": "single-point exactness inherits interval shape eligibility",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.types.place",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D59",
+     "sightings": [],
+     "from": {
+      "area": "core.types.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D55",
+      "sightings": [],
+      "from": {
+       "area": "core.types.mix",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D35",
+       "sightings": [
+        6,
+        8,
+        9
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Trace can mix cached values from before a touch with fresh values from after it in one result",
+   "where": "src/types/trace.ts:73 (Trace)",
+   "severity": "medium",
+   "scenario": "Use the documented Mix.touch pattern for a patch reading an external subject table. Create a trace, call of for subject A, update the table for subjects A and B and call touch() without syncing or cueing. The same trace returns old values for subject A from its per-subject cache and reads the updated table for subject B on its first read. Its documented lifetime permits this sequence, but it does not read one consistent set of values.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "lazily cached poses with no touch invalidation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.types.place",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D60",
+     "sightings": [],
+     "from": {
+      "area": "core.types.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D56",
+      "sightings": [],
+      "from": {
+       "area": "core.types.mix",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D42",
+       "sightings": [
+        7,
+        9,
+        10
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "The trace point format gives a left-continuous jump the wrong value at the jump time",
+   "where": "src/types/trace.ts:39 (Run)",
+   "severity": "medium",
+   "scenario": "Trace a square wave with phase 0.75 and cycles -1 over 0–90 ms. At its 25 ms jump the run has two points, with a left limit of -1 and a right limit of 1, but the mix still reads -1 at 25 ms. The stated two-point convention tells a reader to return 1 at that exact time.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "test/engine/trace/trace.test.ts"
+   ],
+   "size": "function",
+   "cause": "no encoded distinction between left- and right-continuous two-point jumps",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.types.place",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D61",
+     "sightings": [],
+     "from": {
+      "area": "core.types.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D57",
+      "sightings": [],
+      "from": {
+       "area": "core.types.mix",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D47",
+       "sightings": [
+        9
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A pair of square waves yields an exactly representable trace that is marked inexact",
+   "where": "src/types/trace.ts:56 (Run.exact)",
+   "severity": "low",
+   "scenario": "Sum two 100 ms square waves of depth 1 on one channel, one with one forward cycle and the other with one backward cycle starting at phase 1. With both voices starting together, trace the window 25 to 75 ms. Their sum is 0 on either side of 50 ms and -2 at 50 ms. The run can express this exactly with the three documented points at the jump, but its builder explicitly clears `exact` when the value at the knot differs from both limits.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "line",
+   "cause": "an isolated knot value is treated as approximation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.types.place",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D62",
+     "sightings": [],
+     "from": {
+      "area": "core.types.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D58",
+      "sightings": [],
+      "from": {
+       "area": "core.types.mix",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D55",
+       "sightings": [
+        10
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Inexact historical traces on the mix grid do not sample on the documented grid",
+   "where": "src/types/trace.ts:57 (Run.exact)",
+   "severity": "low",
+   "scenario": "On a mix with history and a continuously enabled 16 ms grid, trace a window that starts before the mix's current time without setting `TraceOptions.grid`. `stepsIn` marks the run inexact and `stepRun` emits endpoints and changed step boundaries only. The `exact` field's documentation says an inexact run samples on `TraceOptions.grid` (default 5 ms), contradicting the inherited-grid behavior described on `TraceOptions.grid`.",
+   "size": "line",
+   "cause": "sampling description omits inherited-grid runs",
+   "confidence": "sure",
+   "fix": [
+    "src/types/trace.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D12",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "The bends option promises curved stretches that the fitter deliberately samples",
+   "where": "src/types/trace.ts:17 (TraceOptions.bends)",
+   "severity": "low",
+   "scenario": "Cue nine sine wave voices on the same sum channel and trace a window over a shared curved stretch with `bends: true`. The option says the stretch is represented by its endpoints and a bend, but `traceMix` skips fitting beyond eight overlapping bends and samples the stretch on the grid. The option documentation should carry the eligibility limits already described on `Mix.trace`.",
+   "size": "line",
+   "cause": "unconditional promise for a conditional fit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D13",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Inheriting the mix grid can return more than the documented million-point limit",
+   "where": "src/types/trace.ts:9 (TraceOptions.grid)",
+   "severity": "low",
+   "scenario": "Trace ten minutes of a continuously changing numeric channel on a 1 ms mix grid with no trace-specific grid. `boundariesIn` counts the 599,999 interior boundaries against the cap, but `stepRun` emits two points at every changed interior boundary. The returned run has about 1.2 million points even though the option says windows and grids producing more than a million points are refused.",
+   "fix": [
+    "src/engine/trace/trace-steps.ts"
+   ],
+   "size": "function",
+   "cause": "grid cap counts boundaries instead of emitted points",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D14",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Omitting the trace grid can fall back to 5 ms sampling even when the mix has its own grid",
+   "where": "src/types/trace.ts:10 (TraceOptions.grid)",
+   "severity": "low",
+   "scenario": "Start an ungridded mix with history, turn on a 50 ms grid at mix time 100, and at time 300 call trace(0, 300) without options. The description says a trace given no grid reads the mix's held steps, qualifying when the result is exact. In this case the engine instead samples the entire window at the default 5 ms interval. The existing partial-grid test checks samples at 60 and 160, neither of which is a boundary of the 50 ms grid. The option documentation should specify that a partially gridded window falls back to sampling.",
+   "size": "line",
+   "cause": "missing grid fallback condition",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D15",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Channels whose value type is only null qualify as numeric trace channels",
+   "where": "src/types/trace.ts:73 (NumberChannel)",
+   "severity": "low",
+   "scenario": "Give a pose a numeric x and an optional marker?: null channel backed by last<null>(). The declared trace type accepts of(subject, 'marker') because NonNullable<null | undefined> is never and never extends number in this check. The channel can never supply a number, so every read produces the missing-number sentinel. The numeric channel selector should exclude it while still admitting numeric channels with an optional or nullable value.",
+   "size": "design",
+   "cause": "stripped never passes numeric assignability check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.trace",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D16",
+    "sightings": [
+     3,
+     4
+    ]
+   }
   }
  ],
  "lines": 690,
- "reviewAt": "b283c4c267df6eb3020fd0c80abe871f8b80cf1a",
+ "reviewAt": "d6ec2117b62e60e0d96d482a08c0c6852e5de8ba",
  "fixMoves": [
   {
    "run": 34,
@@ -1503,6 +2379,13 @@
    "after": 13,
    "from": "58de24ee82da4a426bf1d4c2a2850459ff7fdba1",
    "to": "69c6f2725c69c91d1ed9ca96896774e57324a28c",
+   "changed": true
+  },
+  {
+   "run": 388,
+   "after": 13,
+   "from": "b283c4c267df6eb3020fd0c80abe871f8b80cf1a",
+   "to": "d6ec2117b62e60e0d96d482a08c0c6852e5de8ba",
    "changed": true
   }
  ],
