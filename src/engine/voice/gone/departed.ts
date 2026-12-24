@@ -7,6 +7,7 @@ import { nowSoFar } from '../../time/now.js';
 import { ownerReading } from '../../time/origin.js';
 
 import { none, type Voice } from '../voice.js';
+import { writesChannel } from '../writes.js';
 
 /**
  * What a mix keeps of a voice it has forgotten, on leaving without history or past history's reach:
@@ -334,6 +335,6 @@ export function departedMatches(
     (anywhere || d.owner === owner) &&
     (q.name === undefined || d.name === q.name) &&
     (q.tag === undefined || d.tags.includes(q.tag)) &&
-    (q.writes === undefined || d.writes.includes(q.writes))
+    (q.writes === undefined || writesChannel(d.writes, q.writes))
   );
 }

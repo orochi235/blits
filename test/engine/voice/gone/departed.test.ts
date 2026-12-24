@@ -47,6 +47,40 @@ const run = (m: M, from: number, to: number) => {
   for (let t = from; t <= to; t += 10) m.sync(t);
 };
 
+describe('an anchor to a voice by a channel its patch names by a number', () => {
+  interface Numbered {
+    0: number;
+  }
+  const numbered = () => patch<Row, Numbered>(100, () => ({ 0: 1 }), { writes: [0] });
+
+  it.each(['live', 'gone', 'departed'])('finds it %s', (when) => {
+    const m = mix<Row, Numbered>(
+      kit<Numbered>({ 0: sum() }),
+      when === 'gone' ? { history: { ms: 100_000 } } : {},
+    );
+    m.sync(0);
+    m.cue({ patch: numbered(), loop: false });
+    if (when !== 'live') for (let t = 10; t <= 200; t += 10) m.sync(t);
+    const b = m.cue({
+      patch: numbered(),
+      anchor: { start: { after: { writes: '0' }, by: 300 } },
+    });
+    m.sync(390);
+    expect(b.state).toBe('pending');
+    m.sync(400);
+    expect(b.state).toBe('live');
+  });
+
+  it('refuses at cue a placement on itself', () => {
+    const m = mix<Row, Numbered>(kit<Numbered>({ 0: sum() }));
+    m.sync(0);
+    const start = { after: { name: 'a', writes: '0' } };
+    expect(() => m.cue({ name: 'a', patch: numbered(), anchor: { start } })).toThrow(
+      'waits on itself',
+    );
+  });
+});
+
 describe('an anchor to voices that have left without history', () => {
   it('reads the first cued, not the first to leave', () => {
     const scene = (m: M) => {

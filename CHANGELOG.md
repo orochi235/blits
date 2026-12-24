@@ -57,6 +57,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A patch whose `writes` names a channel by a number is found by it.** With `writes: [0]`, `describe()` left the channel out of the voice's
+  `writes`, and an anchor to `{ writes: '0' }` missed the voice, playing or departed.
+
 - **A voice cued with an empty `anchor` is placed as one with none.** `anchor: {}`, or one whose sides are all undefined, made `describe()` report
   a placement, kept the voice from `replaces`, and turned off what the engine skips only for a voice no anchor places.
 

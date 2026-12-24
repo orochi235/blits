@@ -70,6 +70,13 @@ describe('describe', () => {
     ).not.toThrow();
   });
 
+  it('lists a channel its patch names by a number', () => {
+    type Numbered = { 0: number; 1: number };
+    const m = mix<Row, Numbered>(kit({ 0: sum(), 1: sum() }));
+    m.cue({ name: 'n', patch: patch<Row, Numbered>(100, () => ({ 0: 1 }), { writes: [0] }) });
+    expect(byName(m.describe().voices, 'n').writes).toEqual(['0']);
+  });
+
   it('says what sets a weight and what acts per subject', () => {
     const m = mix<Row, Pose>(K);
     const h = m.cue({ name: 'n', patch: writing('a') });
