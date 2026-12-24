@@ -57,6 +57,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A seek lets go of the values it makes probes forget.** Those that are not numbers stayed with each subject until it was next read or
+  dropped.
+
 - **A `pull` of no subjects, or of no channel with a width, leaves what a retarget from `'current'` starts from alone.** It took the place of
   the last pull that read a value, and the one before it lost its frame, and with it the speed.
 

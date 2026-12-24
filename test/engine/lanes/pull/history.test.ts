@@ -201,9 +201,14 @@ it('releases copied nonnumeric probe values on both drop and clear', () => {
   probes.release(a);
   expect(a.probeOther).toBeNull();
   expect(b.probeOther).toContain('b');
+  const moved = { probeEpoch: -1, probeRow: -1, probeOther: null } as Subject<unknown>;
+  probes.note(a, { x: 'a' }, { sampled: 10 });
+  probes.move(a, moved);
+  expect(moved.probeOther).toContain('a');
+  // The heads stay, as a seek carries them over, and nothing need probe them again.
   probes.clear();
-  probes.note(b, { x: 'c' }, { sampled: 20 });
   expect(b.probeOther).not.toContain('b');
+  expect(moved.probeOther).not.toContain('a');
 });
 
 it('keeps no object subject alive through a probed value that refers back to it', async () => {
