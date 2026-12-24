@@ -109,6 +109,8 @@ export interface Watched<I = unknown, O = unknown> {
    * Every mark from mix time `from` to `to`, inclusive, earliest first, as {@link Mix.marks | `marks`}
    * lists those between two host timestamps, each with its mix time. A mark ahead is listed only
    * where the clock as it now runs gets there, so one past the end of a ramp to 0 is left out.
+   * One the mix played past before its clock turned back is still listed, though it is ahead of
+   * `now` and the clock runs away from it: its `timestamp` is when it was passed, not one to come.
    * Where `marks` throws a `HistoryMiss`, an announced mark only the store has is left out until
    * {@link Mix.prepare | `prepare`} loads it. Empty before the first sync. A copy of blits older than
    * this one leaves it out.
