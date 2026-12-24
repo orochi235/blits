@@ -16,6 +16,14 @@ export async function actions(browser, origin, shots) {
     const live = page.getByRole('switch', { name: 'live' });
     if (!(await live.isChecked())) await live.press('Space');
     await page.getByRole('switch', { name: 'live', checked: true }).waitFor();
+    // A loop brings the wave back until the tape reaches the mute again, so the score has to outlast both looks.
+    const length = page.getByLabel('length in ms');
+    await length.fill('60000');
+    await length.press('Enter');
+    await page
+      .getByText(/ \/ 60\.00s$/)
+      .first()
+      .waitFor();
     await page.getByLabel('ramp or mute over, ms').fill('300');
     await page.getByRole('button', { name: 'mute' }).click();
     // A slow runner draws few frames, so this waits for the rest rather than a set time; the second
