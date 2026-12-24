@@ -2,7 +2,7 @@ import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Clock, elapsedWith, fadeMsFor } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
-import { crossing, originOf } from '../time/map.js';
+import { crossing, nextForward, openedAt, originOf } from '../time/map.js';
 
 import { clockAt } from '../time/origin.js';
 import { ownerReading, turnedBack } from '../time/owner.js';
@@ -12,7 +12,7 @@ import { inPass, type Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import { type Departed, departedMark } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
-import { arcMark, partEnd } from './arcs.js';
+import { arcFadePart, arcMark, leavesAt, partEnd } from './arcs.js';
 
 /** A voice's marks, in the order `marks` lists those at one time. */
 export const voiceMarks = ['start', 'in', 'coast', 'out', 'end'] as const satisfies readonly Mark[];
@@ -55,7 +55,11 @@ export function listedMarkOf<I, O>(
 ): number | undefined {
   if (mark === 'start' && voice.state === 'done' && !Number.isFinite(voice.begunSeq))
     return undefined;
-  return markOf(mix, voice, mark);
+  const at = markOf(mix, voice, mark);
+  // Nor one an owner is set to leave before.
+  if (mark === 'start' && voice.state === 'pending' && at !== undefined && at > limitOf(mix, voice))
+    return undefined;
+  return at;
 }
 
 /** A voice's mark at a host timestamp, as `marks` lists it. */
@@ -78,19 +82,48 @@ export function listedVoice<I, O>(
   };
 }
 
-/** When a voice reaches a mark, mix time, or undefined while nothing has fixed it. */
+/**
+ * When a voice reaches a mark, mix time, or undefined while nothing has fixed it. With `uncut`, an owner's
+ * leaving takes nothing it holds, as for how long an owner would play on.
+ */
 export function markOf<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   mark: MarkName,
+  uncut = false,
 ): number | undefined {
-  if (!Number.isFinite(voice.start)) return undefined;
+  // An enter its arc is to hold plays on through a fade set to begin in it.
+  const { owner, stopsAt } = voice;
+  if (stopsAt < Infinity && owner?.out === null && Number.isFinite(owner.outAt)) {
+    if (arcFadePart(mix, owner, owner.outAt) === 0) {
+      voice.stopsAt = Number.POSITIVE_INFINITY;
+      try {
+        return markOf(mix, voice, mark, uncut);
+      } finally {
+        voice.stopsAt = stopsAt;
+      }
+    }
+  }
   // A mark is known only while every clock above it is fixed.
-  const start = startOf(voice, true);
-  if (!Number.isFinite(start) || (voice.part >= 0 && start > partEnd(mix, voice))) return undefined;
+  const start = Number.isFinite(voice.start) ? startOf(voice, true) : voice.start;
+  if (!Number.isFinite(start)) {
+    // One canceled before anything placed it still left when it was canceled.
+    const left = (mark === 'out' || mark === 'end') && voice.state === 'done' && voice.part < 0;
+    return left && Number.isFinite(voice.doneAt) ? voice.doneAt : undefined;
+  }
+  if (voice.part >= 0 && start > partEnd(mix, voice)) return undefined;
   if (mark === 'start') return start;
-  if (voice.arc !== null && (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end'))
-    return arcMark(mix, voice, start, mark as 'in' | 'coast' | 'out' | 'end');
+  if (voice.state === 'done' && mark === 'end')
+    return Math.min(voice.doneAt, limitOf(mix, voice, uncut));
+  if (
+    voice.arc !== null &&
+    (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end')
+  ) {
+    const at = arcMark(mix, voice, start, mark as 'in' | 'coast' | 'out' | 'end') ?? Infinity;
+    const taken = limitOf(mix, voice, uncut);
+    if (mark === 'end') return finite(Math.min(at, taken));
+    return at <= taken ? finite(at) : undefined;
+  }
   // A cue's boundary voice keeps its layers' start and end; every other mark is theirs.
   if (mark !== 'end') {
     const layers = cueLayersOf(voice.spec.anchor?.end);
@@ -104,7 +137,7 @@ export function markOf<I, O>(
   // An owner leaves with its last child, and a span where its fit ends, over no fade of its own.
   let leaves = false;
   // A fade set for after a voice runs out never begins if the voice leaves at that edge.
-  const set = Number.isFinite(voice.outAt) && !outrunsFade(voice);
+  const set = Number.isFinite(voice.outAt) && !outrunsFade(mix, voice);
   if (out !== null) outAt = out.at;
   else if (set && (voice.state !== 'done' || voice.outAt <= voice.doneAt)) outAt = voice.outAt;
   else if (voice.fitting !== null) {
@@ -112,7 +145,7 @@ export function markOf<I, O>(
     if (Number.isFinite(t)) outAt = Math.max(start, t);
     leaves = true;
   } else if (voice.holding !== null) {
-    const t = lastChild(mix, voice.holding.children, 'end');
+    const t = lastChild(mix, voice.holding.children, 'end', uncut);
     if (t !== undefined) {
       outAt = Math.max(start, t);
       leaves = true;
@@ -121,21 +154,42 @@ export function markOf<I, O>(
     const t = voice.endsAt();
     if (Number.isFinite(t)) outAt = Math.max(start, t);
   }
-  const part = partEnd(mix, voice);
+  const part = limitOf(mix, voice, uncut);
   const done = voice.state === 'done' ? voice.doneAt : Infinity;
   if (mark === 'out') {
-    const at = Math.min(outAt ?? Infinity, done, part);
-    return Number.isFinite(at) ? at : undefined;
+    return finite(Math.min(outAt ?? Infinity, done, part));
   }
-  if (voice.state === 'done') return Math.min(done, part);
-  const limit = (t = Infinity) => {
-    const end = Math.min(t, part);
-    return Number.isFinite(end) ? end : undefined;
-  };
+  const limit = (t = Infinity) => finite(Math.min(t, part));
   if (out !== null)
     return limit(out.rest ? out.at + (out.deadline ?? Infinity) : out.at + out.over);
   if (leaves) return limit(outAt);
   return limit(outAt === undefined ? undefined : outAt + fadeOutMs(mix, voice, set));
+}
+
+const finite = (t: number): number | undefined => (Number.isFinite(t) ? t : undefined);
+
+/**
+ * The mix time by which something above a voice takes it out: its arc's next part, or an owner that has
+ * left, is fading or set to fade, or is a span or an arc. Infinity for none. No mark of the voice falls after it.
+ */
+function limitOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, uncut = false): number {
+  const part = voice.part >= 0 ? partEnd(mix, voice) : Number.POSITIVE_INFINITY;
+  if (uncut) return part;
+  for (let owner = voice.owner; owner !== null; owner = owner.owner) {
+    // Any other leaves with its last child, so its end is read from theirs.
+    if (
+      owner.state !== 'done' &&
+      owner.out === null &&
+      !(Number.isFinite(owner.outAt) && !outrunsFade(mix, owner)) &&
+      owner.fitting === null &&
+      owner.arc === null
+    )
+      continue;
+    // An owner's end is no later than those above it.
+    const end = markOf(mix, owner, 'end');
+    if (end !== undefined) return Math.min(part, end);
+  }
+  return part;
 }
 
 /**
@@ -176,7 +230,8 @@ function layerMark<I, O>(
  * Whether a voice runs out before the fade set for its `outAt` begins, without freezing at its exit, so it
  * leaves there and the fade never begins.
  */
-export function outrunsFade<I, O>(voice: Voice<I, O>): boolean {
+export function outrunsFade<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
+  if (voice.arc !== null) return leavesAt(mix, voice, voice.hold) < voice.outAt;
   return !freezesAtExit(voice) && voice.endsAt() < voice.outAt;
 }
 
@@ -213,7 +268,7 @@ function inOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): number
   const cut = Math.min(
     voice.out?.at ?? markOf(mix, voice, 'out') ?? Infinity,
     voice.state === 'done' ? voice.doneAt : Infinity,
-    partEnd(mix, voice),
+    limitOf(mix, voice),
   );
   return cut < t ? undefined : t;
 }
@@ -223,8 +278,8 @@ const REACHED = 1e-9;
 
 /**
  * When a voice reaches a mark it placed inside itself, mix time: `at` into the first pass that
- * reaches it from where the voice starts, while its clock runs forward and before it ends. None for
- * a mark it does not place.
+ * reaches it running forward from where the voice starts, before it ends. One reached stays where it
+ * fell as the clock runs back. None for a mark it does not place.
  */
 function insideOf<I, O>(
   mix: Mixer<I, O>,
@@ -234,20 +289,23 @@ function insideOf<I, O>(
 ): number | undefined {
   const marks = voice.spec.marks;
   if (marks === undefined || !Object.hasOwn(marks, name)) return undefined;
-  // Its clock runs back by its own rate, or by an odd number of owners running back.
-  if (voice.backs !== (voice.owner !== null && turnedBack(voice))) return undefined;
   const { from, turnedForward } = markStart(voice, start);
   const elapsed = markElapsed(voice, from, marks[name] as number);
   if (elapsed === undefined) return undefined;
-  let t = voice.backs ? voice.reaches(elapsed) : originOf(voice, elapsed, true);
+  // Its clock runs back by its own rate, or by an odd number of owners running back.
+  const back = voice.backs !== (voice.owner !== null && turnedBack(voice));
+  // One cued running back never ran forward through the mark it stood on.
+  if (back && elapsed <= from && nextForward(voice, elapsed, start) === Infinity) return undefined;
+  let t = voice.backs && !back ? voice.reaches(elapsed) : originOf(voice, elapsed, true);
   if (turnedForward) {
     const reached = crossing(voice, elapsed, -Infinity, mix.sampled, 1, true);
     t = Number.isFinite(reached) ? reached : voice.timeAt(elapsed);
   }
   if (!Number.isFinite(t)) return undefined;
   const end = markOf(mix, voice, 'end');
-  if ((end !== undefined && t >= end) || t >= partEnd(mix, voice)) return undefined;
-  return Math.max(start, t);
+  if (t >= Math.min(end ?? Infinity, limitOf(mix, voice))) return undefined;
+  // An owner turned around comes to its start again, after the marks it already played.
+  return Math.max(Math.min(start, openedAt(voice)), t);
 }
 
 /**
@@ -338,7 +396,7 @@ function coastOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): num
   t = Math.max(start, t);
   const cut =
     voice.out !== null ? voice.out.at : voice.state === 'done' ? voice.doneAt : voice.outAt;
-  return cut < t || partEnd(mix, voice) < t ? undefined : t;
+  return cut < t || limitOf(mix, voice) < t ? undefined : t;
 }
 
 /** The latest of the children's `mark`; undefined for none, or while one has not fixed it. */
@@ -346,11 +404,12 @@ function lastChild<I, O>(
   mix: Mixer<I, O>,
   children: readonly Voice<I, O>[],
   mark: Mark,
+  uncut = false,
 ): number | undefined {
   if (children.length === 0) return undefined;
   let t = Number.NEGATIVE_INFINITY;
   for (const child of children) {
-    const c = markOf(mix, child, mark);
+    const c = markOf(mix, child, mark, uncut);
     if (c === undefined) return undefined;
     if (c > t) t = c;
   }

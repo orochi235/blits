@@ -22,6 +22,19 @@ export function ownerReading<I, O>(owner: Voice<I, O>, now: number): number {
     : Number.NEGATIVE_INFINITY;
 }
 
+/**
+ * Where a voice stands on its owner's clock, that clock reading `t`: no further than where its arc has it hold
+ * its pose. Every read of a voice's own time goes through here.
+ */
+export function heldAt(voice: { readonly stopsAt: number }, t: number): number {
+  return t > voice.stopsAt ? voice.stopsAt : t;
+}
+
+/** The time a voice's clock runs on at mix time `now`: the mix's, or its owner's clock as `heldAt` has it. */
+export function localAt<I, O>(voice: Voice<I, O>, now: number): number {
+  return voice.owner === null ? now : heldAt(voice, ownerReading(voice.owner, now));
+}
+
 /** Reads an owner's clock for an anchor, whose mark may precede the owner's opening. */
 export function ownerAnchor<I, O>(owner: Voice<I, O>, now: number): number {
   const t = owner.owner === null ? now : ownerAnchor(owner.owner, now);
@@ -57,6 +70,6 @@ export function ownerReadingAt<I, O>(
 
 /** What the voice clock read at an earlier mix time, less the writes made then that `before` leaves out. */
 export function elapsedAt<I, O>(voice: Voice<I, O>, now: number, before: Before = false): number {
-  const t = voice.owner === null ? now : ownerReadingAt(voice.owner, now, before);
+  const t = voice.owner === null ? now : heldAt(voice, ownerReadingAt(voice.owner, now, before));
   return t === Number.NEGATIVE_INFINITY ? t : elapsedWith(clockAt(voice, t, now, before), t);
 }

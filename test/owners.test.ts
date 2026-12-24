@@ -282,6 +282,8 @@ const tables: Record<string, string[]> = {
     'engine/time/span-plan.ts: waiting',
     'engine/voice/records/early.ts: strong',
     'engine/voice/records/early.ts: weak',
+    'engine/voice/replaces.ts: going',
+    'engine/voice/replaces.ts: lent',
     'engine/voice/voice.ts: met',
     'engine/voice/voice.ts: parted',
     'engine/voice/voice.ts: parts',

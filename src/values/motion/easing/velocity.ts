@@ -184,8 +184,8 @@ const isValue = (v: unknown): v is Value =>
  * `rateOf` turns it back into a rate. Each counts as its handle's `read` gives it, per second of
  * mix time by how fast its clock runs through its rate and its owners', unscaled by its weight or
  * fade; a voice done, held by an owner, aiming elsewhere, writing another channel,
- * playing a patch with no velocity, or not yet reaching the subject lends nothing. `scalar` says
- * whether every reading was a number.
+ * playing a patch with no velocity, not yet reaching the subject, or `gone` from it lends nothing.
+ * `scalar` says whether every reading was a number.
  */
 export function velocityUnder<I, O>(
   mix: Mixer<I, O>,
@@ -193,6 +193,7 @@ export function velocityUnder<I, O>(
   tag: string,
   channel: keyof O,
   below = Number.POSITIVE_INFINITY,
+  gone?: (voice: Voice<I, O>, subject: I) => boolean,
 ): Under | undefined {
   let sum: number[] | undefined;
   let first: number[] | undefined;
@@ -200,7 +201,7 @@ export function velocityUnder<I, O>(
   const rotations = rotationsOf(mix.kit[channel] as Channel<unknown>);
   for (const v of mix.cued) {
     if (v.id >= below) break;
-    if (!lends(mix, v, subject, tag)) continue;
+    if (gone?.(v, subject) || !lends(mix, v, subject, tag)) continue;
     const fade = v.parts?.get(subject);
     if (fade !== undefined && fade.at + fade.over <= nowFor(mix, v)) continue;
     const read = readOf(mix, v, subject, channel, undefined, Number.isFinite(below));

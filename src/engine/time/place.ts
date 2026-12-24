@@ -1,6 +1,7 @@
 import type { Placement } from '../../types.js';
 import { warnOnce } from '../../warn.js';
 import { noted } from '../history/history.js';
+import { cutMoved } from '../marks/arcs.js';
 import type { Mixer } from '../mix/mixer.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
@@ -216,6 +217,7 @@ function settle<I, O>(mix: Mixer<I, O>): void {
         if (out !== voice.outAt || !same(over, voice.outOver)) {
           voice.outAt = out;
           voice.outOver = over;
+          cutMoved(mix, voice);
           noted(mix, voice);
           moved = true;
         }

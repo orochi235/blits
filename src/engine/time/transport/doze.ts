@@ -7,7 +7,8 @@ import { schedule } from '../../voice/due.js';
 import { reorigin } from '../../voice/records/held.js';
 import { cuedById } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
-import { descendants, ownerReading } from '../owner.js';
+import { localAt } from '../origin.js';
+import { descendants } from '../owner.js';
 import { forgetStart } from '../started.js';
 import { wokeStints } from '../stints.js';
 
@@ -88,7 +89,7 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
   if (!Number.isNaN(was)) {
     voice.dozedAt = Number.NaN;
     if (voice.anchorNow === was) {
-      const at = voice.owner === null ? now : ownerReading(voice.owner, now);
+      const at = localAt(voice, now);
       voice.anchorNow = at;
       if (voice.clockSince === was) voice.clockSince = at;
       const log = voice.log;

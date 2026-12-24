@@ -46,7 +46,7 @@ export function envelopeOf<I, O>(
     out = o;
   } else {
     // A fade set ahead begins then, unless the voice's own end comes first.
-    const set = Number.isFinite(voice.outAt) && !outrunsFade(voice);
+    const set = Number.isFinite(voice.outAt) && !outrunsFade(mix, voice);
     const at = set ? voice.outAt : freezesAtExit(voice) ? Number.POSITIVE_INFINITY : ends;
     // Ended before its start, as a seek past its end leaves it, it fades from its start.
     if (Number.isFinite(at))

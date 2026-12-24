@@ -313,6 +313,30 @@ DevTools extension's are in their READMEs.
   its `end` when the last leaves. Each is unknown while any layer's is. The earliest was as defensible for `out`, but
   would have the marks of one cue go by different layers. They are read from the layers and not from a copy of the cue's
   fade, since a layer can end early or be faded by its own handle.
+- **A mark placed inside a voice stays where the clock ran forward through it** (2026-12-23, scour `core.marks.arcs` D71).
+  Turning back, by the voice's own rate or an owner's, takes none already reached off `marks`, as `Watched.marks` keeps one
+  played past. One still ahead is listed only where the controls in force bring the clock forward through it.
+- **An arc has one time it leaves by its own clock** (2026-12-23, scour `core.marks.arcs` D70, D77, D78, D80, D84, D85, D87):
+  the first its clock runs forward through its end or back through its start, by the arc's own rate or an owner's. A fade
+  still to begin then never does, and no mark falls after it. An arc an owner takes back past its start leaves too, under
+  history as well, since one that reaches its end under an owner already leaves for good.
+- **An arc part's end goes by the reduced motion in force as its blend passed** (2026-12-23, scour `core.marks.arcs` D72, D75):
+  the host's answer now for a blend still ahead, and what each frame sampled for one already over, which the arc records
+  and a seek back restores. A voice that has left still has its own fades read by the answer now, for its `in` and `end`: only
+  the boundary between parts is recorded, since it also says which of a part's marks were reached.
+- **A release ends an arc's hold no earlier than it was made** (2026-12-23, scour `core.marks.arcs` D86): the arc keeps the
+  mix time of its release beside its new hold, and each boundary the hold sets is the first its clock comes to from then,
+  or the release itself where the clock already read it. After a handle seeks the arc back, it is where the clock next
+  comes to it.
+- **A fade carries on what its arc was showing** (2026-12-23, scour `core.marks.arcs` D69, D74): the last part with any weight at
+  the cut, and the blend into it. Parts that had yet to show never come in, so a fade in the hold still skips the exit, and
+  one begun as the exit blends in plays the exit. Holding both parts at the shares of the cut was as continuous, but would
+  leave a part on that the arc was already leaving. Without history, a part that has left gives way to the held one
+  playing now.
+- **An enter standing in for a missing active holds at its `duration`, not at its patch's end** (2026-12-23, scour
+  `core.marks.arcs` D82). Its clock stops at the enter's end on the arc's clock, for every read of its time, so nothing in it
+  past there is reached, and running back plays it back. A fade begun before that end plays it on through the fade; one
+  begun after leaves it held. A patch that fits the enter is never stopped, so a stagger over it still runs out.
 - **An outline gives a show cue's length, not the anchor that stands in for its end** (2026-12-23, the agent's call,
   scour `core.types.place` D85, D89). `OutlineVoice.endLength` is a plain optional field, as `endLayers` is, and `anchor`
   then has no `end`. A target that moves once the cue plays moves neither its start nor its end, which an `end` anchor

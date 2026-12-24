@@ -101,7 +101,6 @@ import type { ColumnLayout } from '../lanes/pull/layout.js';
 import { keep } from '../lanes/pull/pull.js';
 import type { Probes, Trail } from '../lanes/pull/trail.js';
 import { cueArc } from '../marks/arc-cue.js';
-import type { Arc } from '../marks/arcs.js';
 import { listed } from '../marks/listed.js';
 import { MarkIndex } from '../marks/marked.js';
 import { hostOf } from '../marks/marks.js';
@@ -112,7 +111,6 @@ import type { Subject } from '../subject/subject.js';
 import type { Cued } from '../time/anchor.js';
 import { type GridLine, gridOf, gridRevision, sampleOf } from '../time/grid.js';
 import { joinGrid, nextFrameAt } from '../time/grid-set.js';
-import { ownerPatch } from '../time/owner.js';
 import { Fitting } from '../time/spans.js';
 import { type Announced, announce } from '../time/transport/announce.js';
 import type { Book } from '../time/transport/book.js';
@@ -121,7 +119,15 @@ import type { Pace } from '../time/transport/pace.js';
 import { throwLater } from '../time/transport/ticker.js';
 import { Transport } from '../time/transport/transport.js';
 import { traceMix } from '../trace/trace.js';
-import { checkCue, checkFitted, checkPlaced, cue, cueBlend, ownerOf } from '../voice/cue.js';
+import {
+  checkCue,
+  checkFitted,
+  checkPlaced,
+  cue,
+  cueBlend,
+  ownerOf,
+  ownerVoice,
+} from '../voice/cue.js';
 import { drop, dropIn, recordDrop, releaseIn } from '../voice/drop.js';
 import { DueQueue } from '../voice/due.js';
 import { fadeVoice, parting } from '../voice/fade.js';
@@ -290,6 +296,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    * subject, and one that throws leaves the move to make again.
    */
   reducedNow = false;
+  /** The mix time its last frame sampled at; -Infinity before the first. */
+  movedTo = Number.NEGATIVE_INFINITY;
   /** Something was changed since the last sync, so the next frame may differ from this one. */
   stirred = false;
   /** What `gain` reads: the host's multiplier on every voice's weight, never taped. */
@@ -606,8 +614,6 @@ export class Mixer<I, O> implements Mix<I, O> {
   bookers: Book<I, O>[] | null = null;
   /** Voices pruned since its bookers last synced, which they look at once more. */
   unbooked: Voice<I, O>[] = [];
-  /** What an arc being cued keeps, which `cue` hands its voice. */
-  arcing: Arc | null = null;
   /** Every owner still in the mix, null until one is cued. */
   owners: Voice<I, O>[] | null = null;
   /** With a history store, the key each subject is paged under; null without one. */
@@ -906,11 +912,9 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   private cueOwner(spec: OwnerSpec<I>, fitting?: Fitting): VoiceHandle<I, O> & OwnerHandle<I> {
     this.attached();
-    if ((spec as { loop?: unknown }).loop !== undefined)
-      throw new Error('blits: an owner does not loop: a pass would have to restart its children');
     return cue(
       this,
-      { ...spec, patch: ownerPatch as Patch<I, O, unknown> },
+      ownerVoice<I, O>(spec),
       fitting === undefined ? undefined : { fitting },
     ) as VoiceHandle<I, O> & OwnerHandle<I>;
   }
@@ -935,6 +939,7 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   arc(spec: ArcSpec<I, O>): ArcHandle<I> {
     refuseInRead(this, 'cue an arc');
+    this.attached();
     const reduced = this.holdReduced();
     try {
       return cueArc(this, spec);

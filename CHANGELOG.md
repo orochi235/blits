@@ -49,6 +49,41 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **An `arc` whose part `replaces` a voice whose `velocity` or `target` throws leaves no arc playing, and the replaced voice plays on.** The
+  arc's owner and the parts cued before the throw stayed in the mix with no handle to stop them. A single cue that throws there leaves
+  the voices it would replace untouched too.
+
+- With no active, an arc's enter given a `duration` shorter than its patch holds the pose it has at that `duration` until the exit. It
+  played the rest of the patch through the hold.
+
+- `marks` lists nothing of a voice after an owner takes it out: with an owner fading, set to fade, or a span or an arc about to end, the
+  voice's marks past that are left out, and its `out` and `end` are no later. They were listed, and anchors placed by them, as if
+  the voice would play on, while `book` already stopped there.
+
+- Fading an arc as one part blends into the next starts from the pose it shows, and the blend plays on under the fade. It cut to one of the
+  two at full weight. An exit that had begun to blend in now plays on through a fade, as one past its boundary did.
+
+- With no history, a fade of an arc given a time before the part then playing had left fades the part that is playing. It could go silent at
+  once.
+
+- Releasing an arc whose clock stands still or runs back ends its hold at the release. Its `coast`, `out` and `end`, and the start of its
+  exit, were dated when the clock first read that time, before the release was made, and one running back never left.
+
+- The end of an arc's part goes by whether motion is reduced as its blend is played. A setting turned on or off since the last sync did not
+  move an `end` still ahead until the next one, and one turned on later moved an `end` already past, dropping marks the part had reached.
+
+- An arc leaves where its clock first runs on to its end or back to its start, at any frame rate. One that dipped back through its start
+  between two frames, or whose ramp stopped there, played again or never left. One whose own clock took it out before a fade ended settled
+  `played` false. With no history, its enter came back after a turn past it that no frame landed on.
+
+- An arc's marks go by that same time before it comes. An arc turning back listed an `in` or an `out` later than its `end`, and one whose ramp
+  had yet to turn it back listed no `end`.
+
+- `marks` keeps a mark placed inside a voice once the voice has played past it, though its clock or its owner's then turns back. The turn
+  took every such mark off the list, even those already reached.
+
+- `marks` lists the `out` and `end` of a cue canceled while its anchor had yet to place it, as it does for one canceled before a known
+  start. It listed neither, and a cue placed after its `end` never started.
 - A trace refused for its size says it reads at most 1000000 times, not points: a run may hold more points than that, as a jump
   puts two or three at one time. `TraceOptions.grid` now says in one place what a run reads, whatever grids are on.
 

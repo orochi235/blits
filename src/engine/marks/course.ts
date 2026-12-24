@@ -184,7 +184,7 @@ export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I,
   const stints = own === undefined ? voice.stints : null;
   if (stints === null) {
     const legs = own === undefined ? legsOf(voice, -Infinity, Infinity, by) : [own];
-    for (const s of above.stages) along(stages, s, owner, legs, s.from, s.to);
+    for (const s of above.stages) along(stages, s, voice, legs, s.from, s.to);
     return { voice, stages, above };
   }
   // Every clock it was given stays in force where its owner's clock reads past where it applies from,
@@ -212,14 +212,52 @@ export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I,
         on = legsOf(st.n === voice.stint ? voice : st, -Infinity, Infinity, movedBy(st, by));
         legs.set(st, on);
       }
-      along(stages, s, owner, on, a, b);
+      along(stages, s, voice, on, a, b);
     }
   }
   return { voice, stages, above };
 }
 
-/** Adds a child's stages over its owner's stage `s` from `a` to `b`, on a clock of `legs`. */
+/**
+ * Adds a child's stages over its owner's stage `s` from `a` to `b`, on a clock of `legs`, which stands still
+ * where its arc has it hold its pose.
+ */
 function along<I, O>(
+  out: Stage<I, O>[],
+  s: Stage<I, O>,
+  voice: Voice<I, O>,
+  legs: readonly Leg[],
+  a: number,
+  b: number,
+): void {
+  const owner = voice.owner as Voice<I, O>;
+  const { stopsAt } = voice;
+  if (stopsAt < Number.POSITIVE_INFINITY) {
+    const on = legs.find((leg) => stopsAt < leg.to) ?? (legs[legs.length - 1] as Leg);
+    const held = { ...straight(stopsAt, readLeg(on, stopsAt), 0, on.turn) };
+    const at = s.way === 0 ? Number.NaN : reachChild(s, owner, stopsAt);
+    const holds = (from: number, to: number): void => {
+      if (to > from)
+        out.push({ from, to, leg: held, owner, under: s, way: 0, turn: held.turn * s.turn });
+    };
+    if (s.way === 0 && childTime(s, owner, a === -Infinity ? b : a) >= stopsAt) {
+      holds(a, b);
+      return;
+    }
+    if (s.way < 0) {
+      holds(a, Math.min(b, at));
+      if (!(b > at)) return;
+      a = Math.max(a, at);
+    } else if (s.way > 0 && at < b) {
+      if (at > a) runLegs(out, s, owner, legs, a, at);
+      holds(Math.max(a, at), b);
+      return;
+    }
+  }
+  runLegs(out, s, owner, legs, a, b);
+}
+
+function runLegs<I, O>(
   out: Stage<I, O>[],
   s: Stage<I, O>,
   owner: Voice<I, O>,

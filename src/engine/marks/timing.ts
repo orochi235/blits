@@ -237,7 +237,7 @@ function work<I, O>(
 
   const subjects: SubjectTiming<I>[] = [];
   if (owns) {
-    visit(least, markOf(mix, voice, 'end') ?? Number.POSITIVE_INFINITY);
+    visit(least, markOf(mix, voice, 'end', true) ?? Number.POSITIVE_INFINITY);
     count();
     first = from;
     last = to;
@@ -435,7 +435,8 @@ function keptTo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): number 
   if (!mix.holdsQuiet || owner === null || !Number.isFinite(at)) return Number.NEGATIVE_INFINITY;
   let to = Number.NEGATIVE_INFINITY;
   for (const c of owner.holding?.children ?? [])
-    if (c !== voice && c.state !== 'done') to = Math.max(to, markOf(mix, c, 'end') ?? Infinity);
+    if (c !== voice && c.state !== 'done')
+      to = Math.max(to, markOf(mix, c, 'end', true) ?? Infinity);
   const budget = owner.fitting?.budget ?? Infinity;
   if (Number.isFinite(budget)) to = Math.max(to, owner.timeAt(budget));
   // An owner let go quiet stays as long as its own owner keeps it.
@@ -521,7 +522,7 @@ function cutAt<I, O>(
   };
   for (let c: Course<I, O> | null = course; c !== null; c = c.above) {
     const v = c.voice;
-    if (v.arc !== null && v !== voice) by(markOf(mix, v, 'end'));
+    if (v.arc !== null && v !== voice) by(markOf(mix, v, 'end', true));
     if (v.part >= 0) by(partEnd(mix, v));
     const out = v.out;
     const ran = other && spentOnly(v);

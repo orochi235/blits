@@ -217,6 +217,9 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   fitting: { back: 'logged', copy: 'own' },
   arc: { back: 'fixed', copy: 'share' },
   hold: { back: 'logged', copy: 'share' },
+  stopsAt: { back: 'logged', copy: 'share' },
+  released: { back: 'logged', copy: 'share' },
+  stilled: { back: 'logged', copy: 'share' },
   part: { back: 'fixed', copy: 'share' },
   finished: { back: 'logged', copy: 'share' },
   donePending: { back: 'scratch', copy: 'share' },
@@ -295,6 +298,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   relinks: { back: 'count', copy: 'blank' },
   // The host's answer as last asked, which is not recorded.
   // A seek or read back asks again. A read ahead takes the last answer.
+  // Which frame a change of it is dated from.
+  movedTo: { back: 'clock', copy: 'share' },
   reducedNow: { back: 'clock', copy: { ahead: 'share', back: 'resample' } },
   stirred: { back: 'clock', copy: 'blank' },
   gained: { back: 'host', copy: 'share' },
@@ -399,7 +404,6 @@ export const mixFields: Readonly<Record<string, Field>> = {
   handles: { back: 'host', copy: 'blank' },
   bookers: { back: 'host', copy: 'blank' },
   unbooked: { back: 'derived', copy: 'blank' },
-  arcing: { back: 'scratch', copy: 'blank' },
   owners: { back: 'derived', copy: 'own' },
   keys: { back: 'host', copy: 'blank' },
   outs: { back: 'host', copy: 'blank' },

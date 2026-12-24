@@ -5,7 +5,7 @@ import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import { slew } from '../src/engine/mix/signals/follow.js';
 import type { Voice } from '../src/engine/voice/voice.js';
 import type { Easing, Mix, MixOptions } from '../src/types.js';
-import { glide, spring, tween } from '../src/values/motion/motion.js';
+import { glide, motionOf, spring, tween } from '../src/values/motion/motion.js';
 import { keys, patch } from '../src/values/motion/patch.js';
 import { memoryStore } from './store.js';
 
@@ -258,6 +258,95 @@ describe('a callback that throws', () => {
         }
       });
       expect(left(m)).toMatchObject({ cued: 4, owners: 1 });
+    });
+
+    it('for `reduce`, whichever call of it throws in an arc', () => {
+      const arc = {
+        enter: { patch: line(100) },
+        active: { patch: line(100) },
+        hold: 50,
+        blend: 20,
+      };
+      let fail = 0;
+      let asked = 0;
+      const m = mix<Part, Pose>(K(), {
+        ...past,
+        reduce: () => {
+          if (++asked === fail) boom();
+          return false;
+        },
+      });
+      m.sync(0);
+      asked = 0;
+      m.arc(arc);
+      const calls = asked;
+      expect(calls).toBeGreaterThan(0);
+      for (let nth = 1; nth <= calls; nth++) {
+        const before = left(m);
+        asked = 0;
+        fail = nth;
+        expect(() => m.arc(arc)).toThrow('boom');
+        fail = 0;
+        expect(left(m)).toEqual(before);
+        expect(m.arc(arc).state).toBe('live');
+      }
+    });
+
+    it('for a `velocity` read for each arc part that replaces', () => {
+      const [a, b] = parts(2) as [Part, Part];
+      for (const at of [1, 2]) {
+        const m = mix<Part, Pose>(K(), past);
+        let fail = 0;
+        let seen = 0;
+        const moving = (channel: 'a' | 'b') =>
+          patch<Part, Pose>(1000, (u) => ({ [channel]: u * 100 }), {
+            writes: [channel],
+            velocity: () => {
+              if (++seen === fail) boom();
+              return { [channel]: 100 };
+            },
+          });
+        const old = [
+          m.cue({ patch: moving('a'), subjects: [a], tags: ['k'] }),
+          m.cue({ patch: moving('b'), subjects: [b], tags: ['k'] }),
+        ];
+        for (const t of [0, 50]) {
+          m.sync(t);
+          m.probe(a);
+          m.probe(b);
+        }
+        const before = left(m);
+        const enter = [
+          { patch: spring<Part, Pose, number>('a', { from: 0, to: 0 }), subjects: [a] },
+          { patch: spring<Part, Pose, number>('b', { from: 0, to: 0 }), subjects: [b] },
+        ].map((v) => ({ ...v, duration: 200, replaces: 'k' }));
+        seen = 0;
+        fail = at;
+        twice(() => {
+          try {
+            const arc = m.arc({ enter });
+            // The second try, whose springs carry on as fast as what they replaced.
+            expect(old.map((v) => v.state)).toEqual(['done', 'done']);
+            return arc;
+          } catch (e) {
+            expect(left(m)).toEqual(before);
+            expect(old.map((v) => v.state)).toEqual(['live', 'live']);
+            for (const { patch: p } of enter) expect(motionOf(p)?.loanFor(a)).toBeUndefined();
+            throw e;
+          }
+        });
+        expect(motionOf<Part>(enter[0]?.patch as never)?.loanFor(a)?.velocity).toEqual([100]);
+        expect(motionOf<Part>(enter[1]?.patch as never)?.loanFor(b)?.velocity).toEqual([100]);
+        // The tape cues them again, a voice at a time, as they were.
+        m.sync(100);
+        const pose = { ...m.probe(a) };
+        m.seek(20);
+        expect(old.map((v) => v.state)).toEqual(['live', 'live']);
+        m.sync(150);
+        m.seek(100);
+        expect(m.probe(a).a).toBeCloseTo(pose.a, 9);
+        expect(old.map((v) => v.state)).toEqual(['done', 'done']);
+      }
     });
 
     it('for a fit that throws at two claims, and asks it of the whole blend', () => {
