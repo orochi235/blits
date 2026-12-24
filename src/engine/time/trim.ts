@@ -44,7 +44,9 @@ interface Leg {
 interface Answer {
   readonly on: number;
   readonly base: number;
-  readonly peak: number;
+  peak: number;
+  /** For one a seek back began on, which a record of any time past `base` starts over from. */
+  readonly reset?: true;
 }
 
 /**
@@ -348,12 +350,20 @@ function dating(legs: readonly Leg[], rebuiltAt: number): { answers: Answer[]; r
       // It reads what lies past here again, so nothing before this dates that.
       while (since.length > 0 && (since[since.length - 1] as Answer).base >= leg.first) since.pop();
       reach = leg.first;
-      since.push({ on, base: reach, peak: reach });
+      since.push({ on, base: reach, peak: Infinity, reset: true });
     }
     reached.since.push(reach);
     if (!counts(leg, rebuiltAt) || !(peak > reach)) continue;
     since.push({ on, base: reach, peak });
     reach = peak;
+  }
+  // A time past a later one's landing starts over from that one instead.
+  let next = Infinity;
+  for (let i = since.length - 1; i >= 0; i--) {
+    const answer = since[i] as Answer;
+    if (answer.reset !== true) continue;
+    answer.peak = next;
+    next = answer.base;
   }
   return { answers: [...first, ...since], reached };
 }

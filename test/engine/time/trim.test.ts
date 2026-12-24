@@ -564,4 +564,33 @@ describe('what a voice last went through, once its clocks are let go of', () => 
       expect(before).toBeGreaterThan(0);
       expect(read(m, voice)).toBeCloseTo(before as number, 6);
     });
+
+  it('keeps a seek forward that landed short of a stagger as where a record starts over from', () => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const h = m.cue({ patch: counted(), stagger: (s) => s.delay });
+    const voice = m.cued[0] as Voice<Part, Pose>;
+    for (const delay of [0, 100]) m.probe({ delay });
+    const at: Record<number, () => void> = {
+      200: () => {
+        h.rate = -1;
+      },
+      345: () => void h.seek(60, { state: 'keep' }),
+      355: () => {
+        h.rate = 1;
+      },
+    };
+    for (let t = 5; t <= 500; t += 5) {
+      m.sync(t);
+      at[t]?.();
+    }
+    const met = originOf(voice, 100, true);
+    expect(met).toBeCloseTo(405, 6);
+    for (let i = 1; i <= 6 * MOST; i++) {
+      m.sync(500 + i * 200);
+      h.rate = 1 + (i % 2) / 10;
+    }
+    expect(voice.stints?.length).toBeLessThan(3 * MOST);
+    expect(originOf(voice, 100, true)).toBeCloseTo(met, 6);
+  });
 });
