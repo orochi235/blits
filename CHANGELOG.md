@@ -43,6 +43,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Hold.setGrid` takes a mix of any subject and pose type. It took only a `Mix<unknown, unknown>`, so the host's own typed mix
+  needed a cast.
+
 - `Cloned` types the copy of a `Float16Array`, or any typed array newer than the package knows, as that array. It was `never`, so a
   watcher could not read it.
 

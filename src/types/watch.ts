@@ -336,7 +336,7 @@ export interface Hold {
    * Sets the grid of `mix` alone, one of `mixes`, at once and off the tape as writing `grid` does.
    * With no `mix`, or on a transport with a grid of its own, it sets the transport's.
    */
-  setGrid(grid: number, mix?: Mix<unknown, unknown>): void;
+  setGrid<I, O, H>(grid: number, mix?: Mix<I, O, H>): void;
   /**
    * Gives the clock back to the host. The host's next sync carries on from where the hold left the
    * mix, and its clock calls made meanwhile are made, in order. A call made while the tape holds
