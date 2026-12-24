@@ -55,6 +55,8 @@ function setup(subjects: unknown[], opts: Parameters<typeof agent>[0] = {}) {
 }
 const box = () => document.querySelector<HTMLElement>('[data-blits-panel="outline"]');
 const circles = () => document.querySelector('[data-blits-panel="circles"]');
+const lastOf = <K extends Event['kind']>(events: Event[], kind: K) =>
+  [...events].reverse().find((e) => e.kind === kind) as Extract<Event, { kind: K }> | undefined;
 const move = (el: Element) =>
   el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, composed: true }));
 const under = (el: () => Element) => {
@@ -168,7 +170,7 @@ it('takes what covers a subject for a miss, by pointer, by frame and by click', 
 it('outlines a hovered subject only while it has a box on the page', () => {
   const el = document.body.appendChild(document.createElement('i'));
   const { a, events } = setup([el]);
-  const id = events.findLast((e) => e.kind === 'subjects')?.subjects[0]?.id as number;
+  const id = lastOf(events, 'subjects')?.subjects[0]?.id as number;
   // As a browser answers for `display: none`.
   const rects = vi.spyOn(el, 'getClientRects').mockReturnValue([] as unknown as DOMRectList);
   a.send({ kind: 'outline', subject: id });
@@ -189,8 +191,8 @@ it('hovers and picks what is under a captured pointer, not what captured it', ()
   move(slider);
   expect(box()?.style.left).toBe('20px');
   slider.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-  const picked = events.findLast((e) => e.kind === 'picked')?.subject;
-  const listed = events.findLast((e) => e.kind === 'subjects')?.subjects;
+  const picked = lastOf(events, 'picked')?.subject;
+  const listed = lastOf(events, 'subjects')?.subjects;
   expect(listed?.find((s) => s.id === picked)?.label).toBe('b');
 });
 
@@ -258,7 +260,7 @@ it('says picking ended, and makes the pick, where the outline of a hovered row t
   under(() => el);
   a.send({
     kind: 'outline',
-    subject: events.findLast((e) => e.kind === 'subjects')?.subjects[0]?.id as number,
+    subject: lastOf(events, 'subjects')?.subjects[0]?.id as number,
   });
   // A listener's error reaches the window, not the caller of `dispatchEvent`.
   const errors: unknown[] = [];
