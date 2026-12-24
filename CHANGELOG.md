@@ -23,6 +23,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   mix still had, made it throw a `HistoryMiss` once the running mixes let go of it, and one announced in the frame of the drop was
   listed after a `prepare`. One let go of before the drop still throws until it is prepared, and is found after a seek puts it back.
 
+- **A seek to the frame a mix was dropped in takes back what was announced after the drop.** The tape announces it again, so each such
+  mark was listed twice, and the mix dropped again listed it too.
+
 ## 3.1.0
 
 A minor that holds breaking changes, against the rule above (2026-12-24): read **Breaking** before upgrading.

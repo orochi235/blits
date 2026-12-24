@@ -151,8 +151,15 @@ export function unheld(seq: number): Error {
   );
 }
 
-/** A seek back to frame `seq`: what the store and `prepare` hold after it is from a future the tape makes again. */
-export function cut(transport: Transport, seq: number): void {
+/**
+ * A seek back to frame `seq`: what the store and `prepare` hold after it is from a future the tape
+ * makes again. `stays` says whether an announced mark is from before that future.
+ */
+export function cut(
+  transport: Transport,
+  seq: number,
+  stays: (mark: { seq: number; order: number }) => boolean,
+): void {
   const pager = transport.pager;
   if (pager === null) return;
   pager.store.cut(seq);
@@ -163,7 +170,7 @@ export function cut(transport: Transport, seq: number): void {
   }
   for (const bySlot of Object.values(pager.markGaps))
     for (const [slot, gone] of bySlot) {
-      const kept = gone.filter((g) => g.seq <= seq);
+      const kept = gone.filter(stays);
       if (kept.length > 0) bySlot.set(slot, kept);
       else bySlot.delete(slot);
     }

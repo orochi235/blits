@@ -106,3 +106,21 @@ it('has a drop played again after a seek back hear the same marks', async () => 
   expect(beats()).toHaveLength(3);
   expect(plotted()).toEqual([10, 20, 30]);
 });
+
+it('takes back what was announced after a drop on a seek to the frame of it', async () => {
+  const { clock, gone, announce, run, plotted } = pair();
+  run(0, 100);
+  const frame = gone.seq;
+  announce(95);
+  clock.drop(gone);
+  // The middle ones leave memory while the frame stays in it.
+  announce(10, 20, 30, 99);
+  run(110, 130);
+  clock.seek({ frame });
+  expect(plotted()).toEqual([95]);
+  run(clock.timestamp + 10, clock.timestamp + 60);
+  expect(clock.has(gone)).toBe(false);
+  expect(plotted()).toEqual([95]);
+  await clock.prepare(0);
+  expect(clock.marks(-1e5, 1e5)).toHaveLength(5);
+});

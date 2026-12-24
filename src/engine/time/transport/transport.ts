@@ -258,6 +258,11 @@ export class Transport implements TransportApi {
     return this.heard === null || this.stored?.has(order) === true;
   }
 
+  /** On a stopped copy, whether the mark numbered `order` was announced before the drop. */
+  knew(order: number): boolean {
+    return this.lacks(order) || this.announced.some((a) => a.order === order);
+  }
+
   /**
    * Whether an announced mark is still on it: a mix's leave with the mix, and one the transport
    * announced stays. A read back to before a mix's drop has the mix, and its marks, on again.
