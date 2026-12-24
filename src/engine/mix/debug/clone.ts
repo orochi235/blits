@@ -17,17 +17,26 @@ export function cloneApart<T>(v: T): T {
   return withScratch(v, false, true);
 }
 
-/** Copies what it can, retaining opaque values and omitting fields a throwing getter refused. */
+/**
+ * A debugger's snapshot of a pose: what `structuredClone` would give, symbol keys left out and shared
+ * memory shared, but for retaining what it refuses and omitting fields a throwing getter refused.
+ */
 export function clonePose<T>(v: T): T {
   return withScratch(v, true);
 }
 
-function withScratch<T>(v: T, loose: boolean, isolate = false): T {
+/** The engine's own copy: `clonePose`, with symbol keys copied too and shared memory copied apart. */
+function engineCopy<T>(v: T): T {
+  return withScratch(v, true, true, true);
+}
+
+function withScratch<T>(v: T, loose: boolean, isolate = false, symbols = false): T {
   // A getter that clones while this one runs gets lists of its own.
   const s = scratch.busy ? fresh() : scratch;
   s.busy = true;
   s.loose = loose;
   s.isolate = isolate;
+  s.symbols = symbols;
   try {
     const quick = copied(v, 2, s);
     if (quick !== slow) return quick as T;
@@ -64,6 +73,8 @@ interface Scratch {
   busy: boolean;
   loose: boolean;
   isolate: boolean;
+  /** Whether a loose copy takes symbol keys, which `structuredClone` leaves out. */
+  symbols: boolean;
   readGetter: boolean;
 }
 
@@ -75,6 +86,7 @@ const fresh = (): Scratch => ({
   busy: false,
   loose: false,
   isolate: false,
+  symbols: false,
   readGetter: false,
 });
 
@@ -176,7 +188,7 @@ function properties(v: object, out: object, depth: number, s: Scratch): unknown 
     if (x === slow) return slow;
     put(out, k, x);
   }
-  if (s.loose)
+  if (s.symbols)
     for (const key of Object.getOwnPropertySymbols(v)) {
       if (!enumerable.call(v, key)) continue;
       let value: unknown;
@@ -220,17 +232,17 @@ export function copy(v: unknown): unknown {
   // Written out rather than through `arrayCopy`: `pull` calls this per key per subject per frame.
   if (Array.isArray(v))
     return v.some((item) => typeof item === 'object' && item !== null) || hasArrayFields(v)
-      ? clonePose(v)
+      ? engineCopy(v)
       : [...v];
   if (ArrayBuffer.isView(v)) return viewCopy(v);
-  return plainObject(v) ? clonePose(v) : v;
+  return plainObject(v) ? engineCopy(v) : v;
 }
 
 /** The copy kept at a sample boundary, including mutable collections and callable fields. */
 export function copySample(v: unknown): unknown {
   if (typeof v !== 'object' || v === null) return v;
   if (ArrayBuffer.isView(v)) return viewCopy(v);
-  return withScratch(v, true, true);
+  return engineCopy(v);
 }
 
 /** `v` with an array or a typed array copied, one level deep; anything else as is. */

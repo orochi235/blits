@@ -57,6 +57,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A fold can no longer write into a patch's shared memory inside a record or an array.** A view over a `SharedArrayBuffer` nested in a
+  channel's value was still the patch's own bytes, though one that was the value itself was copied.
+
+- **A watched pose leaves out symbol-keyed fields, as `structuredClone` does.** The snapshot kept them on plain objects and arrays.
+
 - **An undamped spring over many axes finds its landing without running out of memory.** Where an axis's two settling windows met at one phase,
   each further axis doubled the windows kept, so 32 axes swinging alike hung.
 

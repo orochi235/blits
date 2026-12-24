@@ -287,6 +287,31 @@ it('does not deliver the same frame again after a watcher probes reentrantly', (
   m.close();
 });
 
+it('drops symbol-keyed fields from a watched pose for one watcher and for two', () => {
+  const tag = Symbol('tag');
+  type Info = { info?: { x: number; nested: object } };
+  const value = { x: 1, nested: { y: 2, [tag]: 3 }, [tag]: 4 };
+  const m = mix<Part, Info>(kit<Info>({ info: last() }));
+  m.cue({ patch: patch<Part, Info>(1000, () => ({ info: value }), { writes: ['info'] }) });
+  const e = entryOf(m);
+  const seen: unknown[] = [];
+  const keys = (f: WatchedFrame<Part, Info>) => {
+    const info = f.probed[0]?.pose.info as NonNullable<Info['info']>;
+    seen.push([Reflect.ownKeys(info), Reflect.ownKeys(info.nested)]);
+  };
+  e.watch(keys);
+  m.sync(0);
+  expect(m.probe(a).info).toEqual(value);
+  expect(m.project(0).probe(a).info).toEqual(value);
+  e.watch(keys);
+  m.sync(16);
+  m.probe(a);
+  m.sync(32);
+  const plain = [['x', 'nested'], ['y']];
+  expect(seen).toEqual([plain, plain, plain, plain]);
+  m.close();
+});
+
 it('hands over the pending watched frame when the host seeks directly', () => {
   const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
   const read: number[] = [];
