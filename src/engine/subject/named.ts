@@ -175,8 +175,9 @@ function distinct<I>(subjects: readonly I[]): boolean {
 export const EMPTIED: never[] = Object.freeze([]) as unknown as never[];
 
 /**
- * Lets go of `subject`'s emptied list. An object or a function keeps its entry, pointed at `EMPTIED`: deleting a
- * million shrinks the WeakMap's table, up to 14 ms a frame, and the next voice naming them grows it back.
+ * Lets go of `subject`'s emptied list. An object or a function keeps its entry, pointed at `EMPTIED`:
+ * deleting a million shrinks the WeakMap's table, up to 14 ms a frame, and the next voice naming them
+ * grows it back.
  */
 export function emptied<I, V>(index: Store<I, V[]>, subject: I): void {
   if (isReference(subject)) index.set(subject, EMPTIED);

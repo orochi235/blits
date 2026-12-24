@@ -15,8 +15,8 @@ interface NumberOwner {
 
 /**
  * Hands each subject a small number to index flat arrays by, and takes it back when the subject is
- * released or, for an object or a function, when the host lets it go. Both are held weakly, as `Store` holds
- * them, so numbering one never keeps it alive.
+ * released or, for an object or a function, when the host lets it go. Both are held weakly, as `Store`
+ * holds them, so numbering one never keeps it alive.
  */
 export class Numbers<I> {
   private next = 0;
