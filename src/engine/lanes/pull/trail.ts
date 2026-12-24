@@ -76,6 +76,7 @@ export class Trail<I> {
     if (call !== undefined) call.rows = rows;
   }
 
+  /** Records what a pull at `at` wrote; one that sampled nothing leaves the frames before it alone. */
   record(
     at: number,
     list: readonly I[],
@@ -84,6 +85,7 @@ export class Trail<I> {
     order = 0,
     staged?: readonly Float64Array[],
   ): void {
+    if (n === 0 || !columns.some((c) => c.axes > 0)) return;
     const forgotten = this.reading.at(-1)?.forgotten;
     if (this.now.at !== at) {
       const spare = this.before;

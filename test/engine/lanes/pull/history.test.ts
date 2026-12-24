@@ -352,6 +352,29 @@ it('keeps scalar channels and no zero-width vector in pull history', () => {
 });
 
 it.each([false, true])(
+  'takes a retarget from the last pull that read a number, retargets %s',
+  (retargets) => {
+    type Pose = { p?: number[]; x: number };
+    const m = mix<Part, Pose>(kit<Pose>({ p: vec(0, last<number>()), x: sum() }), { retargets });
+    const a = parts[0] as Part;
+    m.cue({ patch: patch<Part, Pose>(1000, (p) => ({ x: p * 100 }), { writes: ['x'] }) });
+    for (const t of [0, 100, 200]) {
+      m.sync(t);
+      m.pull([a], { x: new Float64Array(1) });
+    }
+    m.sync(300);
+    m.pull([a], {});
+    m.pull([a], { p: new Float64Array(0) });
+    m.pull([], { x: new Float64Array(1) });
+    const frames = (m as Mixer<Part, Pose>).pullTrail?.frames(a);
+    expect(frames?.map((f) => [f.at, f.pose.x])).toEqual([
+      [200, 20],
+      [100, 10],
+    ]);
+  },
+);
+
+it.each([false, true])(
   'retargets from the last pose pulled, not one whose pull threw, lanes %s',
   (lanes) => {
     type Pose = { x: number; list?: number[] };

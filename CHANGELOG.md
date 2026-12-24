@@ -57,6 +57,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `pull` of no subjects, or of no channel with a width, leaves what a retarget from `'current'` starts from alone.** It took the place of
+  the last pull that read a value, and the one before it lost its frame, and with it the speed.
+
 - **A `pull` that throws over a column keeps no pose for that row.** A retarget from `'current'` started from it, though the host had never been
   given it.
 
