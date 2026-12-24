@@ -576,10 +576,10 @@ it('reads numeric channel keys and preserves tiny jumps through the end of the w
 
 it('counts both endpoints against the grid limit', () => {
   const m = mix<Part, Pose>(K);
-  expect(() => m.trace(0, 1_000_000, { grid: 1 })).toThrow(/at most 1000000 points/);
+  expect(() => m.trace(0, 1_000_000, { grid: 1 })).toThrow(/at most 1000000 times/);
 });
 
-it('reads by the grid it was made with, and counts only the points that grid gives', () => {
+it('reads by the grid it was made with, and counts only the times that grid gives', () => {
   const a = { id: 'a' };
   const gridded = (grid: number) => {
     const m = mix<Part, Pose>(K, { grid });
@@ -595,7 +595,7 @@ it('reads by the grid it was made with, and counts only the points that grid giv
   const run = fine.trace(0, 1_200_000, { grid: 10_000 }).of(a, 'x');
   expect(run.exact).toBe(false);
   expect(run.at).toHaveLength(121);
-  expect(() => fine.trace(0, 1_200_000)).toThrow('at most 1000000 points');
+  expect(() => fine.trace(0, 1_200_000)).toThrow('at most 1000000 times');
   expect(() => fine.trace(0, 10, { grid: 0 })).toThrow('grid');
   // One options object made two traces from.
   const m = gridded(100);

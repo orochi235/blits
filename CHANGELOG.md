@@ -43,6 +43,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A trace refused for its size says it reads at most 1000000 times, not points: a run may hold more points than that, as a jump
+  puts two or three at one time. `TraceOptions.grid` now says in one place what a run reads, whatever grids are on.
+
 - `Watched.history.added` is true for a transport given the registry's history by another copy of blits on the page. Each copy
   knew only the transports it had made.
 

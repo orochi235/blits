@@ -16,8 +16,11 @@ import { timeRounding } from './trace-time.js';
  */
 const NUDGE = 1e-6;
 
-/** The most points a trace reads on its grid: past it, a window and grid would run out of memory. */
-const MAX_POINTS = 1_000_000;
+/**
+ * The most times a trace reads, on its grid or the mix's: past it, a window and grid would run out of
+ * memory. Not the points it gives, as a jump puts two or three at one time.
+ */
+const MAX_TIMES = 1_000_000;
 /** The most bends one stretch may fit, each a read, before it is read on the grid instead. */
 const MOST_BENDS = 8;
 
@@ -55,10 +58,10 @@ export function traceMix<I, O>(
     // On a grid the mix holds each pose for a cell, so a trace asked for no grid of its own reads
     // the steps exactly; one given a grid, or over a window the mix's is on for only part of,
     // samples, as the plan knows nothing of the cells.
-    steps = asked === undefined ? stepsIn(mix, from, to, MAX_POINTS) : null;
-    if (steps === null && Math.ceil((to - from) / grid) + 1 > MAX_POINTS)
+    steps = asked === undefined ? stepsIn(mix, from, to, MAX_TIMES) : null;
+    if (steps === null && Math.ceil((to - from) / grid) + 1 > MAX_TIMES)
       throw new RangeError(
-        `blits: a trace reads at most ${MAX_POINTS} points; ${to - from} ms on a ${grid} ms grid is more`,
+        `blits: a trace reads at most ${MAX_TIMES} times; ${to - from} ms on a ${grid} ms grid is more`,
       );
     known = steps === null && griddedIn(mix, from, to) === 'none' && knowable(mix, from);
   };
