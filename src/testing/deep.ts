@@ -275,9 +275,10 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
  * property, and where one holds an object in two places the other must too. A view compares by the
  * bytes it views, wherever they lie in its buffer, unless the buffer is held some other way too or
  * carries properties of its own: then the buffers and the view's place in them must match. Either
- * way both buffers must be shared ones or neither. A function compares by the data it carries and by its code: the same function, or,
- * where both carry data, one that reads the same (`sameCode`). With `origins`, `b` is a snapshot
- * taken of `a`: buffers always must match, and a method swapped on a function goes unseen.
+ * way both buffers must be shared ones or neither. A function compares by the data it carries and
+ * by its code: the same function, or, where both carry data, one that reads the same (`sameCode`).
+ * With `origins`, `b` is a snapshot taken of `a`: buffers always must match, and a method swapped
+ * on a function goes unseen.
  */
 export function equal(
   a: unknown,
@@ -571,21 +572,20 @@ const inert = (x: object): boolean =>
 /**
  * Different SharedArrayBuffer wrappers can address the same bytes, so a byte changed through one is
  * looked for through the other, then restored. Another thread can write that byte meanwhile, so only
- * an undisturbed probe tells them apart; one disturbed every time is taken as shared. Each probe
- * flips other bits, so a source that happens to hold one probe's value does not hold the next.
+ * an undisturbed probe the source does not show tells them apart. A source that follows every probe, or
+ * has each one disturbed, is taken as shared. Each probe flips other bits, so a source that
+ * happens to hold, or be given, one probe's value does not hold the next.
  */
 function sameStorage(a: object, b: object): boolean {
   const source = new Uint8Array(a as SharedArrayBuffer);
   const copy = new Uint8Array(b as SharedArrayBuffer);
   if (source.length === 0 || source.length !== copy.length) return false;
   for (const mask of [255, 1, 2, 4]) {
-    const before = Atomics.load(source, 0);
     const original = Atomics.xor(copy, 0, mask);
     const probe = original ^ mask;
     const seen = Atomics.load(source, 0);
     const undisturbed = Atomics.load(copy, 0) === probe;
     Atomics.compareExchange(copy, 0, probe, original);
-    if (seen === probe && before !== probe) return true;
     if (seen !== probe && undisturbed) return false;
   }
   return true;

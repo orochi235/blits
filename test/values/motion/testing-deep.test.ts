@@ -485,7 +485,7 @@ it('preserves a concurrent store when restoring an alias probe byte', () => {
   }) as typeof Atomics.compareExchange);
   try {
     expect(sharedIn(alias, source, 'state')).toBe('state');
-    expect(restore).toHaveBeenCalledOnce();
+    expect(restore).toHaveBeenCalledTimes(4);
     expect(Atomics.load(new Uint8Array(source), 0)).toBe(42);
   } finally {
     restore.mockRestore();
@@ -742,4 +742,25 @@ it('refuses a copy of a view on shared memory that is not on shared memory', () 
     return { view: copy };
   });
   expect(checkPatch(compact, { subject: {} })).toEqual([]);
+});
+
+it('tells apart shared buffers when another thread stores a probe’s value in one', () => {
+  const source = new SharedArrayBuffer(1);
+  const copy = new SharedArrayBuffer(1);
+  const original = Atomics.xor;
+  const probe = vi.spyOn(Atomics, 'xor').mockImplementationOnce(((
+    array: Uint8Array,
+    i: number,
+    mask: number,
+  ) => {
+    const was = original(array, i, mask);
+    Atomics.store(new Uint8Array(source), 0, was ^ mask);
+    return was;
+  }) as typeof Atomics.xor);
+  try {
+    expect(sharedIn(copy, source, 'state')).toBeUndefined();
+    expect(new Uint8Array(copy)[0]).toBe(0);
+  } finally {
+    probe.mockRestore();
+  }
 });
