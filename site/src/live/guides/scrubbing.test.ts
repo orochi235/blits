@@ -230,3 +230,32 @@ it.each([true, false])('reaches a hop again after a drag back is let go, paused 
     finish();
   }
 });
+
+it('turns its dots off while a debugger holds the mix behind a recorded hop', () => {
+  const { dot, mix, finish } = guide();
+  const entry = watched()
+    .entries()
+    .find((e) => Object.is(e.mix, mix));
+  try {
+    vi.advanceTimersByTime(500);
+    const before = mix.now;
+    vi.advanceTimersByTime(500);
+    dot.click();
+    vi.advanceTimersByTime(1000);
+    const hold = entry?.hold();
+    vi.advanceTimersByTime(32);
+    expect(dot.disabled).toBe(false);
+    hold?.seek(before);
+    expect(dot.disabled).toBe(true);
+    const voices = mix.voices().length;
+    dot.dispatchEvent(new Event('click'));
+    expect(mix.voices()).toHaveLength(voices);
+    hold?.free();
+    vi.advanceTimersByTime(32);
+    expect(dot.disabled).toBe(false);
+    dot.click();
+    expect(mix.voices()).toHaveLength(voices + 1);
+  } finally {
+    finish();
+  }
+});

@@ -1,5 +1,6 @@
 import { type Mix, watched } from '@msb235/blits';
 import type { Demo } from './demo';
+import { hasFuture } from './loop';
 
 /** Labels a play/pause button for what a click does, with the glyph `glyph.css` draws. */
 export function showPlay(button: HTMLElement, paused: boolean): void {
@@ -79,6 +80,22 @@ export function scrubbed(
   };
 }
 
+/** What a debugger knows `mix` by. */
+const watchedOf = (mix: unknown) =>
+  watched()
+    .entries()
+    .find((entry) => Object.is(entry.mix, mix));
+
+/**
+ * Whether a call on `mix` now would go unrecorded, so a seek would lose it: a debugger holds the
+ * mix behind calls its tape still has ahead. A demo's paint turns its controls that call the mix
+ * off by this, and their handlers return early on it. At the tape's end a held call is recorded.
+ */
+export function unrecorded(mix: Pick<Mix<never, never>, 'tape'>): () => boolean {
+  const debug = watchedOf(mix);
+  return () => debug?.held === true && hasFuture(mix);
+}
+
 /**
  * A slider over `mix`'s own time, until demo `d` stops: moving it seeks the mix to its value past
  * `from`, or what `from` answers then, no earlier than history reaches. While it is `held` the demo's sync leaves the mix alone, so nothing
@@ -138,9 +155,7 @@ export function timeline(
   };
   d.on(slider, 'blur', leave);
   d.on(window, 'blur', leave);
-  const debug = watched()
-    .entries()
-    .find((entry) => Object.is(entry.mix, mix));
+  const debug = watchedOf(mix);
   return {
     get held() {
       return hand.held;

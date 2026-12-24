@@ -1,6 +1,7 @@
 import { kit, mix, patch, sum, watched } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
+import { unrecorded } from '../play';
 
 interface Pose {
   y: number;
@@ -56,6 +57,15 @@ export default demo((d) => {
   const read = document.createElement('p');
   read.className = 'rig-read debug-read';
   read.tabIndex = 0;
+  // A text node for each line, so one that changes leaves a selection in the others standing.
+  const lines = Array.from({ length: ROWS + 2 }, () =>
+    read.appendChild(document.createTextNode('')),
+  );
+  const write = (i: number, text: string) => {
+    const line = lines[i] as Text;
+    const data = i < lines.length - 1 ? `${text}\n` : text;
+    if (line.data !== data) line.data = data;
+  };
   wrap.append(stage, controls, read);
   root.append(wrap);
   d.stops(() => wrap.remove());
@@ -104,8 +114,10 @@ export default demo((d) => {
   for (const el of lamps) d.on(el, 'click', () => pick(el));
   pick(picked);
 
+  const locked = unrecorded(m);
   // Starts 400 ms from now, so it is listed as pending first.
   d.on(hopButton, 'click', () => {
+    if (locked()) return;
     m.cue({
       patch: hop,
       subjects: [picked],
@@ -121,12 +133,14 @@ export default demo((d) => {
     if (idleButton.textContent !== text) idleButton.textContent = text;
   };
   d.on(idleButton, 'click', () => {
+    if (locked()) return;
     if (!idling()) idle();
     else for (const h of m.voices('idle')) if (h.state !== 'fading') h.fade({ over: 1200 });
   });
 
   // The site mounts the panel at page load for `?panel`, before any mix is made, so it can scrub.
-  const panelOn = () => document.body.querySelector(':scope > [data-blits-panel=""]') !== null;
+  // Its overlays carry the attribute too, with a name in it.
+  const panelOn = () => document.querySelector('[data-blits-panel=""]') !== null;
   const showPanel = () => {
     const on = panelOn();
     panelButton.disabled = on;
@@ -140,35 +154,47 @@ export default demo((d) => {
   });
   showPanel();
   const panelCheck = new MutationObserver(showPanel);
-  panelCheck.observe(document.body, { childList: true });
+  // `mount` puts the panel beside the body.
+  panelCheck.observe(document.documentElement, { childList: true });
   d.stops(() => panelCheck.disconnect());
 
   const pose = m.pose();
   const paint = () => {
     showIdle();
+    hopButton.disabled = idleButton.disabled = locked();
     for (const el of lamps) {
       m.probe(el, pose);
       el.style.setProperty('--y', `${pose.y.toFixed(2)}px`);
       el.style.setProperty('--glow', Math.min(1, pose.glow).toFixed(3));
     }
     const label = `lamp ${picked.dataset.name}`;
-    const lines = [
+    write(
+      0,
       `${pad(' id', 4)}${pad('voice', 7)}${pad('tags', 10)}${pad('state', 9)}weightOf(${label})`,
-    ];
+    );
     const voices = m.voices();
-    for (const [i, h] of voices.entries()) {
-      if (i === ROWS - 1 && voices.length > ROWS) {
-        lines.push(`    and ${voices.length - i} more`);
-        break;
+    // Past the rows there are, the middle is summed up and the newest voice keeps the last row.
+    const left = voices.length > ROWS ? voices.length - (ROWS - 1) : 0;
+    for (let i = 0; i < ROWS; i++) {
+      if (left > 0 && i === ROWS - 2) {
+        write(i + 1, `    and ${left} more`);
+        continue;
+      }
+      const h = left > 0 && i === ROWS - 1 ? voices[voices.length - 1] : voices[i];
+      if (h === undefined) {
+        write(i + 1, '');
+        continue;
       }
       const v = entry?.voice(h);
-      lines.push(
+      write(
+        i + 1,
         `${String(h.id).padStart(3)} ${pad(v?.name ?? '?', 7)}${pad(v?.tags.join(',') ?? '', 10)}${pad(h.state, 9)}${h.weightOf(picked).toFixed(2).padStart(4)}`,
       );
     }
-    for (let i = lines.length; i <= ROWS; i++) lines.push('');
-    lines.push(`m.atRest(${label})  ${pad(String(m.atRest(picked)), 5)}   m.inert  ${m.inert}`);
-    read.textContent = lines.join('\n');
+    write(
+      ROWS + 1,
+      `m.atRest(${label})  ${pad(String(m.atRest(picked)), 5)}   m.inert  ${m.inert}`,
+    );
   };
   d.frame(m, (now) => m.sync(now), paint);
 });
