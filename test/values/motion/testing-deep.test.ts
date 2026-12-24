@@ -613,3 +613,100 @@ it('keeps serialization diagnostics out of comparisons while detecting dropped p
     'unpack(pack(state)) through structuredClone gives another state',
   ]);
 });
+
+describe('checkPatch on a callback that carries data', () => {
+  const unequal = 'clone() gives a state unequal to the one it was given';
+  type Counter = (() => number) & { count: number };
+  const counting = (count: number): Counter => {
+    const counter = (() => counter.count) as Counter;
+    counter.count = count;
+    return counter;
+  };
+  const holding = (clone: (count: number) => Counter) =>
+    checkPatch(
+      cloning(
+        () => ({ counter: counting(1) }),
+        ({ counter }) => ({ counter: clone(counter.count) }),
+      ),
+      { subject: {} },
+    );
+
+  it('takes a clone with a copy of it, and refuses one with other data or other code', () => {
+    expect(holding(counting)).toEqual([]);
+    expect(holding((n) => counting(n + 1))).toEqual([unequal]);
+    expect(holding((count) => Object.assign(() => 0, { count }))).toEqual([unequal]);
+  });
+
+  it('takes a copy of a function with a prototype and methods of its own', () => {
+    const make = (count: number) =>
+      Object.assign(
+        function read() {
+          return count;
+        },
+        { count, reset: (n: number) => n },
+      );
+    const p = cloning(
+      () => make(1),
+      (s) => make(s.count),
+    );
+    expect(checkPatch(p, { subject: {} })).toEqual([]);
+  });
+
+  it('still wants the same function where it carries none', () => {
+    const make = () => ({ ease: (u: number) => u });
+    const p = cloning(make, make);
+    expect(checkPatch(p, { subject: {} })).toEqual([unequal]);
+  });
+
+  it('keeps what a sample or a landing held when the callback changes later', () => {
+    const f = counting(0);
+    let calls = 0;
+    const sampled = patch<object, { f: Counter }>(
+      100,
+      (phase) => {
+        // Another count each replay, gone by the pass's end.
+        f.count = phase === 0.25 ? ++calls : 9;
+        return { f };
+      },
+      { writes: ['f'] },
+    );
+    expect(checkPatch(sampled, { subject: {} })).toEqual([
+      'at() gives a different delta for the same phase, subject and state',
+    ]);
+    const landing = patch<object, Pose, { f: Counter }>(0, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: () => {
+        f.count = 0;
+        return { f };
+      },
+      step: ({ f }) => {
+        f.count = ++calls;
+      },
+      clone: ({ f }) => ({ f: counting(f.count) }),
+    });
+    expect(checkPatch(landing, { subject: {} })).toContain(
+      'step() lands somewhere else from the same start and steps',
+    );
+  });
+
+  it('counts a subject’s callback data as its own, but not its methods or a class’s statics', () => {
+    class Row {
+      static drawn = 0;
+      x = 0;
+    }
+    const subject = {
+      Row,
+      onHit: Object.assign(() => {}, { count: 0, log: Object.assign(() => {}, { lines: 0 }) }),
+    };
+    type S = typeof subject;
+    const check = (touch: (s: S) => void) => checkPatch(touching(touch), { subject });
+    expect(check((s) => s.Row.drawn++)).toEqual([]);
+    expect(
+      check((s) => {
+        s.onHit.log = Object.assign(() => {}, { lines: 5 });
+      }),
+    ).toEqual([]);
+    expect(check((s) => s.onHit.count++)).toEqual([changed]);
+    expect(check((s) => s.onHit.log.lines++)).toEqual([changed]);
+  });
+});

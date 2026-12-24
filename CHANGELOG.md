@@ -47,6 +47,16 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkPatch` takes a `clone` that copies a callback along with the data it carries, such as a `count`. It refused a clone that shared
+  such a callback and one that copied it, so no `clone` could pass. The copy must read the same: source, name, length, and
+  `prototype`.
+
+- `checkPatch` keeps what a callback carried when a sample or a landing was read. A patch that changed a callback's data later changed
+  the earlier samples too, so a replay that differed went unreported.
+
+- `checkPatch` no longer reports a subject as changed when a patch changes a static on a class the subject names, or replaces a method on
+  one of its callbacks. Those are code, not the subject's data.
+
 - `cue` and `checkPatch` hold the mix to the kit in a copied `wave`'s own options as well as the copy's `kit`. A copy that changed one of
   them was let into a mix it did not fit, and swung a `mul` channel around 0.
 
