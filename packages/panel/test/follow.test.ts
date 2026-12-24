@@ -245,3 +245,48 @@ it('drops a click whose own `pick` disarmed picking, or armed it again', () => {
   };
   expect(click(throwing)).toEqual([false, [false, true]]);
 });
+
+it('says picking ended, and makes the pick, where the outline of a hovered row throws', () => {
+  const el = document.body.appendChild(document.createElement('i'));
+  let bad = false;
+  const { a, events } = setup([el], {
+    outline: () => {
+      if (bad) throw new Error('outline');
+      return new DOMRect(1, 1, 1, 1);
+    },
+  });
+  under(() => el);
+  a.send({
+    kind: 'outline',
+    subject: events.findLast((e) => e.kind === 'subjects')?.subjects[0]?.id as number,
+  });
+  // A listener's error reaches the window, not the caller of `dispatchEvent`.
+  const errors: unknown[] = [];
+  const caught = (ev: ErrorEvent) => {
+    ev.preventDefault();
+    errors.push(ev.error);
+  };
+  window.addEventListener('error', caught);
+  try {
+    for (const end of [
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      new MouseEvent('click', { bubbles: true, detail: 1 }),
+    ]) {
+      bad = false;
+      a.send({ kind: 'arm', on: true });
+      events.length = 0;
+      bad = true;
+      try {
+        el.dispatchEvent(end);
+      } catch (err) {
+        errors.push(err);
+      }
+      expect(events[0]).toEqual({ kind: 'arming', on: false });
+    }
+    expect(events.some((e) => e.kind === 'picked' && e.subject !== null)).toBe(true);
+    expect(errors).toEqual([new Error('outline'), new Error('outline')]);
+  } finally {
+    window.removeEventListener('error', caught);
+    bad = false;
+  }
+});

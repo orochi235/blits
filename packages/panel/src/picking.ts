@@ -155,8 +155,12 @@ export function picking(
     if (point === null && hit === undefined) return;
     ev.preventDefault();
     ev.stopPropagation();
-    arm(false);
-    if (hit !== undefined) hooks.picked(hit[0], hit[1]);
+    try {
+      arm(false);
+    } finally {
+      // The outline a disarm redraws is the app's, and its throw takes no pick back.
+      if (hit !== undefined) hooks.picked(hit[0], hit[1]);
+    }
   });
   const onKey = (ev: KeyboardEvent) => {
     if (ev.key === 'Escape') arm(false);
@@ -178,9 +182,10 @@ export function picking(
       document.removeEventListener('pointerout', onExit, true);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('keydown', onKey, true);
-      leave();
     }
     hooks.arming(on);
+    // Last: the app's `outline` can throw from it.
+    if (!on) leave();
   });
 
   return {

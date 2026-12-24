@@ -110,6 +110,8 @@ section here.
   and the click alike. A move outlined the element capturing it, and a click picked that.
 - Closing or moving the panel under a still pointer while picking outlines the subject it uncovers.
 - A `pick` callback that turns picking off while it answers a click leaves that click to the page and picks nothing.
+- The pick button turns off, and a click still picks, where the app's `outline` throws for a hovered row as picking
+  ends.
 
 ## 3.0.0
 
