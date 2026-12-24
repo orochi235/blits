@@ -1,5 +1,5 @@
 import { mix } from '@msb235/blits';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { drive, Tone } from '../../../packages/tone/test/audio.js';
 import type { Pose, Shell, Sound } from '../src/show.js';
 
@@ -73,6 +73,32 @@ function rms(x: Float32Array, a: number, b: number): number {
   for (let i = i0; i < i1; i++) sum += (x[i] as number) ** 2;
   return Math.sqrt(sum / (i1 - i0));
 }
+
+it('lets go of a burst past the six it keeps only once its ring is over on the audio clock', async () => {
+  const disposed = vi.spyOn(Tone.Panner.prototype, 'dispose');
+  try {
+    await Tone.Offline(
+      () => {
+        const clock = vi.spyOn(Tone.getContext(), 'immediate').mockReturnValue(0);
+        const sounds = createSounds();
+        // Seven at once, each ringing until 0.8 s after its bang at 0.1 s.
+        for (let k = 0; k < 7; k++) sounds.play('bang', { ...left }, 0.1);
+        clock.mockReturnValue(0.85);
+        sounds.play('bang', { ...left }, 0.95);
+        expect(disposed).not.toHaveBeenCalled();
+        clock.mockReturnValue(0.92);
+        sounds.play('bang', { ...left }, 1);
+        expect(disposed).toHaveBeenCalledOnce();
+        clock.mockRestore();
+      },
+      0.1,
+      2,
+      SR,
+    );
+  } finally {
+    disposed.mockRestore();
+  }
+});
 
 describe('the fireworks show, rendered', () => {
   // Renders the show three times: 0.9 s alone, past 5 s inside the full suite on a CI runner.
