@@ -1,0 +1,296 @@
+{
+ "run": 522,
+ "areas": [
+  {
+   "area": "core.marks.arcs",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b3e201026a71141bcc6a435eb8e3e1f70160674f",
+     "defects": [
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": true,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] (scour): fixed 6a900b5214 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "6a900b5214"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] (scour): fixed 6a900b5214 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "6a900b5214"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] (scour): fixed 63fbe0d6af (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "63fbe0d6af"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] (scour): fixed 51075cb361 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "51075cb361"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] (scour): fixed 51075cb361 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "51075cb361"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] (scour): fixed 51075cb361 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "51075cb361"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] (scour): fixed 13b4aace70 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "13b4aace70"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] (scour): fixed 51075cb361 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "51075cb361"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] (scour): fixed 51075cb361 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "51075cb361"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] (scour): fixed 51075cb361 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "51075cb361"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] (scour): fixed 51075cb361 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "51075cb361"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] (scour): fixed 13b4aace70 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "13b4aace70"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] (scour): fixed 0c60c4b159 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "0c60c4b159"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] (scour): fixed c30598eb65 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c30598eb65"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] (scour): fixed 05e0604642 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "05e0604642"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] (scour): fixed 9fdeba392f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9fdeba392f"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour522-core.marks.arcs-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 461,
+       "total": 461
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 45.074333333333335
+    },
+    {
+     "n": 2,
+     "on": "6f701734881b49a33e4adfe3d6784871ca2da413",
+     "defects": [
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts",
+        "src/engine/voice/replaces.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] A throwing velocity callback in a part that `replaces` leaves the arc installed (scour): fixed 9509d78db. The owner and all parts are now made, then every host read runs, then all of them join. `replaces` has a read step (`replacing`, which also asks the replaced voices' `target`) and an effects step (`replace`). A single cue and a tape replay go through the same code. The callback test throws from the velocity callback in each part. It checks that no voice, owner, tape entry or lent velocity is left, that the replaced voices still play, that the same spec cues again, and that a seek back and forward replays the same.",
+       "sha": "9509d78db"
+      },
+      {
+       "id": "D73",
+       "verdict": "not a defect",
+       "line": "[D73] A throwing `reduce` leaves a partly cued arc (scour): not a defect (no longer applies). `Mixer.arc` already asks `reduce` once and holds that answer for the whole arc (2e1d08ea0), so no later part asks again. The new test that throws at each successive `reduce` call also passes on the code before my change. I kept it in 9509d78db.",
+       "sha": null
+      }
+     ],
+     "commits": 1,
+     "branch": "scour522-core.marks.arcs-b2",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 461,
+       "total": 461
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.9978876000000003,
+     "minutes": 15.190033333333334
+    }
+   ]
+  }
+ ],
+ "commit": "b3e201026a71141bcc6a435eb8e3e1f70160674f",
+ "on": "main",
+ "started": "2026-12-24T04:12:49.255Z"
+}
