@@ -59,10 +59,6 @@ only the ones that don't have obvious answers should be kept".
 skulkr's dashboard suite failed on one fleet node (`pref.ramp is not a function`, a stale
 linked library there, likely); unverified on another node.
 
-**TODO triage** (2026-12-22, "let's do a triage pass"): four agents checked every entry against the code; none was
-quietly done. About 60 entries still have no `Closes when` line, and nine need a test or fleet run to settle; neither
-was done.
-
 **Bench tooling this session:** `bench/rev.sh` and four scripts copy the tree with one `tar -T` (xargs split it at 5,000
 files and broke every A/B naming `.`); `bench/bisect.sh` takes `BISECT_BENCH=start.mjs`. Write a run's log outside the
 tree (the scratchpad) while `onto do` syncs, or the upload hashes a file that is still growing and fails.
