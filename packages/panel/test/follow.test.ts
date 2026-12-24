@@ -164,3 +164,16 @@ it('takes what covers a subject for a miss, by pointer, by frame and by click', 
   menu.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
   expect(events.map((e) => e.kind)).toEqual(['arming']);
 });
+
+it('outlines a hovered subject only while it has a box on the page', () => {
+  const el = document.body.appendChild(document.createElement('i'));
+  const { a, events } = setup([el]);
+  const id = events.findLast((e) => e.kind === 'subjects')?.subjects[0]?.id as number;
+  // As a browser answers for `display: none`.
+  const rects = vi.spyOn(el, 'getClientRects').mockReturnValue([] as unknown as DOMRectList);
+  a.send({ kind: 'outline', subject: id });
+  expect(box()).toBeNull();
+  rects.mockRestore();
+  frame();
+  expect(box()).not.toBeNull();
+});

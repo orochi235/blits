@@ -104,6 +104,8 @@ section here.
   runs backward.
 - Closing or collapsing a panel no longer cancels the pick another panel armed over a connection of its own. `arm`
   and `arming` carry an optional `viewer`, and an `arm` off that names one leaves another viewer's arm alone.
+- Hovering the row of an element that is hidden or off the page draws no outline. It drew one at the page's top
+  left corner.
 
 ## 3.0.0
 

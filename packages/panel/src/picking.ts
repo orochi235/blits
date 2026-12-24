@@ -40,6 +40,13 @@ function pathAt(p: Point): Element[] {
   }
 }
 
+/** An element's box on the page; undefined for one with none, as while it is hidden or detached. */
+function boxOf(el: Element): DOMRect | undefined {
+  const rect = el.getBoundingClientRect();
+  const empty = rect.width === 0 && rect.height === 0;
+  return empty && el.getClientRects().length === 0 ? undefined : rect;
+}
+
 /** Picking a subject by clicking it on the page, and the outline drawn over it. */
 export function picking(
   opts: {
@@ -62,7 +69,7 @@ export function picking(
       try {
         rect =
           (opts.outline ?? offered().outline)?.(subject) ??
-          (subject instanceof Element ? subject.getBoundingClientRect() : undefined);
+          (subject instanceof Element ? boxOf(subject) : undefined);
       } catch (err) {
         if ((row ?? page) === selected) box.show(undefined);
         throw err;
