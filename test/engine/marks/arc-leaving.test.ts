@@ -1,0 +1,112 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import type { ArcHandle } from '../../../src/types.js';
+import { at, type M, make, marksOf, part, type Row } from '../../arc-fixtures.js';
+
+const history = { ms: 10_000, tape };
+
+/** Syncs to `to`, in one frame or a frame every ms, from `from`. */
+const run = (m: M, from: number, to: number, fine: boolean) => {
+  if (fine) for (let t = from + 1; t < to; t++) m.sync(t);
+  m.sync(to);
+};
+
+const cases = [true, false].flatMap((fine) => [true, false].map((kept) => ({ fine, kept })));
+
+/** An arc's `end`, which a mix with no history lists until the arc is gone. */
+describe.each(cases)('an arc its clock takes out (fine $fine, history $kept)', ({ fine, kept }) => {
+  const arcAt50 = (own: Parameters<M['arc']>[0] = { active: { patch: part('b', 300) } }) => {
+    const m = make(kept ? { history } : {});
+    const owner = m.owns({});
+    // Keeps the owner in the mix once the arc has gone.
+    m.cue({ owner, patch: part('a', 100), loop: true });
+    const h: ArcHandle<Row> = m.arc({ name: 'arc', owner, ...own } as Parameters<M['arc']>[0]);
+    m.sync(50);
+    return { m, h, owner };
+  };
+
+  it('leaves where it dips back through its start, and does not play again', async () => {
+    for (const whose of ['own', 'owner'] as const) {
+      const { m, h, owner } = arcAt50();
+      const clock = whose === 'own' ? h : owner;
+      clock.rate = -1;
+      clock.ramp(1, 240);
+      const end = marksOf(m, 'arc').end as number;
+      // Back 50 ms by a ramp that would take it back 60.
+      expect(end).toBeCloseTo(50 + 120 - Math.sqrt(120 * 20), 2);
+      run(m, 50, 290, fine);
+      expect(h.state).toBe('done');
+      await expect(h.played).resolves.toBe(true);
+      if (kept) expect(marksOf(m, 'arc').end).toBe(end);
+    }
+  });
+
+  it('leaves where a ramp stops at its start', () => {
+    const { m, h } = arcAt50();
+    h.rate = -1;
+    h.ramp(0, 100);
+    run(m, 50, 200, fine);
+    expect(h.state).toBe('done');
+    if (kept) expect(marksOf(m, 'arc').end).toBe(150);
+  });
+
+  it('stays at its start where it has stood since its cue', () => {
+    const m = make(kept ? { history } : {});
+    const h = m.arc({ active: { patch: part('b', 300) }, rate: 0 });
+    run(m, 0, 40, fine);
+    expect(h.state).toBe('live');
+    h.rate = -1;
+    m.sync(41);
+    expect(h.state).toBe('done');
+  });
+
+  it('is played where it ran back to its start before a fade ended', async () => {
+    const { m, h } = arcAt50();
+    h.fade({ over: 150 });
+    h.rate = -1;
+    run(m, 50, 220, fine);
+    await expect(h.played).resolves.toBe(true);
+    if (kept) expect(marksOf(m, 'arc').end).toBe(100);
+  });
+
+  it('is played where it left before a fade set for later', async () => {
+    const { m, h } = arcAt50({ active: { patch: part('b', 100) } });
+    h.ramp(-1, 240);
+    h.fade({ at: 200, over: 300 });
+    const { out, end } = marksOf(m, 'arc');
+    expect(out).toBe(end);
+    run(m, 50, 220, fine);
+    expect(h.state).toBe('done');
+    await expect(h.played).resolves.toBe(true);
+  });
+
+  it('keeps out a part its clock went past before turning', () => {
+    const m = make(kept ? { history } : {});
+    const h = m.arc({
+      enter: { patch: part('a', 100) },
+      active: { patch: part('b', 400) },
+    });
+    m.sync(50);
+    h.ramp(-1, 240);
+    run(m, 50, 240, fine);
+    // Under history a part stays with its arc, and comes back.
+    expect(at(m, 240)[0]).toBe(kept ? 1 : 0);
+  });
+});
+
+it('lists no mark of a reversing arc that falls after it is back at its start', () => {
+  const m = make();
+  const h = m.arc({ name: 'arc', active: { patch: part('b', 500) }, fade: { in: 300 } });
+  m.sync(50);
+  h.rate = -1;
+  h.fade({ at: 150, over: 0 });
+  expect(marksOf(m, 'arc')).toEqual({ start: 0, end: 100 });
+});
+
+it('predicts the return of an arc whose ramp has yet to turn it', () => {
+  const m = make();
+  const h = m.arc({ name: 'arc', active: { patch: part('b', 500) } });
+  m.sync(50);
+  h.ramp(-1, 100);
+  expect(marksOf(m, 'arc').end).toBe(200);
+});

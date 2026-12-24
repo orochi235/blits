@@ -198,7 +198,11 @@ it('lists when a voice no anchor had placed was canceled, and no start', () => {
     expect(read(early)).toEqual([]);
     m.sync(0);
     const h = m.cue({ name: 'h', patch: still, anchor: { start: { of: 'open', mark: 'out' } } });
-    const after = m.cue({ name: 'after', patch: still, anchor: { start: { of: 'h', mark: 'end' } } });
+    const after = m.cue({
+      name: 'after',
+      patch: still,
+      anchor: { start: { of: 'h', mark: 'end' } },
+    });
     m.sync(50);
     h.fade({ over: 0 });
     m.sync(60);

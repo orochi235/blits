@@ -1,7 +1,7 @@
 import { noteControls, noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
-import { crossing, originOf } from '../time/map.js';
+import { nextBackward, nextForward, openedAt, originOf } from '../time/map.js';
 import { elapsedAt } from '../time/origin.js';
 import { heading, ownerReading } from '../time/owner.js';
 import { startAt, startOf } from '../time/place.js';
@@ -166,40 +166,61 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
     const arc = voice.arc;
     if (arc === null || voice.state === 'done' || voice.state === 'pending') continue;
     const local = ownerReading(voice, now);
-    if (!Number.isFinite(local)) continue;
     const hold = heldOf(voice);
     const end = arc.enter + hold + arc.exit;
-    if (local >= end) {
-      retireArc(mix, voice, Number.POSITIVE_INFINITY);
-      continue;
-    }
-    if (Number.isFinite(end) && (voice.turns || heading(voice, now) < 0)) {
-      const reached = crossing(voice, end, -Infinity, now, 1, true);
-      if (Number.isFinite(reached) && reached >= startOf(voice, true)) {
-        voice.play(true, reached, mix.transport.seq, mix.transport.seekEffects);
-        retire(mix, voice, reached);
+    // Between two frames only a ramp can take a clock out of the arc and back in.
+    const turned = rampTurns(voice, now);
+    if (turned || !(local > 0 && local < end)) {
+      const at = leavesAt(mix, voice, hold);
+      const run = Number.isFinite(local) && local <= 0 && heading(voice, now) < 0;
+      if (at <= now || local >= end || run) {
+        retireAs(mix, voice, Number.isFinite(at) ? at : now);
         continue;
       }
     }
-    if (local <= 0 && heading(voice, now) < 0) {
-      const reached = voice.reaches(0);
-      const at = Number.isFinite(reached)
-        ? Math.max(startOf(voice, true), Math.min(now, reached))
-        : now;
-      voice.play(true, at, mix.transport.seq, mix.transport.seekEffects);
-      retire(mix, voice, at);
-      continue;
-    }
     // Under history a part stays with its arc, quiet, so a seek of the arc back can bring it in.
-    if (mix.opts.history !== undefined) continue;
+    if (mix.opts.history !== undefined || !Number.isFinite(local)) continue;
     const segs = playingSegments(voice, hold);
     const half = arc.blend / 2;
     for (const child of [...(voice.holding?.children ?? [])]) {
       const s = segs[child.part];
       if (s == null || s[1] === end || child.state === 'done') continue;
-      if (local >= s[1] + half) retire(mix, child, voice.timeAt(s[1] + half));
+      const edge = s[1] + half;
+      if (local >= edge || (turned && nextForward(voice, edge, -Infinity) <= now))
+        retire(mix, child, markTime(mix, voice, edge));
     }
   }
+}
+
+/** Whether a ramp turns a voice's clock around, or one above it, or did in the frame at mix time `now`. */
+function rampTurns<I, O>(voice: Voice<I, O>, now: number): boolean {
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+    // The frame past a turn has the clock run on from it, on a stint of its own.
+    if (v.turns || (v.stints !== null && v.stints[v.stints.length - 1]?.since === now)) return true;
+  }
+  return false;
+}
+
+/**
+ * The mix time an arc holding for `hold` leaves at by its own clock, gone by or ahead by its controls
+ * now: the first it runs on to its end or back to its start, and never before it opened. Infinity where
+ * it does neither.
+ */
+export function leavesAt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, hold: number): number {
+  const arc = voice.arc as Arc;
+  const on = markTime(mix, voice, arc.enter + hold + arc.exit);
+  return Math.max(openOf(voice), Math.min(on, nextBackward(voice, 0, -Infinity)));
+}
+
+/** When an arc opened. An owner turned back comes to its start again, which is later. */
+function openOf<I, O>(voice: Voice<I, O>): number {
+  return Math.min(startOf(voice, true), openedAt(voice));
+}
+
+/** Retires an arc at mix time `at`, played: its clock took it to one of its ends then. */
+function retireAs<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void {
+  voice.play(true, at, mix.transport.seq, mix.transport.seekEffects);
+  retire(mix, voice, at);
 }
 
 /** When a part leaves, at its own blend boundary or the arc's earlier end. */
@@ -221,21 +242,13 @@ export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
 }
 
 /**
- * Retires an arc whose fade ends at mix time `at`, or at its own end where that comes first, played
+ * Retires an arc whose fade ends at mix time `at`, or where its own clock takes it out first, played
  * there, so it leaves at one time whichever a frame notices first.
  */
 export function retireArc<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void {
-  const arc = voice.arc as Arc;
-  const end = Math.max(
-    startOf(voice, true),
-    markTime(mix, voice, arc.enter + heldOf(voice) + arc.exit),
-  );
-  if (!Number.isFinite(end) || end > at) {
-    retire(mix, voice, at);
-    return;
-  }
-  voice.play(true, end, mix.transport.seq, mix.transport.seekEffects);
-  retire(mix, voice, end);
+  const left = leavesAt(mix, voice, heldOf(voice));
+  if (left <= at) retireAs(mix, voice, left);
+  else retire(mix, voice, at);
 }
 
 /** The reached boundary survives later clock changes. */
@@ -253,36 +266,36 @@ export function arcMark<I, O>(
   mark: 'in' | 'coast' | 'out' | 'end',
 ): number | undefined {
   const arc = voice.arc as Arc;
+  const open = Math.min(start, openedAt(voice));
   const at = (t: number) => {
     const u = markTime(mix, voice, t);
-    return Number.isFinite(u) ? Math.max(start, u) : undefined;
+    return Number.isFinite(u) ? Math.max(open, u) : undefined;
   };
-  const coast = at(arc.enter + voice.hold);
   const done = voice.state === 'done' ? voice.doneAt : Number.POSITIVE_INFINITY;
   const out = voice.out;
-  const cut = out !== null ? out.at : Number.isFinite(voice.outAt) ? voice.outAt : undefined;
+  // A fade set for after it leaves by its own clock never begins.
+  const set = Number.isFinite(voice.outAt) && leavesAt(mix, voice, voice.hold) >= voice.outAt;
+  const cut = out !== null ? out.at : set ? voice.outAt : undefined;
   const cutShort = cut !== undefined && fadePart(voice, cut) < 2;
+  const natural = leavesAt(mix, voice, cutShort ? Number.POSITIVE_INFINITY : voice.hold);
+  const last = Math.min(done, natural);
   if (mark === 'in') {
     const entered = at(arc.enter);
     if (entered === undefined) return undefined;
     const t = Math.max(entered, fullIn(mix, voice, start));
-    const end = at(arcEnd(voice)) ?? Infinity;
-    return t <= Math.min(cut ?? Infinity, done, end) ? t : undefined;
+    return t <= Math.min(cut ?? Infinity, last) ? t : undefined;
   }
-  const reachedCoast = coast !== undefined && coast <= done ? coast : undefined;
-  if (mark === 'coast') return cutShort ? undefined : reachedCoast;
-  if (mark === 'out') {
-    if (cutShort) return cut <= done ? cut : undefined;
-    return reachedCoast;
+  if (mark === 'out' && cutShort) return cut <= last ? cut : undefined;
+  if (mark !== 'end') {
+    const coast = cutShort ? undefined : at(arc.enter + voice.hold);
+    return coast !== undefined && coast <= last ? coast : undefined;
   }
   if (voice.state === 'done') return voice.doneAt;
-  const back = heading(voice, mix.sampled) < 0 ? voice.reaches(0) : Infinity;
-  const natural = Number.isFinite(back) ? Math.max(start, back) : at(arcEnd(voice));
-  if (cut === undefined) return natural;
-  // A fade begun in the exit ends it early where it ends before the exit does.
-  const over = Number.isNaN(voice.outOver) ? (voice.fade.out ?? 0) : voice.outOver;
-  const faded = out !== null ? out.at + out.over : cut + fadeMsFor(mix, over);
-  return (cutShort && back === Infinity) || natural === undefined || faded < natural
-    ? faded
-    : natural;
+  let end = natural;
+  if (cut !== undefined) {
+    // A fade begun in the exit ends it early where it ends before the exit does.
+    const over = Number.isNaN(voice.outOver) ? (voice.fade.out ?? 0) : voice.outOver;
+    end = Math.min(end, out !== null ? out.at + out.over : cut + fadeMsFor(mix, over));
+  }
+  return Number.isFinite(end) ? end : undefined;
 }

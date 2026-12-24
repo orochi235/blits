@@ -316,7 +316,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   if (
     (voice.state === 'live' || voice.state === 'frozen') &&
     voice.outAt <= now &&
-    !(voice.state === 'live' && outrunsFade(voice))
+    !(voice.state === 'live' && outrunsFade(mix, voice))
   )
     beginFade(
       mix,

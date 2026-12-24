@@ -12,7 +12,7 @@ import { inPass, type Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import { type Departed, departedMark } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
-import { arcMark, partEnd } from './arcs.js';
+import { arcMark, leavesAt, partEnd } from './arcs.js';
 
 /** A voice's marks, in the order `marks` lists those at one time. */
 export const voiceMarks = ['start', 'in', 'coast', 'out', 'end'] as const satisfies readonly Mark[];
@@ -108,7 +108,7 @@ export function markOf<I, O>(
   // An owner leaves with its last child, and a span where its fit ends, over no fade of its own.
   let leaves = false;
   // A fade set for after a voice runs out never begins if the voice leaves at that edge.
-  const set = Number.isFinite(voice.outAt) && !outrunsFade(voice);
+  const set = Number.isFinite(voice.outAt) && !outrunsFade(mix, voice);
   if (out !== null) outAt = out.at;
   else if (set && (voice.state !== 'done' || voice.outAt <= voice.doneAt)) outAt = voice.outAt;
   else if (voice.fitting !== null) {
@@ -180,7 +180,8 @@ function layerMark<I, O>(
  * Whether a voice runs out before the fade set for its `outAt` begins, without freezing at its exit, so it
  * leaves there and the fade never begins.
  */
-export function outrunsFade<I, O>(voice: Voice<I, O>): boolean {
+export function outrunsFade<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
+  if (voice.arc !== null) return leavesAt(mix, voice, voice.hold) < voice.outAt;
   return !freezesAtExit(voice) && voice.endsAt() < voice.outAt;
 }
 

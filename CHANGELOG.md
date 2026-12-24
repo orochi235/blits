@@ -39,6 +39,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An arc leaves where its clock first runs on to its end or back to its start, at any frame rate. One that dipped back through its start
+  between two frames, or whose ramp stopped there, played again or never left. One whose own clock took it out before a fade ended settled
+  `played` false. With no history, its enter came back after a turn past it that no frame landed on.
+
+- An arc's marks go by that same time before it comes. An arc turning back listed an `in` or an `out` later than its `end`, and one whose ramp
+  had yet to turn it back listed no `end`.
+
 - `marks` keeps a mark placed inside a voice once the voice has played past it, though its clock or its owner's then turns back. The turn
   took every such mark off the list, even those already reached.
 

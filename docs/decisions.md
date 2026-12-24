@@ -316,6 +316,10 @@ DevTools extension's are in their READMEs.
 - **A mark placed inside a voice stays where the clock ran forward through it** (2026-12-23, scour `core.marks.arcs` D71).
   Turning back, by the voice's own rate or an owner's, takes none already reached off `marks`, as `Watched.marks` keeps one
   played past. One still ahead is listed only where the controls in force bring the clock forward through it.
+- **An arc has one time it leaves by its own clock** (2026-12-23, scour `core.marks.arcs` D70, D77, D78, D80, D84, D85, D87):
+  the first its clock runs forward through its end or back through its start, by the arc's own rate or an owner's. A fade
+  still to begin then never does, and no mark falls after it. An arc an owner takes back past its start leaves too, under
+  history as well, since one that reaches its end under an owner already leaves for good.
 - **An outline gives a show cue's length, not the anchor that stands in for its end** (2026-12-23, the agent's call,
   scour `core.types.place` D85, D89). `OutlineVoice.endLength` is a plain optional field, as `endLayers` is, and `anchor`
   then has no `end`. A target that moves once the cue plays moves neither its start nor its end, which an `end` anchor
