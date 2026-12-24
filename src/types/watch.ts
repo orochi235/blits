@@ -80,7 +80,8 @@ export interface Watched<I = unknown, O = unknown> {
    * mix records what {@link Mix.probe | `probe`}, `pull`, and `drain` give the host. Each watcher
    * receives its own frame records. Subjects, voice handles, and event payloads retain their
    * identity. If `fn` throws, its error is thrown again on a microtask and the host and other
-   * watchers continue. Returns a function that stops watching.
+   * watchers continue. Returns a function that stops watching. Throws once the mix is closed,
+   * which an entry kept from before can outlive.
    */
   watch(fn: (frame: WatchedFrame<I, O>) => void): () => void;
   /**
@@ -114,8 +115,8 @@ export interface Watched<I = unknown, O = unknown> {
    */
   marks?(from: number, to: number): WatchedMark[];
   /**
-   * Takes the clock from the host. See `Hold`. Throws while another hold has it, and for a mix
-   * dropped from its transport, whose clock a hold there would not move.
+   * Takes the clock from the host. See `Hold`. Throws while another hold has it, once the mix is
+   * closed, and for a mix dropped from its transport, whose clock a hold there would not move.
    */
   hold(): Hold;
   /** Whether a debugger holds this mix’s transport clock. Older copies of blits may omit this. */
