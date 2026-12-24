@@ -17,6 +17,20 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
+## 2026-12-24, later — D33 and D24 fixed
+
+**Mike asked** (2026-12-24): "anything in the handoff?", then "start", on fixing `core.voice.due` D33 and
+`core.history.tape.copy` D24 now rather than filing them. Both are on local `main`, not pushed.
+
+- **What changed** is in `CHANGELOG.md`, Unreleased, and why in `docs/decisions.md` (the last two under Behavior). They came after 3.1.0,
+  which another session released the same day.
+- **Checked on the fleet:** the whole gate passes merged with 3.1.0. The lanes-off suite and the hardening fuzz fail 12 tests, and
+  the same 12, seed for seed, at `f8f3bd1f2`. They are at the top of `docs/TODO.md`.
+- **Not measured:** speed. A drop with no projection outstanding pays one null check, and a cue that anchors or enters a span
+  scans the mix's spans. A/B `churn^` and a span-heavy row before the next release.
+- **Next:** the 12 failures, or the seven defects still waiting on Mike: core.fling D86 D92, core.gpu.table D21,
+  core.fold.contribution D50, apps.playground.blits.stages D14, and apps.playground.blits.load D174 D177.
+
 ## 2026-12-24 — landings, and GitHub's two checks
 
 **Mike asked** (2026-12-24, in order): "it looks like a bunch of changes are waiting to land in skulkr", "look into 428",
@@ -103,8 +117,8 @@ looked it over. The rest of his questions: `grep -n '\[maintainer\]' docs/TODO.m
 
 ## State
 
-- `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-21: engine and blits-panel
-  3.0.0, blits-quarks 0.19.0, blits-tone 0.14.0, blits-rapier 0.9.0.
+- `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-24: engine and blits-panel
+  3.1.0, blits-quarks 0.19.1, blits-tone 0.14.1, blits-rapier 0.9.1.
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
   first missing tag. Before tagging the engine it runs `test:gpu` on a fleet node onto picks (CI has no

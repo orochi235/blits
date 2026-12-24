@@ -18,6 +18,12 @@ Owner tags:
 
 ## Engine
 
+- **[agent] Twelve tests outside the normal suite fail on `main`, unlisted** (2026-12-24, read at `f8f3bd1f2` on the fleet).
+  With `BLITS_LANES=off`, four in `test/callbacks.test.ts`: a subject read inside its own `target`, `stagger`, or `keyOf` meets
+  it once, and a rejected subject read inside its `keyOf` keeps its record. With `BLITS_HARDENING=1`, eight: `back.test.ts`
+  scenes 1343 and 3764, and `determinism.test.ts` project-ahead, seeds 80 (projected from the last call), and 31, 50, and 80
+  (after a seek back). Bisect each on the fleet: fix it, or list the seed as known with its cause.
+  Closes when both runs pass.
 - **[agent] Keep the pull trail per subject, as probes are kept** (2026-12-21, scour `core.lanes.pull.trail` D36 D37
   D38 D40 D42, one cause). Pull keeps its history per batch and by position, holding subjects strongly: an order is
   stamped on the whole batch as it ends, so an outer pull outranks a read nested in it (`pull.ts` `++mix.sampleOrder`,
