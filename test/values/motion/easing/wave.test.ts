@@ -104,6 +104,21 @@ describe('wave', () => {
     expect(wave<unknown, Bob>(1000, { depth: new Own() }).writes).toEqual(['x']);
   });
 
+  it('types a numbered channel in its writes as the string it is', () => {
+    type Numbered = { 0: number };
+    const waved = wave<unknown, Numbered>(1000, { depth: { 0: 1 } });
+    const keyed = keys<unknown, Numbered>(1000, [{ at: 0, delta: { 0: 1 } }]);
+    for (const p of [waved, keyed]) {
+      const name: 0 | '0' | undefined = p.writes[0];
+      expect(name).toBe('0');
+      // @ts-expect-error: it may be the string, as here.
+      const number: 0 | undefined = p.writes[0];
+      expect(number).not.toBe(0);
+    }
+    const again = patch<unknown, Numbered>(1000, () => ({}), { writes: waved.writes });
+    expect(again.writes).toEqual(['0']);
+  });
+
   it('writes only the channels depth names', () => {
     const p = wave<unknown, Bob>(1000, { shape: 'square', depth: { y: 3 } });
     expect(p.writes).toEqual(['y']);

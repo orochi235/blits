@@ -24,6 +24,9 @@ import {
 } from './key-path.js';
 import { AT, NOTHING, seg, segment, shifted } from './key-segment.js';
 
+/** A channel's name as an object's keys give it: a string, where `O` names it by a number too. */
+type Name<O> = `${Exclude<keyof O, symbol>}`;
+
 /**
  * What `patch` takes besides its duration and its function.
  *
@@ -31,7 +34,7 @@ import { AT, NOTHING, seg, segment, shifted } from './key-segment.js';
  */
 export interface PatchOptions<I, O, S, H = unknown> {
   /** The channels this patch contributes to. Every key {@link Patch.at | `at`} sets, and no others. Default: `kit`'s. */
-  writes?: readonly (keyof O)[];
+  writes?: readonly (keyof O | `${Exclude<keyof O, symbol>}`)[];
   /** The channels this patch was written against, which `cue` checks a mix's kit against. */
   kit?: PatchKit<O>;
   /** The fields of `setting.host` this patch reads, which `cue` checks the mix's host for. */
@@ -66,7 +69,7 @@ export function patch<I, O, S = void, H = unknown>(
 ): Patch<I, O, S, H> {
   checkDuration('patch', duration);
   const kit = keptKit(opts.kit);
-  const writes = opts.writes ?? (kit ? (Object.keys(kit) as (keyof O)[]) : undefined);
+  const writes = opts.writes ?? (kit ? (Object.keys(kit) as Name<O>[]) : undefined);
   if (writes === undefined)
     throw new Error('blits: a patch needs writes, or a kit to take them from');
   return {
@@ -191,7 +194,7 @@ export interface Built {
 
 function build<O>(
   stops: readonly Keyframe<O>[],
-  writes: readonly (keyof O)[],
+  writes: Patch<never, O>['writes'],
   duration: number,
   opts: KeysOptions<O>,
 ): Built {
@@ -200,8 +203,8 @@ function build<O>(
   const face = opts.face;
   let faced = -1;
   let followed: { track: Track; handles: (KeyHandles | undefined)[] } | undefined;
-  for (const channel of writes) {
-    const name = String(channel) as `${Exclude<keyof O, symbol>}`;
+  for (const channel of writes as readonly (keyof O)[]) {
+    const name = String(channel) as Name<O>;
     if (face !== undefined && name === face.channel) {
       faced = tracks.length;
       tracks.push(undefined as unknown as Track);
@@ -465,7 +468,7 @@ function sampleKeys<O>(built: Built, phase: number, base?: Partial<O>): Partial<
 /** Evaluates a stop list into a fresh delta. */
 export function evalKeys<O>(
   stops: readonly Keyframe<O>[],
-  writes: readonly (keyof O)[],
+  writes: Patch<never, O>['writes'],
   phase: number,
   duration: number,
   opts: KeysOptions<O>,
@@ -522,8 +525,8 @@ export function keys<I, O>(
   }));
   const face = opts.face;
   if (face !== undefined) checkFace(face, snapshot);
-  const writes = [...new Set(snapshot.flatMap((s) => Object.keys(s.delta) as (keyof O)[]))];
-  if (face !== undefined) writes.push(face.channel as keyof O);
+  const writes = [...new Set(snapshot.flatMap((s) => Object.keys(s.delta) as Name<O>[]))];
+  if (face !== undefined) writes.push(face.channel as Name<O>);
   const metadata = given(opts);
   const kit = keptKit(opts.kit);
   const made = build(snapshot, writes, duration, { ...opts, kit, ease: metadata.ease });

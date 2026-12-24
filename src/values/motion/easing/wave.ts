@@ -158,7 +158,7 @@ export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, 
         );
       return out as Partial<O>;
     },
-    { writes: own.writes as (keyof O)[] },
+    { writes: own.writes as Patch<I, O>['writes'][number][] },
   );
   return { ...made, kit, wave: opts };
 }

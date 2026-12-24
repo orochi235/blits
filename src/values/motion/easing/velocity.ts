@@ -277,7 +277,7 @@ export function channelUnder<I, O>(mix: Mixer<I, O>, subject: I, tag: string): k
         throw new Error(
           `blits: the voices tagged ${tag} move ${String(channel)} and ${String(c)}; name the channel to read`,
         );
-      channel = c;
+      channel = c as keyof O;
     }
   }
   return channel;

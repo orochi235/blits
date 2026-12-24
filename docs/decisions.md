@@ -410,6 +410,9 @@ DevTools extension's are in their READMEs.
 - **`cue` checks a mix against both kits a `wave` patch carries** (2026-12-23, the agent's call, scour
   `core.motion.easing.wave` D3): the patch's own, and the one in its options, which gives the rests it swings around. A copy
   whose two disagree is refused, as one whose depths and `writes` disagree is, rather than one being taken over the other.
+- **`Patch.writes` is typed with the string form of a numbered channel** (2026-12-23, the agent's call, scour
+  `core.motion.easing.wave` D1), rather than turning the names back to numbers. An object's keys are strings, and so are the
+  channels a placement asks for. `keyof O` stays in the type, since `patch({ writes: [0] })` keeps the number.
 
 ## Source layout
 

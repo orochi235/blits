@@ -239,9 +239,10 @@ export interface Patch<I, O, S = void, H = unknown> {
   /**
    * The channels this patch contributes to. Every key `at` sets, and no others: a mix drops any
    * other key, and warns once per patch outside production when it finds one in the first delta a
-   * voice's `at` returns.
+   * voice's `at` returns. A channel named by a number is listed as `keys`, `wave` and a `kit` name it, by
+   * its string, or as the number where `patch` or a motion was given that.
    */
-  readonly writes: readonly (keyof O)[];
+  readonly writes: readonly (keyof O | `${Exclude<keyof O, symbol>}`)[];
   /**
    * The channels this patch was written against. For each channel that appears both here and in
    * `writes`, `cue` requires the mix to use the same kind. When that channel has no kind, the mix

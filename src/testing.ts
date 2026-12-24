@@ -400,7 +400,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
 function openKit<I, O, S, H>(patch: Patch<I, O, S, H>): Kit<O> {
   const open: Partial<Channel<unknown>> = { merge: (_a, b) => b };
   return Object.fromEntries(
-    patch.writes.map((key) => [key, patch.kit?.[key] ?? open]),
+    patch.writes.map((key) => [key, patch.kit?.[key as keyof O] ?? open]),
   ) as unknown as Kit<O>;
 }
 

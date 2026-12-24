@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- **`Patch.writes` lists a channel named by a number as its string too.** For a channel `0`, `keys`, `wave`, and a `patch` that takes
+  its writes from its `kit` list `'0'`, but the type said `0`, so `patch.writes.includes(0)` compiled and was false. The type is
+  now `keyof O` or its string form, and `patch` takes either in `writes`. A channel named by a string is typed as before.
+
 - **A `wave`'s `depth` takes only a channel that can hold any number.** It took a channel typed `0 | 1`, which the wave then set
   to 0.5 or -1, and where no channel held a number it took a depth for any, writing a number to a string channel. Both are
   now type errors.
