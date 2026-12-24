@@ -5,7 +5,8 @@ import type { Announced } from '../time/transport/announce.js';
 import type { Pace } from '../time/transport/pace.js';
 import { timeRounding } from '../trace/trace-time.js';
 import { listedAnnounced, sees, withLoaded } from './listed.js';
-import { hostOf, listedVoice, readingAt } from './marks.js';
+import { listedVoice, readingAt } from './marks.js';
+import { playedStamp, reachOf, stampOf } from './stamp.js';
 
 /**
  * Every mark of `mix` from mix time `from` to `to`, earliest first, for a debugger that plots them
@@ -17,12 +18,12 @@ export function marksWithin<I, O>(mix: Mixer<I, O>, from: number, to: number): W
   const { now, drive, last } = clock;
   if (Number.isNaN(now)) return [];
   const out: (WatchedMark & { order: number })[] = [];
-  // As far as the mix played before the host turned it back, which it still remembers.
-  const played = drive === null || mix.dropped ? now : Math.max(now, readingAt(clock, drive.u));
+  const reach = reachOf(mix);
 
   mix.markIx.within(mix, from, to, (voice, mark, at) => {
-    const ahead = at > now ? mix.when(at) : Number.POSITIVE_INFINITY;
-    const timestamp = ahead === Number.POSITIVE_INFINITY && at <= played ? hostOf(mix, at) : ahead;
+    let timestamp = stampOf(mix, at, reach);
+    // A dropped mix comes to nothing more.
+    if (mix.dropped && at > now && timestamp > last) timestamp = playedStamp(mix, at, reach);
     if (timestamp !== Number.POSITIVE_INFINITY)
       out.push({ ...listedVoice(mix, voice, mark, timestamp), at });
   });

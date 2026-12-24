@@ -337,7 +337,7 @@ export class Transport implements TransportApi {
     c.grids = this.grids?.copy() ?? null;
     c.announced = this.announced.map((a) => ({ ...a }));
     c.nextId = this.nextId;
-    c.drive = this.drive === null ? null : { ...this.drive };
+    c.drive = this.drive === null ? null : { ...this.drive, clock: { ...this.drive.clock } };
     c.dozedRamp = this.dozedRamp;
     return c;
   }

@@ -405,6 +405,10 @@ DevTools extension's are in their READMEs.
   store has, where `marks` throws: a plot missing one old mark is still worth drawing, while a host asking
   `marks` acts on the answer. A mark already played past stays listed as the clock runs back, since it is
   still in history; one ahead that the clock never gets to is left out, as for a paused mix.
+- **`marks` lists a mark the mix played and is running back from at the host time it was played** (2026-12-24, the
+  agent's call, scour `core.marks.listed` D24). Each sync under a rate below 0 is a seek back, which moves the host
+  offset on, so by that offset the mark would lie ahead, and a booker would take it again. Marks at or behind
+  the clock go by the moved offset, as `when` does, so there a voice's end can be listed before its start.
 - **A ticker given `raf` and no `now` never sleeps on a timer** (2026-12-23, the agent's call, scour `core.types.place`
   D96). The frames' own stamps are the only reading of that clock, and `performance.now()` is another clock, so a wait
   worked out from both could sleep past a frame already due. It asks for the next frame, and syncs nothing short of the

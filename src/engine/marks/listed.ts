@@ -6,7 +6,8 @@ import type { Announced } from '../time/transport/announce.js';
 import type { Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import type { Voice } from '../voice/voice.js';
-import { hostOf, listedMarkOf, listedVoice, voiceMarks } from './marks.js';
+import { listedMarkOf, listedVoice, voiceMarks } from './marks.js';
+import { type Reach, reachOf, stampOf } from './stamp.js';
 
 /** Every mark between two host timestamps, earliest first, with the order that tells each apart. */
 export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
@@ -164,11 +165,12 @@ function checkIndexed<I, O>(mix: Mixer<I, O>, indexed: Listed[], all: Listed[]):
 /** Every voice's marks in the window, by visiting each. */
 function visited<I, O>(mix: Mixer<I, O>, lo: number, hi: number): Listed[] {
   const out: Listed[] = [];
+  const reach = reachOf(mix);
   for (const voice of [...mix.cued, ...mix.gone]) {
-    for (const mark of voiceMarks) listOne(mix, voice, mark, lo, hi, out);
+    for (const mark of voiceMarks) listOne(mix, voice, mark, reach, lo, hi, out);
     const inner = voice.spec.marks;
     if (inner !== undefined)
-      for (const mark of Object.keys(inner)) listOne(mix, voice, mark, lo, hi, out);
+      for (const mark of Object.keys(inner)) listOne(mix, voice, mark, reach, lo, hi, out);
   }
   return out;
 }
@@ -177,12 +179,13 @@ function listOne<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   mark: MarkName,
+  reach: Reach | null,
   lo: number,
   hi: number,
   out: Listed[],
 ): void {
   const m = listedMarkOf(mix, voice, mark);
-  const t = m === undefined ? m : hostOf(mix, m) - mix.offset;
+  const t = m === undefined ? m : stampOf(mix, m, reach) - mix.offset;
   if (t === undefined || t < lo || t > hi || t === Number.POSITIVE_INFINITY) return;
   out.push(listedVoice(mix, voice, mark, t + mix.offset));
 }

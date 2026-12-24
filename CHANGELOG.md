@@ -29,6 +29,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A debugger's marks are placed by the clocks `prepare` loaded.** One announced behind the clocks memory still had was read by the
   oldest of those even after a `prepare`, so `Watched.marks` put it at the wrong mix time, or left it out of its window.
 
+- **`marks` and a booker leave out a voice's marks that a clock running back moves away from.** Under a `rate` below 0 they were listed
+  as if the clock still ran forward, so a start the mix would not reach was booked, and marks already played were booked again. One
+  already played is listed when it was played.
+
 ## 3.1.0
 
 A minor that holds breaking changes, against the rule above (2026-12-24): read **Breaking** before upgrading.
