@@ -30,6 +30,16 @@ describe.each([true, false])('an owner cued partway or backward, lanes %s', (lan
     expect([c.state, o.state]).toEqual(['done', 'done']);
   });
 
+  it('cued backward with no start to run back to, holds its child at nothing and leaves', () => {
+    const m = mix<Part, Pose>(K, { lanes });
+    m.sync(0);
+    const o = m.owns({ start: -Infinity, rate: -1 });
+    const c = m.cue({ patch: clock, owner: o });
+    m.sync(10);
+    expect(x(m, 20)).toBe(0);
+    expect([c.state, o.state]).toEqual(['done', 'done']);
+  });
+
   for (const on of ['its own rate', "its owner's"])
     for (const held of [true, false])
       it(`keeps a waiting child ${held ? 'beside one playing' : 'alone'} while a ramp of ${on} turns it back toward the start`, () => {
