@@ -764,3 +764,10 @@ it('tells apart shared buffers when another thread stores a probe’s value in o
     probe.mockRestore();
   }
 });
+
+it('compares two lone views by their bytes though they lie in one buffer', () => {
+  const pool = new ArrayBuffer(4);
+  const at = (offset: number) => new Uint8Array(pool, offset, 2);
+  expect(equal(at(0), at(2))).toBe(true);
+  expect(equal([at(0), at(2)], [at(2), at(0)])).toBe(false);
+});

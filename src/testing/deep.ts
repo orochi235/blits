@@ -291,8 +291,11 @@ export function equal(
   // The third says the two are methods on a pair of functions.
   const pending: [unknown, unknown, boolean?][] = [[a, b]];
   const views: [ArrayBufferView, ArrayBufferView][] = [];
-  const viewed = new Map<object, number>();
-  const count = (buffer: object) => viewed.set(buffer, (viewed.get(buffer) ?? 0) + 1);
+  // How many views each side has on a buffer, apart, since the two may look at one buffer.
+  const viewedA = new Map<object, number>();
+  const viewedB = new Map<object, number>();
+  const count = (viewed: Map<object, number>, buffer: object) =>
+    viewed.set(buffer, (viewed.get(buffer) ?? 0) + 1);
   while (pending.length > 0 || views.length > 0) {
     if (pending.length === 0) {
       // Every object has been reached, so what else holds each view's buffer is known.
@@ -302,8 +305,8 @@ export function equal(
         if (
           ab.has(a.buffer) ||
           ba.has(b.buffer) ||
-          (viewed.get(a.buffer) as number) > 1 ||
-          (viewed.get(b.buffer) as number) > 1
+          (viewedA.get(a.buffer) as number) > 1 ||
+          (viewedB.get(b.buffer) as number) > 1
         ) {
           if (a.offset !== b.offset) return false;
           pending.push([a.buffer, b.buffer]);
@@ -371,8 +374,8 @@ export function equal(
         if (a.offset !== b.offset) return false;
         pending.push([a.buffer, b.buffer]);
       } else {
-        count(a.buffer);
-        count(b.buffer);
+        count(viewedA, a.buffer);
+        count(viewedB, b.buffer);
         views.push([x, y]);
       }
     } else if (ArrayBuffer.isView(y)) return false;
