@@ -1,0 +1,106 @@
+{
+ "run": 534,
+ "areas": [
+  {
+   "area": "core.marks.listed",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a5bc0e3508dc04598e467a6b114524254b40c8eb",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/listed.ts",
+        "src/engine/history/paging.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/listed.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/paging.ts",
+        "src/engine/marks/listed.ts",
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marked.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/within.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] a dropped mix throws for a mark its stopped snapshot still has (scour): fixed 07af17702",
+       "sha": "07af17702"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] an announcement made after a drop causes a false history miss on the dropped mix (scour): fixed 07af17702",
+       "sha": "07af17702"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] a prepared announcement made after a drop appears in the stopped mix's marks (scour): fixed 07af17702",
+       "sha": "07af17702"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] host-time listings predict marks by the clock the drive replaced (scour): fixed a03b72fe7",
+       "sha": "a03b72fe7"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] a prepared announcement is plotted against the wrong pace (scour): fixed 5870cb6af",
+       "sha": "5870cb6af"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour534-core.marks.listed-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 465,
+       "total": 465
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.586401,
+     "minutes": 24.857033333333334
+    }
+   ]
+  }
+ ],
+ "commit": "a5bc0e3508dc04598e467a6b114524254b40c8eb",
+ "on": "main",
+ "started": "2026-12-24T21:11:33.426Z"
+}
