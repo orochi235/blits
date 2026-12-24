@@ -17,6 +17,26 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
+## 2026-12-24 — landings, and GitHub's two checks
+
+**Mike asked** (2026-12-24, in order): "it looks like a bunch of changes are waiting to land in skulkr", "look into 428",
+"what next?", and "we should also push main after we merge". All of it is done. The number it moved is the fix batches
+waiting to land: `git branch --list 'batch/*'` prints none when nothing waits.
+
+- **Landed:** fix runs 529 and 530 (530 carries 461's fixes). An empty, dead `.git/index.lock` had blocked every landing.
+  428 had landed on 2026-12-22; its leftover branch was a failed first try.
+- **A kept `batch/*` branch may already be in.** Before calling one unlanded, read `.landing` in
+  `~/.local/state/skulkr/blits/scour/fix-<N>/record.json` and run `git cherry main <branch>`.
+  `skulkr scour fix <area> --land` lands a run's newest branch again.
+- **Landings move local `main` only** (`git.push: false`), and GitHub's `main` can gain a commit meanwhile: fetch before a push.
+- **Site** had failed since 2026-12-23, and **Smoke** failed now and then. Both faults were in the checks, not the demos or the
+  engine: `6b5814c41` and `2ac5dc26b` say what each was. Read both runs after a push (`gh run list -L 4`).
+- **Next:** the fix queue still holds small areas, core.marks.listed first (`skulkr scour fix ls`; the drain is not running, and
+  a run spends money, so ask before starting it). core.gpu.table D21 is a new question for Mike: whether `PagedStream` may
+  gain a stream for a GPU subject's earlier timing (`skulkr scour triage ls` has it whole).
+- **Open, not started:** two moderate Dependabot alerts on `minimatch` in `package-lock.json`.
+- **Not this repo's:** Mike says onto's failed landings, fixes 83 and 99, are "covered elsewhere".
+
 ## 2026-12-22 — current work
 
 Before 3.0.0, a v2.0.0-against-HEAD A/B read HEAD 1.01–1.05× on six rows, all inside shared-node noise
@@ -35,12 +55,6 @@ only the ones that don't have obvious answers should be kept".
   anything still awaits.
 - From 2026-12-21, maybe still open: cards q80–q88 on the "Scour rulings to make" artifact
   (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd, answers in its `answers` collection).
-
-**Fix queue drain started** (2026-12-22, evening, "let's drain the skulkr fix queue"): `fix drain` alone did nothing,
-since the cut sat at the top (`fix-run.json` empty) and every area was below it. `skulkr scour fix run <13 areas>` put
-them all above the cut, and the drain started on two lanes (log `~/.local/state/skulkr/blits/scour/fix-drain.log`).
-core.fling stays below the cut: it has no batches, only asks for Mike. Ruled `filed` against TODO entries: core.history.census D1,
-apps.playground.blits.load D178. **Next:** watch `skulkr scour fix ls`, and land finished runs once Mike says.
 
 skulkr's dashboard suite failed on one fleet node (`pref.ramp is not a function`, a stale
 linked library there, likely); unverified on another node.
