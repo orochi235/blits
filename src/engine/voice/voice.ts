@@ -44,7 +44,7 @@ import {
 import type { Bounds } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import { forgetStart } from '../time/started.js';
-import { type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
+import { type Ran, ranOn, type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
 import type { Group } from './gone/filed.js';
 import { Ref } from './ref.js';
 import { VoiceSetting } from './setting.js';
@@ -95,6 +95,8 @@ export interface Controls extends Clock {
   /** How many stints the voice had been given then, and which it ran on; absent from a store written before it kept them. */
   given?: number;
   stint?: number;
+  /** What a list let go of since has lost of the stint it ran on; absent where its clock says it all. */
+  ran?: Ran;
   /** In a store 2.0.0 or before wrote, how many clocks it had left, the clocks replaced, and those its owner ran back before. */
   past?: number;
   earlier?: Earlier | null;
@@ -1026,7 +1028,9 @@ export class Voice<I, O> {
 
   /** Records this voice's controls as they stand, from mix time `at` in frame `seq`. */
   note(at: number, seq: number, sync = false): void {
-    this.log?.push({
+    if (this.log === null) return;
+    const ran = ranOn(this, at);
+    this.log.push({
       at,
       seq,
       sync,
@@ -1067,6 +1071,7 @@ export class Voice<I, O> {
       ...(this.releaseOnWake === undefined ? {} : { releaseOnWake: this.releaseOnWake }),
       given: stintCount(this.stints),
       stint: this.stint,
+      ...(ran === undefined ? {} : { ran }),
       fitted: this.fitting === null ? null : { end: this.fitting.end, report: this.fitting.report },
     });
   }

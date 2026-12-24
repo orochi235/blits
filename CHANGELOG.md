@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   given since. A clock it was taken back onto could be let go of.
 - A child whose owner is sent back each lap keeps no more past clocks the longer it plays, under a short `history.ms`. It could
   keep every one, and each write then took longer.
+- A child's rate or seek written while its owner ran back still holds as the owner runs further back, after a seek back to it
+  through a history store. The child went back to the clock before.
 - A child keeps the date of what it read just before an owner above its own ran that owner back out of its start, however often
   its rate is written after. The clock that dated it could be let go of, and a staggered subject then started over.
 - A voice sought in the frame its mix went inert, then given a new rate while it slept, keeps its state from the seek. The wake

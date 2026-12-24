@@ -9,7 +9,7 @@ import { cuedById } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
 import { descendants, ownerReading } from '../owner.js';
 import { forgetStart } from '../started.js';
-import { wokeStints } from '../stints.js';
+import { restate, wokeStints } from '../stints.js';
 
 /** When the sync that ended a sleep read, for the calls the tape kept during it. */
 export interface Woke {
@@ -112,6 +112,7 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
               if (e.clockSince === was) e.clockSince = at;
               if (e.rebuilds > dozedRebuilds && e.rebuiltAt === asleep) e.rebuiltAt = now;
               e.dozedAt = undefined;
+              restate(voice, e);
             }
           }
       }

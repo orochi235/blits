@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { inForce, nextBelow, type Stint, stintsAt } from '../../../src/engine/time/stints.js';
+import {
+  inForce,
+  nextBelow,
+  type Stint,
+  stintCount,
+  stintsAt,
+  stintsBy,
+} from '../../../src/engine/time/stints.js';
 
 /** A list of stints, each `[from, since]`, in the order they were written. */
 const list = (...all: [from: number, since: number][]): Stint[] =>
@@ -69,5 +76,21 @@ describe('a list as it stood', () => {
   });
   it('counts those let go of', () => {
     expect(stintsAt(l.slice(1), 2)?.map((s) => s.n)).toEqual([1]);
+  });
+  it('has the one its controls ran on put back in its place, with those since still counted', () => {
+    const all = list([-Infinity, -Infinity], [100, 100], [200, 200], [300, 300]);
+    const by = (kept: Stint[], stint: number) =>
+      stintsBy(kept, { ...(all[stint] as Stint), given: 4, stint });
+    const kept = [all[0], all[3]] as Stint[];
+    expect(by(all, 1)).toBe(all);
+    expect(by(kept, 1)?.map((s) => s.n)).toEqual([0, 1, 3]);
+    // The newest let go of: none written next takes its number, and nothing reads it.
+    const back = by(kept.slice(0, 1), 1) as Stint[];
+    expect(stintCount(back)).toBe(4);
+    expect([50, 150, 900].map((t) => inForce(back, t).n)).toEqual([0, 1, 1]);
+    // Read again by a control made when it ran on the newest.
+    expect(
+      inForce(stintsBy(back, { ...(all[3] as Stint), given: 4, stint: 3 }) as Stint[], 900),
+    ).toMatchObject({ n: 3, from: 300 });
   });
 });

@@ -16,6 +16,7 @@ import { trimmed } from '../../../src/engine/time/trim.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, VoiceSpec } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
 
 interface Pose {
   x: number;
@@ -659,4 +660,61 @@ describe('a child whose owner takes it back onto older clocks within history', (
     expect(stintCount(child.stints)).toBeGreaterThan(7 * MOST);
     expect(most).toBeLessThan(3 * MOST);
   });
+
+  for (const how of ['rate', 'seek'])
+    it(`holds a ${how} written as its owner ran back, once a store gives it back`, async () => {
+      const store = memoryStore();
+      const m = mix<Part, Pose>(K, { history: { ms: 200, every: 50, tape, store } }) as Mixer<
+        Part,
+        Pose
+      >;
+      m.sync(0);
+      const owner = m.owns({});
+      const h = m.cue({ owner, patch: ten(), start: 0 });
+      const child = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+      const at: Record<number, () => void> = {
+        500: () => {
+          owner.rate = -1;
+        },
+        600: () => {
+          if (how === 'rate') h.rate = 1.2;
+          else h.seek(450, { state: 'keep' });
+        },
+        // Noted again on the same clock, later than it was written.
+        640: () => {
+          h.weight = 0.5;
+        },
+        900: () => {
+          owner.rate = 1;
+        },
+        // Its records start over from here, so nothing dates by the clocks before.
+        1000: () => void h.seek(-250, { state: 'keep' }),
+      };
+      const shown = new Map<number, number>();
+      let host = 0;
+      for (let t = FRAME; t <= 1400; t += FRAME) {
+        host = t;
+        m.sync(t);
+        shown.set(t, child.elapsedAt(t));
+        at[t]?.();
+      }
+      for (let i = 0; i < 5 * MOST; i++) {
+        host += FRAME;
+        m.sync(host);
+        h.rate = 1 + (i % 2) / 10;
+      }
+      const stint = child.log?.[0]?.stint as number;
+      expect(stint).toBeGreaterThan(1);
+      expect(child.stints?.some(({ n }) => n === 1)).toBe(false);
+      await m.prepare(650);
+      m.seek(650);
+      expect(child.stints?.find(({ n }) => n === child.stint)).toMatchObject({
+        ...{ from: Number.NEGATIVE_INFINITY, since: 600, sought: how === 'seek' },
+      });
+      for (let t = 660; t < 1000; t += FRAME) {
+        host += FRAME;
+        m.sync(host);
+        expect(child.elapsedAt(t), `at ${t}`).toBeCloseTo(shown.get(t) as number, 6);
+      }
+    });
 });

@@ -22,7 +22,7 @@ import { place, repin, startAt, startOf } from '../time/place.js';
 import { unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses } from '../time/spans.js';
 import { holdStart, startedAt } from '../time/started.js';
-import { shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
+import { restate, shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
 import { landAnnounced, stampAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, schedule } from '../voice/due.js';
@@ -247,6 +247,7 @@ function ahead<I, O>(
           c.given = stints;
           c.stint = stint;
           Object.assign(c, clock);
+          restate(o, c);
         }
     });
   }
