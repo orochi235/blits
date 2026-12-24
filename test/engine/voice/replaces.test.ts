@@ -213,6 +213,29 @@ describe('replaces', () => {
     expect(speed(next, a, 0)).toBeCloseTo(had, 9);
   });
 
+  it('gives the velocity to the first of an arc’s voices that replaces, which the next takes out', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const old = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 32, a);
+    const had = speed(old, a);
+    const next = () => ({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      tags: ['k'],
+      replaces: 'k',
+      duration: 100,
+    });
+    const [first, second] = [next(), next()];
+    m.arc({ enter: [first, second] });
+    expect(old.state).toBe('done');
+    expect(motionOf<Part>(first.patch)?.loanFor(a)?.velocity[0]).toBeCloseTo(had, 9);
+    expect(motionOf<Part>(second.patch)?.loanFor(a)).toBeUndefined();
+    // The arc and its second voice.
+    expect(m.voices()).toHaveLength(2);
+  });
+
   it('plays the same after a seek back before its cue and forward again', () => {
     const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
     const a = { id: 'a' };

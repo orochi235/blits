@@ -49,6 +49,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **An `arc` whose part `replaces` a voice whose `velocity` or `target` throws leaves no arc playing, and the replaced voice plays on.** The
+  arc's owner and the parts cued before the throw stayed in the mix with no handle to stop them. A single cue that throws there leaves
+  the voices it would replace untouched too.
+
 - With no active, an arc's enter given a `duration` shorter than its patch holds the pose it has at that `duration` until the exit. It
   played the rest of the patch through the hold.
 

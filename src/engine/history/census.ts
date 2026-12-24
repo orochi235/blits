@@ -404,7 +404,6 @@ export const mixFields: Readonly<Record<string, Field>> = {
   handles: { back: 'host', copy: 'blank' },
   bookers: { back: 'host', copy: 'blank' },
   unbooked: { back: 'derived', copy: 'blank' },
-  arcing: { back: 'scratch', copy: 'blank' },
   owners: { back: 'derived', copy: 'own' },
   keys: { back: 'host', copy: 'blank' },
   outs: { back: 'host', copy: 'blank' },

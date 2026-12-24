@@ -1,5 +1,13 @@
 import { refuse } from '../../refuse.js';
-import type { Channel, FadeSpec, Kit, OwnerHandle, Patch, VoiceSpec } from '../../types.js';
+import type {
+  Channel,
+  FadeSpec,
+  Kit,
+  OwnerHandle,
+  OwnerSpec,
+  Patch,
+  VoiceSpec,
+} from '../../types.js';
 import { remapFor, remapLength } from '../../values/motion/easing/remap.js';
 import { wavePlanOf } from '../../values/motion/easing/wave.js';
 import { spaceOf } from '../../values/motion/laws/spaces.js';
@@ -12,7 +20,7 @@ import { insertById } from '../history/sorted.js';
 import { copyParked } from '../history/tape/copy.js';
 import { record, taping, unplayable } from '../history/tape/tape.js';
 import { calls } from '../lanes/qualify.js';
-import { stopOf } from '../marks/arcs.js';
+import { type Arc, stopOf } from '../marks/arcs.js';
 import { checkMarks } from '../marks/marks.js';
 import { scoredAdd } from '../marks/scored.js';
 import { handle } from '../mix/hosts.js';
@@ -38,7 +46,7 @@ import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
 import { unpark } from './phase.js';
 import { changed } from './records/chain.js';
 import { begin, openWaiting, patchKeeps } from './records/held.js';
-import { checkReplaces, replace } from './replaces.js';
+import { checkReplaces, type Replacing, replace, replacing } from './replaces.js';
 import { cuedById, motionOwner } from './stagger/strays.js';
 import { type Controls, Voice } from './voice.js';
 
@@ -46,6 +54,9 @@ import { type Controls, Voice } from './voice.js';
 interface Setup<I, O> {
   fitting?: Fitting;
   blend?: NonNullable<Voice<I, O>['blend']>;
+  /** What an arc's owner keeps. */
+  arc?: Arc;
+  /** Which part of its owner, an arc, it plays. */
   part?: number;
   /** Its `subjects` and their `stagger` answers, where they were asked before others were cued. */
   named?: Named<I> | null;
@@ -54,14 +65,49 @@ interface Setup<I, O> {
 export function cue<I, O>(
   mix: Mixer<I, O>,
   given: VoiceSpec<I, O>,
-  setup: Setup<I, O> = {},
+  setup: { fitting?: Fitting } = {},
 ): VoiceHandle<I, O> {
   const spec = checkCue(mix, { ...given });
-  const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
-  if (owner?.arc && setup.part === undefined)
-    throw new Error('blits: an arc can own only the parts given to mix.arc');
-  if (spec.anchor) checkPlacement(mix, spec, owner);
+  const owner = holderOf(mix, spec);
   return take(mix, owner, [make(mix, owner, spec, setup)])[0] as VoiceHandle<I, O>;
+}
+
+/** The voice a spec names as its owner, refused where that one could not hold it or place it. */
+function holderOf<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): Voice<I, O> | null {
+  const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
+  if (owner?.arc) throw new Error('blits: an arc can own only the parts given to mix.arc');
+  if (spec.anchor) checkPlacement(mix, spec, owner);
+  return owner;
+}
+
+/** The spec an owner's voice is cued with. */
+export function ownerVoice<I, O>(spec: OwnerSpec<I>): VoiceSpec<I, O> {
+  if ((spec as { loop?: unknown }).loop !== undefined)
+    throw new Error('blits: an owner does not loop: a pass would have to restart its children');
+  return { ...spec, patch: ownerPatch as Patch<I, O, unknown> };
+}
+
+/**
+ * Cues an arc's owner by `given` and its parts' voices, whose specs `checkCue` gave, together: every
+ * callback is asked for them all before the mix takes any, so one that throws leaves no arc behind.
+ */
+export function cueParts<I, O>(
+  mix: Mixer<I, O>,
+  given: OwnerSpec<I>,
+  arc: Arc,
+  parts: readonly { spec: Cued<I, O>; part: number }[],
+): OwnerHandle<I> {
+  const spec = checkCue(mix, ownerVoice<I, O>(given));
+  const parent = holderOf(mix, spec);
+  const named = parts.map((p) => namedOf(mix, p.spec));
+  const owner = make(mix, parent, spec, { arc });
+  const held: OwnerHandle<I> = handle(mix, owner) as VoiceHandle<I, O> & OwnerHandle<I>;
+  owner.handle = held;
+  const voices = parts.map(({ spec, part }, i) =>
+    make(mix, owner, { ...spec, owner: held }, { part, named: named[i] }),
+  );
+  take(mix, parent, [owner], voices);
+  return held;
 }
 
 /**
@@ -133,9 +179,9 @@ function make<I, O>(
     voice.stopsAt = stopOf(owner as Voice<I, O>, voice);
   }
   if (setup.blend !== undefined) voice.blend = setup.blend;
-  if (patch === ownerPatch && mix.arcing !== null) {
-    voice.arc = mix.arcing;
-    voice.hold = mix.arcing.hold;
+  if (setup.arc !== undefined) {
+    voice.arc = setup.arc;
+    voice.hold = setup.arc.hold;
     if (mix.reduced) voice.stilled = [Number.NEGATIVE_INFINITY];
   }
   if (owner?.fitting) checkChild(spec, voice);
@@ -145,38 +191,36 @@ function make<I, O>(
   return voice;
 }
 
-/** Puts voices just made under `owner` into the mix together, giving their handles. */
+/**
+ * Puts voices just made under `owner` into the mix together, giving their handles, then `parts`, made
+ * under one of them. The host is asked all it is asked for any of them first.
+ */
 function take<I, O>(
   mix: Mixer<I, O>,
   owner: Voice<I, O> | null,
   voices: readonly Voice<I, O>[],
+  parts: readonly Voice<I, O>[] = [],
 ): VoiceHandle<I, O>[] {
   const transport = mix.transport;
   // Placing them reads marks, which ask `reduce`: asked once, before any joins the mix, so one that
   // throws leaves nothing behind.
   const reduced = mix.holdReduced();
-  // Hushed whole, so an onWake listener reads a blend made, not its first members.
+  // Hushed whole, so an onWake listener reads a blend or an arc made, not its first voices.
   transport.hushed++;
   try {
     // A span is cued alone.
     const span = voices.length === 1 && voices[0]?.fitting ? voices[0] : null;
     const own = span === null ? null : trialOwn(mix, span);
     if (owner?.fitting) trialFit(mix, owner, voices);
-    enter(mix, owner, voices);
-    const handles: VoiceHandle<I, O>[] = [];
-    for (const voice of voices) {
-      // What the voice sets outside itself, on a motion other mixes may play and on the GPU side, it
-      // sets only once the mix has taken it.
-      motionChannel(mix.kit, voice.patch, true);
-      if (voice.named?.ordered != null) mix.delayed?.(voice);
-      if (own !== null) {
-        takeTrial(own);
-        refit(mix, voice);
-      }
-      const h = handle(mix, voice) as VoiceHandle<I, O>;
-      voice.handle = h;
-      if (taping(mix)) recordCue(mix, h);
-      handles.push(h);
+    const taking = replacing(mix, parts.length === 0 ? voices : [...voices, ...parts]);
+    enter(mix, owner, voices, taking);
+    const handles = voices.map((voice) => taken(mix, voice, own));
+    for (const part of parts) {
+      const arc = part.owner as Voice<I, O>;
+      // Its arc's own cue may have placed the arc, by an anchor or a span's fit, since it was made.
+      part.state = startsAtCue(mix, part, ownerReading(arc, mix.sampled)) ? 'live' : 'pending';
+      enter(mix, arc, [part], taking);
+      taken(mix, part, null);
     }
     return handles;
   } finally {
@@ -184,6 +228,27 @@ function take<I, O>(
     mix.freeReduced(reduced);
     transport.unhush();
   }
+}
+
+/** Finishes the cue of a voice the mix has just taken, a span's by its trial fit `own`, giving its handle. */
+function taken<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  own: ReturnType<typeof trialOwn> | null,
+): VoiceHandle<I, O> {
+  // What the voice sets outside itself, on a motion other mixes may play and on the GPU side, it
+  // sets only once the mix has taken it.
+  motionChannel(mix.kit, voice.patch, true);
+  if (voice.named?.ordered != null) mix.delayed?.(voice);
+  if (own !== null) {
+    takeTrial(own);
+    refit(mix, voice);
+  }
+  // An arc's owner has its handle already, which its parts' specs name.
+  const h = (voice.handle ?? handle(mix, voice)) as VoiceHandle<I, O>;
+  voice.handle = h;
+  if (taping(mix)) recordCue(mix, h);
+  return h;
 }
 
 /** Where an unplaced cue first sits on its owner's clock (or the mix clock). */
@@ -405,8 +470,10 @@ export function startsNow<I, O>(
  */
 function recue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const owner = voice.owner;
+  const voices = [voice];
+  const taking = replacing(mix, voices);
   if (!owner?.fitting && startsAtCue(mix, voice, localNow(mix, voice))) voice.state = 'live';
-  enter(mix, owner, [voice]);
+  enter(mix, owner, voices, taking);
 }
 
 /** Each read ahead's own blends, by the live blend its copies' members were cued in. */
@@ -441,14 +508,16 @@ function lost(h: { id: number }): never {
 
 /**
  * Puts voices just made, or parked by a seek, into the mix under `owner`. A span holding them is
- * fitted once with them all, as its trial was, and asked about no fewer.
+ * fitted once with them all, as its trial was, and asked about no fewer. `taking` is what `replacing`
+ * read for them.
  */
 function enter<I, O>(
   mix: Mixer<I, O>,
   owner: Voice<I, O> | null,
   voices: readonly Voice<I, O>[],
+  taking: ReadonlyMap<Voice<I, O>, Replacing<I, O>> | undefined,
 ): void {
-  for (const voice of voices) join(mix, voice);
+  for (const voice of voices) join(mix, voice, taking?.get(voice));
   if (owner?.fitting) refit(mix, owner);
   for (const voice of voices) {
     // After placing, so the controls it starts with are where its anchors put it at the cue.
@@ -462,7 +531,11 @@ function enter<I, O>(
 }
 
 /** Puts one voice on every list of the mix it belongs on, and places it by its anchors. */
-function join<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+function join<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  taking: Replacing<I, O> | undefined,
+): void {
   const spec = voice.spec;
   const owner = voice.owner;
   const anchor = spec.anchor;
@@ -470,9 +543,8 @@ function join<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const motion = voice.motion;
   unpark(mix.transport, voice);
   regain(voice);
-  const finishReplacement = spec.replaces === undefined ? undefined : replace(mix, voice);
   if (owner !== null) adopt(owner, voice);
-  finishReplacement?.();
+  if (taking !== undefined) replace(mix, voice, taking);
   if (voice.blend !== null && !voice.blend.of.members.includes(voice))
     voice.blend.of.members.push(voice);
   // A child held for its owner to place it, as an open arc's exit is, waits for that, not a wake.

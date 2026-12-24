@@ -33,44 +33,102 @@ export function checkReplaces<I, O>(spec: Cued<I, O>, starts: boolean): void {
       throw new Error('blits: a voice that replaces starts its patch afresh on every subject');
 }
 
+/** What a `replaces` cue takes over, read before any voice of the cue joins the mix. */
+export interface Replacing<I, O> {
+  /** The velocity each subject starts at, in the voice's own time; none for one nothing moved. */
+  lent: Map<I, number[]>;
+  /** Where `lent` holds angular velocities, which the patch turns into a rate where it starts. */
+  rotations: readonly number[];
+  /** Every earlier voice it replaces, by the subjects it takes out of it. */
+  going: Map<Voice<I, O>, I[]>;
+}
+
 /**
- * Takes each subject `voice` names out of every earlier voice tagged with its `replaces`, and starts
- * `voice`'s patch on that subject at the velocity `velocityUnder` sums for those voices on its
- * channel at the latest frame, in `voice`'s own time. A replaced voice left reaching none of its subjects leaves whole. Run
- * as the voice enters the mix, so a seek replaying its cue takes the same voices out again.
+ * Reads what each of `voices`, about to join the mix in that order, takes over by its `replaces`: the
+ * velocity `velocityUnder` sums on its channel at the latest frame for each subject it names, and the
+ * voices to take them out of. Every read of the host's is made here and nothing is changed, so one that
+ * throws refuses the cue whole. Undefined where none replaces.
  */
-export function replace<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): (() => void) | undefined {
+export function replacing<I, O>(
+  mix: Mixer<I, O>,
+  voices: readonly Voice<I, O>[],
+): Map<Voice<I, O>, Replacing<I, O>> | undefined {
+  let all: Map<Voice<I, O>, Replacing<I, O>> | undefined;
+  for (const voice of voices) {
+    if (voice.spec.replaces === undefined) continue;
+    const one = takeover(mix, voice, voices, all);
+    if (one === undefined) continue;
+    all ??= new Map();
+    all.set(voice, one);
+  }
+  return all;
+}
+
+function takeover<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  together: readonly Voice<I, O>[],
+  before: ReadonlyMap<Voice<I, O>, Replacing<I, O>> | undefined,
+): Replacing<I, O> | undefined {
   const tag = voice.spec.replaces;
   const named = voice.named;
-  const motion = voice.motion;
-  if (tag === undefined || named === null || motion === undefined) return;
+  if (tag === undefined || named === null || voice.motion === undefined) return undefined;
   const channel = voice.patch.writes[0] as keyof O;
   const subjects = named.list;
+  // One cued with it and before it takes a subject out first, and leaves it nothing there.
+  const gone = (v: Voice<I, O>, s: I): boolean => {
+    if (before !== undefined)
+      for (const other of before.values()) if (other.going.get(v)?.includes(s)) return true;
+    return false;
+  };
   const lent = new Map<I, number[]>();
   // The sum is per second of mix time and the patch starts in its own: a clock at rate 0 takes it
   // as it would at 1, the speed it carries on at once it moves.
   const speed = clockSpeed(voice, nowFor(mix, voice));
   for (const s of subjects) {
-    const under = velocityUnder(mix, s, tag, channel, voice.id);
+    const under = velocityUnder(mix, s, tag, channel, voice.id, gone);
     if (under === undefined) continue;
     lent.set(s, speed === 0 || speed === 1 ? under.sum : under.sum.map((x) => x / speed));
   }
-  // A rotation's angular velocities are summed; the patch turns them into a rate where it starts.
-  const rotations = rotationsOf(mix.kit[channel] as Channel<unknown>);
-  const going: Voice<I, O>[] = [];
+  const going = new Map<Voice<I, O>, I[]>();
+  const look = (v: Voice<I, O>): void => {
+    const out = subjects.filter((s) => !gone(v, s) && lends(mix, v, s, tag));
+    if (out.length > 0) going.set(v, out);
+  };
   for (const v of mix.cued) {
     if (v.id >= voice.id) break;
-    if (subjects.some((s) => lends(mix, v, s, tag))) going.push(v);
+    look(v);
   }
-  if (mix.projecting) voice.motionLoan = { velocities: lent, rotations };
-  else motion.lend(lent, rotations, subjects);
-  return () => {
-    for (const v of going) leave(mix, v, subjects);
-  };
+  for (const v of together) {
+    if (v === voice) break;
+    look(v);
+  }
+  return { lent, rotations: rotationsOf(mix.kit[channel] as Channel<unknown>), going };
 }
 
-/** Takes `subjects` out of `voice` at once: the whole voice where it reaches no other. */
-function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subjects: readonly I[]): void {
+/**
+ * Starts `voice`'s patch at the velocities `taking` read, and takes its subjects out of the voices it
+ * replaces. A replaced voice left reaching none of its subjects leaves whole. Run as the voice enters the
+ * mix, so a seek replaying its cue takes the same voices out again.
+ */
+export function replace<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  { lent, rotations, going }: Replacing<I, O>,
+): void {
+  const subjects = voice.named?.list ?? [];
+  if (mix.projecting) voice.motionLoan = { velocities: lent, rotations };
+  else voice.motion?.lend(lent, rotations, subjects);
+  for (const [v, out] of going) leave(mix, v, subjects, out);
+}
+
+/** Takes the subjects `out` out of `voice` at once: the whole voice where it reaches none but `subjects`. */
+function leave<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subjects: readonly I[],
+  out: readonly I[],
+): void {
   const whole =
     voice.named?.list.every((s) => subjects.includes(s) || voice.parted?.has(s) === true) === true;
   if (whole) {
@@ -78,8 +136,7 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subjects: readonly I[
     else beginFade(mix, voice, { over: 0 });
     return;
   }
-  for (const s of subjects) {
-    if (!mix.aims(voice, s)) continue;
+  for (const s of out) {
     if (voice.parts?.has(s) === true) part(mix, voice, s, nowFor(mix, voice));
     else fadeSubject(mix, voice, s, 0);
   }
