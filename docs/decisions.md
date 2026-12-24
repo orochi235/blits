@@ -519,7 +519,7 @@ falls back to transport frames and retains the existing warning for missing fram
 
 ## Stress demos
 
-- **A heatmap axis with more tiles than device pixels blends them** (2026-12-23, the agent's call): its
+- **A heatmap or fallback grid axis with more tiles than device pixels blends them** (2026-12-23, the agent's call): its
   tiles meet on whole device pixels while each has at least one, and otherwise keep their exact
   edges. Snapping there drops whole rows or columns, where softer edges keep every cell in the picture.
 - **The timeline's references are always read by projection** (2026-12-23, the agent's call): one whose

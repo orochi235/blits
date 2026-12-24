@@ -1,16 +1,22 @@
 import { createRange, drawGrid } from '@stress/grid';
 import { tiling } from '@stress/paint';
+import { draw as drawHeatmap } from '@stress/scenarios/heatmap/view';
 import { expect, test } from 'vitest';
 
-const canvas = () => {
+type Rect = [x: number, y: number, w: number, h: number];
+
+const canvas = (ratio = 1) => {
   const fills: string[] = [];
+  const rects: Rect[] = [];
   const ctx = {
     fillStyle: '' as string | CanvasGradient | CanvasPattern,
-    fillRect() {
+    getTransform: () => ({ a: ratio, d: ratio }) as DOMMatrix,
+    fillRect(...rect: Rect) {
       fills.push(ctx.fillStyle as string);
+      rects.push(rect);
     },
   };
-  return { ctx, fills };
+  return { ctx, fills, rects };
 };
 
 test('scales a reading to the range seen across frames, not one frame alone', () => {
@@ -38,3 +44,21 @@ test('tiling chooses the integer grid with squarest cells', () => {
   expect(tiling(3, 500, 1500)).toEqual({ cols: 1, rows: 3 });
   expect(tiling(3, 1500, 500)).toEqual({ cols: 3, rows: 1 });
 });
+
+test.each([1, 1.5])(
+  'neighbors share an edge on a whole device pixel at pixel ratio %s',
+  (ratio) => {
+    const { ctx, rects } = canvas(ratio);
+    drawGrid(ctx, Float64Array.of(0, 1), 101, 50, createRange());
+    drawHeatmap(ctx as unknown as CanvasRenderingContext2D, 101, 50, 2, new Float64Array(10), 5);
+    expect(rects).toHaveLength(4);
+    for (const k of [0, 2]) {
+      const [left, right] = rects.slice(k, k + 2) as [Rect, Rect];
+      expect(left[0]).toBe(0);
+      expect(left[2]).toBe(right[0]);
+      expect(right[0] * ratio).toBeCloseTo(Math.round(right[0] * ratio), 9);
+      // The canvas's own edge is on no whole pixel at 1.5, so the last cell ends within one of it.
+      expect(Math.abs(right[0] + right[2] - 101)).toBeLessThan(1 / ratio);
+    }
+  },
+);
