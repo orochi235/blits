@@ -2,6 +2,7 @@
 import { FileButtons } from '@pg/app/FileButtons';
 import { useComposition } from '@pg/app/useComposition';
 import { toFile } from '@pg/blits/file';
+import { toHash } from '@pg/blits/load';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -16,34 +17,94 @@ afterEach(() => {
   globalThis.localStorage?.clear();
 });
 
+/** Chooses a file called `name` in the picker, whose contents `read` gives. */
+function choose(name: string, read: () => Promise<string | Uint8Array>) {
+  const input = document.querySelector('input[type=file]') as HTMLInputElement;
+  const arrayBuffer = async () => {
+    const raw = await read();
+    return (typeof raw === 'string' ? new TextEncoder().encode(raw) : raw).slice().buffer;
+  };
+  Object.defineProperty(input, 'files', { configurable: true, value: [{ name, arrayBuffer }] });
+  act(() => input.dispatchEvent(new Event('change', { bubbles: true })));
+}
+
 function buttons() {
   const onOpen = vi.fn();
   root = createRoot(document.body.appendChild(document.createElement('div')));
-  act(() => root?.render(createElement(FileButtons, { comp: comp([]), onOpen })));
-  const input = document.querySelector('input[type=file]') as HTMLInputElement;
-  const choose = (name: string, read: () => Promise<string | Uint8Array>) => {
-    const arrayBuffer = async () => {
-      const raw = await read();
-      return (typeof raw === 'string' ? new TextEncoder().encode(raw) : raw).slice().buffer;
-    };
-    Object.defineProperty(input, 'files', { configurable: true, value: [{ name, arrayBuffer }] });
-    act(() => input.dispatchEvent(new Event('change', { bubbles: true })));
-  };
+  const props = { comp: comp([]), onOpen, onRequest: () => () => true };
+  act(() => root?.render(createElement(FileButtons, props)));
   return { choose, onOpen };
 }
 
-it('ignores an older file read after opening a newer file', async () => {
-  const { choose, onOpen } = buttons();
-  let complete: (text: string) => void = () => {};
-  const slow = new Promise<string>((resolve) => {
-    complete = resolve;
+const start = comp([]);
+const titled = (title: string) => ({ ...start, title });
+
+/** The buttons over a composition being edited, as the app holds them. */
+function workspace() {
+  const state: { current?: ReturnType<typeof useComposition> } = {};
+  function Workspace() {
+    const w = useComposition(start);
+    state.current = w;
+    return createElement(FileButtons, { comp: w.comp, onOpen: w.open, onRequest: w.requestOpen });
+  }
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  act(() => root?.render(createElement(Workspace)));
+  return () => state.current as ReturnType<typeof useComposition>;
+}
+
+/** Chooses a file that is still being read, and returns what ends the read. */
+function chooseSlow() {
+  let done: (text: string) => void = () => {};
+  let fail: (e: Error) => void = () => {};
+  const slow = new Promise<string>((resolve, reject) => {
+    done = resolve;
+    fail = reject;
   });
   choose('slow.json', () => slow);
-  choose('recent.json', async () => toFile({ ...comp([]), title: 'recent' }));
+  return {
+    read: () => act(async () => done(toFile(titled('slow')))),
+    fail: () => act(async () => fail(new Error('offline'))),
+  };
+}
+
+const later: [string, (w: () => ReturnType<typeof useComposition>) => void][] = [
+  ['a preset', (w) => act(() => w().open(titled('recent')))],
+  [
+    'a link',
+    () => {
+      location.hash = toHash(titled('recent'));
+      act(() => window.dispatchEvent(new Event('hashchange')));
+    },
+  ],
+  ['another file', () => choose('recent.json', async () => toFile(titled('recent')))],
+];
+
+it.each(later)('keeps %s opened while an older file is still being read', async (_, open) => {
+  const now = workspace();
+  const slow = chooseSlow();
+  open(now);
   await act(async () => {});
-  await act(async () => complete(toFile({ ...comp([]), title: 'slow' })));
-  expect(onOpen).toHaveBeenCalledTimes(1);
-  expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ title: 'recent' }));
+  await slow.read();
+  expect(now().comp.title).toBe('recent');
+});
+
+it.each(later)('says nothing of a file that fails to read after %s is opened', async (_, open) => {
+  const now = workspace();
+  const slow = chooseSlow();
+  open(now);
+  await slow.fail();
+  expect(document.querySelector('[role=status]')).toBeNull();
+  expect(now().comp.title).toBe('recent');
+});
+
+it('opens a file over an edit made while it was being read, which undo brings back', async () => {
+  const now = workspace();
+  const slow = chooseSlow();
+  act(() => now().set(titled('edited')));
+  await slow.read();
+  expect(now().comp.title).toBe('slow');
+  act(() => now().history.undo());
+  expect(now().comp.title).toBe('edited');
 });
 
 it('reports a file that could not be read', async () => {
@@ -73,36 +134,13 @@ it('reports invalid UTF-8 instead of opening text with replacement characters', 
 });
 
 it('undoes a file open back to the visible draft', async () => {
-  const start = comp([]);
-  const state: { current?: ReturnType<typeof useComposition> } = {};
-  function Workspace() {
-    const workspace = useComposition(start);
-    state.current = workspace;
-    return createElement(FileButtons, { comp: workspace.comp, onOpen: workspace.open });
-  }
-  root = createRoot(document.body.appendChild(document.createElement('div')));
-  act(() => root?.render(createElement(Workspace)));
-  act(() => {
-    const { drafts, set } = state.current as ReturnType<typeof useComposition>;
-    drafts.draft(set)({ ...start, title: 'draft' });
-  });
-  const input = document.querySelector('input[type=file]');
-  if (!input) throw new Error('missing file input');
-  Object.defineProperty(input, 'files', {
-    value: [
-      {
-        name: 'opened.json',
-        arrayBuffer: async () =>
-          new TextEncoder().encode(toFile({ ...start, title: 'opened' })).buffer,
-      },
-    ],
-  });
-  await act(async () => {
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  expect(state.current?.comp.title).toBe('opened');
-  act(() => state.current?.history.undo());
-  expect(state.current?.comp.title).toBe('draft');
-  act(() => state.current?.history.undo());
-  expect(state.current?.comp.title).toBe(start.title);
+  const now = workspace();
+  act(() => now().drafts.draft(now().set)(titled('draft')));
+  choose('opened.json', async () => toFile(titled('opened')));
+  await act(async () => {});
+  expect(now().comp.title).toBe('opened');
+  act(() => now().history.undo());
+  expect(now().comp.title).toBe('draft');
+  act(() => now().history.undo());
+  expect(now().comp.title).toBe(start.title);
 });

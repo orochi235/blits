@@ -497,6 +497,10 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   `apps.playground.app.drafting` D54), as opening one does: a group in the composition that comes back may share an id
   with one folded in the other. Undo within one composition keeps its folds. Opening the composition already showing is
   no undo step, but starts its folds over.
+- **The latest thing asked to open wins** (2026-12-23, scour `apps.playground.app.EventsPanel` D23): a file asks as it is
+  chosen, not once it is read, so a preset, link or file opened during a slow read stays, and the read that lost
+  neither opens nor reports a fault. An edit made during the read is no such request: the file opens over it, and undo
+  brings the edit back.
 - **The booker's tag is matched against the tags the composition has** (2026-12-23, scour
   `apps.playground.app.drafting` D30, D52): the text as typed where a voice, group or announced mark carries exactly
   that, else trimmed where one carries that, else as typed. The tags editor trims, but an imported tag may hold outer
