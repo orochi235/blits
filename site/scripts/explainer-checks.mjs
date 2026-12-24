@@ -268,6 +268,8 @@ export async function explainerChecks(browser, base) {
 
     await visit('examples/');
     const glow = demoAfter('Hover glow');
+    // A demo builds its cards only once its stage is on screen.
+    await glow.scrollIntoViewIfNeeded();
     const hit = glow.locator('.card-hit').first();
     await hit.scrollIntoViewIfNeeded();
     const cardBounds = await hit.boundingBox();
