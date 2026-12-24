@@ -95,6 +95,8 @@ section here.
 - The grid menu keeps every preset beside a grid close to one, such as 33.334 ms beside 30/s, and names in
   ms a grid that is no round rate. The close grid took the preset's place and its label, so the preset could
   not be chosen.
+- The floating window scrolls to its panes in a short viewport, as a short docked panel does. The bar and the
+  history note could fill it and leave the panes cut off.
 
 ## 3.0.0
 
