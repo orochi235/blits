@@ -1,0 +1,334 @@
+{
+ "run": 521,
+ "areas": [
+  {
+   "area": "panel.protocol",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b3e201026a71141bcc6a435eb8e3e1f70160674f",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts",
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/marks.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/marks.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/delivery.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] later wire subscriber inherits the previous mix's marks (scour): fixed 8331c01e4",
+       "sha": "8331c01e4"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] wire source caches samples it never replays (scour): fixed 92a15d422",
+       "sha": "92a15d422"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] subscriber that fails its deferred snapshot stays registered (scour): fixed ee6c8c805",
+       "sha": "ee6c8c805"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] subscriber that throws during an asynchronous handshake stays registered (scour): fixed ee6c8c805",
+       "sha": "ee6c8c805"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] failed refresh leaves an unreachable upstream subscription (scour): fixed 7d5af052e",
+       "sha": "7d5af052e"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] dispose inside a subscriber reorders teardown and skips the current event for others (scour): fixed 24ee2415b",
+       "sha": "24ee2415b"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] arm ownership cannot tell panels on separate connections apart (scour): fixed e42600d86. One departure from the ruling: a panel that hears another viewer's `arming` event does not give up its arm, because that event can be older than its own arm still on the way. The agent ignores an off that names a viewer who no longer owns the arm, so the result is the same.",
+       "sha": "e42600d86"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] older-copy fallback hides marks reachable before a ramp stops (scour): fixed 879fc4d19",
+       "sha": "879fc4d19"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] older-copy fallback drops upcoming marks in reverse (scour): fixed 879fc4d19",
+       "sha": "879fc4d19"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] failed snapshot still calls the subscriber with partial state (scour): fixed 301191b39",
+       "sha": "301191b39"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour521-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 465,
+       "total": 465
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.7191443999999998,
+     "minutes": 12.65006666666667
+    }
+   ]
+  },
+  {
+   "area": "panel.ids",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b3e201026a71141bcc6a435eb8e3e1f70160674f",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/outline.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/outline.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/samples.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/samples.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts",
+        "src/engine/mix/debug/tap.ts",
+        "src/engine/mix/debug/frame.ts",
+        "src/engine/lanes/pull/layout.ts",
+        "src/engine/mix/debug/watch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] hidden subject outlined at the viewport origin (scour): fixed e73ed91ed",
+       "sha": "e73ed91ed"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] pointer capture makes picking use the capture target (scour): fixed 6c55af1ef. Each pointer move while armed now does one hit test, as the ruling asked.",
+       "sha": "6c55af1ef"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] still pointer uncovered by the panel never restores hover (scour): fixed 6c55af1ef",
+       "sha": "6c55af1ef"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] pick callback that disarms still consumes the click and picks (scour): fixed 7b0abc5fc",
+       "sha": "7b0abc5fc"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] throwing row outline leaves the pick control armed (scour): fixed 4c0298fa0",
+       "sha": "4c0298fa0"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] transformed page root displaces the outline (scour): fixed 1c86b6441. Outline and circle positions were checked under a transformed, filtered root in real Chromium and WebKit; Firefox would not launch here.",
+       "sha": "1c86b6441"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] outline hidden behind modal dialogs (scour): fixed 1c86b6441. In Chromium and WebKit, pixel counts show the outline over a modal opened after it, and none of it with popovers disabled. Known limit: a dialog or popover opened inside a shadow root gives no sign outside it, so it covers the overlays until they are next raised or redrawn from nothing (in `docs/decisions.md`). Fullscreen is handled but was not tested in a browser.",
+       "sha": "1c86b6441"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] delayed frame fills missing channels from a newer visit (scour): fixed a24f19a51. Such a sample also leaves out voice weights, since handles give only current ones and no history says what they were.",
+       "sha": "a24f19a51"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] gridded backfill stamps samples before its window (scour): fixed 5e067c11e",
+       "sha": "5e067c11e"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] pulled one-element array channel plots under a different key (scour): fixed 69de6d25d. Adds the optional public field `Pulled.arrays`.",
+       "sha": "69de6d25d"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour521-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 465,
+       "total": 465
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.7191443999999998,
+     "minutes": 12.65006666666667
+    }
+   ]
+  }
+ ],
+ "commit": "b3e201026a71141bcc6a435eb8e3e1f70160674f",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-24T04:12:32.851Z"
+}

@@ -1,0 +1,1156 @@
+{
+ "area": "panel.protocol",
+ "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+ "files": [
+  "packages/panel/src/deliver.ts",
+  "packages/panel/src/delivery.ts",
+  "packages/panel/src/marks.ts",
+  "packages/panel/src/protocol.ts",
+  "packages/panel/src/store.ts",
+  "packages/panel/src/wire.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2029374,
+   "minutes": 1.0122166666666668,
+   "at": "2026-12-24T01:45:39.537Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.19843349999999998,
+   "minutes": 1.04055,
+   "at": "2026-12-24T01:46:43.346Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2344838,
+   "minutes": 1.3222666666666667,
+   "at": "2026-12-24T01:48:03.770Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2015701,
+   "minutes": 1.0167833333333334,
+   "at": "2026-12-24T01:49:06.416Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.19276970000000002,
+   "minutes": 1.0935,
+   "at": "2026-12-24T01:50:15.640Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The wire codec changes ordinary records that look like its number marker",
+   "where": "packages/panel/src/wire.ts:22 (decode)",
+   "severity": "low",
+   "scenario": "A caller of the exported codec round-trips { $n: \"123\" }. Encoding emits the record unchanged, then decoding replaces the entire record with 123. A literal { $n: \"NaN\" } is indistinguishable from the encoding of NaN.",
+   "size": "design",
+   "cause": "special-number marker collides with unescaped records",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/src/wire.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A second wire subscriber misses the current state",
+   "where": "packages/panel/src/wire.ts:42 (wireSource)",
+   "severity": "medium",
+   "scenario": "Subscribe a panel over the wire, let the initial state arrive, then subscribe a second panel to the same Source while the first stays mounted. The second sees no initial mixes or selection and can remain empty while the selection is unchanged. Direct agent subscribers each get the current state upon subscribing.",
+   "size": "design",
+   "cause": "only the first subscriber requests a snapshot and the adapter caches none",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/src/wire.ts",
+    "packages/panel/test/wire.test.ts"
+   ],
+   "late": [
+    6
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A synchronous refresh can leave a second page subscription active after teardown",
+   "where": "packages/panel/src/wire.ts:68 (serve)",
+   "severity": "medium",
+   "scenario": "Join two Wire ends with synchronous delivery, as in the wire tests. Have a panel subscriber call refresh once when it gets the first snapshot event. While serve is still inside source.subscribe, hello reenters listen before off has been assigned. Both subscriptions register, and the inner cleanup is overwritten when the outer subscribe returns. Subsequent events arrive twice, and stopping serve leaves one forwarding callback installed.",
+   "size": "function",
+   "cause": "subscription cleanup is assigned after reentrant snapshot delivery",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D4",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A slow ramp to a pause hides marks that are within the plot's mix-time range",
+   "where": "packages/panel/src/marks.ts:18 (marksOf)",
+   "severity": "medium",
+   "scenario": "With a mix running at 0.1, ramp to zero over 100,000 host ms and announce a mark 40,000 host ms ahead. The mark maps to 3,200 mix ms ahead and the clock is still moving there. The inverse for 30,000 mix ms ahead is infinite because the ramp only advances 5,000 mix ms in total. The host-time fallback queries just 30,000 host ms ahead, so the mark is never considered on that frame.",
+   "size": "function",
+   "cause": "mix-time cap reused as a host-time cutoff",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/src/marks.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Reverse playback returns marks in descending plot time",
+   "where": "packages/panel/src/marks.ts:34 (marksOf)",
+   "severity": "low",
+   "scenario": "With enough recorded history, at mix time 1,000 set the rate to -1 and have two announcements pinned 10 and 20 host ms after the current timestamp. Both fall within the history window and pass the inverse check. The core lists them in host timestamp order, so the panel emits positions 990 then 980, although the marks event promises earliest plot time first.",
+   "size": "line",
+   "cause": "host timestamp order preserved after a decreasing clock conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D9",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Refresh can leave plot samples from the previous page",
+   "where": "packages/panel/src/wire.ts:53 (wireSource.refresh)",
+   "severity": "medium",
+   "scenario": "Keep a Panel mounted across replacement of its page-side agent. The new agent already has a picked subject, and the new mix shares a plotted channel with the old mix. The hello resubscribes to the new agent, whose snapshot updates the pick but sends no samples reset. When the new page sends a sample later than the last old sample, the plot keeps and can display both pages' points together.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "refresh snapshot omits sample reset and backfill",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D10",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A non-object JSON message throws in both wire receivers",
+   "where": "packages/panel/src/wire.ts:39 (wireSource), packages/panel/src/wire.ts:72 (serve)",
+   "severity": "low",
+   "scenario": "A wrapper on a shared wire sends the valid JSON control payload \"null\". The decoder returns null and the receiver applies the in operator to it, throwing from the message listener. On a synchronous wire that exception also escapes the sender.",
+   "size": "function",
+   "cause": "decoded envelope used without checking its type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D11",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Reversing a mix can place a past mark ahead of the playhead.",
+   "where": "packages/panel/src/marks.ts:22 (marksOf)",
+   "severity": "medium",
+   "scenario": "A mix with retained history runs at rate 1 through host time 1000 and has an announced mark at host time 900. Set its rate to -1 at 1000 → the drive's conversion extrapolates its new negative rate backward and places the mark at mix time 1100. The mark occurred at mix time 900 and should stay there.",
+   "fix": [
+    "packages/panel/src/marks.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "current drive extrapolated over historical host timestamps",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D12",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Disconnecting the wire during the initial snapshot can leak a listener.",
+   "where": "packages/panel/src/wire.ts:75 (serve)",
+   "severity": "medium",
+   "scenario": "Start serving an agent over a runtime port that disconnects before the first synchronous snapshot send. The port's send throws → serve exits after installing its wire listener and before returning the disposer. The agent has also added the snapshot callback to its subscriber set, so later events can keep attempting to send on the dead port.",
+   "fix": [
+    "packages/panel/src/wire.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "synchronous initial send can throw before subscription setup returns cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Marks in retained history disappear when the mix clock starts running backward.",
+   "where": "packages/panel/src/marks.ts:17 (marksOf)",
+   "severity": "medium",
+   "scenario": "On a mix with tape history at rate 1, sync from 0 to 1000 with an announced mark at host time 500, then set the rate to -1 at 1000. The lower mix-time bound maps to a future host timestamp under the reverse drive, so the query starts at host time 1000 and never sees the retained mark at 500. The mark should remain at mix time 500.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/time/transport/transport.ts",
+    "packages/panel/test/marks.test.ts"
+   ],
+   "size": "design",
+   "cause": "using the current drive inverse for the historical search bound",
+   "confidence": "sure",
+   "late": [
+    4,
+    5,
+    6
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D15",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "After close, new wire subscriptions can send requests that cannot receive replies.",
+   "where": "packages/panel/src/wire.ts:56 (wireSource.close)",
+   "severity": "low",
+   "scenario": "Close a shared wireSource as its owner unmounts, then a consumer with a pending mount subscribes using the same reference. subscribe adds the callback and sends hello after the wire listener was removed. The registration can never receive events and stays in the callback set until explicitly removed or closed again.",
+   "size": "function",
+   "cause": "no closed state after listener teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A nonnumeric frame cap disables both limits on retained samples.",
+   "where": "packages/panel/src/store.ts:41 (Samples.push)",
+   "severity": "low",
+   "scenario": "Construct Samples(10000, Number(userSetting)) with a nonnumeric setting, then push steadily increasing frame times. Math.max returns NaN even when the age loop found expired frames, so the store keeps all frames forever. It should reject an invalid cap or retain samples within the time window.",
+   "size": "line",
+   "cause": "invalid cap poisons the combined eviction count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Calling a stale unsubscribe removes a newer subscription made with the same callback",
+   "where": "packages/panel/src/wire.ts:87 (wireSource)",
+   "severity": "low",
+   "scenario": "Subscribe a callback, call its cleanup, subscribe the same callback again, then call the first cleanup again. The new subscription loses all subsequent events. The old cleanup should only release the original registration.",
+   "size": "function",
+   "cause": "Cleanup identifies registrations only by callback identity.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D19",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Replaying the cached state to a new subscriber can overwrite a newer event that arrived while it was subscribing",
+   "where": "packages/panel/src/wire.ts:82 (wireSource)",
+   "severity": "medium",
+   "scenario": "With an existing subscriber and cached circles state off, add a subscriber that sends `{ kind: 'circles', on: true }` when it receives its initial mixes event. On the synchronous wire used by the repository tests it receives circles on immediately, then the copied replay delivers circles off. Its last circles event should reflect the current state.",
+   "size": "function",
+   "cause": "The new listener receives live events while replaying a fixed snapshot.",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/test/wire.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D20",
+    "sightings": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A synchronous reply can reach later wire subscribers before the event that triggered it",
+   "where": "packages/panel/src/wire.ts:69 (wireSource)",
+   "severity": "medium",
+   "scenario": "On the synchronous wire used by the repository tests, attach two subscribers. When the first sees circles on, have it send circles off immediately, for example to enforce its current preference. The second receives off during the nested delivery, then receives on when the original delivery resumes. It should receive on followed by off, matching both the connection's event order and the current setting.",
+   "size": "function",
+   "cause": "Nested deliveries run before the current broadcast finishes.",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/test/wire.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D22",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Marks on the return leg of a rate ramp disappear",
+   "where": "packages/panel/src/marks.ts:32 (marksOf)",
+   "severity": "medium",
+   "scenario": "At host and mix time 0, ramp from rate 1 to -1 over 1,000 ms and announce a mark at host time 750. Its mix time is 187.5 ms, which the clock also reaches at host time 250. The check uses the first inverse crossing, treats the 500 ms difference as evidence of a stopped clock, and drops the mark even though the clock is moving at host time 750.",
+   "size": "function",
+   "cause": "first inverse crossing used as a test for a stationary clock",
+   "confidence": "sure",
+   "recurs": "D5",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D35",
+    "sightings": [
+     7,
+     8,
+     9,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A second wire subscriber opens with an empty plot",
+   "where": "packages/panel/src/wire.ts:86 (wireSource)",
+   "severity": "medium",
+   "scenario": "Subscribe a panel with a selected subject and retained history, then mount a second panel using the same source while the mix is idle. The first subscriber gets the agent's sample backfill. The second receives the cached pick and hold but no samples, so its plot stays empty until the mix emits again and never gets the existing history from that replay.",
+   "size": "design",
+   "cause": "sample resets and updates excluded from subscriber replay",
+   "confidence": "sure",
+   "recurs": "D3",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D36",
+    "sightings": [
+     7,
+     9,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Reversing the clock hides marks already in the history window",
+   "where": "packages/panel/src/marks.ts:17 (marksOf)",
+   "severity": "medium",
+   "scenario": "With retained history, sync from 0 to 1,000 at rate 1 and announce a mark at host time 500. Change the rate to -1. The bare transport's when(0) now returns the next backward crossing at host time 2,000. The panel starts its query at host time 1,000 and loses the historical mark even though its mix time remains inside the plotted window.",
+   "size": "function",
+   "cause": "next backward crossing used as the start of a history query",
+   "confidence": "sure",
+   "recurs": "D15",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D37",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "One archived mark hides the live plan",
+   "where": "packages/panel/src/marks.ts:50 (marksOf)",
+   "severity": "medium",
+   "scenario": "Use a history store with a 100 ms memory window. Announce the same beat several times so a middle occurrence is archived, let it age out, then announce an upcoming mark. The panel asks across the archived gap because the watched reach includes stored history. Without a prepared slice, mix.marks throws HistoryMiss and the panel returns no marks, including the upcoming one that a live-range query can still read.",
+   "size": "function",
+   "cause": "whole-range failure discards readable marks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D38",
+    "sightings": [
+     7,
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Backfill timestamps disagree with live samples on a grid",
+   "where": "packages/panel/src/samples.ts:51 (backfill)",
+   "severity": "medium",
+   "scenario": "Pick a subject at mix time 950 ms in a mix with a 250 ms grid and history starting at zero. Backfill labels its 800 and 900 ms requests with those times even though both read the 750 ms grid frame. The next live sample is stamped 750 ms and Samples.push treats it as a rewind, deleting the later-labeled backfill points during forward playback.",
+   "size": "design",
+   "cause": "historical samples carry requested time while live samples carry sampled time",
+   "confidence": "sure",
+   "fix": [
+    "src/types/watch.ts",
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D39",
+    "sightings": [
+     7,
+     8,
+     11,
+     12
+    ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D22"
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The legacy seek counter can falsely acknowledge another viewer's seek",
+   "where": "packages/panel/src/protocol.ts:82 (HoldInfo.seek)",
+   "severity": "low",
+   "scenario": "A Source consumer follows the documented seek-counter rule while two viewers share the source. Viewer A has handled sequence 10. Viewer B sends sequence 1 with its own viewer ID. A hold update already in flight with seek 10 looks like B's acknowledgment before B's command runs. The newer seekAck field can identify the viewer, but the public field documentation still tells consumers that the global counter answers their seek.",
+   "size": "line",
+   "cause": "legacy global counter documented as a per-viewer acknowledgment",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D40",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A viewer identifier is accepted on a seek that cannot acknowledge that viewer",
+   "where": "packages/panel/src/protocol.ts:118 (Command)",
+   "severity": "low",
+   "scenario": "A client using the exported Source sends a seek with viewer \"plot\" and no sequence number. This typechecks, but the agent returns seekAck: null even when the held clock moves. The command type should require a sequence whenever the viewer field is present, while preserving unnumbered seeks and older numbered seeks.",
+   "size": "design",
+   "cause": "dependent acknowledgment fields modeled as independently optional",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D41",
+    "sightings": [
+     8,
+     10
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D23",
+   "claim": "One throwing wire subscriber can leave other subscribers permanently stale",
+   "where": "packages/panel/src/wire.ts:71 (wireSource)",
+   "severity": "medium",
+   "scenario": "Register two listeners on a wire source with a mix picked. On a circles-on event the first listener sends hold-on over the synchronous wire used in the panel tests, then throws. The second listener receives neither update because the exception aborts the broadcast and the finally block discards the queued hold reading. Its UI still shows a free clock and circles off.",
+   "size": "function",
+   "cause": "callback exception abandons the entire delivery queue",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D42",
+    "sightings": [
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Object subject IDs survive pruning as long as the app keeps the objects",
+   "where": "packages/panel/src/ids.ts:32 (Ids.prune)",
+   "severity": "medium",
+   "scenario": "An app keeps its model objects in a cache and cycles subsets through a watched mix. After a subset leaves and the agent prunes its IDs, the reverse table still contains every previously seen object that the app retains. Those stale IDs still pass has(), unlike IDs for departed string subjects, and their WeakRef entries accumulate independently of how many subjects the panel lists.",
+   "size": "function",
+   "cause": "pruning applies the membership predicate only to primitive subjects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D43",
+    "sightings": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A temporary snapshot send failure permanently disconnects a served wire",
+   "where": "packages/panel/src/wire.ts:155 (serve)",
+   "severity": "medium",
+   "scenario": "Connect the documented string bridge, then have a refresh snapshot send throw during a temporary disconnect after serve has returned. The catch removes the command listener along with the subscription. Once the same bridge can deliver again, refresh sends another hello, but nobody receives it and the panel cannot reconnect through that Wire.",
+   "size": "function",
+   "cause": "refresh failure tears down the handshake listener",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D44",
+    "sightings": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A role-only probe overwrites the full pose in the panel",
+   "where": "packages/panel/src/samples.ts:16 (sampleOf)",
+   "severity": "medium",
+   "scenario": "Use the documented probe(subject, out, { role }) side read for physics hand-back after a full probe of the same subject in that frame. The watcher in src/engine/mix/debug/tap.ts records both with the same subject and drops the probe options. sampleOf takes the last matching pose, so the panel shows the role in isolation as the subject's merged pose, even though it already has the merged read.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts",
+    "src/types/watch.ts",
+    "src/engine/mix/debug/frame.ts"
+   ],
+   "size": "design",
+   "cause": "side probes recorded as full-pose reads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D46",
+    "sightings": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A later host pull cannot replace an earlier probe in the same frame",
+   "where": "packages/panel/src/samples.ts:16 (sampleOf)",
+   "severity": "medium",
+   "scenario": "A host with the panel watching probes a subject, updates a patch input and pulls the resulting updated channel in the same frame. The trace retains both reads. The panel plots the probe value even though the host used the newer pull value. Reversing the two reads gives the same selection.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts",
+    "src/engine/mix/debug/frame.ts"
+   ],
+   "size": "design",
+   "cause": "separate read lists with fixed probe priority",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D47",
+    "sightings": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Aliased pull columns give different channels the same plotted value",
+   "where": "packages/panel/src/pose.ts:114 (pulledPose)",
+   "severity": "low",
+   "scenario": "Use the supported aliased pull from test/engine/lanes/pull/history.test.ts with x and y targeting the same one-element buffer and carrying different values. The y write wins in the caller's buffer. The watcher copies that final buffer for both columns, and the panel plots y under x as well, although the engine's pull trail preserves each original value.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts",
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "design",
+   "cause": "watched columns captured after alias overwrite",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D48",
+    "sightings": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Switching to a wire merges subscriptions that share a callback",
+   "where": "packages/panel/src/wire.ts:96 (wireSource)",
+   "severity": "low",
+   "scenario": "Two consumers subscribe with the same event handler and keep their respective cleanup functions. With the in-page agent each subscription receives events and either can unsubscribe independently. With the wired Source the second consumer receives no initial snapshot and the first consumer's cleanup stops all deliveries to their handler.",
+   "size": "function",
+   "cause": "registrations are keyed by callback identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D49",
+    "sightings": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Disposing from inside a subscriber delivers teardown events out of order and skips the current event for other subscribers",
+   "where": "packages/panel/src/delivery.ts:89 (Delivery.end)",
+   "severity": "medium",
+   "scenario": "Register A and B, then have A call the agent's dispose when it receives an ordinary update. End drains the teardown events recursively while A is still handling the update and B is still waiting for it. End then marks B dead, so B can receive teardown events yet never receive the update that triggered disposal. Finish delivering the current event before delivering teardown events and retiring the subscribers.",
+   "size": "design",
+   "cause": "recursive drain during subscriber notification",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A failed snapshot still calls the subscriber with a partial initial state",
+   "where": "packages/panel/src/delivery.ts:68 (Delivery.subscribe)",
+   "severity": "medium",
+   "scenario": "After picking a mix, subscribe while its app-provided label function throws during the snapshot's subject list. The agent has already queued mixes, pick, hold and other events. The unit's finally drains those events while the subscriber is still live, and only afterward does subscribe remove it and throw. A rejected subscription should discard the partial snapshot before invoking the callback, which can otherwise update a viewer or issue commands during the failed registration.",
+   "size": "function",
+   "cause": "snapshot failure cleanup follows queue drain",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A wire subscriber that fails its deferred snapshot remains registered",
+   "where": "packages/panel/src/wire.ts:100 (wireSource)",
+   "severity": "medium",
+   "scenario": "With a viewer already subscribed, have its circles listener register another listener that throws when initializing from cached state. Because a broadcast is in progress, the replay queues and the nested subscribe returns. By the time the callback throws, opening is false, so failed schedules the error but leaves the new listener registered. It receives the remaining replay and future updates despite failing initialization. Remove it on a snapshot failure regardless of whether the error can still be thrown from subscribe.",
+   "size": "function",
+   "cause": "snapshot failure inferred from subscribe call timing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The older-agent mark fallback hides marks reachable before a ramp stops",
+   "where": "packages/panel/src/marks.ts:71 (listed)",
+   "severity": "medium",
+   "scenario": "Inspect a mix from a blits version without Watched.marks. At rate 1, ramp down to zero over two seconds with a voice mark 500 mix milliseconds ahead. The clock can reach the mark before it stops, but cannot reach the 30-second upper bound. The fallback treats the infinite upper crossing as a reason to stop querying at the current host timestamp, dropping the reachable mark. Query through the ramp's stopping point so the reachable mark is shown.",
+   "size": "line",
+   "cause": "unreachable window end treated as immediate stop",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A wire source can cache samples that it never replays",
+   "where": "packages/panel/src/wire.ts:92 (wireSource)",
+   "severity": "low",
+   "scenario": "Serve a typed Source for a fixed subject whose snapshot sends a samples event with reset true and one frame, and sends no picked event. The first subscriber sees the sample, but a second subscriber receives none even though the frame is in the cache. Source does not require a picked event as a prerequisite for sending samples, and wireSource promises the latest state to additional subscribers.",
+   "size": "function",
+   "cause": "sample replay is attached exclusively to a cached pick",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A wire subscriber that throws during the DevTools handshake remains registered",
+   "where": "packages/panel/src/wire.ts:154 (wireSource)",
+   "severity": "medium",
+   "scenario": "The first listener opens a wireSource backed by the extension's asynchronous Chrome port and throws on its first snapshot event. The hello response arrives after subscribe returns, so every initial event is treated as a broadcast and the broken listener is kept. Its first error can only surface asynchronously on this transport, but the failed opening listener should still be removed.",
+   "size": "design",
+   "cause": "wire handshake has no snapshot boundary",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Arm ownership cannot distinguish panels on separate connections",
+   "where": "packages/panel/src/protocol.ts:134 (Command)",
+   "severity": "medium",
+   "scenario": "Connect two Panel instances to the same agent through separate served wires. Each source starts its own arm sequence, so both panels can arm with seq 1. The second arm takes over, but the first panel still considers itself the owner because arming-on cannot identify the sender. Closing the first panel then sends an unconditional arm-off and cancels the second panel's pick. The current owner's arm should survive cleanup from the previous owner.",
+   "fix": [
+    "packages/panel/src/agent.ts",
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "design",
+   "cause": "arm commands and acknowledgments lack viewer identity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The older-engine marks fallback drops upcoming marks when the mix plays in reverse",
+   "where": "packages/panel/src/marks.ts:71 (listed)",
+   "severity": "medium",
+   "scenario": "Use the supported watcher without Watched.marks, as in the compatibility test. At mix time 1000, run at rate -1 and announce a mark ten host milliseconds ahead. The mark will land at mix time 990, inside a 1000 ms lookback. The fallback asks when the clock will reach 31000, gets infinity, and ends its host query at the current timestamp. It therefore leaves out the upcoming mark that the current-engine path shows.",
+   "size": "function",
+   "cause": "host query assumes the upper mix-time edge is the last edge reached",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A failed refresh can leave an upstream subscription active that nothing can reach to unsubscribe",
+   "where": "packages/panel/src/wire.ts:198 (serve)",
+   "severity": "medium",
+   "scenario": "Use the synchronous Source in the wire test for a snapshot that cannot be sent. Its subscribe registers the callback before invoking it and returns cleanup afterward. When wire.send throws during a refresh, subscribe exits before returning that cleanup. The epoch prevents further sends but the callback stays in the source's Set. Repeated failed refreshes accumulate registrations, and closing serve cannot remove them. The send error can be reported after the synchronous subscribe has returned its cleanup.",
+   "size": "function",
+   "cause": "synchronous snapshot send throws before registration returns cleanup",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A late wire subscriber can inherit the previous mix's marks",
+   "where": "packages/panel/src/wire.ts:78 (keep)",
+   "severity": "medium",
+   "scenario": "Show a mix with marks over a wire, select a different mix, and mount another panel before that mix emits its first marks update. The first panel clears marks on the mix change. The new panel gets the new pick followed by the cached marks from the previous mix and plots them on the new mix's timeline.",
+   "size": "line",
+   "cause": "marks cache survives mix change",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "panel.index",
+  "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+  "reviewAt": "9defd340900f2d75c071ad772834dd69f86f2b46",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1970452,
+    "minutes": 2.0074,
+    "at": "2026-12-07T04:23:21.847Z",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.174234,
+    "minutes": 1.5955166666666667,
+    "at": "2026-12-07T04:24:58.283Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2834816,
+    "minutes": 2.2454666666666667,
+    "at": "2026-12-07T04:27:13.756Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.3368602,
+    "minutes": 2.16975,
+    "at": "2026-12-11T18:35:41.029Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.43425420000000003,
+    "minutes": 2.3773500000000003,
+    "at": "2026-12-11T18:38:05.180Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5075514,
+    "minutes": 2.6582833333333333,
+    "at": "2026-12-11T18:40:46.021Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.2733919,
+    "minutes": 1.5591166666666667,
+    "at": "2026-12-23T04:42:08.823Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.3736244,
+    "minutes": 2.37965,
+    "at": "2026-12-23T04:44:34.862Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.2621312,
+    "minutes": 1.5739166666666666,
+    "at": "2026-12-23T04:46:10.367Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.3246296,
+    "minutes": 1.8890833333333332,
+    "at": "2026-12-23T04:48:05.924Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.23698229999999998,
+    "minutes": 1.4428666666666665,
+    "at": "2026-12-23T04:49:33.965Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.3587599,
+    "minutes": 2.3459499999999998,
+    "at": "2026-12-23T04:51:55.949Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.27583040000000003,
+    "minutes": 1.747,
+    "at": "2026-12-23T04:53:42.290Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   }
+  ],
+  "after": 13,
+  "lines": 476
+ },
+ "reviewAt": "d2d9b663c8b35fe54f68aa4d0d4cf11fbc45fbef",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "to": "d2d9b663c8b35fe54f68aa4d0d4cf11fbc45fbef",
+   "kept": 1
+  }
+ ],
+ "lines": 685
+}
