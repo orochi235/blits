@@ -64,6 +64,18 @@ describe('the registry', () => {
     expect(other.watched()).toBe(watched());
   });
 
+  it('knows a history the registry gave a transport another copy of blits made', async () => {
+    const path = '../../../../src/engine/mix/debug/watch.js?copy';
+    const other = (await import(
+      /* @vite-ignore */ path
+    )) as typeof import('../../../../src/engine/mix/debug/watch.js');
+    const t = transport({ history: { ms: 5000 } });
+    const m = mix<Part, Pose>(K, { transport: t });
+    expect(entryOf(m).history?.added).toBe(false);
+    other.gave(t);
+    expect(entryOf(m).history?.added).toBe(true);
+  });
+
   it('tells a listener of each mix made', () => {
     const heard: string[] = [];
     const off = watched().on((c) => {

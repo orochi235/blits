@@ -63,7 +63,10 @@ export interface Watched<I = unknown, O = unknown> {
   sampledAt?(at: number): number;
   /** The kit's channel names, in kit order. */
   readonly channels: readonly string[];
-  /** Each channel's `kind`, in kit order, undefined for a channel with none. */
+  /**
+   * Each channel's `kind`, in kit order. A vector channel with none is given as `vec(n)`, `n` its
+   * numbers per value; any other channel with none is undefined.
+   */
   readonly kinds: readonly (string | undefined)[];
   /**
    * What a voice was cued with that its handle does not carry. Undefined for a handle not on this
@@ -77,12 +80,13 @@ export interface Watched<I = unknown, O = unknown> {
    * mix records what {@link Mix.probe | `probe`}, `pull`, and `drain` give the host. Each watcher
    * receives its own frame records. Subjects, voice handles, and event payloads retain their
    * identity. If `fn` throws, its error is thrown again on a microtask and the host and other
-   * watchers continue. Returns a function that stops watching.
+   * watchers continue. Returns a function that stops watching. Throws once the mix is closed,
+   * which an entry kept from before can outlive.
    */
   watch(fn: (frame: WatchedFrame<I, O>) => void): () => void;
   /**
-   * The subjects its voices still playing name. It also lists those the host read in the last two
-   * frames while watched.
+   * The subjects named by its voices that have not finished, those yet to start included. It also
+   * lists those the host read in the last two frames while watched.
    */
   subjects(): I[];
   /**
@@ -105,14 +109,16 @@ export interface Watched<I = unknown, O = unknown> {
    * Every mark from mix time `from` to `to`, inclusive, earliest first, as {@link Mix.marks | `marks`}
    * lists those between two host timestamps, each with its mix time. A mark ahead is listed only
    * where the clock as it now runs gets there, so one past the end of a ramp to 0 is left out.
+   * One the mix played past before its clock turned back is still listed, though it is ahead of
+   * `now` and the clock runs away from it: its `timestamp` is when it was passed, not one to come.
    * Where `marks` throws a `HistoryMiss`, an announced mark only the store has is left out until
    * {@link Mix.prepare | `prepare`} loads it. Empty before the first sync. A copy of blits older than
    * this one leaves it out.
    */
   marks?(from: number, to: number): WatchedMark[];
   /**
-   * Takes the clock from the host. See `Hold`. Throws while another hold has it, and for a mix
-   * dropped from its transport, whose clock a hold there would not move.
+   * Takes the clock from the host. See `Hold`. Throws while another hold has it, once the mix is
+   * closed, and for a mix dropped from its transport, whose clock a hold there would not move.
    */
   hold(): Hold;
   /** Whether a debugger holds this mix’s transport clock. Older copies of blits may omit this. */
@@ -191,8 +197,9 @@ export interface WatchedFrame<I, O> {
 export interface Probed<I, O> {
   subject: I;
   /**
-   * A copy of the pose the probe returned, made as `structuredClone` makes one: plain data, so a
-   * channel value that is a class instance comes back without its methods.
+   * A copy of the pose the probe returned, which later writes to that pose do not reach. What cannot
+   * be copied, as a function, is the host's own value, and a channel value that is a class instance
+   * normally comes back without its class: see {@link Cloned}.
    */
   pose: Cloned<O>;
   /** The role it asked for alone, as {@link ProbeOptions | `role`} gives it; absent for a probe of the whole pose. */
@@ -205,13 +212,23 @@ export interface Probed<I, O> {
 }
 
 /**
- * What `structuredClone` makes of a `T`: its data, without methods or a prototype of its own.
- * Arrays, typed arrays, dates, maps, and sets keep their kind.
+ * A debugger's copy of a `T`. Arrays, typed arrays, dates, maps, and sets keep their kind, and a plain
+ * record or array keeps its enumerable symbol keys. A value that cannot be copied, as a function, is
+ * kept as it is, and a field whose getter throws is left out.
+ *
+ * A class instance is copied as `structuredClone` copies it, to its own fields without its class, or
+ * kept as it is where `structuredClone` refuses it. So a callable field may be absent: a function a
+ * record holds is kept, and a method of a class is lost, which the type cannot tell apart. Nor can it
+ * tell a getter a class defines from a field: one is typed here, but absent from the copy.
  *
  * @category mix
  */
-export type Cloned<T> = T extends (...args: never[]) => unknown
-  ? never
+export type Cloned<T> = T extends
+  | ((...args: never[]) => unknown)
+  | (abstract new (
+      ...args: never[]
+    ) => unknown)
+  ? T
   : T extends Map<infer K, infer V>
     ? Map<Cloned<K>, Cloned<V>>
     : T extends ReadonlyMap<infer K, infer V>
@@ -236,7 +253,11 @@ export type Cloned<T> = T extends (...args: never[]) => unknown
                   | BigUint64Array
                   | DataView,
                   { readonly [Symbol.toStringTag]: K }
-                >
+                > extends infer V
+                ? [V] extends [never]
+                  ? T
+                  : V
+                : never
               : T
             : T extends ArrayBuffer | Date | RegExp
               ? T
@@ -247,6 +268,10 @@ export type Cloned<T> = T extends (...args: never[]) => unknown
                       [K in keyof T as T[K] extends (...args: never[]) => unknown
                         ? never
                         : K]: Cloned<T[K]>;
+                    } & {
+                      [K in keyof T as T[K] extends (...args: never[]) => unknown ? K : never]?:
+                        | T[K]
+                        | undefined;
                     }
                   : T;
 
@@ -316,7 +341,7 @@ export interface Hold {
    * Sets the grid of `mix` alone, one of `mixes`, at once and off the tape as writing `grid` does.
    * With no `mix`, or on a transport with a grid of its own, it sets the transport's.
    */
-  setGrid(grid: number, mix?: Mix<unknown, unknown>): void;
+  setGrid<I, O, H>(grid: number, mix?: Mix<I, O, H>): void;
   /**
    * Gives the clock back to the host. The host's next sync carries on from where the hold left the
    * mix, and its clock calls made meanwhile are made, in order. A call made while the tape holds

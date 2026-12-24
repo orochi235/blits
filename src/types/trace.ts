@@ -5,18 +5,30 @@
  */
 export interface TraceOptions {
   /**
-   * Sampling interval for a run that cannot be known exactly, in ms of mix time. Default 5.
-   * A window and grid giving more than a million points are refused. On a mix with a
-   * `grid` (see `MixOptions.grid`), a trace given none reads on the mix's grid instead: each run
-   * is the steps the mix shows, a point at each boundary where the value changes, and exact where
-   * the window starts at or after the mix's time and the grid is on all through it. With recorded
-   * calls ahead, as after a seek back, those are the steps they play to.
+   * How often a run is sampled where it cannot be known exactly, in ms of mix time. Default 5.
+   *
+   * What a run reads depends on the mix's own `grid` (see `MixOptions.grid`), or its transport's:
+   *
+   * - Off all through the window: the stretches {@link Mix.trace | `trace`} can know come as their
+   *   breakpoints, and the rest is sampled at this interval.
+   * - On all through it, with no `grid` given here: nothing is sampled. The run is the steps the mix
+   *   shows, with points at the window's ends and wherever the value changes, at a boundary of the
+   *   mix's grid or at a recorded call. It is exact where the window starts at or after the mix's
+   *   time; behind that it is the same steps, not known to be all of them. With recorded calls
+   *   ahead, as after a seek back, those are the steps they play to.
+   * - On for only part of it, or on at all with a `grid` given here: the whole window is sampled at
+   *   this interval, and is not exact.
+   *
+   * A trace of more than a million times is refused, counting the samples this interval gives the
+   * window, or the boundaries of the mix's grid where its steps are read. A jump puts two or three
+   * points at one time, so a run can hold more points than that.
    */
   grid?: number;
   /**
    * Gives a stretch whose shape is known but not straight, such as an eased stop of a `keys` voice
-   * or a tween's stretch, as its two ends and a {@link Bend}, where it would otherwise be read on
-   * the grid. Default false.
+   * or a tween's stretch, as its two ends and a {@link Bend}, where it would otherwise be sampled.
+   * {@link Mix.trace | `trace`} lists what such a stretch needs, at most eight overlapping bends
+   * among it; any other is still read as {@link TraceOptions.grid | `grid`} says. Default false.
    */
   bends?: boolean;
 }
@@ -54,8 +66,8 @@ export interface Run {
   readonly value: readonly number[];
   /**
    * Whether the lines, with any bends, are the mix's own values everywhere in the window, not only
-   * at the points. Where they are not, the run samples on the {@link TraceOptions.grid | `grid`} and at
-   * endpoints and any known breakpoints. The lines between points approximate the mix.
+   * at the points. Where they are not known to be, the lines approximate the mix between the points
+   * {@link TraceOptions.grid | `grid`} says it is read at.
    */
   readonly exact: boolean;
   /**
@@ -66,12 +78,17 @@ export interface Run {
 }
 
 /**
- * The channels of `O` that hold one number.
+ * The channels of `O` that hold one number. One typed only `null` or `undefined` is left out.
  *
  * @category mix
  */
 export type NumberChannel<O> = {
-  [K in keyof O]-?: NonNullable<O[K]> extends number ? K : never;
+  // `never` extends everything, so a channel with nothing left once null is taken off is told first.
+  [K in keyof O]-?: [NonNullable<O[K]>] extends [never]
+    ? never
+    : NonNullable<O[K]> extends number
+      ? K
+      : never;
 }[keyof O];
 
 /**

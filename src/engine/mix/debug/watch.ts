@@ -27,6 +27,8 @@ interface Shared extends Registry {
   next: number;
   counted: number;
   dispatch?: { backlog: Change[]; telling: boolean };
+  /** The transports whose history the registry's default gave; none from a copy older than this one. */
+  gave?: WeakSet<object>;
 }
 
 const KEY = Symbol.for('@msb235/blits/watch/1');
@@ -105,9 +107,6 @@ function tell(shared: Shared, change: Change): void {
   }
 }
 
-/** The transports whose history the registry's default gave. */
-const added = new WeakSet<object>();
-
 /**
  * The history a mix or transport made with `opts` keeps: its own, or with none named and no
  * transport, the registry's default. Reads the registry only where one was made.
@@ -128,7 +127,9 @@ export function historyFor(opts: {
 
 /** Marks a transport whose history the registry's default gave. */
 export function gave(transport: object): void {
-  added.add(transport);
+  const r = registry();
+  r.gave ??= new WeakSet();
+  r.gave.add(transport);
 }
 
 /** Lists a mix the host made, under an entry this copy builds. */
@@ -150,7 +151,11 @@ export function register(mix: Any): void {
       const h = transport.history;
       return h === undefined
         ? undefined
-        : { ms: h.ms, tape: transport.tape !== undefined, added: added.has(transport) };
+        : {
+            ms: h.ms,
+            tape: transport.tape !== undefined,
+            added: r.gave?.has(transport) === true,
+          };
     },
     get reach() {
       if (!mix.dropped) return reachOf(transport, false);

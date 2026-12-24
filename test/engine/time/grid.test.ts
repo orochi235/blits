@@ -470,14 +470,14 @@ describe('grid under a debugger', () => {
         .find((x) => x.mix === (a as unknown)) as Watched<Dot, Pose>
     ).hold();
     const [heldA] = h.mixes;
-    h.setGrid(50, heldA);
+    h.setGrid(50, a);
     expect([a.grid, b.grid, t.grid]).toEqual([50, 0, 0]);
     h.setGrid(0, heldA);
     h.setGrid(25);
     expect([a.grid, b.grid, t.grid]).toEqual([25, 25, 25]);
     h.setGrid(20, heldA);
     expect([a.grid, b.grid, t.grid]).toEqual([20, 20, 20]);
-    expect(() => h.setGrid(20, made() as never)).toThrow(/not on the held clock/);
+    expect(() => h.setGrid(20, made())).toThrow(/not on the held clock/);
     h.free();
     expect(() => h.setGrid(20)).toThrow(/freed/);
   });

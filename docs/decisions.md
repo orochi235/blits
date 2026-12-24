@@ -392,6 +392,14 @@ DevTools extension's are in their READMEs.
   rebases stay off the tape. The callback's clock calls wait for `free`, and its others are recorded unless calls lie ahead on the
   tape, as those made between frames are.
 
+- **`NumberChannel` leaves out a channel that can never hold a number** (2026-12-23, scour `core.types.patch` D82). One
+  typed only `null` or `undefined` traced as NaN throughout. It is refused by its type, and one typed `any`, or a number
+  that may be null or absent, is still taken.
+- **`Cloned` follows the copy a watched frame makes, not `structuredClone`** (2026-12-23, scour `core.types.watch` D21, D22,
+  D25). The copy keeps functions, other values it cannot copy, and the symbol keys of plain records, so a debugger sees what
+  the host was given. The type cannot tell a function a record holds from a class's method, so either may be absent. It
+  cannot tell a class's getter from a field either: such a getter stays typed though the copy lacks it, since making every
+  field optional would misstate plain data, and running getters in the copy would run host code.
 - **A debugger's `knows` leaves out what only a role probe read** (2026-12-23, scour `core.mix.debug.watch` D132). A probe
   with a `role` is a side read that keeps nothing for later frames. Knowing its subject would mean linking a chain or
   keeping a set for it, so `knows` says it does not count. `subjects()` lists it while watched, since the watch records the read.

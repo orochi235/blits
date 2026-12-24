@@ -287,7 +287,7 @@ export function boundariesIn<I, O>(
   for (let b = nextBoundary(shared, own, from, 1); b < to; b = nextBoundary(shared, own, b, 1)) {
     out.push(b);
     if (out.length > most)
-      throw new RangeError(`blits: a trace reads at most ${most} points; this grid gives more`);
+      throw new RangeError(`blits: a trace reads at most ${most} times; this grid gives more`);
   }
   return out;
 }
