@@ -19,11 +19,8 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## 2026-12-22 — current work
 
-**3.0.0 is released** (2026-12-21, evening): engine and panel 3.0.0, quarks 0.19.0, tone 0.14.0, rapier 0.9.0. Before it, a
-v2.0.0-against-HEAD A/B read HEAD 1.01–1.05× on six rows, all inside shared-node noise
+Before 3.0.0, a v2.0.0-against-HEAD A/B read HEAD 1.01–1.05× on six rows, all inside shared-node noise
 (`bench/runs/2026-12-21-v2.0.0-vs-37c_b14-confirm.txt`); Mike chose to release over a solo bisect of that 2%.
-Speeding up `named` was tried and dropped: its profile has no safe cut (TODO, "Should a pose stop promising rest in
-every channel?", now [maintainer]).
 
 **Mike asked** (2026-12-22): "have the questions in the queue been triaged? all questions should go through triage and
 only the ones that don't have obvious answers should be kept".
@@ -32,18 +29,12 @@ only the ones that don't have obvious answers should be kept".
   progress; areas above the cut line are still to go). **Next:** once it finishes, read its new asks
   (`skulkr scour triage ls`, "triage asks a person") and rule every one a CLAUDE.md rule settles (correctness first; the
   demo rules) or a `docs/TODO.md` entry already covers (`filed --in`), with `skulkr-rule`. Keep only genuine calls of his.
-- Already ruled by hand this session: `filed` core.lanes.pull.trail D36 D37 D38 D40 D42, core.voice.records.held D13,
-  core.time.owner D21, core.history.unpage-voice D37 (each against its TODO entry); `fix` core.time.map D38,
-  core.time.owner D17, core.lanes.pull.trail D41, core.lanes.lane D9, site.src.live.guides.physics D28 (the `--why` of
-  each, in `docs/audits/scour/rulings.jsonl`, is the fixer's direction).
-- **Kept for Mike** (no rule settles them): core.gpu.wgsl.authored D42 (a tolerance for f32-packed Béziers),
-  core.mix.probe D36 (what the panel lists for early primitive reads), core.fling D86 (pointer capture vs clicks),
+- **Kept for the maintainer** (no rule settles them): core.fling D86 (pointer capture vs clicks),
   core.fling D92 (drag feel near `give`), core.fling D51 D93 (whether `checkPatch` walks a callable's data, reversing
   `b2fadb22c`). The ask list still prints the ones ruled by hand; `skulkr scour rule <area>` is what tells whether
   anything still awaits.
 - From 2026-12-21, maybe still open: cards q80–q88 on the "Scour rulings to make" artifact
-  (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd, answers in its `answers` collection), and fix 404 on
-  `core.time.owner` waiting to land (`skulkr scour land core.time.owner`, once Mike says).
+  (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd, answers in its `answers` collection).
 
 **Fix queue drain started** (2026-12-22, evening, "let's drain the skulkr fix queue"): `fix drain` alone did nothing,
 since the cut sat at the top (`fix-run.json` empty) and every area was below it. `skulkr scour fix run <13 areas>` put
@@ -51,12 +42,7 @@ them all above the cut, and the drain started on two lanes (log `~/.local/state/
 core.fling stays below the cut: it has no batches, only asks for Mike. Ruled `filed` against TODO entries: core.history.census D1,
 apps.playground.blits.load D178. **Next:** watch `skulkr scour fix ls`, and land finished runs once Mike says.
 
-**Done since:** the `fns` first-frame regression is fixed (`da1cff3bd`, 409 → 22 ms; `markSubject` looks off-lane
-voices up by subject). skulkr (`~/src/skulkr`, commits `38ff201`..`c6d1787`, unpushed) now triages every area with
-something awaiting a ruling by default, starting the drain when a fix run or delve ends; triage may rule `filed`
-against an existing `docs/TODO.md` entry; its brief rules by CLAUDE.md rules first and every ask must say why no rule
-settles it; the ask list drops ids ruled since. Mike asked for this default (2026-12-22): "make sure skulkr actually
-works that way by default". Its dashboard suite failed on one fleet node (`pref.ramp is not a function`, a stale
+skulkr's dashboard suite failed on one fleet node (`pref.ramp is not a function`, a stale
 linked library there, likely); unverified on another node.
 
 **TODO triage** (2026-12-22, "let's do a triage pass"): four agents checked every entry against the code; none was
@@ -69,11 +55,11 @@ tree (the scratchpad) while `onto do` syncs, or the upload hashes a file that is
 
 ## The 2026-12-16 batch
 
-**State:** 2.0.0 is released (2026-12-17), from the batch, the speed fixes and the 2.0 removals. Batch logs and
+Batch logs and
 scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here. Speed against 1.11.0, with
 causes, is in `bench/README.md`, "Regressions since v1.11.0".
 
-**Next:** consumers move to 2.0. weasel goes first (`alpo bump blits` there): its animator's peer is `^1.11.0`,
+**Next:** consumers move to 3.0. weasel's `main` has; on npm its animator's peer is still `^1.11.0`,
 which blocks any repo that installs it from npm. In this repo a root override stands in (`docs/TODO.md`).
 
 **Settled:** `mix.timing` stays (Mike: "ok do that"). Every read the batch changed was judged a
@@ -103,8 +89,8 @@ looked it over. The rest of his questions: `grep -n '\[maintainer\]' docs/TODO.m
 
 ## State
 
-- `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-17: engine and blits-panel
-  2.0.0, blits-quarks 0.18.0, blits-tone 0.13.0, blits-rapier 0.8.0.
+- `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-21: engine and blits-panel
+  3.0.0, blits-quarks 0.19.0, blits-tone 0.14.0, blits-rapier 0.9.0.
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
   first missing tag. Before tagging the engine it runs `test:gpu` on a fleet node onto picks (CI has no
