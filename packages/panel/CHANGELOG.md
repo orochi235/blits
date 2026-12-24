@@ -115,6 +115,9 @@ section here.
 - The outline and the circles show over an open dialog, popover or fullscreen element, and where their subjects are
   on a page whose root element is transformed, filtered or contained. A dialog hid them, and such a root moved and
   scaled them.
+- Where another watcher moves the mix on before the panel hears of a frame, the channels the host did not pull
+  plot as that frame had them, from history, or not at all. They plotted the newer frame's values, and the
+  voices' newer weights, at the older time.
 
 ## 3.0.0
 

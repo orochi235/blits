@@ -141,6 +141,44 @@ describe('the reads of one frame', () => {
   });
 });
 
+describe('a frame heard after another watcher moved the mix on', () => {
+  /** The first frame's sample, where a watcher before the panel's syncs once on hearing it. */
+  const late = (history: boolean, read: (m: Mix<string, Pose>) => void) => {
+    const { m, e } = made(history ? { history: { ms: 10_000, tape } } : {});
+    m.cue({
+      patch: patch<string, Pose>(1000, (p) => ({ x: p * 1000, y: p * 1000 }), {
+        writes: ['x', 'y'],
+      }),
+    });
+    let moved = false;
+    e.watch(() => {
+      if (moved) return;
+      moved = true;
+      m.sync(500);
+      m.probe(s);
+    });
+    const out: ReturnType<typeof sampleOf>[] = [];
+    e.watch((frame) => out.push(sampleOf(e, frame, s)));
+    m.sync(0);
+    m.sync(100);
+    read(m);
+    m.sync(200);
+    return out[0];
+  };
+
+  it('fills the channels the host did not pull from that frame, not the mix as it stands', () => {
+    const sample = late(true, pullX);
+    expect(sample?.now).toBe(100);
+    expect(sample?.values.x).toBeCloseTo(100, 6);
+    expect(sample?.values.y).toBeCloseTo(100, 6);
+    expect(sample?.weights).toEqual({});
+  });
+
+  it('leaves them out where the mix keeps no history to read it from', () => {
+    expect(Object.keys(late(false, pullX)?.values ?? {})).toEqual(['x']);
+  });
+});
+
 describe('the history a pick is plotted from', () => {
   const stage = (grid: number) => {
     const { m, e } = made({ history: { ms: 10_000, tape }, grid });
