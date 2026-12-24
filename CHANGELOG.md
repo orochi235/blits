@@ -8,6 +8,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A span's child whose `earliest` follows a sibling that freezes waits for it, as it did in 3.0.0.** In 3.1.0 the sibling
+  ended where the span did, so the fit placed the child at the span's own end, found it over budget, and could skip the sibling to its
+  last frame at once. A fit now reads an `earliest` with no mark cut by the span it is fitting or one over it.
+
+- **`marks` lists the `out` and `end` of a cue no anchor has placed from when its fade is set.** They came only once it had left, as
+  one mark at one time, so `project` read past where a cue anchored to them starts and left that cue out. An anchor on its `out` now
+  answers where the fade begins, as for a cue with a known start.
+
 - **A projection answers for a dropped subject as it would have without the drop.** One first asked about the subject after the drop met it
   afresh: a retargeted glide read 0, and a stepped patch its first state, though a projection is valid until the next sync or cue.
   A drop now has each projection made since then answer for that subject first, so a patch they read may be called in the drop.

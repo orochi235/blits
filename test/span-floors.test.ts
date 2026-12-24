@@ -45,6 +45,25 @@ describe('a span child with an earliest start', () => {
     expect(at(m, 'b', 'start')).toEqual([300]);
   });
 
+  it('waits on a sibling that freezes and so never ends, though their span ends', () => {
+    for (const nested of [false, true]) {
+      const m = mix<Row, Pose>(K);
+      m.sync(0);
+      const top = m.span({ duration: 2000 });
+      const s = nested ? m.span({ duration: 2000, owner: top }) : top;
+      const own = { patch: write(300), owner: s };
+      m.cue({ ...own, name: 'a', freeze: 'after' });
+      m.cue({ ...own, name: 'b', earliest: { after: 'a' } });
+      // Placed at the end of the span, it ran past the budget, and the fit skipped `a` to fit it.
+      expect(at(m, 'a', 'end')).toEqual([2000]);
+      expect(at(m, 'b', 'start')).toEqual([]);
+      for (const t of [150, 200]) {
+        m.sync(t);
+        expect(m.probe({ id: 'r' }).x).toBeCloseTo(t / 300, 9);
+      }
+    }
+  });
+
   it('waits on an anchor with no answer, with every child after it, then follows it', () => {
     const m = mix<Row, Pose>(K);
     m.sync(0);

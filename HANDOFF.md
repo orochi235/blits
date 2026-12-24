@@ -17,19 +17,21 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-24, later — D33 and D24 fixed
+## 2026-12-24, latest — D33, D24, and the twelve failures fixed
 
-**Mike asked** (2026-12-24): "anything in the handoff?", then "start", on fixing `core.voice.due` D33 and
-`core.history.tape.copy` D24 now rather than filing them. Both are on local `main`, not pushed.
+**Mike asked** (2026-12-24): fix `core.voice.due` D33 and `core.history.tape.copy` D24 now rather than file them, then
+"resume", which took up the twelve failing tests outside the normal suite. All are on local `main`, not pushed.
 
-- **What changed** is in `CHANGELOG.md`, Unreleased, and why in `docs/decisions.md` (the last two under Behavior). They came after 3.1.0,
-  which another session released the same day.
-- **Checked on the fleet:** the whole gate passes merged with 3.1.0. The lanes-off suite and the hardening fuzz fail 12 tests, and
-  the same 12, seed for seed, at `f8f3bd1f2`. They are at the top of `docs/TODO.md`.
+- **What changed** is in `CHANGELOG.md`, Unreleased, and why in `docs/decisions.md` (the last entries under Behavior). Two of the
+  causes shipped in 3.1.0.
+- **Checked on the fleet:** the suite with typecheck and lint, the lanes-off suite, and the hardening fuzz all pass. Four of the
+  twelve were tests that assumed lanes. `determinism.test.ts` had also been running out of memory partway, so its seek checks never
+  finished: read the hardening run's file count, not only its failures.
+- **A bisect over merges needs one branch at a time.** `git rev-list` flattens them, and named the wrong commit here.
 - **Not measured:** speed. A drop with no projection outstanding pays one null check, and a cue that anchors or enters a span
   scans the mix's spans. A/B `churn^` and a span-heavy row before the next release.
-- **Next:** the 12 failures, or the seven defects still waiting on Mike: core.fling D86 D92, core.gpu.table D21,
-  core.fold.contribution D50, apps.playground.blits.stages D14, and apps.playground.blits.load D174 D177.
+- **Next:** the seven defects waiting on Mike: core.fling D86 D92, core.gpu.table D21, core.fold.contribution D50,
+  apps.playground.blits.stages D14, and apps.playground.blits.load D174 D177.
 
 ## 2026-12-24 — landings, and GitHub's two checks
 

@@ -108,7 +108,9 @@ function answer<I, O>(
     return all && known.floor !== undefined ? { ...known, lower } : known;
   }
   const { query, mark, shift: by } = a;
-  const picked = pickMark(mix, query, mark, self);
+  // A span's fit reads `earliest`, so it asks for no mark that fit decides.
+  const uncut = path.startsWith('earliest') && o !== null ? o : false;
+  const picked = pickMark(mix, query, mark, self, uncut);
   const t = picked.answer();
   if (t === undefined || t === null || t === Infinity) {
     const now = Number.isNaN(mix.sampled) ? -Infinity : localNow(mix, self);
@@ -199,6 +201,7 @@ function pickMark<I, O>(
   key: string | Query,
   mark: MarkName,
   self: Voice<I, O>,
+  uncut: Voice<I, O> | false,
 ): Pick {
   const q = typeof key === 'string' ? { name: key } : key;
   const score = q.score ?? self.spec.score;
@@ -240,7 +243,8 @@ function pickMark<I, O>(
     }
     if (score === undefined || m.projecting || mix.projecting) {
       for (const v of [...m.gone, ...m.cued])
-        if (matches(v)) picked.take(v.id, markOf(m, v, mark), v.state === 'done', sibling(v));
+        if (matches(v))
+          picked.take(v.id, markOf(m, v, mark, uncut), v.state === 'done', sibling(v));
       continue;
     }
     const cued = scored(m, score);
@@ -255,8 +259,9 @@ function pickMark<I, O>(
     // `next` asks what is still ahead of now, which a running pick cannot keep.
     if (resolver === 'next') {
       for (const v of cued)
-        if (matches(v)) picked.take(v.id, markOf(m, v, mark), false, sibling(v));
-      for (const v of list) if (matches(v)) picked.take(v.id, markOf(m, v, mark), true, sibling(v));
+        if (matches(v)) picked.take(v.id, markOf(m, v, mark, uncut), false, sibling(v));
+      for (const v of list)
+        if (matches(v)) picked.take(v.id, markOf(m, v, mark, uncut), true, sibling(v));
       continue;
     }
     const fold = foldOf(m, list, key, mark, self, resolver);
@@ -273,7 +278,7 @@ function pickMark<I, O>(
       for (const v of cued) {
         if (!matches(v)) continue;
         if (v.owner !== null || v.holding !== null || v.fitting !== null) keeps = false;
-        live.take(v.id, markOf(m, v, mark), false, sibling(v));
+        live.take(v.id, markOf(m, v, mark, uncut), false, sibling(v));
       }
       fold.live = live;
       fold.liveOf = keeps ? m.cued : null;
@@ -284,11 +289,11 @@ function pickMark<I, O>(
     for (; fold.seen < list.length; fold.seen++) {
       const v = list[fold.seen] as Voice<I, O>;
       if (!matches(v)) continue;
-      if (v.owner === null) fold.pick.take(v.id, markOf(m, v, mark), true);
+      if (v.owner === null) fold.pick.take(v.id, markOf(m, v, mark, uncut), true);
       else fold.owned.push(v);
     }
     picked.merge(fold.pick);
-    for (const v of fold.owned) picked.take(v.id, markOf(m, v, mark), true, sibling(v));
+    for (const v of fold.owned) picked.take(v.id, markOf(m, v, mark, uncut), true, sibling(v));
   }
   for (const a of mix.announced)
     if (hears(a, q, score, anywhere, self.owner === null, mix.slot) && mix.clock.keeps(a))

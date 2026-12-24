@@ -216,6 +216,50 @@ it('lists when a voice no anchor had placed was canceled, and no start', () => {
   }
 });
 
+describe('a voice no anchor has placed, set to fade', () => {
+  const cues = () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+    m.cue({ name: 'open', patch: still, loop: true });
+    m.sync(0);
+    const h = m.cue({ name: 'h', patch: still, anchor: { start: { of: 'open', mark: 'out' } } });
+    const after = m.cue({ patch: still, anchor: { start: { of: 'h', mark: 'end' } } });
+    const read = (of: Handle<Part>) =>
+      m
+        .marks(-1, 1000)
+        .filter((k) => k.voice === of.id)
+        .map((k) => [k.mark, k.timestamp]);
+    return { m, h, after, read };
+  };
+
+  it('lists its out and end from when the fade is set, and the same once it has left', () => {
+    for (const at of [50, 100]) {
+      const { m, h, after, read } = cues();
+      m.sync(50);
+      h.fade(at === 50 ? { over: 40 } : { over: 40, at });
+      const marks = [
+        ['out', at],
+        ['end', at + 40],
+      ];
+      expect(read(h)).toEqual(marks);
+      m.sync(60);
+      expect(read(after)[0]).toEqual(['start', at + 40]);
+      for (const t of [100, 120, 200]) {
+        m.sync(t);
+        expect(read(h)).toEqual(marks);
+      }
+      expect(read(after)[0]).toEqual(['start', at + 40]);
+    }
+  });
+
+  it('takes them back when it rises before it has left', () => {
+    const { m, h, read } = cues();
+    m.sync(50);
+    h.fade({ over: 40, at: 100 });
+    h.rise();
+    expect(read(h)).toEqual([]);
+  });
+});
+
 describe('marks under an owner that leaves first', () => {
   const child = (m: Mix<Part, Pose>, h: Handle<Part>) =>
     Object.fromEntries(
