@@ -47,6 +47,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkPatch` refuses a `clone` that copies a view on a `SharedArrayBuffer` onto an ordinary buffer, where `Atomics.wait` on it throws.
+
 - `checkPatch` refuses a `clone` that shares a frozen callback and copies an object the callback also holds. The state held one object in two
   places, and the copy held two.
 

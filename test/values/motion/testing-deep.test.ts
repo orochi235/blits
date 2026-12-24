@@ -729,3 +729,17 @@ it('sees an alias a copy breaks where the two share the object that hides it', (
     'clone() gives a state unequal to the one it was given',
   ]);
 });
+
+it('refuses a copy of a view on shared memory that is not on shared memory', () => {
+  const state = () => ({ view: new Int32Array(new SharedArrayBuffer(8), 4) });
+  const unshared = cloning(state, ({ view }) => ({ view: Int32Array.from(view) }) as never);
+  expect(checkPatch(unshared, { subject: {} })).toEqual([
+    'clone() gives a state unequal to the one it was given',
+  ]);
+  const compact = cloning(state, ({ view }) => {
+    const copy = new Int32Array(new SharedArrayBuffer(view.byteLength));
+    copy.set(view);
+    return { view: copy };
+  });
+  expect(checkPatch(compact, { subject: {} })).toEqual([]);
+});

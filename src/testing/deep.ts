@@ -274,7 +274,8 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
  * maps, sets and typed arrays by contents in order, other objects by prototype and every own
  * property, and where one holds an object in two places the other must too. A view compares by the
  * bytes it views, wherever they lie in its buffer, unless the buffer is held some other way too or
- * carries properties of its own: then the buffers and the view's place in them must match. A function compares by the data it carries and by its code: the same function, or,
+ * carries properties of its own: then the buffers and the view's place in them must match. Either
+ * way both buffers must be shared ones or neither. A function compares by the data it carries and by its code: the same function, or,
  * where both carry data, one that reads the same (`sameCode`). With `origins`, `b` is a snapshot
  * taken of `a`: buffers always must match, and a method swapped on a function goes unseen.
  */
@@ -359,7 +360,8 @@ export function equal(
       if (!ArrayBuffer.isView(y)) return false;
       const a = viewOf(x);
       const b = viewOf(y);
-      if (a.name !== b.name || a.length !== b.length) return false;
+      if (a.name !== b.name || a.length !== b.length || brand(a.buffer) !== brand(b.buffer))
+        return false;
       if (
         origins !== undefined ||
         Reflect.ownKeys(a.buffer).length > 0 ||
