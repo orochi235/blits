@@ -12,6 +12,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   depth, while a copy of it played the new one. Such a write now throws. Copy the patch with a `wave` of its own to change it,
   as `{ ...patch, wave: { ...patch.wave, depth: { x: 5 } } }`; the options object given to `wave` is left alone.
 
+- **`Cloned` types a function as itself, and a field holding one as possibly absent.** A watched pose keeps the functions a channel or a
+  record holds, but its type left them out, so a debugger could not read them. A class's methods, which the copy does lose, are now
+  typed as possibly absent too.
+
 - **A `wave`'s `depth` takes no symbol channel.** The types let one through, and the wave then left it out of its `writes` and its
   delta without a word. It is now a type error, and `wave`, or `cue` for a copy, throws.
 - **`overlay()`, `softLight()`, `hardLight()`, `difference()`, and the other ordered blend modes return an

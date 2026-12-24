@@ -197,8 +197,9 @@ export interface WatchedFrame<I, O> {
 export interface Probed<I, O> {
   subject: I;
   /**
-   * A copy of the pose the probe returned, made as `structuredClone` makes one: plain data, so a
-   * channel value that is a class instance comes back without its methods.
+   * A copy of the pose the probe returned, which later writes to that pose do not reach. What cannot
+   * be copied, as a function, is the host's own value, and a channel value that is a class instance
+   * normally comes back without its class: see {@link Cloned}.
    */
   pose: Cloned<O>;
   /** The role it asked for alone, as {@link ProbeOptions | `role`} gives it; absent for a probe of the whole pose. */
@@ -211,13 +212,23 @@ export interface Probed<I, O> {
 }
 
 /**
- * What `structuredClone` makes of a `T`: its data, without methods or a prototype of its own.
- * Arrays, typed arrays, dates, maps, and sets keep their kind.
+ * A debugger's copy of a `T`. Arrays, typed arrays, dates, maps, and sets keep their kind, and a plain
+ * record or array keeps its enumerable symbol keys. A value that cannot be copied, as a function, is
+ * kept as it is, and a field whose getter throws is left out.
+ *
+ * A class instance is copied as `structuredClone` copies it, to its own fields without its class, or
+ * kept as it is where `structuredClone` refuses it. So a callable field may be absent: a function a
+ * record holds is kept, and a method of a class is lost, which the type cannot tell apart. Nor can it
+ * tell a getter a class defines from a field: one is typed here, but absent from the copy.
  *
  * @category mix
  */
-export type Cloned<T> = T extends (...args: never[]) => unknown
-  ? never
+export type Cloned<T> = T extends
+  | ((...args: never[]) => unknown)
+  | (abstract new (
+      ...args: never[]
+    ) => unknown)
+  ? T
   : T extends Map<infer K, infer V>
     ? Map<Cloned<K>, Cloned<V>>
     : T extends ReadonlyMap<infer K, infer V>
@@ -253,6 +264,10 @@ export type Cloned<T> = T extends (...args: never[]) => unknown
                       [K in keyof T as T[K] extends (...args: never[]) => unknown
                         ? never
                         : K]: Cloned<T[K]>;
+                    } & {
+                      [K in keyof T as T[K] extends (...args: never[]) => unknown ? K : never]?:
+                        | T[K]
+                        | undefined;
                     }
                   : T;
 

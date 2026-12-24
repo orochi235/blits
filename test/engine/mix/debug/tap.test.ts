@@ -1,15 +1,15 @@
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import { createHistory as tape } from '@weasel-js/history';
-import { describe, expect, it } from 'vitest';
-import { kit, sum, vec } from '../../../../src/engine/fold/channels.js';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { kit, last, sum, vec } from '../../../../src/engine/fold/channels.js';
 import { seekTo } from '../../../../src/engine/history/seek/seek.js';
 import { taps } from '../../../../src/engine/mix/debug/tap.js';
 
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
-import type { Mix, Watched, WatchedFrame } from '../../../../src/types.js';
+import type { Cloned, Mix, Watched, WatchedFrame } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -340,7 +340,7 @@ it('leaves out a column the host pulled no array for, and types it as possibly a
   m.close();
 });
 
-it("types a watched pose as the plain data a clone of it is, without a channel value's methods", () => {
+it("types a method of a watched pose's channel value as possibly absent, as its copy loses it", () => {
   class Tint {
     constructor(readonly hue: number) {}
     shifted(by: number) {
@@ -353,8 +353,29 @@ it("types a watched pose as the plain data a clone of it is, without a channel v
     pose: structuredClone({ tint: new Tint(10) }),
   };
   expect(probed.pose.tint.hue).toBe(10);
-  // @ts-expect-error: the clone has no methods.
+  // @ts-expect-error: the copy may have no methods.
   expect(() => probed.pose.tint.shifted(1)).toThrow(TypeError);
+});
+
+it('types the functions a watched pose keeps, in a channel and in a record', () => {
+  const ease = (p: number) => p * 2;
+  type Held = { ease?: (p: number) => number; made?: { by: (p: number) => number; n: number } };
+  const m = mix<Part, Held>(kit<Held>({ ease: last(), made: last() }));
+  const given = patch<Part, Held>(100, () => ({ ease, made: { by: ease, n: 1 } }), {
+    writes: ['ease', 'made'],
+  });
+  m.cue({ patch: given, start: 0 });
+  const frames: WatchedFrame<Part, Held>[] = [];
+  entryOf(m).watch((f) => frames.push(f));
+  m.sync(0);
+  m.probe(a);
+  m.sync(10);
+  const pose = frames[0]?.probed[0]?.pose;
+  expect(pose?.ease?.(2)).toBe(4);
+  expect(pose?.made?.by?.(3)).toBe(6);
+  expectTypeOf<Cloned<typeof ease>>().toEqualTypeOf<typeof ease>();
+  expectTypeOf<Cloned<{ by: typeof ease }>['by']>().toEqualTypeOf<typeof ease | undefined>();
+  m.close();
 });
 
 it('leaves a watched frame intact when a held clock cannot step', () => {
