@@ -1,0 +1,90 @@
+{
+ "run": 533,
+ "areas": [
+  {
+   "area": "site.src.live.guides.debugging",
+   "ledgerCommit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a5bc0e3508dc04598e467a6b114524254b40c8eb",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/debugging.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/debugging.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/debugging.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/debugging.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] lamp controls change the held pose without recording it (scour): fixed 7ca870743. A new `unrecorded(mix)` helper in `site/src/live/play.ts` turns off Hop, Stop idle and the scrubbing guide's dots while a debugger holds the mix behind recorded calls. The click handlers return early on it too. At the tape's live end they still work.",
+       "sha": "7ca870743"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] debugging demo never recognizes the mounted panel (scour): fixed a5bb059da. This is not D14's rule again: the panel's mount point moved after that fix. The lookup no longer depends on the parent, and the test calls the real `mount()`, so another move fails it.",
+       "sha": "a5bb059da"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] readout omits a newly queued Hop (scour): fixed 85580cd2b",
+       "sha": "85580cd2b"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] frame updates clear a text selection in the readout (scour): fixed 85580cd2b, in the same commit as D18 because both rewrite the same lines.",
+       "sha": "85580cd2b"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour533-site.src.live.guides.debugging-b1",
+     "verify": {
+      "ok": true,
+      "files": 5,
+      "testFiles": {
+       "failed": 0,
+       "passed": 8,
+       "total": 8
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7555726,
+     "minutes": 12.897033333333333
+    }
+   ]
+  }
+ ],
+ "commit": "a5bc0e3508dc04598e467a6b114524254b40c8eb",
+ "on": "main",
+ "started": "2026-12-24T21:11:03.551Z"
+}
