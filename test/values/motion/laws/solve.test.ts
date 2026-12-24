@@ -163,6 +163,18 @@ it.each([0, 0.1])(
   },
 );
 
+it('finds the first landing of many undamped axes swinging alike', () => {
+  const axes = 32;
+  const run = solveSpring({
+    from: new Array(axes).fill(1),
+    to: new Array(axes).fill(0),
+    stiffness: 0.25,
+    damping: 0,
+    settle: 0.5,
+  });
+  expect(run.landsIn(0)).toBeCloseTo((Math.PI / 3 / 0.5) * 1000, 3);
+});
+
 it('finds no landing when undamped axes have no simultaneous settling window', () => {
   const x = 1.2 / Math.sqrt(2);
   const run = solveSpring({

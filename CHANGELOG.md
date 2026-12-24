@@ -57,6 +57,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **An undamped spring over many axes finds its landing without running out of memory.** Where an axis's two settling windows met at one phase,
+  each further axis doubled the windows kept, so 32 axes swinging alike hung.
+
 - **An undamped `solveSpring` released at its goal reads as that goal at `Infinity`.** It wrote NaN for the value and the velocity.
 
 - **A `blend`'s read moves whole when `pull` gives a subject a new number.** The selector's input revision stayed behind, so the moved read could
