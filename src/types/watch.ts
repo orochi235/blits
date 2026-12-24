@@ -253,7 +253,11 @@ export type Cloned<T> = T extends
                   | BigUint64Array
                   | DataView,
                   { readonly [Symbol.toStringTag]: K }
-                >
+                > extends infer V
+                ? [V] extends [never]
+                  ? T
+                  : V
+                : never
               : T
             : T extends ArrayBuffer | Date | RegExp
               ? T

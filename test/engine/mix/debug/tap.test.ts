@@ -378,6 +378,19 @@ it('types the functions a watched pose keeps, in a channel and in a record', () 
   m.close();
 });
 
+it('types the copy of a typed array the package has no name for as that array', () => {
+  // As a later lib declares it: ES2022, which the package compiles with, has none.
+  interface Float16 extends ArrayBufferView {
+    readonly length: number;
+    readonly [Symbol.toStringTag]: 'Float16Array';
+  }
+  class Samples extends Float32Array {
+    readonly unit = 'ms';
+  }
+  expectTypeOf<Cloned<Float16>>().toEqualTypeOf<Float16>();
+  expectTypeOf<Cloned<Samples>>().not.toHaveProperty('unit');
+});
+
 it('leaves a watched frame intact when a held clock cannot step', () => {
   const m = mix<Part, Pose>(K);
   m.sync(0);

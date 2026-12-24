@@ -43,6 +43,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Cloned` types the copy of a `Float16Array`, or any typed array newer than the package knows, as that array. It was `never`, so a
+  watcher could not read it.
+
 - Keys retargeted with a function for an `ease` leave at the speed the subject had however steeply the function starts, as with the same
   curve written as `linear`. A start slope over 1000 was taken for a jump, and the keys set off at their own speed.
 
