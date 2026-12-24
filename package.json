@@ -92,7 +92,7 @@
     "apps/*"
   ],
   "overrides": {
-    "@msb235/blits": "3.0.0",
+    "@msb235/blits": "3.1.0",
     "css-what": "^8.1.0"
   }
 }
