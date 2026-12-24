@@ -505,6 +505,8 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   `apps.playground.app.drafting` D30, D52): the text as typed where a voice, group or announced mark carries exactly
   that, else trimmed where one carries that, else as typed. The tags editor trims, but an imported tag may hold outer
   spaces, so always trimming makes one tag unreachable and never trimming misses the other when pasted with a space.
+  Whether it takes only one tag is a control of its own (scour `apps.playground.app.EventsPanel` D22), so an empty tag
+  field means the empty tag, which an imported voice may carry, and never every voice.
 
 ## GPU stagger clock edges
 

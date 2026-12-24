@@ -16,12 +16,19 @@ import { ms } from './ms';
 
 const BOOKER = resolveConfigSchema(
   f.schema({
+    only: f
+      .boolean(false)
+      .label('only one tag')
+      .describe('Books and drains only the voices, groups and announced marks carrying one tag')
+      .render(fieldRow({ layout: 'inline', name: 'book and drain only one tag' })),
+    // The empty tag is a tag like any other, which an imported composition can carry.
     tag: f
       .string('')
-      .label('book and drain only the tag')
-      .placeholder('every voice and group')
+      .label('tag')
+      .placeholder('the empty tag')
       .describe(docOf('Mix.drain') ?? '')
-      .render(fieldRow({ layout: 'block', span: true })),
+      .showIf((c) => c.only === true)
+      .render(fieldRow({ layout: 'block', span: true, name: 'tag to book and drain' })),
     ahead: f
       .number(AHEAD)
       .label('book ahead')
@@ -208,8 +215,9 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
     .filter((mark) => mark.score === undefined || !built.soloScores.has(mark.score));
   const write = (path: string, value: unknown) => {
     if (path === 'name') setName(String(value));
-    if (path === 'tag') {
-      player.setTag(tagIn(comp, String(value)) || undefined);
+    if (path === 'only' || path === 'tag') {
+      const text = path === 'tag' ? String(value) : '';
+      player.setTag(value === false ? undefined : tagIn(comp, text));
       onActed();
     }
     // blits' default is kept as no value, so a composition goes on following it.
@@ -228,6 +236,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
           layout="inline"
           schema={BOOKER}
           config={{
+            only: events.tag !== undefined,
             tag: events.tag ?? '',
             ahead: comp.book?.ahead ?? AHEAD,
             own: comp.book?.clock !== undefined,
