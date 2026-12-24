@@ -35,7 +35,8 @@ export function ExprInput({
     idle.stop();
     if (!composing.current) send();
   };
-  const idle = useIdleSettle(commit);
+  // Turned off, it drops a wait already begun; on, the kit's own setting still has its say.
+  const idle = useIdleSettle(commit, settleOnIdle ? undefined : false);
   const key = (e: KeyboardEvent) => {
     if (composing.current || e.nativeEvent.isComposing) return;
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -63,7 +64,7 @@ export function ExprInput({
       errorMessage={error ?? undefined}
       onChange={(next) => {
         setDraft(next);
-        if (settleOnIdle && !composing.current) idle.typed();
+        if (!composing.current) idle.typed();
       }}
       onCompositionStart={() => {
         composing.current = true;
@@ -71,7 +72,7 @@ export function ExprInput({
       }}
       onCompositionEnd={() => {
         composing.current = false;
-        if (settleOnIdle) idle.typed();
+        idle.typed();
       }}
       onBlur={commit}
       onKeyDown={key}
