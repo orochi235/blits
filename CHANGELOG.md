@@ -57,6 +57,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A function used as a subject is let go once the host drops it.** Motion patches and lanes held each one, and its run, for good.
+
 - **A patch whose `writes` names a channel by a number is found by it.** With `writes: [0]`, `describe()` left the channel out of the voice's
   `writes`, and an anchor to `{ writes: '0' }` missed the voice, playing or departed.
 
