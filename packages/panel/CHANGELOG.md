@@ -90,6 +90,8 @@ section here.
   picks the subject the button is or is inside, and otherwise the button works and picking stays armed.
 - A `subscribe` that throws because the app's `labelOf` did no longer calls the subscriber first, with part of
   the state.
+- A `dispose` made from inside a subscriber lets the event it was made on reach every other subscriber, then
+  sends what taking the panel off raises. The others heard that first, and never the event itself.
 
 ## 3.0.0
 

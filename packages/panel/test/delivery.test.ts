@@ -153,6 +153,23 @@ describe("the agent's events", () => {
     expect(kinds(seen)).toEqual(['mixes']);
   });
 
+  it('reach every subscriber before those of a dispose one of them makes', () => {
+    const { a } = setup();
+    a.send({ kind: 'arm', on: true });
+    a.subscribe((e) => {
+      if (e.kind === 'circles' && e.on) a.dispose();
+    });
+    const seen: Event[] = [];
+    a.subscribe((e) => seen.push(e));
+    seen.length = 0;
+    a.send({ kind: 'circles', on: true });
+    a.send({ kind: 'circles', on: false });
+    expect(seen.slice(seen.findIndex((e) => e.kind === 'circles'))).toEqual([
+      { kind: 'circles', on: true },
+      { kind: 'arming', on: false },
+    ]);
+  });
+
   it('say a pick on the page ended only once the pick is made', () => {
     const el = document.body.appendChild(document.createElement('i'));
     const m = made('click-a', el);

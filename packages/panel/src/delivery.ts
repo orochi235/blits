@@ -92,10 +92,18 @@ export class Delivery {
     this.pending.length = 0;
   }
 
-  /** Delivers what is waiting now, inside a unit or not, and lets every subscriber go. */
+  /**
+   * Delivers what is waiting now, inside a unit or not, and lets every subscriber go. Called from
+   * inside a subscriber, it returns first: the event going out reaches the rest of them, then what
+   * is waiting does, and then they are let go.
+   */
   end(): void {
     this.ended = true;
-    this.drain();
+    if (!this.draining) this.drain();
+  }
+
+  /** Lets every subscriber go at once, whatever is waiting or going out. */
+  private release(): void {
     for (const sub of this.subscribers) sub.live = false;
     this.subscribers = [];
   }
@@ -106,7 +114,6 @@ export class Delivery {
   }
 
   private drain(): void {
-    const outer = this.draining;
     this.draining = true;
     for (let next = this.pending.shift(); next !== undefined; next = this.pending.shift()) {
       const { event, to, failed } = next;
@@ -118,6 +125,7 @@ export class Delivery {
         failed,
       );
     }
-    this.draining = outer;
+    this.draining = false;
+    if (this.ended) this.release();
   }
 }
