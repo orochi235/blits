@@ -57,6 +57,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `blend`'s read moves whole when `pull` gives a subject a new number.** The selector's input revision stayed behind, so the moved read could
+  be made again, or an answer from before an input changed taken as current.
+
 - **A function used as a subject is let go once the host drops it.** Motion patches and lanes held each one, and its run, for good.
 
 - **A patch whose `writes` names a channel by a number is found by it.** With `writes: [0]`, `describe()` left the channel out of the voice's

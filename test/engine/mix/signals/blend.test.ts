@@ -1,8 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
-import type { Blend } from '../../../../src/engine/mix/signals/blend.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import { type Blend, moveRead, UNREAD } from '../../../../src/engine/mix/signals/blend.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../../src/engine/mix/signals/signals.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
@@ -21,6 +21,50 @@ const holds = (v: number) => patch<Part, Pose>(0, () => ({ crawl: v }), { writes
 /** The blend the mix's first voice belongs to. */
 const blendIn = (m: unknown): Blend<Part, Pose> =>
   (m as { cued: Voice<Part, Pose>[] }).cued[0]?.blend?.of as Blend<Part, Pose>;
+
+describe("a blend's lane read of a subject given a new number", () => {
+  /** A blend read on lanes for subjects 0 to 2, and what lanes would now take as the read at `slot`. */
+  const setup = () => {
+    const m = mix<Part, Pose>(K, { lanes: true });
+    const k = level<Part>(0);
+    m.sync(0);
+    m.blend([holds(0), holds(10)], (s, setting) => k(s, setting) + Number(s.id) / 10);
+    const parts = ['0', '1', '2'].map((id) => ({ id }));
+    for (const t of [16, 32]) {
+      m.sync(t);
+      for (const p of parts) m.probe(p);
+    }
+    const mixer = m as unknown as Mixer<Part, Pose>;
+    const second = mixer.cued[1] as Voice<Part, Pose>;
+    const move = (from: number, to: number) => moveRead(blendIn(m), mixer.frame, from, to);
+    return { m, k, parts, move, read: (slot: number) => mixer.laneRead(second, slot) };
+  };
+
+  it('moves with the inputs it was read under', () => {
+    const { m, k, parts, move, read } = setup();
+    const of = blendIn(m);
+    // Slot 1 as it stands for a subject dropped before the last change to the selector's input.
+    of.inputs[1] = -1;
+    move(2, 1);
+    expect(read(1)).toBeCloseTo(0.2, 12);
+    expect(read(2)).toBe(UNREAD);
+    m.sync(48);
+    for (const p of parts) m.probe(p);
+    of.inputs[2] = (of.inputs[2] as number) - 1;
+    k.set(0.5);
+    move(2, 0);
+    expect(read(0)).toBe(UNREAD);
+  });
+
+  it('keeps later reads after a move that makes room', () => {
+    const { m, move, read } = setup();
+    const of = blendIn(m);
+    const to = of.frames.length;
+    move(2, to);
+    expect(read(to)).toBeCloseTo(0.2, 12);
+    expect(of.inputs.length).toBe(of.frames.length);
+  });
+});
 
 describe('a blend after a drop', () => {
   it('holds the dropped subject no longer', () => {
