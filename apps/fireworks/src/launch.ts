@@ -25,9 +25,9 @@ export interface Launcher {
    * Call each frame after the mix syncs. It launches a shell for each beat of the voice that keeps
    * launching, once: a beat a seek back plays again gets the shell the mix cues again from its
    * tape, and a new one only where a call since cut that cue off. A shell gives its whistle back
-   * as its rise ends, and a seek back into its rise borrows one again. A shell over keeps its sparks
-   * until history can no longer reach its end, and the next launch lets it go: a drop in a frame
-   * would cut off the tape ahead of a seek back.
+   * as its rise ends, before a beat on that frame launches another, and a seek back into its rise
+   * borrows one again. A shell over keeps its sparks until history can no longer reach its end, and
+   * the next launch lets it go: a drop in a frame would cut off the tape ahead of a seek back.
    */
   tend(): void;
 }
@@ -41,8 +41,6 @@ interface Flight<W> {
   whistled: boolean;
   /** Mix time it was first seen over, since it last played. */
   over: number | undefined;
-  /** Over for longer than history reaches, so the next launch lets it go. */
-  expired: boolean;
 }
 
 /** The beat a shell was launched on: the pacing voice's id and its pass. */
@@ -68,7 +66,7 @@ export function createLauncher<W>(m: Mix<Shell, Pose>, opts: LaunchOptions<W>): 
   /** Lets go of every shell over for longer than history reaches. */
   const expire = () => {
     for (const [s, f] of flights) {
-      if (!f.expired) continue;
+      if (f.over === undefined || m.now - f.over <= HISTORY_MS) continue;
       sparks.detach(s);
       m.drop(s);
       flights.delete(s);
@@ -85,7 +83,6 @@ export function createLauncher<W>(m: Mix<Shell, Pose>, opts: LaunchOptions<W>): 
       whistle: undefined,
       whistled: false,
       over: undefined,
-      expired: false,
     };
     whistle(s, f);
     f.whistled = f.whistle !== undefined;
@@ -112,19 +109,13 @@ export function createLauncher<W>(m: Mix<Shell, Pose>, opts: LaunchOptions<W>): 
   return {
     launch,
     tend() {
-      pace();
       for (const [s, f] of flights) {
         if (rising(f.voices)) {
           if (f.whistled && f.whistle === undefined) whistle(s, f);
         } else silence(s, f);
-        if (f.voices.bloom.state !== 'done') {
-          f.over = undefined;
-          f.expired = false;
-          continue;
-        }
-        f.over = Math.min(f.over ?? m.now, m.now);
-        f.expired = m.now - f.over > HISTORY_MS;
+        f.over = f.voices.bloom.state === 'done' ? Math.min(f.over ?? m.now, m.now) : undefined;
       }
+      pace();
     },
   };
 }
