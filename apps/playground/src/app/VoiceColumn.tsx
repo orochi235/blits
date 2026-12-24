@@ -33,6 +33,8 @@ export interface VoiceColumnProps {
   comp: Composition;
   onComp: (c: Composition) => void;
   onOpen: (c: Composition) => void;
+  /** A file was chosen to open: `useComposition`'s `requestOpen`. */
+  onRequestOpen: () => () => boolean;
   voice: Voice | undefined;
   /** The selected group, shown in place of a voice. */
   group: Group | undefined;
@@ -76,7 +78,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
           onAction={p.onAddGroup}
         />
         <Button onClick={p.onShare}>share</Button>
-        <FileButtons comp={p.comp} onOpen={p.onOpen} />
+        <FileButtons comp={p.comp} onOpen={p.onOpen} onRequest={p.onRequestOpen} />
         {p.shared?.copied && <span role="status">link copied</span>}
       </div>
       {p.shared && !p.shared.copied && (

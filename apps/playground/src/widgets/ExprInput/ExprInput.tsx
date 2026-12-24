@@ -31,11 +31,20 @@ export function ExprInput({
 }: ExprInputProps) {
   const { draft, setDraft, commit: send, revert } = useDraft(value, onCommit, commitContext);
   const composing = useRef(false);
+  /** Focus has left the field, so what an IME still puts in it is committed as it lands. */
+  const left = useRef(false);
   const commit = () => {
     idle.stop();
     if (!composing.current) send();
   };
-  const idle = useIdleSettle(commit);
+  // Turned off, it drops a wait already begun; on, the kit's own setting still has its say.
+  const idle = useIdleSettle(commit, settleOnIdle ? undefined : false);
+  /** After a change: commits it in a field already left, else once typing rests. */
+  const changed = () => {
+    if (composing.current) return;
+    if (left.current) commit();
+    else idle.typed();
+  };
   const key = (e: KeyboardEvent) => {
     if (composing.current || e.nativeEvent.isComposing) return;
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -63,7 +72,7 @@ export function ExprInput({
       errorMessage={error ?? undefined}
       onChange={(next) => {
         setDraft(next);
-        if (settleOnIdle && !composing.current) idle.typed();
+        changed();
       }}
       onCompositionStart={() => {
         composing.current = true;
@@ -71,9 +80,15 @@ export function ExprInput({
       }}
       onCompositionEnd={() => {
         composing.current = false;
-        if (settleOnIdle) idle.typed();
+        changed();
       }}
-      onBlur={commit}
+      onFocus={() => {
+        left.current = false;
+      }}
+      onBlur={() => {
+        left.current = true;
+        commit();
+      }}
       onKeyDown={key}
     />
   );

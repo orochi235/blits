@@ -1,4 +1,4 @@
-import { tiling } from '@stress/paint';
+import { fillTiles } from '@stress/paint';
 
 /** The lowest and highest reading the fallback view has seen. */
 export interface Range {
@@ -20,7 +20,7 @@ const INVALID = '#c33';
  * far. Widens `range` to take in `values`.
  */
 export function drawGrid(
-  ctx: Pick<CanvasRenderingContext2D, 'fillStyle' | 'fillRect'>,
+  ctx: Pick<CanvasRenderingContext2D, 'fillStyle' | 'fillRect' | 'getTransform'>,
   values: Float64Array,
   w: number,
   h: number,
@@ -36,15 +36,10 @@ export function drawGrid(
   const scale = Number.isFinite(hi - lo) ? 1 : 0.5;
   const low = lo * scale;
   const span = hi > lo ? hi * scale - low : 1;
-  const { cols, rows } = tiling(n, w, h);
-  const cw = w / cols;
-  const ch = h / rows;
-  for (let i = 0; i < n; i++) {
+  fillTiles(ctx, n, w, h, (i) => {
     const v = values[i] as number;
-    if (Number.isFinite(v)) {
-      const g = Math.round(255 * ((v * scale - low) / span));
-      ctx.fillStyle = `rgb(${g} ${g} ${g})`;
-    } else ctx.fillStyle = INVALID;
-    ctx.fillRect((i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
-  }
+    if (!Number.isFinite(v)) return INVALID;
+    const g = Math.round(255 * ((v * scale - low) / span));
+    return `rgb(${g} ${g} ${g})`;
+  });
 }

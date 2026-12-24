@@ -49,16 +49,22 @@ function FieldRow({ ctx, extra }: { ctx: LeafContext; extra: FieldExtras }) {
     placeholder: leaf.placeholder as string | undefined,
     ...extra,
   };
-  return ctx.pref.kind === 'number' ? (
-    <PropertyField
-      {...row}
-      kind="number"
-      value={ctx.value as number}
-      unit={leaf.suffix as string | undefined}
-      step={leaf.step as number | undefined}
-      onChange={burst(ctx.setValue)}
-    />
-  ) : (
+  if (ctx.pref.kind === 'number')
+    return (
+      <PropertyField
+        {...row}
+        kind="number"
+        value={ctx.value as number}
+        unit={leaf.suffix as string | undefined}
+        step={leaf.step as number | undefined}
+        onChange={burst(ctx.setValue)}
+      />
+    );
+  if (ctx.pref.kind === 'boolean')
+    return (
+      <PropertyField {...row} kind="boolean" value={ctx.value as boolean} onChange={ctx.setValue} />
+    );
+  return (
     <PropertyField
       {...row}
       kind="string"

@@ -16,24 +16,33 @@ export function download(blob: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
+export interface FileButtonsProps {
+  comp: Composition;
+  onOpen(c: Composition): void;
+  /**
+   * Called as a file is chosen, before it is read. The call it returns says whether the file is
+   * still the latest thing asked to open; one that is not is neither opened nor reported.
+   */
+  onRequest(): () => boolean;
+}
+
 /** Save the composition as a JSON file, or open one, which loads as an edit and can be undone. */
-export function FileButtons({ comp, onOpen }: { comp: Composition; onOpen(c: Composition): void }) {
+export function FileButtons({ comp, onOpen, onRequest }: FileButtonsProps) {
   const input = useRef<HTMLInputElement>(null);
-  const latest = useRef(0);
   const [refused, setRefused] = useState<string | null>(null);
   const save = () =>
     download(new Blob([toFile(comp)], { type: 'application/json' }), fileName(comp));
   const open = async (file: File | undefined) => {
     if (!file) return;
-    const request = ++latest.current;
+    const isLatest = onRequest();
     let text: string;
     try {
       text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
     } catch {
-      if (request === latest.current) setRefused(`could not read ${file.name}`);
+      if (isLatest()) setRefused(`could not read ${file.name}`);
       return;
     }
-    if (request !== latest.current) return;
+    if (!isLatest()) return;
     const c = fromFile(text);
     setRefused(c ? null : `${file.name} holds no composition the playground can load`);
     if (c) onOpen(c);
