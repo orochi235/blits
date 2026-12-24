@@ -2,7 +2,7 @@
  * The package version, for a fact whose shape follows the code too closely to version by hand:
  * copies of different releases keep apart. `test/values/motion/copies.test.ts` holds it to `package.json`.
  */
-export const release = '3.0.0';
+export const release = '3.1.0';
 
 /**
  * A WeakMap every copy of blits loaded in one realm shares, so a fact one copy records about a
