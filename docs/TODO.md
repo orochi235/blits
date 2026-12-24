@@ -211,13 +211,6 @@ Owner tags:
   under Companions waits on the same), and the call to make is whether recorded input beats what the host's signal
   reads now.
 
-## Scour optimizations from the defect read of 2026-12-17
-
-A second read of the scour defects (4,483 undismissed, by keyword over each defect's cause and claim, precision
-sampled by hand, each cause confirmed in the code), past the four specs of 2026-12-15 (one notice one stamp, plain
-state, structural rewind, timetable). 98.5% of the corpus is fixed, one site at a time; what each entry names is the
-structure that keeps producing them.
-
 ## Speed
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
