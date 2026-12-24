@@ -198,11 +198,25 @@ export function serve(source: Source, wire: Wire): () => void {
     const version = ++epoch;
     const previous = off;
     off = undefined;
+    let subscribing = true;
+    let unsent: { error: unknown } | undefined;
     try {
       previous?.();
       const unsubscribe = source.subscribe((e) => {
-        if (!closed && version === epoch) wire.send(encode({ e }));
+        if (closed || version !== epoch || unsent !== undefined) return;
+        try {
+          wire.send(encode({ e }));
+        } catch (error) {
+          if (!subscribing) throw error;
+          // Thrown through `subscribe`, it would lose what unsubscribes.
+          unsent = { error };
+        }
       });
+      subscribing = false;
+      if (unsent !== undefined) {
+        unsubscribe();
+        throw (unsent as { error: unknown }).error;
+      }
       if (!closed && version === epoch) off = unsubscribe;
       else unsubscribe();
     } catch (error) {

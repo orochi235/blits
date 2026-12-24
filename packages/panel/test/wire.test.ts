@@ -416,7 +416,6 @@ it('answers the next refresh after one whose snapshot could not be sent', () => 
     {
       send: (c) => sent.push(c.kind),
       subscribe(fn) {
-        // Held on to past a throw, as a source may.
         subscribers.add(fn);
         fn({ kind: 'mixes', mixes: [] });
         return () => subscribers.delete(fn);
@@ -429,19 +428,21 @@ it('answers the next refresh after one whose snapshot could not be sent', () => 
   try {
     source.subscribe((e) => heard.push(e));
     down = true;
-    expect(() => source.refresh()).toThrow('disconnected');
+    for (let i = 0; i < 3; i++) expect(() => source.refresh()).toThrow('disconnected');
     down = false;
-    heard.length = 0;
-    for (const fn of subscribers) fn({ kind: 'circles', on: true });
-    expect(heard).toEqual([]);
+    expect(subscribers.size).toBe(0);
     source.send({ kind: 'circles', on: true });
     expect(sent).toEqual(['circles']);
+    heard.length = 0;
     source.refresh();
     expect(heard).toEqual([{ kind: 'mixes', mixes: [] }]);
+    down = true;
+    expect(() => source.refresh()).toThrow('disconnected');
   } finally {
     source.close();
     stop();
   }
+  expect(subscribers.size).toBe(0);
 });
 
 /** A `wireSource` fed `events` by hand, and what a subscriber that comes after them is sent. */

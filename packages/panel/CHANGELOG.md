@@ -95,6 +95,8 @@ section here.
 - A panel that subscribes to a `wireSource` just after another mix was picked is no longer sent the marks, voices,
   subjects and hold of the mix before.
 - A later subscriber to a `wireSource` gets the samples of a source that never sends a `picked` event.
+- `serve` unsubscribes from its source when the snapshot for a refresh cannot be sent. Each failed refresh left
+  one more subscription that closing it did not end.
 
 ## 3.0.0
 
