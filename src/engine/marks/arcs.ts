@@ -164,7 +164,12 @@ function noteArc<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
   for (const voice of mix.owners ?? []) {
     const arc = voice.arc;
-    if (arc === null || voice.state === 'done' || voice.state === 'pending') continue;
+    if (arc === null || voice.state === 'done') continue;
+    if (((voice.stilled?.length ?? 0) % 2 === 1) !== mix.reducedNow) {
+      voice.stilled = [...(voice.stilled ?? []), mix.movedTo];
+      noteControls(mix, voice);
+    }
+    if (voice.state === 'pending') continue;
     const local = ownerReading(voice, now);
     const hold = heldOf(voice);
     const end = arc.enter + hold + arc.exit;
@@ -237,8 +242,26 @@ export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
   if (s == null) return Math.min(cut, end);
   if (s[1] <= s[0]) return -Infinity;
   if (s[1] === arc.enter + hold + arc.exit) return end;
-  const boundary = s[1] + (mix.reducedNow ? 0 : arc.blend / 2);
-  return Math.min(end, markTime(mix, owner, boundary));
+  return Math.min(end, handoff(mix, owner, s[1]));
+}
+
+/**
+ * The mix time a part is gone at whose blend out is centered on `edge` of its arc's clock: as the blend is
+ * over, or where motion was reduced by then, as that ended the blend, or at `edge` itself.
+ */
+function handoff<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, edge: number): number {
+  const half = (voice.arc as Arc).blend / 2;
+  const over = markTime(mix, voice, edge + half);
+  if (half === 0) return over;
+  // Up to the last frame it goes by what each sampled, and past it by what the host answers now.
+  const ahead = !(over <= mix.movedTo);
+  const switched = voice.stilled ?? [];
+  let n = switched.length;
+  if (!ahead) while (n > 0 && !((switched[n - 1] as number) < over)) n--;
+  const recorded = n % 2 === 1;
+  if (!(ahead ? mix.reduced : recorded)) return over;
+  const since = recorded ? (switched[n - 1] as number) : mix.movedTo;
+  return Math.max(markTime(mix, voice, edge), since);
 }
 
 /**

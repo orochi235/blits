@@ -320,6 +320,10 @@ DevTools extension's are in their READMEs.
   the first its clock runs forward through its end or back through its start, by the arc's own rate or an owner's. A fade
   still to begin then never does, and no mark falls after it. An arc an owner takes back past its start leaves too, under
   history as well, since one that reaches its end under an owner already leaves for good.
+- **An arc part's end goes by the reduced motion in force as its blend passed** (2026-12-23, scour `core.marks.arcs` D72, D75):
+  the host's answer now for a blend still ahead, and what each frame sampled for one already over, which the arc records
+  and a seek back restores. A voice that has left still has its own fades read by the answer now, for its `in` and `end`: only
+  the boundary between parts is recorded, since it also says which of a part's marks were reached.
 - **An outline gives a show cue's length, not the anchor that stands in for its end** (2026-12-23, the agent's call,
   scour `core.types.place` D85, D89). `OutlineVoice.endLength` is a plain optional field, as `endLayers` is, and `anchor`
   then has no `end`. A target that moves once the cue plays moves neither its start nor its end, which an `end` anchor

@@ -110,3 +110,72 @@ it('predicts the return of an arc whose ramp has yet to turn it', () => {
   h.ramp(-1, 100);
   expect(marksOf(m, 'arc').end).toBe(200);
 });
+
+describe('a part’s end under reduced motion', () => {
+  const blended = (reduce: () => boolean) => {
+    const m = make({ history, reduce });
+    m.arc({
+      name: 'arc',
+      enter: {
+        name: 'enter',
+        score: 's',
+        patch: part('a', 300),
+        duration: 100,
+        marks: { inside: 115 },
+      },
+      active: { patch: part('b', 300) },
+      blend: 40,
+    });
+    return m;
+  };
+
+  /** From the enter's start, which a seek of the mix moves on the host's clock. */
+  const lasts = (m: M) => {
+    const { start, end } = marksOf(m, 'enter');
+    return (end as number) - (start as number);
+  };
+
+  it('goes by the host’s answer now while ahead, for marks and anchors alike', () => {
+    let reduced = false;
+    const m = blended(() => reduced);
+    m.sync(50);
+    expect(marksOf(m, 'enter').end).toBe(120);
+    reduced = true;
+    expect(marksOf(m, 'enter').end).toBe(100);
+    const after = { name: 'enter', score: 's' };
+    m.cue({ name: 'next', patch: part('c', 100), anchor: { start: { after } } });
+    m.sync(105);
+    m.sync(110);
+    expect(marksOf(m, 'enter').end).toBe(100);
+    expect(marksOf(m, 'next').start).toBe(100);
+  });
+
+  it('keeps the end it had once past, through a toggle, a seek back and a replay', () => {
+    let reduced = false;
+    const m = blended(() => reduced);
+    m.sync(50);
+    m.sync(125);
+    expect(marksOf(m, 'enter')).toMatchObject({ inside: 115, end: 120 });
+    reduced = true;
+    m.sync(130);
+    m.sync(200);
+    expect(marksOf(m, 'enter')).toMatchObject({ inside: 115, end: 120 });
+    reduced = false;
+    m.sync(210);
+    m.seek(140);
+    expect(lasts(m)).toBe(120);
+    // The seek back asks again, as ever, and what it goes past from there is by that answer.
+    m.seek(60);
+    reduced = true;
+    expect(lasts(m)).toBe(100);
+  });
+
+  it('ends where a switch to reduced motion cut its blend short', () => {
+    let reduced = false;
+    const m = blended(() => reduced);
+    m.sync(110);
+    reduced = true;
+    m.sync(130);
+    expect(marksOf(m, 'enter').end).toBe(110);
+  });
+});

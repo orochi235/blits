@@ -29,6 +29,7 @@ const still = patch<Part, Pose>(0, () => ({ y: 1 }), { writes: ['y'] });
 type Play = (
   m: AnyMixer,
   to: (time: number, read?: boolean) => void,
+  reduce: () => void,
 ) => Omit<Small, 'name' | 'm' | 'voices' | 'reduce'>;
 
 function small(name: string, play: Play): Small {
@@ -49,14 +50,15 @@ function small(name: string, play: Play): Small {
     if (read) for (const p of [a, b]) m.probe(p);
     note();
   };
-  const { first, on } = play(m, to);
+  const reduce = () => {
+    reduced = true;
+  };
+  const { first, on } = play(m, to, reduce);
   return {
     name,
     m,
     voices,
-    reduce: () => {
-      reduced = true;
-    },
+    reduce,
     first: () => {
       first();
       note();
@@ -85,6 +87,24 @@ function sleeper(m: AnyMixer) {
 }
 
 export const smalls: (() => Small)[] = [
+  () =>
+    small('motion reduced under an arc', (m, to, reduce) => ({
+      first: () => {
+        m.sync(0);
+        m.arc({
+          enter: { patch: ramp(100), name: 'enter' },
+          active: { patch: ramp(400), name: 'active' },
+          blend: 40,
+          name: 'arc',
+        });
+        to(50);
+      },
+      on: () => {
+        reduce();
+        to(110);
+        m.touch();
+      },
+    })),
   () =>
     small('changed in a sleep', (m, to) => {
       let change = () => {};

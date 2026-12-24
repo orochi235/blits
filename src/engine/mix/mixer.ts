@@ -290,6 +290,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    * subject, and one that throws leaves the move to make again.
    */
   reducedNow = false;
+  /** The mix time its last frame sampled at; -Infinity before the first. */
+  movedTo = Number.NEGATIVE_INFINITY;
   /** Something was changed since the last sync, so the next frame may differ from this one. */
   stirred = false;
   /** What `gain` reads: the host's multiplier on every voice's weight, never taped. */

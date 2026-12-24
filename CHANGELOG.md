@@ -39,6 +39,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The end of an arc's part goes by whether motion is reduced as its blend is played. A setting turned on or off since the last sync did not
+  move an `end` still ahead until the next one, and one turned on later moved an `end` already past, dropping marks the part had reached.
+
 - An arc leaves where its clock first runs on to its end or back to its start, at any frame rate. One that dipped back through its start
   between two frames, or whose ramp stopped there, played again or never left. One whose own clock took it out before a fade ended settled
   `played` false. With no history, its enter came back after a turn past it that no frame landed on.

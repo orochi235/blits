@@ -638,6 +638,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   sift(mix.sent, mix.sentIn, (e, frame) => e.timestamp <= t && frame <= seq);
   mix.sentTo = t;
   mix.heldTo = t;
+  mix.movedTo = t;
   mix.pins = null;
   for (const voice of kept)
     if (voice.state === 'pending' && !Number.isNaN(voice.pinned)) {

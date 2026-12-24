@@ -132,6 +132,7 @@ function make<I, O>(
   if (patch === ownerPatch && mix.arcing !== null) {
     voice.arc = mix.arcing;
     voice.hold = mix.arcing.hold;
+    if (mix.reduced) voice.stilled = [Number.NEGATIVE_INFINITY];
   }
   if (owner?.fitting) checkChild(spec, voice);
   if (mix.pace !== null && owner === null && spec.start !== undefined && voice.state === 'pending')

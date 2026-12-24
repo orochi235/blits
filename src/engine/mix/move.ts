@@ -116,6 +116,7 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
   } finally {
     if (queued) mix.due.finishEvery();
   }
+  mix.movedTo = now;
   if (mix.sharers.length > 0 && !mix.projecting) mix.share?.outgrow(mix);
   mix.stirred = false;
   if (mix.asleep) mix.roused();

@@ -62,6 +62,8 @@ interface PackedVoice {
   /** Absent with no rebuild, and from a store written before it was kept. */
   rebuiltAt?: number;
   hold: number;
+  /** Absent with motion never reduced, and from a store written before an arc kept it. */
+  stilled?: readonly number[] | null;
   /** Absent from a store 2.0.0 or before wrote, which has the three after them in their place. */
   stints?: Stint[] | null;
   given?: number;
@@ -312,6 +314,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     rebuilds: voice.rebuilds,
     ...(voice.rebuiltAt > -Infinity ? { rebuiltAt: voice.rebuiltAt } : {}),
     hold: voice.hold,
+    ...(voice.stilled === null ? {} : { stilled: voice.stilled }),
     stints: voice.stints,
     given: stintCount(voice.stints),
     stint: voice.stint,
