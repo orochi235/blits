@@ -55,3 +55,44 @@ it('waits for blur once settling on idle is turned off, though typing had begun 
   act(() => el.blur());
   expect(sent).toEqual(['new']);
 });
+
+it.each([true, false])(
+  'commits what was being composed as focus left, once composing ends, settling on idle: %s',
+  (settles) => {
+    const { sent, el, type, compose, rest } = field(settles);
+    compose('compositionstart');
+    type('new');
+    act(() => el.blur());
+    rest();
+    expect(sent).toEqual([]);
+    compose('compositionend');
+    expect(sent).toEqual(['new']);
+    rest();
+    expect(sent).toEqual(['new']);
+  },
+);
+
+it.each([true, false])(
+  'commits a last change that comes after composing ends in a field already left, settling on idle: %s',
+  (settles) => {
+    const { sent, el, type, compose } = field(settles);
+    compose('compositionstart');
+    act(() => el.blur());
+    compose('compositionend');
+    expect(sent).toEqual([]);
+    type('new');
+    expect(sent).toEqual(['new']);
+  },
+);
+
+it('waits for the field to be left again when focus comes back before composing ends', () => {
+  const { sent, el, type, compose } = field(false);
+  compose('compositionstart');
+  type('new');
+  act(() => el.blur());
+  act(() => el.focus());
+  compose('compositionend');
+  expect(sent).toEqual([]);
+  act(() => el.blur());
+  expect(sent).toEqual(['new']);
+});
