@@ -5,7 +5,7 @@ import {
   motionLanded,
   motionLandsIn,
 } from '../../../values/motion/landing.js';
-import { restsAt } from '../../fold/fold.js';
+import { lanedRead, restsAt } from '../../fold/fold.js';
 import { Store } from '../../history/seek/store.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import type { Subject } from '../../subject/subject.js';
@@ -65,7 +65,10 @@ function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boolean {
   // No voice off lanes reaching it and nothing to clamp: the pose a fold would make is the lanes' values.
   if (laned) {
     const slot = (head as Subject<unknown>).slot;
-    if (mix.restsLaned(slot) && !lanes.owes(slot)) return lanes.rests(slot);
+    if (mix.restsLaned(slot) && !lanes.owes(slot)) {
+      lanedRead(mix, slot, null);
+      return lanes.rests(slot);
+    }
   }
   // Taken while it folds, so an `atRest` a patch asks mid-fold folds into a pose of its own.
   const scratch = mix.restScratch ?? mix.pose();

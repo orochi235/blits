@@ -277,6 +277,9 @@ DevTools extension's are in their READMEs.
   - **A pull that throws partway commits nothing for the rows it never read** (`core.lanes.pull.trail` D41). The
     2026-11-21 rule above lets a fill commit a subject's due changes only where the pull is certain to read it, and a
     pull that throws was never certain past the throw, so what it started for those rows is rolled back.
+    In the row that threw, a motion the read reached before the throw keeps what it committed, and one after
+    it is put back, as with lanes off (2026-12-24, `core.lanes.pull.copyout` D9 and D10). A read inside the pull
+    counts the same way, up to where it threw. A nested pull that threw used to count as reading its whole list.
   - **A child sought back after its end reports the `coast` it has yet to reach** (`core.time.map` D38), as a voice with
     no owner does: `crossing` cuts history at the newest rebuild along the whole chain, not only the topmost owner's.
   - **A Bézier whose f32-packed curve strays from its f64 one runs on the CPU** (`core.gpu.wgsl.authored` D42):

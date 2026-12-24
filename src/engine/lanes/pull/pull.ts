@@ -126,6 +126,8 @@ interface Batch<I, O> {
   slots: Int32Array;
   scratch: O;
   size: number;
+  /** How many of its rows it has read, from the first. */
+  read: number;
   nested: boolean;
   /** Whether a callback asked for this pull, and it is an aside for one of its subjects. */
   inside: boolean;
@@ -192,7 +194,7 @@ function pullBatch<I, O>(
   heads.length = size;
   if (!nested) mix.scratch ??= mix.pose();
   const scratch = nested ? mix.pose() : (mix.scratch as O);
-  const batch = { was, heads, slots, scratch, size, nested, inside };
+  const batch = { was, heads, slots, scratch, size, read: 0, nested, inside };
   const version = mix.version;
   const relinks = mix.relinks;
   const live = !Number.isNaN(now);
@@ -206,7 +208,6 @@ function pullBatch<I, O>(
       ? mix.pulledRelinks
       : -1;
   if (lanes !== null && current && mix.opts.history === undefined) markRead(mix, lanes, list, size);
-  const probes = lanes === null ? 0 : lanes.probes;
   const readSubjects: I[] | undefined = read === undefined ? undefined : [];
   const keepsTrail = live && !mix.wantsPose && !mix.projecting && !inside;
   if (keepsTrail) mix.pullTrail ??= new Trail();
@@ -234,11 +235,14 @@ function pullBatch<I, O>(
         lanes.pulling = 0;
         const early = lanes.early;
         if (early.count > 0) {
-          if (!done) early.undo(lanes.numbers, lanes.per, probes, lanes.readBy, pull);
+          if (!done) {
+            for (let n = 0; n < batch.read; n++) lanes.readBy[slots[n] as number] = 0;
+            early.undo(lanes, pull, now);
+          }
           early.clear();
         }
         lanes.pulls.flush(lanes);
-      } else if (nested) unmark(mix, slots, size);
+      }
     }
     if (mix.owners !== null && lanes !== null)
       for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);
@@ -255,19 +259,6 @@ function pullBatch<I, O>(
     mix.pulledRelinks = relinks;
   }
   if (readSubjects !== undefined) read?.(readSubjects, columns, staged);
-}
-
-/**
- * Unmarks each subject a nested pull read, which stamps no probe, so the pull around it keeps what
- * its fill changed for one should it throw before its own read.
- */
-function unmark<I, O>(mix: Mixer<I, O>, slots: Int32Array, size: number): void {
-  const lanes = mix.lanes;
-  if (lanes === null || lanes.early.count === 0) return;
-  for (let n = 0; n < size; n++) {
-    const slot = slots[n] as number;
-    if (slot >= 0) lanes.readBy[slot] = 0;
-  }
 }
 
 /**
@@ -339,6 +330,7 @@ function readAll<I, O>(
         mix.version,
         readSubjects,
       );
+      batch.read = n;
       if (n > from && mix.restStamps !== null) {
         if (lanePose === undefined && laneRestNeedsPose(mix)) lanePose = mix.pose() as Values;
         for (let i = from; i < n; i++)
@@ -397,6 +389,7 @@ function readAll<I, O>(
       !(lanes as Lanes<I, O>).owes(slot)
     ) {
       (lanes as Lanes<I, O>).pulls.writeLater(lanes as Lanes<I, O>, slot, columns, n, slots);
+      batch.read = n + 1;
       if (mix.restStamps !== null && !inside) {
         if (lanePose === undefined && laneRestNeedsPose(mix)) lanePose = mix.pose() as Values;
         stampLaneRest(mix, lanes as Lanes<I, O>, subject, slot, lanePose);
@@ -409,6 +402,7 @@ function readAll<I, O>(
     // A general-path patch can change the lanes while it runs.
     if (lanes !== null && lanes.queued > 0) lanes.pulls.flush(lanes);
     const folded = mix.foldWith(subject, scratch, head, laned, false);
+    batch.read = n + 1;
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;
     // Before the pose is kept: a column that cannot hold its value throws, and the host never has it.
     for (const c of columns) writeValue(c, pose[c.key], n);

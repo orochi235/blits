@@ -1267,6 +1267,125 @@ describe('lanes give motion voices the pose the general path gives', () => {
         expect(seen[1]).toEqual(seen[0]);
       });
 
+  /**
+   * Plays springs on each subject beside `thrower`, a voice off the lanes on the subject at `at`, cued
+   * before or after them; then has the fill of a pull commit a due change, or start the motion, and
+   * the thrower do `act` in it, which ends in a throw. Gives everything the host can read after.
+   */
+  const thrown = (
+    lanes: boolean,
+    o: { first: boolean; due: boolean; shared?: boolean; sharer?: boolean; probes?: boolean },
+    act: (read: (...at: number[]) => void, breaks: (id: number) => void, id: number) => void,
+  ) => {
+    const parts: Part[] = [{ id: 0 }, { id: 1 }, { id: 2 }];
+    const m = mix<Part, Pose>(K, { lanes });
+    const s = spring<Part, Pose>('crawl', { from: 0, to: 100 });
+    const handles: Handle<Part>[] = [];
+    let live = false;
+    const broken = new Set<number>();
+    const cueThrower = () =>
+      m.cue({
+        subjects: parts.slice(0, 2),
+        // An array a function makes is off the lanes, so it throws at its own row, not in the fill.
+        patch: patch<Part, Pose>(
+          Number.POSITIVE_INFINITY,
+          (_p, subject) => {
+            if (broken.has(subject.id)) throw new Error('broken');
+            if (live && subject.id === 0) {
+              live = false;
+              act(
+                (...at) => {
+                  const list = at.map((i) => parts[i] as Part);
+                  if (o.probes) for (const p of list) m.probe(p);
+                  else m.pull(list, { crawl: new Float64Array(at.length) });
+                },
+                (id) => broken.add(id),
+                subject.id,
+              );
+              throw new Error('broken');
+            }
+            return { position: [0, 0, 1] };
+          },
+          { writes: ['position'] },
+        ),
+      });
+    const weight = o.due ? 1 : 0;
+    if (o.first) cueThrower();
+    handles.push(m.cue({ patch: s, weight }));
+    if (!o.first) cueThrower();
+    if (o.shared) handles.push(m.cue({ patch: s, weight, start: 40 }));
+    // Over every subject and sharing one record among them, which folds by a way of its own.
+    if (o.sharer)
+      m.cue({ patch: patch<Part, Pose>(1000, () => ({ dark: 1 }), { writes: ['dark'] }) });
+    const out = new Float64Array(3);
+    const reads: unknown[] = [];
+    for (const t of [0, 16, 500, 516]) {
+      m.sync(t);
+      m.pull(parts, { crawl: out });
+      reads.push(...out);
+    }
+    if (o.due) for (const p of parts) s.to(p, 400 + p.id, 540);
+    else for (const h of handles) h.weight = 1;
+    live = true;
+    m.sync(600);
+    expect(() => m.pull(parts, { crawl: out })).toThrow('broken');
+    broken.clear();
+    const look = () =>
+      reads.push(...parts.map((p) => s.read(p)), ...parts.map((p) => s.read(p, 530)));
+    look();
+    // Read again in the frame that threw, then from before the change.
+    m.pull(parts, { crawl: out });
+    reads.push(...out);
+    look();
+    handles[0]?.seek(515);
+    for (const t of [616, 632, 900]) {
+      m.sync(t);
+      m.pull(parts, { crawl: out });
+      reads.push(...out);
+    }
+    look();
+    return reads;
+  };
+
+  for (const first of [false, true])
+    for (const due of [false, true])
+      for (const more of [{}, { shared: true }, { sharer: true }, { probes: true }]) {
+        const how = `thrower ${first ? 'first' : 'last'}, ${due ? 'due change' : 'start'}, ${Object.keys(more)[0] ?? 'alone'}`;
+        it(`keeps what a row that throws partway had read, and no more: ${how}`, () => {
+          const [off, on] = [false, true].map((lanes) =>
+            thrown(lanes, { first, due, ...more }, () => {}),
+          );
+          expect(on).toEqual(off);
+        });
+
+        it(`takes back what a nested read that throws never took: ${how}`, () => {
+          const [off, on] = [false, true].map((lanes) =>
+            thrown(lanes, { first, due, ...more }, (read, breaks) => {
+              breaks(1);
+              expect(() => read(1)).toThrow('broken');
+            }),
+          );
+          expect(on).toEqual(off);
+        });
+
+        it(`takes back what an aside that throws never took: ${how}`, () => {
+          const [off, on] = [false, true].map((lanes) =>
+            thrown(lanes, { first, due, ...more }, (read, breaks, id) => {
+              breaks(id);
+              expect(() => read(id, 1, 2)).toThrow('broken');
+            }),
+          );
+          expect(on).toEqual(off);
+        });
+
+        it(`keeps what a nested read took: ${how}`, () => {
+          const [off, on] = [false, true].map((lanes) =>
+            thrown(lanes, { first, due, ...more }, (read) => read(1, 2)),
+          );
+          expect(on).toEqual(off);
+        });
+      }
+
   it('leaves a motion unstarted for a subject past a patch that throws mid-pull', () => {
     const parts: Part[] = [{ id: 0 }, { id: 1 }];
     const [a, b] = parts as [Part, Part];

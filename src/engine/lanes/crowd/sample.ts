@@ -275,7 +275,7 @@ export function move<I, O>(
         return;
       }
       ms = run.slot(subject);
-      if (starts) lanes.early.started(run, ms, slot);
+      if (starts) lanes.early.started(run, ms, slot, voice.id, held);
       data[o + Row.MSLOT] = ms;
       lane.numbered(p, ms);
     }
@@ -288,7 +288,7 @@ export function move<I, O>(
         !lanes.keeps &&
         run.settles(ms)
       )
-        lanes.early.keep(run, ms, slot);
+        lanes.early.keep(run, ms, slot, voice.id, held);
       // Only this voice waits for the general path where it can fold there last: the subject's
       // other voices still read the lanes.
       else {

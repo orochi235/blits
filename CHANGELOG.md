@@ -57,6 +57,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `pull` that throws keeps only the motion changes its reads reached.** In the row that threw, and in one a nested `pull` or `probe` threw
+  on, a motion cued after the voice that threw stayed started, or its due retarget stayed made, though nothing had read it. It is now as with
+  `lanes: false`.
+
 - **A seek lets go of the values it makes probes forget.** Those that are not numbers stayed with each subject until it was next read or
   dropped.
 

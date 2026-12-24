@@ -39,6 +39,7 @@ import {
   rerecord,
   reshown,
   stretchChanged,
+  unsampled,
   voiceChanged,
   weightOf,
 } from './lanevoices.js';
@@ -212,7 +213,8 @@ export class Lanes<I, O> implements Watcher<I> {
   keeps = false;
   /**
    * By subject number, the `pull` certain to read the subject, while `pulling` is that pull's
-   * number, else 0: a fill may commit such a subject's motion changes, as that read would.
+   * number, else 0: a fill may commit such a subject's motion changes, as that read would. Cleared
+   * where a read, the pull's own or one made inside it, took every voice for the subject.
    */
   readBy = new Int32Array(0);
   pulling = 0;
@@ -513,6 +515,7 @@ const methods = {
   paid,
   stretchChanged,
   numberFreed,
+  unsampled,
   rerecord,
   reshown,
   voiceChanged,
