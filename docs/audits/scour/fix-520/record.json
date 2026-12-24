@@ -1,0 +1,103 @@
+{
+ "run": 520,
+ "areas": [
+  {
+   "area": "panel.ui.panel",
+   "ledgerCommit": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b3e201026a71141bcc6a435eb8e3e1f70160674f",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/time.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/panel.css"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Side.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Switching a docked panel to the closed pill leaves picking armed (scour): fixed 60c7b70b5. Picking now disarms whenever the sidebar stops showing, whether by collapse or by a change of `docked`. A new test in `outline.test.ts` covers it.",
+       "sha": "60c7b70b5"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] The history note promises stepping while the clock is free (scour): fixed 573e7e8d3. A free clock's reading now offers playback only. The note adds stepping once a held clock can step, or when the agent is too old to say, since the Step button is on there too. The scrub test is extended.",
+       "sha": "573e7e8d3"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] A custom grid removes the preset it reads like (scour): fixed cb060631a. Every preset stays in the menu. A grid whose rounded rate would misname it is now named in ms (`33.334 ms` beside `30/s`). This replaces the D62 fix, which avoided duplicate labels by dropping the preset, and its test is rewritten.",
+       "sha": "cb060631a"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] The floating panel clips its panes in a short viewport (scour): fixed df82f3999. The floating window now scrolls and its panes keep a 6em minimum height, the same rule the dock had. I checked it with a throwaway headless Chromium script on static markup at 360×130: 0 px of the panes could be reached before, 96 px after. It has no permanent test.",
+       "sha": "df82f3999"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Screen readers cannot tell whether picking or circles are on (scour): fixed cc7154a58. Both toggles now carry `aria-pressed`. The picked subject's row was also marked only by a CSS class, so it now carries `aria-current`. A new test in `outline.test.ts` covers all three.",
+       "sha": "cc7154a58"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour520-panel.ui.panel-b1",
+     "verify": {
+      "ok": true,
+      "files": 10,
+      "testFiles": {
+       "failed": 0,
+       "passed": 79,
+       "total": 79
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7049956,
+     "minutes": 8.810783333333333
+    }
+   ]
+  }
+ ],
+ "commit": "b3e201026a71141bcc6a435eb8e3e1f70160674f",
+ "on": "main",
+ "started": "2026-12-24T04:11:52.856Z"
+}
