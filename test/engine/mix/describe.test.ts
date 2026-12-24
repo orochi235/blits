@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import type { Channel, OutlineVoice } from '../../../src/index.js';
-import { color, kit, last, level, max, mix, patch, sum, vec } from '../../../src/index.js';
+import { color, kit, last, level, max, mix, patch, spring, sum, vec } from '../../../src/index.js';
 import { memoryStore } from '../../store.js';
 
 interface Pose {
@@ -53,6 +53,21 @@ describe('describe', () => {
       lane: { on: false, why: 'new' },
     });
     expect(m.describe().voices.map((x) => x.id)).toEqual(m.voices().map((x) => x.id));
+  });
+
+  it('reports no placement for a voice whose anchor sets no side', () => {
+    const m = mix<Row, Pose>(K);
+    const flung = spring<Row, Pose>('a', { from: 0, to: 1 });
+    m.cue({ patch: flung, tags: ['old'] });
+    m.cue({ name: 'timed', patch: writing('a'), start: 500, anchor: {} });
+    m.cue({ name: 'bare', patch: writing('a'), anchor: {} });
+    m.cue({ name: 'unset', patch: writing('a'), anchor: { start: undefined } });
+    const { voices } = m.describe();
+    for (const name of ['timed', 'bare', 'unset'])
+      expect(byName(voices, name).anchor).toBeUndefined();
+    expect(() =>
+      m.cue({ patch: flung, subjects: [{ id: 'x' }], replaces: 'old', anchor: {} }),
+    ).not.toThrow();
   });
 
   it('says what sets a weight and what acts per subject', () => {

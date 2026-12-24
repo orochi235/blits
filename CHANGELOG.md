@@ -57,6 +57,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A voice cued with an empty `anchor` is placed as one with none.** `anchor: {}`, or one whose sides are all undefined, made `describe()` report
+  a placement, kept the voice from `replaces`, and turned off what the engine skips only for a voice no anchor places.
+
 - **An `arc` whose part `replaces` a voice whose `velocity` or `target` throws leaves no arc playing, and the replaced voice plays on.** The
   arc's owner and the parts cued before the throw stayed in the mix with no handle to stop them. A single cue that throws there leaves
   the voices it would replace untouched too.

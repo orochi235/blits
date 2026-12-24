@@ -106,13 +106,13 @@ export function readSpec<I, O>(given: VoiceSpec<I, O>): Cued<I, O> {
       throw new Error('blits: a placement anchors out or end, not both');
     if (given.start !== undefined && (anchor.start !== undefined || anchor.in !== undefined))
       throw new Error('blits: a voice takes start or an anchored start, not both');
-    // Spread, so a show's private length stays on it.
-    const sides: Record<string, unknown> = { ...anchor };
     for (const side of SIDES) {
       const a = anchor[side];
-      if (a !== undefined) sides[side] = readTime(a, side);
+      if (a === undefined) continue;
+      // Spread, so a show's private length stays on it. With no side set, nothing places the voice.
+      placed ??= { ...anchor } as Placed;
+      (placed as Record<string, unknown>)[side] = readTime(a, side);
     }
-    placed = sides as Placed;
   }
   return {
     ...given,
