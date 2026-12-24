@@ -1,0 +1,967 @@
+{
+ "area": "core.types.watch",
+ "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+ "files": [
+  "src/types/watch.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.22094229999999998,
+   "minutes": 1.1419000000000001,
+   "at": "2026-12-24T01:37:05.957Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2241721,
+   "minutes": 1.2503,
+   "at": "2026-12-24T01:38:25.137Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.23645129999999998,
+   "minutes": 1.3061,
+   "at": "2026-12-24T01:39:44.952Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.213317,
+   "minutes": 1.1297499999999998,
+   "at": "2026-12-24T01:40:56.941Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2103569,
+   "minutes": 1.1402833333333333,
+   "at": "2026-12-24T01:42:06.903Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2049284,
+   "minutes": 1.2046833333333333,
+   "at": "2026-12-24T01:43:22.838Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.19419989999999998,
+   "minutes": 1.08735,
+   "at": "2026-12-24T01:44:33.457Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The watched subject list retains old subjects across frames with no reads",
+   "where": "src/types/watch.ts:69 (Watched.subjects)",
+   "severity": "medium",
+   "scenario": "With a watcher active, probe an unnamed subject and sync three more frames without probing or pulling it. subjects() still includes the subject. The debugger rotates seen and was only in frameOf when a later observation is recorded, while sync only flushes the pending observation.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "watched subject sets age on observation instead of sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D7",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Registry notifications also report mixes explicitly closed by the host",
+   "where": "src/types/watch.ts:26 (RegistryChange)",
+   "severity": "low",
+   "scenario": "Keep a strong reference to a mix, subscribe to the registry, then call mix.close(). The registry emits gone immediately via unregister even though the mix has not been collected. A debugger relying on the documented collection-only meaning misclassifies the notification.",
+   "size": "line",
+   "cause": "explicit unregistration omitted from gone contract",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D8",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Hold.step can throw for a paused mix",
+   "where": "src/types/watch.ts:182 (Hold.step)",
+   "severity": "medium",
+   "scenario": "Sync a mix, set its own rate to zero, then take a hold and call step(16). With the transport on its ordinary forward clock, hostAhead cannot find a host time at which the mix advances and step throws, though the signature's contract promises to play the requested mix-time increment.",
+   "size": "line",
+   "cause": "stepping prerequisite omitted from hold contract",
+   "confidence": "sure",
+   "fix": [
+    "src/types/watch.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A hold does not defer seek on a mix attached to a shared transport.",
+   "where": "src/types/watch.ts:163 (Hold)",
+   "severity": "low",
+   "scenario": "Attach a mix to a shared transport, call its watched entry's hold(), then call the mix's seek. The hold wrapper calls the original Mix.seek immediately, which throws because seeking a shared clock must go through the transport. The blanket claim that the listed mix calls wait for free implies this seek is queued.",
+   "fix": [
+    "src/types/watch.ts"
+   ],
+   "size": "line",
+   "cause": "hold contract omits shared transport ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D15",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Watching removes pull's capacity bound for iterable subjects.",
+   "where": "src/types/watch.ts:62 (Watched.watch)",
+   "severity": "medium",
+   "scenario": "Pull from a generator into a column with room for one subject. Unwatched, pull stops after the second yield and throws its capacity error. Watched, the wrapper exhausts the generator before calling pull, so a very large generator is needlessly materialized and an unbounded generator never reaches the capacity error. This violates watch's documented transparency.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "watcher eagerly spreads the iterable before capacity validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D17",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Debugger reads can reach behind now without recorded history.",
+   "where": "src/types/watch.ts:81 (Watched.read)",
+   "severity": "low",
+   "scenario": "A debugger reads a stateless, clock-driven keyframe voice at time 50 after syncing to 100, with no history and no intervening changes → read delegates to project, which supports this case. The docs and reach's description tell the debugger that no such read is possible, so a caller using them to gate inspection hides available samples.",
+   "size": "line",
+   "cause": "projection fallback omitted from debugger contract",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D19",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "One debugger subscriber can erase another subscriber's frame data.",
+   "where": "src/types/watch.ts:130 (WatchedFrame.probed)",
+   "severity": "medium",
+   "scenario": "The first watcher takes the newest probe with frame.probed.pop(), which the public mutable array permits → flush gives the same frame to the second watcher, which now receives a frame missing that probe. The callback should expose a read-only record or receive its own snapshot.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "mutable callback payload shared across subscribers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A held debugger frame reports synthetic host time.",
+   "where": "src/types/watch.ts:128 (WatchedFrame.timestamp)",
+   "severity": "medium",
+   "scenario": "A debugger holds a mix at rate 0 after sync(100), and the host calls sync(200) before probing → the hold syncs the transport at its synthetic line of 100, and the watcher reports timestamp 100 rather than the documented host timestamp of 200. Consumers correlating held frames with host events need the actual timestamp or a contract that identifies this value as the synthetic clock.",
+   "size": "function",
+   "cause": "synthetic held clock described as raw host time",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/debug/hold.ts",
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "late": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Reading a dropped mix through its watcher changes the mix's known subjects",
+   "where": "src/types/watch.ts:86 (Watched.read)",
+   "severity": "low",
+   "scenario": "Sync a registered mix on a transport, drop it, then inspect a newly selected subject with entry.read(subject). The description promises a projection that changes nothing. The stopped-time fallback calls the live probe, which links the new subject in mix.chains. A subsequent entry.knows(subject) returns true even though the host never read or named it.",
+   "fix": [
+    "src/types/watch.ts"
+   ],
+   "size": "line",
+   "cause": "stopped-time probe is documented as an observational read",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D26",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A watched mix's default read throws if called before the mix's first sync",
+   "where": "src/types/watch.ts:86 (Watched.read)",
+   "severity": "low",
+   "scenario": "Use the entry from a registry add notification to read a newly made mix's pose, with no explicit time. A direct probe can already return the resting pose, but `Watched.read` passes the mix's initial NaN clock into `project` and throws before any pose can be read. The documented default read needs an initial-frame rule.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "default projection requires a clock that has synced",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D29",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A watched pose can be missing methods that its type promises",
+   "where": "src/types/watch.ts:153 (Probed.pose)",
+   "severity": "medium",
+   "scenario": "Give the kit a custom channel whose values are class instances with a prototype method, and probe a subject that has one of those values. The host can call that method on the channel value. The watcher receives a pose typed as the same `O`, but `copyPose` uses a structured clone, which turns an ordinary class instance into a plain object. Calling the method on the watched pose throws.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts",
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "design",
+   "cause": "structured clone result typed as the original pose",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D30",
+    "sightings": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The Registry.history docs leave out the default history that transport creation applies",
+   "where": "src/types/watch.ts:22 (Registry.history)",
+   "severity": "low",
+   "scenario": "Set `watched().history = { ms: 5000, tape: true }`, then create a transport without history and attach a mix to it. The mix has debugger-added history despite the documentation limiting the default to mixes on no transport. Conversely, a transport created before that assignment keeps its lack of history when the mix joins. Document when the default is captured on both creation paths.",
+   "size": "line",
+   "cause": "transport creation omitted from the fallback contract",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D32",
+    "sightings": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Pulled.columns is typed as always present, but the host can omit it",
+   "where": "src/types/watch.ts:163 (Pulled.columns)",
+   "severity": "medium",
+   "scenario": "A host pulls into `{ x: new Float64Array(1) }` on a kit with `x` and `y`. The frame has no `y` column, but a consumer with standard strict TypeScript options can assign `record.columns.y` to a `Float64Array` and then throw accessing its length. The value type should admit undefined for omitted columns regardless of the consumer's compiler settings.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts"
+   ],
+   "size": "line",
+   "cause": "total string index signature for a sparse column map",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D33",
+    "sightings": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "When a channel holds an object that cannot be cloned, several watchers share one mutable pose value",
+   "where": "src/types/watch.ts:152 (Probed.pose)",
+   "severity": "low",
+   "scenario": "Watch a custom channel whose value is an object with a number and a function, such as `{ level: 1, activate: () => {} }`. The clone fails on the function, so the snapshot keeps the original channel object. If the caller changes its level before the next sync or the first watcher changes it, a later watcher can receive that edit in the supposed snapshot of the earlier probe. The snapshot contract should describe this fallback or the implementation should isolate the mutable value.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts",
+    "src/types/watch.ts"
+   ],
+   "size": "design",
+   "cause": "clone failure reuses the original channel object",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D36",
+    "sightings": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Watched pull snapshots include stale, unwritten values left in the tails of reused buffers",
+   "where": "src/types/watch.ts:162 (Pulled.columns)",
+   "severity": "low",
+   "scenario": "Pull three subjects into a reusable three-element scalar output, then pull one subject into the same buffer. The second watch record lists one subject but its column contains three values, two left from the earlier pull. A debugger relying on the documented snapshot of what that pull wrote can display stale values or compute the wrong range. Record only the written prefix or document explicitly that the arrays include untouched capacity.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "function",
+   "cause": "snapshot copies buffer capacity instead of the written extent",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D38",
+    "sightings": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Cloned maps and sets are typed as keeping their entries' original prototypes, which cloning does not preserve",
+   "where": "src/types/watch.ts:167 (Cloned)",
+   "severity": "medium",
+   "scenario": "A debugger watches a pose with a custom channel holding a `Map<string, Point>`, where `Point` has coordinates and a prototype method `length()`. Calling `pose.points.get('start')?.length()` typechecks but throws when the entry is present because the copied map contains a plain object. Clone the key and entry types recursively, including elements in sets.",
+   "fix": [
+    "src/types/watch.ts"
+   ],
+   "size": "design",
+   "cause": "collection branch preserves unprojected generic arguments",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D46",
+    "sightings": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Watched.held is typed as always a boolean, but supported older mixes do not have the property",
+   "where": "src/types/watch.ts:94 (Watched.held)",
+   "severity": "low",
+   "scenario": "A debugger reads an older mix through the shared registry and uses `entry.held === false` to identify free mixes. Older entries can omit the field, so the debugger sees undefined and skips the free mix even though the type promises a boolean. The property should be optional, as the neighboring compatibility field `knows` already is.",
+   "fix": [
+    "src/types/watch.ts"
+   ],
+   "size": "line",
+   "cause": "backward-compatible omission is missing from the type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D47",
+    "sightings": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The Registry docs leave out the option to opt a mix out of the debugger listing",
+   "where": "src/types/watch.ts:8 (Registry)",
+   "severity": "low",
+   "scenario": "A debugger uses `watched().entries()` to discover every live mix and sets registry history so new standalone mixes can be scrubbed. A standalone mix made with the documented `{ listed: false }` option is absent and receives no default history, although the registry's type documentation promises both discovery and default history for that mix. Both promises should describe the opt-out.",
+   "size": "line",
+   "cause": "registry contract omits listed:false",
+   "confidence": "sure",
+   "fix": [
+    "src/types/watch.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D52",
+    "sightings": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Cloned types a watched Node Buffer as keeping its Buffer methods, which cloning does not preserve",
+   "where": "src/types/watch.ts:169 (Cloned)",
+   "severity": "low",
+   "scenario": "Record a Buffer-valued channel in a watched mix in Node. The repository already exercises Buffer copying in `test/engine/mix/debug/clone.test.ts`. Cloned preserves the full Buffer type, so a watcher can call `pose.bytes.readUInt16LE(0)`. The watcher clone uses the view's built-in Uint8Array brand and produces a Uint8Array, where that method is absent.",
+   "size": "design",
+   "cause": "clone typing preserves typed-array subclasses",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D54",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Registry entries accept subjects of the wrong type",
+   "where": "src/types/watch.ts:15 (Registry.entries)",
+   "severity": "medium",
+   "scenario": "Open the debugging guide's lamp demo, whose mix labels an HTMLElement using el.dataset.name. A debugger selecting that entry by name can call entry.label(\"lamp\") using a string from its search field, and TypeScript accepts it because Watched defaults its subject to unknown. The call reaches the label callback and throws when it dereferences dataset. RegistryChange's add entry exposes the same type. The registry view should require a subject obtained from the entry or a narrowing that establishes the mix's subject type.",
+   "size": "design",
+   "cause": "subject type erasure exposes unrestricted inputs",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Cloned pose types promise inherited class getters that snapshots omit",
+   "where": "src/types/watch.ts:213 (Cloned)",
+   "severity": "medium",
+   "scenario": "Use the documented class-instance channel value with an own cents field and a stable prototype getter dollars that returns cents divided by 100. A watch callback can call frame.probed[0]?.pose.price.dollars.toFixed(2) because Cloned retains every non-function key, including the numeric dollars property. The snapshot has only the own cents field, so the call throws. The snapshot type should avoid promising inherited data accessors.",
+   "size": "design",
+   "cause": "mapped type cannot distinguish own data from inherited accessors",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Watched pose types erase callable data that the snapshot actually retains",
+   "where": "src/types/watch.ts:197 (Probed.pose), src/types/watch.ts:213 (Cloned)",
+   "severity": "low",
+   "scenario": "The watch test \"copies the rest of a pose that holds what cannot be copied\" probes into an output with an own function property and receives the original function in the recorded pose. On a mix whose output type includes that property, Cloned removes it, so a debugger cannot access the callable value through the declared snapshot type. The pose comment also omits the documented fallback of retaining values structuredClone refuses. The declaration should account for retained callable data without promising that prototype methods survive.",
+   "fix": [
+    "src/types/watch.ts"
+   ],
+   "size": "design",
+   "cause": "clone projection treats every callable as a stripped method",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Cloned types Float16Array snapshots as never",
+   "where": "src/types/watch.ts:225 (Cloned)",
+   "severity": "low",
+   "scenario": "A typed-array channel as supported by the patch library's copy guide holds a Float16Array on a browser and TypeScript version that support it. The debugger copier resolves that brand to the native constructor and produces a Float16Array. The return type extracts the brand from a finite list that excludes Float16Array, so a watcher cannot even read the snapshot's length.",
+   "fix": [
+    "src/types/watch.ts"
+   ],
+   "size": "design",
+   "cause": "typed-array brand list omits a supported native view",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The mark range documentation omits marks already passed before a clock reversal",
+   "where": "src/types/watch.ts:105 (Watched.marks)",
+   "severity": "low",
+   "scenario": "Play through a voice mark, reverse the clock, and inspect a range containing the mark while the clock runs away from it. The mark is ahead of the current mix time, and the clock as it now runs cannot reach it. marksWithin still lists it using the host time when it was passed before the turn. The contract should describe that historical case so callers do not mistake each returned mark ahead of now for a future arrival.",
+   "fix": [
+    "src/types/watch.ts"
+   ],
+   "size": "line",
+   "cause": "reachability wording omits the historical fallback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Watched poses promise structuredClone semantics for enumerable symbol keys, but the snapshots retain those keys",
+   "where": "src/types/watch.ts:194 (Probed.pose)",
+   "severity": "medium",
+   "scenario": "Use the symbol-keyed record `{ [Symbol('s')]: 1, plain: 2 }` from `test/engine/mix/debug/clone.test.ts` as a custom channel's value. A debugger reading the pose with `Reflect.ownKeys` sees the symbol, because `clonePose` reaches the symbol loop in `properties` with loose copying enabled. The documented structuredClone copy omits that key, as the test's strict clone does.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts",
+    "src/types/watch.ts"
+   ],
+   "size": "function",
+   "cause": "debugger snapshots use the symbol-preserving copy policy",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The watched subject list includes subjects of voices that are still pending",
+   "where": "src/types/watch.ts:84 (Watched.subjects)",
+   "severity": "low",
+   "scenario": "Cue a voice for subject B with a start time in the future and inspect the subject list before that time without probing B. The documented rule lists subjects of voices still playing and recent host reads. The implementation returns B immediately because `cuedSubjects` filters out only voices in state `done`. A debugger using the documented list to identify currently playing subjects includes B before it starts.",
+   "size": "line",
+   "cause": "documentation omits pending voices",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   },
+   "fix": [
+    "src/types/watch.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Watched kinds can contain a synthesized vector kind",
+   "where": "src/types/watch.ts:67 (Watched.kinds)",
+   "severity": "low",
+   "scenario": "Use vec(3, scalar) with a custom numeric channel that omits its optional kind. The vector also has an undefined kind. The contract says the corresponding slot is undefined, but register synthesizes vec(3) from the channel axes. A debugger branching on undefined to decide whether a kind was explicitly declared gets the wrong answer under this contract.",
+   "size": "line",
+   "cause": "property comment omits vector fallback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "src/types/watch.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "A retained entry's watch and hold methods omit the closed-mix exception",
+   "where": "src/types/watch.ts:82 (Watched.watch), src/types/watch.ts:117 (Watched.hold)",
+   "severity": "low",
+   "scenario": "A debugger saves a registry entry for a selected mix. The host closes that mix before the debugger starts watching or takes a hold. Both calls throw via the entry's open check, as covered by watch.test.ts. The watch contract says it returns a stop function and the hold contract lists other reasons for throwing. Both should disclose that a retained entry can no longer start either operation after close.",
+   "size": "line",
+   "cause": "method comments omit retained-entry lifecycle restriction",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "src/types/watch.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Registry-added history loses its provenance across copies of blits",
+   "where": "src/types/watch.ts:144 (WatchedHistory.added)",
+   "severity": "low",
+   "scenario": "Load two copies of the same release on a page. Set watched().history, create a transport without explicit history using the first copy, then attach a listed mix using the second copy. The mix reports the registry's history settings but says added is false. A mix from the transport's own copy reports true for the same history because only that copy's WeakSet was marked.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "design",
+   "cause": "shared registry with copy-local history provenance",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Hold.setGrid rejects the original typed mix it is meant to configure",
+   "where": "src/types/watch.ts:314 (Hold.setGrid)",
+   "severity": "medium",
+   "scenario": "With two typed mixes on a shared transport with no transport grid, take a hold and pass one original Mix<Part, Pose> to setGrid(10, mix). This is the per-mix operation documented on setGrid, and the implementation checks membership by object identity. The signature instead requires Mix<unknown, unknown>, whose cue accepts specifications with arbitrary subjects and poses. Strict TypeScript rejects the typed mix, forcing the caller to recover the same object from hold.mixes or cast it.",
+   "size": "line",
+   "cause": "grid selector requires a widened mix interface",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.types.patch",
+  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+  "reviewAt": "d6ec2117b62e60e0d96d482a08c0c6852e5de8ba",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.29384879999999997,
+    "minutes": 2.1441666666666666,
+    "at": "2026-12-07T04:06:42.131Z",
+    "findings": 14
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2619224,
+    "minutes": 1.8407166666666666,
+    "at": "2026-12-07T04:08:33.262Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3073652,
+    "minutes": 2.34005,
+    "at": "2026-12-07T04:10:54.446Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 10
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.4890034,
+    "minutes": 2.1196333333333333,
+    "at": "2026-12-08T22:38:34.954Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.43552420000000003,
+    "minutes": 2.3731,
+    "at": "2026-12-08T22:40:58.471Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5334394,
+    "minutes": 3.3706,
+    "at": "2026-12-08T22:44:22.261Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 13
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.49644659999999996,
+    "minutes": 2.588616666666667,
+    "at": "2026-12-08T22:46:58.646Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 9
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.47124900000000003,
+    "minutes": 2.679883333333333,
+    "at": "2026-12-08T22:49:40.789Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 11
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.40555620000000003,
+    "minutes": 2.1024833333333333,
+    "at": "2026-12-11T19:02:44.457Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.4225966,
+    "minutes": 2.0697833333333335,
+    "at": "2026-12-11T19:55:17.991Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.4455006,
+    "minutes": 2.1428333333333334,
+    "at": "2026-12-11T19:57:29.379Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.473088,
+    "minutes": 2.4159166666666665,
+    "at": "2026-12-11T19:59:57.068Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.4938938,
+    "minutes": 2.5424166666666665,
+    "at": "2026-12-11T20:02:30.663Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   }
+  ],
+  "after": 13,
+  "lines": 690
+ },
+ "reviewAt": "65254af7faf160d265eaead40153338e08282baa",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "to": "65254af7faf160d265eaead40153338e08282baa",
+   "kept": 1
+  }
+ ],
+ "lines": 322
+}

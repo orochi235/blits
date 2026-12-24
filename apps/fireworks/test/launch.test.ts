@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createLauncher } from '../src/launch.js';
-import { createShow, HISTORY_MS, keepLaunching, type Shell, shell } from '../src/show.js';
+import { createShow, cue, HISTORY_MS, keepLaunching, type Shell, shell } from '../src/show.js';
 
 /** A launcher on a fresh show, with drivers and a pool of `pool` whistles that log what they're told. */
 function setup(pool = 1) {
@@ -71,6 +71,49 @@ describe('launching a shell', () => {
     launcher.launch(shell(0, 5));
     expect(log).toContain('whistle on w1');
   });
+});
+
+/** How long after `keepLaunching` its first shell goes up, on frames 50 ms apart. */
+function firstBeat(): number {
+  const { m, log, until } = setup();
+  keepLaunching(m);
+  while (!log.includes('sparks on')) until(m.now + 50);
+  return m.now;
+}
+
+describe('launching a shell on a beat', () => {
+  it('gives it the whistle of a shell whose rise ends on the same frame', () => {
+    const wait = firstBeat();
+    const { m, log, launcher, until } = setup();
+    launcher.launch(shell(0, 5));
+    until(1100 - wait);
+    keepLaunching(m);
+    until(1050);
+    log.length = 0;
+    until(1100);
+    expect(log).toEqual(['whistle off', 'sparks on', 'whistle on w1']);
+  });
+
+  it.each(['a beat', 'a click'])(
+    'keeps a shell history reaches again after a seek back, when %s launches another',
+    (by) => {
+      const wait = firstBeat();
+      const { m, log, launcher, until } = setup();
+      launcher.launch(shell(0, 5));
+      const paced = 1000 + HISTORY_MS;
+      until(paced);
+      keepLaunching(m);
+      until(2000 + HISTORY_MS + 50);
+      m.seek(paced + wait - 50);
+      log.length = 0;
+      // A cue of the test's own cuts off the tape ahead, so the beat launches a new shell.
+      if (by === 'a beat') cue(m, shell(0, 5));
+      else launcher.launch(shell(0, 5));
+      until(paced + wait);
+      expect(log).toContain('sparks on');
+      expect(log).not.toContain('sparks off');
+    },
+  );
 });
 
 /** A show keeping launching, with a launcher counting the shells it sends up. */

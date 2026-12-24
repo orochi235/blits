@@ -99,3 +99,35 @@ it('leaves Space on a focused button available for its native activation', () =>
     ui.close();
   }
 });
+
+it.each([
+  ['auto', 500, true],
+  ['scroll', 500, true],
+  // Nothing to scroll, so Space still plays.
+  ['auto', 100, false],
+  ['hidden', 500, false],
+])(
+  'leaves Space to a focused list with overflow %s and %s px of content: %s',
+  (overflow, height, kept) => {
+    const ui = controls(500);
+    const list = document.body.appendChild(document.createElement('section'));
+    list.tabIndex = 0;
+    list.style.overflowY = overflow;
+    Object.defineProperties(list, {
+      clientHeight: { value: 100 },
+      scrollHeight: { value: height },
+    });
+    try {
+      list.focus();
+      const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+      act(() => {
+        list.dispatchEvent(space);
+      });
+      expect(space.defaultPrevented).toBe(!kept);
+      expect(ui.button.textContent).toBe(String(kept));
+    } finally {
+      list.remove();
+      ui.close();
+    }
+  },
+);

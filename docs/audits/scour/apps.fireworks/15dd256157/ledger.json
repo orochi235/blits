@@ -64,6 +64,28 @@
    "at": "2026-12-06T23:59:33.014Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.29720409999999997,
+   "minutes": 1.9560166666666667,
+   "at": "2026-12-23T05:24:22.165Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2333735,
+   "minutes": 1.4558,
+   "at": "2026-12-23T05:25:50.674Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -115,7 +137,8 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
@@ -123,7 +146,8 @@
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -145,14 +169,16 @@
     1,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      1,
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -174,7 +200,8 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
@@ -182,7 +209,8 @@
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -201,7 +229,9 @@
     2,
     3,
     4,
-    5
+    5,
+    6,
+    7
    ],
    "sources": {
     "codex": [
@@ -209,7 +239,9 @@
      2,
      3,
      4,
-     5
+     5,
+     6,
+     7
     ]
    }
   },
@@ -349,7 +381,7 @@
    "id": "D11",
    "claim": "The speed slider cannot show a paused or reverse mix rate",
    "where": "apps/fireworks/src/main.ts:99 (showRate)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Pause the mix in the panel. The output shows 0.00×, but assigning 0 to the range input clamps its thumb to the minimum of 0.1×. Reverse rates also clamp to that endpoint, so the readout and slider represent different speeds.",
    "fix": [
     "apps/fireworks/index.html"
@@ -362,14 +394,16 @@
     1,
     2,
     3,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
      1,
      2,
      3,
-     5
+     5,
+     7
     ]
    }
   },
@@ -468,14 +502,19 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     7
     ]
-   }
+   },
+   "fix": [
+    "apps/fireworks/src/main.ts"
+   ]
   },
   {
    "id": "D17",
@@ -511,11 +550,74 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Automatic launches can miss a whistle released on the same frame",
+   "where": "apps/fireworks/src/launch.ts:115 (tend)",
+   "severity": "medium",
+   "scenario": "Launch six shells manually in a tight volley with automatic launches enabled. If an automatic beat lands on the frame that ends one or more of those rises, the new shell tries to borrow before the frame returns the finished whistles. The shell rises silently even though a whistle is free for its entire rise.",
+   "size": "function",
+   "cause": "pacing runs before finished rises release their whistles",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Controls and instructions become unreachable in a short viewport",
+   "where": "apps/fireworks/src/app.css:6 (html, body, #root)",
+   "severity": "medium",
+   "scenario": "Open the show in a short window or zoom until the controls and caption wrap. Once their combined height, gaps and padding exceed the viewport, the sky can shrink to zero and the remaining content still overflows, with scrolling disabled on both the root and the page.",
+   "size": "function",
+   "cause": "page overflow suppressed with a fixed-height layout",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Burst pool cleanup compares live nodes with a future booking time",
+   "where": "apps/fireworks/src/sound.ts:128 (burstFor)",
+   "severity": "low",
+   "scenario": "After a rapid volley grows the pool beyond six instruments, book another hit ahead of the audio clock. An old instrument whose ring deadline falls between the current audio time and the scheduled hit passes the idle check and is disposed immediately, potentially clipping its last sound.",
+   "size": "line",
+   "cause": "disposal eligibility uses the scheduled hit time",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
@@ -566,7 +668,33 @@
    "from": "6540fe57c6f0ef55fb13e1e5196598be865649c2",
    "to": "aa7a19a6855003d466ab7fd254f7e2cb670fea00",
    "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "9230b3487f86a8a0f6165c22da5076ddd73c131d",
+   "to": "dee66c78309687af328a68a77615b2577f82721e",
+   "changed": false
   }
  ],
- "reviewAt": "aa7a19a6855003d466ab7fd254f7e2cb670fea00"
+ "reviewAt": "dee66c78309687af328a68a77615b2577f82721e",
+ "fixMoves": [
+  {
+   "run": 309,
+   "after": 5,
+   "from": "aa7a19a6855003d466ab7fd254f7e2cb670fea00",
+   "to": "0f489620d82319ce3caa97402db8230330e4dbb9",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "0f489620d82319ce3caa97402db8230330e4dbb9",
+   "to": "9230b3487f86a8a0f6165c22da5076ddd73c131d",
+   "kept": 1
+  }
+ ]
 }

@@ -25,15 +25,18 @@ const caseFold = (text: string) =>
 /** What the subject filter compares: labels case folded, with İ, which folds to a dotted i, as i. */
 const folded = (label: string) => caseFold(label).replaceAll('i\u0307', 'i');
 
-/** By source: the panel whose arm stands, null once it is disarmed, and the last arm's `seq`. */
-const arms = new WeakMap<Source, { owner: object | null; seq: number }>();
+/** By source: the viewer whose arm stands, null once it is disarmed, and the last arm's `seq`. */
+const arms = new WeakMap<Source, { owner: string | null; seq: number }>();
 
-/** Turns picking off where `owner` is the panel that armed it. */
-function disarm(source: Source, owner: object): void {
+/**
+ * Turns picking off where `viewer` is the panel that armed it. One on another connection may have
+ * armed it since, which is only known for sure on the page, so the command names whose arm it ends.
+ */
+function disarm(source: Source, viewer: string): void {
   const last = arms.get(source);
-  if (last?.owner !== owner) return;
+  if (last?.owner !== viewer) return;
   last.owner = null;
-  source.send({ kind: 'arm', on: false });
+  source.send({ kind: 'arm', on: false, viewer });
 }
 
 export interface PanelProps {
@@ -50,7 +53,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const samples = useRef(new Samples());
   const { place, style, move, drag, ref } = usePlace();
   const [query, setQuery] = useState('');
-  const picker = useRef({});
+  const [viewer] = useState(() => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36));
   const toggle = useRef<HTMLButtonElement>(null);
   const focusToggle = useRef(false);
   useLayoutEffect(() => {
@@ -61,13 +64,16 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const toggleOpen = (open: boolean, keyboard: boolean) => {
     focusToggle.current = keyboard;
     move(open);
-    // Last: another subscriber can throw from it.
-    if (!open) disarm(source, picker.current);
   };
+  /** Whether the sidebar shows, and with it the pick button. */
+  const open = docked || place.open;
+  useLayoutEffect(() => {
+    if (!open) disarm(source, viewer);
+  }, [open, source, viewer]);
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
-  const hover = useOutline(source, docked || place.open ? shown : []);
-  const scrub = useScrub(s.hold, s.frontier, source);
+  const hover = useOutline(source, open ? shown : []);
+  const scrub = useScrub(s.hold, s.frontier, source, viewer);
   const { observe } = scrub;
 
   useEffect(() => {
@@ -122,29 +128,33 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         later();
       } else {
         if (e.kind === 'arming' && !e.on) {
-          // One from an earlier arm says nothing of the arm still on its way.
+          // One from an earlier arm, or another viewer's, says nothing of the arm still on its way.
           const last = arms.get(source);
-          if (last !== undefined && (e.seq === undefined || e.seq >= last.seq)) last.owner = null;
+          if (
+            last !== undefined &&
+            (e.viewer === undefined || e.viewer === last.owner) &&
+            (e.seq === undefined || e.seq >= last.seq)
+          )
+            last.owner = null;
         }
         dispatch(e);
       }
     });
-    const owner = picker.current;
     return () => {
       off();
       if (queued !== 0) cancelAnimationFrame(queued);
       // Last: another subscriber can throw from it.
-      disarm(source, owner);
+      disarm(source, viewer);
     };
-  }, [source, observe]);
+  }, [source, observe, viewer]);
 
   const send = (command: Command) => {
     if (command.kind !== 'arm') return source.send(command);
     const last = arms.get(source);
     if (command.on) {
       const seq = (last?.seq ?? 0) + 1;
-      arms.set(source, { owner: picker.current, seq });
-      source.send({ ...command, seq });
+      arms.set(source, { owner: viewer, seq });
+      source.send({ ...command, seq, viewer });
     } else {
       if (last !== undefined) last.owner = null;
       source.send(command);
@@ -153,7 +163,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const mix = s.mixes.find((m) => m.id === s.mix);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
-  if (!docked && !place.open)
+  if (!open)
     return (
       <div ref={ref} className="bp-pill" style={style} onPointerDown={drag}>
         <span className="bp-name" title={mix?.name}>
@@ -235,11 +245,12 @@ function Notes({ mix, hold }: { mix: MixInfo; hold: HoldInfo }) {
   const h = mix.history;
   const duration =
     h === null ? '' : h.ms < 1000 ? `${h.ms} ms` : `${Number((h.ms / 1000).toFixed(2))} s`;
-  // As the step button reads it. An agent that leaves it out is older than the reading.
-  const held =
-    hold.canStep === false
-      ? 'playback available while held'
-      : 'playback and stepping available while held';
+  // A free clock's reading says nothing of stepping. A held one's leaves it out only where the agent is
+  // older than the field, and there the step button is on.
+  const steps = hold.canStep ?? hold.state === 'held';
+  const held = steps
+    ? 'playback and stepping available while held'
+    : 'playback available while held';
   const note =
     h === null
       ? `no history · ${held}`

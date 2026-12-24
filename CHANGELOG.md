@@ -12,6 +12,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   depth, while a copy of it played the new one. Such a write now throws. Copy the patch with a `wave` of its own to change it,
   as `{ ...patch, wave: { ...patch.wave, depth: { x: 5 } } }`; the options object given to `wave` is left alone.
 
+- **`trace.of` takes no channel typed only `null` or `undefined`.** `NumberChannel` let one through, and its run was NaN at every
+  point. It is now a type error.
+
+- **`Cloned` types a function as itself, and a field holding one as possibly absent.** A watched pose keeps the functions a channel or a
+  record holds, but its type left them out, so a debugger could not read them. A class's methods, which the copy does lose, are now
+  typed as possibly absent too.
+
 - **A `wave`'s `depth` takes no symbol channel.** The types let one through, and the wave then left it out of its `writes` and its
   delta without a word. It is now a type error, and `wave`, or `cue` for a copy, throws.
 - **`overlay()`, `softLight()`, `hardLight()`, `difference()`, and the other ordered blend modes return an
@@ -36,6 +43,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `Watched.marks` lists the marks between two mix times, each with its mix time, on every stretch of the host's clock
   that reads them. It leaves out an announced mark only a history store has, where `Mix.marks` throws a `HistoryMiss`,
   and one ahead that the clock as it now runs never gets to.
+
+- `Pulled.arrays` says which channels of a watched pull hold an array in a pose, so a debugger can tell an array of one
+  number from a number.
 
 ### Fixed
 
@@ -70,6 +80,17 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - `marks` lists the `out` and `end` of a cue canceled while its anchor had yet to place it, as it does for one canceled before a known
   start. It listed neither, and a cue placed after its `end` never started.
+- A trace refused for its size says it reads at most 1000000 times, not points: a run may hold more points than that, as a jump
+  puts two or three at one time. `TraceOptions.grid` now says in one place what a run reads, whatever grids are on.
+
+- `Watched.history.added` is true for a transport given the registry's history by another copy of blits on the page. Each copy
+  knew only the transports it had made.
+
+- `Hold.setGrid` takes a mix of any subject and pose type. It took only a `Mix<unknown, unknown>`, so the host's own typed mix
+  needed a cast.
+
+- `Cloned` types the copy of a `Float16Array`, or any typed array newer than the package knows, as that array. It was `never`, so a
+  watcher could not read it.
 
 - Keys retargeted with a function for an `ease` leave at the speed the subject had however steeply the function starts, as with the same
   curve written as `linear`. A start slope over 1000 was taken for a jump, and the keys set off at their own speed.

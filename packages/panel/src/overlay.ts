@@ -1,0 +1,92 @@
+/** The page's overlays shown now, those drawn first underneath. */
+let shown: readonly Overlay[] = [];
+let stopWatching: (() => void) | null = null;
+
+/**
+ * Something drawn over the page in client coordinates. It is a popover, so it sits in the top layer:
+ * over dialogs and popovers, and placed by the viewport whatever the page's root is transformed,
+ * filtered or contained by. A browser without popovers has it as a fixed element of the root.
+ */
+export class Overlay {
+  el: HTMLDivElement | null = null;
+
+  /** Overlays with a higher `level` are drawn over those with a lower one. */
+  constructor(
+    private readonly name: string,
+    private readonly level: number,
+  ) {}
+
+  /** Its element, put on the page if it is not there. */
+  open(): HTMLDivElement {
+    if (this.el !== null) return this.el;
+    const el = document.createElement('div');
+    el.setAttribute('data-blits-panel', this.name);
+    // First `all`, which clears what the browser and the page give a popover.
+    Object.assign(el.style, {
+      all: 'initial',
+      display: 'block',
+      position: 'fixed',
+      pointerEvents: 'none',
+      zIndex: String(2147483646 + this.level),
+    });
+    el.setAttribute('popover', 'manual');
+    document.documentElement.appendChild(el);
+    this.el = el;
+    shown = [...shown, this].sort((a, b) => a.level - b.level);
+    stopWatching ??= watch();
+    for (const over of shown) if (over.level >= this.level) over.raise();
+    return el;
+  }
+
+  close(): void {
+    if (this.el === null) return;
+    this.el.remove();
+    this.el = null;
+    shown = shown.filter((o) => o !== this);
+    if (shown.length > 0) return;
+    stopWatching?.();
+    stopWatching = null;
+  }
+
+  /** Puts it over everything in the top layer, which is stacked in the order things enter it. */
+  raise(): void {
+    const { el } = this;
+    if (el === null || typeof el.showPopover !== 'function' || !el.isConnected) return;
+    // Not open the first time, or after the page took it out and put it back.
+    if (el.matches(':popover-open')) el.hidePopover();
+    el.showPopover();
+  }
+}
+
+/**
+ * Raises the overlays each time the page puts something else in the top layer. A dialog is told by
+ * its `open` attribute, as not every browser has it send `toggle`. Neither sign leaves a shadow
+ * root, so what opens inside one covers an overlay until that is next raised.
+ */
+function watch(): () => void {
+  const raise = () => {
+    for (const overlay of shown) overlay.raise();
+  };
+  const onToggle = (ev: Event) => {
+    const { target } = ev;
+    // Raising an overlay sends one too, another copy of the panel's among them.
+    if (target instanceof Element && target.hasAttribute('data-blits-panel')) return;
+    if ((ev as ToggleEvent).newState === 'open') raise();
+  };
+  const dialogs = new MutationObserver((records) => {
+    if (
+      records.some(
+        ({ target }) => target.nodeName === 'DIALOG' && (target as Element).hasAttribute('open'),
+      )
+    )
+      raise();
+  });
+  document.addEventListener('toggle', onToggle, true);
+  document.addEventListener('fullscreenchange', raise);
+  dialogs.observe(document, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  return () => {
+    document.removeEventListener('toggle', onToggle, true);
+    document.removeEventListener('fullscreenchange', raise);
+    dialogs.disconnect();
+  };
+}

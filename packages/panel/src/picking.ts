@@ -29,7 +29,7 @@ function* outward(el: Element | null): Generator<Element> {
     }
 }
 
-/** The path an event at a point would have: a finished event's own is empty. */
+/** What is under a point, innermost first: the path an event there has with no pointer captured. */
 function pathAt(p: Point): Element[] {
   let el = document.elementFromPoint(p.x, p.y);
   for (;;) {
@@ -38,6 +38,13 @@ function pathAt(p: Point): Element[] {
     if (inner === null || inner === el) return [...outward(el)];
     el = inner;
   }
+}
+
+/** An element's box on the page; undefined for one with none, as while it is hidden or detached. */
+function boxOf(el: Element): DOMRect | undefined {
+  const rect = el.getBoundingClientRect();
+  const empty = rect.width === 0 && rect.height === 0;
+  return empty && el.getClientRects().length === 0 ? undefined : rect;
 }
 
 /** Picking a subject by clicking it on the page, and the outline drawn over it. */
@@ -52,7 +59,7 @@ export function picking(
   const box = new Outline();
   let row: { subject: unknown } | null = null;
   let page: { subject: unknown } | null = null;
-  /** Where the page's hover is found again as the page moves under a still pointer. */
+  /** Where the page's hover is found again as the page, or the panel, moves under a still pointer. */
   let pointer: Point | null = null;
   const redraw = () => {
     let rect: DOMRect | undefined;
@@ -62,7 +69,7 @@ export function picking(
       try {
         rect =
           (opts.outline ?? offered().outline)?.(subject) ??
-          (subject instanceof Element ? subject.getBoundingClientRect() : undefined);
+          (subject instanceof Element ? boxOf(subject) : undefined);
       } catch (err) {
         if ((row ?? page) === selected) box.show(undefined);
         throw err;
@@ -119,41 +126,52 @@ export function picking(
     hooks.follow();
     hoveredPage(null);
   };
+  // By the point, not the event's own path, which under pointer capture is the element capturing.
   const onMove = (ev: PointerEvent) => {
-    const path = ev.composedPath();
-    if (inPanel(path)) return leave();
     pointer = { x: ev.clientX, y: ev.clientY };
     hooks.follow();
-    hover(pointer, path);
+    hover(pointer, pathAt(pointer));
   };
   const onExit = (ev: PointerEvent) => {
     if (ev.relatedTarget === null) leave();
   };
   const onClick = hooks.unit((ev: MouseEvent) => {
-    const path = ev.composedPath();
-    if (inPanel(path)) return;
+    const own = ev.composedPath();
+    if (inPanel(own)) return;
     // A click from the keyboard, or a script's `click()`, points nowhere and reports 0,0.
-    const pointed = ev.detail !== 0;
+    const point = ev.detail === 0 ? null : { x: ev.clientX, y: ev.clientY };
+    const path = point === null ? own : pathAt(point);
+    if (inPanel(path)) return;
+    // The app's `pick` can disarm, arm again or dispose: the click is then no longer this arm's.
+    const arming = arms;
     let hit: ReturnType<typeof at>;
     try {
-      hit = at(pointed ? { x: ev.clientX, y: ev.clientY } : null, path);
+      hit = at(point, path);
     } catch {
-      arm(false);
+      if (arms === arming) arm(false);
       return;
     }
-    if (!pointed && hit === undefined) return;
+    if (arms !== arming) return;
+    if (point === null && hit === undefined) return;
     ev.preventDefault();
     ev.stopPropagation();
-    arm(false);
-    if (hit !== undefined) hooks.picked(hit[0], hit[1]);
+    try {
+      arm(false);
+    } finally {
+      // The outline a disarm redraws is the app's, and its throw takes no pick back.
+      if (hit !== undefined) hooks.picked(hit[0], hit[1]);
+    }
   });
   const onKey = (ev: KeyboardEvent) => {
     if (ev.key === 'Escape') arm(false);
   };
   let armed = false;
+  /** Counts every arm and disarm, so one can be told from the next. */
+  let arms = 0;
   const arm = hooks.unit((on: boolean) => {
     if (on === armed) return;
     armed = on;
+    arms++;
     if (on) {
       document.addEventListener('pointermove', onMove, true);
       document.addEventListener('pointerout', onExit, true);
@@ -164,9 +182,10 @@ export function picking(
       document.removeEventListener('pointerout', onExit, true);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('keydown', onKey, true);
-      leave();
     }
     hooks.arming(on);
+    // Last: the app's `outline` can throw from it.
+    if (!on) leave();
   });
 
   return {

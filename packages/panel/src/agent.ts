@@ -79,8 +79,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   /** The highest `seq` of the seeks handled. */
   let sought = 0;
   let seekAck: NonNullable<HoldInfo['seekAck']> | null = null;
-  /** The `seq` of the arm command that armed picking, the latest while it stays armed. */
-  let armSeq: number | undefined;
+  /** The arm command that armed picking, the latest while it stays armed. */
+  let armedBy: { seq?: number; viewer?: string } = {};
   let lastList = '';
   let voicesAt = Number.NEGATIVE_INFINITY;
   let lastMarks = '';
@@ -392,8 +392,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     sendVoices();
   };
 
-  const arming = (on: boolean): Event =>
-    armSeq === undefined ? { kind: 'arming', on } : { kind: 'arming', on, seq: armSeq };
+  const arming = (on: boolean): Event => ({ kind: 'arming', on, ...armedBy });
   const page = picking(opts, {
     unit: (fn) => delivery.unit(fn),
     follow,
@@ -420,6 +419,23 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     },
   });
   const { arm, outline } = page;
+
+  const armFor = ({ on, seq, viewer }: Extract<Command, { kind: 'arm' }>) => {
+    const armed = page.armed();
+    // Each viewer counts its own, so `seq` says nothing between two of them.
+    const other = viewer !== undefined && armedBy.viewer !== undefined && viewer !== armedBy.viewer;
+    // A panel closing takes back its own arm, not one that took over from it.
+    if (!on && armed && other) return;
+    if (on && (!armed || other || (seq ?? 0) > (armedBy.seq ?? 0))) {
+      const taken = armed && viewer !== armedBy.viewer;
+      armedBy = {
+        ...(seq === undefined ? {} : { seq }),
+        ...(viewer === undefined ? {} : { viewer }),
+      };
+      if (taken) emit(arming(true));
+    }
+    arm(on);
+  };
 
   const send = delivery.unit((c: Command) => {
     if (disposed) return;
@@ -473,8 +489,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         sendHold();
         return;
       case 'arm':
-        if (c.on && (!page.armed() || (c.seq ?? 0) > (armSeq ?? 0))) armSeq = c.seq;
-        arm(c.on);
+        armFor(c);
         return;
       case 'circles':
         circle(c.on);

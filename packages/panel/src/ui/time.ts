@@ -21,7 +21,12 @@ export function gridText(ms: number | undefined): string {
   return ms === undefined || !(ms > 0) ? '' : `grid ${Math.round(ms)} ms · ${perSecond(ms)}/s`;
 }
 
-/** A grid as its menu names it: `12/s`, or `no grid`. */
+/**
+ * A grid as its menu names it: `12/s`, or `no grid`. One its rounded rate would misname is named in
+ * ms, `41.67 ms`, so it never reads as another grid.
+ */
 export function gridOption(ms: number): string {
-  return ms > 0 ? `${perSecond(ms)}/s` : 'no grid';
+  if (!(ms > 0)) return 'no grid';
+  const rate = perSecond(ms);
+  return 1000 / Number(rate) === ms ? `${rate}/s` : `${Number(ms.toPrecision(5))} ms`;
 }

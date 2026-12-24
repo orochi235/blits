@@ -67,7 +67,12 @@ function createCompositionEdits(comp: Composition, emit: (x: Opened) => void) {
   });
   const bursts = createBursts(edits);
   let openings = 0;
-  const open = openAsEdit({
+  let requests = 0;
+  const requestOpen = () => {
+    const request = ++requests;
+    return () => request === requests;
+  };
+  const show = openAsEdit({
     settle: bursts.settle,
     set(c) {
       const now = edits.now();
@@ -77,14 +82,20 @@ function createCompositionEdits(comp: Composition, emit: (x: Opened) => void) {
       else bursts.set({ comp: c, opening });
     },
   });
+  const open = (c: Composition) => {
+    requestOpen();
+    show(c);
+  };
   const set = (c: Composition) => bursts.set({ comp: c, opening: edits.now().opening });
-  return { set, open, bursts, source: edits.source };
+  return { set, open, requestOpen, bursts, source: edits.source };
 }
 
 export function useComposition(initial: Composition) {
   const [{ comp, opening }, show] = useState<Opened>(() => ({ comp: kept(initial), opening: 0 }));
   const [refusedLink, setRefusedLink] = useState(false);
-  const [{ set, open, bursts, source }] = useState(() => createCompositionEdits(comp, show));
+  const [{ set, open, requestOpen, bursts, source }] = useState(() =>
+    createCompositionEdits(comp, show),
+  );
   useEffect(() => bursts.listen(), [bursts]);
   // A shared link opens as an edit, so undo brings back the work it replaced, and leaves the
   // address bar, where it would overrule every edit on reload. One that fails stays to retry.
@@ -108,6 +119,11 @@ export function useComposition(initial: Composition) {
     comp,
     set,
     open,
+    /**
+     * Asks to open what is still being read, and returns whether that is still the latest asked
+     * for: any `open` or `requestOpen` since takes its place, while an edit does not.
+     */
+    requestOpen,
     /**
      * Which `open` of a link, a file or a preset `comp` came from, for views kept beside one (the
      * score's folds) to start over by. Undo and redo across an opening change it too.

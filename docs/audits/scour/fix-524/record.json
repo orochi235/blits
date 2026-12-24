@@ -1,0 +1,265 @@
+{
+ "run": 524,
+ "areas": [
+  {
+   "area": "core.types.watch",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3715f81850a4138f81a14d1cc742e2ed9a9207fc",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/clone.ts",
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/watch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- `fixed de92bad54`: `[D27]` a kindless vector channel is listed as `vec(n)`, not undefined (scour).",
+       "sha": "de92bad54"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- `fixed 1d22582bd`: `[D28]` a retained entry's `watch` and `hold` don't say they throw once the mix is closed (scour).",
+       "sha": "1d22582bd"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- `fixed 1f534c2ae`: `[D26]` `subjects` also lists those of voices yet to start (scour).",
+       "sha": "1f534c2ae"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- `fixed 1bf0ba26f`: `[D24]` `marks` keeps marks passed before the clock turned back (scour).",
+       "sha": "1bf0ba26f"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- `fixed 13bfb190c`: `[D25]` the pose docs promised `structuredClone`, but the copy keeps symbol keys (scour). Docs only; the runtime is unchanged, as ruled.",
+       "sha": "13bfb190c"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `fixed 13bfb190c`: `[D22]` `Cloned` erased functions the snapshot keeps (scour). A function is now typed as itself, and a field holding one as possibly absent. This also covers constructors. It is a breaking type change, listed in the changelog.",
+       "sha": "13bfb190c"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `fixed 13bfb190c`: `[D21]` `Cloned` types inherited getters the copy lacks (scour). The type can't tell a getter from a field, so the getter stays typed and the `Cloned` docs now say the copy lacks it, as ruled.",
+       "sha": "13bfb190c"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `fixed 6ffa9935a`: `[D23]` a `Float16Array` copy was typed `never` (scour). Any typed array not in the list now falls back to its own type.",
+       "sha": "6ffa9935a"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- `fixed e2d817119`: `[D30]` `Hold.setGrid` rejected the host's own typed mix (scour).",
+       "sha": "e2d817119"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- `fixed d2a54848a`: `[D29]` `history.added` was false across copies of blits (scour). The mark now lives on the shared registry. A transport marked by a release older than this one still reads false, since that release keeps its marks to itself.",
+       "sha": "d2a54848a"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour524-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 459,
+       "total": 459
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7773135999999999,
+     "minutes": 6.748488888888889
+    }
+   ]
+  },
+  {
+   "area": "core.types.patch",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3715f81850a4138f81a14d1cc742e2ed9a9207fc",
+     "defects": [
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "src/types/trace.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "src/types/trace.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "src/types/trace.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "src/types/trace.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace-steps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "- `fixed e5bd230fd`: `[D81]` a partly gridded window falls back to 5 ms sampling (scour). The whole sampling rule is now written once, on `TraceOptions.grid`.",
+       "sha": "e5bd230fd"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- `fixed e5bd230fd`: `[D79]` `bends` promised curves the fitter samples (scour).",
+       "sha": "e5bd230fd"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "- `fixed e5bd230fd`: `[D78]` `Run.exact` misdescribed inexact runs on the mix's grid (scour).",
+       "sha": "e5bd230fd"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "- `fixed 037ce8242`: `[D82]` null-only channels qualified as `NumberChannel` (scour). Undefined-only and `never` channels are refused too. It is a breaking type change, listed in the changelog.",
+       "sha": "037ce8242"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "- `fixed e5bd230fd`: `[D80]` a run can hold more than a million points (scour). The check is unchanged, as ruled. The docs and both error messages now count times read, not points.",
+       "sha": "e5bd230fd"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour524-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 459,
+       "total": 459
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.38865679999999997,
+     "minutes": 3.3742444444444444
+    }
+   ]
+  }
+ ],
+ "commit": "3715f81850a4138f81a14d1cc742e2ed9a9207fc",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-24T04:41:37.136Z"
+}

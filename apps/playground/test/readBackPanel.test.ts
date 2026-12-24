@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { ms } from '@pg/app/ms';
 import { ReadBack } from '@pg/app/ReadBack';
 import { compile } from '@pg/blits/compile';
 import { FRAME } from '@pg/blits/frame';
@@ -43,7 +44,15 @@ function shown(t: number) {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
   const readout = () => host.querySelector<HTMLInputElement>('input[role=spinbutton]')?.value;
-  return { player, range, drag, cancel, readout, render };
+  /** Lets the slider go at `to`. */
+  const pick = (to: number) => {
+    drag(to);
+    act(() => range.dispatchEvent(new Event('change', { bubbles: true })));
+    act(() => range.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, bubbles: true })));
+  };
+  /** The mix time the reading shows, or undefined where history refused it. */
+  const readAt = () => host.querySelectorAll('th')[1]?.textContent;
+  return { player, range, drag, pick, cancel, readout, readAt, render };
 }
 
 it('offers to project back only as far as the mix has played', () => {
@@ -59,4 +68,23 @@ it('puts back the chosen reach when a drag is canceled, though the mix has not p
   act(() => play(player, 1000));
   render();
   expect(Number(readout())).toBeCloseTo(500, 0);
+});
+
+it('offers to project back only as far as history reaches, and reads its oldest moment', () => {
+  const { player, range, pick, readAt } = shown(5000);
+  const { mix } = player.built;
+  expect(mix.horizon).toBeGreaterThan(0);
+  expect(Number(range.max)).toBeCloseTo(mix.now - mix.horizon, 6);
+  pick(Number(range.max));
+  expect(readAt()).toBe(`at ${ms(mix.horizon)} ms`);
+});
+
+it('offers no more than history holds just after a seek back', () => {
+  const { player, range, pick, readAt, render } = shown(5000);
+  const { mix, transport } = player.built;
+  act(() => transport.seek(mix.horizon + 100));
+  render();
+  expect(Number(range.max)).toBeCloseTo(mix.now - mix.horizon, 6);
+  pick(Number(range.max));
+  expect(readAt()).toBe(`at ${ms(mix.horizon)} ms`);
 });

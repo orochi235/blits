@@ -416,6 +416,14 @@ DevTools extension's are in their READMEs.
   rebases stay off the tape. The callback's clock calls wait for `free`, and its others are recorded unless calls lie ahead on the
   tape, as those made between frames are.
 
+- **`NumberChannel` leaves out a channel that can never hold a number** (2026-12-23, scour `core.types.patch` D82). One
+  typed only `null` or `undefined` traced as NaN throughout. It is refused by its type, and one typed `any`, or a number
+  that may be null or absent, is still taken.
+- **`Cloned` follows the copy a watched frame makes, not `structuredClone`** (2026-12-23, scour `core.types.watch` D21, D22,
+  D25). The copy keeps functions, other values it cannot copy, and the symbol keys of plain records, so a debugger sees what
+  the host was given. The type cannot tell a function a record holds from a class's method, so either may be absent. It
+  cannot tell a class's getter from a field either: such a getter stays typed though the copy lacks it, since making every
+  field optional would misstate plain data, and running getters in the copy would run host code.
 - **A debugger's `knows` leaves out what only a role probe read** (2026-12-23, scour `core.mix.debug.watch` D132). A probe
   with a `role` is a side read that keeps nothing for later frames. Knowing its subject would mean linking a chain or
   keeping a set for it, so `knows` says it does not count. `subjects()` lists it while watched, since the watch records the read.
@@ -487,11 +495,31 @@ DevTools extension's are in their READMEs.
   An arc is halved until its middle is within half the stroke's width of its chord, eight times at most so a mapping
   that jumps still ends, and the path breaks where `screen` gives no finite point. Affine mappings take the same path.
 - **What the panel draws over the page is followed by one frame loop** (2026-12-23, scour `panel.agent~b1` D53), which runs
-  while a subject is outlined, circles are on, or picking is armed with the pointer on the page. Scroll and resize events
-  and mix frames miss a page that lays out or animates with the mix paused. While picking, the app's `pick` runs each frame.
+  while a subject is outlined, circles are on, or picking is armed with the pointer in the document, over the panel too:
+  the panel can close or move away under a still pointer. Scroll and resize events and mix frames miss a page that lays
+  out or animates with the mix paused. While picking, the app's `pick` runs each frame the panel is not under the pointer.
+- **Picking asks the page what is under the pointer's coordinates, for a move, a frame, and a click alike**
+  (2026-12-23, scour `panel.protocol~b1` ids D27, D31). An event's own path is the capturing element while a pointer is
+  captured. It still decides that a click belongs to the panel, and what a click with no pointer behind it picks.
 - **A click with no pointer behind it picks only from its own path** (2026-12-23, scour `panel.agent~b2` D52). One from the
   keyboard has `detail` 0 and reports 0,0, so the app's `pick` is not asked about it. With no subject on the path the
   button keeps its activation and picking stays armed, rather than cancel both: the user has not pointed at anything.
+- **A watched pull says which of its channels are arrays** (2026-12-23, scour `panel.protocol~b1` ids D30), as
+  `Pulled.arrays`. A column one number wide looks the same for a number and an array of one. The panel guessed from
+  the channel's `kind`, which is a label the kit's author picks; the engine knows it from the rest and the channel.
+- **The panel's outline and circles are popovers in the top layer** (2026-12-23, scour `panel.protocol~b1` ids D29,
+  D34). There the viewport places them whatever the page's root does, and a dialog cannot cover them. The top layer is
+  stacked in the order things enter it, so they enter again when a dialog, popover or fullscreen element opens, on its
+  event or its `open` attribute, not by searching the page each frame. One that opens inside a shadow root gives no
+  sign outside it and covers them until they are next drawn afresh. Without popovers they stay fixed elements.
+- **The page side settles whose arm stands** (2026-12-23, scour `panel.protocol~b1` D36). Two panels on their own
+  connections each count `seq` from 1, so `arm` names its `viewer`, as `seek` does. The latest arm on wins whatever its
+  `seq`, and an off from a panel closing counts only for its own arm; the pick button's off names no viewer and always
+  counts. A panel does not give up its arm on hearing another's: that event can be older than an arm still on its way.
+- **A `dispose` made from inside a subscriber returns before its own events go out** (2026-12-23, scour
+  `panel.protocol~b1` D30), as any command sent there does. An event reaches every subscriber before the next one,
+  so the one being heard goes to the rest first, then `arming` off, and then the subscribers are let go. Sending the
+  teardown at once would keep `dispose` synchronous and lose the others an event.
 
 Pointer signals in the playground share a moving circle by radius. Custom easing functions
 are cached weakly by identity, so an inline closure does not consume a permanent cache slot.
@@ -521,10 +549,16 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   `apps.playground.app.drafting` D54), as opening one does: a group in the composition that comes back may share an id
   with one folded in the other. Undo within one composition keeps its folds. Opening the composition already showing is
   no undo step, but starts its folds over.
+- **The latest thing asked to open wins** (2026-12-23, scour `apps.playground.app.EventsPanel` D23): a file asks as it is
+  chosen, not once it is read, so a preset, link or file opened during a slow read stays, and the read that lost
+  neither opens nor reports a fault. An edit made during the read is no such request: the file opens over it, and undo
+  brings the edit back.
 - **The booker's tag is matched against the tags the composition has** (2026-12-23, scour
   `apps.playground.app.drafting` D30, D52): the text as typed where a voice, group or announced mark carries exactly
   that, else trimmed where one carries that, else as typed. The tags editor trims, but an imported tag may hold outer
   spaces, so always trimming makes one tag unreachable and never trimming misses the other when pasted with a space.
+  Whether it takes only one tag is a control of its own (scour `apps.playground.app.EventsPanel` D22), so an empty tag
+  field means the empty tag, which an imported voice may carry, and never every voice.
 
 ## GPU stagger clock edges
 
@@ -543,7 +577,7 @@ falls back to transport frames and retains the existing warning for missing fram
 
 ## Stress demos
 
-- **A heatmap axis with more tiles than device pixels blends them** (2026-12-23, the agent's call): its
+- **A heatmap or fallback grid axis with more tiles than device pixels blends them** (2026-12-23, the agent's call): its
   tiles meet on whole device pixels while each has at least one, and otherwise keep their exact
   edges. Snapping there drops whole rows or columns, where softer edges keep every cell in the picture.
 - **The timeline's references are always read by projection** (2026-12-23, the agent's call): one whose

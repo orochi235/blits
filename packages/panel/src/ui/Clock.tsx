@@ -16,15 +16,17 @@ export interface Scrub {
   observe(reading: HoldInfo): boolean;
 }
 
-/** The scrub bar's reach and position, kept by the panel so they outlast the pill and window. */
-export function useScrub(hold: HoldInfo, frontier: number, source: Source): Scrub {
+/**
+ * The scrub bar's reach and position, kept by the panel so they outlast the pill and window.
+ * `viewer` is the panel's own id.
+ */
+export function useScrub(hold: HoldInfo, frontier: number, source: Source, viewer: string): Scrub {
   // Where the scrub bar was put, shown until the page answers that seek, which can take frames:
   // without it the bar snaps back to a reading sent before the seek arrived.
   type Pending = { to: number; seq: number; on: HoldInfo; source: Source };
   const [sought, setSought] = useState<Pending | null>(null);
   const pending = useRef<Pending | null>(null);
   const seq = useRef(0);
-  const [viewer] = useState(() => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36));
   const observe = useCallback(
     (reading: HoldInfo) => {
       const seek = pending.current;
@@ -153,11 +155,11 @@ export function stepOf(hold: HoldInfo): number {
   return grid > 0 ? grid : STEP_MS;
 }
 
-/** The grids the menu offers: the presets, and the mix's own, in place of one that reads the same. */
+/** The grids the menu offers: the presets, and the mix's own where it is none of them. */
 export function gridsWith(grid: number): number[] {
-  if (GRIDS.includes(grid) || !Number.isFinite(grid)) return GRIDS;
-  const others = GRIDS.filter((g) => gridOption(g) !== gridOption(grid));
-  return [...others, grid].sort((a, b) => a - b);
+  return GRIDS.includes(grid) || !Number.isFinite(grid)
+    ? GRIDS
+    : [...GRIDS, grid].sort((a, b) => a - b);
 }
 
 /** The picked mix's grid, beside the rate. */

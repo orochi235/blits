@@ -123,9 +123,11 @@ export function createSounds(): Sounds {
       burst = createBurst(master);
       bursts.push(burst);
     }
+    // `at` can be ahead of the clock, and disposing silences a burst now, so its ring has to be over now.
+    const now = Tone.immediate();
     for (let i = bursts.length - 1; i >= 0 && bursts.length > WHISTLES; i--) {
       const idle = bursts[i] as Burst;
-      if (idle === burst || idle.until > at) continue;
+      if (idle === burst || idle.until > now) continue;
       idle.dispose();
       bursts.splice(i, 1);
     }

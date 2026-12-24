@@ -41,6 +41,38 @@
    "at": "2026-12-09T19:44:34.042Z",
    "matcher": "gpt-6.2-sol",
    "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1419219,
+   "minutes": 0.73095,
+   "at": "2026-12-23T04:54:38.373Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1456709,
+   "minutes": 0.6315166666666666,
+   "at": "2026-12-23T04:55:17.449Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.0707118,
+   "minutes": 0.43535,
+   "at": "2026-12-23T04:55:44.895Z",
+   "findings": 0
   }
  ],
  "defects": [
@@ -297,6 +329,27 @@
      3
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Fallback grid draws seams between adjacent opaque cells",
+   "where": "apps/stress/src/grid.ts:48 (drawGrid)",
+   "severity": "low",
+   "scenario": "At device pixel ratio 1, draw two fallback readings in a 101 × 50 canvas. The two-column layout puts their shared edge at x = 50.5. On a canvas that antialiases fractional rectangle edges, each fill covers half the boundary pixel and source-over compositing lets the cleared background show through. Adjacent cells should cover the shared boundary completely.",
+   "size": "function",
+   "cause": "independently rasterized fractional cell edges",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
   }
  ],
  "carried": {
@@ -338,5 +391,23 @@
   ],
   "after": 3
  },
- "lines": 135
+ "lines": 135,
+ "reviewAt": "18f2258e63a239f52a2fdb5efc55264f54635e21",
+ "fixMoves": [
+  {
+   "run": 308,
+   "after": 3,
+   "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "to": "0f489620d82319ce3caa97402db8230330e4dbb9",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "0f489620d82319ce3caa97402db8230330e4dbb9",
+   "to": "18f2258e63a239f52a2fdb5efc55264f54635e21",
+   "kept": 1
+  }
+ ]
 }

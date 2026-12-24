@@ -1,6 +1,19 @@
-import { affine, color, kit, matrix, mix, overlay, patch, sum, watched } from '@msb235/blits';
+import {
+  affine,
+  type Channel,
+  color,
+  kit,
+  matrix,
+  mix,
+  overlay,
+  patch,
+  sum,
+  vec,
+  watched,
+} from '@msb235/blits';
 import { expect, it } from 'vitest';
 import { flatten, readPose } from '../src/pose.js';
+import { sampleOf } from '../src/samples.js';
 
 interface Pose {
   x: number;
@@ -101,4 +114,52 @@ it('reads nested and shared values while omitting circular edges', () => {
   const pose = { body: shared, other: shared, cycle: {} };
   pose.cycle = pose;
   expect(flatten(pose)).toEqual({ 'body.transform.offset.x': 5, 'other.transform.offset.x': 5 });
+});
+
+it('keys a channel alike pulled, probed and read, an array of one number too', () => {
+  interface One {
+    custom: number[];
+    bare: number[];
+    vec: number[];
+    x: number;
+  }
+  const own = (kind?: string): Channel<number[]> => ({
+    rest: [0],
+    fold: (acc, v, w) => [(acc[0] as number) + (v[0] as number) * w],
+    merge: (a, b) => [(a[0] as number) + (b[0] as number)],
+    scale: (v, w) => [(v[0] as number) * w],
+    lerp: (a, b, u) => [(a[0] as number) * (1 - u) + (b[0] as number) * u],
+    ...(kind === undefined ? {} : { kind }),
+  });
+  const m = mix<string, One>(
+    kit<One>({ custom: own('offset'), bare: own(), vec: vec(1, sum()), x: sum() }),
+    { name: 'pose-one' },
+  );
+  const e = watched()
+    .entries()
+    .find((w) => w.mix === (m as unknown));
+  if (e === undefined) throw new Error('not watched');
+  m.cue({
+    patch: patch<string, One>(1000, () => ({ custom: [1], bare: [2], vec: [3], x: 4 }), {
+      writes: ['custom', 'bare', 'vec', 'x'],
+    }),
+    subjects: ['s'],
+  });
+  const values: (Record<string, number> | undefined)[] = [];
+  const watchers = [1, 2].map(() => e.watch((f) => values.push(sampleOf(e, f, 's')?.values)));
+  const column = () => new Float64Array(1);
+  const reads = [
+    () => m.pull(['s'], { custom: column(), bare: column(), vec: column(), x: column() }),
+    () => m.probe('s'),
+    () => m.probe('other'),
+  ];
+  m.sync(0);
+  reads.forEach((read, i) => {
+    read();
+    m.sync(i + 1);
+  });
+  expect(values).toHaveLength(6);
+  for (const v of values) expect(v).toEqual({ 'custom[0]': 1, 'bare[0]': 2, 'vec[0]': 3, x: 4 });
+  for (const stop of watchers) stop();
+  m.close();
 });

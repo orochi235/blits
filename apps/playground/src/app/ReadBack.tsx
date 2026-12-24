@@ -37,9 +37,12 @@ export function ReadBack({ player }: { player: Player }) {
   if (subject === undefined) return null;
   const { mix } = player.built;
   const now = mix.now;
-  const played = Math.max(0, now);
-  const back = Math.min(preview ?? ago, played);
-  const read = readBack(mix, subject, now - back);
+  // The oldest moment to read: history's, but none before the score's start. NaN is no history yet.
+  const oldest = Number.isNaN(mix.horizon) ? now : Math.min(now, Math.max(0, mix.horizon));
+  const reach = now - oldest;
+  const back = Math.min(preview ?? ago, reach);
+  // Held to `oldest`, which taking `back` off `now` can round to just short of.
+  const read = readBack(mix, subject, Math.max(oldest, now - back));
   const traced = traceAhead(mix, subject, ahead);
   const rest = restOf(mix, subject);
   return (
@@ -66,13 +69,13 @@ export function ReadBack({ player }: { player: Player }) {
         kind="number"
         control="slider"
         min={0}
-        max={played}
-        // Within the first frame, all of it is one step.
-        step={played > 0 ? Math.min(FRAME, played) : FRAME}
+        max={reach}
+        // Within one frame, all of it is one step.
+        step={reach > 0 ? Math.min(FRAME, reach) : FRAME}
         unit="ms"
         value={back}
-        disabled={played === 0}
-        disabledReason="nothing has played yet"
+        disabled={reach === 0}
+        disabledReason="history holds nothing earlier"
         onInput={setPreview}
         onChange={(v) => {
           setPreview(null);

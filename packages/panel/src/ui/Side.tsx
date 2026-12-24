@@ -70,6 +70,7 @@ export function Side({
         <button
           type="button"
           className={s.arming ? 'bp-on' : ''}
+          aria-pressed={s.arming}
           disabled={!s.arming && mix === undefined && s.mixes.length === 0}
           title="pick a subject on the page"
           onClick={() => send({ kind: 'arm', on: !s.arming })}
@@ -90,6 +91,7 @@ export function Side({
             <button
               type="button"
               className={x.id === s.subject ? 'bp-item bp-on' : 'bp-item'}
+              aria-current={x.id === s.subject}
               onClick={() => send({ kind: 'subject', id: x.id })}
               onPointerEnter={(e) => canHover(e) && hover(x.id)}
               onPointerLeave={(e) => canHover(e) && hover(null)}
@@ -104,6 +106,7 @@ export function Side({
         <button
           type="button"
           className={s.circles ? 'bp-on' : ''}
+          aria-pressed={s.circles}
           disabled={!s.circles && !s.voices.some(circled)}
           title="draw each bounded voice's circle on the page"
           onClick={() => send({ kind: 'circles', on: !s.circles })}

@@ -43,7 +43,7 @@
   max-height: 100dvh;
   box-sizing: border-box;
   border-radius: 8px;
-  overflow: hidden;
+  overflow: auto;
   resize: both;
 }
 
@@ -121,7 +121,8 @@
 .bp-body {
   display: flex;
   flex: 1;
-  min-height: 0;
+  /* In a short window the panes keep this much, and the window scrolls to them. */
+  min-height: 6em;
 }
 
 .bp-side {
@@ -227,11 +228,6 @@
   border-radius: 0;
   box-shadow: none;
   resize: none;
-  overflow: auto;
-}
-
-.bp-docked .bp-body {
-  min-height: 6em;
 }
 
 .bp-docked .bp-bar {
