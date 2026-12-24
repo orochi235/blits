@@ -47,6 +47,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A seek back under `maxDt` runs the steps play ran where the state is put back from a copy older than `history.ms`. The frames those
+  steps were capped by had been forgotten, so the seek ran a different set and the state came out different.
+
 - A voice sought again and again while the mix is paused no longer has its history of sent events grow for as long as the pause
   lasts. It grew where the pause stood off the `grid`, and where frames were made at one host time.
 

@@ -101,3 +101,38 @@ for (const stored of [false, true])
       expect(finds()).toBeGreaterThan(4);
     });
   });
+
+// Its state shows which steps the cap skipped, as each adds the time it ends at.
+for (const grid of [0, 50])
+  it(`a seek back runs the capped steps play ran, from a copy older than memory${grid ? ', on a grid' : ''}`, () => {
+    const m = mix<string, X>(kit<X>({ x: sum() }), {
+      history: { ms: 100, every: 400, tape: createHistory },
+      stepMs: 10,
+      maxDt: 20,
+      lanes: false,
+      ...(grid && { grid }),
+    });
+    m.sync(0);
+    m.cue({
+      patch: patch<string, X, { n: number }>(
+        10_000,
+        (_phase, _subject, st) => ({ x: st.state.n }),
+        {
+          writes: ['x'],
+          state: () => ({ n: 0 }),
+          step: (state, _dt, _subject, setting) => {
+            state.n += setting.elapsed;
+          },
+        },
+      ),
+    });
+    const shown = new Map<number, number>();
+    for (let t = 0; t <= 990; t += 45) {
+      m.sync(t);
+      shown.set(t, m.probe('a').x);
+    }
+    for (const t of [945, 900]) {
+      m.seek(t);
+      expect([t, m.probe('a').x]).toEqual([t, shown.get(t)]);
+    }
+  });
