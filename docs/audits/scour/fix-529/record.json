@@ -1,0 +1,414 @@
+{
+ "run": 529,
+ "areas": [
+  {
+   "area": "core.mix.describe",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "131c13b92605b81f278386cce625142e2b462359",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/describe.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/describe.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] an empty placement reported as one that sets the start (scour): fixed 73a0a060a",
+       "sha": "73a0a060a"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] the outline omits channels named by a number (scour): fixed b21efca3c. The outline, live and departed queries, and the placement check now share one helper.",
+       "sha": "b21efca3c"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour529-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 469,
+       "total": 469
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7087403529411763,
+     "minutes": 3.958135294117648
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.pull.copyout",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "131c13b92605b81f278386cce625142e2b462359",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts",
+        "src/engine/fold/fold.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] a failed nested pull keeps an early motion change nobody read (scour): fixed 31148d201",
+       "sha": "31148d201"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] a throwing patch leaves a later motion on the same subject started (scour): fixed 31148d201. The partly read row's rule is recorded under D41 in `docs/decisions.md`. One case is not covered: one motion patch shared by a role voice and a voice outside the role, on the same subject, with a throw between them.",
+       "sha": "31148d201"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour529-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 469,
+       "total": 469
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7087403529411763,
+     "minutes": 3.958135294117648
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.pull.trail",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "131c13b92605b81f278386cce625142e2b462359",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/probes.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/trail.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] shrinking the input array makes pull read a phantom subject (scour): fixed 8f864fd9c. This adds a per-pull pass over the list, see question 1.",
+       "sha": "8f864fd9c"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] an aside pull exempts unread rows from rollback (scour): fixed 31148d201",
+       "sha": "31148d201"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] a failed column conversion records a pose the caller never got (scour): fixed 49c06eab4",
+       "sha": "49c06eab4"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] a seek keeps probes' nonnumeric copies (scour): fixed e26bf3e7e",
+       "sha": "e26bf3e7e"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] a pull with no sampled channels hides an earlier pose (scour): fixed 1e88f5123. A pull of no subjects did the same and is fixed with it.",
+       "sha": "1e88f5123"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour529-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 469,
+       "total": 469
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.7718508823529409,
+     "minutes": 9.895338235294119
+    }
+   ]
+  },
+  {
+   "area": "core.mix.debug.clone",
+   "ledgerCommit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "131c13b92605b81f278386cce625142e2b462359",
+     "defects": [
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/frame.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/clone.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] watched poses keep symbol-keyed fields (scour): fixed 32315092b",
+       "sha": "32315092b"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] a fold can write into the patch's shared bytes inside a record (scour): fixed 32315092b",
+       "sha": "32315092b"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] replacing the last watcher in its callback records the frame again (scour): fixed 6e2458bd6",
+       "sha": "6e2458bd6"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour529-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 469,
+       "total": 469
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.0631105294117642,
+     "minutes": 5.93720294117647
+    }
+   ]
+  },
+  {
+   "area": "core.motion.laws.closed",
+   "ledgerCommit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "131c13b92605b81f278386cce625142e2b462359",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/closed.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "docs/schema.html"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/landing-bound.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] an undamped spring at rest writes NaN at infinity (scour): fixed dd6767bfe. An axis that really swings still reads NaN there, and never counts as landed.",
+       "sha": "dd6767bfe"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] the schema describes a 256-bounce limit that is gone (scour): fixed a3fd29510",
+       "sha": "a3fd29510"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] undamped settling exhausts memory over repeated axes (scour): fixed 23e821507",
+       "sha": "23e821507"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour529-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 469,
+       "total": 469
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.0631105294117642,
+     "minutes": 5.93720294117647
+    }
+   ]
+  },
+  {
+   "area": "core.subject",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "131c13b92605b81f278386cce625142e2b462359",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "src/engine/subject/numbers.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "src/engine/subject/renumber.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] a function subject is held strongly (scour): fixed 5f8ba89b3",
+       "sha": "5f8ba89b3"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] renumbering leaves a blend's input revision behind (scour): fixed f5bd04546. I found no public sequence that shows the stale read, because blend members on lanes block renumbering. The tests drive the move directly.",
+       "sha": "f5bd04546"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour529-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 469,
+       "total": 469
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7087403529411763,
+     "minutes": 3.958135294117648
+    }
+   ]
+  }
+ ],
+ "commit": "131c13b92605b81f278386cce625142e2b462359",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-24T15:05:40.605Z",
+ "landing": "left out: scour529-group-b1 is not in main; not fast-forwarded: error: Unable to create '/Users/mike/src/blits/.git/index.lock': File exists. Another git process seems to be running in this repository, or the lock file may be stale",
+ "finished": "2026-12-24T15:42:54.394Z",
+ "relanded": "2026-12-24T17:42:58.087Z"
+}

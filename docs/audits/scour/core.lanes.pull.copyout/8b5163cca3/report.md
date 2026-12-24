@@ -1,11 +1,11 @@
 # core.lanes.pull.copyout: saturation
 
-Repeated blind reviews of the area `core.lanes.pull.copyout` (2 files, 133 lines) at the frozen commit
+Repeated blind reviews of the area `core.lanes.pull.copyout` (3 files, 133 lines) at the frozen commit
 `8b5163cca3`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.12. `skulkr scour report core.lanes.pull.copyout` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.97). The next defect should cost about $0.28. `skulkr scour report core.lanes.pull.copyout` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.11 |    $0.11 |     0.6 |
 |   2 | codex  |        1 |   0 |        1 |   0 |   1 |        1.0 |    0.0 |     0.0% | $0.11 |    $0.22 |     0.7 |
 |   3 | codex  |        2 |   1 |        2 |   1 |   0 |        2.0 |    0.0 |     0.0% | $0.16 |    $0.19 |     0.8 |
+|   4 | codex  |        1 |   1 |        3 |   2 |   0 |        3.8 |    0.8 |    24.0% | $0.30 |    $0.22 |     1.5 |
+|   5 | codex  |        1 |   0 |        3 |   1 |   1 |        3.0 |    0.0 |    11.1% | $0.25 |    $0.31 |     1.5 |
+|   6 | codex  |        1 |   1 |        4 |   2 |   1 |        4.4 |    0.4 |    23.8% | $0.27 |    $0.30 |     1.7 |
 
 ## Estimates
 
@@ -26,8 +29,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         9 |        6 |       11.3 |    5.3 |    36.9% |       – |
-| all sources | Chao2     |         9 |        6 |        3.0 |    5.3 |    36.9% |       – |
+| codex       | Chao2     |         3 |        2 |        2.0 |    0.0 |    16.7% |       – |
+| all sources | Chao2     |        12 |        8 |        6.0 |    4.6 |    37.1% |       – |
 
 ## Defects
 
@@ -43,3 +46,5 @@ Each source's column counts the occasions that found the defect.
 | D6  | The lane copier writes into an array the output pose inherits, so it overwrites the array that several output poses share | src/engine/lanes/pull/copyout.ts:51 (copier)                                             |     – |     0 | low      |
 | D7  | Laned copyout exposes an inherited value for a rest-less channel with no contribution.                                    | src/engine/lanes/pull/copyout.ts:58 (copier), src/engine/lanes/pull/copyout.ts:93 (loop) |     1 |     3 | medium   |
 | D8  | Lane copyout skips an array channel's custom rest copier                                                                  | src/engine/lanes/pull/copyout.ts:38 (filled)                                             |     3 |     1 | low      |
+| D9  | A failed nested pull can preserve a speculative motion update for an unread subject                                       | src/engine/lanes/pull/early.ts:102 (Early.undo)                                          |     4 |     2 | medium   |
+| D10 | A throwing patch can leave a later motion started on the same subject, because undo does not revert it                    | src/engine/lanes/pull/early.ts:103 (Early.undo)                                          |     6 |     1 | medium   |

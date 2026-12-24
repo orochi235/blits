@@ -1,11 +1,11 @@
 # core.mix.debug.clone: saturation
 
-Repeated blind reviews of the area `core.mix.debug.clone` (4 files, 787 lines) at the frozen commit
+Repeated blind reviews of the area `core.mix.debug.clone` (2 files, 787 lines) at the frozen commit
 `5ffda08637`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (10.6%). The next defect should cost about $0.14. `skulkr scour report core.mix.debug.clone` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.97). The next defect should cost about $0.23. `skulkr scour report core.mix.debug.clone` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,12 +15,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |       13 |  19 |       19 |  19 |   0 |          – |      – |        – | $0.17 |    $0.01 |     1.9 |
-|   2 | codex  |       15 |   7 |       26 |  10 |  16 |       27.6 |    1.6 |     5.7% | $0.17 |    $0.01 |     1.9 |
-|   3 | codex  |       11 |   3 |       29 |  10 |  11 |       32.0 |    3.0 |     8.5% | $0.16 |    $0.02 |     1.6 |
-|   4 | codex  |        8 |   6 |       35 |  15 |  10 |       43.4 |    8.4 |    16.0% | $0.41 |    $0.03 |     2.1 |
-|   5 | codex  |       13 |   9 |       44 |  20 |  14 |       55.4 |   11.4 |    18.5% | $0.50 |    $0.03 |     2.7 |
-|   6 | codex  |       14 |   2 |       46 |  16 |  14 |       53.6 |    7.6 |    12.6% | $0.46 |    $0.04 |     2.5 |
+|   1 | codex  |       13 |   5 |       16 |  16 |   0 |          – |      – |        – | $0.17 |    $0.01 |     1.9 |
+|   2 | codex  |       15 |   2 |       22 |  10 |  12 |       24.1 |    2.1 |     8.7% | $0.17 |    $0.02 |     1.9 |
+|   3 | codex  |       11 |   2 |       25 |  10 |   8 |       29.2 |    4.2 |    11.8% | $0.16 |    $0.02 |     1.6 |
+|   4 | codex  |        8 |   6 |       29 |  13 |   7 |       38.1 |    9.1 |    17.7% | $0.41 |    $0.03 |     2.1 |
+|   5 | codex  |       13 |   5 |       38 |  20 |   9 |       55.8 |   17.8 |    24.4% | $0.50 |    $0.04 |     2.7 |
+|   6 | codex  |       14 |   2 |       40 |  16 |  11 |       49.7 |    9.7 |    15.9% | $0.46 |    $0.05 |     2.5 |
+|   7 | codex  |        2 |   1 |       41 |  17 |  11 |       52.3 |   11.3 |    17.5% | $0.23 |    $0.05 |     1.3 |
+|   8 | codex  |        3 |   1 |       42 |  18 |  11 |       54.9 |   12.9 |    18.9% | $0.21 |    $0.05 |     1.0 |
+|   9 | codex  |        2 |   1 |       43 |  19 |  11 |       57.6 |   14.6 |    20.2% | $0.24 |    $0.06 |     1.3 |
+|  10 | codex  |        1 |   0 |       43 |  19 |  11 |       57.8 |   14.8 |    20.5% | $0.22 |    $0.06 |     1.0 |
 
 ## Estimates
 
@@ -29,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       21 |       23.4 |    2.4 |     9.9% |       – |
-| all sources | Chao2     |         9 |       55 |        6.0 |    8.6 |    10.6% |       – |
+| codex       | Chao2     |         4 |        3 |        5.3 |    2.3 |    75.0% |       – |
+| all sources | Chao2     |        13 |       52 |       10.0 |   14.2 |    15.3% |       – |
 
 ## Defects
 
@@ -71,7 +75,7 @@ Each source's column counts the occasions that found the defect.
 | D31 | Driver construction can escape the diagnostic result during the optional-call check                             | src/engine/mix/debug/drivercheck.ts:260 (seeksAgain)        |     – |     0 | medium   |
 | D32 | A short driver check misreports ordinary history warmup as a leak                                               | src/engine/mix/debug/drivercheck.ts:209 (checkDriver)       |     – |     0 | medium   |
 | D33 | Driver seek checks assume that mix time always advances at host rate one                                        | src/engine/mix/debug/drivercheck.ts:77 (run)                |     – |     0 | medium   |
-| D34 | The clone fallback can evaluate a stateful getter twice and change its result                                   | src/engine/mix/debug/clone.ts:15 (clone)                    |     1 |     3 | medium   |
+| D34 | The clone fallback can evaluate a stateful getter twice and change its result                                   | src/engine/mix/debug/clone.ts:15 (clone)                    |     1 |     1 | medium   |
 | D35 | The taped-call check compares frame work on opposite sides of the call                                          | src/engine/mix/debug/drivercheck.ts:265 (seeksAgain)        |     – |     0 | medium   |
 | D36 | Bigint output turns a comparison failure into a misleading throw diagnostic                                     | src/engine/mix/debug/drivercheck.ts:100 (show)              |     – |     0 | low      |
 | D37 | An infinite frame count hangs the checker.                                                                      | src/engine/mix/debug/drivercheck.ts:120 (checkDriver)       |     – |     0 | medium   |
@@ -117,10 +121,10 @@ Each source's column counts the occasions that found the defect.
 | D77 | The pause check misses an extra entry emitted into a bounded output log.                                        | src/engine/mix/debug/drivercheck.ts:214 (checks)            |     3 |     3 | medium   |
 | D78 | A pose clone freezes a length-tracking view when the clone meets its buffer first                               | src/engine/mix/debug/clone.ts:242 (clonedView)              |     4 |     3 | low      |
 | D79 | Driver comparison misses changes to bare buffers and DataView output                                            | src/engine/mix/debug/drivercheck.ts:209 (checks)            |     4 |     3 | medium   |
-| D80 | A watched pose's shared bytes can change after capture or between watchers                                      | src/engine/mix/debug/frame.ts:24 (copyPose)                 |     4 |     3 | medium   |
+| D80 | A watched pose's shared bytes can change after capture or between watchers                                      | src/engine/mix/debug/frame.ts:24 (copyPose)                 |     4 |     4 | medium   |
 | D81 | Seek checks miss stale output at the frame actually scrubbed to                                                 | src/engine/mix/debug/drivercheck.ts:280 (checks)            |     4 |     1 | medium   |
 | D82 | A documented plain-object fold rest can throw when the mix makes its working copy                               | src/engine/mix/debug/clone.ts:179 (copy)                    |     4 |     1 | medium   |
-| D83 | Copying an error in a watched pose breaks aliases to its cause                                                  | src/engine/mix/debug/clone.ts:125 (copied)                  |     4 |     3 | low      |
+| D83 | Copying an error in a watched pose breaks aliases to its cause                                                  | src/engine/mix/debug/clone.ts:125 (copied)                  |     4 |     7 | medium   |
 | D84 | A sampled object can keep live shared-memory bytes, so later writes change the recorded sample                  | src/engine/mix/debug/clone.ts:189 (copySample)              |     5 |     2 | medium   |
 | D85 | Per-frame sliding-window output is misclassified as a cumulative log                                            | src/engine/mix/debug/outputs.ts:126 (hasRing)               |     5 |     2 | medium   |
 | D86 | A growing log nested inside an output record still makes baseline memory quadratic                              | src/engine/mix/debug/outputs.ts:88 (Baseline.push)          |     5 |     2 | medium   |
@@ -128,3 +132,6 @@ Each source's column counts the occasions that found the defect.
 | D88 | A watcher that has been stopped can still receive a queued frame                                                | src/engine/mix/debug/frame.ts:43 (FrameDelivery.send)       |     5 |     1 | low      |
 | D89 | The fallback snapshot drops the bytes of an ordinary DataView                                                   | src/engine/mix/debug/outputs.ts:26 (plainCopy)              |     6 |     1 | medium   |
 | D90 | copySample drops named properties on an array of scalar values                                                  | src/engine/mix/debug/clone.ts:187 (copySample)              |     6 |     1 | low      |
+| D91 | Watched poses keep symbol-keyed plain-object fields that structuredClone drops                                  | src/engine/mix/debug/clone.ts:172 (properties)              |     7 |     1 | low      |
+| D92 | A fold can mutate the patch through shared bytes inside a copied plain record                                   | src/engine/mix/debug/clone.ts:215 (copy)                    |     8 |     1 | medium   |
+| D93 | Replacing the last watcher from its callback lets the same frame be recorded again                              | src/engine/mix/debug/frame.ts:46 (FrameDelivery.delivering) |     9 |     1 | low      |

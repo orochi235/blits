@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.lanes.pull.trail` (4 files, 911 lines) 
 `8b5163cca3`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.08. `skulkr scour report core.lanes.pull.trail` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.10. `skulkr scour report core.lanes.pull.trail` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        5 |   5 |        5 |   5 |   0 |          – |      – |        – | $0.23 |    $0.05 |     1.8 |
 |   2 | codex  |        5 |   2 |        7 |   4 |   3 |        8.3 |    1.3 |    16.0% | $0.20 |    $0.06 |     1.6 |
 |   3 | codex  |        5 |   1 |        8 |   4 |   1 |       10.0 |    2.0 |    21.3% | $0.20 |    $0.08 |     1.2 |
+|   4 | codex  |        6 |   4 |       12 |   8 |   1 |       22.5 |   10.5 |    35.2% | $0.29 |    $0.08 |     1.8 |
+|   5 | codex  |        5 |   3 |       15 |  11 |   1 |       37.0 |   22.0 |    40.5% | $0.24 |    $0.08 |     1.5 |
 
 ## Estimates
 
@@ -26,7 +28,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         9 |       15 |        3.0 |    2.2 |    13.3% |       – |
+| codex       | Chao2     |         2 |        9 |       15.1 |    6.1 |    40.5% |       – |
+| all sources | Chao2     |        11 |       22 |        5.0 |   13.1 |    27.0% |       – |
 
 ## Defects
 
@@ -70,9 +73,16 @@ Each source's column counts the occasions that found the defect.
 | D34 | Pull commits a motion for a row that a patch replaces before the row is read                                | src/engine/lanes/pull/pull.ts:208 (markRead)                                                   |     – |     0 | low      |
 | D35 | Aliased output columns lose the samples needed for a first retarget.                                        | src/engine/lanes/pull/pull.ts:204 (pullBatch)                                                  |     1 |     3 | medium   |
 | D36 | Completing an outer pull causes its older row to take precedence over a newer nested read.                  | src/engine/lanes/pull/pull.ts:204 (pullBatch)                                                  |     1 |     1 | medium   |
-| D37 | Distinct batches at a paused mix time accumulate in the trail without bound.                                | src/engine/lanes/pull/trail.ts:79 (Trail.record)                                               |     1 |     3 | medium   |
-| D38 | Dropping a subject leaves objects in the pull trail, including objects the trail never sampled.             | src/engine/lanes/pull/trail.ts:148 (Trail.forget)                                              |     1 |     3 | medium   |
+| D37 | Distinct batches at a paused mix time accumulate in the trail without bound.                                | src/engine/lanes/pull/trail.ts:79 (Trail.record)                                               |     1 |     5 | medium   |
+| D38 | Dropping a subject leaves objects in the pull trail, including objects the trail never sampled.             | src/engine/lanes/pull/trail.ts:148 (Trail.forget)                                              |     1 |     5 | medium   |
 | D39 | Pull history reconstructs an absent zero-width channel as a present empty vector.                           | src/engine/lanes/pull/sample.ts:8 (valueAt)                                                    |     1 |     2 | low      |
 | D40 | Dropping other subjects while mix time is paused can grow the pull trail without bound.                     | src/engine/lanes/pull/trail.ts:159 (Trail.forget)                                              |     2 |     1 | medium   |
 | D41 | A pull can commit motion updates for rows it never reaches.                                                 | src/engine/lanes/pull/pull.ts:182 (pullBatch)                                                  |     2 |     1 | medium   |
 | D42 | Dropping the last pulled batch leaves its subjects strongly reachable.                                      | src/engine/lanes/pull/pull.ts:155 (pullBatch)                                                  |     3 |     1 | medium   |
+| D43 | Generated probe recording throws for a multi-axis channel                                                   | src/engine/lanes/pull/probes.ts:210 (noterFor)                                                 |     4 |     1 | high     |
+| D44 | An aside pull can exempt unread rows from exception rollback                                                | src/engine/lanes/pull/pull.ts:239 (unmark)                                                     |     4 |     1 | medium   |
+| D45 | A failed column conversion records a pose the caller never received                                         | src/engine/lanes/pull/pull.ts:383 (readAll)                                                    |     4 |     1 | medium   |
+| D46 | Seeking invalidates probe samples while retaining their nonnumeric copies                                   | src/engine/lanes/pull/probes.ts:141 (Probes.clear)                                             |     4 |     1 | medium   |
+| D47 | A pull with no sampled channels hides an earlier usable pose                                                | src/engine/lanes/pull/trail.ts:259 (poseIn)                                                    |     5 |     1 | medium   |
+| D48 | Shrinking the input array in a patch makes pull read a phantom subject                                      | src/engine/lanes/pull/pull.ts:129 (pullBatch)                                                  |     5 |     1 | medium   |
+| D49 | A later nested read can replace an earlier row in the retarget trail                                        | src/engine/lanes/pull/pull.ts:190 (pullBatch)                                                  |     5 |     1 | medium   |

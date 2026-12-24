@@ -1,0 +1,426 @@
+{
+ "area": "core.mix.describe",
+ "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+ "files": [
+  "src/engine/mix/describe.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2121114,
+   "minutes": 1.13525,
+   "at": "2026-12-24T01:31:42.379Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1897967,
+   "minutes": 0.9730833333333334,
+   "at": "2026-12-24T01:32:44.225Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.24281040000000004,
+   "minutes": 1.5297166666666668,
+   "at": "2026-12-24T01:34:18.026Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.256526,
+   "minutes": 1.4132,
+   "at": "2026-12-24T01:35:45.661Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Placement snapshot drops fields provided by prototype getters",
+   "where": "src/engine/mix/describe.ts:11 (copy)",
+   "severity": "low",
+   "scenario": "Cue a voice with an anchor returned by an object exposing `get start() { return 500; }` on its class prototype → placement reads 500 and schedules the voice, but describe returns an empty anchor instead of recording its start. The same loss can occur for a getter on a nested anchor or query.",
+   "fix": [
+    "src/engine/mix/describe.ts"
+   ],
+   "size": "function",
+   "cause": "enumerating own properties instead of reading placement fields",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.move",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.refuse",
+     "commit": "05efc1fb971901655c707d31cdc9e705688e0e94",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.move",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "core.mix.plot",
+       "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+       "id": "D1",
+       "sightings": [
+        1,
+        2,
+        3
+       ],
+       "from": {
+        "area": "core.mix.describe",
+        "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+        "id": "D1",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An extra circular field on a placement makes describe throw",
+   "where": "src/engine/mix/describe.ts:11 (copy)",
+   "severity": "medium",
+   "scenario": "Store `{ start: 500, context: host }` in a variable, with `host.self = host`, and pass that variable as the anchor → cue reads the placement fields and accepts it, but describe recurses through the unrelated host data until it throws a RangeError instead of returning the placement.",
+   "fix": [
+    "src/engine/mix/describe.ts"
+   ],
+   "size": "function",
+   "cause": "recursively traversing fields outside the placement schema",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.move",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.refuse",
+     "commit": "05efc1fb971901655c707d31cdc9e705688e0e94",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.move",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "core.mix.plot",
+       "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+       "id": "D2",
+       "sightings": [
+        1,
+        2,
+        3
+       ],
+       "from": {
+        "area": "core.mix.describe",
+        "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+        "id": "D2",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Seeking backward makes a previously qualified voice appear new",
+   "where": "src/engine/mix/describe.ts:23 (laneOf)",
+   "severity": "medium",
+   "scenario": "With lanes and history enabled, cue a long-running scalar voice, sync and probe at two recorded frames, then seek back to the first frame and call describe before probing again → restoreVoice clears laned and the last successful qualification left offLane undefined, so the outline says 'new' even though a probe has already qualified this voice. The outline promises the latest probe or pull decision.",
+   "fix": [
+    "src/engine/mix/describe.ts",
+    "src/engine/lanes/qualify.ts",
+    "src/engine/voice/voice.ts",
+    "src/engine/lanes/crowd/rows.ts"
+   ],
+   "size": "design",
+   "cause": "conflating current lane membership with the last qualification decision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.move",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.refuse",
+     "commit": "05efc1fb971901655c707d31cdc9e705688e0e94",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.move",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "core.mix.plot",
+       "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+       "id": "D3",
+       "sightings": [],
+       "from": {
+        "area": "core.mix.describe",
+        "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+        "id": "D3",
+        "sightings": [
+         1,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The outline omits a span child's earliest anchor",
+   "where": "src/engine/mix/describe.ts:44 (outlineOf)",
+   "severity": "medium",
+   "scenario": "Cue a span child with earliest: { after: 'lead' } and no anchor property. The span resolves that dependency and can hold the child and subsequent children pending until it answers. describe() reports no anchor and exposes no earliest field, so a graph drawn from the outline omits the dependency.",
+   "fix": [
+    "src/types/outline.ts"
+   ],
+   "size": "function",
+   "cause": "copying direct placement while omitting the span placement floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.move",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D55",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.refuse",
+     "commit": "05efc1fb971901655c707d31cdc9e705688e0e94",
+     "id": "D29",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.move",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D24",
+      "sightings": [],
+      "from": {
+       "area": "core.mix.plot",
+       "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+       "id": "D4",
+       "sightings": [],
+       "from": {
+        "area": "core.mix.describe",
+        "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+        "id": "D4",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The outline omits channels declared with numeric keys",
+   "where": "src/engine/mix/describe.ts:71 (outlineOf)",
+   "severity": "medium",
+   "scenario": "Use a pose type `{ 0: number }`, a kit `{ 0: sum() }`, and a patch that returns `{ 0: 1 }` with `writes: [0]`. The voice resolves the numeric key to kit channel `\"0\"` and writes it, but the outline lists the channel and reports an empty writes list for the voice. It should report `[\"0\"]`.",
+   "size": "line",
+   "cause": "runtime key normalization omitted before matching kit names",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/mix/describe.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "The outline omits the generated role shared by blend members",
+   "where": "src/engine/mix/describe.ts:85 (outlineOf)",
+   "severity": "medium",
+   "scenario": "Cue two blends of two patches each and inspect describe(). All four members show weight 'blend' and an undefined role when their specs have no role. The fold uses one generated role per blend, so an outline consumer cannot tell which members fold together. OutlineVoice.role promises the generated role.",
+   "fix": [
+    "src/types/outline.ts"
+   ],
+   "size": "design",
+   "cause": "outline reads the authored role instead of the effective role",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An empty placement is reported as a placement that sets the start",
+   "where": "src/engine/mix/describe.ts:41 (placementOf)",
+   "severity": "low",
+   "scenario": "Cue a patch with start: 500 and anchor: {}, as can happen when an options builder supplies an empty placement. The voice is placed by start alone, but describe() returns anchor: { start: 500 }. OutlineVoice.anchor promises undefined for a voice placed by start alone. With neither a start nor any placement edges, the same path returns an empty anchor object.",
+   "fix": [
+    "src/engine/mix/describe.ts"
+   ],
+   "size": "line",
+   "cause": "placement presence is tested without checking its edges",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.mix.move",
+  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+  "reviewAt": "913c715b01a17f6383aea3dc675b4b7ebdc43c4d",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.4016516,
+    "minutes": 2.7198166666666665,
+    "at": "2026-12-07T03:44:57.113Z",
+    "findings": 8
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.33725920000000004,
+    "minutes": 2.3807833333333335,
+    "at": "2026-12-07T03:47:21.167Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3442796,
+    "minutes": 2.3472,
+    "at": "2026-12-07T03:49:42.745Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.7956812,
+    "minutes": 5.089833333333334,
+    "at": "2026-12-09T01:05:58.438Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.6967982,
+    "minutes": 3.776816666666667,
+    "at": "2026-12-09T01:09:47.135Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.7483054000000001,
+    "minutes": 3.6478166666666665,
+    "at": "2026-12-09T01:13:31.680Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.5464198,
+    "minutes": 2.8517,
+    "at": "2026-12-09T01:16:24.907Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.7317218,
+    "minutes": 3.9421666666666666,
+    "at": "2026-12-09T01:20:24.313Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   }
+  ],
+  "after": 8,
+  "lines": 961
+ },
+ "lines": 121
+}

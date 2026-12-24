@@ -3,9 +3,11 @@
  "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
  "files": [
   "src/values/motion/laws/closed.ts",
+  "src/values/motion/laws/coast.ts",
+  "src/values/motion/laws/forms.ts",
+  "src/values/motion/laws/landing-bound.ts",
   "src/values/motion/laws/laws.ts",
-  "src/values/motion/laws/solve.ts",
-  "src/values/motion/laws/spaces.ts"
+  "src/values/motion/laws/solve.ts"
  ],
  "occasions": [
   {
@@ -128,6 +130,50 @@
    "at": "2026-12-11T18:52:20.189Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2442797,
+   "minutes": 1.66205,
+   "at": "2026-12-23T04:31:32.089Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2300841,
+   "minutes": 1.2158166666666668,
+   "at": "2026-12-23T04:32:48.001Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.2591872,
+   "minutes": 1.5666666666666667,
+   "at": "2026-12-23T04:34:25.020Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.2233841,
+   "minutes": 1.5608166666666667,
+   "at": "2026-12-23T04:36:00.633Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -345,13 +391,11 @@
    "cause": "energy bound misses phase constraints of undamped motion",
    "confidence": "sure",
    "sightings": [
-    1,
-    2
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     2
+     1
     ]
    },
    "carried": {
@@ -368,7 +412,10 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    2
+   ]
   },
   {
    "id": "D8",
@@ -621,7 +668,10 @@
     3,
     4,
     5,
-    6
+    6,
+    13,
+    14,
+    15
    ],
    "sources": {
     "codex": [
@@ -630,7 +680,10 @@
      3,
      4,
      5,
-     6
+     6,
+     13,
+     14,
+     15
     ]
    },
    "fix": [
@@ -1021,15 +1074,16 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5,
-    9
+    5
    ],
    "sources": {
     "codex": [
-     5,
-     9
+     5
     ]
-   }
+   },
+   "late": [
+    9
+   ]
   },
   {
    "id": "D34",
@@ -1157,6 +1211,71 @@
     "area": "core.motion.laws.changes",
     "id": "D28"
    }
+  },
+  {
+   "id": "D39",
+   "claim": "An exact undamped spring at equilibrium writes NaN when sampled at infinity",
+   "where": "src/values/motion/laws/closed.ts:104 (prepare)",
+   "severity": "low",
+   "scenario": "Follow the infinite-time sampling pattern in test/values/motion/laws/solve.test.ts with `solveSpring({ to: [3], damping: 0, settle: 0 })`. With the default start and velocity, its exact trajectory is position 3 and velocity 0 at every time. `at(Infinity, value, velocity)` returns false as expected for an exact run but writes NaN to both arrays because the undamped form evaluates its trigonometric terms at infinity even for a stationary axis.",
+   "size": "line",
+   "cause": "stationary axes evaluated using undefined infinite-time phase",
+   "confidence": "sure",
+   "recurs": "D33",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A lossless reflecting glide keeps running after the documented 256th impact instead of stopping there",
+   "where": "src/values/motion/laws/closed.ts:309 (reflected)",
+   "severity": "low",
+   "scenario": "A glide from 0 at 1000 units/s with ms 1000, bounds [0, 1], edge { reflect: 1 }, and settle 0 travels about 393.47 units by 500 ms. It is still moving at about 606.53 units/s after 393 impacts. The 256-impact behavior described in docs/schema.html:1228 and the prior ruling no longer applies because this version folds the entire distance modulo twice the width with no impact cap. Update the schema to describe the current trajectory.",
+   "fix": [
+    "docs/schema.html"
+   ],
+   "size": "line",
+   "cause": "impact-count documentation predates the folded solution",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Undamped axis settling can exhaust memory when the spring has repeated axes",
+   "where": "src/values/motion/laws/landing-bound.ts:103 (stillPhase)",
+   "severity": "high",
+   "scenario": "Call solveSpring with 32 axes all starting at 1 and heading to 0, stiffness: 0.25, damping: 0, and settle: 0.5. The two allowed intervals for every axis meet at pi/2, with the rounded endpoints even overlapping slightly. Once that overlap enters common, each subsequent axis copies every occurrence of it twice. The first landsIn(0) or at() call can hang or exhaust memory instead of reporting the first landing at about 2094 ms.",
+   "size": "function",
+   "cause": "duplicate interval intersections",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "carried": {
@@ -1166,7 +1285,7 @@
   "after": 0
  },
  "lines": 825,
- "reviewAt": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
+ "reviewAt": "3c7b9d26e7dd05f240b85f48af2afa90cb3f092a",
  "fixMoves": [
   {
    "run": 84,
@@ -1180,6 +1299,13 @@
    "after": 6,
    "from": "b3dbc724b8380f05e2645421c6584de416a326fa",
    "to": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
+   "changed": true
+  },
+  {
+   "run": 381,
+   "after": 11,
+   "from": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
+   "to": "e14e45776024952f38ad8a515f7965a45ba42c04",
    "changed": true
   }
  ],
@@ -1201,6 +1327,34 @@
    "from": "b3dbc724b8380f05e2645421c6584de416a326fa",
    "to": "b3dbc724b8380f05e2645421c6584de416a326fa",
    "changed": false
+  },
+  {
+   "id": "D34",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "e14e45776024952f38ad8a515f7965a45ba42c04",
+   "to": "b283c4c267df6eb3020fd0c80abe871f8b80cf1a",
+   "changed": false
+  },
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "b283c4c267df6eb3020fd0c80abe871f8b80cf1a",
+   "to": "b283c4c267df6eb3020fd0c80abe871f8b80cf1a",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 11,
+   "from": "b283c4c267df6eb3020fd0c80abe871f8b80cf1a",
+   "to": "3c7b9d26e7dd05f240b85f48af2afa90cb3f092a",
+   "kept": 0.989,
+   "gained": 3,
+   "lost": 1
   }
  ]
 }

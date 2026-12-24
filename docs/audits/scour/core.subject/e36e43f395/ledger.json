@@ -72,6 +72,39 @@
    "at": "2026-12-09T03:10:45.292Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2468129,
+   "minutes": 1.2389833333333333,
+   "at": "2026-12-23T04:30:38.337Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3362733,
+   "minutes": 1.7332999999999998,
+   "at": "2026-12-23T04:32:26.428Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2431371,
+   "minutes": 1.27625,
+   "at": "2026-12-23T04:33:46.424Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -289,10 +322,52 @@
      5
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "Numbering a callable (function) subject holds it strongly, so it is never garbage collected",
+   "where": "src/engine/subject/numbers.ts:55 (Numbers.take)",
+   "severity": "medium",
+   "scenario": "Use a long-lived motion patch in a mix typed with object subjects, probe successive function objects as subjects, and let the host release those functions. The patch's subject store uses weak keys for functions, but Numbers keeps the functions directly in refs and never registers them for collection. The functions and their run slots accumulate as new subjects arrive. A callable subject should have the same weak lifetime as any other object subject.",
+   "size": "line",
+   "cause": "reference classification excludes callable objects",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Renumbering a subject leaves its blend input revision at the old slot",
+   "where": "src/engine/subject/renumber.ts:74 (reblend)",
+   "severity": "low",
+   "scenario": "Fill a laned blend with a per-subject selector, then pull a list whose swap-removed subject leaves a free slot for the last subject. The move copies the last subject's selector value and frame stamp but leaves the removed subject's input revision at the destination. If the selector's reported input changed since the destination was last read, a subsequent lane read in the same frame rejects the moved cache entry and calls the selector again instead of sharing the already computed answer.",
+   "size": "function",
+   "cause": "blend cache move omits the input-revision array",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "lines": 586,
- "reviewAt": "5a6292305ed50dce4f68d8159b123f2e21e98770",
+ "reviewAt": "3c7b9d26e7dd05f240b85f48af2afa90cb3f092a",
  "fixMoves": [
   {
    "run": 157,
@@ -300,6 +375,21 @@
    "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
    "to": "5a6292305ed50dce4f68d8159b123f2e21e98770",
    "changed": true
+  },
+  {
+   "run": 306,
+   "after": 6,
+   "from": "5a6292305ed50dce4f68d8159b123f2e21e98770",
+   "to": "0f489620d82319ce3caa97402db8230330e4dbb9",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "0f489620d82319ce3caa97402db8230330e4dbb9",
+   "to": "3c7b9d26e7dd05f240b85f48af2afa90cb3f092a",
+   "kept": 0.96
   }
  ]
 }

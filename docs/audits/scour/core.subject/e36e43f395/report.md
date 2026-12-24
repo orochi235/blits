@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.subject` (4 files, 586 lines) at the fr
 `e36e43f395`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (19.6%). The next defect should cost about $0.49. `skulkr scour report core.subject` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.97). The next defect should cost about $0.28. `skulkr scour report core.subject` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        1 |   1 |        8 |   4 |   2 |       11.0 |    3.0 |    21.4% | $0.47 |    $0.14 |     2.5 |
 |   5 | codex  |        2 |   1 |        9 |   4 |   3 |       11.1 |    2.1 |    18.2% | $0.54 |    $0.19 |     2.5 |
 |   6 | codex  |        1 |   0 |        9 |   4 |   2 |       12.3 |    3.3 |    19.6% | $0.45 |    $0.24 |     2.0 |
+|   7 | codex  |        1 |   1 |       10 |   5 |   2 |       15.4 |    5.4 |    24.5% | $0.25 |    $0.24 |     1.2 |
+|   8 | codex  |        1 |   0 |       10 |   4 |   3 |       12.3 |    2.3 |    17.3% | $0.34 |    $0.27 |     1.7 |
+|   9 | codex  |        2 |   1 |       11 |   5 |   2 |       16.6 |    5.6 |    21.6% | $0.24 |    $0.27 |     1.3 |
 
 ## Estimates
 
@@ -30,7 +33,7 @@ the same things every time. Chapman between two sources is better while they fin
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
 | codex       | Chao2     |         3 |        2 |        2.0 |    0.0 |     0.0% |       – |
-| all sources | Chao2     |         6 |        9 |        6.0 |    3.3 |    19.6% |       – |
+| all sources | Chao2     |         9 |       11 |        9.0 |    5.6 |    21.6% |       – |
 
 ## Defects
 
@@ -47,3 +50,5 @@ Each source's column counts the occasions that found the defect.
 | D7  | A long array with computed entries can give a voice different subjects for listing and membership. | src/engine/subject/named.ts:31 (Named.constructor) |     3 |     1 | low      |
 | D8  | Collecting a motion's only subject leaves its queued retargets in the patch                        | src/engine/subject/numbers.ts:58 (Numbers.take)    |     4 |     3 | low      |
 | D9  | A named voice can play past its last subject in either direction                                   | src/engine/subject/named.ts:59 (Named constructor) |     5 |     1 | medium   |
+| D10 | Numbering a callable (function) subject holds it strongly, so it is never garbage collected        | src/engine/subject/numbers.ts:55 (Numbers.take)    |     7 |     3 | medium   |
+| D11 | Renumbering a subject leaves its blend input revision at the old slot                              | src/engine/subject/renumber.ts:74 (reblend)        |     9 |     1 | low      |

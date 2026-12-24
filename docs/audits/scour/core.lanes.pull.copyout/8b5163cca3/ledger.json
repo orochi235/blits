@@ -3,6 +3,7 @@
  "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
  "files": [
   "src/engine/lanes/pull/copyout.ts",
+  "src/engine/lanes/pull/early.ts",
   "src/engine/lanes/pull/written.ts"
  ],
  "occasions": [
@@ -38,6 +39,39 @@
    "at": "2026-12-20T01:11:23.498Z",
    "matcher": "gpt-6.2-sol",
    "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.29882220000000004,
+   "minutes": 1.5495833333333333,
+   "at": "2026-12-23T00:55:44.713Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2468588,
+   "minutes": 1.5033166666666669,
+   "at": "2026-12-23T00:57:19.108Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.270956,
+   "minutes": 1.6943333333333335,
+   "at": "2026-12-23T00:59:05.062Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -246,6 +280,53 @@
      3
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "A failed nested pull can preserve a speculative motion update for an unread subject",
+   "where": "src/engine/lanes/pull/early.ts:102 (Early.undo)",
+   "severity": "medium",
+   "scenario": "Warm a repeated pull over A and B in a mix without history, with a laned spring on B and an off-lane patch on B folded before the spring. Queue a timed retarget for B. On the next pull the fill applies B's change early. While folding A, an off-lane callback pulls B and B's earlier patch throws before the nested fold reaches the spring. If the error escapes the outer pull too, B's retarget remains committed even though neither pull reached B's spring. A subsequent seek of the spring voice back across the change should see the same run as it would if the failed pulls had never landed it.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "design",
+   "cause": "nested cleanup clears the rollback mark for a slot assigned before the fold succeeds",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A throwing patch can leave a later motion started on the same subject, because undo does not revert it",
+   "where": "src/engine/lanes/pull/early.ts:103 (Early.undo)",
+   "severity": "medium",
+   "scenario": "Adapt the existing “leaves a motion unstarted” lane test by cueing the throwing patch on the first subject before the spring on the separate crawl channel. Warm up repeated pulls at spring weight 0, then raise it to 1 and let the first subject's patch throw on the next pull. The fill starts the spring for the marked subjects. Before the first row folds, Lanes.prepare stamps its probe, so Early.undo preserves that subject's spring even though the earlier patch threw before the general fold would have reached it. The spring's read for that subject has a run after the failure with lanes enabled and is undefined with lanes disabled.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts",
+    "src/engine/fold/fold.ts"
+   ],
+   "size": "design",
+   "cause": "subject probe stamps count as evidence that every early motion on the subject was read",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -323,5 +404,24 @@
   "after": 6,
   "lines": 800
  },
- "lines": 133
+ "lines": 133,
+ "reviewAt": "0cf7b41a3516dff5f3e69b68d89fd56bae918130",
+ "fixMoves": [
+  {
+   "run": 402,
+   "after": 3,
+   "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "to": "0c3a4b324eb0d23dc0e17e404511dd4fe3fee3e4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "0c3a4b324eb0d23dc0e17e404511dd4fe3fee3e4",
+   "to": "0cf7b41a3516dff5f3e69b68d89fd56bae918130",
+   "kept": 0.468,
+   "gained": 1
+  }
+ ]
 }

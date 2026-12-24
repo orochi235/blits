@@ -3,9 +3,7 @@
  "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
  "files": [
   "src/engine/mix/debug/clone.ts",
-  "src/engine/mix/debug/drivercheck.ts",
-  "src/engine/mix/debug/frame.ts",
-  "src/engine/mix/debug/outputs.ts"
+  "src/engine/mix/debug/frame.ts"
  ],
  "occasions": [
   {
@@ -73,6 +71,50 @@
    "at": "2026-12-08T18:01:51.470Z",
    "matcher": "claude-opus-5-5",
    "findings": 14
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2329372,
+   "minutes": 1.2808333333333333,
+   "at": "2026-12-23T00:49:34.024Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.20941310000000002,
+   "minutes": 0.9869,
+   "at": "2026-12-23T00:50:40.190Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2372165,
+   "minutes": 1.2752666666666665,
+   "at": "2026-12-23T00:52:02.852Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.22335,
+   "minutes": 0.9713666666666667,
+   "at": "2026-12-23T00:53:06.805Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -1136,15 +1178,11 @@
    "cause": "speculative value reads occur before deciding to restart with structuredClone",
    "confidence": "sure",
    "sightings": [
-    1,
-    2,
-    3
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     2,
-     3
+     1
     ]
    },
    "carried": {
@@ -1163,7 +1201,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    2,
+    3
+   ]
   },
   {
    "id": "D35",
@@ -2608,13 +2650,15 @@
    "sightings": [
     4,
     5,
-    6
+    6,
+    8
    ],
    "sources": {
     "codex": [
      4,
      5,
-     6
+     6,
+     8
     ]
    },
    "fix": [
@@ -2667,7 +2711,7 @@
    "id": "D83",
    "claim": "Copying an error in a watched pose breaks aliases to its cause",
    "where": "src/engine/mix/debug/clone.ts:125 (copied)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A diagnostic pose returns { detail, error: new Error('failed', { cause: detail }) }, where detail is a plain object. The watcher receives a separate copy of detail inside error.cause because the Error subtree is cloned independently. Updating the copied detail leaves the copied cause stale, even though the pose used one object for both and a native clone of the whole pose would preserve that relationship.",
    "size": "design",
    "cause": "native subgraph clone cannot reuse the outer identity map",
@@ -2676,17 +2720,26 @@
    "sightings": [
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     9,
+     10
     ]
    },
    "fix": [
-    "src/engine/mix/debug/clone.ts"
+    "src/engine/mix/debug/clone.ts",
+    "test/engine/mix/debug/clone.test.ts"
    ]
   },
   {
@@ -2866,6 +2919,72 @@
      6
     ]
    }
+  },
+  {
+   "id": "D91",
+   "claim": "Watched poses keep symbol-keyed plain-object fields that structuredClone drops",
+   "where": "src/engine/mix/debug/clone.ts:172 (properties)",
+   "severity": "low",
+   "scenario": "Return a channel value shaped like the plain object with a symbol-keyed field in test/engine/mix/debug/clone.test.ts, with an enumerable symbol key alongside a string key. A frame watcher sees the symbol key in Reflect.ownKeys because the loose copy explicitly walks symbol keys. The documented structured-clone snapshot should include only the string key. This field is on a plain object and its value is an ordinary number.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts"
+   ],
+   "size": "design",
+   "cause": "debugger snapshots share the fold copy's symbol-key policy",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A fold can mutate the patch through shared bytes inside a copied plain record",
+   "where": "src/engine/mix/debug/clone.ts:215 (copy)",
+   "severity": "medium",
+   "scenario": "Use the nested shared byte record from test/engine/mix/debug/clone.test.ts as a plain-object channel value in a custom mutating fold. Writing the accumulator's `bytes[0]` also changes the source record's storage. The same write through a copied channel whose value is the view itself stays private.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "line",
+   "cause": "the plain object path skips shared storage isolation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Replacing the last watcher from its callback lets the same frame be recorded again",
+   "where": "src/engine/mix/debug/frame.ts:46 (FrameDelivery.delivering)",
+   "severity": "low",
+   "scenario": "Register one watcher, sync and probe, then sync again to deliver that frame. Inside the callback stop the subscription, register a replacement, and probe the same mix. The outer sync has yet to advance the clock. Stopping the last watcher discards its tap, and the new tap's delivery instance cannot see that the current sequence is already being delivered. The probe records that sequence again, so the next sync delivers it to the replacement. The existing reentrant probe rule delivers a frame once, including when a watcher changes subscriptions during delivery.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "design",
+   "cause": "in-flight delivery state has the lifetime of a subscription group",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "carried": {
@@ -2908,7 +3027,7 @@
   "after": 0
  },
  "lines": 787,
- "reviewAt": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
+ "reviewAt": "b8497cd8cbb9cb4daad6e09049e5b13a777ace17",
  "fixMoves": [
   {
    "run": 47,
@@ -2923,6 +3042,22 @@
    "from": "a56018a1fa4a1d301426794ad7e07c026b68bd88",
    "to": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
    "changed": true
+  },
+  {
+   "run": 270,
+   "after": 6,
+   "from": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
+   "to": "03589f2684f046b64a2a446d703fbd9ec52943cd",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "03589f2684f046b64a2a446d703fbd9ec52943cd",
+   "to": "b8497cd8cbb9cb4daad6e09049e5b13a777ace17",
+   "kept": 0.945,
+   "lost": 2
   }
  ]
 }

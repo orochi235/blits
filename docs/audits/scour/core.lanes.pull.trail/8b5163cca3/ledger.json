@@ -40,6 +40,28 @@
    "at": "2026-12-20T01:14:28.575Z",
    "matcher": "gpt-6.2-sol",
    "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2859362,
+   "minutes": 1.7958166666666666,
+   "at": "2026-12-23T00:16:10.814Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2449667,
+   "minutes": 1.4597333333333333,
+   "at": "2026-12-23T00:17:55.136Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1004,13 +1026,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    },
    "fix": [
@@ -1030,13 +1056,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    },
    "fix": [
@@ -1133,6 +1163,143 @@
      3
     ]
    }
+  },
+  {
+   "id": "D43",
+   "claim": "Generated probe recording throws for a multi-axis channel",
+   "where": "src/engine/lanes/pull/probes.ts:210 (noterFor)",
+   "severity": "high",
+   "scenario": "In an environment that allows dynamic functions, sample a mix with a two-axis vector and let the mix keep the pose. The generated noter calls an unbound `numbers` identifier and throws a ReferenceError. The factory binds the helper as `n`, so the same sample works in the CSP fallback.",
+   "size": "line",
+   "cause": "generated helper name differs from its binding",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "An aside pull can exempt unread rows from exception rollback",
+   "where": "src/engine/lanes/pull/pull.ts:239 (unmark)",
+   "severity": "medium",
+   "scenario": "Prime an ordinary laned pull of A and B, then arrange a due motion change for B that the next pull's fill applies early. While the outer pull folds A on the general path, let its patch pull A and B with a recursion guard, then throw. The nested call is an aside because it includes A. Even though it keeps no samples and B never reaches the outer read, nested cleanup clears B's mark, so the outer undo skips B and its early motion change survives.",
+   "size": "line",
+   "cause": "aside reads clear the outer rollback marks",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A failed column conversion records a pose the caller never received",
+   "where": "src/engine/lanes/pull/pull.ts:383 (readAll)",
+   "severity": "medium",
+   "scenario": "Enable retargets on a mix that has a valid scalar channel and a rest-less numeric array channel declared with `last<number[]>()`. Pull the scalar and array for a subject whose patch produced the array. The array column throws because it needs a declared width, but the row's whole pose has already been kept and can seed a later from-current cue despite the pull failing. Retargeting should use the last successful reading.",
+   "size": "function",
+   "cause": "sample published before output validation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Seeking invalidates probe samples while retaining their nonnumeric copies",
+   "where": "src/engine/lanes/pull/probes.ts:141 (Probes.clear)",
+   "severity": "medium",
+   "scenario": "On a history-enabled mix with lanes, probe objects with a nonnumeric payload, then seek and leave those subjects unread. The seek carries their chains forward and clears the probe epoch, but the pre-seek payload copies remain on those heads until another read, relink, drop, or collection. The invalidated samples should release their payloads at the seek.",
+   "size": "design",
+   "cause": "epoch reset leaves payloads on surviving heads",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A pull with no sampled channels hides an earlier usable pose",
+   "where": "src/engine/lanes/pull/trail.ts:259 (poseIn)",
+   "severity": "medium",
+   "scenario": "Pull a subject's x while it is moving, advance the clock, and pull the same subject with an empty columns object or only a supported zero-width vector. Cue a retarget from current. The later call contributes an empty pose, so baseFor folds x afresh instead of using the last pose the caller actually sampled. It can also evict a frame used to measure x speed.",
+   "size": "function",
+   "cause": "empty sample recorded as a pose",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Shrinking the input array in a patch makes pull read a phantom subject",
+   "where": "src/engine/lanes/pull/pull.ts:129 (pullBatch)",
+   "severity": "medium",
+   "scenario": "Extend the array-mutation case in test/engine/lanes/pull/batch-edges.test.ts to start with two object subjects. The patch for the first calls subjects.pop(). The saved size is still two, but the second lookup now yields undefined. An ordinary object patch reading subject.x throws, even though the caller supplied two valid subjects when pull began. A custom iterable producing those same two subjects is snapshotted before the patch runs.",
+   "size": "function",
+   "cause": "validated size paired with a live array",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A later nested read can replace an earlier row in the retarget trail",
+   "where": "src/engine/lanes/pull/pull.ts:190 (pullBatch)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, pull [a, b] into one x column. The patch for b pulls c into a one-row view of the same buffer at row zero, then returns b's pose. This is a permitted nested read. The outer call's trail labels c's x as a's x because it copies the output after both patches finish. The trail should preserve the number the outer pull sampled for a, as it already does when separate columns overlap.",
+   "fix": [
+    "src/engine/lanes/pull/trail.ts"
+   ],
+   "size": "design",
+   "cause": "delayed sampling from mutable output",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "carried": {
@@ -1211,7 +1378,7 @@
   "lines": 800
  },
  "lines": 911,
- "reviewAt": "830b9b867457b6da1a0315011a925b7013eec8eb",
+ "reviewAt": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
  "fixMoves": [
   {
    "run": 395,
@@ -1226,6 +1393,41 @@
    "from": "d1db0b29bb61a52f9e7169a35308cf020a9b191b",
    "to": "830b9b867457b6da1a0315011a925b7013eec8eb",
    "changed": true
+  },
+  {
+   "run": 430,
+   "after": 3,
+   "from": "830b9b867457b6da1a0315011a925b7013eec8eb",
+   "to": "38bacd48a4f5693b4700a4a21292709b47ff9084",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "38bacd48a4f5693b4700a4a21292709b47ff9084",
+   "to": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "to": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "changed": false
+  },
+  {
+   "id": "D38",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "to": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "changed": false
   }
  ]
 }
