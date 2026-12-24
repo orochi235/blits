@@ -404,12 +404,18 @@ export function closed(
   const length = by < 0;
   const settle = length ? -by : by;
   const form = law[0];
-  if (dt === Infinity && (form === CRITICAL || form === OVER || (form === UNDER && law[2] !== 0))) {
+  if (dt === Infinity && (form === CRITICAL || form === OVER || form === UNDER)) {
+    // Undamped, an axis swings for good, with no limit to give, unless it was released at rest.
+    const undamped = form === UNDER && law[2] === 0;
+    let still = settle > 0;
     for (let i = 0; i < n; i++) {
-      xo[i] = to[g + i] as number;
-      vo[i] = 0;
+      const goal = to[g + i] as number;
+      const swings = undamped && (x0[x + i] !== goal || v0[v + i] !== 0);
+      if (swings) still = false;
+      xo[i] = swings ? Number.NaN : goal;
+      vo[i] = swings ? Number.NaN : 0;
     }
-    return settle > 0;
+    return still;
   }
   if (law[0] === COAST && law[3] === SPEED)
     return coastSlowing(law[2] as number, length, settle, n, v0, v, to, g, xo, vo, dt);

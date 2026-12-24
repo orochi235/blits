@@ -3,6 +3,7 @@ import { anchorOf, type Cued, type Target } from '../time/anchor.js';
 import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
 import { endLengthOf } from '../time/place.js';
 import type { Voice } from '../voice/voice.js';
+import { writesChannel } from '../voice/writes.js';
 import type { Mixer } from './mixer.js';
 
 const PARTS = ['enter', 'active', 'exit'] as const;
@@ -68,7 +69,7 @@ function outlineOf<I, O>(
 ): OutlineVoice {
   const { spec } = voice;
   const earliest = voice.owner?.fitting != null ? spec.earliest : undefined;
-  const writes = new Set(voice.patch.writes as readonly string[]);
+  const { writes } = voice.patch;
   const endLayers = cueLayersOf(spec.anchor?.end)?.flatMap((token) => {
     const id = layers.get(token);
     return id === undefined ? [] : [id];
@@ -81,7 +82,7 @@ function outlineOf<I, O>(
     owner: voice.owner?.id,
     part: voice.part < 0 ? undefined : PARTS[voice.part],
     state: voice.state,
-    writes: (mix.names as string[]).filter((n) => writes.has(n)),
+    writes: (mix.names as string[]).filter((n) => writesChannel(writes, n)),
     role: spec.role,
     weight:
       voice.blend !== null ? 'blend' : typeof spec.weight === 'function' ? 'signal' : voice.weight,

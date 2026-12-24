@@ -1,4 +1,4 @@
-import type { Store } from '../history/seek/store.js';
+import { isReference, type Store } from '../history/seek/store.js';
 import type { Reader } from '../mix/refuse.js';
 
 /** Past this many, a subject is looked up in a map of places rather than down the list. */
@@ -175,10 +175,11 @@ function distinct<I>(subjects: readonly I[]): boolean {
 export const EMPTIED: never[] = Object.freeze([]) as unknown as never[];
 
 /**
- * Lets go of `subject`'s emptied list. An object keeps its entry, pointed at `EMPTIED`: deleting a
- * million shrinks the WeakMap's table, up to 14 ms a frame, and the next voice naming them grows it back.
+ * Lets go of `subject`'s emptied list. An object or a function keeps its entry, pointed at `EMPTIED`:
+ * deleting a million shrinks the WeakMap's table, up to 14 ms a frame, and the next voice naming them
+ * grows it back.
  */
 export function emptied<I, V>(index: Store<I, V[]>, subject: I): void {
-  if (typeof subject === 'object' && subject !== null) index.set(subject, EMPTIED);
+  if (isReference(subject)) index.set(subject, EMPTIED);
   else index.delete(subject);
 }

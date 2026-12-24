@@ -118,9 +118,8 @@ interface Tap {
   /** Each subscription's watcher, so a stop removes its own though another shares the callback. */
   fns: Map<object, (frame: WatchedFrame<unknown, unknown>) => void>;
   frame: WatchedFrame<unknown, unknown> | null;
-  /** The visit `frame` was read in, and the last one handed over, which no later read reopens. */
+  /** The visit `frame` was read in. */
   visit: number;
-  handed: number;
   delivery: FrameDelivery;
   ref: WeakRef<Any>;
   /** The subjects the host read this frame and the one before, so a subject read once is not kept. */
@@ -135,6 +134,18 @@ interface Tap {
 }
 
 export const taps = new WeakMap<object, Tap>();
+
+/** What delivers each mix's frames, kept past `untap` so a delivery under way is known to the next tap. */
+const deliveries = new WeakMap<object, FrameDelivery>();
+
+function deliveryOf(mix: Any): FrameDelivery {
+  let d = deliveries.get(mix);
+  if (d === undefined) {
+    d = new FrameDelivery();
+    deliveries.set(mix, d);
+  } else d.watchedAgain();
+  return d;
+}
 
 /**
  * A tapped mix collected unstopped lets go of its transport's sync, as `untap` would. The
@@ -218,8 +229,7 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       fns: new Map(),
       frame: null,
       visit: Number.NaN,
-      handed: Number.NaN,
-      delivery: new FrameDelivery(),
+      delivery: deliveryOf(mix),
       ref: new WeakRef(mix),
       seen: new Set(),
       was: new Set(),
@@ -322,7 +332,7 @@ function recordFrame(
   if (t === undefined) return;
   const ctl = ctlOf(mix.transport);
   const { visit } = ctl;
-  if (t.handed === visit) return;
+  if (t.delivery.handed === visit) return;
   const previous = t.visit === visit ? null : t.frame;
   if (t.frame === null || previous !== null) {
     const seq = mix.seq;
@@ -336,7 +346,7 @@ function recordFrame(
       t.seenAt = visit;
     }
     t.seenSeq = seq;
-    if (previous !== null) t.handed = t.visit;
+    if (previous !== null) t.delivery.handed = t.visit;
     t.visit = visit;
     t.frame = {
       seq,
@@ -359,7 +369,7 @@ function flush(mix: Any, before: number): void {
   const frame = t?.frame;
   if (t === undefined || frame == null || !(t.visit < before)) return;
   t.frame = null;
-  t.handed = t.visit;
+  t.delivery.handed = t.visit;
   ctlOf(mix.transport).pending.delete(t.ref);
   t.delivery.send(frame, t.fns);
   if (mix.dropped) retireTap(mix);

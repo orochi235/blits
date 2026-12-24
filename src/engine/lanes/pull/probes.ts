@@ -31,6 +31,11 @@ export class Probes {
   private rows = new Float64Array(0);
   /** Handed to a note on a head with no `probeOther`, and given to it where the note kept a value. */
   private spare: unknown[];
+  /**
+   * By row, the array of values its head was given, so a seek can empty them all. Held weakly, as a
+   * value that refers back to its subject would otherwise keep the subject for good.
+   */
+  private readonly given = new Map<number, WeakRef<unknown[]>>();
   private count = 0;
   private free: number[] = [];
   private readonly collected = new FinalizationRegistry<{ row: number; epoch: number }>(
@@ -84,6 +89,7 @@ export class Probes {
       own === null
     ) {
       head.probeOther = other;
+      this.given.set(head.probeRow, new WeakRef(other));
       this.spare = this.unkept();
     }
   }
@@ -135,10 +141,13 @@ export class Probes {
 
   private recycle(row: number): void {
     this.free.push(row);
+    this.given.delete(row);
   }
 
-  /** Forgets every row, as a seek makes them stale. */
+  /** Forgets every row and the values kept beside it, as a seek makes them stale. */
   clear(): void {
+    for (const ref of this.given.values()) ref.deref()?.fill(undefined);
+    this.given.clear();
     this.epoch++;
     this.count = 0;
     this.free = [];

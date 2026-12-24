@@ -103,11 +103,30 @@ export function stillPhase(
         if (first <= last) next.push([first, last]);
       }
     if (next.length === 0) return Infinity;
-    common = next;
+    common = merged(next);
   }
-  let first = Infinity;
-  for (const [start] of common) first = Math.min(first, start);
-  return first;
+  return (common[0] as Interval)[0];
+}
+
+/**
+ * The same phases as disjoint intervals, in order. An axis's two windows can meet at one phase, which
+ * would otherwise be counted in both, and doubled again by every later axis.
+ */
+function merged(intervals: Interval[]): Interval[] {
+  intervals.sort((a, b) => a[0] - b[0]);
+  const out: Interval[] = [];
+  let [start, end] = intervals[0] as Interval;
+  for (const [a, b] of intervals) {
+    if (a <= end) {
+      end = Math.max(end, b);
+      continue;
+    }
+    out.push([start, end]);
+    start = a;
+    end = b;
+  }
+  out.push([start, end]);
+  return out;
 }
 
 /** First phase where the two vector lengths of an undamped spring are both within settle. */

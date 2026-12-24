@@ -163,6 +163,32 @@ function revision<I, O>(of: Blend<I, O>, lane: boolean): number {
   return of.localRevision;
 }
 
+/** Makes room for lanes' read of subject `slot`. */
+function reserve<I, O>(of: Blend<I, O>, slot: number): void {
+  if (slot < of.frames.length) return;
+  const size = Math.max(slot + 1, of.frames.length * 2, 64);
+  const frames = new Float64Array(size);
+  const inputs = new Float64Array(size);
+  const values = new Float64Array(size);
+  frames.set(of.frames);
+  inputs.set(of.inputs);
+  values.set(of.values);
+  of.frames = frames;
+  of.inputs = inputs;
+  of.values = values;
+}
+
+/** Moves lanes' read of a subject in `frame`, if they made one, to the subject's new number. */
+export function moveRead<I, O>(of: Blend<I, O>, frame: number, from: number, to: number): void {
+  if (from >= of.frames.length || of.frames[from] !== frame) return;
+  reserve(of, to);
+  of.frames[to] = frame;
+  // Of the inputs it was read under, so one that has moved since still asks again.
+  of.inputs[to] = of.inputs[from] as number;
+  of.values[to] = of.values[from] as number;
+  of.frames[from] = Number.NaN;
+}
+
 /** A blend member's share of its signal's read for this subject this frame, made by the first to ask. */
 export function blended<I, O>(
   this: Mixer<I, O>,
@@ -179,18 +205,7 @@ export function blended<I, O>(
   const cell = of.reads.get(subject);
   if (slot < 0) {
     if (cell?.frame === frame && cell.heard === heard) return shareOf(cell.value, i, of.stops);
-  } else if (slot >= of.frames.length) {
-    const size = Math.max(slot + 1, of.frames.length * 2, 64);
-    const frames = new Float64Array(size);
-    const inputs = new Float64Array(size);
-    const values = new Float64Array(size);
-    frames.set(of.frames);
-    inputs.set(of.inputs);
-    values.set(of.values);
-    of.frames = frames;
-    of.inputs = inputs;
-    of.values = values;
-  }
+  } else reserve(of, slot);
   const kept = reading.kept;
   const from = voice.setting;
   const timestamp = from.timestamp;

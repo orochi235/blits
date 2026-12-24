@@ -1,3 +1,5 @@
+import { isReference } from '../history/seek/store.js';
+
 /** What a number's subject is once it has none: released, or let go by the host. */
 export const absent: unique symbol = Symbol('absent');
 
@@ -13,8 +15,8 @@ interface NumberOwner {
 
 /**
  * Hands each subject a small number to index flat arrays by, and takes it back when the subject is
- * released or, for an object, when the host lets it go. Objects are held weakly, as `Store` holds
- * them, so numbering one never keeps it alive.
+ * released or, for an object or a function, when the host lets it go. Both are held weakly, as `Store`
+ * holds them, so numbering one never keeps it alive.
  */
 export class Numbers<I> {
   private next = 0;
@@ -52,7 +54,7 @@ export class Numbers<I> {
 
   take(subject: I): number {
     const slot = this.free?.pop() ?? this.next++;
-    const object = typeof subject === 'object' && subject !== null ? subject : null;
+    const object = isReference(subject) ? subject : null;
     const ref = object === null ? (subject === undefined ? unit : subject) : new WeakRef(object);
     this.refs[slot] = ref;
     let dead = -1;

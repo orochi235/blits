@@ -1,5 +1,5 @@
 import { recount } from '../../fold/roles/roster.js';
-import { clonePose } from '../../mix/debug/clone.js';
+import { copySample } from '../../mix/debug/clone.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { ownBlends } from '../../mix/signals/blend.js';
 import { copyBound } from '../../mix/signals/bound.js';
@@ -326,7 +326,10 @@ function carry<I, O>(
     h.probed = probed;
     // A keys voice's delta holds its scratch, which another subject's read may have written over
     // since: read again then, from the stops.
-    h.delta = voice.scratch.length > 0 && voice.holder !== live ? null : clonePose(live.delta);
+    h.delta =
+      voice.scratch.length > 0 && voice.holder !== live
+        ? null
+        : (copySample(live.delta) as typeof live.delta);
     h.deltaWeight = live.deltaWeight;
     h.steppedFrom = live.steppedFrom;
     h.phase = live.phase;

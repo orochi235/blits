@@ -292,3 +292,31 @@ it('copies shared memory once across nested views in a kept sample', () => {
   expect(sample.nested.view.buffer).toBe(sample.nested.buffer);
   expect(sample.nested.buffer).not.toBe(buffer);
 });
+
+describe('a copy a fold may write into', () => {
+  const tag = Symbol('tag');
+
+  it('keeps shared bytes nested in a record or an array apart from the source', () => {
+    const bytes = new Uint8Array(new SharedArrayBuffer(1));
+    for (const source of [{ bytes, again: bytes }, [{ bytes, again: bytes }]]) {
+      const copied = [copy(source)].flat() as { bytes: Uint8Array; again: Uint8Array }[];
+      (copied[0]?.bytes as Uint8Array)[0] = 7;
+      expect(copied[0]?.again).toBe(copied[0]?.bytes);
+      expect(bytes[0]).toBe(0);
+    }
+  });
+
+  it('keeps symbol-keyed fields, which a debugger snapshot leaves out unread', () => {
+    let reads = 0;
+    const nested = { x: 1, [tag]: 2 };
+    const source = Object.defineProperty({ nested, list: [nested] }, tag, {
+      enumerable: true,
+      get: () => ++reads,
+    });
+    expect(copyPose({ source })).toEqual({ source: structuredClone({ nested, list: [nested] }) });
+    expect(Reflect.ownKeys(copyPose(nested))).toEqual(['x']);
+    expect(reads).toBe(0);
+    expect(copy(nested)).toEqual(nested);
+    expect(copySample([nested])).toEqual([nested]);
+  });
+});

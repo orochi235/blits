@@ -7,7 +7,7 @@ import type { Subject } from '../../subject/subject.js';
 import type { Share } from '../../voice/records/everyone.js';
 import { isRested } from '../../voice/records/record.js';
 import type { Voice } from '../../voice/voice.js';
-import { shareAfter, unband } from '../fold.js';
+import { lanedRead, shareAfter, unband } from '../fold.js';
 import { foldMean } from '../mean.js';
 import { closeLent, contributed, merged, openLent } from '../take.js';
 import { foldTaken } from '../vec/axes.js';
@@ -52,6 +52,7 @@ export function foldRoles<I, O>(
   }
   this.roleDepth++;
   const outer = openLent();
+  let reading: Voice<I, O> | null = null;
   try {
     k.n = 0;
     k.m = 0;
@@ -75,6 +76,7 @@ export function foldRoles<I, O>(
       if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
       if (voice.id === except || voice.state === 'done') continue;
       if (only !== undefined && roleKey(voice) !== only) continue;
+      reading = voice;
       const share = this.share as Share;
       const held = mine ? rec : share.borrow(voice, rec, head.slot);
       const next = sharers[q];
@@ -124,6 +126,9 @@ export function foldRoles<I, O>(
       k.groups[n] = group;
     }
 
+    // Every member is read before any role folds.
+    reading = null;
+    if (laned) lanedRead(this, head.slot, null);
     if (weights !== undefined)
       for (let m = 0; m < k.m; m++)
         weights.set((k.mVoices[m] as Voice<I, O>).id, k.mWeights[m] as number);
@@ -237,6 +242,9 @@ export function foldRoles<I, O>(
       if (logs) keepRole(this, subject, lead, on ?? null);
     }
     return pose as O;
+  } catch (err) {
+    if (laned && reading !== null) lanedRead(this, head.slot, reading);
+    throw err;
   } finally {
     for (let n = 0; n < k.n; n++) {
       k.voices[n] = null;

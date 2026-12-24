@@ -201,9 +201,14 @@ it('releases copied nonnumeric probe values on both drop and clear', () => {
   probes.release(a);
   expect(a.probeOther).toBeNull();
   expect(b.probeOther).toContain('b');
+  const moved = { probeEpoch: -1, probeRow: -1, probeOther: null } as Subject<unknown>;
+  probes.note(a, { x: 'a' }, { sampled: 10 });
+  probes.move(a, moved);
+  expect(moved.probeOther).toContain('a');
+  // The heads stay, as a seek carries them over, and nothing need probe them again.
   probes.clear();
-  probes.note(b, { x: 'c' }, { sampled: 20 });
   expect(b.probeOther).not.toContain('b');
+  expect(moved.probeOther).not.toContain('a');
 });
 
 it('keeps no object subject alive through a probed value that refers back to it', async () => {
@@ -350,6 +355,56 @@ it('keeps scalar channels and no zero-width vector in pull history', () => {
   expect(pose).toMatchObject({ x: 0 });
   expect(pose).not.toHaveProperty('p');
 });
+
+it.each([false, true])(
+  'takes a retarget from the last pull that read a number, retargets %s',
+  (retargets) => {
+    type Pose = { p?: number[]; x: number };
+    const m = mix<Part, Pose>(kit<Pose>({ p: vec(0, last<number>()), x: sum() }), { retargets });
+    const a = parts[0] as Part;
+    m.cue({ patch: patch<Part, Pose>(1000, (p) => ({ x: p * 100 }), { writes: ['x'] }) });
+    for (const t of [0, 100, 200]) {
+      m.sync(t);
+      m.pull([a], { x: new Float64Array(1) });
+    }
+    m.sync(300);
+    m.pull([a], {});
+    m.pull([a], { p: new Float64Array(0) });
+    m.pull([], { x: new Float64Array(1) });
+    const frames = (m as Mixer<Part, Pose>).pullTrail?.frames(a);
+    expect(frames?.map((f) => [f.at, f.pose.x])).toEqual([
+      [200, 20],
+      [100, 10],
+    ]);
+  },
+);
+
+it.each([false, true])(
+  'retargets from the last pose pulled, not one whose pull threw, lanes %s',
+  (lanes) => {
+    type Pose = { x: number; list?: number[] };
+    const m = mix<Part, Pose>(kit<Pose>({ x: sum(), list: last<number[]>() }), {
+      retargets: true,
+      lanes,
+    });
+    const a = parts[0] as Part;
+    const h = m.cue({
+      patch: patch<Part, Pose>(1000, (p) => ({ x: p * 100, list: [1, 2] }), {
+        writes: ['x', 'list'],
+      }),
+    });
+    m.sync(100);
+    m.pull([a], { x: new Float64Array(1) });
+    m.sync(500);
+    expect(() => m.pull([a], { x: new Float64Array(1), list: new Float64Array(2) })).toThrow(
+      /width/,
+    );
+    h.weight = 0;
+    m.cue({ from: 'current', patch: keys(100, [{ at: 1, delta: { x: 100 } }]) });
+    m.sync(500);
+    expect(m.probe(a).x).toBe(10);
+  },
+);
 
 it('takes an empty column inside the buffer of another as overlapping nothing', () => {
   const x = column('x', [0, 0]);

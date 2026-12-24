@@ -2,6 +2,7 @@ import type { MarkName, Query } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import { departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
+import { writesChannel } from '../voice/writes.js';
 import type { Cued, Target } from './anchor.js';
 import { matchesCueLayer } from './cue-layer.js';
 import { hears } from './resolve.js';
@@ -131,7 +132,7 @@ export function checkPlacement<I, O>(
         (anywhere || (v.owner === asker.owner && v.slot === asker.slot)) &&
         (q.name === undefined || v.spec.name === q.name) &&
         (q.tag === undefined || (v.spec.tags ?? none).includes(q.tag)) &&
-        (q.writes === undefined || (v.writes as readonly unknown[]).includes(q.writes)),
+        (q.writes === undefined || writesChannel(v.writes, q.writes)),
     );
     // Only a query it would answer itself, with no other voice or mark under it to follow, is a
     // voice waiting on itself. One that left and was forgotten still answers, as `timeOf` reads it.
@@ -141,7 +142,7 @@ export function checkPlacement<I, O>(
       q.name !== undefined &&
       q.name === spec.name &&
       (q.tag === undefined || (spec.tags ?? none).includes(q.tag)) &&
-      (q.writes === undefined || (self.writes as readonly unknown[]).includes(q.writes)) &&
+      (q.writes === undefined || writesChannel(self.writes, q.writes)) &&
       score === spec.score &&
       !forgotten(q, score, anywhere) &&
       announcesTo(asker, q).length === 0

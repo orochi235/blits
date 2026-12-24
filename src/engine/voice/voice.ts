@@ -50,6 +50,7 @@ import { Ref } from './ref.js';
 import { VoiceSetting } from './setting.js';
 import type { Asked } from './stagger/asked.js';
 import type { Staggers } from './stagger/staggers.js';
+import { writesChannel } from './writes.js';
 
 export const none: readonly string[] = Object.freeze([]);
 
@@ -1184,12 +1185,9 @@ export class Voice<I, O> {
 export function checkWrites<I, O>(voice: Voice<I, O>, delta: object | null): void {
   voice.unchecked = false;
   if (delta === null || typeof delta !== 'object') return;
-  const writes = voice.patch.writes as readonly PropertyKey[];
+  const { writes } = voice.patch;
   for (const key in delta)
-    if (
-      !writes.includes(key) &&
-      !writes.some((name) => typeof name === 'number' && String(name) === key)
-    )
+    if (!writesChannel(writes, key))
       warnOnce(
         voice.patch,
         `${voice.spec.name ?? `voice ${voice.id}`}'s patch returns ${key} from at(), which is not in its writes, so the mix drops it`,

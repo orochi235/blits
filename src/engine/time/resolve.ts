@@ -5,6 +5,7 @@ import { holders, scored, scoredGone, scoreVersion, unhold } from '../marks/scor
 import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
+import { writesChannel } from '../voice/writes.js';
 import type { Target } from './anchor.js';
 import { matchesCueLayer } from './cue-layer.js';
 import { nowSoFar } from './now.js';
@@ -213,7 +214,7 @@ function pickMark<I, O>(
     (anywhere || v.owner === self.owner) &&
     (q.name === undefined || v.spec.name === q.name) &&
     (q.tag === undefined || (v.spec.tags ?? none).includes(q.tag)) &&
-    (q.writes === undefined || (v.patch.writes as readonly unknown[]).includes(q.writes));
+    (q.writes === undefined || writesChannel(v.patch.writes, q.writes));
   // A query naming a score looks in every mix on the transport that holds a voice on it; one
   // naming none, in its own.
   const listed = anywhere && score !== undefined && !mix.projecting;

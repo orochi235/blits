@@ -109,6 +109,30 @@ export function numberFreed<I, O>(this: Lanes<I, O>, run: Motions<I>, s: number)
   }
 }
 
+/**
+ * A read from the lanes that threw never reached motion `s` of `run`, for `voice` or a later one: it
+ * has no sample this frame, so the next read makes one.
+ */
+export function unsampled<I, O>(
+  this: Lanes<I, O>,
+  run: Motions<I>,
+  s: number,
+  voice: number,
+): void {
+  for (const { crowd, row } of this.motionSeats.get(run) ?? []) {
+    const o = row * Row.STRIDE;
+    if (crowd.data[o + Row.MSLOT] !== s || crowd.voiceAt(row).id < voice) continue;
+    crowd.fix(row);
+    crowd.data[o + Row.SAMPLED] = -1;
+  }
+  for (const lane of this.motionLanes.get(run) ?? []) {
+    const p = lane.positionOfMotion(s);
+    if (p < 0 || lane.voice.id < voice) continue;
+    lane.fix(p);
+    lane.data[p * Row.STRIDE + Row.SAMPLED] = -1;
+  }
+}
+
 /** Settles position `p`'s last sample onto its record, then leaves it with no number and no sample. */
 function unsample<I, O>(lanes: Lanes<I, O>, at: Positions<I, O>, p: number): void {
   settle(lanes, at, p, at.list[p] as number, at.records[p] as Subject<unknown>);

@@ -57,6 +57,46 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `pull` that throws keeps only the motion changes its reads reached.** In the row that threw, and in one a nested `pull` or `probe` threw
+  on, a motion cued after the voice that threw stayed started, or its due retarget stayed made, though nothing had read it. It is now as with
+  `lanes: false`.
+
+- **A seek lets go of the values it makes probes forget.** Those that are not numbers stayed with each subject until it was next read or
+  dropped.
+
+- **A `pull` of no subjects, or of no channel with a width, leaves what a retarget from `'current'` starts from alone.** It took the place of
+  the last pull that read a value, and the one before it lost its frame, and with it the speed.
+
+- **A `pull` that throws over a column keeps no pose for that row.** A retarget from `'current'` started from it, though the host had never been
+  given it.
+
+- **`pull` reads the subjects it was handed, whatever a patch does to the array meanwhile.** One that took a subject out made `pull` read
+  `undefined` in its place, and one that put another there had that one read.
+
+- **A watcher that stops and subscribes another in its callback has no frame delivered twice.** Where it was the last one, a read it made then
+  recorded the same frame again for the new watcher.
+
+- **A fold can no longer write into a patch's shared memory inside a record or an array.** A view over a `SharedArrayBuffer` nested in a
+  channel's value was still the patch's own bytes, though one that was the value itself was copied.
+
+- **A watched pose leaves out symbol-keyed fields, as `structuredClone` does.** The snapshot kept them on plain objects and arrays.
+
+- **An undamped spring over many axes finds its landing without running out of memory.** Where an axis's two settling windows met at one phase,
+  each further axis doubled the windows kept, so 32 axes swinging alike hung.
+
+- **An undamped `solveSpring` released at its goal reads as that goal at `Infinity`.** It wrote NaN for the value and the velocity.
+
+- **A `blend`'s read moves whole when `pull` gives a subject a new number.** The selector's input revision stayed behind, so the moved read could
+  be made again, or an answer from before an input changed taken as current.
+
+- **A function used as a subject is let go once the host drops it.** Motion patches and lanes held each one, and its run, for good.
+
+- **A patch whose `writes` names a channel by a number is found by it.** With `writes: [0]`, `describe()` left the channel out of the voice's
+  `writes`, and an anchor to `{ writes: '0' }` missed the voice, playing or departed.
+
+- **A voice cued with an empty `anchor` is placed as one with none.** `anchor: {}`, or one whose sides are all undefined, made `describe()` report
+  a placement, kept the voice from `replaces`, and turned off what the engine skips only for a voice no anchor places.
+
 - **An `arc` whose part `replaces` a voice whose `velocity` or `target` throws leaves no arc playing, and the replaced voice plays on.** The
   arc's owner and the parts cued before the throw stayed in the mix with no handle to stop them. A single cue that throws there leaves
   the voices it would replace untouched too.

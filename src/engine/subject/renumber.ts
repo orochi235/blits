@@ -1,7 +1,7 @@
 import { Per } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
 import type { Mixer } from '../mix/mixer.js';
-import type { Blend } from '../mix/signals/blend.js';
+import { moveRead } from '../mix/signals/blend.js';
 import { goneIndex } from '../voice/gone/gone.js';
 import { resight } from '../voice/records/everyone.js';
 import { reunreach } from '../voice/records/unreached.js';
@@ -13,7 +13,8 @@ import type { Subject } from './subject.js';
  * one, so `pull` can keep a list's numbers in its order: a list kept dense by swap-remove moves its
  * last subject into the place a dropped one left, whose number the drop just freed. Says whether it
  * did; it does not where some store it would have to carry is in use: while a fill runs, under
- * history, in a read ahead, or with roles, a bound or anything owed on the lanes.
+ * history, in a read ahead, or with roles, a bound, anything owed, or a change a pull may put back
+ * on the lanes.
  */
 export function renumber<I, O>(
   mix: Mixer<I, O>,
@@ -30,6 +31,8 @@ export function renumber<I, O>(
     mix.projecting ||
     lanes.roles.length > 0 ||
     lanes.owed.any() ||
+    // Which names the subjects it may yet put back by number.
+    lanes.early.count > 0 ||
     lanes.lanes.some((lane) => lane.voice.bound !== null) ||
     lanes.offBounds.length > 0 ||
     !lanes.numbers.move(from, to)
@@ -61,29 +64,13 @@ export function renumber<I, O>(
   for (const voice of mix.general) {
     reunreach(voice, from, to);
     resight(voice, from, to, cap);
-    reblend(mix, voice, from, to);
+    if (voice.blend !== null) moveRead(voice.blend.of, mix.frame, from, to);
   }
   for (const voice of goneIndex(mix).general) reunreach(voice, from, to);
-  for (let held: Subject<unknown> | null = head; held !== null; held = held.next)
-    if (held.voice !== null) reblend(mix, held.voice as Voice<I, O>, from, to);
+  for (let held: Subject<unknown> | null = head; held !== null; held = held.next) {
+    const blend = (held.voice as Voice<I, O> | null)?.blend;
+    if (blend != null) moveRead(blend.of, mix.frame, from, to);
+  }
   head.slot = to;
   return true;
-}
-
-/** Moves a blend's read for the subject this frame, if it has made one, to its new number. */
-function reblend<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, from: number, to: number): void {
-  const of = voice.blend?.of as Blend<I, O> | undefined;
-  if (of === undefined || from >= of.frames.length || of.frames[from] !== mix.frame) return;
-  if (to >= of.frames.length) {
-    const size = Math.max(to + 1, of.frames.length * 2, 64);
-    const frames = new Float64Array(size);
-    const values = new Float64Array(size);
-    frames.set(of.frames);
-    values.set(of.values);
-    of.frames = frames;
-    of.values = values;
-  }
-  of.frames[to] = mix.frame;
-  of.values[to] = of.values[from] as number;
-  of.frames[from] = Number.NaN;
 }

@@ -36,14 +36,24 @@ export function copyPose<T>(pose: T): T {
 type Frame = WatchedFrame<unknown, unknown>;
 type Watcher = (frame: Frame) => void;
 
-/** Delivers frames in order when a watcher itself advances and reads the mix. */
+/**
+ * Delivers one mix's frames in order when a watcher itself advances and reads the mix. A mix has the
+ * same one however its watchers come and go, as a watcher may replace the last of them mid-delivery.
+ */
 export class FrameDelivery {
   private sending = false;
+  /** The visit last handed over, which no later read of that frame reopens. */
+  handed = Number.NaN;
   private backlog: {
     frame: Frame;
     active: ReadonlyMap<object, Watcher>;
     queued: [object, Watcher][];
   }[] = [];
+
+  /** A mix is watched again: only a frame being handed over now stays closed to its new watchers. */
+  watchedAgain(): void {
+    if (!this.sending) this.handed = Number.NaN;
+  }
 
   send(frame: Frame, watchers: ReadonlyMap<object, Watcher>): void {
     this.backlog.push({ frame, active: watchers, queued: [...watchers] });

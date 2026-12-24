@@ -65,6 +65,24 @@ describe('Numbers', () => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
   };
 
+  it.each(['alone', 'in company'])('holds a function subject weakly, %s', async (company) => {
+    const freed: number[] = [];
+    const n = new Numbers<object>({ forget: (slot) => freed.push(slot) });
+    const first = {};
+    if (company === 'in company') n.take(first);
+    const { ref, slot } = (() => {
+      const subject = () => {};
+      return { ref: new WeakRef(subject), slot: n.take(subject) };
+    })();
+    expect(n.subject(slot)).toBe(ref.deref());
+    await collect(() => ref.deref() !== undefined);
+    expect(ref.deref()).toBeUndefined();
+    expect(n.subject(slot)).toBe(absent);
+    if (company === 'alone') return;
+    expect(freed).toEqual([slot]);
+    expect(n.subject(0)).toBe(first);
+  });
+
   it.each([true, false])(
     'releases the first object in a mixed registry, keys first %s',
     async (keysFirst) => {
