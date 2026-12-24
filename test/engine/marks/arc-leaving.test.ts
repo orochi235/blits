@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import type { ArcHandle } from '../../../src/types.js';
-import { at, type M, make, marksOf, part, type Row } from '../../arc-fixtures.js';
+import { at, type M, make, marksOf, part, type Row, r } from '../../arc-fixtures.js';
 
 const history = { ms: 10_000, tape };
 
@@ -267,5 +267,81 @@ describe('a release', () => {
     m.seek(200);
     expect(marksOf(m, 'arc').end).toBeUndefined();
     expect(h.state).toBe('live');
+  });
+});
+
+describe('a fade begun as an arc blends', () => {
+  const three = (opts: Parameters<typeof make>[0], hold = 200) => {
+    const m = make(opts);
+    const h = m.arc({
+      name: 'arc',
+      enter: { name: 'enter', patch: part('a', 100) },
+      active: { name: 'active', patch: part('b', 300) },
+      exit: { name: 'exit', patch: part('c', 100) },
+      hold,
+      blend: 100,
+    });
+    return { m, h };
+  };
+
+  it.each([true, false])('fades from the pose it shows, history %s', (kept) => {
+    // Into the active, then into the exit, on either side of each boundary.
+    for (const cut of [60, 90, 110, 140, 260, 290, 310]) {
+      const { m, h } = three(kept ? { history } : {});
+      const shown = at(m, cut);
+      h.fade({ over: 1e6 });
+      expect(at(m, cut)).toEqual(shown);
+      const next = at(m, cut + 1);
+      for (const [i, w] of shown.entries())
+        expect(Math.abs((next[i] as number) - w)).toBeLessThan(0.02);
+    }
+  });
+
+  it('plays on the part it was blending into, and none after', () => {
+    const { m, h } = three({}, 100);
+    at(m, 90);
+    h.fade({ over: 1e6 });
+    expect(at(m, 100)).toEqual([0.5, 0.5, 0]);
+    expect(marksOf(m, 'enter').end).toBe(150);
+    expect(at(m, 400)).toEqual([0, 1, 0]);
+  });
+
+  it('keeps an exit it began to blend in, and leaves with it', () => {
+    const { m, h } = three({});
+    h.fade({ at: 260, over: 1000 });
+    const planned = marksOf(m, 'arc');
+    expect(planned).toMatchObject({ out: 260, end: 400 });
+    expect(planned.coast).toBeUndefined();
+    at(m, 270);
+    expect(marksOf(m, 'arc')).toEqual(planned);
+    expect(marksOf(m, 'exit').start).toBe(300);
+    expect(at(m, 320)[2]).toBeGreaterThan(0.6);
+    m.sync(401);
+    expect(h.state).toBe('done');
+  });
+
+  it('carries the part still playing where the one at a backdated cut has left', () => {
+    const m = make();
+    const h = m.arc({
+      enter: { patch: part('a', 100) },
+      active: { patch: part('b', 300) },
+      exit: { patch: part('c', 100) },
+    });
+    m.sync(150);
+    h.fade({ at: 50, over: 200 });
+    expect(at(m, 150)).toEqual([0, 0.5, 0]);
+    expect(at(m, 200)).toEqual([0, 0.25, 0]);
+  });
+
+  it('carries the same parts when read ahead, and after a seek back', () => {
+    const { m, h } = three({ history });
+    at(m, 90);
+    h.fade({ over: 100 });
+    const p = m.project(150).probe(r);
+    expect([p.a, p.b, p.c].map((v) => Math.round(v * 1000) / 1000)).toEqual(at(m, 150));
+    at(m, 180);
+    m.seek(150);
+    const back = m.probe(r);
+    expect(Math.round(back.b * 1000) / 1000).toBe(0.4);
   });
 });

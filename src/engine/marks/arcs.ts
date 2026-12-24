@@ -9,7 +9,7 @@ import { refit } from '../time/spans.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
 import { retire } from '../voice/fade.js';
-import type { Voice } from '../voice/voice.js';
+import type { Ramp, Voice } from '../voice/voice.js';
 import { fullIn } from './marks.js';
 
 /** What an arc keeps beside its owner: how long its enter and exit last, which parts it has, its blend. */
@@ -39,11 +39,11 @@ function segments(arc: Arc, hold: number): ([number, number] | null)[] {
   return out;
 }
 
-/** The enter can hold its last pose through a fade begun before the active part. */
+/** The parts an arc plays on a hold of `hold`; the enter alone, for good, through a fade that carries no more. */
 function playingSegments<I, O>(
   voice: Voice<I, O>,
   hold: number,
-  part = voice.out === null ? 2 : fadePart(voice, voice.out.at),
+  part = voice.out === null ? 2 : fadedPart(voice, voice.out),
 ): ([number, number] | null)[] {
   const arc = voice.arc as Arc;
   return arc.has[0] && part === 0
@@ -57,29 +57,50 @@ export function arcEnd<I, O>(voice: Voice<I, O>): number {
   return arc.enter + voice.hold + arc.exit;
 }
 
-/** Whether a fade begun at mix time `cut` takes an arc out before its hold ends, with no exit. */
-export function arcFadePart<I, O>(voice: Voice<I, O>, at: number): 0 | 1 | 2 {
+/**
+ * The last part an arc shows with its clock at `t`: the one a fade begun there carries on, a blend into it
+ * included, since what comes after had yet to show. `half` is half the blend.
+ */
+function shownPart<I, O>(voice: Voice<I, O>, t: number, half: number): 0 | 1 | 2 {
   const arc = voice.arc as Arc;
-  const classify = (local: number) =>
-    local < arc.enter ? 0 : local < arc.enter + voice.hold ? 1 : 2;
-  const part = classify(elapsedAt(voice, at));
-  // Without history an earlier part may already be gone. Fade the part still available in that case.
-  return arc.has[part] && !voice.holding?.children.some((child) => child.part === part)
-    ? classify(voice.elapsedAt(at))
-    : part;
-}
-
-function fadePart<I, O>(voice: Voice<I, O>, cut: number): 0 | 1 | 2 {
-  return voice.out?.arcPart ?? arcFadePart(voice, cut);
+  const shows = (part: 1 | 2, edge: number) =>
+    arc.has[part] && half > 0 ? t > edge - half : t >= edge;
+  return shows(2, arc.enter + voice.hold) ? 2 : shows(1, arc.enter) ? 1 : 0;
 }
 
 /**
- * The hold an arc plays out: its own, or one with no end where a fade begun before it ended takes
+ * The part a fade begun at mix time `at` carries on, by what the arc showed then. Without history it may
+ * have left since, and the fade then carries the held part playing now. Below 2, the hold never ends.
+ */
+export function arcFadePart<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): 0 | 1 | 2 {
+  const arc = voice.arc as Arc;
+  const half = (t: number) => (reducedSince(mix, voice, t) === undefined ? arc.blend / 2 : 0);
+  const part = shownPart(voice, elapsedAt(voice, at), half(at));
+  const held = (voice.holding?.children ?? []).filter((child) => child.state !== 'done');
+  if (!arc.has[part] || held.some((child) => child.part === part)) return part;
+  const now = shownPart(voice, ownerReading(voice, mix.sampled), half(mix.sampled));
+  const parts = held.map((child) => child.part as 0 | 1 | 2).sort();
+  return parts.filter((p) => p <= now).at(-1) ?? parts[0] ?? part;
+}
+
+/** The part a fade already begun carries on. */
+function fadedPart<I, O>(voice: Voice<I, O>, out: Ramp): 0 | 1 | 2 {
+  // A store written before a fade kept it.
+  return out.arcPart ?? shownPart(voice, elapsedAt(voice, out.at), 0);
+}
+
+/** The part an arc's fade begun, or set for mix time `cut`, carries on. */
+function fadePart<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, cut: number): 0 | 1 | 2 {
+  return voice.out === null ? arcFadePart(mix, voice, cut) : fadedPart(voice, voice.out);
+}
+
+/**
+ * The hold an arc plays out: its own, or one with no end where a fade begun before its exit showed takes
  * the arc out, so the part it was in plays on through the fade.
  */
 function heldOf<I, O>(voice: Voice<I, O>): number {
   const out = voice.out;
-  return out !== null && fadePart(voice, out.at) < 2 ? Number.POSITIVE_INFINITY : voice.hold;
+  return out !== null && fadedPart(voice, out) < 2 ? Number.POSITIVE_INFINITY : voice.hold;
 }
 
 /**
@@ -231,6 +252,20 @@ function openOf<I, O>(voice: Voice<I, O>): number {
   return Math.min(startOf(voice, true), openedAt(voice));
 }
 
+/**
+ * The mix time from which motion has been reduced at mix time `t`; undefined where it was not. Up to the last
+ * frame it goes by what each frame the arc played in sampled, and past it by what the host answers now.
+ */
+function reducedSince<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number): number | undefined {
+  const ahead = !(t <= mix.movedTo);
+  const switched = voice.stilled ?? [];
+  let n = switched.length;
+  if (!ahead) while (n > 0 && !((switched[n - 1] as number) < t)) n--;
+  const recorded = n % 2 === 1;
+  if (!(ahead ? mix.reduced : recorded)) return undefined;
+  return recorded ? (switched[n - 1] as number) : mix.movedTo;
+}
+
 /** Retires an arc at mix time `at`, played: its clock took it to one of its ends then. */
 function retireAs<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void {
   voice.play(true, at, mix.transport.seq, mix.transport.seekEffects);
@@ -244,7 +279,7 @@ export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
   if (child.part < 0 || owner == null || arc == null) return Number.POSITIVE_INFINITY;
   const end = arcMark(mix, owner, startOf(owner), 'end') ?? Number.POSITIVE_INFINITY;
   const cut = owner.out?.at ?? owner.outAt;
-  const part = Number.isFinite(cut) ? fadePart(owner, cut) : 2;
+  const part = Number.isFinite(cut) ? fadePart(mix, owner, cut) : 2;
   if (child.part > part) return Math.min(cut, end);
   const hold = part < 2 ? Infinity : owner.hold;
   const s = playingSegments(owner, hold, part)[child.part];
@@ -262,14 +297,8 @@ function handoff<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, edge: number, held:
   const half = (voice.arc as Arc).blend / 2;
   const over = edgeTime(mix, voice, edge + half, held);
   if (half === 0) return over;
-  // Up to the last frame it goes by what each sampled, and past it by what the host answers now.
-  const ahead = !(over <= mix.movedTo);
-  const switched = voice.stilled ?? [];
-  let n = switched.length;
-  if (!ahead) while (n > 0 && !((switched[n - 1] as number) < over)) n--;
-  const recorded = n % 2 === 1;
-  if (!(ahead ? mix.reduced : recorded)) return over;
-  const since = recorded ? (switched[n - 1] as number) : mix.movedTo;
+  const since = reducedSince(mix, voice, over);
+  if (since === undefined) return over;
   return Math.max(edgeTime(mix, voice, edge, held), since);
 }
 
@@ -327,8 +356,8 @@ export function arcMark<I, O>(
   // A fade set for after it leaves by its own clock never begins.
   const set = Number.isFinite(voice.outAt) && leavesAt(mix, voice, voice.hold) >= voice.outAt;
   const cut = out !== null ? out.at : set ? voice.outAt : undefined;
-  const cutShort = cut !== undefined && fadePart(voice, cut) < 2;
-  const natural = leavesAt(mix, voice, cutShort ? Number.POSITIVE_INFINITY : voice.hold);
+  const skips = cut !== undefined && fadePart(mix, voice, cut) < 2;
+  const natural = leavesAt(mix, voice, skips ? Number.POSITIVE_INFINITY : voice.hold);
   const last = Math.min(done, natural);
   if (mark === 'in') {
     const entered = at(arc.enter);
@@ -336,10 +365,12 @@ export function arcMark<I, O>(
     const t = Math.max(entered, fullIn(mix, voice, start));
     return t <= Math.min(cut ?? Infinity, last) ? t : undefined;
   }
-  if (mark === 'out' && cutShort) return cut <= last ? cut : undefined;
   if (mark !== 'end') {
-    const coast = cutShort ? undefined : at(arc.enter + voice.hold, true);
-    return coast !== undefined && coast <= last ? coast : undefined;
+    // One begun as its exit blends in still comes before the hold ends.
+    const coast = skips ? undefined : at(arc.enter + voice.hold, true);
+    const by = cut !== undefined && !((coast ?? Infinity) <= cut) ? cut : coast;
+    if (by === undefined || by > last || (mark === 'coast' && by !== coast)) return undefined;
+    return by;
   }
   if (voice.state === 'done') return voice.doneAt;
   let end = natural;

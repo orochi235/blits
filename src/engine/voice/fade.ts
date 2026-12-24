@@ -301,7 +301,7 @@ export function beginFade<I, O>(
   voice.out = {
     from: 1,
     at: from,
-    ...(voice.arc === null ? {} : { arcPart: arcFadePart(voice, from) }),
+    ...(voice.arc === null ? {} : { arcPart: arcFadePart(mix, voice, from) }),
     over,
     rest: opts.at === 'rest',
     deadline: opts.deadline,

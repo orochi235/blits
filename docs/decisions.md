@@ -328,6 +328,11 @@ DevTools extension's are in their READMEs.
   mix time of its release beside its new hold, and each boundary the hold sets is the first its clock comes to from then,
   or the release itself where the clock already read it. After a handle seeks the arc back, it is where the clock next
   comes to it.
+- **A fade carries on what its arc was showing** (2026-12-23, scour `core.marks.arcs` D69, D74): the last part with any weight at
+  the cut, and the blend into it. Parts that had yet to show never come in, so a fade in the hold still skips the exit, and
+  one begun as the exit blends in plays the exit. Holding both parts at the shares of the cut was as continuous, but would
+  leave a part on that the arc was already leaving. Without history, a part that has left gives way to the held one
+  playing now.
 - **An outline gives a show cue's length, not the anchor that stands in for its end** (2026-12-23, the agent's call,
   scour `core.types.place` D85, D89). `OutlineVoice.endLength` is a plain optional field, as `endLayers` is, and `anchor`
   then has no `end`. A target that moves once the cue plays moves neither its start nor its end, which an `end` anchor

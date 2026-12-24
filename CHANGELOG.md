@@ -39,6 +39,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Fading an arc as one part blends into the next starts from the pose it shows, and the blend plays on under the fade. It cut to one of the
+  two at full weight. An exit that had begun to blend in now plays on through a fade, as one past its boundary did.
+
+- With no history, a fade of an arc given a time before the part then playing had left fades the part that is playing. It could go silent at
+  once.
+
 - Releasing an arc whose clock stands still or runs back ends its hold at the release. Its `coast`, `out` and `end`, and the start of its
   exit, were dated when the clock first read that time, before the release was made, and one running back never left.
 
