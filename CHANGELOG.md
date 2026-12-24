@@ -27,6 +27,20 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A span's child waiting on an anchored `earliest` is placed by the next sync after its span's `fit` throws.** The answer was marked
   as seen before the fit had given a plan, so no later sync asked again, and the child never started.
 
+- **A dropped mix's `marks` answers for just the announced marks it heard before the drop.** A mark announced after the drop, or one the
+  mix still had, made it throw a `HistoryMiss` once the running mixes let go of it, and one announced in the frame of the drop was
+  listed after a `prepare`. One let go of before the drop still throws until it is prepared, and is found after a seek puts it back.
+
+- **A seek to the frame a mix was dropped in takes back what was announced after the drop.** The tape announces it again, so each such
+  mark was listed twice, and the mix dropped again listed it too.
+
+- **A debugger's marks are placed by the clocks `prepare` loaded.** One announced behind the clocks memory still had was read by the
+  oldest of those even after a `prepare`, so `Watched.marks` put it at the wrong mix time, or left it out of its window.
+
+- **`marks` and a booker leave out a voice's marks that a clock running back moves away from.** Under a `rate` below 0 they were listed
+  as if the clock still ran forward, so a start the mix would not reach was booked, and marks already played were booked again. One
+  already played is listed when it was played.
+
 ## 3.1.0
 
 A minor that holds breaking changes, against the rule above (2026-12-24): read **Breaking** before upgrading.

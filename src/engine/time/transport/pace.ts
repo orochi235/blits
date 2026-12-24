@@ -319,6 +319,17 @@ export class Pace {
     if (older.length > 0) this.log = [...older, ...this.log];
   }
 
+  /**
+   * A copy that also reads by every clock from before its oldest that `live`, the transport's own pace,
+   * still has, or that `back`, from a history store, holds.
+   */
+  reaching(live: Pace | null, back: readonly Paced[]): Pace {
+    const c = this.until(Number.POSITIVE_INFINITY);
+    if (live !== null && live !== this) c.unshed(live.log);
+    c.unshed(back);
+    return c;
+  }
+
   /** Lets go of clocks beyond the host time or frame being restored. */
   cut(u: number, seq = Number.POSITIVE_INFINITY): void {
     const log = this.log;

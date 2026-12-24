@@ -100,8 +100,12 @@ DevTools extension's are in their READMEs.
   Where it had none, nothing is kept. A record first met later holds only `target` and `stagger` answers, so it goes
   once history has passed when the subject left.
 - **Memory keeps a few numbers for each announced mark a store took** (2026-12-22, the agent's call, scour
-  `core.history.paging` D68): its host time, mix time, and frame, so `marks` throws `HistoryMiss` only for a range that holds
+  `core.history.paging` D68): its host time, mix time, frame, and number, so `marks` throws `HistoryMiss` only for a range that holds
   one. An interval per mix was smaller, and threw for ranges between two marks that held none.
+- **A dropped mix keeps the numbers of the announced marks only the store had at the drop** (2026-12-24, scour
+  `core.marks.listed` D21, D22, D23). With its own copy of the rest, they say which marks it heard. Neither a frame nor the
+  next number tells that: marks are announced on both sides of a drop in one frame, and a drop the tape makes again comes
+  after numbers already given to later marks.
 - **A voice's past clocks are kept whole only so far back** (left to the agent, 2026-12-16): its
   latest 128 to 256, and every one a seek back within `history.ms` could return to. Of older ones it
   keeps those an origin can lie on, and past 256 of these joins neighbors, the shortest first. Times
@@ -401,6 +405,10 @@ DevTools extension's are in their READMEs.
   store has, where `marks` throws: a plot missing one old mark is still worth drawing, while a host asking
   `marks` acts on the answer. A mark already played past stays listed as the clock runs back, since it is
   still in history; one ahead that the clock never gets to is left out, as for a paused mix.
+- **`marks` lists a mark the mix played and is running back from at the host time it was played** (2026-12-24, the
+  agent's call, scour `core.marks.listed` D24). Each sync under a rate below 0 is a seek back, which moves the host
+  offset on, so by that offset the mark would lie ahead, and a booker would take it again. Marks at or behind
+  the clock go by the moved offset, as `when` does, so there a voice's end can be listed before its start.
 - **A ticker given `raf` and no `now` never sleeps on a timer** (2026-12-23, the agent's call, scour `core.types.place`
   D96). The frames' own stamps are the only reading of that clock, and `performance.now()` is another clock, so a wait
   worked out from both could sleep past a frame already due. It asks for the next frame, and syncs nothing short of the

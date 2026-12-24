@@ -133,11 +133,12 @@ export class MarkIndex<I, O> {
 
   /**
    * Every mark whose host time `hostOf` puts between `lo` and `hi` past the mix's offset, as
-   * `listOne` judges it, onto `out`, ordered by timestamp, voice and rank. False where the mix
-   * clock can run back, which leaves the host time of a mark no function of its mix time that a
+   * `listOne` judges it, onto `out`, ordered by timestamp, voice and rank. False where
+   * the mix clock can run back or a drive runs it, which leaves the host time of a mark no function of its mix time that a
    * search can use; the caller then visits every voice.
    */
   query(mix: Mixer<I, O>, lo: number, hi: number, out: Listed[]): boolean {
+    if (mix.clock.drive !== null) return false;
     if (mix.pace !== null && !mix.pace.forward()) return false;
     this.settle(mix);
     const hits: Hit<I, O>[] = [];

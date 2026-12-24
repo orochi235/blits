@@ -1,0 +1,116 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { expect, it } from 'vitest';
+import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { watched } from '../../../src/engine/mix/debug/watch.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
+import type { Mix } from '../../../src/types.js';
+import { keys } from '../../../src/values/motion/patch.js';
+
+interface Pose {
+  x: number;
+}
+const K = kit<Pose>({ x: sum() });
+const line = (ms: number) =>
+  keys<string, Pose>(ms, [
+    { at: 0, delta: { x: 0 } },
+    { at: 1, delta: { x: 1 } },
+  ]);
+
+/** A voice played from 0 to 150, and one to start at 300, on a mix synced to 200. */
+function made() {
+  const clock = transport({ history: { ms: 20_000, tape } });
+  const m = mix<string, Pose>(K, { transport: clock });
+  clock.sync(0);
+  m.cue({ patch: line(150), name: 'played' });
+  m.cue({ patch: line(100), name: 'ahead', start: 300 });
+  for (const t of [100, 200]) clock.sync(t);
+  return { clock, m };
+}
+const list = (m: Pick<Mix<string, Pose>, 'marks'>, from: number, to: number) =>
+  m.marks(from, to).map((k) => [`${k.name}.${k.mark}`, k.timestamp]);
+
+// Below a rate of 0, seeks move the clock, and its pace stays as it last ran forward.
+it('lists no mark ahead that a clock running back moves away from', () => {
+  const { clock, m } = made();
+  expect(list(m, 250, 350)).toEqual([
+    ['ahead.start', 300],
+    ['ahead.in', 300],
+  ]);
+  clock.rate = -1;
+  for (const at of [200, 250, 300]) {
+    clock.sync(at);
+    expect(list(m, at + 1, 1e5)).toEqual([]);
+    expect(list(clock, at + 1, 1e5)).toEqual([]);
+  }
+  // At 100 now, it has turned back over the end of the first, which it played at 150.
+  expect(clock.now).toBe(100);
+  expect(list(m, 150, 150)).toEqual([
+    ['played.coast', 150],
+    ['played.out', 150],
+    ['played.end', 150],
+  ]);
+  // Dropped, it lists what it did, whatever the clock it left does next.
+  const before = list(m, -1e5, 1e5);
+  clock.drop(m);
+  expect(list(m, -1e5, 1e5)).toEqual(before);
+  clock.rate = 1;
+  expect(list(m, -1e5, 1e5)).toEqual(before);
+});
+
+it('lists marks ahead when a driven clock comes to them, once it runs forward again', () => {
+  const { clock, m } = made();
+  clock.rate = -1;
+  clock.sync(300);
+  clock.rate = 0;
+  expect(list(m, 301, 1e5)).toEqual([]);
+  clock.rate = 0.5;
+  for (const [at, now] of [
+    [300, 100],
+    [340, 120],
+  ] as const) {
+    clock.sync(at);
+    expect(clock.now).toBe(now);
+    // 150 of mix time, at half speed.
+    expect(list(m, 301, 450)).toEqual([
+      ['played.coast', 400],
+      ['played.out', 400],
+      ['played.end', 400],
+    ]);
+  }
+  const plotted = watched()
+    .entries()
+    .find((e) => e.mix === (m as unknown))
+    ?.marks?.(121, 199);
+  expect(plotted?.map((k) => k.timestamp)).toEqual([400, 400, 400]);
+});
+
+it('books nothing a clock running back does not come to, and nothing it played again', () => {
+  const { clock, m } = made();
+  const took: string[] = [];
+  m.book({
+    clock: () => clock.timestamp,
+    ahead: 150,
+    late: 300,
+    take: (item, at) => {
+      if (!('mark' in item)) return undefined;
+      const name = `${item.name}.${item.mark}`;
+      took.push(`${name} ${at}`);
+      return { cancel: () => took.push(`cancel ${name}`) };
+    },
+  });
+  clock.sync(210);
+  expect(took).toContain('ahead.start 300');
+  took.length = 0;
+  clock.rate = -1;
+  for (const at of [220, 260, 300, 340]) clock.sync(at);
+  expect(took).toEqual(['cancel ahead.start', 'cancel ahead.in']);
+  took.length = 0;
+  clock.rate = 1;
+  // From 80, the first ends at 150 again.
+  for (const at of [350, 400, 450]) clock.sync(at);
+  expect(took).toEqual(
+    expect.arrayContaining(['played.coast 410', 'played.out 410', 'played.end 410']),
+  );
+  expect(took.filter((t) => t.startsWith('played'))).toHaveLength(3);
+});

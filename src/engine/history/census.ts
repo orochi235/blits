@@ -446,6 +446,8 @@ export const transportFields: Readonly<Record<string, Field>> = {
   parked: { back: 'clock', copy: 'blank' },
   // Set on a dropped mix's stopped clock alone.
   heard: { back: 'fixed', copy: 'blank' },
+  // As `heard`.
+  stored: { back: 'fixed', copy: 'blank' },
   slots: { back: 'count', copy: 'own' },
   holders: { back: 'derived', copy: 'blank' },
   wakeFns: { back: 'host', copy: 'blank' },

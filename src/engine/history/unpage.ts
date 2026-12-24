@@ -151,8 +151,15 @@ export function unheld(seq: number): Error {
   );
 }
 
-/** A seek back to frame `seq`: what the store and `prepare` hold after it is from a future the tape makes again. */
-export function cut(transport: Transport, seq: number): void {
+/**
+ * A seek back to frame `seq`: what the store and `prepare` hold after it is from a future the tape
+ * makes again. `stays` says whether an announced mark is from before that future.
+ */
+export function cut(
+  transport: Transport,
+  seq: number,
+  stays: (mark: { seq: number; order: number }) => boolean,
+): void {
   const pager = transport.pager;
   if (pager === null) return;
   pager.store.cut(seq);
@@ -163,7 +170,7 @@ export function cut(transport: Transport, seq: number): void {
   }
   for (const bySlot of Object.values(pager.markGaps))
     for (const [slot, gone] of bySlot) {
-      const kept = gone.filter((g) => g.seq <= seq);
+      const kept = gone.filter(stays);
       if (kept.length > 0) bySlot.set(slot, kept);
       else bySlot.delete(slot);
     }
@@ -198,12 +205,17 @@ function unpage(transport: Transport, records: readonly Paged[]): void {
   }
 }
 
+/** The clocks of the transport's own rate among the `records` a store gave back. */
+export function pacesOf(records: readonly Paged[]): Paced[] {
+  return records
+    .filter((r) => r.stream === 'pace' && r.mix === '' && r.voice === undefined)
+    .flatMap((r) => (Array.isArray(r.data) ? (r.data as Paced[]) : [r.data as Paced]));
+}
+
 /** The transport's own records: its rate changes, the frames it played and the marks announced on it. */
 function unpageTransport(transport: Transport, records: readonly Paged[]): void {
   const own = records.filter((r) => r.mix === '' && r.voice === undefined);
-  const paces = own
-    .filter((r) => r.stream === 'pace')
-    .flatMap((r) => (Array.isArray(r.data) ? (r.data as Paced[]) : [r.data as Paced]));
+  const paces = pacesOf(records);
   if (paces.length > 0) transport.pace?.unshed(paces);
   const frames = own
     .filter((r) => r.stream === 'frame')

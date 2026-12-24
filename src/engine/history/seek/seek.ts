@@ -519,9 +519,15 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
   // On the frame itself, its own host time: rate 0 may have held the clock there for several.
   const u = hostBack(transport, t, frame);
   const seq = frame.seq;
+  // On the frame itself, the tape goes back to before the first drop in it, and makes again what was
+  // announced from there on. The dropped mix's stopped clock tells which marks came before.
+  const drop = t === frame.at ? transport.dropped.find((d) => d.seq === seq) : undefined;
+  const stopped = drop?.mix.clock;
+  const stays = (a: { seq: number; order: number }) =>
+    a.seq < seq || (a.seq === seq && (stopped === undefined || stopped.knew(a.order)));
   transport.undrop(seq, t === frame.at);
   // What history kept after the frame is let go; the tape holds the calls that made it.
-  transport.announced = transport.announced.filter((a) => a.seq <= seq);
+  transport.announced = transport.announced.filter(stays);
   unfixAhead(transport.announced, u);
   transport.frames.set(transport.frames.all().filter((f) => f.seq <= seq));
   if (transport.pacedSeq > seq) {
@@ -535,7 +541,7 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
   transport.now = t;
   for (const m of transport.members) back(m, sampleOf(m, t), seq, frame.at < t);
   passDepartures(transport.members, t);
-  cut(transport, seq);
+  cut(transport, seq, stays);
 }
 
 /**

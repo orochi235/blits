@@ -130,10 +130,14 @@ export function driveFloor(transport: Transport): number {
   return Math.max(transport.born, Math.min(transport.floor, preparedFloor(transport)), first);
 }
 
-/** The host timestamp at which a drive's clock reads mix time `time`. */
-export function drivenWhen(transport: Transport, drive: Drive, time: number): number {
+/** The host timestamp at which a drive's clock reads mix time `time`, the drive stopping at `floor`. */
+export function drivenWhen(
+  transport: Transport,
+  drive: Drive,
+  time: number,
+  floor = driveFloor(transport),
+): number {
   // The drive stops at its floor, so it never reads a time behind it.
-  const floor = driveFloor(transport);
   if (time < floor) return Number.POSITIVE_INFINITY;
   const at = nextRead(drive.clock, drive.wall, time);
   if (at > floorCrossing(drive.clock, drive.wall, floor)) return Number.POSITIVE_INFINITY;
