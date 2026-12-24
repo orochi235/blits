@@ -187,7 +187,7 @@ it('keeps reached marks after another rate write', () => {
 it('lists when a voice no anchor had placed was canceled, and no start', () => {
   for (const history of [{ ms: 1000, tape }, undefined]) {
     const m = mix<Part, Pose>(K, { history });
-    const open = m.cue({ name: 'open', patch: still, loop: true });
+    m.cue({ name: 'open', patch: still, loop: true });
     const read = (h: Handle<Part>) =>
       m
         .marks(-1, 1000)

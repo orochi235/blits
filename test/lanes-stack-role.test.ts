@@ -175,5 +175,6 @@ it('clips an ordered member of a vec once where a role weighs its axes apart', (
     return (m.probe(cell).c as number[]).slice(3, 7);
   };
   const want = layer([0, 1, 2], true);
-  for (const [i, x] of layer([2, 1, 0], true).entries()) expect(x).toBeCloseTo(want[i] as number, 9);
+  for (const [i, x] of layer([2, 1, 0], true).entries())
+    expect(x).toBeCloseTo(want[i] as number, 9);
 });
