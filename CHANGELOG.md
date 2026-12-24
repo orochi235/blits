@@ -47,6 +47,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A voice sought again and again while the mix is paused no longer has its history of sent events grow for as long as the pause
+  lasts. It grew where the pause stood off the `grid`, and where frames were made at one host time.
+
+- A seek back to a frame in a `grid` cell longer than `history.ms` finds how many of its steps had sent. The count was let go of while
+  the frame was still held, so which events to send again was judged by their timestamps.
+
 - `checkPatch` no longer reports two `SharedArrayBuffer`s as one when a worker happens to store the value it is probing with.
 
 - `checkPatch` refuses a `clone` that copies a view on a `SharedArrayBuffer` onto an ordinary buffer, where `Atomics.wait` on it throws.

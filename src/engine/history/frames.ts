@@ -15,6 +15,8 @@ export class Frames {
   private head = 0;
   /** Where the frames at the newest mix time begin. */
   private run = 0;
+  /** How many times frames have been cut from anywhere but the front, or replaced. */
+  cuts = 0;
 
   get length(): number {
     return this.list.length - this.head;
@@ -42,11 +44,17 @@ export class Frames {
     const from = Math.max(this.run, this.head);
     let end = from;
     while (end < list.length - 1 && (list[end] as Frame).u < frame.u - heldMs) end++;
-    if (end - from >= HELD_SLACK) list.splice(from, end - from);
+    if (end - from >= HELD_SLACK) {
+      list.splice(from, end - from);
+      this.cuts++;
+    }
     const keep = list.length - HELD_SLACK;
     let start = keep;
     while (start > from && list[start - 1]?.u === frame.u) start--;
-    if (start < keep) list.splice(start, keep - start);
+    if (start < keep) {
+      list.splice(start, keep - start);
+      this.cuts++;
+    }
   }
 
   private firstKept(reach: number): number {
@@ -135,6 +143,7 @@ export class Frames {
   set(frames: Frame[]): void {
     this.list = frames;
     this.head = 0;
+    this.cuts++;
     const at = frames[frames.length - 1]?.at;
     let run = frames.length - 1;
     while (run > 0 && (frames[run - 1] as Frame).at === at) run--;
