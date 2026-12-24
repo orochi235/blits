@@ -43,6 +43,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `cue` and `checkPatch` hold the mix to the kit in a copied `wave`'s own options as well as the copy's `kit`. A copy that changed one of
+  them was let into a mix it did not fit, and swung a `mul` channel around 0.
+
 - `patch`, `keys`, and `wave` copy the `kit` they are given. After a host replaced a channel in that object, `cue` checked the mix
   against the new one: a wave built to swing around a `sum` channel's 0 was let into a mix where the channel was `mul`. A channel
   the object only inherits is refused, as `kit` refuses it.

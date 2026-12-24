@@ -302,7 +302,8 @@ export interface Patch<I, O, S = void, H = unknown> {
    * What `wave` took, present on a `wave` patch, and frozen: to change it, copy the patch with a
    * `wave` of its own. A copy's is read once, when the patch is first cued or called, and a change
    * made to that object later does nothing. If a copy changes which channels have a depth, its
-   * `writes` must match. Calling `wave` again sets the matching `writes` and `kit` for you.
+   * `writes` must match. Its `kit` here is the one it swings by, so `cue` checks the mix against it as well as
+   * against {@link Patch.kit}. Calling `wave` again sets the matching `writes` and `kit` for you.
    */
   readonly wave?: { readonly [K in keyof WaveOptions<O>]: Readonly<WaveOptions<O>[K]> };
   /**

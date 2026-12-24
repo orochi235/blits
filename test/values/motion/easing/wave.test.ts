@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
+import { checkPatch } from '../../../../src/testing.js';
 import { type WaveShape, wave, waveAt } from '../../../../src/values/motion/easing/wave.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
@@ -232,4 +233,24 @@ it('writes a __proto__ channel as an own delta property', () => {
   const delta = p.at(0.25, null, undefined as never);
   expect(Object.getOwnPropertyDescriptor(delta, '__proto__')?.value).toBe(5);
   expect(Object.getPrototypeOf(delta)).toBe(Object.prototype);
+});
+
+it('refuses to cue a copied wave whose kit is not the mix’s, whichever kit the copy changed', () => {
+  type X = { x: number };
+  const added = kit<X>({ x: sum() });
+  const scaled = kit<X>({ x: mul() });
+  const p = wave<unknown, X>(1000, { shape: 'square', depth: { x: 0.25 }, kit: added });
+  const swings = { ...p, wave: { ...p.wave, depth: { x: 0.25 }, kit: scaled } };
+  const says = { ...p, kit: scaled };
+  const wave_ = /x is \w+ in this kit, but the wave was written for/;
+  const patch_ = /x is \w+ in this kit, but the patch was written for/;
+  expect(() => mix<unknown, X>(added).cue({ patch: swings })).toThrow(wave_);
+  expect(() => mix<unknown, X>(scaled).cue({ patch: swings })).toThrow(patch_);
+  expect(() => mix<unknown, X>(scaled).cue({ patch: says })).toThrow(wave_);
+  expect(checkPatch(swings, { subject: null, kit: added })).toEqual([expect.stringMatching(wave_)]);
+  const both = { ...swings, kit: scaled };
+  const m = mix<unknown, X>(scaled);
+  m.cue({ patch: both, start: 0 });
+  m.sync(100);
+  expect(m.probe({}).x).toBe(1.25);
 });

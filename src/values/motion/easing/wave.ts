@@ -1,6 +1,6 @@
 import { inheritedKey } from '../../../engine/fold/channels.js';
 import { refuse } from '../../../refuse.js';
-import type { Patch, PatchKit } from '../../../types.js';
+import type { Channel, Patch, PatchKit } from '../../../types.js';
 import { checkDuration, keptKit, ownNamed, patch, put } from '../patch.js';
 
 /**
@@ -69,6 +69,8 @@ export interface WavePlan {
   writes: string[];
   depths: number[];
   rests: number[];
+  /** Per write, the channel its rest was taken from, where the wave's kit has one. */
+  channels: (Channel<unknown> | undefined)[];
 }
 
 /** A wave's options as a patch carries them. */
@@ -101,16 +103,16 @@ function planOf<O>(opts: Taken<O>): WavePlan {
     for (const [channel, d] of entries)
       if (!Number.isFinite(d)) refuse('wave', `depth.${channel}`, 'finite', d);
     const writes = entries.map(([channel]) => channel);
+    const kit = opts.kit as Partial<Record<string, Channel<unknown>>> | undefined;
+    const channels = writes.map((c) => kit?.[c]);
     plan = {
       shape: opts.shape ?? 'sine',
       cycles,
       start: phase,
       writes,
       depths: entries.map(([, depth]) => depth),
-      rests: writes.map((c) => {
-        const rest = opts.kit?.[c as keyof O]?.rest;
-        return typeof rest === 'number' ? rest : 0;
-      }),
+      rests: channels.map((c) => (typeof c?.rest === 'number' ? c.rest : 0)),
+      channels,
     };
     plans.set(opts, plan);
   }

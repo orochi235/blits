@@ -407,6 +407,9 @@ DevTools extension's are in their READMEs.
 - **A `wave` refuses a depth its map only inherits** (2026-12-23, the agent's call, scour `core.motion.easing.wave` D6), by the
   same walk that refuses a kit's inherited channel. Reading it would call a class's getter to find out what it is, and
   leaving it out hides the mistake. A class's own fields are depths and its methods are not.
+- **`cue` checks a mix against both kits a `wave` patch carries** (2026-12-23, the agent's call, scour
+  `core.motion.easing.wave` D3): the patch's own, and the one in its options, which gives the rests it swings around. A copy
+  whose two disagree is refused, as one whose depths and `writes` disagree is, rather than one being taken over the other.
 
 ## Source layout
 
