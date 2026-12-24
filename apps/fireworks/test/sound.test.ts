@@ -1,5 +1,5 @@
 import { mix } from '@msb235/blits';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { drive, Tone } from '../../../packages/tone/test/audio.js';
 import type { Pose, Shell, Sound } from '../src/show.js';
 
@@ -14,6 +14,36 @@ const left: Shell = { x: -6, apex: 5, color: [1, 1, 1], stars: 90 };
 const right: Shell = { x: 6, apex: 5, color: [1, 1, 1], stars: 200 };
 const LATER = 2400;
 
+/** Runs `render` with `Math.random` seeded, so what it draws is the same every time. */
+async function seeded<T>(render: () => Promise<T>): Promise<T> {
+  const random = Math.random;
+  let seed = 1;
+  Math.random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  try {
+    return await render();
+  } finally {
+    Math.random = random;
+  }
+}
+
+// Tone draws each noise once, at its first start, and keeps it for the file. Drawn unseeded, a
+// rumble can cancel enough of the thump that a bigger bang measures quieter.
+beforeAll(async () => {
+  await seeded(() =>
+    Tone.Offline(
+      () => {
+        for (const type of ['brown', 'white'] as const) new Tone.Noise(type).start(0);
+      },
+      0.1,
+      2,
+      SR,
+    ),
+  );
+});
+
 /**
  * The show's two shells through the Tone driver, as `main.ts` plays them, rendered offline. The
  * noise is seeded, so two renders differ only where their shells do.
@@ -23,44 +53,38 @@ async function show(
   later = LATER,
   early: Shell | null = left,
 ): Promise<{ l: Float32Array; r: Float32Array }> {
-  const random = Math.random;
-  let seed = 1;
-  Math.random = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  const buffer = await Tone.Offline(
-    () => {
-      const m = mix<Shell, Pose>(KIT, { name: 'show' });
-      const sounds = createSounds();
-      let read = 0;
-      const sound = drive<Shell, Pose, Sound>(m, {
-        clock: () => read / 1000,
-        take: (item, time) => {
-          if (!('hit' in item)) return undefined;
-          const fired = item.subjects?.[0];
-          return fired === undefined ? undefined : sounds.play(item.event, fired, time);
-        },
-      });
-      const launch = (s: Shell) => {
-        const whistle = sounds.borrow();
-        if (whistle) sound.attach(s, whistle);
-        cue(m, s);
-      };
-      for (let f = 0; f < DUR; f += 1000 / 60) {
-        read = f;
-        m.sync(f);
-        if (f === 0 && early) launch(early);
-        if (f >= later && f - 1000 / 60 < later) launch(late);
-        sound.write();
-      }
-    },
-    DUR / 1000,
-    2,
-    SR,
-  ).finally(() => {
-    Math.random = random;
-  });
+  const render = () =>
+    Tone.Offline(
+      () => {
+        const m = mix<Shell, Pose>(KIT, { name: 'show' });
+        const sounds = createSounds();
+        let read = 0;
+        const sound = drive<Shell, Pose, Sound>(m, {
+          clock: () => read / 1000,
+          take: (item, time) => {
+            if (!('hit' in item)) return undefined;
+            const fired = item.subjects?.[0];
+            return fired === undefined ? undefined : sounds.play(item.event, fired, time);
+          },
+        });
+        const launch = (s: Shell) => {
+          const whistle = sounds.borrow();
+          if (whistle) sound.attach(s, whistle);
+          cue(m, s);
+        };
+        for (let f = 0; f < DUR; f += 1000 / 60) {
+          read = f;
+          m.sync(f);
+          if (f === 0 && early) launch(early);
+          if (f >= later && f - 1000 / 60 < later) launch(late);
+          sound.write();
+        }
+      },
+      DUR / 1000,
+      2,
+      SR,
+    );
+  const buffer = await seeded(render);
   // Copies: node-web-audio-api's arrays read freed memory once their AudioBuffer is collected.
   return { l: buffer.getChannelData(0).slice(), r: buffer.getChannelData(1).slice() };
 }
@@ -101,7 +125,7 @@ it('lets go of a burst past the six it keeps only once its ring is over on the a
 });
 
 describe('the fireworks show, rendered', () => {
-  // Renders the show three times: 0.9 s alone, past 5 s inside the full suite on a CI runner.
+  // Renders the show twice, which can take seconds inside the full suite on a CI runner.
   it('pans each bang to its shell and sizes it by its stars, whistles centered, never clipping', async () => {
     const { l, r } = await show();
     // Each shell rises for 1.1 s, then bangs.
@@ -109,11 +133,10 @@ describe('the fireworks show, rendered', () => {
     const bangR = [rms(l, LATER + 1100, LATER + 1500), rms(r, LATER + 1100, LATER + 1500)] as const;
     expect(bangL[0] / bangL[1]).toBeGreaterThan(3);
     expect(bangR[1] / bangR[0]).toBeGreaterThan(3);
-    // Rendered after the first, which made Tone's noise buffers, so each of these draws the same noise.
-    const big = await show();
+    // Each render draws the same noise, so these two differ only in the later shell's size.
     const small = await show({ ...right, stars: left.stars });
     const at = [LATER + 1100, LATER + 1500] as const;
-    expect(rms(big.r, ...at)).toBeGreaterThan(rms(small.r, ...at));
+    expect(rms(r, ...at)).toBeGreaterThan(rms(small.r, ...at));
     const whistle = [rms(l, 300, 900), rms(r, 300, 900)] as const;
     expect(whistle[0]).toBeGreaterThan(0.01);
     expect(whistle[0] / whistle[1]).toBeCloseTo(1, 2);
@@ -124,7 +147,6 @@ describe('the fireworks show, rendered', () => {
   }, 20_000);
 
   it("keeps a bang's tail on its own side when another shell bangs on the other while it rings", async () => {
-    await show();
     // Panned hard each way, so each sounds on its own side only. The right bangs 200 ms after the
     // left, at 1.3 s, while the left's tail still rings.
     const hardLeft: Shell = { ...left, x: -8 };
