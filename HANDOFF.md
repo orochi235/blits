@@ -64,9 +64,9 @@ only the ones that don't have obvious answers should be kept".
   progress; areas above the cut line are still to go). **Next:** once it finishes, read its new asks
   (`skulkr scour triage ls`, "triage asks a person") and rule every one a CLAUDE.md rule settles (correctness first; the
   demo rules) or a `docs/TODO.md` entry already covers (`filed --in`), with `skulkr-rule`. Keep only genuine calls of his.
-- **Kept for the maintainer** (no rule settles them): core.fling D51 D93 (whether `checkPatch` walks a callable's data, reversing
-  `b2fadb22c`). The ask list still prints the ones ruled by hand; `skulkr scour rule <area>` is what tells whether
-  anything still awaits.
+- **core.fling D51 and D93 are answered** in `docs/decisions.md` (what `checkPatch` counts as a callable's data: values, not
+  methods, accessors, prototypes, or a class's statics) and in `src/testing/deep.ts`, `callableData`. Triage's ask list still prints defects
+  ruled by hand; `skulkr scour rule <area>` tells whether anything still awaits.
 - From 2026-12-21, maybe still open: cards q80–q88 on the "Scour rulings to make" artifact
   (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd, answers in its `answers` collection).
 
