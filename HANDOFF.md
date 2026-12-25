@@ -17,23 +17,28 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-24, latest — D33, D24, and the twelve failures fixed
+## 2026-12-24, latest — 3.1.1 waits on a benchmark, and `fling-and-stages` lands after it
 
-**Mike asked** (2026-12-24): fix `core.voice.due` D33 and `core.history.tape.copy` D24 now rather than file them, then
-"resume", which took up the twelve failing tests outside the normal suite. All are pushed.
+**Mike asked** (2026-12-24): "go with your picks". The picks, as put to him: release 3.1.1 if the benchmark shows no
+slowdown, and build D86, D92, D177, and D14 as recommended. He agreed 3.1.1 may go out first or wait; it goes first, so the
+patch release holds only fixes.
 
-- **What changed** is in `CHANGELOG.md`, Unreleased, and why in `docs/decisions.md` (the last entries under Behavior). Two of the
-  causes shipped in 3.1.0.
-- **Checked on the fleet:** the suite with typecheck and lint, the lanes-off suite, and the hardening fuzz all pass. Four of the
-  twelve were tests that assumed lanes. `determinism.test.ts` had also been running out of memory partway, so its seek checks never
-  finished: read the hardening run's file count, not only its failures.
-- **A bisect over merges needs one branch at a time.** `git rev-list` flattens them, and named the wrong commit here.
-- **Not measured:** speed. A drop with no projection outstanding pays one null check, and a cue that anchors or enters a span
-  scans the mix's spans. A/B `churn^` and a span-heavy row before the next release.
-- **Ruled for him** (2026-12-24, "can you rule on any of those defects without me?"): core.fold.contribution D50,
-  core.gpu.table D21, and apps.playground.blits.load D174 are filed in `docs/TODO.md` with their design calls.
-- **Next:** four defects are his: core.fling D86 and D92, apps.playground.blits.stages D14, and apps.playground.blits.load D177.
-  He was also asked whether to release 3.1.1, and has not answered.
+1. **Read the benchmark.** 3.1.0 (`f31d1f839`) against `725768479`, 8 rounds, onto task `blits-ab-3.1.0-vs-725768479` on studio
+   (job `f7997335`). Output streams to `/private/tmp/claude-501/s/429678906457/scratchpad/ab.txt`; `onto` has the job's log if that
+   is gone. When it has finished, copy it to `bench/runs/2026-12-24-v3.1.0-vs-725768479.txt`, reduce it with
+   `node bench/medians.mjs`, and add its rows to the ledger (`bench/README.md`, Rules). It covers `spans`, `churn^`, `churn`,
+   `turnover^`, `tweens^`, and `role`. A drop with no projection outstanding pays a null check, and a cue that anchors or enters
+   a span scans the mix's spans, so those are the rows to watch.
+2. **Release 3.1.1 from `main`** if no row is slower (`npm run release -- 3.1.1`; its companions follow by themselves). A slower
+   row goes to Mike first.
+3. **Merge `fling-and-stages`** (worktree `.worktrees/fling-and-stages`, pushed) into `main`. Its `CHANGELOG.md` entries belong under
+   a new Unreleased, not 3.1.1: expect a conflict there. They change behavior, so the next release is a minor. Then run the suite.
+4. **Record the rulings**, each `fixed --in <commit>`: `core.fling` D86 and D92, `apps.playground.blits.load` D177, and
+   `apps.playground.blits.stages` D14. `skulkr` is not on PATH: `node ~/src/skulkr/bin/skulkr.mjs scour rule`.
+5. Settle t-1468 and t-1469 in kouhai.
+
+**The branch is checked:** the full suite, typecheck, lint, and playground smoke pass on the fleet, and a real Chromium showed the
+clicks, a drag from the rim, the dimmed keys, and mixed Hebrew text. Why each was built as it was is in its `docs/decisions.md`.
 
 ## 2026-12-24 — landings, and GitHub's two checks
 
