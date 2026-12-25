@@ -56,14 +56,16 @@ function frameOf(grid: { cols: number; rows: number } | null, n: number, w: numb
 
 function placed(
   frame: ReturnType<typeof frameOf>,
-  cols: number,
+  own: { col: number; row: number },
   i: number,
   places: Float64Array | null,
 ): Placed {
-  const col = places ? (places[i * 2] as number) : i % cols;
-  const row = places ? (places[i * 2 + 1] as number) : Math.floor(i / cols);
+  const col = places ? (places[i * 2] as number) : own.col;
+  const row = places ? (places[i * 2 + 1] as number) : own.row;
   return { x: frame.x + col * frame.dx, y: frame.y + row * frame.dy, size: frame.size };
 }
+
+const cellOf = (i: number, cols: number) => ({ col: i % cols, row: Math.floor(i / cols) });
 
 /** Where dot `i` is drawn, using its authored place when supplied. */
 export function dotsLayout(
@@ -73,7 +75,7 @@ export function dotsLayout(
   i: number,
   places: Float64Array | null = null,
 ): Placed {
-  return placed(frameOf(stage, 0, w, h), stage.cols, i, places);
+  return placed(frameOf(stage, 0, w, h), cellOf(i, stage.cols), i, places);
 }
 
 /** The point at (`px`, `py`) on the stage in dots, the units `around` reads: column, then row. */
@@ -89,7 +91,7 @@ export function dotsAt(
   return { x: dx > 0 ? (px - x) / dx : 0, y: dy > 0 ? (py - y) / dy : 0 };
 }
 
-/** Where letter `i` of `n` is drawn, using its authored place when supplied. */
+/** Where the letter in column `i` of `n` is drawn, or where `places` puts letter `i`. */
 export function lettersLayout(
   n: number,
   w: number,
@@ -97,7 +99,7 @@ export function lettersLayout(
   i: number,
   places: Float64Array | null = null,
 ): Placed {
-  return placed(frameOf(null, n, w, h), Infinity, i, places);
+  return placed(frameOf(null, n, w, h), { col: i, row: 0 }, i, places);
 }
 
 const radiusOf = (size: number, scale: number | undefined) => Math.max(0, size * (scale ?? 1));
@@ -170,7 +172,7 @@ export function drawDots(
   const base = packedColor(palette.base);
   const frame = frameOf(stage, 0, w, h);
   for (let i = 0; i < n; i++) {
-    const p = placed(frame, stage.cols, i, places);
+    const p = placed(frame, cellOf(i, stage.cols), i, places);
     paint(ctx, p, cols, i, i === picked, palette, dot, axes, base);
   }
 }
@@ -200,10 +202,11 @@ export function drawLetters(
   ctx.textBaseline = 'middle';
   const letter: Shape = (c, r, i) => {
     if (r !== base) c.font = fontFor(r);
+    c.direction = subjects[i]?.rtl ? 'rtl' : 'ltr';
     c.fillText(subjects[i]?.char ?? '', 0, 0);
   };
   for (let i = 0; i < n; i++) {
-    const p = placed(frame, Infinity, i, places);
+    const p = placed(frame, subjects[i] as Subject, i, places);
     paint(ctx, p, cols, i, i === picked, palette, letter, axes, under);
   }
 }
@@ -227,7 +230,7 @@ export function pickAt(
   let best: number | null = null;
   let bestD = Number.POSITIVE_INFINITY;
   for (let i = subjects.length - 1; i >= 0; i--) {
-    const p = placed(frame, grid?.cols ?? Infinity, i, places);
+    const p = placed(frame, subjects[i] as Subject, i, places);
     const d = Math.hypot(p.x - x, p.y - y);
     const radius = radiusOf(p.size, columns?.scale[i]);
     if (radius > 0 && d <= radius && (columns?.opacity[i] ?? 1) > 0) return i;

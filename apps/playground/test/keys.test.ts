@@ -1,7 +1,7 @@
 import { curve, type Kit, keys, oklab, toHex } from '@msb235/blits';
 import type { Stop } from '@pg/blits/composition';
 import { toBlits, toWeasel } from '@pg/blits/easing';
-import { seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
+import { heldChannels, seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { kitOf, type Mixed } from '@pg/blits/kit';
 import { resolveKeyEasing, sampleTrack } from '@weasel-js/animator';
 import { resolveEasing } from '@weasel-js/core';
@@ -276,4 +276,68 @@ it('samples authored offset handles with the engine’s eased parameter and dela
       expect(sampled[1]).toBeCloseTo(expected[1]);
     }
   }
+});
+
+describe('a channel whose delay lasts the whole patch', () => {
+  const before: Stop[] = [
+    { at: 0, delta: { scale: 1 } },
+    { at: 0.25, delta: { scale: 3 }, ease: 'ease-in' },
+    { at: 0.75, delta: { scale: 2 } },
+    { at: 1, delta: { scale: 5 } },
+  ];
+  const trackOf = (delay: number) => {
+    const track = tracksOf(before, 1000, { delayBy: { scale: delay } })[0];
+    if (!track) throw new Error('missing scale track');
+    return track;
+  };
+
+  it.each([1000, 1500])('lays its keys out where they were authored, waiting %d ms', (delay) => {
+    const track = trackOf(delay);
+    expect(track.keys.map((k) => k.t)).toEqual([0, 250, 750, 1000]);
+    expect(stopsOf([track], 1000, { scale: delay })).toEqual(before);
+  });
+
+  it('keeps the phase a key is dragged to', () => {
+    const track = trackOf(1000);
+    const moved = track.keys.map((k, i) => (i === 2 ? { ...k, t: 500 } : k));
+    const after = stopsOf([{ ...track, keys: moved }], 1000, { scale: 1000 });
+    expect(after.map((s) => s.at)).toEqual([0, 0.25, 0.5, 1]);
+  });
+
+  it('samples as the engine plays it: the first value until the end', () => {
+    const track = trackOf(1000);
+    const patch = keys(1000, before, { delayBy: () => 1000 });
+    for (const t of [0, 100, 300, 600, 900, 999, 1000])
+      expect(sampleTrack(track, t)).toBe(patch.at(t / 1000, undefined, setting()).scale);
+  });
+
+  it('holds a value that is no number too', () => {
+    const stops: Stop[] = [
+      { at: 0, delta: { offset: [0, 0] } },
+      { at: 0.5, delta: { offset: [5, 5] } },
+      { at: 1, delta: { offset: [9, 0] } },
+    ];
+    const track = tracksOf(stops, 1000, { delayBy: { offset: 1000 } })[0];
+    if (!track) throw new Error('missing offset track');
+    for (const t of [0, 250, 500, 999]) expect(sampleTrack(track, t)).toEqual([0, 0]);
+    expect(sampleTrack(track, 1000)).toEqual([9, 0]);
+  });
+
+  it('eases each key so a graph of the keys holds the first value too', () => {
+    const { keys: ks } = trackOf(1000);
+    for (let i = 1; i < ks.length; i++) {
+      const ease = resolveKeyEasing(ks[i]?.easing);
+      const a = ks[i - 1]?.value as number;
+      const b = ks[i]?.value as number;
+      expect(a + (b - a) * ease(0.5)).toBeCloseTo(1, 9);
+      expect(ease(1)).toBe(1);
+    }
+  });
+
+  it('is listed as held, and one that waits less is not', () => {
+    expect(heldChannels(before, 1000, { scale: 1000 })).toEqual(['scale']);
+    expect(heldChannels(before, 1000, { scale: 999 })).toEqual([]);
+    expect(heldChannels(before, 1000, { glow: 1000 })).toEqual([]);
+    expect(heldChannels(before, 0, { scale: 10 })).toEqual([]);
+  });
 });

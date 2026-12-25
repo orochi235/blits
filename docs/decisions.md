@@ -596,6 +596,12 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   which a diagonal scrub is still canceled. Blank lanes, group bars, and clips that cannot move still scroll it.
 ## Playground
 
+- **A keyed channel that waits its whole period shows its keys where they were authored** (Mike, 2026-12-24, scour
+  `apps.playground.blits.load` D177), marked as not playing, over stacking them on the last, making them immovable, or capping the
+  wait. They used to stack at the end, and dragging one wrote phase 0. The graph holds the first value until the end.
+- **A letter's `col` is its column on screen and its `index` its place in reading order** (Mike, 2026-12-24, scour
+  `apps.playground.blits.stages` D14), since `place` and `around` read a place by its column. Joined scripts are not supported:
+  one letter to a cell breaks the joins.
 - **An edit that comes back to where it began is no undo step** (2026-12-23, scour `apps.playground.app.drafting` D37,
   D41, D49): a drag returned to its start, or a typed number Escape puts back, leaves undo and redo as they were.
   Compositions compare by what they save as, since every edit builds a new object. Recording it would spend an undo on

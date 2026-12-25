@@ -17,6 +17,28 @@ describe('subjectsOf', () => {
     const s = subjectsOf({ kind: 'letters', text: 'café' });
     expect(s.map((x) => x.char)).toEqual(['c', 'a', 'f', 'é']);
   });
+  const across = (text: string) =>
+    [...subjectsOf({ kind: 'letters', text })].sort((a, b) => a.col - b.col).map((s) => s.char);
+  it('puts right-to-left letters where they are read from the right, numbered as they are read', () => {
+    const s = subjectsOf({ kind: 'letters', text: 'שלום' });
+    expect(s.map((x) => x.char)).toEqual(['ש', 'ל', 'ו', 'ם']);
+    expect(s.map((x) => x.index)).toEqual([0, 1, 2, 3]);
+    expect(s.map((x) => x.col)).toEqual([3, 2, 1, 0]);
+    expect(s.map((x) => x.x)).toEqual([1, 2 / 3, 1 / 3, 0]);
+  });
+  it('orders mixed text as a browser does, numbers inside right-to-left text left to right', () => {
+    expect(across('ab שלום').join('')).toBe('ab םולש');
+    expect(across('שלום 12').join('')).toBe('12 םולש');
+  });
+  it('keeps a mark with its letter when the order turns', () => {
+    expect(across('שָׁלוֹם')).toEqual(['ם', 'וֹ', 'ל', 'שָׁ']);
+  });
+  it('marks right-to-left letters, whose brackets are drawn mirrored', () => {
+    const s = subjectsOf({ kind: 'letters', text: 'a(ש)' });
+    expect(s.map((x) => x.rtl ?? false)).toEqual([false, false, true, false]);
+    const r = subjectsOf({ kind: 'letters', text: '(ש)' });
+    expect(r.map((x) => x.rtl)).toEqual([true, true, true]);
+  });
   it('a single column or row sits at 0', () => {
     expect(subjectsOf({ kind: 'dots', cols: 1, rows: 1 })[0]).toMatchObject({ x: 0, y: 0 });
   });
