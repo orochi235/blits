@@ -598,7 +598,8 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 
 - **A keyed channel that waits its whole period shows its keys where they were authored** (Mike, 2026-12-24, scour
   `apps.playground.blits.load` D177), marked as not playing, over stacking them on the last, making them immovable, or capping the
-  wait. They used to stack at the end, and dragging one wrote phase 0. The graph holds the first value until the end.
+  wait. They used to stack at the end, and dragging one wrote phase 0. The graph holds the first
+  value until the end but for a spike at each key between, as weasel's timeline draws its line through every key.
 - **A letter's `col` is its column on screen and its `index` its place in reading order** (Mike, 2026-12-24, scour
   `apps.playground.blits.stages` D14), since `place` and `around` read a place by its column. Joined scripts are not supported:
   one letter to a cell breaks the joins.
