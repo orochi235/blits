@@ -17,28 +17,28 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-24, latest — 3.1.1 waits on a benchmark, and `fling-and-stages` lands after it
+## 2026-12-24, latest — 3.1.1 is out; merge `fling-and-stages`
 
-**Mike asked** (2026-12-24): "go with your picks". The picks, as put to him: release 3.1.1 if the benchmark shows no
-slowdown, and build D86, D92, D177, and D14 as recommended. He agreed 3.1.1 may go out first or wait; it goes first, so the
-patch release holds only fixes.
+**Mike asked** (2026-12-24): "go with your picks", which were to release 3.1.1 if a benchmark showed no slowdown, and to build
+`core.fling` D86 and D92, `apps.playground.blits.load` D177, and `apps.playground.blits.stages` D14 as recommended to him.
 
-1. **Read the benchmark.** 3.1.0 (`f31d1f839`) against `725768479`, 8 rounds, onto task `blits-ab-3.1.0-vs-725768479` on studio
-   (job `f7997335`). Output streams to `/private/tmp/claude-501/s/429678906457/scratchpad/ab.txt`; `onto` has the job's log if that
-   is gone. When it has finished, copy it to `bench/runs/2026-12-24-v3.1.0-vs-725768479.txt`, reduce it with
-   `node bench/medians.mjs`, and add its rows to the ledger (`bench/README.md`, Rules). It covers `spans`, `churn^`, `churn`,
-   `turnover^`, `tweens^`, and `role`. A drop with no projection outstanding pays a null check, and a cue that anchors or enters
-   a span scans the mix's spans, so those are the rows to watch.
-2. **Release 3.1.1 from `main`** if no row is slower (`npm run release -- 3.1.1`; its companions follow by themselves). A slower
-   row goes to Mike first.
-3. **Merge `fling-and-stages`** (worktree `.worktrees/fling-and-stages`, pushed) into `main`. Its `CHANGELOG.md` entries belong under
-   a new Unreleased, not 3.1.1: expect a conflict there. They change behavior, so the next release is a minor. Then run the suite.
-4. **Record the rulings**, each `fixed --in <commit>`: `core.fling` D86 and D92, `apps.playground.blits.load` D177, and
-   `apps.playground.blits.stages` D14. `skulkr` is not on PATH: `node ~/src/skulkr/bin/skulkr.mjs scour rule`.
-5. Settle t-1468 and t-1469 in kouhai.
+**Released:** 3.1.1 and its four companions. No benchmark row is slower than 3.1.0: `role` looked it on a shared node and is level
+alone on one (`bench/runs/2026-12-24-*`).
+
+1. **Merge `fling-and-stages`** (worktree `.worktrees/fling-and-stages`, pushed) into `main`. It merges without a conflict, but git
+   puts its `### Changed` entries under `## 3.1.1`: move them to a new `## Unreleased` above it. They change behavior, so the next
+   release is a minor.
+2. **Run the full suite on the fleet** (`onto test`) on the merge, then push and remove the worktree and branch.
+3. **Record the four rulings**, each `fixed --in <commit>`. `skulkr` is not on PATH:
+   `node ~/src/skulkr/bin/skulkr.mjs scour rule`.
+4. Settle t-1468 and t-1469 in kouhai.
 
 **The branch is checked:** the full suite, typecheck, lint, and playground smoke pass on the fleet, and a real Chromium showed the
 clicks, a drag from the rim, the dimmed keys, and mixed Hebrew text. Why each was built as it was is in its `docs/decisions.md`.
+
+**Releasing can stop partway without anything being wrong.** The WebGPU job lost a race for a node's one browser slot (`403
+Forbidden: ... busy with browser job`), and later a commit met another git process's `index.lock`. Rerun it; if it left version bumps
+uncommitted, restore those files first, as it wants a clean tree.
 
 ## 2026-12-24 — landings, and GitHub's two checks
 
