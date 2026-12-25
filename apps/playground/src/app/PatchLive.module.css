@@ -75,3 +75,32 @@
   :is([data-testid="timeline-ruler"], [data-testid="timeline-playhead"]) {
   cursor: default;
 }
+
+/* A held channel's keys between its ends, which never play: `data-held` lists its lanes, one per channel. */
+.timeline[data-held~="0"]
+  [data-lane-key="0"]
+  [data-keyframe-index]:not([data-keyframe-index="0"], :last-child),
+.timeline[data-held~="1"]
+  [data-lane-key="1"]
+  [data-keyframe-index]:not([data-keyframe-index="0"], :last-child),
+.timeline[data-held~="2"]
+  [data-lane-key="2"]
+  [data-keyframe-index]:not([data-keyframe-index="0"], :last-child),
+.timeline[data-held~="3"]
+  [data-lane-key="3"]
+  [data-keyframe-index]:not([data-keyframe-index="0"], :last-child),
+.timeline[data-held~="4"]
+  [data-lane-key="4"]
+  [data-keyframe-index]:not([data-keyframe-index="0"], :last-child),
+.timeline[data-held~="5"]
+  [data-lane-key="5"]
+  [data-keyframe-index]:not([data-keyframe-index="0"], :last-child) {
+  opacity: 0.35;
+}
+
+.held {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--wzl-font-size-xs);
+  color: var(--wzl-fg-muted);
+}

@@ -23,6 +23,7 @@
     "@weasel-js/ui": "2.1.0",
     "@weasel-js/ui-canvas": "2.1.0",
     "acorn": "8.18.0",
+    "bidi-js": "1.1.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

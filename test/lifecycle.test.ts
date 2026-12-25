@@ -961,10 +961,13 @@ describe('a role probe', () => {
 });
 
 describe('a drag', () => {
+  let pointers = 0;
   /** An element that holds one capture, and fires the events a test gives it. */
   const element = () => {
     const fns = new Map<string, (e: PointerLike) => void>();
     const box = { captured: undefined as number | undefined };
+    // Its own, as a pointer one test leaves down is captured still in the next.
+    const pointerId = ++pointers;
     const target: PointerTarget = {
       addEventListener: (type, fn) => fns.set(type, fn),
       removeEventListener: (type) => fns.delete(type),
@@ -977,7 +980,7 @@ describe('a drag', () => {
       },
     };
     const fire = (type: string, timeStamp: number, clientY: number) =>
-      fns.get(type)?.({ pointerId: 1, clientX: 0, clientY, timeStamp });
+      fns.get(type)?.({ pointerId, clientX: 0, clientY, timeStamp });
     return { target, fire, box };
   };
   const playing = <P>(patch: P) => {
@@ -1073,19 +1076,20 @@ describe('a drag', () => {
     return { ...p, y, resize: (to: [number, number] | undefined) => (box.edges = to) };
   };
 
-  it.each<[string, [number, number]]>([
-    ['widen past the subject', [0, 1300]],
-    ['widen short of it', [0, 1030]],
-    ['shrink within its reach', [0, 980]],
-  ])('stays where it is held as the edges %s', (_, to) => {
+  it.each<[string, [number, number], number]>([
+    ['widen past the subject', [0, 1300], 1065],
+    ['widen short of it', [0, 1030], 1060],
+    ['shrink within its reach', [0, 980], 1060],
+  ])('stays where it is held as the edges %s', (_, to, outward) => {
     const { fire, y, resize } = resizable(1060, [0, 1000]);
     fire('pointerdown', 0, 0);
     resize(to);
     fire('pointermove', 16, 0);
     expect(y(20)).toBe(1060);
-    fire('pointermove', 32, 1);
-    expect(y(40)).toBeGreaterThan(1060);
-    expect(y(40)).toBeLessThanOrEqual(1061);
+    fire('pointermove', 32, 5);
+    expect(y(40)).toBe(outward);
+    fire('pointermove', 48, -5);
+    expect(y(60)).toBe(1055);
   });
 
   it('comes within reach of an edge that shrinks past it, and follows the drag in from there', () => {

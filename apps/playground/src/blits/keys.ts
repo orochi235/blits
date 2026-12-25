@@ -22,8 +22,31 @@ const firstAt = (stops: readonly Stop[], ch: ChannelName) =>
 /** What a keys patch's tracks sample by besides their stops. */
 type Delays = Partial<Record<ChannelName, number>>;
 
+/** Whether a channel waits out its whole patch: it holds its first value and jumps at the end. */
+const holds = (period: number, delay: number) => period > 0 && delay >= period;
+
+/** When a key plays, or where it was authored in a channel that holds and plays none between its ends. */
 const timeOf = (at: number, period: number, delay: number) =>
-  period === 0 ? 0 : delay >= period ? (at === 0 ? 0 : period) : delay + at * (period - delay);
+  period === 0 ? 0 : holds(period, delay) ? at * period : delay + at * (period - delay);
+
+/** The keyed channels whose delay lasts the whole patch, so the keys between their ends never play. */
+export const heldChannels = (
+  stops: readonly Stop[],
+  period: number,
+  delayBy: Delays = {},
+): ChannelName[] =>
+  CHANNELS.filter(
+    (ch) => holds(period, delayBy[ch] ?? 0) && stops.some((s) => s.delta[ch] !== undefined),
+  );
+
+/** An ease from `a` to `b` that stays on `first` until its end, for a graph drawn from the keys. */
+const holdAt = (first: unknown, a: unknown, b: unknown) => {
+  const u =
+    typeof first === 'number' && typeof a === 'number' && typeof b === 'number' && a !== b
+      ? (first - a) / (b - a)
+      : 0;
+  return (t: number) => (t < 1 ? u : 1);
+};
 
 export interface TrackContext {
   /** The kit the voice plays in, whose color channel a color track travels as. */
@@ -61,10 +84,16 @@ export function tracksOf(
       }
     >();
     const delay = cx.delayBy?.[ch] ?? 0;
+    const held = holds(period, delay);
+    const first = stops.find((s) => s.delta[ch] !== undefined)?.delta[ch];
+    let last: unknown = first;
     const keys = stops.flatMap((stop, index) => {
       const authored = stop.delta[ch];
       if (authored === undefined) return [];
-      const read = curve(stop.ease ?? cx.easeBy?.[ch] ?? cx.ease ?? 'linear');
+      const read = held
+        ? holdAt(first, last, authored)
+        : curve(stop.ease ?? cx.easeBy?.[ch] ?? cx.ease ?? 'linear');
+      last = authored;
       const easing = (u: number) => read(u);
       sources.set(easing, { stop, index });
       const value = ch === 'offset' && Array.isArray(authored) ? [...authored] : authored;
@@ -95,8 +124,9 @@ export function tracksOf(
         left = value;
       }
     }
-    const interpolate =
-      ch === 'offset'
+    const interpolate = held
+      ? (_: unknown, b: unknown, u: number) => (u === 1 ? b : first)
+      : ch === 'offset'
         ? (a: number[], b: number[], u: number) => {
             const segment = segments.get(b);
             return segment?.left === a
@@ -151,9 +181,15 @@ export function stopsOf(
       const at =
         prior !== undefined && timeOf(prior.at, period, delay) === key.t
           ? prior.at
-          : period === 0 || delay >= period
-            ? Number(period > 0 && key.t >= period)
-            : Math.max(0, Math.min(1, (key.t - delay) / (period - delay)));
+          : period === 0
+            ? 0
+            : Math.max(
+                0,
+                Math.min(
+                  1,
+                  holds(period, delay) ? key.t / period : (key.t - delay) / (period - delay),
+                ),
+              );
       const entries = byAt.get(at) ?? [];
       let entry = entries.find(
         ({ source, stop }) => source === prior && stop.delta[ch] === undefined,

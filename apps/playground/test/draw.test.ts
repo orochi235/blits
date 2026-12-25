@@ -71,6 +71,34 @@ describe('stage draw math', () => {
     expect(pickAt(letters, ls, b.x + 3, b.y, 480, 200)).toBe(1);
   });
 
+  it('draws and picks right-to-left letters at their columns', () => {
+    const drawn: [string, number, string][] = [];
+    let x = 0;
+    const own: Record<string | symbol, unknown> = {};
+    const ctx = new Proxy(own, {
+      get: (o, key) =>
+        key === 'translate'
+          ? (tx: number) => {
+              x = tx;
+            }
+          : key === 'fillText'
+            ? (c: string) => drawn.push([c, x, o.direction as string])
+            : (o[key] ?? (() => {})),
+      set: (o, key, v) => {
+        o[key] = v;
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    const stage = { kind: 'letters', text: 'של' } as const;
+    const ls = subjectsOf(stage);
+    drawLetters(ctx, ls, Player.columnsFor(2), 480, 200, null);
+    const [first, second] = drawn;
+    expect(first?.[0]).toBe('ש');
+    expect(first?.[1]).toBeGreaterThan(second?.[1] ?? Infinity);
+    expect(first?.[2]).toBe('rtl');
+    expect(pickAt(stage, ls, first?.[1] ?? 0, 100, 480, 200)).toBe(0);
+  });
+
   it('picks the topmost scaled footprint before using the center fallback', () => {
     const stage = { kind: 'dots', cols: 2, rows: 1 } as const;
     const subjects = subjectsOf(stage);

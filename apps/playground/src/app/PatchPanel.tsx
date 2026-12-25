@@ -8,7 +8,7 @@ import {
   type Voice,
 } from '@pg/blits/composition';
 import { withKey } from '@pg/blits/keyed';
-import { seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
+import { heldChannels, seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { CHANNELS, type ChannelName, type Mixed } from '@pg/blits/kit';
 import type { FieldError } from '@pg/blits/spec';
 import { CodePane } from '@pg/widgets/CodePane';
@@ -303,79 +303,93 @@ export function PatchPanel({
       easeBy: p.easeBy,
       delayBy: p.delayBy,
     });
+    const held = heldChannels(p.stops, p.period, p.delayBy);
     const selectedTrack = tracks.findIndex((track) => track.label === selectedKey?.channel);
     renderers['keys.timeline'] = () => (
-      <div
-        className={m.timeline}
-        style={{ '--tracks': tracks.length } as CSSProperties}
-        data-scrub-disabled={onSeek === undefined || undefined}
-        onPointerDownCapture={(e) => {
-          // Weasel 2.0 always installs a scrub handler on its ruler. Keep key edits and wheel zoom.
-          if (
-            !onSeek &&
-            e.target instanceof Element &&
-            e.target.closest('[data-testid="timeline-ruler"]')
-          )
-            e.stopPropagation();
-        }}
-      >
-        <Timeline
-          tracks={tracks}
-          duration={p.period || 1}
-          playhead={phase}
-          mode={mode}
-          onModeChange={setMode}
-          selection={
-            selectedKey && selectedTrack >= 0
-              ? {
-                  trackPath: [selectedTrack],
-                  keyIndex: selectedKey.index,
-                }
-              : null
+      <>
+        <div
+          className={m.timeline}
+          style={{ '--tracks': tracks.length } as CSSProperties}
+          data-scrub-disabled={onSeek === undefined || undefined}
+          data-held={
+            held.length > 0
+              ? held.map((ch) => tracks.findIndex((track) => track.label === ch)).join(' ')
+              : undefined
           }
-          onSelectionChange={(next) => {
-            const channel = next && tracks[next.trackPath[0] ?? -1]?.label;
-            setSelectedKey(channel && next ? { channel, index: next.keyIndex } : null);
+          onPointerDownCapture={(e) => {
+            // Weasel 2.0 always installs a scrub handler on its ruler. Keep key edits and wheel zoom.
+            if (
+              !onSeek &&
+              e.target instanceof Element &&
+              e.target.closest('[data-testid="timeline-ruler"]')
+            )
+              e.stopPropagation();
           }}
-          onSeek={(t) => onSeek?.(elapsedForPhase(t, elapsed, p.period, rate, v.loop))}
-          renderKeyEditor={(editor) => {
-            const stop = stopOfKey(editor.key.easing);
-            const channel = editor.track.label as ChannelName;
-            const own = p.easeBy?.[channel];
-            return (
-              <KeyEditor
-                editor={editor}
-                curve={
-                  stop && {
-                    value: stop.ease,
-                    inherit:
-                      own === undefined
-                        ? `patch (${easeName(p.ease)})`
-                        : `${channel} (${easeName(own)})`,
-                    onChange: (ease) =>
-                      set({
-                        ...p,
-                        stops: p.stops.map((entry) =>
-                          entry === stop ? withKey(entry, 'ease', ease) : entry,
-                        ),
-                      }),
+        >
+          <Timeline
+            tracks={tracks}
+            duration={p.period || 1}
+            playhead={phase}
+            mode={mode}
+            onModeChange={setMode}
+            selection={
+              selectedKey && selectedTrack >= 0
+                ? {
+                    trackPath: [selectedTrack],
+                    keyIndex: selectedKey.index,
                   }
-                }
-              />
-            );
-          }}
-          onChange={(next) =>
-            set({
-              ...p,
-              stops: stopsOf(
-                seedEmptyTracks(next as SampledTrack<unknown>[], tracks, kit),
-                p.period,
-                p.delayBy,
-              ),
-            })
-          }
-        />
-      </div>
+                : null
+            }
+            onSelectionChange={(next) => {
+              const channel = next && tracks[next.trackPath[0] ?? -1]?.label;
+              setSelectedKey(channel && next ? { channel, index: next.keyIndex } : null);
+            }}
+            onSeek={(t) => onSeek?.(elapsedForPhase(t, elapsed, p.period, rate, v.loop))}
+            renderKeyEditor={(editor) => {
+              const stop = stopOfKey(editor.key.easing);
+              const channel = editor.track.label as ChannelName;
+              const own = p.easeBy?.[channel];
+              return (
+                <KeyEditor
+                  editor={editor}
+                  curve={
+                    stop && {
+                      value: stop.ease,
+                      inherit:
+                        own === undefined
+                          ? `patch (${easeName(p.ease)})`
+                          : `${channel} (${easeName(own)})`,
+                      onChange: (ease) =>
+                        set({
+                          ...p,
+                          stops: p.stops.map((entry) =>
+                            entry === stop ? withKey(entry, 'ease', ease) : entry,
+                          ),
+                        }),
+                    }
+                  }
+                />
+              );
+            }}
+            onChange={(next) =>
+              set({
+                ...p,
+                stops: stopsOf(
+                  seedEmptyTracks(next as SampledTrack<unknown>[], tracks, kit),
+                  p.period,
+                  p.delayBy,
+                ),
+              })
+            }
+          />
+        </div>
+        {held.length > 0 && (
+          <p className={m.held}>
+            {held.join(', ')} {held.length > 1 ? 'wait' : 'waits'} the whole period: the first value
+            holds until the end, and the keys between never play.
+          </p>
+        )}
+      </>
     );
     renderers['keys.ease'] = () => (
       <EaseField

@@ -322,6 +322,15 @@ DevTools extension's are in their READMEs.
   `core.fling` D40, D41, D49). The drag starts over from there, at the pointer's last place. An edge that moves in past
   the subject brings it to the farthest a drag could hold it, not to where a drag of the same length would have put it,
   so it moves as little as `give` allows; the fling's speed leaves that jump out. One caught out past `give` stays put.
+- **A subject caught past an edge follows an inward drag exactly, and stays put outward** (Mike, 2026-12-24, scour
+  `core.fling` D92), however far past it is. The drag used to be worked back through `resist`, which grows without limit
+  near `give`: one caught 118 past with a `give` of 120 barely moved, and one at 120 followed the pointer. This holds
+  too where the edges change mid-drag, since the drag starts over from where the subject is.
+- **A fling captures the pointer once its press is a drag, 4 px along its axis** (Mike, 2026-12-24, scour `core.fling`
+  D86). A capture on the press took the click from links and buttons inside the target. The press still stops the subject.
+  Once the drag starts the subject is under the pointer, those 4 px included, so the drag has no lasting lag. A pointer that
+  leaves the target first starts the drag too, or its release would be missed. Of nested flings the first to start keeps
+  the pointer, so a sideways one works inside one that scrolls; the outer one always took it before.
 - **A layered cue's marks are its last layer's** (2026-12-22, the agent's call, scour `core.types.place` D71): its `out`
   is when the last layer begins to fade and its `coast` when the last one coasts, as its `in` is when the last is in and
   its `end` when the last leaves. Each is unknown while any layer's is. The earliest was as defensible for `out`, but
@@ -587,6 +596,13 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   which a diagonal scrub is still canceled. Blank lanes, group bars, and clips that cannot move still scroll it.
 ## Playground
 
+- **A keyed channel that waits its whole period shows its keys where they were authored** (Mike, 2026-12-24, scour
+  `apps.playground.blits.load` D177), marked as not playing, over stacking them on the last, making them immovable, or capping the
+  wait. They used to stack at the end, and dragging one wrote phase 0. The graph holds the first
+  value until the end but for a spike at each key between, as weasel's timeline draws its line through every key.
+- **A letter's `col` is its column on screen and its `index` its place in reading order** (Mike, 2026-12-24, scour
+  `apps.playground.blits.stages` D14), since `place` and `around` read a place by its column. Joined scripts are not supported:
+  one letter to a cell breaks the joins.
 - **An edit that comes back to where it began is no undo step** (2026-12-23, scour `apps.playground.app.drafting` D37,
   D41, D49): a drag returned to its start, or a typed number Escape puts back, leaves undo and redo as they were.
   Compositions compare by what they save as, since every edit builds a new object. Recording it would spend an undo on

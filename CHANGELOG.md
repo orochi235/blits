@@ -4,6 +4,18 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Changed
+
+- **A `fling` captures the pointer once it has moved 4 px along its axis, not on the press.** A link or button inside the target never
+  got its click. The press still stops the subject, and a press that ends sooner lets go at rest. Of nested flings, the first to
+  start its drag keeps the pointer; the outer one always took it. `PointerLike` takes an optional `buttons`, by which
+  a move with none held ends a press whose release was missed.
+
+- **A subject a `fling` catches past an edge follows the drag exactly on the way in, and stays put on the way out.** One caught just
+  short of `give` barely moved, while one just past it followed the pointer.
+
 ## 3.1.1
 
 ### Fixed
