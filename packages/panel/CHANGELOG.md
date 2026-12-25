@@ -6,6 +6,12 @@ This package follows [semver](https://semver.org) and shares the engine's versio
 everything else the patch. The release workflow refuses a `panel-v*` tag with no
 section here.
 
+## 3.1.1
+
+### Changed
+
+- Built and tested against engine 3.1.1.
+
 ## 3.1.0
 
 ### Added
