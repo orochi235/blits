@@ -17,27 +17,17 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-24, latest — 3.1.1 is out; merge `fling-and-stages`
+## 2026-12-24, latest — 3.1.1 is out, and `fling-and-stages` is in `main`
 
-**Mike asked** (2026-12-24): "go with your picks", which were to release 3.1.1 if a benchmark showed no slowdown, and to build
-`core.fling` D86 and D92, `apps.playground.blits.load` D177, and `apps.playground.blits.stages` D14 as recommended to him.
+**Released:** 3.1.1 and its four companions, all on npm. No benchmark row is slower than 3.1.0 (`bench/runs/2026-12-24-*`).
 
-**Released:** 3.1.1 and its four companions. No benchmark row is slower than 3.1.0: `role` looked it on a shared node and is level
-alone on one (`bench/runs/2026-12-24-*`).
+**Merged since, not released:** `core.fling` D86 and D92, `apps.playground.blits.load` D177, and `apps.playground.blits.stages`
+D14, as recommended to Mike and approved by him. All four are ruled fixed. The fling changes behave differently, so the next
+release is a minor; `CHANGELOG.md` has them under `## Unreleased`. The merge (`9f15ea7ae`) passed the full suite, typecheck,
+lint, and playground smoke on the fleet.
 
-0. **Check that blits-rapier 0.9.2 is on npm** (`npm view @msb235/blits-rapier version`). npm accepted it at 2026-12-25 03:01:59 UTC
-   (run 51713128022), and the registry was still serving 0.9.1 minutes later. `scripts/release.mjs` waits for the engine to appear
-   but not for the companions, so it reports them released early.
-1. **Merge `fling-and-stages`** (worktree `.worktrees/fling-and-stages`, pushed) into `main`. It merges without a conflict, but git
-   puts its `### Changed` entries under `## 3.1.1`: move them to a new `## Unreleased` above it. They change behavior, so the next
-   release is a minor.
-2. **Run the full suite on the fleet** (`onto test`) on the merge, then push and remove the worktree and branch.
-3. **Record the four rulings**, each `fixed --in <commit>`. `skulkr` is not on PATH:
-   `node ~/src/skulkr/bin/skulkr.mjs scour rule`.
-4. Settle t-1468 and t-1469 in kouhai.
-
-**The branch is checked:** the full suite, typecheck, lint, and playground smoke pass on the fleet, and a real Chromium showed the
-clicks, a drag from the rim, the dimmed keys, and mixed Hebrew text. Why each was built as it was is in its `docs/decisions.md`.
+**`scripts/release.mjs` reports the companions released early:** it waits for the engine to appear on npm, but not for them.
+blits-rapier 0.9.2 took some minutes to show.
 
 **Releasing can stop partway without anything being wrong.** The WebGPU job lost a race for a node's one browser slot (`403
 Forbidden: ... busy with browser job`), and later a commit met another git process's `index.lock`. Rerun it; if it left version bumps
@@ -74,8 +64,7 @@ only the ones that don't have obvious answers should be kept".
   progress; areas above the cut line are still to go). **Next:** once it finishes, read its new asks
   (`skulkr scour triage ls`, "triage asks a person") and rule every one a CLAUDE.md rule settles (correctness first; the
   demo rules) or a `docs/TODO.md` entry already covers (`filed --in`), with `skulkr-rule`. Keep only genuine calls of his.
-- **Kept for the maintainer** (no rule settles them): core.fling D86 (pointer capture vs clicks),
-  core.fling D92 (drag feel near `give`), core.fling D51 D93 (whether `checkPatch` walks a callable's data, reversing
+- **Kept for the maintainer** (no rule settles them): core.fling D51 D93 (whether `checkPatch` walks a callable's data, reversing
   `b2fadb22c`). The ask list still prints the ones ruled by hand; `skulkr scour rule <area>` is what tells whether
   anything still awaits.
 - From 2026-12-21, maybe still open: cards q80–q88 on the "Scour rulings to make" artifact
