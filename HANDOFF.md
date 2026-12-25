@@ -20,7 +20,7 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 ## 2026-12-24, latest — D33, D24, and the twelve failures fixed
 
 **Mike asked** (2026-12-24): fix `core.voice.due` D33 and `core.history.tape.copy` D24 now rather than file them, then
-"resume", which took up the twelve failing tests outside the normal suite. All are on local `main`, not pushed.
+"resume", which took up the twelve failing tests outside the normal suite. All are pushed.
 
 - **What changed** is in `CHANGELOG.md`, Unreleased, and why in `docs/decisions.md` (the last entries under Behavior). Two of the
   causes shipped in 3.1.0.
@@ -30,8 +30,10 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 - **A bisect over merges needs one branch at a time.** `git rev-list` flattens them, and named the wrong commit here.
 - **Not measured:** speed. A drop with no projection outstanding pays one null check, and a cue that anchors or enters a span
   scans the mix's spans. A/B `churn^` and a span-heavy row before the next release.
-- **Next:** the seven defects waiting on Mike: core.fling D86 D92, core.gpu.table D21, core.fold.contribution D50,
-  apps.playground.blits.stages D14, and apps.playground.blits.load D174 D177.
+- **Ruled for him** (2026-12-24, "can you rule on any of those defects without me?"): core.fold.contribution D50,
+  core.gpu.table D21, and apps.playground.blits.load D174 are filed in `docs/TODO.md` with their design calls.
+- **Next:** four defects are his: core.fling D86 and D92, apps.playground.blits.stages D14, and apps.playground.blits.load D177.
+  He was also asked whether to release 3.1.1, and has not answered.
 
 ## 2026-12-24 — landings, and GitHub's two checks
 
@@ -48,8 +50,7 @@ waiting to land: `git branch --list 'batch/*'` prints none when nothing waits.
 - **Site** had failed since 2026-12-23, and **Smoke** failed now and then. Both faults were in the checks, not the demos or the
   engine: `6b5814c41` and `2ac5dc26b` say what each was. Read both runs after a push (`gh run list -L 4`).
 - **Next:** the fix queue still holds small areas, core.marks.listed first (`skulkr scour fix ls`; the drain is not running, and
-  a run spends money, so ask before starting it). core.gpu.table D21 is a new question for Mike: whether `PagedStream` may
-  gain a stream for a GPU subject's earlier timing (`skulkr scour triage ls` has it whole).
+  a run spends money, so ask before starting it). core.gpu.table D21 has since been ruled on.
 - **Open, not started:** two moderate Dependabot alerts on `minimatch` in `package-lock.json`.
 - **Not this repo's:** Mike says onto's failed landings, fixes 83 and 99, are "covered elsewhere".
 
