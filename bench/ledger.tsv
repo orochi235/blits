@@ -1044,3 +1044,9 @@ date	node	base	rev	rounds	frames	row	base ms	ms	ratio	U	base kB	kB	change	raw
 2026-12-16	teitou	ed1ddb0b0	6083d179b	7	300	sendseek N=1000 V=3	38.277	38.498	1.006	22.0	79619.2	79588.1	keep what a child stepped through its owner's keep seek back	bench/runs/2026-12-16-sendseek-variants.txt
 2026-12-16	teitou	ed1ddb0b0	10029046d	7	300	sendseek N=1000 V=3	38.277	38.471	1.005	24.0	79619.2	79631.8	drop a later frame's events unread (not kept)	bench/runs/2026-12-16-sendseek-variants.txt
 2026-12-16	teitou	ed1ddb0b0	857b005e7	7	300	sendseek N=1000 V=3	38.277	38.403	1.003	24.0	79619.2	79639.0	and into a fresh array (not kept)	bench/runs/2026-12-16-sendseek-variants.txt
+2026-12-24	studio	f31d1f839	725768479	8	5000	spans N=1000 V=1	14.893	14.748	0.990	24.0	306.3	309.0	3.1.0 against the fixes for 3.1.1	bench/runs/2026-12-24-v3.1.0-vs-725768479.txt
+2026-12-24	studio	f31d1f839	725768479	8	5000	churn^ N=10000 V=1	0.385	0.371	0.964	16.0	141.2	140.8	3.1.0 against the fixes for 3.1.1	bench/runs/2026-12-24-v3.1.0-vs-725768479.txt
+2026-12-24	studio	f31d1f839	725768479	8	5000	churn N=10000 V=1	1.525	1.446	0.948	18.0	26.4	27.2	3.1.0 against the fixes for 3.1.1	bench/runs/2026-12-24-v3.1.0-vs-725768479.txt
+2026-12-24	studio	f31d1f839	725768479	8	5000	turnover^ N=10000 V=1	0.548	0.542	0.989	23.5	266.3	266.3	3.1.0 against the fixes for 3.1.1	bench/runs/2026-12-24-v3.1.0-vs-725768479.txt
+2026-12-24	studio	f31d1f839	725768479	8	5000	tweens^ N=10000 V=1	0.299	0.293	0.980	12.5	87.2	86.9	3.1.0 against the fixes for 3.1.1	bench/runs/2026-12-24-v3.1.0-vs-725768479.txt
+2026-12-24	studio	f31d1f839	725768479	8	5000	role N=10000 V=3	5.553	5.971	1.075	19.0	2432.0	2432.2	3.1.0 against the fixes for 3.1.1	bench/runs/2026-12-24-v3.1.0-vs-725768479.txt
