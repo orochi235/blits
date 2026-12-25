@@ -115,7 +115,8 @@ const off = fling(element, scroll, page, { scale: -1 }); // content moves agains
 ```
 
 A press stops the glide where it is, each move puts it under the pointer, and letting go pushes it at
-the pointer's velocity. `track` reads that velocity from any `(t, x)` samples, with no listeners of
+the pointer's velocity. The drag starts, and captures the pointer, once the pointer has moved 4 px along
+its axis, so links and buttons inside the element still get their clicks. `track` reads that velocity from any `(t, x)` samples, with no listeners of
 its own. Anything else in the mix can read the glide's position and velocity, so parallax, a header
 that shrinks or a blur that grows with speed are voices driven by a signal over `scroll.read(page)`.
 

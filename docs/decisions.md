@@ -322,6 +322,15 @@ DevTools extension's are in their READMEs.
   `core.fling` D40, D41, D49). The drag starts over from there, at the pointer's last place. An edge that moves in past
   the subject brings it to the farthest a drag could hold it, not to where a drag of the same length would have put it,
   so it moves as little as `give` allows; the fling's speed leaves that jump out. One caught out past `give` stays put.
+- **A subject caught past an edge follows an inward drag exactly, and stays put outward** (Mike, 2026-12-24, scour
+  `core.fling` D92), however far past it is. The drag used to be worked back through `resist`, which grows without limit
+  near `give`: one caught 118 past with a `give` of 120 barely moved, and one at 120 followed the pointer. This holds
+  too where the edges change mid-drag, since the drag starts over from where the subject is.
+- **A fling captures the pointer once its press is a drag, 4 px along its axis** (Mike, 2026-12-24, scour `core.fling`
+  D86). A capture on the press took the click from links and buttons inside the target. The press still stops the subject.
+  Once the drag starts the subject is under the pointer, those 4 px included, so the drag has no lasting lag. A pointer that
+  leaves the target first starts the drag too, or its release would be missed. Of nested flings the first to start keeps
+  the pointer, so a sideways one works inside one that scrolls; the outer one always took it before.
 - **A layered cue's marks are its last layer's** (2026-12-22, the agent's call, scour `core.types.place` D71): its `out`
   is when the last layer begins to fade and its `coast` when the last one coasts, as its `in` is when the last is in and
   its `end` when the last leaves. Each is unknown while any layer's is. The earliest was as defensible for `out`, but

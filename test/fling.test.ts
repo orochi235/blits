@@ -113,7 +113,7 @@ function stage() {
     clientY: number,
     clientX = 0,
     pointerId = 1,
-    extra: Pick<PointerLike, 'button' | 'isPrimary' | 'target' | 'currentTarget'> = {},
+    extra: Omit<Partial<PointerLike>, 'pointerId' | 'clientX' | 'clientY' | 'timeStamp'> = {},
   ) => {
     for (const fn of fns.get(type) ?? []) fn({ pointerId, clientX, clientY, timeStamp, ...extra });
   };
@@ -137,12 +137,12 @@ describe('fling', () => {
     const { target, fire, captured } = stage();
     fling(target, g, page, { scale: -1 });
     fire('pointerdown', 0, 500);
-    expect(captured).toEqual([1]);
     for (let t = 16; t <= 64; t += 16) {
       m.sync(t);
       fire('pointermove', t, 500 - t);
       expect(m.probe(page).y).toBe(100 + t);
     }
+    expect(captured).toEqual([1]);
     fire('pointerup', 64, 436);
     m.sync(10_000);
     expect(m.probe(page).y).toBeCloseTo(164 + 1000 * 0.325, 6);
@@ -230,6 +230,7 @@ describe('fling', () => {
     m.sync(10_000);
     expect(m.probe(page).y).toBe(40);
     fire('pointerdown', 10_000, 0, 0, 2);
+    fire('pointermove', 10_010, 10, 0, 2);
     expect(captured).toEqual([1, 2]);
   });
 
@@ -242,12 +243,12 @@ describe('fling', () => {
     const { target, fire } = stage();
     fling(target, g, page, { axis: 'xy' });
     fire('pointerdown', 0, 0, 0);
-    fire('pointermove', 10, -2, 1);
-    fire('pointerup', 10, -2, 1);
+    fire('pointermove', 10, -20, 10);
+    fire('pointerup', 10, -20, 10);
     m.sync(10_000);
     const [x, y] = m.probe(page).p as number[];
-    expect(x).toBeCloseTo(1 + 100 * 0.2, 6);
-    expect(y).toBeCloseTo(-2 - 200 * 0.2, 6);
+    expect(x).toBeCloseTo(10 + 1000 * 0.2, 6);
+    expect(y).toBeCloseTo(-20 - 2000 * 0.2, 6);
   });
 
   it('follows less of a drag past an edge, never more than give past, and springs back on release', () => {
@@ -291,7 +292,7 @@ describe('fling', () => {
     expect(m.probe(page).y).toBe(100);
   });
 
-  it('holds a subject caught springing back past an edge where it is, and drags it on from there', () => {
+  it('holds a subject caught springing back past an edge where it is, and drags it in from there', () => {
     const g = glide<typeof page, Pose>('y', { from: 0, velocity: 3000, bounds: [0, 200] });
     const m = mix<typeof page, Pose>(K);
     m.cue({ patch: g });
@@ -310,7 +311,10 @@ describe('fling', () => {
     expect(m.probe(page).y).toBeCloseTo(there, 9);
     m.sync(2020);
     fire('pointermove', 2020, 5);
-    expect(m.probe(page).y).toBeGreaterThan(there);
+    expect(m.probe(page).y).toBeCloseTo(there, 9);
+    m.sync(2030);
+    fire('pointermove', 2030, -5);
+    expect(m.probe(page).y).toBeCloseTo(there - 5, 9);
   });
 
   it('removes its listeners when told to', () => {
@@ -360,7 +364,8 @@ describe('fling, pointer by pointer', () => {
       if (refuse) throw new Error(`no pointer ${id}`);
     };
     fling(target, motion, page);
-    expect(() => fire('pointerdown', 0, 0, 0, 7)).toThrow();
+    fire('pointerdown', 0, 0, 0, 7);
+    expect(() => fire('pointermove', 5, 30, 0, 7)).toThrow();
     refuse = false;
     fire('pointerdown', 10, 0, 0, 8);
     fire('pointermove', 20, 30, 0, 8);
@@ -449,11 +454,12 @@ it('takes a new press after pending capture was superseded by a nested target', 
   fling(child.target, inner, page);
   fling(parent.target, outer, page);
   child.fire('pointerdown', 0, 0);
-  parent.fire('pointerdown', 0, 0);
-  parent.fire('pointerup', 10, 0);
+  child.fire('pointermove', 5, 10);
+  captor = parent.target;
   child.fire('pointerdown', 20, 0, 0, 2);
   child.fire('pointermove', 30, 15, 0, 2);
-  expect(inner.value).toBe(15);
+  expect(inner.value).toBe(25);
+  child.fire('pointerup', 40, 15, 0, 2);
 });
 
 it('takes a new press after a target without capture missed the release', () => {
@@ -568,6 +574,7 @@ it.each(['pointerup', 'pointercancel'])('explicitly releases stand-in capture on
   target.releasePointerCapture = (id) => released.push(id);
   const off = fling(target, motion, page);
   fire('pointerdown', 0, 0, 0, 7);
+  fire('pointermove', 5, 5, 0, 7);
   fire(event, 10, 5, 0, 7);
   off();
   expect(released).toEqual([7]);
@@ -678,8 +685,8 @@ it('keeps a subject caught beyond a hard edge there until the drag brings it bac
   fire('pointerdown', 0, 0);
   fire('pointermove', 10, 1);
   expect(motion.value).toBe(120);
-  fire('pointermove', 20, -1);
-  expect(motion.value).toBe(119);
+  fire('pointermove', 20, -5);
+  expect(motion.value).toBe(115);
   fire('pointermove', 30, -30);
   expect(motion.value).toBe(90);
   fire('pointermove', 40, 0);
@@ -731,3 +738,137 @@ it('ignores a descendant’s bubbling lost capture on a parent fling', () => {
   fire('pointermove', 20, 20);
   expect(motion.value).toBe(20);
 });
+
+describe('fling, a press that is not a drag', () => {
+  it('stops the subject on a press and captures the pointer only once it has moved 4 px', () => {
+    const { motion, pushed } = stub<number>(50);
+    const { target, fire, captured } = stage();
+    fling(target, motion, page);
+    fire('pointerdown', 0, 0, 0, 7);
+    expect(pushed).toEqual([0]);
+    fire('pointermove', 10, 3, 0, 7);
+    expect(captured).toEqual([]);
+    expect(motion.value).toBe(50);
+    fire('pointermove', 20, 4, 0, 7);
+    expect(captured).toEqual([7]);
+    expect(motion.value).toBe(54);
+    fire('pointermove', 30, 1, 0, 7);
+    expect(motion.value).toBe(51);
+    expect(captured).toEqual([7]);
+  });
+
+  it('lets a press that hardly moves go at rest, with no capture to take its click', () => {
+    const { motion, pushed } = stub<number>(50);
+    const { target, fire, captured } = stage();
+    fling(target, motion, page);
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 5, 2);
+    fire('pointerup', 10, 3);
+    expect(motion.value).toBe(50);
+    expect(pushed).toEqual([0, 0]);
+    expect(captured).toEqual([]);
+  });
+
+  it('counts only travel along the axis it follows', () => {
+    const { motion } = stub<number>(0);
+    const { target, fire, captured } = stage();
+    fling(target, motion, page);
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 10, 1, 60);
+    expect(captured).toEqual([]);
+    const both = stub([0, 0]);
+    const other = stage();
+    fling(other.target, both.motion, page, { axis: 'xy' });
+    other.fire('pointerdown', 0, 0);
+    other.fire('pointermove', 10, 3, 3);
+    expect(both.motion.value).toEqual([3, 3]);
+  });
+
+  it('keeps a drag that leaves the target before it has moved 4 px', () => {
+    const { motion } = stub<number>(0);
+    const { target, fire, captured } = stage();
+    fling(target, motion, page);
+    fire('pointerdown', 0, 0);
+    fire('pointerleave', 10, 2);
+    expect(captured).toEqual([1]);
+    fire('pointermove', 20, 30);
+    expect(motion.value).toBe(30);
+  });
+
+  it('lets go of a press whose release it missed when the pointer comes back up', () => {
+    const { motion, pushed } = stub<number>(0);
+    const { target, fire, captured } = stage();
+    fling(target, motion, page);
+    fire('pointerdown', 0, 0, 0, 1, { buttons: 1 });
+    fire('pointermove', 100, 50, 0, 1, { buttons: 0 });
+    expect(motion.value).toBe(0);
+    expect(captured).toEqual([]);
+    expect(pushed).toEqual([0, 0]);
+  });
+
+  it('keeps the first finger when a second presses before it has moved', () => {
+    const { motion } = stub<number>(0);
+    const { target, fire } = stage();
+    target.hasPointerCapture = () => false;
+    fling(target, motion, page);
+    fire('pointerdown', 0, 0, 0, 1, { isPrimary: true });
+    fire('pointerdown', 5, 100, 0, 2, { isPrimary: false });
+    fire('pointermove', 10, 20, 0, 1);
+    expect(motion.value).toBe(20);
+  });
+
+  it('gives nested flings the pointer by which moves 4 px along its axis first', () => {
+    const holders = new Map<number, PointerTarget>();
+    const child = stage();
+    const parent = stage();
+    for (const { target } of [child, parent]) {
+      target.setPointerCapture = (id) => {
+        holders.set(id, target);
+      };
+      target.hasPointerCapture = (id) => holders.get(id) === target;
+      target.releasePointerCapture = (id) => {
+        holders.delete(id);
+      };
+    }
+    const x = stub<number>(0);
+    const y = stub<number>(0);
+    fling(child.target, x.motion, page, { axis: 'x' });
+    fling(parent.target, y.motion, page);
+    const both = (type: string, t: number, cy: number, cx: number) => {
+      child.fire(type, t, cy, cx);
+      parent.fire(type, t, cy, cx);
+    };
+    both('pointerdown', 0, 0, 0);
+    both('pointermove', 10, 10, 1);
+    expect(holders.get(1)).toBe(parent.target);
+    // The capture takes the pointer off the child, which hears it leave.
+    child.fire('pointerleave', 20, 12, 2);
+    parent.fire('pointermove', 20, 12, 2);
+    parent.fire('pointermove', 30, 20, 30);
+    expect(holders.get(1)).toBe(parent.target);
+    expect([x.motion.value, y.motion.value]).toEqual([0, 20]);
+    parent.fire('pointerup', 40, 20, 30);
+    both('pointerdown', 50, 0, 0);
+    both('pointermove', 60, 1, 10);
+    both('pointermove', 70, 30, 12);
+    expect(holders.get(1)).toBe(child.target);
+    expect([x.motion.value, y.motion.value]).toEqual([12, 20]);
+    child.fire('pointerup', 80, 30, 12);
+  });
+});
+
+it.each([1001, 1060, 1118.8, 1118.81, 1200])(
+  'follows an inward drag exactly from %d, past an edge at 1000, and stays put outward',
+  (at) => {
+    const { motion } = stub<number>(at, [0, 1000]);
+    const { target, fire } = stage();
+    fling(target, motion, page, { give: 120 });
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 10, 50);
+    expect(motion.value).toBe(at);
+    fire('pointermove', 20, -(at - 1000) / 2);
+    expect(motion.value).toBeCloseTo(at - (at - 1000) / 2, 9);
+    fire('pointermove', 30, -(at - 1000) - 10);
+    expect(motion.value).toBeCloseTo(990, 9);
+  },
+);

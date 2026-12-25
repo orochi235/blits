@@ -6,6 +6,16 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Changed
+
+- **A `fling` captures the pointer once it has moved 4 px along its axis, not on the press.** A link or button inside the target never
+  got its click. The press still stops the subject, and a press that ends sooner lets go at rest. Of nested flings, the first to
+  start its drag keeps the pointer; the outer one always took it. `PointerLike` takes an optional `buttons`, by which
+  a move with none held ends a press whose release was missed.
+
+- **A subject a `fling` catches past an edge follows the drag exactly on the way in, and stays put on the way out.** One caught just
+  short of `give` barely moved, while one just past it followed the pointer.
+
 ### Fixed
 
 - **A span's child whose `earliest` follows a sibling that freezes waits for it, as it did in 3.0.0.** In 3.1.0 the sibling
