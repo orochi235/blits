@@ -872,3 +872,20 @@ it.each([1001, 1060, 1118.8, 1118.81, 1200])(
     expect(motion.value).toBeCloseTo(990, 9);
   },
 );
+
+it('starts a drag of a pointer whose captor was taken off the page mid-drag', () => {
+  const gone = stage();
+  let there = true;
+  gone.target.hasPointerCapture = () => there;
+  fling(gone.target, stub<number>(0).motion, page);
+  gone.fire('pointerdown', 0, 0);
+  gone.fire('pointermove', 10, 10);
+  // A removed element loses its capture, and the event for it goes to the document.
+  there = false;
+  const { motion } = stub<number>(0);
+  const { target, fire } = stage();
+  fling(target, motion, page);
+  fire('pointerdown', 20, 0);
+  fire('pointermove', 30, 10);
+  expect(motion.value).toBe(10);
+});

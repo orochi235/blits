@@ -229,8 +229,10 @@ export function fling<I, O, V extends Value>(
   };
   /** Makes the press a drag and captures its pointer, unless a nested fling's drag has it. */
   const start = (e: PointerLike, current: Drag) => {
-    const captor = captors.get(e.pointerId);
-    if (captor !== undefined && captor !== target && captor.hasPointerCapture?.(e.pointerId)) {
+    // An element taken off the page mid-drag loses its capture without hearing so.
+    for (const [id, captor] of captors)
+      if (captor.hasPointerCapture?.(id) !== true) captors.delete(id);
+    if (captors.has(e.pointerId) && captors.get(e.pointerId) !== target) {
       rest();
       return;
     }
