@@ -478,6 +478,10 @@ DevTools extension's are in their READMEs.
 - **A cue no anchor has placed has its `out` and `end` from when its fade is set** (2026-12-24, the agent's call,
   `determinism.test.ts` project-ahead seeds 31, 50, and 80). The fade runs whether or not the cue is placed, so both times are
   known. Waiting until it had left kept them from `project`, and gave `out` a time the fade had not begun at.
+- **A remapped retarget is to leave from where the subject is** (2026-12-24, the agent's call, scour `core.fold.contribution`
+  D50; not built yet). A jump on the first frame defeats `from: 'current'`, whatever phase the remap starts at.
+- **GPU drop timing is to page under a stream of its own** (2026-12-24, the agent's call, scour `core.gpu.table` D21; not
+  built yet). It adds a member to the public `PagedStream`, which a store that switches over every member has to take.
 
 ## Source layout
 

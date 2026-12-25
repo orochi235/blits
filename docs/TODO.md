@@ -234,6 +234,15 @@ Owner tags:
   reads now. Closes when `docs/decisions.md` records that call, and, if recorded input wins, a test in
   `test/follower-seek.test.ts` reads 0.904 at 66 after one seek from 40.
 
+- **[agent] A remapped retarget jumps on its first read** (2026-12-24, scour `core.fold.contribution` D50). `segment`
+  (`src/values/motion/key-segment.ts`) puts a `from: 'current'` voice's base at source phase 0, but a `remap` whose window or
+  curve starts elsewhere is first read partway along that segment. Put the base at the source phase the remap begins at,
+  counted from the voice's own start and not from a late first read, and drop the stops behind it in the way it travels, so a
+  window played backward leaves from there too. The bend that matches the subject's speed moves with it (`slopeFor` and
+  `leaveFrom` in `contribution.ts`), as do the GPU's packed keys and the docs for `from` and `Remap.window`. Decide what later
+  passes of a loop and a curve that turns back past its start read, and record it in `docs/decisions.md`. Closes when tests
+  retarget through a late window, a backward one, and a curve not starting at 0, and the first frame reads what the
+  subject showed, played, sought back, and on the GPU.
 ## Speed
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
@@ -428,6 +437,12 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   0 (teitou does not). The pass's other two suspicions were fixed: repeated subjects (`dbe9733c2`, `5c6e2a48d`) and
   a failed kernel's stand-in (`2aca01a48`). Closes when those buffers are bound as `array<u32>`.
 
+- **[agent] Page GPU drop snapshots to the history store, and put them back on a paged seek** (2026-12-24, scour
+  `core.gpu.table` D21). With a store, `Reads.read` (`src/gpu/reads.ts`) and `Met` (`src/gpu/met.ts`) never trim what they
+  keep for each drop, since a seek to a paged frame needs it, so it grows for the voice's life. Give `PagedStream` a stream
+  of its own for a GPU subject's earlier timing: `left` and `met` records are unpacked as CPU records and motion meetings.
+  Closes when both stay bounded over many drops with a store, and a seek to a paged frame before a drop reads the `dt`
+  live play did.
 ## Playground
 
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
@@ -447,6 +462,11 @@ built and what is deliberately not offered.
   playground's. Closes when a weasel that names its own mixes, or calls `close()` on them, is
   installed here, and the debug panel lists none unnamed.
 
+- **[agent] A turn of over 180° a frame traces backward in the score** (2026-12-24, scour `apps.playground.blits.load`
+  D174). `advanceTurn` (`apps/playground/src/blits/course.ts`) guesses the way an angle turned from two wrapped poses. Have
+  the engine answer a voice's continuous angle, then delete the guess; a finer grid only raises the speed it fails at.
+  Until then, say in the playground's README that a trace cannot tell a turn that fast. Closes when a `keys` patch
+  turning 270° a frame traces forward.
 ## Companions
 
 - **[agent] blits-quarks: move magicsmoke off `drive`'s `carry: 'float'`** (decided 2026-12-08):
