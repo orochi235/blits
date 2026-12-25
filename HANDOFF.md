@@ -25,6 +25,9 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 **Released:** 3.1.1 and its four companions. No benchmark row is slower than 3.1.0: `role` looked it on a shared node and is level
 alone on one (`bench/runs/2026-12-24-*`).
 
+0. **Check that blits-rapier 0.9.2 is on npm** (`npm view @msb235/blits-rapier version`). npm accepted it at 2026-12-25 03:01:59 UTC
+   (run 51713128022), and the registry was still serving 0.9.1 minutes later. `scripts/release.mjs` waits for the engine to appear
+   but not for the companions, so it reports them released early.
 1. **Merge `fling-and-stages`** (worktree `.worktrees/fling-and-stages`, pushed) into `main`. It merges without a conflict, but git
    puts its `### Changed` entries under `## 3.1.1`: move them to a new `## Unreleased` above it. They change behavior, so the next
    release is a minor.
