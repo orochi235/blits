@@ -14,6 +14,7 @@ import { unpart } from '../fade.js';
 import { archiveRuns } from '../gone/revive.js';
 import { slotOf } from '../records/chain.js';
 import { probedSlot } from '../records/everyone.js';
+import { startsOver } from '../replaces.js';
 import type { Voice } from '../voice.js';
 import { delayAhead } from './delay.js';
 import { StraySubjects } from './stray-subjects.js';
@@ -155,6 +156,11 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
     },
     playing(motion) {
       return mix.deref()?.playing.get(motion as Motions<I>) ?? 0;
+    },
+    replaced(motion, subject) {
+      return (
+        mix.deref()?.cued.some((v) => v.motion === motion && startsOver(v, subject as I)) === true
+      );
     },
     revive(id, subject) {
       const m = mix.deref();

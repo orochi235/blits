@@ -66,6 +66,52 @@ export function replacing<I, O>(
   return all;
 }
 
+/** Whether `voice`, cued with `replaces`, plays its patch on `subject` from the start it was given there. */
+export function startsOver<I, O>(voice: Voice<I, O>, subject: I): boolean {
+  return (
+    voice.spec.replaces !== undefined &&
+    voice.state !== 'done' &&
+    voice.named?.has(subject) === true &&
+    voice.parted?.has(subject) !== true
+  );
+}
+
+/**
+ * Refuses, before any of `voices` joins, a replacing voice whose patch another that replaced plays on
+ * one of its subjects still, where either took a velocity there. The patch keeps one run a subject
+ * for every voice playing it, which starts at one velocity, so the later cue would write over the earlier's.
+ * Asked of a host's cue only: the tape plays again what passed.
+ */
+export function checkLoans<I, O>(
+  mix: Mixer<I, O>,
+  voices: readonly Voice<I, O>[],
+  taking: ReadonlyMap<Voice<I, O>, Replacing<I, O>>,
+): void {
+  const leaves = (v: Voice<I, O>, s: I): boolean => {
+    for (const { going } of taking.values()) if (going.get(v)?.includes(s)) return true;
+    return false;
+  };
+  for (const [voice, { lent }] of taking) {
+    const motion = voice.motion;
+    if (motion === undefined) continue;
+    const shares = (v: Voice<I, O>, s: I): boolean =>
+      v.motion === motion && startsOver(v, s) && !leaves(v, s);
+    for (const s of voice.named?.list ?? []) {
+      const lends = lent.has(s);
+      const cued =
+        (lends || motion.loanFor(s) !== undefined) &&
+        (mix.cued.some((v) => shares(v, s)) || motion.replacedElsewhere(s, mix.owner));
+      const together = voices.some(
+        (v) => v.id < voice.id && (lends || taking.get(v)?.lent.has(s) === true) && shares(v, s),
+      );
+      if (cued || together)
+        throw new Error(
+          'blits: another voice that replaces plays this patch on the subject, and one patch starts there at one velocity; give each a patch of its own',
+        );
+    }
+  }
+}
+
 function takeover<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,

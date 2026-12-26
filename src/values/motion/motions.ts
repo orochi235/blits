@@ -269,6 +269,11 @@ export class Motions<I> {
     return n;
   }
 
+  /** Whether a voice cued with `replaces` plays the patch on `subject`, on any mix but `owner`'s. */
+  replacedElsewhere(subject: I, owner: MotionOwner | null): boolean {
+    return this.players?.some((p) => p !== owner && p.replaced(this, subject)) === true;
+  }
+
   /** Applies the channel configuration once its cue has passed validation. */
   cuedOn(
     channel: string,

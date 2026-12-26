@@ -178,6 +178,10 @@ DevTools extension's are in their READMEs.
   Its voices share one set of stretches, so a cue on a channel of other turns, space or known kind is refused
   from the first cue, on any mix, not from the first read, and the last cue does not win. A channel with no rest is a line of a kind
   it does not say. Once its voices have left and it holds no run, the patch may move to another channel.
+- **Two voices that replace cannot share an unread motion patch on one subject where either took a velocity** (2026-12-25, scour
+  `core.voice.cue` D43). The patch keeps one run a subject, which starts at one velocity, so the later cue wrote over what the
+  earlier took. Summing them was the other choice, and counts the sum twice where both voices fold the run. The later cue is refused
+  whole, on any mix. A voice the cue takes out does not count, and the tape plays again what was taken without asking.
 - **`keyOf` is asked for a subject's key once, and the mix keeps it** (2026-12-23, scour `core.voice.records.held` D15).
   Keys are unique for the session, so one answer stands. Paging and letting go of a subject file by the key it
   was met under, even where the host's registry has forgotten it since. A `keyOf` that throws is asked again.

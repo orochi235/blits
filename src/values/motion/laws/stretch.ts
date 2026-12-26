@@ -143,6 +143,8 @@ export interface MotionOwner {
   writable(motion: object, what: string): boolean;
   /** How many voices of the mix play `motion`. */
   playing(motion: object): number;
+  /** Whether a voice of the mix cued with `replaces` plays `motion` on `subject`. */
+  replaced(motion: object, subject: unknown): boolean;
 }
 
 /** What a mix keeping copies of a patch's stretches is told, with the subject's number. */

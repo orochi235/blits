@@ -61,6 +61,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A `replaces` cue takes the starting velocity of a voice cued in the same moment under an owner.** It took none, though it takes
   that of one no owner holds, so the subject lost its speed at the handoff.
 
+- **A `replaces` cue is refused where another voice that replaces plays the same motion patch on its subject and either took a
+  velocity there.** The later cue wrote over what the earlier had taken, so a voice started without the speed of the one it replaced.
+  Two parts of one arc did this as two cues did. Give each a patch of its own.
+
 ## 3.1.1
 
 ### Fixed
