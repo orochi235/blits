@@ -48,6 +48,19 @@ it('renders both numeric bounds from a loaded rule carrying extra metadata', () 
   expect(host.textContent).toContain('vec(2,');
 });
 
+it.each([
+  ['scale', 'norm', 'norm(2)'],
+  ['offset', 'norm', 'vec(2, norm(2))'],
+  ['scale', 'mul', ''],
+] as const)('hints what bounded %s %s folds by beyond its rule', (ch, rule, hint) => {
+  const c = { ...comp([]), rules: { [ch]: { rule, bounds: [0, 3] as [number, number] } } };
+  const host = show(createElement(RulesPanel, { comp: c, onChange: () => {} }));
+  const row = host
+    .querySelector(`[aria-label="default ${ch} rule"]`)
+    ?.closest('[data-property-row]');
+  expect(row?.firstElementChild?.textContent).toBe(`${ch}${hint && ` ${hint}`}`);
+});
+
 it('applies a relative edit to the held bound after an idle commit was refused', () => {
   vi.useFakeTimers();
   try {
