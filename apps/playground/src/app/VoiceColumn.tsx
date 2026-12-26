@@ -64,7 +64,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
   const handle = voice && p.player.built.handles.get(voice.id);
   return (
     <div className={s.voiceColumn}>
-      <div className={s.row}>
+      <div className={s.toolbar}>
         <Button
           onClick={p.onAddVoice}
           disabled={voicesFull}
