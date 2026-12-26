@@ -5,7 +5,9 @@ import { mixTime, nextBackward, nextForward, openedAt, originOf } from '../time/
 import { elapsedAt } from '../time/origin.js';
 import { heading, ownerReading } from '../time/owner.js';
 import { startAt, startOf } from '../time/place.js';
+import { unfit } from '../time/span-clock.js';
 import { refit } from '../time/spans.js';
+import { shifts } from '../time/stints.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
 import { retire } from '../voice/fade.js';
@@ -75,6 +77,8 @@ export function cutMoved<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
       child.seeks++;
       reorigin(mix, child, mix.sampled);
       noted(mix, child);
+      // Its clock reads elsewhere at once, which can be on another of those it was given.
+      if (shifts(child)) unfit(mix, child, mix.sampled);
     }
   mix.markIx.cutMoved(mix, voice);
 }

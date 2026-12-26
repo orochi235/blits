@@ -21,6 +21,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A cue into a span still held to its anchor is fitted as if the span had yet to run.** Where the span's owner had moved on past where
   the span waited, the fit counted time the span had not played, and could start the cue late or shorten it.
 
+- **An arc's enter raised back to its held pose shows the pose it had there.** Where a fade had let it play on and its `rate` changed past
+  that point, the pose was read off the new rate, until the clock ran back. A `probe` before the next sync is right too.
+
 ## 3.1.1
 
 ### Fixed

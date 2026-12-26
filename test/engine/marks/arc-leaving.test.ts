@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import type { ArcHandle } from '../../../src/types.js';
+import type { ArcHandle, Handle } from '../../../src/types.js';
 import { keys } from '../../../src/values/motion/patch.js';
 import { at, type M, make, marksOf, type Pose, part, type Row, r } from '../../arc-fixtures.js';
 
@@ -410,6 +410,30 @@ describe.each([true, false])('an enter its arc holds where it has no active, lan
     h.fade({ over: 1e9 });
     expect(marksOf(m, 'enter').past).toBeUndefined();
     expect(pose(m, 200)).toBeCloseTo(100, 2);
+  });
+
+  it('holds the pose of the clock it ran on there, its rate changed since in a fade it was raised from', () => {
+    const { m, h } = standing();
+    m.sync(50);
+    h.fade({ over: 1e9 });
+    m.sync(150);
+    const enter = m.voices('t')[0] as Handle<Row>;
+    enter.rate = 2;
+    expect(pose(m, 180)).toBeCloseTo(210, 2);
+    h.rise({ over: 0 });
+    const x = () => m.probe(r).a;
+    // A read before the next sync too.
+    expect([x(), enter.elapsed]).toEqual([100, 100]);
+    expect(m.project(190).probe(r).a).toBe(100);
+    expect(pose(m, 200)).toBe(100);
+    m.seek(170);
+    expect(x()).toBeCloseTo(190, 2);
+    m.seek(200);
+    expect(x()).toBe(100);
+    // A fade set back in the enter plays it on, and takes the change again.
+    h.fade({ at: 50, over: 1e9 });
+    expect(x()).toBeCloseTo(250, 2);
+    expect(pose(m, 210)).toBeCloseTo(270, 2);
   });
 
   it('leaves a stagger to run on where the patch fits its enter', () => {

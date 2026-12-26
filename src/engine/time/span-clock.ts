@@ -5,7 +5,7 @@ import { nextFrame } from '../mix/move.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
 import { clockBoundary, elapsedWith } from './clock.js';
-import { clockAt, hasStarted, ownerReading } from './origin.js';
+import { clockAt, hasStarted, localAt } from './origin.js';
 import { descendants } from './owner.js';
 import { changeAhead, changeBehind, onto, type Stint } from './stints.js';
 
@@ -16,7 +16,7 @@ import { changeAhead, changeBehind, onto, type Stint } from './stints.js';
  * handle made while the owner ran back holds instead: it applies from before every other.
  */
 export function unfit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, now: number): void {
-  const t = ownerReading(child.owner as Voice<I, O>, now);
+  const t = localAt(child, now);
   let moved = false;
   let i = changeBehind(child);
   for (; i >= 0 && t < clockBoundary(child); i = changeBehind(child)) {
