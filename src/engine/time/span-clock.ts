@@ -5,8 +5,8 @@ import { nextFrame } from '../mix/move.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
 import { clockBoundary, elapsedWith } from './clock.js';
-import { clockAt } from './origin.js';
-import { descendants, ownerReading } from './owner.js';
+import { clockAt, hasStarted, ownerReading } from './origin.js';
+import { descendants } from './owner.js';
 import { changeAhead, changeBehind, onto, type Stint } from './stints.js';
 
 /**
@@ -16,8 +16,7 @@ import { changeAhead, changeBehind, onto, type Stint } from './stints.js';
  * handle made while the owner ran back holds instead: it applies from before every other.
  */
 export function unfit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, now: number): void {
-  const owner = child.owner as Voice<I, O>;
-  const t = ownerReading(owner, now);
+  const t = ownerReading(child.owner as Voice<I, O>, now);
   let moved = false;
   let i = changeBehind(child);
   for (; i >= 0 && t < clockBoundary(child); i = changeBehind(child)) {
@@ -54,7 +53,7 @@ export function clockOf<I, O>(span: Voice<I, O>, at: number, historical = false)
 function readingAt<I, O>(voice: Voice<I, O>, at: number, historical: boolean): number {
   const t =
     voice.owner === null ? at : childTimeFor(voice.owner, readingAt(voice.owner, at, historical));
-  if (t === Number.NEGATIVE_INFINITY || (voice.state === 'pending' && !(t >= voice.start)))
+  if (t === Number.NEGATIVE_INFINITY || (voice.state === 'pending' && !hasStarted(voice, t, at)))
     return Number.NEGATIVE_INFINITY;
   return elapsedWith(historical ? clockAt(voice, t, at) : voice, t);
 }

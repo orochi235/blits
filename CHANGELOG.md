@@ -16,6 +16,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A subject a `fling` catches past an edge follows the drag exactly on the way in, and stays put on the way out.** One caught just
   short of `give` barely moved, while one just past it followed the pointer.
 
+### Fixed
+
+- **A cue into a span still held to its anchor is fitted as if the span had yet to run.** Where the span's owner had moved on past where
+  the span waited, the fit counted time the span had not played, and could start the cue late or shorten it.
+
 ## 3.1.1
 
 ### Fixed
