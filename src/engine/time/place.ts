@@ -7,7 +7,7 @@ import { reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
 import type { Placed } from './anchor.js';
 import { fadeMsFor, same } from './clock.js';
-import { mixTime, untilFromStart } from './map.js';
+import { firstUnder, mixTime, ownerRead, untilFromStart } from './map.js';
 import { ownerAnchor } from './origin.js';
 import { descendants } from './owner.js';
 import { mixAt, resolve, resolveStart } from './resolve.js';
@@ -112,6 +112,33 @@ export function outTarget<I, O>(
  */
 const spot = { start: Number.NaN, floor: 0, out: 0, over: 0, early: false };
 
+/** The mix time an owner's clock reads `t`: by the clocks it ran on where that has passed at `now`, else as it runs now. */
+function readsAt<I, O>(owner: Voice<I, O>, t: number, now: number): number {
+  const at = mixTime(owner, t);
+  return at <= now ? firstUnder(owner, t) : at;
+}
+
+/**
+ * What an owner's clock read `fade` before it reads `t`, or before mix time `floor` where an anchor on a
+ * clock standing still gave that.
+ */
+function fadeFrom<I, O>(
+  owner: Voice<I, O>,
+  t: number,
+  floor: number | undefined,
+  fade: number,
+  now: number,
+): number {
+  const by = floor ?? readsAt(owner, t, now);
+  const at = by - fade;
+  if (!(at < now)) return ownerAnchor(owner, at);
+  const read = ownerRead(owner, at);
+  if (by <= now) return read;
+  // Sent back past `t` since, it reads what it did then only after `t`.
+  const runs = ownerAnchor(owner, at);
+  return (read - t) * (runs - t) < 0 ? runs : read;
+}
+
 /**
  * Works out into `spot` where a waiting voice's anchor puts its start and its floor now, a start of
  * NaN for one left as it is; false where nothing places it. Without `keep`, as `resolve` has it.
@@ -139,9 +166,12 @@ function startNext<I, O>(
     if (Number.isFinite(floor)) floor -= fade;
     if (o === null) start = t - Math.max(fade, enter);
     else {
-      const fadeStart = fade === 0 ? t : ownerAnchor(o, mixTime(o, t) - fade);
+      const fadeStart = fade === 0 ? t : fadeFrom(o, t, result.floor, fade, mix.sampled);
       const arcStart = t - enter;
-      start = enter === 0 || mixTime(o, fadeStart) <= mixTime(o, arcStart) ? fadeStart : arcStart;
+      start =
+        enter === 0 || readsAt(o, fadeStart, mix.sampled) <= readsAt(o, arcStart, mix.sampled)
+          ? fadeStart
+          : arcStart;
     }
   }
   // Infinity is a host time the mix may never reach: the voice waits for it again.

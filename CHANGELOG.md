@@ -24,6 +24,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **An arc's enter raised back to its held pose shows the pose it had there.** Where a fade had let it play on and its `rate` changed past
   that point, the pose was read off the new rate, until the clock ran back. A `probe` before the next sync is right too.
 
+- **A child anchored by its fade in starts that fade its full length before the mark, across a change to its owner's clock.** A `rate`,
+  `ramp` or `seek` of the owner between the two, or after the mark, had the fade's start read off the owner's clock as it runs now.
+
 ## 3.1.1
 
 ### Fixed
