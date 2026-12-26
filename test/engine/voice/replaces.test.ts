@@ -4,7 +4,7 @@ import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import type { Handle } from '../../../src/types.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
-import { keys } from '../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
   x: number;
@@ -233,7 +233,7 @@ describe('replaces', () => {
     expect(motionOf<Part>(first.patch)?.loanFor(a)?.velocity[0]).toBeCloseTo(had, 9);
     expect(motionOf<Part>(second.patch)?.loanFor(a)).toBeUndefined();
     // The arc and its second voice.
-    expect(m.voices()).toHaveLength(2);
+    expect(m.voices().length).toBe(2);
   });
 
   it('plays the same after a seek back before its cue and forward again', () => {
@@ -616,4 +616,29 @@ it('refuses a replacement with an out-only anchor', () => {
     m.cue({ patch: flung(0), subjects: [a], replaces: 'k', anchor: { out: 500 } }),
   ).toThrow(/starts at its cue/);
   expect(old.state).not.toBe('done');
+});
+
+it('refuses a cue made by the velocity callback a replacement reads', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const nested = () => m.cue({ patch: flung(0), subjects: [a] });
+  const old = m.cue({
+    patch: {
+      ...patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+      velocity: () => {
+        nested();
+        return { x: 5 };
+      },
+    },
+    subjects: [a],
+    tags: ['k'],
+  });
+  frame(m, 0, a);
+  expect(() => m.cue({ patch: flung(0), subjects: [a], replaces: 'k' })).toThrow(
+    /cannot cue inside/,
+  );
+  expect([old.state, m.voices().length]).toEqual(['live', 1]);
+  // The read is over, so a cue of the host's own goes in.
+  nested();
+  expect(m.voices().length).toBe(2);
 });

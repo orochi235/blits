@@ -3,6 +3,7 @@ import { lends, velocityUnder } from '../../values/motion/easing/velocity.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { rotationsOf } from '../fold/vec/members.js';
 import type { Mixer } from '../mix/mixer.js';
+import { askIn } from '../mix/refuse.js';
 import type { Cued } from '../time/anchor.js';
 import { nowFor } from '../time/now.js';
 import { clockSpeed } from '../time/owner.js';
@@ -56,7 +57,8 @@ export function replacing<I, O>(
   let all: Map<Voice<I, O>, Replacing<I, O>> | undefined;
   for (const voice of voices) {
     if (voice.spec.replaces === undefined) continue;
-    const one = takeover(mix, voice, voices, all);
+    // A read of the mix, as `mix.velocity` is: a donor's `velocity`, `at` or signal may not change it.
+    const one = askIn(mix, (v) => takeover(mix, v, voices, all), voice);
     if (one === undefined) continue;
     all ??= new Map();
     all.set(voice, one);

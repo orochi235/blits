@@ -55,6 +55,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A copy of the setting a blend's selector is given, as `{ ...setting }` makes, holds its `dt`.** It was undefined in the copy, so a
   selector that passed the copy on to a smoothing step got NaN.
 
+- **A `replaces` cue refuses a change to the mix from a callback it reads the old voice's velocity through.** A donor's `velocity`
+  could call `mix.cue` there, and that voice stayed in the mix even where the replacement was then refused.
+
 ## 3.1.1
 
 ### Fixed
