@@ -3,9 +3,9 @@ import { FileButtons } from '@pg/app/FileButtons';
 import { useComposition } from '@pg/app/useComposition';
 import { toFile } from '@pg/blits/file';
 import { toHash } from '@pg/blits/load';
-import { act, createElement } from 'react';
+import { act, createElement, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { comp } from './helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -15,6 +15,7 @@ afterEach(() => {
   root = undefined;
   document.body.innerHTML = '';
   globalThis.localStorage?.clear();
+  location.hash = '';
 });
 
 /** Chooses a file called `name` in the picker, whose contents `read` gives. */
@@ -28,24 +29,20 @@ function choose(name: string, read: () => Promise<string | Uint8Array>) {
   act(() => input.dispatchEvent(new Event('change', { bubbles: true })));
 }
 
-function buttons() {
-  const onOpen = vi.fn();
-  root = createRoot(document.body.appendChild(document.createElement('div')));
-  const props = { comp: comp([]), onOpen, onRequest: () => () => true };
-  act(() => root?.render(createElement(FileButtons, props)));
-  return { choose, onOpen };
-}
-
 const start = comp([]);
 const titled = (title: string) => ({ ...start, title });
 
-/** The buttons over a composition being edited, as the app holds them. */
+let leaveTab: () => void = () => {};
+
+/** The buttons over a composition being edited, as the app holds them: on a tab that can be left. */
 function workspace() {
   const state: { current?: ReturnType<typeof useComposition> } = {};
   function Workspace() {
     const w = useComposition(start);
+    const [shown, setShown] = useState(true);
+    leaveTab = () => act(() => setShown(false));
     state.current = w;
-    return createElement(FileButtons, { comp: w.comp, onOpen: w.open, onRequest: w.requestOpen });
+    return shown && createElement(FileButtons, { comp: w.comp, onRequest: w.requestFile });
   }
   root = createRoot(document.body.appendChild(document.createElement('div')));
   act(() => root?.render(createElement(Workspace)));
@@ -67,22 +64,25 @@ function chooseSlow() {
   };
 }
 
-const later: [string, (w: () => ReturnType<typeof useComposition>) => void][] = [
+const follow = (hash: string) =>
+  act(async () => {
+    const changed = new Promise((done) =>
+      window.addEventListener('hashchange', done, { once: true }),
+    );
+    location.hash = hash;
+    await changed;
+  });
+
+const later: [string, (w: () => ReturnType<typeof useComposition>) => void | Promise<void>][] = [
   ['a preset', (w) => act(() => w().open(titled('recent')))],
-  [
-    'a link',
-    () => {
-      location.hash = toHash(titled('recent'));
-      act(() => window.dispatchEvent(new Event('hashchange')));
-    },
-  ],
+  ['a link', () => follow(toHash(titled('recent')))],
   ['another file', () => choose('recent.json', async () => toFile(titled('recent')))],
 ];
 
 it.each(later)('keeps %s opened while an older file is still being read', async (_, open) => {
   const now = workspace();
   const slow = chooseSlow();
-  open(now);
+  await open(now);
   await act(async () => {});
   await slow.read();
   expect(now().comp.title).toBe('recent');
@@ -91,10 +91,60 @@ it.each(later)('keeps %s opened while an older file is still being read', async 
 it.each(later)('says nothing of a file that fails to read after %s is opened', async (_, open) => {
   const now = workspace();
   const slow = chooseSlow();
-  open(now);
+  await open(now);
   await slow.fail();
-  expect(document.querySelector('[role=status]')).toBeNull();
+  expect(now().refused).toBeNull();
   expect(now().comp.title).toBe('recent');
+});
+
+const refusals: [string, () => void | Promise<void>, RegExp][] = [
+  ['file', () => choose('bad.json', async () => '{}'), /^bad\.json holds no composition/],
+  ['link', () => follow('c=bad'), /^The shared link holds no composition/],
+];
+const superseded = refusals.flatMap(([of, refuse, why]) =>
+  later.map(([what, open]) => [of, what, refuse, why, open] as const),
+);
+
+it.each(superseded)('drops a refused %s once %s is opened, and not at an edit', async (...row) => {
+  const [, , refuse, why, open] = row;
+  const now = workspace();
+  await refuse();
+  await act(async () => {});
+  expect(now().refused).toMatch(why);
+  act(() => now().set(titled('edited')));
+  expect(now().refused).toMatch(why);
+  await open(now);
+  await act(async () => {});
+  expect(now().comp.title).toBe('recent');
+  expect(now().refused).toBeNull();
+});
+
+it('keeps a refused link on screen when an older file read ends after it', async () => {
+  const now = workspace();
+  const slow = chooseSlow();
+  await follow('c=bad');
+  await slow.read();
+  expect(now().comp.title).toBe(start.title);
+  expect(now().refused).toMatch(/^The shared link/);
+});
+
+it('drops a refused link once the address holds none, but not a refused file', async () => {
+  const now = workspace();
+  await follow('c=bad');
+  await follow('');
+  expect(now().refused).toBeNull();
+  choose('bad.json', async () => '{}');
+  await act(async () => {});
+  await follow('x=1');
+  expect(now().refused).toMatch(/^bad\.json/);
+});
+
+it('reports a file that fails to read after its tab was left', async () => {
+  const now = workspace();
+  const slow = chooseSlow();
+  leaveTab();
+  await slow.fail();
+  expect(now().refused).toBe('could not read slow.json');
 });
 
 it('opens a file over an edit made while it was being read, which undo brings back', async () => {
@@ -107,30 +157,17 @@ it('opens a file over an edit made while it was being read, which undo brings ba
   expect(now().comp.title).toBe('edited');
 });
 
-it('reports a file that could not be read', async () => {
-  const { choose, onOpen } = buttons();
-  await act(async () => {
-    choose('unavailable.json', async () => {
-      throw new Error('offline');
-    });
-  });
-  expect(document.querySelector('[role=status]')?.textContent).toBe(
-    'could not read unavailable.json',
-  );
-  expect(onOpen).not.toHaveBeenCalled();
-});
-
 it('reports invalid UTF-8 instead of opening text with replacement characters', async () => {
-  const { choose, onOpen } = buttons();
-  const text = toFile({ ...comp([]), title: 'Café' });
+  const now = workspace();
+  const text = toFile(titled('Café'));
   choose('legacy.json', async () => Uint8Array.from(text, (char) => char.charCodeAt(0)));
   await act(async () => {});
-  expect(document.querySelector('[role=status]')?.textContent).toBe('could not read legacy.json');
-  expect(onOpen).not.toHaveBeenCalled();
+  expect(now().refused).toBe('could not read legacy.json');
+  expect(now().comp.title).toBe(start.title);
 
   choose('utf8.json', async () => text);
   await act(async () => {});
-  expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ title: 'Café' }));
+  expect(now().comp.title).toBe('Café');
 });
 
 it('undoes a file open back to the visible draft', async () => {

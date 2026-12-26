@@ -51,6 +51,19 @@ export const shareUrl = (
   comp: Composition,
 ): string => `${at.origin}${at.pathname}${at.search}#${toHash(comp)}`;
 
+/** Something asked to open that is still being read. Each call lands only while nothing has been asked for since. */
+export interface OpenRequest {
+  open(c: Composition): void;
+  /** Says why it cannot open. */
+  refuse(why: string): void;
+}
+
+/** Why the latest thing asked to open did not. */
+interface Refusal {
+  of: 'link' | 'file';
+  why: string;
+}
+
 /** The composition showing, and which opening it came from: an edit keeps the opening's number. */
 interface Opened {
   comp: Composition;
@@ -59,19 +72,20 @@ interface Opened {
 
 /**
  * The undo history of a composition, whose steps carry the opening each value came from, so undo
- * and redo across an opening say so as the opening itself did.
+ * and redo across an opening say so as the opening itself did. `onRefusal` is told why the latest
+ * thing asked to open did not, and null once anything else is asked for.
  */
-function createCompositionEdits(comp: Composition, emit: (x: Opened) => void) {
+function createCompositionEdits(
+  comp: Composition,
+  emit: (x: Opened) => void,
+  onRefusal: (r: Refusal | null) => void,
+) {
   const edits = createEdits<Opened>({ comp, opening: 0 }, emit, {
     same: (a, b) => a.opening === b.opening && sameJson(a.comp, b.comp),
   });
   const bursts = createBursts(edits);
   let openings = 0;
   let requests = 0;
-  const requestOpen = () => {
-    const request = ++requests;
-    return () => request === requests;
-  };
   const show = openAsEdit({
     settle: bursts.settle,
     set(c) {
@@ -82,19 +96,34 @@ function createCompositionEdits(comp: Composition, emit: (x: Opened) => void) {
       else bursts.set({ comp: c, opening });
     },
   });
+  const request = (of: Refusal['of']): OpenRequest => {
+    const mine = ++requests;
+    onRefusal(null);
+    return {
+      open(c) {
+        if (mine === requests) show(c);
+      },
+      refuse(why) {
+        if (mine === requests) onRefusal({ of, why });
+      },
+    };
+  };
+  const requestFile = () => request('file');
+  const refuseLink = (why: string) => request('link').refuse(why);
   const open = (c: Composition) => {
-    requestOpen();
+    requests++;
+    onRefusal(null);
     show(c);
   };
   const set = (c: Composition) => bursts.set({ comp: c, opening: edits.now().opening });
-  return { set, open, requestOpen, bursts, source: edits.source };
+  return { set, open, requestFile, refuseLink, bursts, source: edits.source };
 }
 
 export function useComposition(initial: Composition) {
   const [{ comp, opening }, show] = useState<Opened>(() => ({ comp: kept(initial), opening: 0 }));
-  const [refusedLink, setRefusedLink] = useState(false);
-  const [{ set, open, requestOpen, bursts, source }] = useState(() =>
-    createCompositionEdits(comp, show),
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const [{ set, open, requestFile, refuseLink, bursts, source }] = useState(() =>
+    createCompositionEdits(comp, show, setRefusal),
   );
   useEffect(() => bursts.listen(), [bursts]);
   // A shared link opens as an edit, so undo brings back the work it replaced, and leaves the
@@ -102,13 +131,16 @@ export function useComposition(initial: Composition) {
   useEffect(() => {
     const take = () => {
       const how = openLink(location.hash, open);
-      setRefusedLink(how === 'refused');
+      if (how === 'refused')
+        refuseLink('The shared link holds no composition the playground can load.');
+      // The address no longer holds the link that was refused.
+      if (how === 'none') setRefusal((r) => (r?.of === 'link' ? null : r));
       if (how === 'opened') history.replaceState(null, '', location.pathname + location.search);
     };
     take();
     window.addEventListener('hashchange', take);
     return () => window.removeEventListener('hashchange', take);
-  }, [open]);
+  }, [open, refuseLink]);
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(comp));
@@ -120,10 +152,10 @@ export function useComposition(initial: Composition) {
     set,
     open,
     /**
-     * Asks to open what is still being read, and returns whether that is still the latest asked
-     * for: any `open` or `requestOpen` since takes its place, while an edit does not.
+     * Asks to open a file still being read, and returns what opens or refuses it: any link, file or
+     * preset asked for since takes its place, while an edit does not.
      */
-    requestOpen,
+    requestFile,
     /**
      * Which `open` of a link, a file or a preset `comp` came from, for views kept beside one (the
      * score's folds) to start over by. Undo and redo across an opening change it too.
@@ -134,7 +166,7 @@ export function useComposition(initial: Composition) {
     /** For `useTrialHistory`: the lab's Undo and Redo step it. */
     history: source,
     share,
-    /** The address holds a shared link `load` refused. */
-    refusedLink,
+    /** Why the latest link or file asked to open did not; null once anything else is asked for. */
+    refused: refusal?.why ?? null,
   };
 }

@@ -104,7 +104,7 @@ rest; `BLENDS` in `src/blits/kit.ts` lists them) over the subject's base color, 
 hue, for colors that stand for something). The stage lays every color pose over the base color,
 so a faded color fades from it rather than from black. The fold rules panel has a row per
 channel: its rule, a `bounds` switch whose lower and upper bound show on a row beneath while it is
-on, the kind where it says more than the rule (offset's `vec(2, sum)`), and, for a channel that
+on, the kind where it says more than the rule (offset's `vec(2, sum)`, or the power in `norm(2)`), and, for a channel that
 differs from blits' default, its name in the accent color and a button back to the default.
 
 A `Voice` carries blits' own `VoiceSpec` field names (`start`, `rate`, `seek`, `stepMs`, `catchUp`, `loop`, `stagger`, `target`,
@@ -485,8 +485,8 @@ owner or a span; deleting a group moves what it held up to its parent.
   storage, passes `load` (`src/blits/load.ts`): a wrong `version`, a missing field or a size past
   the `MAX_*` caps in `composition.ts` falls back to the default preset rather than a blank page.
   Save, beside Share, downloads the composition as `<title>.blits.json`; Open loads such a file
-  through the same `load`, as one edit undo takes back, and says so where the file holds nothing
-  it accepts.
+  through the same `load`, as one edit undo takes back. A link or file it refuses is named above the
+  panel tabs until something else is asked to open.
 
 ## Presets
 

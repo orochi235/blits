@@ -30,6 +30,15 @@ import r from './Rows.module.css';
 
 type NumberChannel = Exclude<keyof Rules, 'color'>;
 
+/** What the engine calls each channel's fold with its bounds left out, which have a row of their own. */
+function kindsOf(rules: Rules) {
+  const plain = CHANNELS.map((ch) => {
+    const spec = rules[ch];
+    return [ch, 'bounds' in spec ? withKey(spec, 'bounds', undefined) : spec];
+  });
+  return kitOf(Object.fromEntries(plain) as Rules);
+}
+
 const ignore = () => {};
 const bandOf = (ch: string) => `${ch}Bounds`;
 const label = (spec: Rules[keyof Rules]) =>
@@ -68,7 +77,7 @@ export function RulesPanel({
 }) {
   const burst = useBurst();
   const rules = { ...DEFAULT_RULES, ...comp.rules };
-  const kit = kitOf(comp.rules);
+  const kinds = useMemo(() => kindsOf({ ...DEFAULT_RULES, ...comp.rules }), [comp.rules]);
   const set = <K extends keyof Rules>(ch: K, spec: Rules[K]) => {
     if (sameJson(spec, rules[ch])) return;
     const next = withKey(
@@ -123,15 +132,14 @@ export function RulesPanel({
     () => {
       const spec = rules[ch];
       const options = rulesFor(ch);
-      const kind = kit[ch].kind ?? 'custom';
+      const kind = kinds[ch].kind ?? 'custom';
       return (
         <RowScope changed={!sameJson(spec, DEFAULT_RULES[ch])}>
           <PropertyRow
             group
             layout="inline"
             label={ch}
-            // The kind only says more than the rule where the channel is not one plain number.
-            hint={kind !== spec.rule && (ch === 'offset' || !spec.bounds) ? kind : undefined}
+            hint={kind !== spec.rule ? kind : undefined}
           >
             <span className={r.controls}>
               {select(`${ch} rule`, spec.rule, options, (v) => {

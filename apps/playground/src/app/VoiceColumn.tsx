@@ -18,6 +18,7 @@ import { LivePanel } from './LivePanel';
 import { MixPanel } from './MixPanel';
 import { PatchPanel } from './PatchPanel';
 import { RulesPanel } from './RulesPanel';
+import type { OpenRequest } from './useComposition';
 import { VoicePanel } from './VoicePanel';
 
 export function selectLink(link: HTMLAnchorElement): void {
@@ -31,10 +32,11 @@ const GROUP_KINDS: MenuButtonItem<Group['kind']>[] = [
 
 export interface VoiceColumnProps {
   comp: Composition;
+  /** `useComposition`'s `opened`: what the panels keep starts over with it, since another composition may use the same ids. */
+  opened: number;
   onComp: (c: Composition) => void;
-  onOpen: (c: Composition) => void;
-  /** A file was chosen to open: `useComposition`'s `requestOpen`. */
-  onRequestOpen: () => () => boolean;
+  /** A file was chosen to open: `useComposition`'s `requestFile`. */
+  onRequestFile: () => OpenRequest;
   voice: Voice | undefined;
   /** The selected group, shown in place of a voice. */
   group: Group | undefined;
@@ -62,7 +64,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
   const handle = voice && p.player.built.handles.get(voice.id);
   return (
     <div className={s.voiceColumn}>
-      <div className={s.row}>
+      <div className={s.toolbar}>
         <Button
           onClick={p.onAddVoice}
           disabled={voicesFull}
@@ -78,7 +80,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
           onAction={p.onAddGroup}
         />
         <Button onClick={p.onShare}>share</Button>
-        <FileButtons comp={p.comp} onOpen={p.onOpen} onRequest={p.onRequestOpen} />
+        <FileButtons comp={p.comp} onRequest={p.onRequestFile} />
         {p.shared?.copied && <span role="status">link copied</span>}
       </div>
       {p.shared && !p.shared.copied && (
@@ -97,7 +99,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
       )}
       {voice && (
         <VoicePanel
-          key={voice.id}
+          key={`${p.opened} ${voice.id}`}
           voice={voice}
           comp={p.comp}
           spanned={underSpan(p.comp, voice.id)}
@@ -113,7 +115,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
       )}
       {group && (
         <GroupPanel
-          key={group.id}
+          key={`${p.opened} ${group.id}`}
           group={group}
           comp={p.comp}
           spanned={underSpan(p.comp, group.id)}
@@ -130,7 +132,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
       )}
       {selected && p.live && (
         <LivePanel
-          key={`${selected.id} live`}
+          key={`${p.opened} ${selected.id} live`}
           player={p.player}
           comp={p.comp}
           id={selected.id}
@@ -140,7 +142,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
       )}
       {voice && (
         <PatchPanel
-          key={`${voice.id} patch`}
+          key={`${p.opened} ${voice.id} patch`}
           voice={voice}
           kit={kitOf(p.comp.rules)}
           errors={p.player.built.errors}
