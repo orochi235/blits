@@ -25,6 +25,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A `last` channel a patch's `writes` names twice crosses the mix's `band` in both places on lanes.** Only the first was switched
   off, so the value came back at a weight inside the band once the subject left its lane.
 
+- **A role on an `ink()` channel sums the signed coverage of the first color written into it on lanes.** A negative coverage was
+  dropped there with its color, so the pose changed as its subject moved onto lanes.
+
 ## 3.1.1
 
 ### Fixed

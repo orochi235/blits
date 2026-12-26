@@ -152,7 +152,11 @@ function gatherInto<I, O>(
   const taken = takenAt[slot] as number;
   const total = taken + w;
   const u = w / total;
-  if (taken === 0 && ch.role !== undefined) value = ch.role.first(value as ArrayLike<number>);
+  if (taken === 0) {
+    if (ch.role !== undefined) value = ch.role.first(value as ArrayLike<number>);
+    // Widened as a voice of its own is, never by the channel's `lerp`, which drops signed coverage.
+    if (ch.widen !== null) value = ch.widen(value as ArrayLike<number>, WIDENED);
+  }
   if (ch.turn > 0) gatherTurn(g, k, lanes.cap, slot, lanes.intoMember, value as number, w);
   else if (ch.turns !== null) {
     gatherTurns(g, ch, lanes.cap, slot, lanes.intoMember, value, w);

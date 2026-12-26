@@ -283,7 +283,7 @@ export function turnToward(
   }
   const axes = ch.axes;
   let out = value as ArrayLike<number>;
-  // A first value of other axes than the lane's, as an ink contribution is, widens through the lerp.
+  // A first value of other axes than the lane's is filled out through the lerp.
   if (taken !== 0 || out.length !== axes) {
     held = lift(values, base, axes, held);
     out = (ch.channel.lerp as unknown as Lerp)(raw ?? held, value, u);
