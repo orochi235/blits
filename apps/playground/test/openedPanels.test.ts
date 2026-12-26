@@ -1,0 +1,77 @@
+// @vitest-environment happy-dom
+import { useComposition } from '@pg/app/useComposition';
+import { VoiceColumn, type VoiceColumnProps } from '@pg/app/VoiceColumn';
+import { compile } from '@pg/blits/compile';
+import { Player } from '@pg/blits/player';
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { expect, it } from 'vitest';
+import { comp, subjects, voice } from './helpers';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+it('drops the selected key on an open, and on undo and redo across one, and keeps it through an edit', () => {
+  const made = (scale: number) =>
+    comp([
+      voice({
+        id: 'a',
+        patch: {
+          kind: 'keys',
+          period: 1000,
+          stops: [
+            { at: 0, delta: { scale: 1 } },
+            { at: 1, delta: { scale } },
+          ],
+        },
+      }),
+    ]);
+  const start = made(2);
+  const player = new Player(() => compile(start, subjects, { listed: false }), subjects, {
+    levels: [],
+    length: start.length,
+    listed: false,
+  });
+  let at!: ReturnType<typeof useComposition>;
+  function Workspace() {
+    at = useComposition(start);
+    return createElement(VoiceColumn, {
+      comp: at.comp,
+      opened: at.opened,
+      onComp: at.set,
+      onRequestFile: at.requestFile,
+      voice: at.comp.voices[0],
+      group: undefined,
+      player,
+      live: true,
+      shared: null,
+      linkRef: { current: null },
+    } as unknown as VoiceColumnProps);
+  }
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  act(() => root.render(createElement(Workspace)));
+  const key = () => host.querySelector<HTMLElement>('[aria-label="scale key at 1s"]');
+  const select = () => act(() => key()?.click());
+  const selected = () => key()?.getAttribute('aria-current');
+  try {
+    select();
+    expect(selected()).toBe('true');
+    act(() => at.open(made(3)));
+    expect(selected()).toBeNull();
+
+    select();
+    act(() => at.set({ ...at.comp, length: 3000 }));
+    act(() => at.history.undo());
+    expect(selected()).toBe('true');
+    act(() => at.history.undo());
+    expect(at.comp).toEqual(start);
+    expect(selected()).toBeNull();
+
+    select();
+    act(() => at.history.redo());
+    expect(selected()).toBeNull();
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});

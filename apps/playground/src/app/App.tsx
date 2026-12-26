@@ -200,6 +200,7 @@ export function App() {
       voice={
         <VoiceColumn
           comp={comp}
+          opened={opened}
           onComp={set}
           onRequestFile={requestFile}
           voice={voice}

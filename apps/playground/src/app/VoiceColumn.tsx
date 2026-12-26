@@ -32,6 +32,8 @@ const GROUP_KINDS: MenuButtonItem<Group['kind']>[] = [
 
 export interface VoiceColumnProps {
   comp: Composition;
+  /** `useComposition`'s `opened`: what the panels keep starts over with it, since another composition may use the same ids. */
+  opened: number;
   onComp: (c: Composition) => void;
   /** A file was chosen to open: `useComposition`'s `requestFile`. */
   onRequestFile: () => OpenRequest;
@@ -97,7 +99,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
       )}
       {voice && (
         <VoicePanel
-          key={voice.id}
+          key={`${p.opened} ${voice.id}`}
           voice={voice}
           comp={p.comp}
           spanned={underSpan(p.comp, voice.id)}
@@ -113,7 +115,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
       )}
       {group && (
         <GroupPanel
-          key={group.id}
+          key={`${p.opened} ${group.id}`}
           group={group}
           comp={p.comp}
           spanned={underSpan(p.comp, group.id)}
@@ -130,7 +132,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
       )}
       {selected && p.live && (
         <LivePanel
-          key={`${selected.id} live`}
+          key={`${p.opened} ${selected.id} live`}
           player={p.player}
           comp={p.comp}
           id={selected.id}
@@ -140,7 +142,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
       )}
       {voice && (
         <PatchPanel
-          key={`${voice.id} patch`}
+          key={`${p.opened} ${voice.id} patch`}
           voice={voice}
           kit={kitOf(p.comp.rules)}
           errors={p.player.built.errors}
