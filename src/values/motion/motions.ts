@@ -774,12 +774,14 @@ export class Motions<I> {
 
   /**
    * Whether a live `sample` of the subject changes nothing but its due changes, each of them
-   * already timed, so the stretches it leaves do not depend on when it runs within a frame.
+   * already timed and released without a call to the host, so neither the stretches it leaves nor
+   * what the host sees depends on when it runs within a frame.
    */
   settles(s: number): boolean {
     const flags = this.runs[this.base(s) + RunField.FLAGS] as number;
     if ((flags & OLDER) !== 0 && reading.horizon !== Number.POSITIVE_INFINITY) return false;
     if ((flags & PENDING) === 0) return true;
+    if (this.shape.calls) return false;
     const list = (this.pending as Change[][])[s] as Change[];
     return (list[list.length - 1] as Change).at !== undefined;
   }
@@ -856,14 +858,6 @@ export class Motions<I> {
     if (this.pending !== null) this.pending[s] = pending;
     this.listener?.(s);
     reading.moved++;
-  }
-
-  /** Gives up number `s`, whose first read never came, keeping what its first stretch starts with. */
-  unstart(s: number): void {
-    const subject = this.numbers.subject(s);
-    if (subject === absent) return;
-    this.slots.delete(subject);
-    this.numbers.release(s);
   }
 
   forget(s: number): void {

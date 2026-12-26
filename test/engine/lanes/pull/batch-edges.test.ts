@@ -1,6 +1,8 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import type { Mix } from '../../../../src/types.js';
+import { glide, spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 const counter = kit({ x: sum() });
@@ -190,4 +192,122 @@ it('sees directly owned hidden columns and checks their capacity', () => {
   m.pull([a], columns);
   expect(x[0]).toBe(7);
   expect(() => m.pull([a, b], columns)).toThrow(/has room for 1 subjects/);
+});
+
+describe('a pull calls the host for a motion only as it reads its row', () => {
+  type Part = { id: number };
+  type Pose = { x: number; y: number };
+  const parts: Part[] = [{ id: 0 }, { id: 1 }, { id: 2 }];
+  const [p0, p1] = parts as [Part, Part, Part];
+  /** What `play` tells its log, lanes off and then on, where the second is to say no other. */
+  const both = (play: (m: Mix<Part, Pose>, tell: (what: unknown) => void) => void) => {
+    const [off, on] = [false, true].map((lanes) => {
+      const log: unknown[] = [];
+      play(mix<Part, Pose>(kit<Pose>({ x: sum(), y: sum() }), { lanes }), (what) => log.push(what));
+      return log;
+    });
+    expect(on).toEqual(off);
+    return off as unknown[];
+  };
+  /** Pulls every part at `t`, telling the numbers and any throw. */
+  const pull = (m: Mix<Part, Pose>, tell: (what: unknown) => void, t: number) => {
+    m.sync(t);
+    const x = new Float64Array(3).fill(-1);
+    const y = new Float64Array(3).fill(-1);
+    try {
+      m.pull(parts, { x, y });
+    } catch (err) {
+      tell((err as Error).message);
+    }
+    tell([...x, ...y]);
+  };
+  /** A voice off lanes over one part, whose patch runs `run` as its row is read. */
+  const watch = (m: Mix<Part, Pose>, part: Part, run: () => number) =>
+    m.cue({
+      patch: patch<Part, Pose, object>(1000, () => ({ y: run() }), {
+        writes: ['y'],
+        state: () => ({}),
+        step: () => {},
+      }),
+      subjects: [part],
+      loop: true,
+    });
+
+  it.each([p0, parts[2] as Part])('for one whose `from` reads it, where part $id throws', (bad) => {
+    both((m, tell) => {
+      let inside = false;
+      let broken = false;
+      const s = spring<Part, Pose>('x', {
+        from: (part) => {
+          tell(`from ${part.id}`);
+          if (part === p1 && !inside) {
+            inside = true;
+            tell(m.probe(p1).x);
+            inside = false;
+          }
+          return part.id;
+        },
+        to: 100,
+      });
+      const h = m.cue({ patch: s, weight: 0 });
+      watch(m, bad, () => {
+        if (broken) throw new Error('row');
+        return 1;
+      });
+      for (const t of [0, 16, 32]) pull(m, tell, t);
+      h.weight = 1;
+      broken = true;
+      pull(m, tell, 48);
+      tell(parts.map((part) => s.read(part)));
+      broken = false;
+      pull(m, tell, 48);
+      pull(m, tell, 64);
+    });
+  });
+
+  it('for one an earlier row looks up before it has started', () => {
+    const log = both((m, tell) => {
+      const s = spring<Part, Pose>('x', { from: 0, to: 100 });
+      const h = m.cue({ patch: s, weight: 0 });
+      watch(m, p0, () => {
+        const read = s.read(p1, 0);
+        tell(read);
+        return read === undefined ? 1 : 2;
+      });
+      for (const t of [0, 16, 32]) pull(m, tell, t);
+      h.weight = 1;
+      pull(m, tell, 48);
+      pull(m, tell, 64);
+    });
+    expect(log.filter((x) => x === undefined)).toHaveLength(4);
+  });
+
+  it.each(['ms', 'bounds'] as const)('for a due change whose release calls `%s`', (what) => {
+    const log = both((m, tell) => {
+      let broken = false;
+      const asked = (part: Part) => {
+        tell(`asked ${part.id}`);
+        if (part === p1 && broken) throw new Error('asked');
+        return 100;
+      };
+      let change: () => void;
+      if (what === 'bounds') {
+        const g = glide<Part, Pose>('x', { from: 0, velocity: 10, bounds: (s) => [0, asked(s)] });
+        m.cue({ patch: g });
+        change = () => g.push(p1, 40, 40);
+      } else {
+        const t = tween<Part, Pose>('x', { from: 0, to: (s) => s.id, ms: asked });
+        m.cue({ patch: t });
+        change = () => t.to(p1, 50, 40);
+      }
+      for (const t of [0, 16, 32]) pull(m, tell, t);
+      change();
+      broken = true;
+      pull(m, tell, 48);
+      broken = false;
+      pull(m, tell, 48);
+      pull(m, tell, 64);
+    });
+    expect(log).toContain('asked');
+  });
 });

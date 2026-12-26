@@ -191,6 +191,8 @@ export interface Shape<I> {
   law: readonly number[];
   /** Whether every subject's value is a number; undefined where that depends on the subject. */
   scalarEvery(): boolean | undefined;
+  /** Whether releasing a change runs a function of the host's: its `ms`, `bounds` or easing. */
+  readonly calls: boolean;
   /** A tween's easing, which its law cannot hold; undefined, but present, on every other shape. */
   ease: Curve | undefined;
   /** A tween's ms for a stretch the subject starts now; undefined, but present, on the rest. */

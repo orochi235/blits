@@ -58,6 +58,9 @@ DevTools extension's are in their READMEs.
   (2026-11-21), reopening `6510b1b8`'s rule that a fill changes no motion state for that case
   alone: only for a subject the pull is certain to read, and only changes already timed. Results
   stay the same to the bit, lanes on or off, with seeks and replays (`bench/same.sh`).
+  Nor does it start a motion ahead of its row, or commit a change whose release calls the host, by a function
+  `ms`, `bounds` or easing (2026-12-25, scour `core.lanes.pull.pull` D45, D47, D48): an earlier row could read
+  that start, and what a host's function did or threw could not be taken back.
 - **The two seek-back changes in `3fd3eac` stand** (2026-10-18): `weightOf` reads 0 after a seek
   back until the subject is probed again, and a write to the handle of a voice waiting for its cue
   after a seek back is ignored.

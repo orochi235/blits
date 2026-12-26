@@ -45,6 +45,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   from a value the host was never given: under `retargets: true`, or from the second such voice on, a row read off lanes was kept
   whole, so a channel the `pull` left out started from that frame, and a `pull` with no columns hid the last one that wrote a number.
 
+- **A `pull` starts a motion, and calls a function `ms`, `bounds` or easing for a retarget, only as it reads that subject's row, with lanes
+  on as off.** Lanes did both for every row before writing the first, so an earlier row's patch could `read` a spring not started yet, and
+  a `ms` that threw for one subject left the rows before it unwritten. A pull that then threw could undo a motion its own `from` had read.
+
 ## 3.1.1
 
 ### Fixed
