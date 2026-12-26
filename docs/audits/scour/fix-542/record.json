@@ -1,0 +1,120 @@
+{
+ "run": 542,
+ "areas": [
+  {
+   "area": "apps.playground.app.RulesPanel",
+   "ledgerCommit": "f19819e02a5624324ed12947b96e546d87205e4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cdf8b2313b6548a13e947a79a9681f4943a68136",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/VoiceColumn.tsx",
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/app/useComposition.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/app/VoiceColumn.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.module.css"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.module.css",
+        "apps/playground/src/app/FileButtons.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/RulesPanel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- `[D16]` An old file error stays up after a preset or link opens (scour): fixed 893d5f8d4. The refusal is now held in `useComposition`, covers links and files, and clears when anything else is asked to open. A refused link now also outranks an older file still being read.",
+       "sha": "893d5f8d4"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- `[D20]` A read that fails after a tab switch is never shown (scour): fixed 893d5f8d4. It shows above the panel tabs, whichever tab is open.",
+       "sha": "893d5f8d4"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- `[D19]` The key selection carries into another composition with the same voice id (scour): fixed 6173deee8. All four panels keyed only by id now start over with each opening, including on undo and redo across one.",
+       "sha": "6173deee8"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` A long filename in a file error widens the tab (scour): fixed 5174cc502. With a 200-character unbroken name at 280 px, the notice was 931 px wide before and now wraps within 264 px. No permanent test, as this is layout only.",
+       "sha": "5174cc502"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- `[D18]` The Voice toolbar overflows at 280 px (scour): fixed 9f7aa3654. In Chromium at 280 px, the rightmost button ended 75 px past the panel's edge before the fix and is inside it now. No permanent test, as this is layout only.",
+       "sha": "9f7aa3654"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- `[D17]` Bounds hide the norm power in the fold rule row (scour): fixed 2d8460d76. This is the same rule D14's fix covered for one case. The hint now comes from the engine's kind for the channel without its bounds, so there are no per-rule cases left. The kit behind it is now built only when the rules change, not on every render.",
+       "sha": "2d8460d76"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour542-apps.playground.app.RulesPanel-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 16,
+       "total": 16
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.5861154000000002,
+     "minutes": 23.5911
+    }
+   ]
+  }
+ ],
+ "commit": "cdf8b2313b6548a13e947a79a9681f4943a68136",
+ "on": "main",
+ "started": "2026-12-26T03:45:59.045Z"
+}
