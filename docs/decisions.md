@@ -287,6 +287,8 @@ DevTools extension's are in their READMEs.
     In the row that threw, a motion the read reached before the throw keeps what it committed, and one after
     it is put back, as with lanes off (2026-12-24, `core.lanes.pull.copyout` D9 and D10). A read inside the pull
     counts the same way, up to where it threw. A nested pull that threw used to count as reading its whole list.
+    The rows before the one that threw are in the host's arrays, so a retarget leaves from them (2026-12-25, scour
+    `core.lanes.pull.pull` D42).
   - **A child sought back after its end reports the `coast` it has yet to reach** (`core.time.map` D38), as a voice with
     no owner does: `crossing` cuts history at the newest rebuild along the whole chain, not only the topmost owner's.
   - **A Bézier whose f32-packed curve strays from its f64 one runs on the CPU** (`core.gpu.wgsl.authored` D42):

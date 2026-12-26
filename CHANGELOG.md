@@ -38,6 +38,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A `pull` a patch makes inside a read of one of its subjects compares nothing with rest on lanes, as off them.** A row served by a
   warm lane still ran the channels' `equals`, so an `equals` that throws broke that pull only when the lane was warm.
 
+- **A `pull` that throws partway is remembered for the rows it wrote before the throw.** The first voice cued `from: 'current'`
+  after one took those subjects from the pull before it, at no speed or the speed they had then, though the host already held the newer numbers.
+
 ## 3.1.1
 
 ### Fixed

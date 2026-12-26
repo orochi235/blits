@@ -463,3 +463,56 @@ it('holds no more dropped subjects for a pull than it read', () => {
   expect(trail.frames(a).map((f) => f.pose.x)).toEqual([2, 1]);
   expect(trail.frames(b)).toEqual([]);
 });
+
+it.each(
+  [false, true].flatMap((lanes) =>
+    [false, true].flatMap((retargets) => [false, true].map((a) => [lanes, retargets, a] as const)),
+  ),
+)(
+  'retargets a row read before a later one threw from that pull, lanes %s, retargets %s, aliased %s',
+  (lanes, retargets, aliased) => {
+    type Pose = { x: number; y: number };
+    const [a, b] = parts as [Part, Part, Part];
+    let broken = false;
+    const m = mix<Part, Pose>(kit<Pose>({ x: sum(), y: sum() }), { lanes, retargets });
+    const ramp = m.cue({
+      patch: keys<Part, Pose>(1000, [
+        { at: 0, delta: { x: 0 } },
+        { at: 1, delta: { x: 1000 } },
+      ]),
+    });
+    // A patch that steps plays off lanes, so its row is folded as it is read.
+    m.cue({
+      patch: patch<Part, Pose, object>(
+        1000,
+        () => {
+          if (broken) throw new Error('row');
+          return { y: 0 };
+        },
+        { writes: ['y'], state: () => ({}), step: () => {} },
+      ),
+      subjects: [b],
+      loop: true,
+    });
+    const pull = () => {
+      const x = new Float64Array(2);
+      m.pull([a, b], aliased ? { y: x, x } : { y: new Float64Array(2), x });
+    };
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      pull();
+    }
+    broken = true;
+    m.sync(30);
+    expect(pull).toThrow('row');
+    broken = false;
+    ramp.weight = 0;
+    m.cue({ from: 'current', patch: keys<Part, Pose>(100, [{ at: 1, delta: { x: 0 } }]) });
+    m.sync(30);
+    expect(m.probe(a).x).toBeCloseTo(30, 9);
+    expect(m.probe(b).x).toBeCloseTo(20, 9);
+    // It leaves at the speed it had, 1 a ms, before the keys turn it back.
+    m.sync(31);
+    expect(m.probe(a).x).toBeGreaterThan(30);
+  },
+);

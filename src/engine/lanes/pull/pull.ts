@@ -243,10 +243,12 @@ function pullBatch<I, O>(
         }
         lanes.pulls.flush(lanes);
       }
+      // Every row the host's arrays now hold: all of them, or those before the one that threw.
+      if (trail !== null && !mix.wantsPose)
+        trail.record(now, was, columns, trail.through, ++mix.sampleOrder, staged);
     }
     if (mix.owners !== null && lanes !== null)
       for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);
-    if (!mix.wantsPose) trail?.record(now, was, columns, size, ++mix.sampleOrder, staged);
   } finally {
     mix.aside = aside;
     if (nestedRead) leave(mix);
@@ -331,12 +333,13 @@ function readAll<I, O>(
         readSubjects,
       );
       batch.read = n;
+      // Queued, so the host has them even where a channel's `equals` throws below.
+      trail?.readThrough(n);
       if (n > from && stampsRest(mix, inside)) {
         if (lanePose === undefined && laneRestNeedsPose(mix)) lanePose = mix.pose() as Values;
         for (let i = from; i < n; i++)
           stampLaneRest(mix, lanes as Lanes<I, O>, list[i] as I, slots[i] as number, lanePose);
       }
-      trail?.readThrough(n);
       if (n === size) break;
     }
     const subject = list[n] as I;
@@ -390,11 +393,11 @@ function readAll<I, O>(
     ) {
       (lanes as Lanes<I, O>).pulls.writeLater(lanes as Lanes<I, O>, slot, columns, n, slots);
       batch.read = n + 1;
+      trail?.readThrough(n + 1);
       if (stampsRest(mix, inside)) {
         if (lanePose === undefined && laneRestNeedsPose(mix)) lanePose = mix.pose() as Values;
         stampLaneRest(mix, lanes as Lanes<I, O>, subject, slot, lanePose);
       }
-      trail?.readThrough(n + 1);
       continue;
     }
     const head = live ? (changed ? mix.chain(subject) : (heads[n] as Subject<unknown>)) : null;
@@ -411,10 +414,10 @@ function readAll<I, O>(
         const col = columns[c] as Column;
         writeValue(col, pose[col.key], n, staged[c]);
       }
+    trail?.readThrough(n + 1);
     if (!inside) mix.keep(subject, pose as O, scratch, head);
     else if (mix.moving) outdate(mix, head);
     if (stampsRest(mix, inside)) stampRest(mix, subject, pose as O);
-    trail?.readThrough(n + 1);
     if (!live && !mix.projecting) readEarly(mix, subject);
   }
 }
