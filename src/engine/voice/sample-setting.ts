@@ -110,6 +110,8 @@ export class SampleSetting<S = unknown, H = unknown> implements Setting<S, H> {
  */
 export class SelectorSetting implements Setting {
   readonly elapsed: number;
+  /** Its own field, not a getter, so a copy spread from the setting has it. */
+  readonly dt: number;
   readonly pass = 0;
   readonly weight = 0;
   readonly state = undefined;
@@ -118,22 +120,13 @@ export class SelectorSetting implements Setting {
 
   constructor(
     readonly timestamp: number,
-    private readonly gap: number,
+    dt: number,
     private readonly from: Setting<unknown>,
-    /** The mix to cap `gap` by, null where `gap` is the `dt` already. */
-    private readonly mix: { capped(gap: number): number } | null,
   ) {
     this.elapsed = timestamp;
+    this.dt = dt;
     this.host = from.host;
     this.send = from.send;
-  }
-
-  /**
-   * Capped only if the selector asks: `capped` called each read was not inlined into `blended`
-   * and boxed what it returned, `blend` 10,000×3 157 kB a frame.
-   */
-  get dt(): number {
-    return this.mix === null ? this.gap : this.mix.capped(this.gap);
   }
 
   get keep(): Setting['keep'] {

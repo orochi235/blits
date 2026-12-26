@@ -52,6 +52,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A `velocity` callback, and a weight read outside a frame, see an object two `keep` entries share as one object.** Each entry was
   copied by itself for the read, so a change made through one was missed through the other, and the velocity came out of the old value.
 
+- **A copy of the setting a blend's selector is given, as `{ ...setting }` makes, holds its `dt`.** It was undefined in the copy, so a
+  selector that passed the copy on to a smoothing step got NaN.
+
 ## 3.1.1
 
 ### Fixed

@@ -278,3 +278,26 @@ it('shares the restored selector state through a member taking over after a seek
   m.probe(a);
   expect(second?.weightOf(a)).toBeCloseTo(0.5);
 });
+
+describe("a blend selector's setting", () => {
+  it('keeps its frame gap in a copy, capped as the setting has it', () => {
+    let reduce = false;
+    const m = mix<Part, Pose>(K, { maxDt: 40, reduce: () => reduce });
+    const seen: number[][] = [];
+    m.blend([holds(1), holds(2)], (_s, setting) => {
+      const copied = { ...setting };
+      seen.push([copied.dt, setting.dt]);
+      return 0;
+    });
+    const s = { id: 'a' };
+    for (const t of [0, 16, 32, 132]) {
+      m.sync(t);
+      m.probe(s);
+    }
+    reduce = true;
+    m.sync(148);
+    m.probe(s);
+    const dts = [0, 16, 16, 40, Number.POSITIVE_INFINITY];
+    expect(seen).toEqual(dts.map((dt) => [dt, dt]));
+  });
+});
