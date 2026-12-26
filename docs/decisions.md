@@ -491,6 +491,9 @@ DevTools extension's are in their READMEs.
   D50; not built yet). A jump on the first frame defeats `from: 'current'`, whatever phase the remap starts at.
 - **GPU drop timing is to page under a stream of its own** (2026-12-24, the agent's call, scour `core.gpu.table` D21; not
   built yet). It adds a member to the public `PagedStream`, which a store that switches over every member has to take.
+- **A role on a `vec` clips an ordered member's color once, as the channel alone does** (2026-12-25, scour
+  `core.lanes.pull.probes` D29): its members travel in OKLab and only the finished layer is held to sRGB, so
+  the color does not depend on their order, or on whether the subject is on lanes.
 
 ## Source layout
 

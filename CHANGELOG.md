@@ -31,6 +31,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A `last` channel's own `copy` makes the arrays a pose holds on lanes too.** `color(last())` with a `copy` that freezes or registers
   what it makes gave a plain, writable array the `copy` never saw once its subject moved onto lanes.
 
+- **A role on a `vec` holding an ordered blend mode blends its members' colors before clipping them.** In `vec([angle(), color(hardLight())])`
+  each member after the first was blended with a color already clipped to sRGB, so a role of three or more gave another color on lanes than
+  off, and beside a plain number a clipped one on both. The colors of such a role change where a blend leaves sRGB.
+
 ## 3.1.1
 
 ### Fixed

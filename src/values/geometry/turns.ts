@@ -263,7 +263,7 @@ export function turnFrom(
 
 /**
  * A role member's value for a channel not lerped straight across, lerped by `u` into what the
- * members before it left at `base` through the channel's own `lerp`, or an angle's short way round;
+ * members before it left at `base` as a role travels on the channel, or an angle's short way round;
  * the first member's value as it is, where `taken` is 0.
  */
 export function turnToward(
@@ -286,7 +286,7 @@ export function turnToward(
   // A first value of other axes than the lane's is filled out through the lerp.
   if (taken !== 0 || out.length !== axes) {
     held = lift(values, base, axes, held);
-    out = (ch.channel.lerp as unknown as Lerp)(raw ?? held, value, u);
+    out = ((ch.role?.travel ?? ch.channel.lerp) as unknown as Lerp)(raw ?? held, value, u);
   }
   for (let a = 0; a < axes; a++) values[base + a] = out[a] as number;
 }
