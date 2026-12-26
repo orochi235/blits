@@ -37,7 +37,7 @@ import { selectLink, VoiceColumn } from './VoiceColumn';
 const NOTICE_MS = 3000;
 
 export function App() {
-  const { comp, set, open, requestOpen, opened, drafts, history, share, refusedLink } =
+  const { comp, set, open, requestFile, opened, drafts, history, share, refused } =
     useComposition(DEFAULT);
   const compRef = useRef(comp);
   compRef.current = comp;
@@ -185,9 +185,9 @@ export function App() {
       tab={tab}
       onTab={setTab}
       notice={
-        refusedLink && (
+        refused && (
           <p className={s.row} role="status">
-            The shared link holds no composition the playground can load.
+            {refused}
           </p>
         )
       }
@@ -201,8 +201,7 @@ export function App() {
         <VoiceColumn
           comp={comp}
           onComp={set}
-          onOpen={open}
-          onRequestOpen={requestOpen}
+          onRequestFile={requestFile}
           voice={voice}
           group={group}
           player={player}

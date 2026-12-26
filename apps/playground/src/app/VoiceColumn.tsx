@@ -18,6 +18,7 @@ import { LivePanel } from './LivePanel';
 import { MixPanel } from './MixPanel';
 import { PatchPanel } from './PatchPanel';
 import { RulesPanel } from './RulesPanel';
+import type { OpenRequest } from './useComposition';
 import { VoicePanel } from './VoicePanel';
 
 export function selectLink(link: HTMLAnchorElement): void {
@@ -32,9 +33,8 @@ const GROUP_KINDS: MenuButtonItem<Group['kind']>[] = [
 export interface VoiceColumnProps {
   comp: Composition;
   onComp: (c: Composition) => void;
-  onOpen: (c: Composition) => void;
-  /** A file was chosen to open: `useComposition`'s `requestOpen`. */
-  onRequestOpen: () => () => boolean;
+  /** A file was chosen to open: `useComposition`'s `requestFile`. */
+  onRequestFile: () => OpenRequest;
   voice: Voice | undefined;
   /** The selected group, shown in place of a voice. */
   group: Group | undefined;
@@ -78,7 +78,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
           onAction={p.onAddGroup}
         />
         <Button onClick={p.onShare}>share</Button>
-        <FileButtons comp={p.comp} onOpen={p.onOpen} onRequest={p.onRequestOpen} />
+        <FileButtons comp={p.comp} onRequest={p.onRequestFile} />
         {p.shared?.copied && <span role="status">link copied</span>}
       </div>
       {p.shared && !p.shared.copied && (

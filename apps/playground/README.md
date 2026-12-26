@@ -485,8 +485,8 @@ owner or a span; deleting a group moves what it held up to its parent.
   storage, passes `load` (`src/blits/load.ts`): a wrong `version`, a missing field or a size past
   the `MAX_*` caps in `composition.ts` falls back to the default preset rather than a blank page.
   Save, beside Share, downloads the composition as `<title>.blits.json`; Open loads such a file
-  through the same `load`, as one edit undo takes back, and says so where the file holds nothing
-  it accepts.
+  through the same `load`, as one edit undo takes back. A link or file it refuses is named above the
+  panel tabs until something else is asked to open.
 
 ## Presets
 
