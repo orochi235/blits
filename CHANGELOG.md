@@ -28,6 +28,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A role on an `ink()` channel sums the signed coverage of the first color written into it on lanes.** A negative coverage was
   dropped there with its color, so the pose changed as its subject moved onto lanes.
 
+- **A `last` channel's own `copy` makes the arrays a pose holds on lanes too.** `color(last())` with a `copy` that freezes or registers
+  what it makes gave a plain, writable array the `copy` never saw once its subject moved onto lanes.
+
 ## 3.1.1
 
 ### Fixed
