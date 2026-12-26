@@ -49,6 +49,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   on as off.** Lanes did both for every row before writing the first, so an earlier row's patch could `read` a spring not started yet, and
   a `ms` that threw for one subject left the rows before it unwritten. A pull that then threw could undo a motion its own `from` had read.
 
+- **A `velocity` callback, and a weight read outside a frame, see an object two `keep` entries share as one object.** Each entry was
+  copied by itself for the read, so a change made through one was missed through the other, and the velocity came out of the old value.
+
 ## 3.1.1
 
 ### Fixed
