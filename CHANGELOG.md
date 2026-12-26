@@ -22,6 +22,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   `stagger` had yet to let the subject in put the role at its own place in the order, so rotations cued between the role's members
   composed the other way round than with lanes off.
 
+- **A `last` channel a patch's `writes` names twice crosses the mix's `band` in both places on lanes.** Only the first was switched
+  off, so the value came back at a weight inside the band once the subject left its lane.
+
 ## 3.1.1
 
 ### Fixed

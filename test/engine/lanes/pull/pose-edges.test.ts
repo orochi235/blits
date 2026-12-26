@@ -368,3 +368,48 @@ it.each([false, true])(
     if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('q');
   },
 );
+
+it.each([false, true])(
+  'switches a channel written twice off its band in both places, lanes %s',
+  (lanes) => {
+    type Pose = { tint?: number[] };
+    const m = mix<object, Pose>(kit<Pose>({ tint: color(last()) }), {
+      lanes,
+      band: { on: 0.8, off: 0.2 },
+    });
+    const tint = oklab(0x40e020);
+    m.sync(0);
+    const voice = m.cue({
+      patch: patch<object, Pose>(1000, () => ({ tint }), { writes: ['tint', 'tint'] }),
+      subjects,
+      loop: true,
+    });
+    /** A patch that steps plays off lanes, and holds every voice of its channel there with it. */
+    const block = () =>
+      m.cue({
+        patch: patch<object, Pose, object>(1000, () => ({}), {
+          writes: ['tint'],
+          state: () => ({}),
+          step: () => {},
+        }),
+        subjects,
+        loop: true,
+      });
+    let t = 0;
+    const read = (weight: number) => {
+      voice.weight = weight;
+      t += 10;
+      m.sync(t);
+      m.probe(other);
+      return m.probe(subject).tint;
+    };
+    const first = block();
+    expect(read(1)).toEqual(tint);
+    first.fade({ over: 0 });
+    expect(read(1)).toEqual(tint);
+    expect(read(0.1)).toBeUndefined();
+    if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('tint');
+    block();
+    expect(read(0.5)).toBeUndefined();
+  },
+);

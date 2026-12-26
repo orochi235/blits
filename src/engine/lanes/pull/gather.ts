@@ -470,7 +470,8 @@ export function gate<I, O>(this: Lanes<I, O>, ch: Laned, slot: number): boolean 
   const on = this.host.passes(band === 0 ? undefined : band === 1, w);
   const next = on ? 1 : 2;
   if (band !== next) {
-    bands[i] = next;
+    // A channel `writes` names twice crosses in every place it has: `indexOf` finds only the first.
+    for (let j = i; j < bands.length; j++) if (lane.chans[j] === ch) bands[j] = next;
     this.host.banded(rec, slot);
   }
   return on;
