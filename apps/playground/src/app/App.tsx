@@ -186,7 +186,7 @@ export function App() {
       onTab={setTab}
       notice={
         refused && (
-          <p className={s.row} role="status">
+          <p className={s.notice} role="status">
             {refused}
           </p>
         )

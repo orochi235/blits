@@ -60,6 +60,12 @@
   flex-wrap: wrap;
 }
 
+.notice {
+  composes: row;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .panel {
   display: grid;
   gap: var(--wzl-space-sm);
