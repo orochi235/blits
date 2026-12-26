@@ -35,11 +35,44 @@ export function keepIn(kept?: Map<object, unknown>): Setting['keep'] {
   };
 }
 
-/** A `keepIn` that starts each owner from a copy of what `kept` holds for it, leaving `kept` alone. */
+/**
+ * A `keepIn` that starts each owner from a copy of what `kept` holds for it, leaving `kept` alone. The
+ * entries are copied together when the first is asked for, so an object two of them hold is one in
+ * the copies too.
+ */
 export function keepAside(kept: ReadonlyMap<object, unknown> | null | undefined): Setting['keep'] {
   const own = keepIn();
+  let copies: ReadonlyMap<object, unknown> | undefined;
   return <K>(owner: object, init: () => K): K =>
-    own(owner, () => (kept?.has(owner) ? (isolateShared(clone(kept.get(owner))) as K) : init()));
+    own(owner, () => {
+      if (!kept?.has(owner)) return init();
+      copies ??= copiesOf(kept);
+      // Missing where it cannot be copied, which only a read that asks for it hears.
+      return (copies.has(owner) ? copies.get(owner) : clone(kept.get(owner))) as K;
+    });
+}
+
+/** The entries of `kept` that can be copied, copied as one graph. */
+function copiesOf(kept: ReadonlyMap<object, unknown>): Map<object, unknown> {
+  const together = (owners: readonly object[]): Map<object, unknown> => {
+    const values = isolateShared(clone(owners.map((o) => kept.get(o)))) as unknown[];
+    return new Map(owners.map((o, i) => [o, values[i]]));
+  };
+  const owners = [...kept.keys()];
+  try {
+    return together(owners);
+  } catch {
+    return together(
+      owners.filter((o) => {
+        try {
+          clone(kept.get(o));
+          return true;
+        } catch {
+          return false;
+        }
+      }),
+    );
+  }
 }
 
 /** A `send` that goes nowhere. */
@@ -77,6 +110,8 @@ export class SampleSetting<S = unknown, H = unknown> implements Setting<S, H> {
  */
 export class SelectorSetting implements Setting {
   readonly elapsed: number;
+  /** Its own field, not a getter, so a copy spread from the setting has it. */
+  readonly dt: number;
   readonly pass = 0;
   readonly weight = 0;
   readonly state = undefined;
@@ -85,22 +120,13 @@ export class SelectorSetting implements Setting {
 
   constructor(
     readonly timestamp: number,
-    private readonly gap: number,
+    dt: number,
     private readonly from: Setting<unknown>,
-    /** The mix to cap `gap` by, null where `gap` is the `dt` already. */
-    private readonly mix: { capped(gap: number): number } | null,
   ) {
     this.elapsed = timestamp;
+    this.dt = dt;
     this.host = from.host;
     this.send = from.send;
-  }
-
-  /**
-   * Capped only if the selector asks: `capped` called each read was not inlined into `blended`
-   * and boxed what it returned, `blend` 10,000×3 157 kB a frame.
-   */
-  get dt(): number {
-    return this.mix === null ? this.gap : this.mix.capped(this.gap);
   }
 
   get keep(): Setting['keep'] {

@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { shaderPatch } from '../../../src/gpu/shader-patch.js';
-import { kit, type Mix, mix, patch, type Setting, sum } from '../../../src/index.js';
+import { kit, type Mix, mix, type Patch, patch, type Setting, sum } from '../../../src/index.js';
 import { checkPatch } from '../../../src/testing.js';
 
 type Dot = { id: number; x: number; y: number };
@@ -107,4 +107,50 @@ it('gives a velocity read the stagger the frame had', () => {
   lags.length = 0;
   m.velocity(b, { tag: 'k', channel: 'x' });
   expect(lags).toEqual([40]);
+});
+
+it('keeps an object two keep owners share one object in a read of the velocity', () => {
+  const m: Mix<Dot, Pose> = mix<Dot, Pose>(K);
+  const s = dot(0, 0);
+  const own = {};
+  const helper = {};
+  const kept = (st: Pick<Setting, 'keep'>) => {
+    const state = st.keep(own, () => ({ v: 1, log: undefined as unknown }));
+    return { state, link: st.keep(helper, () => ({ state })) };
+  };
+  const p: Patch<Dot, Pose> = {
+    ...patch<Dot, Pose>(1000, (_p, _s, st) => ({ x: kept(st).state.v }), { writes: ['x'] }),
+    velocity: (_p, _s, st) => {
+      const { state, link } = kept(st);
+      link.state.v += 4;
+      return { x: state.v };
+    },
+  };
+  const h = m.cue({ patch: p });
+  m.sync(0);
+  expect(m.probe(s).x).toBe(1);
+  expect(h.read(s, undefined)?.velocity).toBe(5);
+  // The live entries are left alone, so each read starts from them.
+  expect(h.read(s, undefined)?.velocity).toBe(5);
+  m.sync(16);
+  expect(m.probe(s).x).toBe(1);
+});
+
+it('reads a velocity beside a keep entry that cannot be copied', () => {
+  const m: Mix<Dot, Pose> = mix<Dot, Pose>(K);
+  const s = dot(0, 0);
+  const own = {};
+  const p: Patch<Dot, Pose> = {
+    ...patch<Dot, Pose>(1000, (_p, _s, st) => ({ x: st.keep(own, () => ({ v: 3 })).v }), {
+      writes: ['x'],
+    }),
+    velocity: (_p, _s, st) => ({ x: st.keep(own, () => ({ v: 0 })).v }),
+  };
+  const h = m.cue({
+    patch: p,
+    weight: (_s, st) => st.keep(p, () => () => 1)(),
+  });
+  m.sync(0);
+  m.probe(s);
+  expect(h.read(s, undefined)?.velocity).toBe(3);
 });

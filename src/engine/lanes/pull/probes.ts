@@ -1,11 +1,15 @@
 import type { Channel } from '../../../types.js';
-import { axesOf } from '../../fold/channels.js';
+import { axesOf, isVec } from '../../fold/channels.js';
 import { copySample } from '../../mix/debug/clone.js';
 import type { Subject } from '../../subject/subject.js';
+import type { Column } from './layout.js';
 import { valueAt } from './sample.js';
 import { written } from './written.js';
 
-/** One frame's pose of a subject, and whether it holds every channel or only those pulled. */
+/**
+ * One frame's pose of a subject, and whether it holds every channel or only those pulled. `order`
+ * says when the whole pose was read, and `orders` when a channel read apart from it was.
+ */
 export interface Sample {
   at: number;
   pose: Record<string, unknown>;
@@ -29,6 +33,14 @@ export class Probes {
   private readonly width: number;
   private readonly stride: number;
   private rows = new Float64Array(0);
+  /**
+   * By row, for each half and channel, when a `pull` last wrote that channel alone; 0 for never. It
+   * counts only where later than the half's own order, which is NaN for a half no probe noted whole.
+   * Apart from the rows and none until a pull needs it, so a probe never touches it.
+   */
+  private pulled = new Float64Array(0);
+  /** Whether each channel's values are arrays, which one axis alone does not say. */
+  private readonly arrays: readonly boolean[];
   /** Handed to a note on a head with no `probeOther`, and given to it where the note kept a value. */
   private spare: unknown[];
   /**
@@ -53,6 +65,7 @@ export class Probes {
     for (let i = 0; i < channels.length; i++)
       at[i + 1] = (at[i] as number) + axesOf(channels[i] as Channel<unknown>);
     this.layout = at;
+    this.arrays = channels.map((c) => Array.isArray(c.rest) || isVec(c));
     this.width = at[channels.length] as number;
     this.stride = 5 + 2 * this.width;
     this.noter = noterFor(names, at);
@@ -91,6 +104,58 @@ export class Probes {
       head.probeOther = other;
       this.given.set(head.probeRow, new WeakRef(other));
       this.spare = this.unkept();
+    }
+  }
+
+  /**
+   * Copies row `n` of a pull's columns into the head's row, over the same channels of what this frame
+   * has there. The numbers are read back from the columns, or from `pose` where those overlap.
+   */
+  notePulled(
+    head: Subject<unknown>,
+    columns: readonly Column[],
+    n: number,
+    pose: Record<string, unknown> | null,
+    clock: { readonly sampled: number },
+    order: number,
+  ): void {
+    const now = clock.sampled;
+    const rows = this.rowOf(head);
+    const row = head.probeRow;
+    const names = this.names.length;
+    const base = row * this.stride;
+    if ((row + 1) * 2 * names > this.pulled.length) {
+      const grown = new Float64Array((rows.length / this.stride) * 2 * names);
+      grown.set(this.pulled);
+      this.pulled = grown;
+    }
+    const pulled = this.pulled;
+    const other = head.probeOther;
+    if (rows[base] !== now) {
+      rows[base + 1] = rows[base] as number;
+      rows[base] = now;
+      const next = 1 - (rows[base + 2] as number);
+      rows[base + 2] = next;
+      rows[base + 3 + next] = Number.NaN;
+      const from = (2 * row + next) * names;
+      pulled.fill(0, from, from + names);
+      other?.fill(undefined, next * names, (next + 1) * names);
+    }
+    const half = rows[base + 2] as number;
+    const into = base + 5 + half * this.width;
+    for (const c of columns) {
+      const axes = c.axes;
+      if (axes === 0) continue;
+      const to = into + (this.layout[c.slot] as number);
+      if (pose === null)
+        for (let a = 0; a < axes; a++) rows[to + a] = c.out[n * axes + a] as number;
+      else {
+        const v = pose[c.key];
+        for (let a = 0; a < axes; a++)
+          rows[to + a] = Array.isArray(v) ? v[a] : typeof v === 'number' ? v : Number.NaN;
+      }
+      pulled[(2 * row + half) * names + c.slot] = order;
+      if (other !== null) other[half * names + c.slot] = undefined;
     }
   }
 
@@ -158,41 +223,52 @@ export class Probes {
     if (head === undefined || head.probeEpoch !== this.epoch || head.probeRow < 0) return;
     const base = head.probeRow * this.stride;
     const half = this.rows[base + 2] as number;
-    const at = this.rows[base] as number;
     const prevAt = this.rows[base + 1] as number;
-    out.push({
-      at,
-      pose: this.poseOf(head, half),
-      whole: true,
-      order: this.rows[base + 3 + half] ?? 0,
-    });
-    if (!Number.isNaN(prevAt))
-      out.push({
-        at: prevAt,
-        pose: this.poseOf(head, 1 - half),
-        whole: true,
-        order: this.rows[base + 4 - half] ?? 0,
-      });
+    out.push(this.sampleOf(head, half, this.rows[base] as number));
+    if (!Number.isNaN(prevAt)) out.push(this.sampleOf(head, 1 - half, prevAt));
   }
 
-  /** One half of a row as a pose: a channel with no number and no other value is left out. */
-  private poseOf(head: Subject<unknown>, half: number): Record<string, unknown> {
+  /**
+   * One half of a row as a pose. A channel with no number and no other value is left out of a whole
+   * pose; one a pull read so is there as undefined, and one no read gave is not.
+   */
+  private sampleOf(head: Subject<unknown>, half: number, at: number): Sample {
     const pose = Object.create(null) as Record<string, unknown>;
-    const from0 = head.probeRow * this.stride + 5 + half * this.width;
-    const other = head.probeOther;
-    const others = half * this.names.length;
-    for (let i = 0; i < this.names.length; i++) {
+    const base = head.probeRow * this.stride;
+    const from0 = base + 5 + half * this.width;
+    const order = this.rows[base + 3 + half] as number;
+    const whole = !Number.isNaN(order);
+    const names = this.names.length;
+    const others = half * names;
+    const pulled = (2 * head.probeRow + half) * names;
+    let orders: Map<string, number> | undefined;
+    for (let i = 0; i < names; i++) {
       const key = this.names[i] as string;
+      const read = this.pulled[pulled + i] ?? 0;
+      const apart = whole ? read > order : read > 0;
+      if (!whole && !apart) continue;
       const from = from0 + (this.layout[i] as number);
       const axes = (this.layout[i + 1] as number) - (this.layout[i] as number);
-      const kept = other?.[others + i];
+      if (apart) {
+        orders ??= new Map();
+        orders.set(key, read);
+        pose[key] = valueAt(this.rows, from, axes, this.arrays[i]);
+        continue;
+      }
+      const kept = head.probeOther?.[others + i];
       if (kept !== undefined) pose[key] = copySample(kept);
       else {
         const v = valueAt(this.rows, from, axes);
         if (v !== undefined) pose[key] = v;
       }
     }
-    return pose;
+    return {
+      at,
+      pose,
+      whole,
+      order: whole ? order : 0,
+      ...(orders === undefined ? {} : { orders }),
+    };
   }
 }
 

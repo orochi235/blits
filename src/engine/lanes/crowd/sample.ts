@@ -233,8 +233,8 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
  * where that sample changes nothing: one with a change to stamp, commit or let go of goes to the
  * general path, which samples it if and when a probe asks, as it would with no lanes. Without
  * history, a subject the pull under way reads for certain commits its timed due changes here, as
- * that read would at the same voice time (2026-11-21), noted in `early` for a pull that throws
- * before it to take back. A probe this frame already read keeps the
+ * that read would at the same voice time (2026-11-21), where releasing them runs none of the host's
+ * functions, noted in `early` for a pull that throws before it to take back. A probe this frame already read keeps the
  * value it read, as the general path's record would. The subject's voice time, delay and weight
  * are in `Arg`.
  */
@@ -268,14 +268,14 @@ export function move<I, O>(
     if (ms < 0) {
       const subject = lanes.subjectAt(slot);
       if (subject === absent) return;
-      // A probe at weight 0 met the subject without starting the motion: only a read starts it.
-      const starts = run.known(subject) === undefined;
-      if (starts && !(lanes.pulling !== 0 && lanes.readBy[slot] === lanes.pulling)) {
+      // A probe at weight 0 met the subject without starting the motion. Its own read starts it, even
+      // in a pull sure to make one: a start runs the host's `from` and shows at once in `read`.
+      const known = run.known(subject);
+      if (known === undefined) {
         lanes.late.push(slot);
         return;
       }
-      ms = run.slot(subject);
-      if (starts) lanes.early.started(run, ms, slot, voice.id, held);
+      ms = known;
       data[o + Row.MSLOT] = ms;
       lane.numbered(p, ms);
     }

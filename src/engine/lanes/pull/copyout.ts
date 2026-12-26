@@ -35,6 +35,12 @@ export function filled(ch: Laned, slot: number, held: unknown): number[] {
       return held;
     } catch {}
   }
+  if (start.length === 0 && !ch.spreads) {
+    // With no rest to copy, the channel's `copy` is handed the values, and may freeze what it makes.
+    const values = new Array<number>(axes);
+    for (let a = 0; a < axes; a++) values[a] = ch.values[base + a] as number;
+    return owned(ch.channel, values) as number[];
+  }
   const arr = ch.spreads ? [...start] : (owned(ch.channel, start) as number[]);
   for (let a = 0; a < axes; a++) arr[a] = ch.values[base + a] as number;
   return arr;

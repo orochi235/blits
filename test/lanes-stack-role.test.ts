@@ -178,3 +178,48 @@ it('clips an ordered member of a vec once where a role weighs its axes apart', (
   for (const [i, x] of layer([2, 1, 0], true).entries())
     expect(x).toBeCloseTo(want[i] as number, 9);
 });
+
+const hard = color(hardLight());
+/** A `vec` holding `hard`, and where in its axes that member starts. */
+const holding = (name: string): [typeof two, number] =>
+  name === 'heading'
+    ? [vec([angle(), hard] as const) as unknown as typeof two, 1]
+    : name === 'number'
+      ? [vec([sum(), hard] as const) as unknown as typeof two, 1]
+      : [vec([sum(), vec([angle(), hard] as const)] as const) as unknown as typeof two, 2];
+
+it.each(['heading', 'number', 'nested'].flatMap((n) => [false, true].map((l) => [n, l] as const)))(
+  'clips an ordered member of a vec once in a role, beside a %s, lanes %s',
+  (name, lanes) => {
+    const [channel, at] = holding(name);
+    const inputs = [0x0000ff, 0x00ff00, 0x808080].map((hex) => oklab(hex));
+    const mean = [0, 1, 2, 3].map((i) => inputs.reduce((n, v) => n + (v[i] as number) / 3, 0));
+    const layer = hard.scale?.(mean, 1) as number[];
+    const cells = [{ x: 0 }, { x: 1 }];
+    for (const order of [
+      [0, 1, 2],
+      [2, 1, 0],
+    ]) {
+      const m = mix<Cell, Record<string, number[]>>(kit({ c: channel }), { lanes });
+      m.sync(0);
+      for (const i of order) {
+        const c = new Array<number>((channel.rest as number[]).length).fill(0);
+        c[0] = 0.5;
+        (inputs[i] as number[]).forEach((x, a) => {
+          c[at + a] = x;
+        });
+        m.cue({ patch: lay(c), role: 'paint', subjects: cells, loop: true });
+      }
+      // The first read of a subject takes the general path; later ones its lane.
+      for (const t of [10, 20, 30]) {
+        m.sync(t);
+        for (const cell of cells) {
+          const got = m.probe(cell).c as number[];
+          expect(got[0]).toBeCloseTo(0.5, 9);
+          for (const [i, x] of layer.entries()) expect(got[at + i]).toBeCloseTo(x, 9);
+        }
+      }
+      m.close();
+    }
+  },
+);

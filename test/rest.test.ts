@@ -678,3 +678,48 @@ describe.each([true, false])('atRest after an aside, lanes %s', (lanes) => {
     },
   );
 });
+
+it.each([true, false])('compares nothing with rest in a pull made aside, lanes %s', (lanes) => {
+  type P = { x: number; y: number; tag: number };
+  let compared = 0;
+  const tag: Channel<number> = {
+    ...customRest(0),
+    equals: (a, b) => {
+      compared++;
+      return a === b;
+    },
+  };
+  const [a, b] = [{ id: 'a' }, { id: 'b' }];
+  const m = mix<Part, P>(kit<P>({ tag, x: sum(), y: sum() }), { lanes });
+  let inner = false;
+  let asides = 0;
+  const out = () => ({ x: new Float64Array(2), y: new Float64Array(2) });
+  const list = [b, a];
+  // A patch that steps plays off lanes.
+  const pulls = patch<Part, P, object>(
+    1000,
+    () => {
+      if (!inner) {
+        inner = true;
+        const before = compared;
+        m.pull(list, out());
+        expect(compared).toBe(before);
+        asides++;
+        inner = false;
+      }
+      return { y: 1 };
+    },
+    { writes: ['y'], state: () => ({}), step: () => {} },
+  );
+  m.sync(0);
+  m.atRest(a);
+  m.cue({ patch: keys(1000, [{ at: 0, delta: { x: 1 } }]), subjects: [a, b], loop: true });
+  m.cue({ patch: pulls, subjects: [a], loop: true });
+  for (const t of [16, 32, 48, 64]) {
+    m.sync(t);
+    m.probe(b);
+    m.probe(a);
+  }
+  expect(asides).toBeGreaterThan(3);
+  expect(compared).toBeGreaterThan(0);
+});

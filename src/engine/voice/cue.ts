@@ -47,7 +47,7 @@ import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
 import { unpark } from './phase.js';
 import { changed } from './records/chain.js';
 import { begin, openWaiting, patchKeeps } from './records/held.js';
-import { checkReplaces, type Replacing, replace, replacing } from './replaces.js';
+import { checkLoans, checkReplaces, type Replacing, replace, replacing } from './replaces.js';
 import { cuedById, motionOwner } from './stagger/strays.js';
 import { type Controls, Voice } from './voice.js';
 
@@ -217,6 +217,8 @@ function take<I, O>(
     const rehearsed = places && !mix.projecting && floorsMayMove(mix, voices);
     if (!rehearsed && owner?.fitting) trialFit(mix, owner, voices);
     const taking = replacing(mix, all);
+    if (taking !== undefined && !mix.projecting && !transport.replaying)
+      checkLoans(mix, all, taking);
     if (rehearsed) rehearse(mix, voices, parts, taking, own);
     enter(mix, owner, voices, taking);
     const handles = voices.map((voice) => taken(mix, voice, own));

@@ -58,6 +58,9 @@ DevTools extension's are in their READMEs.
   (2026-11-21), reopening `6510b1b8`'s rule that a fill changes no motion state for that case
   alone: only for a subject the pull is certain to read, and only changes already timed. Results
   stay the same to the bit, lanes on or off, with seeks and replays (`bench/same.sh`).
+  Nor does it start a motion ahead of its row, or commit a change whose release calls the host, by a function
+  `ms`, `bounds` or easing (2026-12-25, scour `core.lanes.pull.pull` D45, D47, D48): an earlier row could read
+  that start, and what a host's function did or threw could not be taken back.
 - **The two seek-back changes in `3fd3eac` stand** (2026-10-18): `weightOf` reads 0 after a seek
   back until the subject is probed again, and a write to the handle of a voice waiting for its cue
   after a seek back is ignored.
@@ -175,6 +178,10 @@ DevTools extension's are in their READMEs.
   Its voices share one set of stretches, so a cue on a channel of other turns, space or known kind is refused
   from the first cue, on any mix, not from the first read, and the last cue does not win. A channel with no rest is a line of a kind
   it does not say. Once its voices have left and it holds no run, the patch may move to another channel.
+- **Two voices that replace cannot share an unread motion patch on one subject where either took a velocity** (2026-12-25, scour
+  `core.voice.cue` D43). The patch keeps one run a subject, which starts at one velocity, so the later cue wrote over what the
+  earlier took. Summing them was the other choice, and counts the sum twice where both voices fold the run. The later cue is refused
+  whole, on any mix. A voice the cue takes out does not count, and the tape plays again what was taken without asking.
 - **`keyOf` is asked for a subject's key once, and the mix keeps it** (2026-12-23, scour `core.voice.records.held` D15).
   Keys are unique for the session, so one answer stands. Paging and letting go of a subject file by the key it
   was met under, even where the host's registry has forgotten it since. A `keyOf` that throws is asked again.
@@ -287,6 +294,8 @@ DevTools extension's are in their READMEs.
     In the row that threw, a motion the read reached before the throw keeps what it committed, and one after
     it is put back, as with lanes off (2026-12-24, `core.lanes.pull.copyout` D9 and D10). A read inside the pull
     counts the same way, up to where it threw. A nested pull that threw used to count as reading its whole list.
+    The rows before the one that threw are in the host's arrays, so a retarget leaves from them (2026-12-25, scour
+    `core.lanes.pull.pull` D42).
   - **A child sought back after its end reports the `coast` it has yet to reach** (`core.time.map` D38), as a voice with
     no owner does: `crossing` cuts history at the newest rebuild along the whole chain, not only the topmost owner's.
   - **A Bézier whose f32-packed curve strays from its f64 one runs on the CPU** (`core.gpu.wgsl.authored` D42):
@@ -491,6 +500,13 @@ DevTools extension's are in their READMEs.
   D50; not built yet). A jump on the first frame defeats `from: 'current'`, whatever phase the remap starts at.
 - **GPU drop timing is to page under a stream of its own** (2026-12-24, the agent's call, scour `core.gpu.table` D21; not
   built yet). It adds a member to the public `PagedStream`, which a store that switches over every member has to take.
+- **A role on a `vec` clips an ordered member's color once, as the channel alone does** (2026-12-25, scour
+  `core.lanes.pull.probes` D29): its members travel in OKLab and only the finished layer is held to sRGB, so
+  the color does not depend on their order, or on whether the subject is on lanes.
+- **A `pull` is remembered for a retarget only by the channels it wrote** (2026-12-25, scour `core.lanes.pull.pull`
+  D43, D44): what a voice leaves `from: 'current'` is what the host was shown, and a host shown one column was
+  shown nothing of the others, so those come from this frame's fold. `Probes` keeps when each was pulled, apart
+  from the rows a probe writes, so a probe costs what it did.
 
 ## Source layout
 

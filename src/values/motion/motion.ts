@@ -215,6 +215,7 @@ abstract class StockShape<I, V extends Value> {
 class SpringShape<I, V extends Value> extends StockShape<I, V> implements Shape<I> {
   readonly ease = undefined;
   readonly ms = undefined;
+  readonly calls = false;
   private readonly motion: MotionSpec;
   constructor(
     readonly law: readonly number[],
@@ -243,6 +244,7 @@ class SpringShape<I, V extends Value> extends StockShape<I, V> implements Shape<
 class GlideShape<I, V extends Value> extends StockShape<I, V> implements Shape<I> {
   readonly ease = undefined;
   readonly ms = undefined;
+  readonly calls: boolean;
   private readonly motion: MotionSpec;
   private readonly limits: PerSubject<I, readonly [min: V, max: V]> | undefined;
   constructor(
@@ -257,6 +259,7 @@ class GlideShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
   ) {
     super(opts.from, opts.velocity);
     this.limits = opts.bounds;
+    this.calls = typeof opts.bounds === 'function';
     this.motion = motion;
   }
   spec(): MotionSpec {
@@ -368,6 +371,7 @@ function easingSnapshot(easing: Easing): Easing {
 class TweenShape<I, V extends Value> extends StockShape<I, V> implements Shape<I> {
   readonly law = EASED_LAW;
   readonly ease: Curve;
+  readonly calls: boolean;
   private readonly easing: Easing;
   private readonly length: PerSubject<I, number>;
   constructor(opts: {
@@ -380,6 +384,7 @@ class TweenShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
     this.easing = easingSnapshot(opts.ease ?? 'ease');
     this.ease = curve(this.easing);
     this.length = opts.ms;
+    this.calls = typeof opts.ms === 'function' || typeof opts.ease === 'function';
   }
   spec(): MotionSpec {
     const ms = this.length;

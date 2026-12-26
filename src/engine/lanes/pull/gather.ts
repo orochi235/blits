@@ -66,7 +66,9 @@ export function gatherRole<I, O>(lanes: Lanes<I, O>, g: Role<I, O>): void {
       for (let p = 0; p < list.length; p++) {
         const slot = list[p] as number;
         if (b !== null && !inside(b, slot, fills)) {
-          meetRole(lanes, g, slot);
+          // A member at weight 0 holds its role's place, though not before its subject has started.
+          const raw = lane.elapsedNow - (lane.data[p * Row.STRIDE + Row.DELAY] as number);
+          if (voice.shownAt(raw, lanes.now) >= 0) meetRole(lanes, g, slot);
           leave(lanes, lane, p, slot);
           continue;
         }
@@ -150,7 +152,11 @@ function gatherInto<I, O>(
   const taken = takenAt[slot] as number;
   const total = taken + w;
   const u = w / total;
-  if (taken === 0 && ch.role !== undefined) value = ch.role.first(value as ArrayLike<number>);
+  if (taken === 0) {
+    if (ch.role !== undefined) value = ch.role.first(value as ArrayLike<number>);
+    // Widened as a voice of its own is, never by the channel's `lerp`, which drops signed coverage.
+    if (ch.widen !== null) value = ch.widen(value as ArrayLike<number>, WIDENED);
+  }
   if (ch.turn > 0) gatherTurn(g, k, lanes.cap, slot, lanes.intoMember, value as number, w);
   else if (ch.turns !== null) {
     gatherTurns(g, ch, lanes.cap, slot, lanes.intoMember, value, w);
@@ -468,7 +474,8 @@ export function gate<I, O>(this: Lanes<I, O>, ch: Laned, slot: number): boolean 
   const on = this.host.passes(band === 0 ? undefined : band === 1, w);
   const next = on ? 1 : 2;
   if (band !== next) {
-    bands[i] = next;
+    // A channel `writes` names twice crosses in every place it has: `indexOf` finds only the first.
+    for (let j = i; j < bands.length; j++) if (lane.chans[j] === ch) bands[j] = next;
     this.host.banded(rec, slot);
   }
   return on;
