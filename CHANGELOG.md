@@ -16,6 +16,17 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A subject a `fling` catches past an edge follows the drag exactly on the way in, and stays put on the way out.** One caught just
   short of `give` barely moved, while one just past it followed the pointer.
 
+### Fixed
+
+- **A cue into a span still held to its anchor is fitted as if the span had yet to run.** Where the span's owner had moved on past where
+  the span waited, the fit counted time the span had not played, and could start the cue late or shorten it.
+
+- **An arc's enter raised back to its held pose shows the pose it had there.** Where a fade had let it play on and its `rate` changed past
+  that point, the pose was read off the new rate, until the clock ran back. A `probe` before the next sync is right too.
+
+- **A child anchored by its fade in starts that fade its full length before the mark, across a change to its owner's clock.** A `rate`,
+  `ramp` or `seek` of the owner between the two, or after the mark, had the fade's start read off the owner's clock as it runs now.
+
 ## 3.1.1
 
 ### Fixed

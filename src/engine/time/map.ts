@@ -1,4 +1,4 @@
-import { childSpeed, ownTimeFor } from '../../values/motion/easing/remap.js';
+import { childSpeed, childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import {
   backWith,
@@ -736,6 +736,30 @@ function datedFrom<I, O>(
   const read = elapsedAt(voice, from, moment.made);
   if (elapsed >= read) return from;
   return from - Math.max(0, datedOn(voice, read, from, moment, since) - at);
+}
+
+/**
+ * What the children of `owner` read at mix time `at`, by the clocks it ran on then: before it opened, back
+ * from there on the one it opened on, as `datedFrom` dates that. An owner that ran back past its start
+ * reads on as well.
+ */
+export function ownerRead<I, O>(owner: Voice<I, O>, at: number): number {
+  const above = owner.owner;
+  const opened = openedAt(owner);
+  let then = at;
+  if (at < opened) {
+    const floor = floorOf(owner);
+    const read = at < floor ? elapsedAt(owner, floor, true) : Number.NEGATIVE_INFINITY;
+    // A clock an anchor held it on had stood still until then.
+    if (read > Number.NEGATIVE_INFINITY)
+      then -= Math.max(0, floor - datedOn(owner, read, floor, BEFORE));
+  }
+  const t = above === null ? then : ownerRead(above, then);
+  const clock =
+    at < opened
+      ? clockAt(owner, above === null ? opened : ownerReadingAt(above, opened, true), opened, true)
+      : clockAt(owner, t, at);
+  return childTimeFor(owner, elapsedWith(clock, t));
 }
 
 /** The mix time a voice first read anything; Infinity where it has yet to and won't by its controls now. */

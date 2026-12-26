@@ -56,6 +56,32 @@ describe('spans', () => {
     expect(startOf(m, 'skip')).toEqual([0]);
   });
 
+  it.each([false, true])(
+    'fits a cue into a span still held to a mark as one that has yet to run (nested %s)',
+    (nested) => {
+      const cued = (sought: boolean) => {
+        const m = mix<Row, Pose>(K);
+        m.sync(0);
+        const owner = m.owns({});
+        m.cue({ patch: write(1000), start: 300, name: 'bell', score: 's' });
+        m.sync(100);
+        owner.rate = 0;
+        const start = { with: { name: 'bell', score: 's' } };
+        const held = m.span({ duration: 200, owner, anchor: { start } });
+        const s = nested ? m.span({ duration: 200, owner: held }) : held;
+        m.sync(200);
+        if (sought) owner.seek(180, { state: 'keep' });
+        // Run on in the same frame, before a sync places the span again.
+        owner.rate = 1;
+        m.cue({ patch: write(150), owner: s, priority: 'required', name: 'late' });
+        m.sync(210);
+        return [s.result, startOf(m, 'late'), ends(m, 'late')];
+      };
+      expect(cued(false)[1]).toEqual([300]);
+      expect(cued(true)).toEqual(cued(false));
+    },
+  );
+
   it('keeps a nested span in the layout when a sibling cannot fit', () => {
     const m = mix<Row, Pose>(K);
     m.sync(0);
