@@ -8,7 +8,7 @@ export interface RoleTravel {
   /** The first member's value as the role holds it: a stack as its one color. */
   first(value: ArrayLike<number>): ArrayLike<number>;
   /** How each later member travels in; absent where the channel's `lerp` does it. */
-  readonly travel?: Channel<number[]>['lerp'];
+  readonly travel?: Channel<number[]>['lerp'] | undefined;
 }
 
 /**
@@ -18,7 +18,8 @@ export interface RoleTravel {
 export function roleTravelOf(channel: Channel<unknown>): RoleTravel | undefined {
   const ordered = orderedRole(channel);
   if (ordered !== undefined) return ordered;
-  const held = (membersOf(channel) ?? []).filter((m) => m.role !== undefined);
+  const members = membersOf(channel) ?? [];
+  const held = members.filter((m) => m.role !== undefined);
   if (held.length === 0) return undefined;
   return {
     first(value) {
@@ -32,5 +33,23 @@ export function roleTravelOf(channel: Channel<unknown>): RoleTravel | undefined 
       }
       return out;
     },
+    // The `vec`'s own `lerp` would lay an ordered member's layer at every step, clipping each one.
+    travel: held.every((m) => m.role?.travel === undefined)
+      ? undefined
+      : (a, b, u) => {
+          const out: number[] = [];
+          for (const m of members) {
+            const { of } = m;
+            if (!m.array) {
+              const rest = (of.rest as number | undefined) ?? 0;
+              out[m.at] = of.lerp(a[m.at] ?? rest, b[m.at] ?? rest, u) as number;
+              continue;
+            }
+            const travel = m.role?.travel ?? (of as Channel<number[]>).lerp;
+            const part = travel(memberValue(m, a), memberValue(m, b), u);
+            for (let i = 0; i < m.axes; i++) out[m.at + i] = part[i] ?? 0;
+          }
+          return out;
+        },
   };
 }

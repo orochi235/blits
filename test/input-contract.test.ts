@@ -1,4 +1,5 @@
 import { runInNewContext } from 'node:vm';
+import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { track } from '../src/fling.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
@@ -30,6 +31,7 @@ import {
   vec,
   wave,
 } from '../src/index.js';
+import { motionOf } from '../src/values/motion/motion.js';
 
 // Numbers are refused where they are given, never each frame (docs/decisions.md, Behavior): one row
 // per constructor and option refused, with the message it throws.
@@ -368,6 +370,78 @@ it('refuses a shared motion cue on a channel of other arithmetic while a voice p
         expect(b.probe(part).x).toBeCloseTo(second === 'turn' ? 0 : 180);
       }
     }
+});
+
+describe('two voices that replace, on one motion patch', () => {
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  const still = () => spring<Part, Pose>('x', { from: 0, to: 0 });
+  const flung = () => glide<Part, Pose>('x', { from: 0, velocity: 300 });
+  /** A mix with a glide tagged `k` moving on both subjects. */
+  const moving = () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape: createHistory } });
+    m.sync(0);
+    m.cue({ patch: flung(), subjects: [a, b], tags: ['k'] });
+    m.probe(a);
+    m.probe(b);
+    return m;
+  };
+  const told = /give each a patch of its own/;
+  const over = (patch: ReturnType<typeof still>, tag: string, s = a) => ({
+    patch,
+    subjects: [s],
+    replaces: tag,
+    duration: 100,
+  });
+
+  it.each([
+    ['k', 'none'],
+    ['none', 'k'],
+  ])('are refused in one arc on a subject either takes a velocity on: %s, %s', (first, second) => {
+    const m = moving();
+    const patch = still();
+    expect(() => m.arc({ enter: [over(patch, first), over(patch, second)] })).toThrow(told);
+    expect([m.voices().length, m.voices('k')[0]?.state]).toEqual([1, 'live']);
+    expect(motionOf<Part>(patch)?.loanFor(a)).toBeUndefined();
+  });
+
+  it.each([
+    ['k', 'none'],
+    ['none', 'k'],
+  ])('are refused in two cues: %s, %s', (first, second) => {
+    const m = moving();
+    const patch = still();
+    const kept = m.cue(over(patch, first));
+    expect(() => m.cue(over(patch, second))).toThrow(told);
+    m.probe(a);
+    expect(kept.read(a, 0)?.velocity).toBeCloseTo(first === 'k' ? 300 : 0, 6);
+  });
+
+  it('are refused on two mixes', () => {
+    const patch = still();
+    moving().cue(over(patch, 'k'));
+    const other = moving();
+    expect(() => other.cue(over(patch, 'none'))).toThrow(told);
+  });
+
+  it('are taken on two subjects, where neither took a velocity, and where the first has left', () => {
+    const m = moving();
+    const patch = still();
+    const first = m.cue(over(patch, 'k'));
+    m.cue(over(patch, 'k', b));
+    first.fade({ over: 0 });
+    m.sync(16);
+    m.cue(over(patch, 'none'));
+    const none = still();
+    m.cue(over(none, 'none'));
+    m.cue(over(none, 'none'));
+    const taken = m.voices().length;
+    m.sync(32);
+    m.seek(0);
+    m.sync(48);
+    m.sync(64);
+    expect(m.voices().length).toBe(taken);
+  });
 });
 
 it('refuses a channel whose scale could never run, having no rest to fade toward', () => {

@@ -71,6 +71,12 @@ export class Trail<I> {
     return staged;
   }
 
+  /** How many rows the pull under way has written, from its first. */
+  get through(): number {
+    return this.reading.at(-1)?.rows ?? 0;
+  }
+
+  /** Notes that the pull under way has written its first `rows` rows. */
   readThrough(rows: number): void {
     const call = this.reading.at(-1);
     if (call !== undefined) call.rows = rows;

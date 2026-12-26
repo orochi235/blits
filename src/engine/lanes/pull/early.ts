@@ -11,7 +11,7 @@ const enum At {
   SLOT = 0,
   /** Its number in the patch. */
   MS = 1,
-  /** Where its run starts in `nums`, or -1 for a motion the fill started. */
+  /** Where its run starts in `nums`. */
   NUMS = 2,
   /** Where its `Ref`s start in `refs`. */
   REFS = 3,
@@ -53,11 +53,6 @@ export class Early<I> {
   private numsEnd = 0;
   private readonly refs: unknown[] = [];
   private refsEnd = 0;
-
-  /** Notes that `voice`'s fill started the motion of the subject at `slot`, as its number `ms`. */
-  started(run: Motions<I>, ms: number, slot: number, voice: number, held: Subject<unknown>): void {
-    this.enter(run, ms, slot, voice, held, -1, 0);
-  }
 
   /** Keeps subject `ms`'s run and what is waiting for it, before a sample applies its due changes. */
   keep(run: Motions<I>, ms: number, slot: number, voice: number, held: Subject<unknown>): void {
@@ -127,8 +122,7 @@ export class Early<I> {
       if (!sameSubject(lanes.numbers.subject(slot), run.numbers.subject(ms))) continue;
       lanes.unsampled(run, ms, at[o + At.VOICE] as number);
       const nums = at[o + At.NUMS] as number;
-      if (nums < 0) run.unstart(ms);
-      else this.putBack(run, ms, nums, at[o + At.REFS] as number, at[o + At.WAITING] as number);
+      this.putBack(run, ms, nums, at[o + At.REFS] as number, at[o + At.WAITING] as number);
     }
   }
 

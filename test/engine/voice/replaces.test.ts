@@ -4,7 +4,7 @@ import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import type { Handle } from '../../../src/types.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
-import { keys } from '../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
   x: number;
@@ -233,7 +233,7 @@ describe('replaces', () => {
     expect(motionOf<Part>(first.patch)?.loanFor(a)?.velocity[0]).toBeCloseTo(had, 9);
     expect(motionOf<Part>(second.patch)?.loanFor(a)).toBeUndefined();
     // The arc and its second voice.
-    expect(m.voices()).toHaveLength(2);
+    expect(m.voices().length).toBe(2);
   });
 
   it('plays the same after a seek back before its cue and forward again', () => {
@@ -616,4 +616,75 @@ it('refuses a replacement with an out-only anchor', () => {
     m.cue({ patch: flung(0), subjects: [a], replaces: 'k', anchor: { out: 500 } }),
   ).toThrow(/starts at its cue/);
   expect(old.state).not.toBe('done');
+});
+
+it('refuses a cue made by the velocity callback a replacement reads', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const nested = () => m.cue({ patch: flung(0), subjects: [a] });
+  const old = m.cue({
+    patch: {
+      ...patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+      velocity: () => {
+        nested();
+        return { x: 5 };
+      },
+    },
+    subjects: [a],
+    tags: ['k'],
+  });
+  frame(m, 0, a);
+  expect(() => m.cue({ patch: flung(0), subjects: [a], replaces: 'k' })).toThrow(
+    /cannot cue inside/,
+  );
+  expect([old.state, m.voices().length]).toEqual(['live', 1]);
+  // The read is over, so a cue of the host's own goes in.
+  nested();
+  expect(m.voices().length).toBe(2);
+});
+
+describe('a donor cued in the same moment under an owner', () => {
+  type M = Mixer<Part, Pose>;
+  const a = { id: 'a' };
+  const made = () => mix<Part, Pose>(K) as unknown as M;
+  /** The speed a spring replacing a glide just cued beside it takes from it. */
+  const taken = (m: M, owner: ReturnType<M['owns']>) => {
+    const by = { subjects: [a], owner };
+    m.cue({ patch: glide<Part, Pose>('x', { from: 0, velocity: 300 }), tags: ['k'], ...by });
+    const patch = spring<Part, Pose>('x', { from: 0, to: 0 });
+    const next = m.cue({ patch, replaces: 'k', ...by });
+    m.probe(a);
+    return speed(next, a, 0);
+  };
+
+  it.each([
+    ['cued with it', (m: M) => m.owns({}), 0],
+    ['under way', (m: M) => m.owns({}), 48],
+    ['held by another', (m: M) => m.owns({ owner: m.owns({}) }), 48],
+  ])('lends the velocity it starts at, under one %s', (_name, own, wait) => {
+    const m = made();
+    m.sync(0);
+    const owner = own(m);
+    m.sync(wait);
+    expect(taken(m, owner)).toBeCloseTo(300, 9);
+  });
+
+  it('lends nothing where its owner has yet to start', () => {
+    const m = made();
+    m.sync(0);
+    const by = { subjects: [a] };
+    m.cue({
+      patch: glide<Part, Pose>('x', { from: 0, velocity: 300 }),
+      tags: ['k'],
+      owner: m.owns({ start: 500 }),
+      ...by,
+    });
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      replaces: 'k',
+      ...by,
+    });
+    m.probe(a);
+    expect(speed(next, a, 0)).toBe(0);
+  });
 });

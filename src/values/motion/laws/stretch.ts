@@ -143,6 +143,8 @@ export interface MotionOwner {
   writable(motion: object, what: string): boolean;
   /** How many voices of the mix play `motion`. */
   playing(motion: object): number;
+  /** Whether a voice of the mix cued with `replaces` plays `motion` on `subject`. */
+  replaced(motion: object, subject: unknown): boolean;
 }
 
 /** What a mix keeping copies of a patch's stretches is told, with the subject's number. */
@@ -191,6 +193,8 @@ export interface Shape<I> {
   law: readonly number[];
   /** Whether every subject's value is a number; undefined where that depends on the subject. */
   scalarEvery(): boolean | undefined;
+  /** Whether releasing a change runs a function of the host's: its `ms`, `bounds` or easing. */
+  readonly calls: boolean;
   /** A tween's easing, which its law cannot hold; undefined, but present, on every other shape. */
   ease: Curve | undefined;
   /** A tween's ms for a stretch the subject starts now; undefined, but present, on the rest. */

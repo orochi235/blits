@@ -271,3 +271,19 @@ describe("ink()'s lerp", () => {
       }
   });
 });
+
+it.each([false, true])('sums a role’s signed coverage as a voice’s, lanes %s', (lanes) => {
+  const cells = [{ id: 'a' }, { id: 'b' }];
+  const m = mix<Part, Pose>(kit<Pose>({ tint: ink() }), { lanes });
+  m.sync(0);
+  m.cue({ patch: holds([0.2, 0.4, 0.1, -3]), loop: true, role: 'only' });
+  m.cue({ patch: holds([0.5, 0, 0, 5]), loop: true });
+  for (const t of [10, 20, 30]) {
+    m.sync(t);
+    for (const s of cells) {
+      const { tint } = m.probe(s);
+      const want = [0.7, 0.4, 0.1, Math.hypot(0.4, 0.1), 2];
+      for (const [i, x] of want.entries()) expect(tint[i]).toBeCloseTo(x, 9);
+    }
+  }
+});

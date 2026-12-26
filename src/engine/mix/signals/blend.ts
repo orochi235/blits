@@ -215,9 +215,17 @@ export function blended<I, O>(
     capping = cell.frame === frame ? cell.capping : true;
     gap = cell.frame === frame ? cell.gap : Math.max(0, timestamp - cell.timestamp);
   }
+  // As `capped`, written out: called each read, that was not inlined here and boxed what it
+  // returned, `blend` 10,000×3 157 kB a frame.
+  let dt = gap;
+  if (capping) {
+    const cap = this.opts.maxDt;
+    if (this.reducedNow) dt = Number.POSITIVE_INFINITY;
+    else if (cap !== undefined && gap > cap) dt = cap;
+  }
   let k: number;
   try {
-    k = of.by(subject, new SelectorSetting(timestamp, gap, from, capping ? this : null));
+    k = of.by(subject, new SelectorSetting(timestamp, dt, from));
   } finally {
     if (!this.projecting && (reading.kept !== kept || (of.restoring && cell === undefined)))
       this.shareKept(
@@ -263,13 +271,8 @@ export function blendedAhead<I, O>(
   const cell = of.reads.get(subject);
   if (cell?.frame === mix.frame) return shareOf(cell.value, i, of.stops);
   const { timestamp } = setting;
-  const gap = cell === undefined ? setting.dt : Math.max(0, timestamp - cell.timestamp);
-  const capping = cell === undefined ? null : mix;
-  return shareOf(
-    of.by(subject, new SelectorSetting(timestamp, gap, setting, capping)),
-    i,
-    of.stops,
-  );
+  const dt = cell === undefined ? setting.dt : mix.capped(Math.max(0, timestamp - cell.timestamp));
+  return shareOf(of.by(subject, new SelectorSetting(timestamp, dt, setting)), i, of.stops);
 }
 
 /** What `laneRead` answers where lanes made no read yet: no share is negative, while NaN is a read. */

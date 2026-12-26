@@ -254,7 +254,7 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
       axes: n.axes,
       values: new Float64Array(lanes.cap * n.axes),
       start: typeof rest === 'number' ? [] : rest,
-      spreads: typeof rest === 'number' || spreads(channel, rest),
+      spreads: typeof rest === 'number' ? channel.copy === undefined : spreads(channel, rest),
       index: lanes.laned.length,
     };
     lanes.laned.push(ch);

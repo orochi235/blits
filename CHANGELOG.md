@@ -16,6 +16,55 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A subject a `fling` catches past an edge follows the drag exactly on the way in, and stays put on the way out.** One caught just
   short of `give` barely moved, while one just past it followed the pointer.
 
+### Fixed
+
+- **On lanes, a role's member outside its `around` bound holds the role's place only once its subject has started.** One whose
+  `stagger` had yet to let the subject in put the role at its own place in the order, so rotations cued between the role's members
+  composed the other way round than with lanes off.
+
+- **A `last` channel a patch's `writes` names twice crosses the mix's `band` in both places on lanes.** Only the first was switched
+  off, so the value came back at a weight inside the band once the subject left its lane.
+
+- **A role on an `ink()` channel sums the signed coverage of the first color written into it on lanes.** A negative coverage was
+  dropped there with its color, so the pose changed as its subject moved onto lanes.
+
+- **A `last` channel's own `copy` makes the arrays a pose holds on lanes too.** `color(last())` with a `copy` that freezes or registers
+  what it makes gave a plain, writable array the `copy` never saw once its subject moved onto lanes.
+
+- **A role on a `vec` holding an ordered blend mode blends its members' colors before clipping them.** In `vec([angle(), color(hardLight())])`
+  each member after the first was blended with a color already clipped to sRGB, so a role of three or more gave another color on lanes than
+  off, and beside a plain number a clipped one on both. The colors of such a role change where a blend leaves sRGB.
+
+- **A `pull` a patch makes inside a read of one of its subjects compares nothing with rest on lanes, as off them.** A row served by a
+  warm lane still ran the channels' `equals`, so an `equals` that throws broke that pull only when the lane was warm.
+
+- **A `pull` that throws partway is remembered for the rows it wrote before the throw.** The first voice cued `from: 'current'`
+  after one took those subjects from the pull before it, at no speed or the speed they had then, though the host already held the newer numbers.
+
+- **A `pull` is remembered only for the channels it wrote, whichever path served the row.** A voice cued `from: 'current'` could leave
+  from a value the host was never given: under `retargets: true`, or from the second such voice on, a row read off lanes was kept
+  whole, so a channel the `pull` left out started from that frame, and a `pull` with no columns hid the last one that wrote a number.
+
+- **A `pull` starts a motion, and calls a function `ms`, `bounds` or easing for a retarget, only as it reads that subject's row, with lanes
+  on as off.** Lanes did both for every row before writing the first, so an earlier row's patch could `read` a spring not started yet, and
+  a `ms` that threw for one subject left the rows before it unwritten. A pull that then threw could undo a motion its own `from` had read.
+
+- **A `velocity` callback, and a weight read outside a frame, see an object two `keep` entries share as one object.** Each entry was
+  copied by itself for the read, so a change made through one was missed through the other, and the velocity came out of the old value.
+
+- **A copy of the setting a blend's selector is given, as `{ ...setting }` makes, holds its `dt`.** It was undefined in the copy, so a
+  selector that passed the copy on to a smoothing step got NaN.
+
+- **A `replaces` cue refuses a change to the mix from a callback it reads the old voice's velocity through.** A donor's `velocity`
+  could call `mix.cue` there, and that voice stayed in the mix even where the replacement was then refused.
+
+- **A `replaces` cue takes the starting velocity of a voice cued in the same moment under an owner.** It took none, though it takes
+  that of one no owner holds, so the subject lost its speed at the handoff.
+
+- **A `replaces` cue is refused where another voice that replaces plays the same motion patch on its subject and either took a
+  velocity there.** The later cue wrote over what the earlier had taken, so a voice started without the speed of the one it replaced.
+  Two parts of one arc did this as two cues did. Give each a patch of its own.
+
 ## 3.1.1
 
 ### Fixed

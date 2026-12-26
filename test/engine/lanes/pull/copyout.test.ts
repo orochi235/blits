@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { kit, last, mul, sum, vec } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import type { Channel } from '../../../../src/types.js';
 import { color, ink, oklab } from '../../../../src/values/color/color.js';
 import { keys } from '../../../../src/values/motion/patch.js';
 
@@ -257,3 +258,43 @@ it.each([
     vi.unstubAllGlobals();
   }
 });
+
+it.each([
+  [true, true],
+  [true, false],
+  [false, true],
+])(
+  'hands a replacing channel’s own copy its values, lanes %s, generated copy %s',
+  async (lanes, made) => {
+    const mix = await freshMix(made);
+    try {
+      type Poses = { tint?: readonly number[] };
+      const channel = color(last()) as Channel<readonly number[]>;
+      const given: number[][] = [];
+      const known = new WeakSet<readonly number[]>();
+      channel.copy = (v) => {
+        given.push([...v]);
+        const out = Object.freeze([...v]);
+        known.add(out);
+        return out;
+      };
+      const m = mix<Part, Poses>(kit<Poses>({ tint: channel }), { lanes });
+      const gray = oklab(0x707070);
+      m.cue({ patch: keys(1000, [{ at: 0, delta: { tint: gray } }]), loop: true });
+      const parts = Array.from({ length: 16 }, (_, id) => ({ id }));
+      const out = m.pose();
+      for (const t of [0, 10, 20]) {
+        m.sync(t);
+        for (const s of parts)
+          for (const { tint } of [m.probe(s), m.probe(s, out)]) {
+            expect(tint).toEqual([...gray]);
+            expect(known.has(tint as readonly number[])).toBe(true);
+          }
+      }
+      for (const v of given) expect(v).toEqual([...gray]);
+      expect(lanedIn(m)).toEqual(lanes ? ['tint'] : []);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);
