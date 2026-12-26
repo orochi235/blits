@@ -227,7 +227,20 @@ function pullBatch<I, O>(
   let done = false;
   try {
     try {
-      readAll(mix, list, columns, batch, live, current, since, whole, readSubjects, trail, staged);
+      readAll(
+        mix,
+        list,
+        columns,
+        batch,
+        live,
+        current,
+        since,
+        whole,
+        overlapping,
+        readSubjects,
+        trail,
+        staged,
+      );
       done = true;
     } finally {
       if (lanes !== null) {
@@ -303,6 +316,7 @@ function readAll<I, O>(
   current: boolean,
   since: number,
   whole: boolean,
+  overlapping: boolean,
   readSubjects?: I[],
   trail?: Trail<I> | null,
   staged?: readonly Float64Array[],
@@ -314,6 +328,9 @@ function readAll<I, O>(
   const relinks = mix.relinks;
   // Every subject read from the lanes, at the positions it had last time, goes in one run.
   const runs = live && whole;
+  // The host has the columns and no more, so that is all a retarget may take from this pull: the
+  // trail has them until one asks for poses. A column of no width holds no number to leave from.
+  const keeps = mix.wantsPose && live && !mix.projecting && columns.some((c) => c.axes > 0);
   let lanePose: Values | undefined;
   for (let n = 0; n < size; n++) {
     const ready = runs && !mix.wantsPose && version === mix.version && relinks === mix.relinks;
@@ -415,8 +432,14 @@ function readAll<I, O>(
         writeValue(col, pose[col.key], n, staged[c]);
       }
     trail?.readThrough(n + 1);
-    if (!inside) mix.keep(subject, pose as O, scratch, head);
-    else if (mix.moving) outdate(mix, head);
+    if (!inside) {
+      if (keeps) {
+        mix.probes ??= new Probes(mix.names, mix.channels);
+        const order = ++mix.sampleOrder;
+        const from = overlapping ? pose : null;
+        mix.probes.notePulled(head as Subject<unknown>, columns, n, from, mix, order);
+      }
+    } else if (mix.moving) outdate(mix, head);
     if (stampsRest(mix, inside)) stampRest(mix, subject, pose as O);
     if (!live && !mix.projecting) readEarly(mix, subject);
   }

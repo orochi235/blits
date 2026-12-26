@@ -41,6 +41,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A `pull` that throws partway is remembered for the rows it wrote before the throw.** The first voice cued `from: 'current'`
   after one took those subjects from the pull before it, at no speed or the speed they had then, though the host already held the newer numbers.
 
+- **A `pull` is remembered only for the channels it wrote, whichever path served the row.** A voice cued `from: 'current'` could leave
+  from a value the host was never given: under `retargets: true`, or from the second such voice on, a row read off lanes was kept
+  whole, so a channel the `pull` left out started from that frame, and a `pull` with no columns hid the last one that wrote a number.
+
 ## 3.1.1
 
 ### Fixed

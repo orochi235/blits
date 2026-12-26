@@ -1,12 +1,12 @@
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kit, last, sum, vec } from '../../../../src/engine/fold/channels.js';
 import { type Column, overlaps } from '../../../../src/engine/lanes/pull/layout.js';
 import { Probes, Trail } from '../../../../src/engine/lanes/pull/trail.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import type { Subject } from '../../../../src/engine/subject/subject.js';
-import type { Channel } from '../../../../src/types.js';
+import type { Channel, Mix } from '../../../../src/types.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 type Part = { id: number };
@@ -516,3 +516,80 @@ it.each(
     expect(m.probe(a).x).toBeGreaterThan(30);
   },
 );
+
+describe.each(
+  [false, true].flatMap((lanes) =>
+    [false, true].flatMap((retargets) => [false, true].map((s) => [lanes, retargets, s] as const)),
+  ),
+)('a retarget after pulls, lanes %s, retargets %s, second %s', (lanes, retargets, second) => {
+  type Pose = { x: number; y: number };
+  const a = parts[0] as Part;
+  const start = () => {
+    const m = mix<Part, Pose>(kit<Pose>({ x: sum(), y: sum() }), { lanes, retargets });
+    const moves = m.cue({
+      patch: keys<Part, Pose>(1000, [
+        { at: 0, delta: { x: 0, y: 0 } },
+        { at: 1, delta: { x: 100, y: 200 } },
+      ]),
+    });
+    // Once one voice retargets, the mix keeps what each read gives rather than the last two pulls.
+    if (second) m.cue({ from: 'current', patch: keys(1, [{ at: 1, delta: { x: 0 } }]), weight: 0 });
+    return { m, moves };
+  };
+  const pullX = (m: Mix<Part, Pose>) => m.pull([a], { x: new Float64Array(1) });
+
+  it('leaves a channel the pulls did not write from this frame, and one they did from the pull', () => {
+    const { m, moves } = start();
+    for (const t of [0, 100, 200, 300]) {
+      m.sync(t);
+      pullX(m);
+    }
+    moves.weight = 0;
+    m.cue({ from: 'current', patch: keys(100, [{ at: 1, delta: { x: 0, y: 50 } }]) });
+    m.sync(300);
+    expect(m.probe(a).x).toBeCloseTo(30, 9);
+    expect(m.probe(a).y).toBe(0);
+  });
+
+  it('leaves from the last pull that wrote a channel, not one that wrote none', () => {
+    const { m, moves } = start();
+    for (const t of [100, 200]) {
+      m.sync(t);
+      pullX(m);
+    }
+    m.sync(300);
+    m.pull([a], {});
+    moves.weight = 0;
+    m.cue({ from: 'current', patch: keys(100, [{ at: 1, delta: { x: 0 } }]) });
+    m.sync(300);
+    expect(m.probe(a).x).toBeCloseTo(20, 9);
+  });
+
+  it('takes from a pull only its own channels over a probe of the same frame', () => {
+    const { m, moves } = start();
+    m.sync(100);
+    m.probe(a);
+    m.sync(200);
+    m.probe(a);
+    moves.weight = 0.5;
+    pullX(m);
+    moves.weight = 0;
+    m.cue({ from: 'current', patch: keys(100, [{ at: 1, delta: { x: 0, y: 0 } }]) });
+    m.sync(200);
+    expect(m.probe(a).x).toBeCloseTo(10, 9);
+    expect(m.probe(a).y).toBeCloseTo(40, 9);
+  });
+
+  it('takes a whole probe over a pull made before it in the same frame', () => {
+    const { m, moves } = start();
+    m.sync(200);
+    pullX(m);
+    moves.weight = 0.5;
+    m.probe(a);
+    moves.weight = 0;
+    m.cue({ from: 'current', patch: keys(100, [{ at: 1, delta: { x: 0, y: 0 } }]) });
+    m.sync(200);
+    expect(m.probe(a).x).toBeCloseTo(10, 9);
+    expect(m.probe(a).y).toBeCloseTo(20, 9);
+  });
+});

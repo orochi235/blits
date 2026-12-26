@@ -496,6 +496,10 @@ DevTools extension's are in their READMEs.
 - **A role on a `vec` clips an ordered member's color once, as the channel alone does** (2026-12-25, scour
   `core.lanes.pull.probes` D29): its members travel in OKLab and only the finished layer is held to sRGB, so
   the color does not depend on their order, or on whether the subject is on lanes.
+- **A `pull` is remembered for a retarget only by the channels it wrote** (2026-12-25, scour `core.lanes.pull.pull`
+  D43, D44): what a voice leaves `from: 'current'` is what the host was shown, and a host shown one column was
+  shown nothing of the others, so those come from this frame's fold. `Probes` keeps when each was pulled, apart
+  from the rows a probe writes, so a probe costs what it did.
 
 ## Source layout
 
