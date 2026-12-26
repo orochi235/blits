@@ -35,6 +35,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   each member after the first was blended with a color already clipped to sRGB, so a role of three or more gave another color on lanes than
   off, and beside a plain number a clipped one on both. The colors of such a role change where a blend leaves sRGB.
 
+- **A `pull` a patch makes inside a read of one of its subjects compares nothing with rest on lanes, as off them.** A row served by a
+  warm lane still ran the channels' `equals`, so an `equals` that throws broke that pull only when the lane was warm.
+
 ## 3.1.1
 
 ### Fixed

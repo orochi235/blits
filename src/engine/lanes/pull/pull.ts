@@ -331,7 +331,7 @@ function readAll<I, O>(
         readSubjects,
       );
       batch.read = n;
-      if (n > from && mix.restStamps !== null) {
+      if (n > from && stampsRest(mix, inside)) {
         if (lanePose === undefined && laneRestNeedsPose(mix)) lanePose = mix.pose() as Values;
         for (let i = from; i < n; i++)
           stampLaneRest(mix, lanes as Lanes<I, O>, list[i] as I, slots[i] as number, lanePose);
@@ -390,7 +390,7 @@ function readAll<I, O>(
     ) {
       (lanes as Lanes<I, O>).pulls.writeLater(lanes as Lanes<I, O>, slot, columns, n, slots);
       batch.read = n + 1;
-      if (mix.restStamps !== null && !inside) {
+      if (stampsRest(mix, inside)) {
         if (lanePose === undefined && laneRestNeedsPose(mix)) lanePose = mix.pose() as Values;
         stampLaneRest(mix, lanes as Lanes<I, O>, subject, slot, lanePose);
       }
@@ -413,10 +413,18 @@ function readAll<I, O>(
       }
     if (!inside) mix.keep(subject, pose as O, scratch, head);
     else if (mix.moving) outdate(mix, head);
-    if (!inside) stampRest(mix, subject, pose as O);
+    if (stampsRest(mix, inside)) stampRest(mix, subject, pose as O);
     trail?.readThrough(n + 1);
     if (!live && !mix.projecting) readEarly(mix, subject);
   }
+}
+
+/**
+ * Whether a pull keeps each row's rest state, asked at every row: a callback's `atRest` can begin
+ * them, and an aside runs no channel's `equals` and keeps nothing, whichever path serves the row.
+ */
+function stampsRest<I, O>(mix: Mixer<I, O>, inside: boolean): boolean {
+  return !inside && mix.restStamps !== null;
 }
 
 /** Records the same rest state as the complete pose, without folding a laned subject again. */
