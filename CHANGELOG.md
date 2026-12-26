@@ -16,6 +16,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A subject a `fling` catches past an edge follows the drag exactly on the way in, and stays put on the way out.** One caught just
   short of `give` barely moved, while one just past it followed the pointer.
 
+### Fixed
+
+- **On lanes, a role's member outside its `around` bound holds the role's place only once its subject has started.** One whose
+  `stagger` had yet to let the subject in put the role at its own place in the order, so rotations cued between the role's members
+  composed the other way round than with lanes off.
+
 ## 3.1.1
 
 ### Fixed

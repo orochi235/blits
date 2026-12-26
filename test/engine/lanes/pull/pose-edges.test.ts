@@ -332,3 +332,39 @@ it.each([false, true])(
     expect(frozen).toEqual([7, 7]);
   },
 );
+
+it.each([false, true])(
+  'gives a role no place from an out-of-bound member whose stagger has yet to start, lanes %s',
+  (lanes) => {
+    const rotation = quat();
+    const c = Math.SQRT1_2;
+    type Q = [number, number, number, number];
+    type Pose = { q: Q };
+    const x: Q = [c, 0, 0, c];
+    const y: Q = [0, c, 0, c];
+    const m = mix<object, Pose>(kit({ q: rotation }), { lanes });
+    m.plot(subjects, new Float64Array([10, 0, 0, 0]));
+    m.sync(0);
+    const turn = (q: Q) => keys<object, Pose>(1000, [{ at: 1, delta: { q } }]);
+    m.cue({
+      patch: turn([0, 0, c, c]),
+      subjects,
+      role: 'turn',
+      weight: m.around({ x: 0, r: 1 }),
+      stagger: (s) => (s === subject ? 50 : 0),
+    });
+    m.cue({ patch: turn(x), subjects });
+    m.cue({ patch: turn(y), subjects, role: 'turn' });
+    for (const [t, expected] of [
+      [10, rotation.merge(x, y)],
+      [20, rotation.merge(x, y)],
+      [60, rotation.merge(y, x)],
+      [70, rotation.merge(y, x)],
+    ] as const) {
+      m.sync(t);
+      expect(m.probe(subject).q).toEqual(expected);
+      m.probe(other);
+    }
+    if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('q');
+  },
+);

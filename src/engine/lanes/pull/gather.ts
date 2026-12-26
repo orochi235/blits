@@ -66,7 +66,9 @@ export function gatherRole<I, O>(lanes: Lanes<I, O>, g: Role<I, O>): void {
       for (let p = 0; p < list.length; p++) {
         const slot = list[p] as number;
         if (b !== null && !inside(b, slot, fills)) {
-          meetRole(lanes, g, slot);
+          // A member at weight 0 holds its role's place, though not before its subject has started.
+          const raw = lane.elapsedNow - (lane.data[p * Row.STRIDE + Row.DELAY] as number);
+          if (voice.shownAt(raw, lanes.now) >= 0) meetRole(lanes, g, slot);
           leave(lanes, lane, p, slot);
           continue;
         }
