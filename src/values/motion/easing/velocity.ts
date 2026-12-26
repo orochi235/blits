@@ -3,7 +3,7 @@ import { weightAhead } from '../../../engine/fold/weigh.js';
 import type { Mixer } from '../../../engine/mix/mixer.js';
 import { phaseOf } from '../../../engine/time/clock.js';
 import { nowFor } from '../../../engine/time/now.js';
-import { clockSpeed } from '../../../engine/time/owner.js';
+import { clockSpeed, ownerReading } from '../../../engine/time/owner.js';
 import { slotOf } from '../../../engine/voice/records/chain.js';
 import { hasSample, weightAt } from '../../../engine/voice/records/everyone.js';
 import { keepAside, SampleSetting, unsent } from '../../../engine/voice/sample-setting.js';
@@ -85,15 +85,15 @@ export function readOf<I, O>(
 
 /**
  * Whether `voice` starts on `subject` at this very moment and no frame has played it there yet: cued
- * now with no start ahead, owner or stagger delay, before the frame that would meet the subject. Such
- * a voice is read at its first stretch's start, so a `replaces` cued in the same moment takes the
+ * now with no start ahead or stagger delay, before the frame that would meet the subject. Now, for a
+ * voice an owner holds, is where the owner's clock reads. Such a voice is read at its first stretch's start, so a `replaces` cued in the same moment takes the
  * velocity it starts at rather than none.
  */
 function unframed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): boolean {
-  if (voice.owner !== null || voice.subjects.has(subject) || !mix.aims(voice, subject))
-    return false;
+  if (voice.subjects.has(subject) || !mix.aims(voice, subject)) return false;
   const now = Number.isNaN(mix.sampled) ? 0 : mix.sampled;
-  return voice.start === now && delayAhead(mix, voice, subject, true) === 0;
+  const at = voice.owner === null ? now : ownerReading(voice.owner, now);
+  return voice.start === at && delayAhead(mix, voice, subject, true) === 0;
 }
 
 /**

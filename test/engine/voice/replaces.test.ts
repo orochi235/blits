@@ -642,3 +642,49 @@ it('refuses a cue made by the velocity callback a replacement reads', () => {
   nested();
   expect(m.voices().length).toBe(2);
 });
+
+describe('a donor cued in the same moment under an owner', () => {
+  type M = Mixer<Part, Pose>;
+  const a = { id: 'a' };
+  const made = () => mix<Part, Pose>(K) as unknown as M;
+  /** The speed a spring replacing a glide just cued beside it takes from it. */
+  const taken = (m: M, owner: ReturnType<M['owns']>) => {
+    const by = { subjects: [a], owner };
+    m.cue({ patch: glide<Part, Pose>('x', { from: 0, velocity: 300 }), tags: ['k'], ...by });
+    const patch = spring<Part, Pose>('x', { from: 0, to: 0 });
+    const next = m.cue({ patch, replaces: 'k', ...by });
+    m.probe(a);
+    return speed(next, a, 0);
+  };
+
+  it.each([
+    ['cued with it', (m: M) => m.owns({}), 0],
+    ['under way', (m: M) => m.owns({}), 48],
+    ['held by another', (m: M) => m.owns({ owner: m.owns({}) }), 48],
+  ])('lends the velocity it starts at, under one %s', (_name, own, wait) => {
+    const m = made();
+    m.sync(0);
+    const owner = own(m);
+    m.sync(wait);
+    expect(taken(m, owner)).toBeCloseTo(300, 9);
+  });
+
+  it('lends nothing where its owner has yet to start', () => {
+    const m = made();
+    m.sync(0);
+    const by = { subjects: [a] };
+    m.cue({
+      patch: glide<Part, Pose>('x', { from: 0, velocity: 300 }),
+      tags: ['k'],
+      owner: m.owns({ start: 500 }),
+      ...by,
+    });
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      replaces: 'k',
+      ...by,
+    });
+    m.probe(a);
+    expect(speed(next, a, 0)).toBe(0);
+  });
+});

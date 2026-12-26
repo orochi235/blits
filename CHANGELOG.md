@@ -58,6 +58,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A `replaces` cue refuses a change to the mix from a callback it reads the old voice's velocity through.** A donor's `velocity`
   could call `mix.cue` there, and that voice stayed in the mix even where the replacement was then refused.
 
+- **A `replaces` cue takes the starting velocity of a voice cued in the same moment under an owner.** It took none, though it takes
+  that of one no owner holds, so the subject lost its speed at the handoff.
+
 ## 3.1.1
 
 ### Fixed
