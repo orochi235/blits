@@ -803,3 +803,28 @@ it('shares no plain-object stop value with its author or with a standalone sampl
   // A class instance is kept, as a mix keeps one.
   expect(sample(0).paint).toBe(paint);
 });
+
+it('takes options a class gives as methods, on the patch and on a copy alike', () => {
+  type P = { x: number; y: number };
+  class Options {
+    wait = 50;
+    delayBy(channel: 'x' | 'y') {
+      return channel === 'x' ? this.wait : 0;
+    }
+    easeBy(channel: 'x' | 'y'): Easing | undefined {
+      return channel === 'x' ? { steps: 2 } : undefined;
+    }
+    lerpBy(channel: 'x' | 'y') {
+      return channel === 'y' ? (_a: number, b: number) => b : undefined;
+    }
+  }
+  const stops = [
+    { at: 0, delta: { x: 0, y: 0 } },
+    { at: 1, delta: { x: 100, y: 100 } },
+  ];
+  const p = keys<null, P>(100, stops, new Options());
+  for (const made of [p, { ...p }]) {
+    expect(made.at(0.4, null, {} as never)).toEqual({ x: 0, y: 100 });
+    expect(made.at(0.8, null, {} as never)).toEqual({ x: 50, y: 100 });
+  }
+});

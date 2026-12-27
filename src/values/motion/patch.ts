@@ -549,7 +549,8 @@ export function keys<I, O>(
   if (face !== undefined) writes.push(face.channel as Name<O>);
   const metadata = given(opts);
   const kit = keptKit(opts.kit);
-  const made = build(snapshot, writes, duration, { ...opts, kit, ease: metadata.ease });
+  // From what the patch carries, so a copy of it cannot be built from another reading of the options.
+  const made = build(snapshot, writes, duration, { ...metadata, kit });
   const p: Patch<I, O, void> = {
     form: 'keys',
     duration,
@@ -566,13 +567,16 @@ export function keys<I, O>(
   return p;
 }
 
-/** The `keys` options a patch carries as fields, those given only: an absent one adds no key. */
+/**
+ * The `keys` options a patch carries as fields, those given only: an absent one adds no key. Each is
+ * read by name, and a method stays bound to the options it came with, so a class can give them.
+ */
 function given<O>(opts: KeysOptions<O>): Partial<Patch<never, O>> {
   const out: { -readonly [K in keyof Patch<never, O>]?: Patch<never, O>[K] } = {};
   if (opts.ease !== undefined) out.ease = copySample(opts.ease) as Easing;
-  if (opts.easeBy !== undefined) out.easeBy = opts.easeBy;
-  if (opts.delayBy !== undefined) out.delayBy = opts.delayBy;
-  if (opts.lerpBy !== undefined) out.lerpBy = opts.lerpBy;
+  if (opts.easeBy !== undefined) out.easeBy = opts.easeBy.bind(opts);
+  if (opts.delayBy !== undefined) out.delayBy = opts.delayBy.bind(opts);
+  if (opts.lerpBy !== undefined) out.lerpBy = opts.lerpBy.bind(opts);
   if (opts.pace !== undefined) out.pace = opts.pace;
   if (opts.face !== undefined) out.face = { ...opts.face };
   return out;

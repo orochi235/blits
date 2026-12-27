@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`keys` honors options a class gives as methods.** It spread its options, so an inherited `delayBy`, `easeBy`, or `lerpBy`
+  acted on a copy of the patch and not on the patch itself. Each is called on the options object it came from.
+
 - **A `keys` patch shares no plain-object stop value with its author or with a standalone sample.** Editing the object a stop
   was made from, or one `at` returned, changed what the patch played next. Only arrays were copied.
 
