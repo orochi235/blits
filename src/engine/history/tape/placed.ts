@@ -1,10 +1,10 @@
-import { Mixer } from '../../mix/mixer.js';
+import type { Mixer } from '../../mix/mixer.js';
 import { misplaced, place, repin } from '../../time/place.js';
 import { heldHost } from '../../time/transport/drive-host.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Voice } from '../../voice/voice.js';
 import { restage } from './ahead.js';
-import { copyAhead, standIn } from './copy.js';
+import { copyAhead, copyMix } from './copy.js';
 
 /** A voice in a mix: the live ones, or a copy of each. */
 export interface Placed<I, O> {
@@ -74,12 +74,7 @@ export function standingCopies(transport: Transport): { on: Transport; copies: C
   const on = restage(transport);
   const copies: Copies = new Map();
   for (const m of transport.members) {
-    const c = new Mixer<unknown, unknown>(
-      m.kit,
-      { ...m.opts, history: undefined, lanes: false, grid: undefined, transport: on },
-      null,
-    );
-    standIn(m, c);
+    const c = copyMix(m, on);
     copyAhead(m, c);
     takeLeft(m, c);
     copies.set(m, c);

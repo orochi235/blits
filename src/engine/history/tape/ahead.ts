@@ -1,12 +1,12 @@
 import { markOf, voiceMarks } from '../../marks/marks.js';
 import { moveEach } from '../../mix/each.js';
-import { Mixer } from '../../mix/mixer.js';
+import type { Mixer } from '../../mix/mixer.js';
 import { place, repin } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
 import { held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
 import { Store } from '../seek/store.js';
-import { copyAhead, standIn } from './copy.js';
+import { copyAhead, copyMix } from './copy.js';
 import { branchAhead } from './stagger-branches.js';
 import { hostAhead, nextStamp, type ReplayReads, replay, replayingTape } from './tape.js';
 
@@ -59,12 +59,7 @@ export function playAhead(
       for (const [mix, copy] of copies) {
         // A copy the tape dropped on the way stands where it was dropped; a stage would join it.
         if (copy.dropped) continue;
-        const on = new Mixer<unknown, unknown>(
-          copy.kit,
-          { ...copy.opts, grid: undefined, transport: next },
-          null,
-        );
-        standIn(copy, on);
+        const on = copyMix(copy, next);
         copyAhead(copy, on);
         copy.stop = !frame.has(mix);
         const stages = earlier.get(mix);

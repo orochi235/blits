@@ -1,6 +1,6 @@
 import { recount } from '../../fold/roles/roster.js';
 import { copySample } from '../../mix/debug/clone.js';
-import type { Mixer } from '../../mix/mixer.js';
+import { Mixer } from '../../mix/mixer.js';
 import { ownBlends } from '../../mix/signals/blend.js';
 import { copyBound } from '../../mix/signals/bound.js';
 import { standsFor } from '../../mix/signals/signals.js';
@@ -8,6 +8,7 @@ import type { Subject } from '../../subject/subject.js';
 import { rewire } from '../../time/owner.js';
 import { pin } from '../../time/place.js';
 import { copyStart } from '../../time/started.js';
+import type { Transport } from '../../time/transport/transport.js';
 import { slotOf } from '../../voice/records/chain.js';
 import type { Share } from '../../voice/records/everyone.js';
 import { originate } from '../../voice/records/held.js';
@@ -20,9 +21,23 @@ import { Masked } from '../seek/masked.js';
 import { Along, type Stand, Store } from '../seek/store.js';
 import { queuedOn } from './stagger-branches.js';
 
+/**
+ * A projection's empty copy of `mix`, on the projection's own transport `on`. It joins in the mix's
+ * own slot, so the copies there are placed in the order their mixes are, whatever dropped between them.
+ */
+export function copyMix<I, O>(mix: Mixer<I, O>, on: Transport, name = mix.opts.name): Mixer<I, O> {
+  on.slots = mix.slot;
+  const copy = new Mixer<I, O>(
+    mix.kit,
+    { ...mix.opts, name, history: undefined, lanes: false, grid: undefined, transport: on },
+    null,
+  );
+  standIn(mix, copy);
+  return copy;
+}
+
 /** Gives a projection's copy of `mix` what it takes of the mix before anything is copied into it. */
-export function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>): void {
-  copy.slot = mix.slot;
+function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>): void {
   standsFor(copy, mix);
   copy.projecting = true;
   copy.unmoved = mix.unmoved;

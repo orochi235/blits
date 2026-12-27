@@ -53,6 +53,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`timing` and `project` place a voice anchored across mixes as the next `sync` does once an earlier mix has dropped.** The
+  copies they read stood in another order than the mixes, so a follower in a later mix could read as `waiting` on a lead that the
+  next frame started.
+
 - **A mix made inside a `Mix.call` leaves its transport on a seek back to before the call.** The call made again on the way forward makes
   another, so each replay left one more mix on the transport, playing over the last, or was refused where the mix has a name. Take
   the mix from the latest run of the call.

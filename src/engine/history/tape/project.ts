@@ -10,7 +10,7 @@ import { owned } from '../../fold/blank.js';
 import { recount } from '../../fold/roles/roster.js';
 import { clone } from '../../mix/debug/clone.js';
 import { copyHeld as copyKept } from '../../mix/held-poses.js';
-import { Mixer } from '../../mix/mixer.js';
+import type { Mixer } from '../../mix/mixer.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
@@ -29,7 +29,7 @@ import { Store } from '../seek/store.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
 import { playAhead, type Stages } from './ahead.js';
-import { copyAhead, copyVoices, recordOf, standIn } from './copy.js';
+import { copyAhead, copyMix, copyVoices, recordOf } from './copy.js';
 import { assessHostChanges, doubts, noteSavedSample } from './doubt.js';
 import { outstand, type Settling } from './outstanding.js';
 import { branchAhead } from './stagger-branches.js';
@@ -135,18 +135,7 @@ export function projectAll(
       ...transport.dropped.filter((d) => !within(cut, d.seq)).map((d) => d.mix),
     ].sort((a, b) => a.slot - b.slot);
   for (const mix of members) {
-    const copy = new Mixer<unknown, unknown>(
-      mix.kit,
-      {
-        ...mix.opts,
-        history: undefined,
-        lanes: false,
-        grid: undefined,
-        transport: c,
-      },
-      null,
-    );
-    standIn(mix, copy);
+    const copy = copyMix(mix, c);
     if (!ahead && kept) copy.places = mix.places?.backTo(cut) ?? null;
     copies.set(mix, copy);
     // Read back, the copy stands where the mix sampled at `t`, which a grid rounds.
