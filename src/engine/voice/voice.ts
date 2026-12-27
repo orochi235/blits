@@ -665,8 +665,11 @@ export class Voice<I, O> {
     return unplayed;
   }
 
-  /** Takes on a set of controls: its clock, weight, fades and where its anchors put it. */
-  take(c: Omit<Controls, 'at' | 'seq' | 'sync'>): void {
+  /**
+   * Takes on a set of controls: its clock, weight, fades and where its anchors put it. `log` is the
+   * one they are from, which dates the clocks an old store's list.
+   */
+  take(c: Omit<Controls, 'at' | 'seq' | 'sync'>, log = this.log): void {
     forgetStart(this);
     this.anchorNow = c.anchorNow;
     this.clockSince = c.clockSince;
@@ -705,7 +708,7 @@ export class Voice<I, O> {
     this.dozedRebuilds = c.dozedRebuilds ?? -1;
     this.releaseOnWake = c.releaseOnWake;
     if (c.given === undefined) {
-      const old = stintsGiven(c, this.owner === null ? this.stints : null);
+      const old = stintsGiven(c, this.owner === null ? this.stints : null, log);
       this.stints = old?.stints ?? null;
       this.stint = old?.stint ?? 0;
       if (old !== null) this.rebuiltAt = old.rebuiltAt;
@@ -1172,7 +1175,7 @@ export class Voice<I, O> {
     v.goneGroup = null;
     // A span's fit writes its own, which a read ahead's must not write through to the live span.
     if (this.fitting !== null) v.fitting = { ...this.fitting };
-    if (controls) v.take(controls);
+    if (controls) v.take(controls, this.log);
     else if (v.answers !== null) v.answers = new Map(v.answers);
     if (v.stints === this.stints && v.stints !== null) v.stints = v.stints.slice();
     v.quiet = true;

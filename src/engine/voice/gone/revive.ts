@@ -418,7 +418,8 @@ export function reviveVoice<I, O>(
   confine(mix, voice);
   voice.stints = d.given === undefined ? stintsLeft(d) : (d.stints ?? null);
   const stalls = stallsOf(d.stalls);
-  voice.take({ ...d, stalls });
+  const log = d.log?.map((c) => unpackControls(c, stalls)) ?? null;
+  voice.take({ ...d, stalls }, log);
   voice.laneDecision = d.laneDecision;
   voice.cuedAt = d.cuedAt;
   voice.cueOwnerTime = d.cueOwnerTime;
@@ -441,7 +442,7 @@ export function reviveVoice<I, O>(
   voice.fitStaggers = d.fitStaggers ?? null;
   voice.keeping = d.keeping;
   voice.first = d.first && unpackControls(d.first, stalls);
-  voice.log = d.log?.map((c) => unpackControls(c, stalls)) ?? null;
+  voice.log = log;
   end(voice);
   if (d.played !== undefined) voice.play(d.played, d.playedAt, d.playedSeq);
   voice.resolve();

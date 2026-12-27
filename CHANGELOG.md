@@ -36,6 +36,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Four fixes to reading back what a store 2.0.0 wrote.** Going back to controls from before the first clock the store kept no longer throws.
+  A rate change is no longer taken for a seek, which put a voice's marks elsewhere. A read from before a child's rate was written, on an
+  owner's earlier pass, gets the rate it had then. State a `seek` with `state: 'keep'` sent back starts afresh past where it landed.
+
 - **History keeps the motion a child is read back by where its owner dips onto an older clock, or an arc holds it.** The bound on what is
   let go ran each logged clock over the owner's times, so a dip between two syncs, or an enter an arc held, could lose what a read back
   asks for. It now follows the clock the voice ran on.
