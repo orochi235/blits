@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`when` of a time right at the edge of `history` still answers when the clock got there.** After a pause at that time, the next sync
+  moved the answer to when the clock ran on.
+
 - **A `book` with `late: Infinity` takes an announced mark that passed between two syncs.** One outside `ahead` at the sync before
   it was let go of before the booker saw it.
 

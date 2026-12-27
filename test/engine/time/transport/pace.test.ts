@@ -86,6 +86,21 @@ describe('Pace', () => {
   });
 });
 
+it('dates a time at the edge of history from when the clock got there, not when it moved on', () => {
+  const t = transport({ history: { ms: 100 } });
+  for (const at of [0, 100]) t.sync(at);
+  t.rate = 0;
+  t.sync(200);
+  t.rate = 1;
+  expect(t.when(100)).toBe(100);
+  t.sync(300);
+  expect(t.now).toBe(200);
+  expect(t.when(100)).toBe(100);
+  t.sync(301);
+  expect(t.when(101)).toBe(201);
+  expect((t as unknown as { pace: { log: unknown[] } }).pace.log).toHaveLength(1);
+});
+
 describe('a rate change without history', () => {
   it('keeps the mix time of an announcement made inside a pause', () => {
     const t = transport() as Transport;

@@ -294,11 +294,15 @@ export class Pace {
     else this.log[this.log.length - 1] = next;
   }
 
+  /**
+   * How many clocks were over before mix time `reach`. One the next took over from right at `reach` is
+   * kept, since it is the one that got there.
+   */
   private firstKept(reach: number): number {
     let drop = 0;
     for (let i = 1; i < this.log.length; i++) {
       const next = this.log[i] as Paced;
-      if (!(next.anchorElapsed <= reach)) break;
+      if (!(next.anchorElapsed < reach)) break;
       drop++;
     }
     return drop;
