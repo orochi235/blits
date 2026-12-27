@@ -402,13 +402,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     else if (!(at === from && frames.has(at, EPS)))
       frames.record({ at, step: stepAt(at), seq, pushes, holds: authored.holding, goals }, from);
     from = at;
-    // Stepped before older frames are paged, since a world behind after a seek steps through them.
+    // Stepped before older frames are let go of, since a world behind after a seek steps through them.
     read();
-    const gone = frames.takeBefore(at - keep);
-    frames.forget(at - keep, store?.page);
-    const olderHolds = frames.forgetHolds(at - keep);
-    if (store !== undefined && olderHolds.length > 0) store.page(olderHolds);
-    if (gone !== undefined && store !== undefined) store.page(frames.paged(gone));
     // Without a store, calls older than any copy a replay starts from are in every copy already,
     // once history no longer reaches the world's first step, which a fresh world replays from.
     const reach = Math.min(at, live?.t ?? at) - keep - stepMs;
@@ -421,11 +416,12 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     // The frame after logged the holds as they stood before the calls the tape has made again.
     const after = first === undefined ? undefined : frames.list[frames.list.indexOf(first) + 1];
     if (after !== undefined) authored.adopt(after.holds, at);
-    if (history !== undefined) {
-      frames.hold(seq, at, authored.holding, m.timestamp);
-      const paused = frames.forgetPaused(at, m.timestamp, seq);
-      if (store !== undefined && paused.length > 0) store.page(paused);
-    }
+    if (history !== undefined) frames.hold(seq, at, authored.holding, m.timestamp);
+    // Last, since a store's write can throw, which leaves only the paging for the next frame.
+    frames.forgetBefore(at - keep, store?.page);
+    frames.forget(at - keep, store?.page);
+    frames.forgetHolds(at - keep, store?.page);
+    if (history !== undefined) frames.forgetPaused(at, m.timestamp, seq, store?.page);
   };
 
   return {

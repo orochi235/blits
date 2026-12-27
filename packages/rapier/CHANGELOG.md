@@ -15,6 +15,8 @@ section here.
   drop.
 - The docs for `world()` say when a seek keeps a change made to the world directly. They said every seek loses it,
   where one that replays from a copy made after the change keeps it.
+- A history store whose `page` throws once no longer loses the pushes, goals, and holds it was given. They stay in
+  memory and are paged on the next frame.
 
 ## 0.9.2
 
