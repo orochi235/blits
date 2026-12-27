@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A transport with no `history` lets go of a mix's announced marks when it drops the mix.** Those ahead of a paused clock stayed
+  in memory for as long as the clock did.
+
 - **`announce` wakes the mixes that may act on the mark.** A ticker asleep over a mix with a `book` stayed asleep, so the booker never
   saw the mark until something else woke it.
 

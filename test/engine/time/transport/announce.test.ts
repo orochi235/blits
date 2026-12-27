@@ -73,6 +73,19 @@ it.each(['mix', 'transport'] as const)('wakes a sleeping mix for its booker, fro
   expect(m.inert).toBe(true);
 });
 
+it('lets go of the marks of a dropped mix on a paused transport without history', () => {
+  const t = transport();
+  t.sync(0);
+  t.rate = 0;
+  const m = mix<string, { x: number }>(kit({ x: sum() }), { transport: t });
+  m.announce('own', { at: 500 });
+  t.announce('shared', { at: 500, score: 's' });
+  t.drop(m);
+  t.sync(16);
+  const held = (t as unknown as { announced: { name: string }[] }).announced;
+  expect(held.map((a) => a.name)).toEqual(['shared']);
+});
+
 it('releases paused announcements after the largest finite booking window', () => {
   const m = mix<string, { x: number }>(kit({ x: sum() }));
   m.sync(0);

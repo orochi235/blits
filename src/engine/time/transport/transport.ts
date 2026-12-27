@@ -306,7 +306,11 @@ export class Transport implements TransportApi {
         if (to !== undefined && on.members.includes(to as Member))
           on.drop(to as unknown as Mix<I, O, H>);
       });
-    } else this.settle();
+    } else {
+      this.settle();
+      // Nothing puts it back, and it keeps its own copy.
+      this.announced = this.announced.filter((a) => a.slot !== m.slot);
+    }
     // Cancellation can call the transport, so the dropped state and its tape entry come first.
     this.unbook(m);
     if (this.members.length === 0 && (this.rate !== 0 || this.ramping !== null)) this.woke();
