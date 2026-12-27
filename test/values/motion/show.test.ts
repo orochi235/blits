@@ -563,10 +563,15 @@ describe('a show', () => {
           patch: one('c'),
           anchor: { start: { with: score === undefined ? name : { score, name } } },
         });
-        return () => m.marks(0, 1000).find((k) => k.voice === h.id && k.mark === 'start')?.timestamp;
+        return () =>
+          m.marks(0, 1000).find((k) => k.voice === h.id && k.mark === 'start')?.timestamp;
       });
       m.sync(10);
-      return { starts: starts.map((s) => s()), heard, scores: m.describe().voices.map((v) => v.score) };
+      return {
+        starts: starts.map((s) => s()),
+        heard,
+        scores: m.describe().voices.map((v) => v.score),
+      };
     };
     const main = played('main');
     expect(main.starts).toEqual([100, 200, 300, 400]);
@@ -576,6 +581,35 @@ describe('a show', () => {
     const bare = played();
     expect(bare.heard).toEqual(['tick']);
     expect(bare.scores.every((s) => s === undefined)).toBe(true);
+  });
+
+  it('answers to a lone layer’s own name beside its cue’s, and again after a seek back', () => {
+    const m = make({ history: { ms: 1000, tape } });
+    const h = play(
+      m,
+      {
+        cues: [
+          { name: 'intro', kind: 'one', start: 100, fade: { in: 50 } },
+          { name: 'byLayer', kind: 'fb', start: { with: 'fill', by: 20 } },
+          { name: 'byCue', kind: 'fc', start: { with: 'intro', by: 20 } },
+          { name: 'plain', kind: 'fc', start: 400 },
+        ],
+      },
+      { ...KINDS, one: (p, input) => ({ name: 'fill', patch: flat('a')(p, input) as never }) },
+    );
+    expect(h.cues[0]).toHaveLength(1);
+    // Only the cue whose voice is named takes a boundary: its owner, four voices and that one.
+    expect(m.describe().voices).toHaveLength(6);
+    const read = () => {
+      const poses = [50, 90, 110, 130, 190, 230].map((t) => at(m, t));
+      return { poses, fill: marksOf(m, 'fill'), intro: marksOf(m, 'intro') };
+    };
+    const first = read();
+    expect(first.poses[3]).toEqual([round(0.6), 1, 1]);
+    expect(first.intro).toEqual(first.fill);
+    expect(first.intro).toMatchObject({ start: 100, in: 150, end: 200 });
+    m.seek(50);
+    expect(read()).toEqual(first);
   });
 
   it('anchors after the longest layer of a named kind cue', () => {

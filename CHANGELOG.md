@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A named cue whose kind makes one voice with a name of its own answers to both names.** The cue's name replaced the voice's,
+  so an anchor to the voice's name resolved with two layers and never with one.
+
 - **A show played on a `score` puts every cue on it.** Only the show's owner was, so an anchor or a `book` naming the score
   missed the show's cues and their hits.
 

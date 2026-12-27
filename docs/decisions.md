@@ -375,7 +375,8 @@ DevTools extension's are in their READMEs.
   would tell a reader it does. A `start` given beside an anchored end is listed in `anchor` too, since both place the voice.
 - **A cue's name wins over a layer's of the same name** (2026-12-23, the agent's call, scour `core.types.place` D94):
   `play` takes a cue's name off any voice a kind made, whichever is cued first, since a bare name in a cue's anchor
-  means another cue of the show. A layer name no cue has still answers.
+  means another cue of the show. A layer name no cue has still answers, for one voice as for several (2026-12-26, scour
+  `core.index` D196): the cue's name then goes on a boundary around the lone voice, which an unnamed one goes without.
 - **History options are fixed when the mix or transport is made** (2026-12-22, the agent's call, scour `core.types.mix`
   D64). The transport takes one frozen copy, builds its tape and pager from it, and every mix on it reads that copy.
   Replacing a live store was not built: what the old one holds would have to move, and nothing asks for it. The copy

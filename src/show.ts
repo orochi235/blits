@@ -227,7 +227,9 @@ function playKind<I, O, H>(
     else anchor = endLength({ start, end: shifted(start, length) }, length);
   }
   const layers: Anchor[] = [];
-  const namedLayers = cue.name !== undefined && voices.length > 1;
+  // A lone voice with a name of its own keeps it, as one of several does.
+  const namedLayers =
+    cue.name !== undefined && (voices.length > 1 || voices[0]?.name !== undefined);
   const handles = voices.map((v) => {
     const freeze = cue.freeze ?? (v.patch.form === 'motion' ? undefined : inheritedFreeze);
     const placement =
