@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- The README and `MountOptions.history` say that a mix on a transport has the transport's history, so a shared transport too
+  has to be made after `mount()` to be scrubbed.
 - The step button is off where the mix's clock stops before the step's end, as one ramping to rate 0 does without a tape. It
   was on, and did nothing.
 - A voice's circle is drawn where the mix's positions have two axes, whatever fields its ball sets: one with no `y` is
