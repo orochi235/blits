@@ -44,9 +44,35 @@ it('leaves out the part of the boundary behind the camera', () => {
   expect(Math.min(...drawn.flat().map(([, y]) => y))).toBeLessThan(-49);
 });
 
-it('ends on a mapping that jumps', () => {
-  const drawn = strokes(100, (x, y) => (x > 13 ? { x: x + 5000, y } : { x, y }));
+it('draws a piece that shows only between two of the points it starts from', () => {
+  const a = Math.PI / 32;
+  const along = (x: number, y: number) => x * Math.cos(a) + y * Math.sin(a);
+  const clipped: Screen = (x, y) =>
+    along(x, y) < 99.9 ? { x: Number.NaN, y: Number.NaN } : { x: 4 * x, y: 4 * y };
+  const [cap = [], ...rest] = strokes(100, clipped);
+  expect(rest).toEqual([]);
+  const [first, last] = [cap[0] as XY, cap.at(-1) as XY];
+  expect(Math.hypot(last[0] - first[0], last[1] - first[1])).toBeGreaterThan(34);
+});
+
+it.each([5000, 40, -5000])('ends on a mapping that jumps by %d, with no line across', (gap) => {
+  const drawn = strokes(100, (x, y) => (x > 13 ? { x: x + gap, y } : { x, y }));
   expect(drawn.flat().length).toBeLessThan(500);
+  for (const stroke of drawn)
+    for (const [i, [x, y]] of stroke.slice(1).entries()) {
+      const [px, py] = stroke[i] as XY;
+      expect(Math.hypot(x - px, y - py)).toBeLessThan(39);
+    }
+  // Up to each side of the gap, above and below.
+  const near = (x: number) => drawn.flat().filter((p) => Math.abs(p[0] - x) < 1e-6).length;
+  expect(near(13)).toBe(2);
+  expect(near(13 + gap)).toBe(2);
+});
+
+it('draws a circle far wider than the screen whole', () => {
+  const [stroke = [], ...rest] = strokes(1e9, (x, y) => ({ x, y }));
+  expect(rest).toEqual([]);
+  expect(stroke.length).toBeGreaterThan(4000);
 });
 
 it('draws the same through a screen that writes one point each time', () => {

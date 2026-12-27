@@ -567,8 +567,12 @@ DevTools extension's are in their READMEs.
   Where those are paged out it still reads as a start before the window: the panel does not guess at a cancellation.
 - **The panel draws a voice's circle point by point through the app's `screen`** (2026-12-23, scour `panel.agent~b1`
   D42), not as an ellipse fitted to three points: `screen` can be any mapping, and a perspective camera's is not affine.
-  An arc is halved until its middle is within half the stroke's width of its chord, eight times at most so a mapping
-  that jumps still ends, and the path breaks where `screen` gives no finite point. Affine mappings take the same path.
+  An arc is halved until its middle is within half the stroke's width of its chord and neither half is much the longer,
+  eight times at most so a mapping that jumps still ends. Affine mappings take the same path. The path breaks where
+  `screen` gives no finite point, and an arc hidden at its ends and middle is halved as far as any other (2026-12-27,
+  scour `panel.agent~b1` D72): three hidden points say nothing of what lies between, and a ring all hidden costs 8192
+  calls of `screen` a draw. At the last halving, an arc whose ends are still apart is followed into its longer half (D76):
+  ends that come together are a long arc, which is drawn, and ends that never do are a jump, where the path breaks.
 - **What the panel draws over the page is followed by one frame loop** (2026-12-23, scour `panel.agent~b1` D53), which runs
   while a subject is outlined, circles are on, or picking is armed with the pointer in the document, over the panel too:
   the panel can close or move away under a still pointer. Scroll and resize events and mix frames miss a page that lays

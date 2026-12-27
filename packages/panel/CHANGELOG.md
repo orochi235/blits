@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- A voice's circle shows the pieces a camera's clip plane leaves of it down to a small fraction of a degree, and is broken
+  where the app's `screen` jumps. A piece between two of the 16 points it starts from was not drawn, and a jump had a line across it.
 - A voice's circle is drawn whole where the app's `screen` returns the same point object each time, written anew.
 - A panel that opens while the app's `labelOf` picks another mix or subject shows what was picked. It ended with that
   mix selected and the subjects of the one before.
