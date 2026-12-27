@@ -110,3 +110,54 @@ it('shows no world at a paused frame before the one that cued it', () => {
   expect(sim.world()).toBeUndefined();
   expect(sim.mix.probe(body).position).toEqual([0, 0]);
 });
+
+it.each([1, 12])(
+  'plays on the world of a branch picked again after another replaced its first cue, %i frames at a time',
+  (stride) => {
+    const make = () => {
+      const t = transport({ history: { ms: 10_000, every: 250, tape } });
+      t.sync(at(0));
+      const sim = physics<Pose2>(kit<Pose2>(channels2), {
+        rapier: R2,
+        name: 'world',
+        transport: t,
+      });
+      const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+      for (let f = 1; f < 10; f++) t.sync(at(f));
+      const poses: number[][] = [];
+      const frame = (f: number, shift = 0) => {
+        t.sync(at(f) + shift);
+        sim.step();
+        poses[f] = [...sim.mix.probe(ball).position];
+      };
+      return { t, sim, ball, poses, frame };
+    };
+    const { t, sim, ball, poses, frame } = make();
+    for (let f = 10; f <= 40; f++) frame(f);
+    ball.impulse([1, 0]);
+    for (let f = 41; f <= 60; f++) frame(f);
+    const want = poses.slice();
+    t.seek(at(5));
+    let shift = at(60) - at(5);
+    ball.impulse([0, 5]);
+    for (let f = 6; f <= 30; f++) frame(f, shift);
+    expect(poses[30]).not.toEqual(want[30]);
+    // The frame before the one the impulse was made in, so both branches lie ahead.
+    t.seek(at(4));
+    shift += at(30) - at(4);
+    const first = t.tape?.branches().find((b) => !b.current);
+    t.tape?.switchBranch(first?.id as number);
+    const length = () => {
+      let n = t.tape?.undoDepth() ?? 0;
+      while (t.tape?.timestampAt(n) !== undefined) n++;
+      return n;
+    };
+    const calls = length();
+    for (let f = 4 + stride; f <= 60; f += stride) {
+      frame(f, shift);
+      if (f >= 10) expect([f, poses[f]]).toEqual([f, want[f]]);
+    }
+    expect(length()).toBe(calls);
+    sim.close();
+  },
+);

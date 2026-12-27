@@ -30,6 +30,8 @@ section here.
 - Dropping a body once its physics is closed no longer records a call on the shared transport's tape, which cut off the
   calls ahead of a seek back.
 - A closed physics no longer keeps the handle of each voice a body's `cue` plays in the simulation's role.
+- `tape.switchBranch` back to a branch whose world another branch had replaced plays that world on. The next `step` made
+  a new one there, which lost the simulation so far and cut off the calls ahead on the branch just picked.
 
 ## 0.9.2
 
