@@ -28,8 +28,8 @@ const FORMS = ['of', 'after', 'with', 'before', 'all', 'any'] as const;
 const SIDES = ['start', 'in', 'out', 'end'] as const;
 
 /**
- * Reads the form of an anchor the host gave as `side`, and refuses one that has none, has two, or
- * sets a field its form does not take. A field left undefined is one left out. The only place an
+ * Reads the form of an anchor the host gave as `side`, and refuses one that has none, has two, sets a
+ * field its form does not take, or lists no members, which would name no time and never answer. A field left undefined is one left out. The only place an
  * `Anchor`'s fields are told apart.
  */
 export function readAnchor(a: Anchor, side: string): Target {
@@ -53,7 +53,12 @@ export function readAnchor(a: Anchor, side: string): Target {
     ])
       if (value !== undefined)
         throw new Error(`blits: an anchor with ${form} takes no ${field}; give it to its members`);
-    return { form, members: (a[form] as readonly Anchor[]).map((m) => readAnchor(m, side)) };
+    const members = a[form] as readonly Anchor[];
+    if (members.length === 0)
+      throw new Error(
+        `blits: ${side}: an anchor with ${form} lists no anchors, so it names no time; leave the anchor out where there is nothing to wait for`,
+      );
+    return { form, members: members.map((m) => readAnchor(m, side)) };
   }
   if (form === 'of' && mark === undefined) throw new Error('blits: an anchor with of names a mark');
   if (form !== 'of' && mark !== undefined)

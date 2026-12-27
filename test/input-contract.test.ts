@@ -31,6 +31,8 @@ import {
   vec,
   wave,
 } from '../src/index.js';
+import { play } from '../src/show.js';
+import type { Anchor } from '../src/types.js';
 import { motionOf } from '../src/values/motion/motion.js';
 
 // Numbers are refused where they are given, never each frame (docs/decisions.md, Behavior): one row
@@ -465,6 +467,29 @@ it('refuses a channel whose scale could never run, having no rest to fade toward
   expect(() => kit<Loose>({ x: overlay(), v: last<number[]>() })).toThrow(
     'overlay() is a rule for color() or ink()',
   );
+});
+
+it('refuses an anchor that lists no anchors, on any side and nested, leaving nothing playing', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  for (const form of ['all', 'any'] as const) {
+    const none = { [form]: [] } as unknown as Anchor;
+    for (const side of ['start', 'in', 'out', 'end'] as const)
+      for (const at of [none, { all: [{ after: 'x' }, none] }])
+        expect(() => m.cue({ patch: one, anchor: { [side]: at } })).toThrow(
+          `blits: ${side}: an anchor with ${form} lists no anchors`,
+        );
+    expect(() => m.blend([one, one], () => 0, { anchor: { start: none } })).toThrow(/no anchors/);
+    expect(() => m.arc({ active: { patch: one }, anchor: { start: none } })).toThrow(/no anchors/);
+    const span = m.span({ duration: 100 });
+    expect(() => m.cue({ owner: span, patch: one, earliest: none })).toThrow(
+      `blits: earliest: an anchor with ${form} lists no anchors`,
+    );
+    span.fade({ over: 0 });
+    const show = { cues: [{ kind: 'one' }, { kind: 'one', start: none }] };
+    expect(() => play(m, show, { one: () => one })).toThrow(/no anchors/);
+  }
+  expect(m.voices()).toEqual([]);
 });
 
 it('refuses a shader helper named as one of its tables', () => {

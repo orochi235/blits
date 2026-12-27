@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A cue placed by an `all` or `any` that lists no anchors throws.** `{ all: names.map(…) }` over an empty list was taken, and the voice
+  waited forever without a word. Leave the anchor out where there is nothing to wait for.
+
 - **A `blend` whose `stagger` or `subjects` throws names the member it threw for.** The error reached the host bare, with no `member`
   index or `cause`, which `Mix.blend` promises for any member it refuses.
 
