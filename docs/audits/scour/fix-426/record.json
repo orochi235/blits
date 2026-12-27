@@ -2,7 +2,7 @@
  "run": 426,
  "areas": [
   {
-   "area": "panel.ui.panel",
+   "area": "panel.ui.panel-css",
    "ledgerCommit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
    "size": 16,
    "batches": [
