@@ -70,9 +70,17 @@ export function phaseAt(elapsed: number, duration: number, passes: number, edge 
 }
 
 /**
+ * When what brings a voice in, its fade in and its climb back from a fade out, is read as of at mix
+ * time `now`: where a fade out began from then on, or the two ramps multiply into a rise. One to rest
+ * leaves them running.
+ */
+export function heldBy(out: { at: number; rest: boolean } | null, now: number): number {
+  return out !== null && !out.rest && out.at < now ? out.at : now;
+}
+
+/**
  * A fade in from `since` over `fadeIn` at mix time `now`, 0..1. It stands still where a fade out
- * began, or the two ramps multiply into a rise, from `stop` on, and through `stalls`, pairs of mix
- * times.
+ * began, as `heldBy` has it, from `stop` on, and through `stalls`, pairs of mix times.
  */
 export function fadeInAt(
   fadeIn: number,
@@ -83,7 +91,7 @@ export function fadeInAt(
   stalls: readonly number[] | null,
   stop = Number.POSITIVE_INFINITY,
 ): number {
-  let end = out && !out.rest && out.at < now ? out.at : now;
+  let end = heldBy(out, now);
   if (stop < end) end = stop;
   let climbed = end - since;
   if (stalls !== null)
@@ -128,6 +136,7 @@ export function stalled(
   return kept;
 }
 
+/** When a climb back from a fade out reaches full weight, mix time. */
 export function riseEnd(back: { from: number; at: number; over: number; gain?: number }): number {
   return back.at + (back.from === 1 && back.gain !== undefined ? 1 : 1 - back.from) * back.over;
 }
@@ -164,7 +173,7 @@ export function envelope(
 ): number {
   let w = 1;
   if (fadeIn > 0 && !reduced) w *= fadeInAt(fadeIn, out, ease, now, since, stalls);
-  if (back && !reduced) w *= riseWeight(back, ease, now);
+  if (back && !reduced) w *= riseWeight(back, ease, heldBy(out, now));
   if (out && !out.rest) {
     if (reduced || out.over === 0) return 0;
     const u = clampWeight(1 - (now - out.at) / out.over);

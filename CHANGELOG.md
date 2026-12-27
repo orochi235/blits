@@ -36,6 +36,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A voice faded out while it still climbs back from an earlier fade only falls.** The climb ran on under the new fade, so the weight could
+  rise first, and one turned around again could jump. A subject faded out of such a voice falls the same way.
+
 - **A mark at the furthest point a ramp through 0 reaches is found.** A clock ramped from 3 to -2 over 100 ms reads 90 as it turns, and a
   mark there could come out as never reached, by the rounding of two ways of working out the same turn.
 

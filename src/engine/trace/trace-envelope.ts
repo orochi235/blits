@@ -91,8 +91,10 @@ export function envelopeOf<I, O>(
   if (back !== null && !reduced) {
     const { from: low, at: start, over } = back;
     const at = (u: number): number => start + (u - low) * over;
-    moves(start, riseEnd(back));
-    movers.push({ lo: start, hi: riseEnd(back), at, plain: low === 1 || (back.gain ?? 1) === 1 });
+    // It stands from where a fade out begins, as the fade in does.
+    const end = Math.max(start, Math.min(riseEnd(back), out?.at ?? Number.POSITIVE_INFINITY));
+    moves(start, end);
+    movers.push({ lo: start, hi: end, at, plain: low === 1 || (back.gain ?? 1) === 1 });
     for (const u of cuts) if (u > low) knots.push(at(u));
   }
   if (out !== null) {

@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
@@ -43,6 +44,55 @@ describe.each([{ lanes: false }, { lanes: true }])('handle.rise, lanes $lanes', 
     expect(at(m, 30)).toBeCloseTo(turned, 9);
     // Back up the curve as far as it had come down: 30 ms to climb what 30 ms took.
     expect(at(m, 60)).toBeCloseTo(10, 9);
+  });
+
+  it.each([undefined, 'ease-in-out'] as const)(
+    'faded again while it climbs back, only falls, and turns around again with no jump, eased %s',
+    (ease) => {
+      const m = mix<Part, Pose>(K, { lanes, history: { ms: 2000, tape } });
+      const h = m.cue({ patch: crawl, fade: { out: 100, ease } });
+      at(m, 0);
+      h.fade();
+      at(m, 80);
+      h.rise({ over: 100 });
+      const seen: [number, number][] = [[90, at(m, 90)]];
+      if (ease === undefined) expect(seen[0]?.[1]).toBeCloseTo(3, 9);
+      h.fade();
+      for (let t = 95; t <= 175; t += 5) {
+        const last = seen.at(-1)?.[1] as number;
+        seen.push([t, at(m, t)]);
+        expect(seen.at(-1)?.[1]).toBeLessThan(last);
+      }
+      const turned = at(m, 180);
+      h.rise({ over: 100 });
+      expect(at(m, 180)).toBeCloseTo(turned, 9);
+      expect(at(m, 185)).toBeGreaterThan(turned);
+      expect(at(m, 400)).toBe(10);
+      for (const [t, crawl] of seen) expect(m.project(t).probe(a).crawl).toBeCloseTo(crawl, 9);
+      m.seek(130);
+      expect(m.probe(a).crawl).toBeCloseTo(seen.find(([t]) => t === 130)?.[1] as number, 9);
+      expect(m.project(170).probe(a).crawl).toBeCloseTo(
+        seen.find(([t]) => t === 170)?.[1] as number,
+        9,
+      );
+    },
+  );
+
+  it('lets a subject fading out of a voice that climbs back only fall', () => {
+    const m = mix<Part, Pose>(K, { lanes });
+    const h = m.cue({ patch: crawl, fade: { out: 100 } });
+    at(m, 0);
+    h.fade();
+    at(m, 80);
+    h.rise({ over: 100 });
+    let last = at(m, 90);
+    h.fade({ subject: a, over: 200 });
+    for (let t = 100; t < 290; t += 10) {
+      const next = at(m, t);
+      expect(next).toBeLessThan(last);
+      last = next;
+    }
+    expect(last).toBeCloseTo(3 * 0.05, 9);
   });
 
   it('can be faded again once risen, and again climbs back', () => {
