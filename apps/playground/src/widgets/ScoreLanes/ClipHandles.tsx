@@ -7,7 +7,7 @@ import s from './ScoreLanes.module.css';
 
 type Props = Pick<
   ClipLaneProps,
-  'raw' | 'clip' | 'scale' | 'duration' | 'onBegin' | 'onKeyEdit' | 'onEdit'
+  'raw' | 'clip' | 'scale' | 'duration' | 'onBegin' | 'onClick' | 'onKeyEdit' | 'onEdit'
 > & { top: number; height: number };
 
 const RADIUS = 4;
@@ -47,6 +47,10 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
       ? fadeInX - RADIUS - arrowSize - 2
       : arrowRight;
   const arrowAt = `translate(${arrowX} ${top + (height - arrowSize) / 2}) scale(${arrowSize / GLYPH_PX})`;
+  const finish = () => {
+    const edit = endLoop(raw);
+    if (edit) actions.onEdit(edit);
+  };
   const fade = (handle: 'fadeIn' | 'fadeOut', x: number, y: number) => {
     const room = fadeRoom(raw, handle);
     const bounded = Number.isFinite(room);
@@ -93,12 +97,12 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
                 : `${c.passes} ${c.passes === 1 ? 'pass' : 'passes'}`
           }
           onPointerDown={(e) => actions.onBegin(e, raw, 'end')}
+          onClick={open ? (e) => actions.onClick(e, finish) : undefined}
           onKeyDown={(e) => {
             if (!open) actions.onKeyEdit(e, raw, 'end');
             else if (activates(e)) {
               e.preventDefault();
-              const edit = endLoop(raw);
-              if (edit) actions.onEdit(edit);
+              finish();
             }
           }}
         >

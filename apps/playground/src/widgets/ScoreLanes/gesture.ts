@@ -1,4 +1,4 @@
-import { type PointerEvent, type RefObject, useRef, useState } from 'react';
+import { type MouseEvent, type PointerEvent, type RefObject, useRef, useState } from 'react';
 import { dragEdit, endLoop, groupDrop, type Handle } from './drag';
 import { barOf, RULER, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
 import type { Clip, ClipEdit, Edge, Header } from './index';
@@ -60,6 +60,10 @@ export function useGesture(o: GestureOptions) {
   /** A press that only selects, `null` for the background: nothing while a gesture is held. */
   const select = (id: string | null) => {
     if (!drag) o.onSelect(id);
+  };
+  /** Acts for a click no pointer made, as assistive technology sends: a pointer's press has acted. */
+  const click = (e: MouseEvent, act: () => void) => {
+    if (e.detail === 0 && !drag) act();
   };
   const begin = (e: PointerEvent, clip: Clip, handle: Handle) => {
     e.stopPropagation();
@@ -183,6 +187,7 @@ export function useGesture(o: GestureOptions) {
     preview,
     dropLane,
     select,
+    click,
     begin,
     beginScrub,
     beginGroup,

@@ -1004,3 +1004,45 @@ it('does not close the remaining branch of an any-join in the score story', () =
 it('takes no property its marks object inherits for a named mark', () => {
   expect(linkTime(clip({ marks: { in: 200 } }), 'start', 'constructor', 4000)).toBeUndefined();
 });
+
+describe('a click no pointer made, as assistive technology sends', () => {
+  const rows = {
+    clips: [
+      clip({ passes: Infinity }),
+      clip({ id: 'b', label: 'b', lane: 1, start: 9000 }), // out of view, so its label is the button
+    ],
+    headers: [
+      { id: 'h', lane: 2, depth: 0, label: 'h', hue: 40, start: 0, end: 1000 },
+      { id: 'i', lane: 3, depth: 0, label: 'i', hue: 40, start: 8000, end: 9000 },
+    ],
+  };
+  const click = (el: Element | null, detail = 0) =>
+    act(() => el?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail })));
+
+  it('selects a clip or header, by its bar or label, and ends an open loop', () => {
+    const onSelect = vi.fn();
+    const onEdit = vi.fn();
+    const svg = mount({ ...rows, onSelect, onEdit });
+    for (const id of ['a', 'b', 'h', 'i'])
+      click(svg.querySelector(`[role="button"][aria-label^="${id},"]`));
+    expect(onSelect.mock.calls).toEqual([['a'], ['b'], ['h'], ['i']]);
+    click(control(svg, "end a's loop"));
+    expect(onEdit.mock.calls).toEqual([[{ clip: 'a', kind: 'passes', passes: 1 }]]);
+  });
+
+  it('acts once for a press and the click that follows it, and not under a drag', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onSelect = vi.fn();
+    const onEdit = vi.fn();
+    const svg = mount({ ...rows, onSelect, onEdit });
+    const arrow = control(svg, "end a's loop");
+    pointer(arrow as Element, 'pointerdown', 990);
+    click(arrow);
+    click(svg.querySelector('polygon[aria-label^="h,"]'));
+    expect(onEdit).not.toHaveBeenCalled();
+    pointer(svg, 'pointerup', 990);
+    click(arrow, 1);
+    expect(onSelect.mock.calls).toEqual([['a']]);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+});

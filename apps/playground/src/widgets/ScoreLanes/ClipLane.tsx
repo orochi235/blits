@@ -1,7 +1,7 @@
 import { hueColor } from '@msb235/blits-panel';
 import { Glyph } from '@pg/widgets/Glyph';
 import { MenuButton, type MenuButtonItem } from '@weasel-js/ui';
-import { type KeyboardEvent, type PointerEvent, useId } from 'react';
+import { type KeyboardEvent, type MouseEvent, type PointerEvent, useId } from 'react';
 import { ClipHandles } from './ClipHandles';
 import { type Handle, hatchOf } from './drag';
 import {
@@ -80,6 +80,9 @@ export interface ClipLaneProps {
   /** The clip path that shows only what the playhead has passed. */
   played: string;
   ahead: string;
+  onSelect(id: string): void;
+  /** Runs `act` for a click no pointer made, while no gesture is held. */
+  onClick(e: MouseEvent, act: () => void): void;
   onBegin(e: PointerEvent, clip: Clip, handle: Handle): void;
   onBeginGroup(e: PointerEvent, clip: Clip): void;
   onKeyEdit(e: KeyboardEvent, clip: Clip, handle: Handle): void;
@@ -112,6 +115,7 @@ export function ClipLane(p: ClipLaneProps) {
   const drawable = !c.skipped && !c.pending;
   const hatchEnd = Math.min(c.cut?.at ?? duration, duration);
   const classes = [s.clip, p.selected && s.selected, c.locked && s.locked, tracked && s.tracked];
+  const click = (e: MouseEvent) => p.onClick(e, () => p.onSelect(c.id));
   return (
     <g className={classes.filter(Boolean).join(' ')}>
       <defs>
@@ -132,6 +136,7 @@ export function ClipLane(p: ClipLaneProps) {
         aria-current={!points && p.selected ? 'true' : undefined}
         aria-label={points ? undefined : label}
         onPointerDown={(e) => p.onBeginGroup(e, raw)}
+        onClick={points ? undefined : click}
         onKeyDown={
           points
             ? undefined
@@ -181,6 +186,7 @@ export function ClipLane(p: ClipLaneProps) {
           aria-current={p.selected ? 'true' : undefined}
           aria-label={label}
           onPointerDown={(e) => p.onBegin(e, raw, 'body')}
+          onClick={click}
           onKeyDown={(e) => p.onKeyBody(e, raw)}
         />
       )}
