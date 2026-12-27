@@ -305,7 +305,7 @@ function LooseErrors({ fields, label }: { fields: ReadonlySet<string>; label: st
   );
 }
 
-/** How many calls of `x`'s expressions threw, and the first message; nothing while none have. */
+/** How many calls of `x`'s expressions failed, and the first message; nothing while none have. */
 export const faultsRow: LeafRenderer = () => <XFaults />;
 
 function XFaults() {
@@ -318,12 +318,12 @@ function XFaults() {
   ) : null;
 }
 
-/** How many calls of an expression threw, and the first message; nothing while none have. */
+/** How many calls of an expression failed, by throwing or by giving what blits cannot use, and the first message. */
 export function FaultLine({ faults }: { faults: Faults | undefined }) {
   if (!faults || faults.count === 0) return null;
   return (
     <p className={g.error} role="status">
-      {faults.count} calls threw; first: {faults.first}
+      {faults.count} {faults.count === 1 ? 'call' : 'calls'} failed; first: {faults.first}
     </p>
   );
 }
