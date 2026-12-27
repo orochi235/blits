@@ -4,13 +4,12 @@
  "files": [
   "apps/playground/src/app/AnchorRow.tsx",
   "apps/playground/src/app/BlendField.tsx",
-  "apps/playground/src/app/FitSteps.tsx",
+  "apps/playground/src/app/FitReadout.tsx",
   "apps/playground/src/app/Group.module.css",
-  "apps/playground/src/app/PanelTabs.module.css",
-  "apps/playground/src/app/PanelTabs.tsx",
-  "apps/playground/src/app/SpecFields.tsx",
-  "apps/playground/src/app/WeightField.tsx",
-  "apps/playground/src/app/drafting.ts"
+  "apps/playground/src/app/Layout.module.css",
+  "apps/playground/src/app/Layout.tsx",
+  "apps/playground/src/app/SpanFields.tsx",
+  "apps/playground/src/app/SpecFields.tsx"
  ],
  "occasions": [
   {
@@ -67,6 +66,66 @@
    "at": "2026-12-07T01:42:56.198Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3205555,
+   "minutes": 2.5576999999999996,
+   "at": "2026-12-27T04:53:31.130Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.35258520000000004,
+   "minutes": 2.4023333333333334,
+   "at": "2026-12-27T04:56:01.332Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.26987859999999997,
+   "minutes": 1.8263,
+   "at": "2026-12-27T04:57:57.101Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.33872710000000006,
+   "minutes": 2.4932666666666665,
+   "at": "2026-12-27T05:00:31.868Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3128464,
+   "minutes": 2.1945833333333336,
+   "at": "2026-12-27T05:02:55.625Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -311,7 +370,11 @@
    },
    "fix": [
     "apps/playground/src/app/WeightField.tsx"
-   ]
+   ],
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D5"
+   }
   },
   {
    "id": "D9",
@@ -356,6 +419,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D6"
    }
   },
   {
@@ -386,7 +453,11 @@
    },
    "fix": [
     "apps/playground/src/app/drafting.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D7"
+   }
   },
   {
    "id": "D12",
@@ -405,6 +476,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D8"
    }
   },
   {
@@ -500,6 +575,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D9"
    }
   },
   {
@@ -573,6 +652,459 @@
      3
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "Fold state retains IDs from every composition opened",
+   "where": "apps/playground/src/app/useScore.ts:16 (useScore)",
+   "severity": "low",
+   "scenario": "Open a succession of compositions containing different groups and fold a group in each. Each old ID remains in the set, which grows for the life of the app. Loading another composition that reuses an old ID also gives its unrelated group the old fold state.",
+   "size": "function",
+   "cause": "folds are never reconciled with the current composition",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.VoicePanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.docs",
+    "id": "D22"
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The score preview creates an unnamed mix",
+   "where": "apps/playground/src/app/useScore.ts:17 (useScore)",
+   "severity": "low",
+   "scenario": "Open the playground and render the score. Its compile call omits name, so compile makes an unnamed mix and immediately removes it from the debug panel. CLAUDE.md requires every demo mix to be named so the panel can list it.",
+   "size": "function",
+   "cause": "unnamed unlisted preview compile",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/compile.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.VoicePanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D13",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.docs",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The pane resize handles keep moving their reported values after their seams stop moving",
+   "where": "apps/playground/src/app/Layout.tsx:70 (Layout)",
+   "severity": "medium",
+   "scenario": "With a 1,000 px content area, drag the stage seam right until the diagrams hit their 240 px minimum. The stage cannot grow past the remaining space, but the handle can keep increasing and persist a value as high as 1600. Dragging back or pressing the decrement key then leaves the seam stationary until the stored value catches up to the rendered width. The score seam has the same dead zone once the upper row hits its 200 px minimum. Both handles should track the rendered size and stop at the available limit.",
+   "fix": [
+    "apps/playground/src/app/Layout.module.css"
+   ],
+   "size": "function",
+   "cause": "static resize bounds disagree with the grid's available space",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Undo can leave an anchor parse error attached to valid JSON",
+   "where": "apps/playground/src/app/AnchorRow.tsx:24 (AnchorRow)",
+   "severity": "low",
+   "scenario": "Change a valid anchor from `{\"start\":1000}` to `{\"start\":2000}`, then submit malformed JSON. Undo the last successful edit while the same clip stays selected. ExprInput restores `{\"start\":1000}`, but AnchorRow still passes the rejected draft's parse error to the restored field.",
+   "size": "function",
+   "cause": "validation state outlives the draft it describes",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Anchor presets can offer an edit that silently fails for a blended clip",
+   "where": "apps/playground/src/app/AnchorRow.tsx:66 (AnchorRow)",
+   "severity": "medium",
+   "scenario": "Blend two same-role sibling voices with no anchors, then select either one and insert “start after it ends” when the other is the suggested voice. The menu enables the preset. The shared anchor would make the suggested voice wait for itself, so withVoice rejects the edit. AnchorRow remounts the editor with its prior value and no error. The preset should be unavailable with a reason, or the attempted edit should explain its rejection.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts",
+    "apps/playground/src/app/VoicePanel.tsx",
+    "apps/playground/src/app/GroupPanel.tsx",
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "size": "design",
+   "cause": "preset availability omits the blend-wide placement check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A span offers order changes that cannot be applied while it holds a blend",
+   "where": "apps/playground/src/app/SpanFields.tsx:26 (spanGroup)",
+   "severity": "medium",
+   "scenario": "Set a span to together, put two eligible same-role voices in it, and blend the role. The span's order menu still offers queue, stagger, and the default queue as enabled choices. setGroup rejects each choice because a blend needs together, so selecting it silently leaves the order unchanged. The menu should explain which orders are unavailable while the blend remains.",
+   "fix": [
+    "apps/playground/src/app/GroupPanel.tsx",
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "static order options ignore the span's blend constraint",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The freeze selector reports none when the clip inherits a freeze",
+   "where": "apps/playground/src/app/SpecFields.tsx:376 (sharedConfig)",
+   "severity": "medium",
+   "scenario": "Set a group's freeze to both, then inspect a keys voice inside it that has no freeze of its own. The panel displays none. Selecting none after choosing another mode removes the override and restores both, so the clip still freezes before and after. The unset choice should indicate inheritance.",
+   "size": "function",
+   "cause": "unset and no effective freeze share one display label",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Fault counters report exceptions for callbacks that returned normally",
+   "where": "apps/playground/src/app/SpecFields.tsx:326 (FaultLine)",
+   "severity": "low",
+   "scenario": "Set a blend expression to `() => \"high\"` and play it. The expression compiles and returns a string. compileNumberSignal substitutes zero and counts a fault, then FaultLine says that calls threw. The readout should describe the count as faults or failed calls.",
+   "size": "line",
+   "cause": "fault copy assumes all faults are exceptions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A one-member blend shows a stop even though its full weight is independent of the selector",
+   "where": "apps/playground/src/app/BlendField.tsx:42 (BlendRow)",
+   "severity": "low",
+   "scenario": "Give one voice a role and blend that role. The readout shows “stop 1 of 1: full at 0.00,” suggesting that the selector has a distinguished full-weight point. The engine uses zero intervals for one member, so its share is full at every selector value. The readout should say it is always full.",
+   "size": "line",
+   "cause": "the multi-member stop readout is reused for one member",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Anchor presets offer voices that were omitted from the mix as wait targets",
+   "where": "apps/playground/src/app/AnchorRow.tsx:26 (AnchorRow)",
+   "severity": "medium",
+   "scenario": "Put two sibling voices before the voice being edited, give the first sibling a malformed target expression, and insert “start after it ends.” Compilation leaves the first sibling out of the mix, but the row still suggests it as “it” and inserts an anchor to its name. The new start cannot resolve even though the second sibling is available.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts",
+    "apps/playground/src/app/SpecFields.tsx",
+    "apps/playground/src/app/VoiceColumn.tsx"
+   ],
+   "size": "function",
+   "cause": "target selection only checks composition membership",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Editing start moves valid pre-roll times to zero",
+   "where": "apps/playground/src/app/SpecFields.tsx:386 (writtenShared)",
+   "severity": "medium",
+   "scenario": "Enter -500 in an unanchored voice's start field so its first visible frame is already 500 ms into the patch at the mix origin. The write instead stores 0 and plays from the beginning. A negative start is normal engine input, as in test/engine/history/tape/replay-frames.test.ts:78.",
+   "size": "line",
+   "cause": "unconditional lower clamp on a signed clock position",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Both unblend controls silently fail when unblending would retarget a mark query",
+   "where": "apps/playground/src/app/BlendField.tsx:53 (BlendRow)",
+   "severity": "medium",
+   "scenario": "In composition order A, C, B, D, blend A and B and give the blend a custom mark named peak. Tag B and C lead, leaving C without peak. Anchor D to peak on the first voice tagged lead. B is first while blended because it cues alongside A. Unblending would make C first, so setBlend keeps the composition. The enabled unblend button silently does nothing, and clearing the expression leaves a blank editor while the old signal still plays. Both controls should surface the dependency.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "unblend controls ignore rejected composition edits",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The anchor menu can strand a voice on a mark its suggested voice never emits",
+   "where": "apps/playground/src/app/AnchorRow.tsx:27 (AnchorRow)",
+   "severity": "medium",
+   "scenario": "In the Anchors preset, select glint and insert “start at the mark \"peak\" it places inside itself”. The row picks intro as “it”, enables the action, and writes a wait for intro's peak. Intro has no authored peak, so glint never starts. The menu should check the selected voice's marks before offering that action.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "preset eligibility checks for a voice but ignores the mark it must emit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The anchor field recommends a placement that it rejects under a span",
+   "where": "apps/playground/src/app/AnchorRow.tsx:54 (AnchorRow)",
+   "severity": "low",
+   "scenario": "Select one of the voices in the pair span in the Anchors preset. Its empty field gives a JSON example using start with the sibling's name. Typing that example is rejected because the span places the start. The placeholder should show an out or end placement that is available in this context.",
+   "size": "line",
+   "cause": "placeholder ignores span ownership",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Voice expression rows require Enter or blur despite the documented idle commit",
+   "where": "apps/playground/src/app/SpecFields.tsx:239 (ExprRow)",
+   "severity": "low",
+   "scenario": "Replace a voice's target with '(s) => s.row === 0' and leave focus in the field. The README's Voice panel entry says typed fields commit once typing rests, but this row disables idle settlement and the playing target only changes on Enter or blur.",
+   "fix": [
+    "apps/playground/README.md"
+   ],
+   "size": "line",
+   "cause": "panel documentation describes an idle commit the expression rows disable",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Fit readout shows infinite overrun as \"none\"",
+   "where": "apps/playground/src/app/FitReadout.tsx:14 (FitReadout)",
+   "severity": "low",
+   "scenario": "Give a span a 1,000 ms budget and set its spill to overrun, then set a finite child's playback rate to 0. Its remaining duration is infinite, so the fit reports infinite length and overrun. Both cells display “none”, the label used for an unset budget, even though the frozen child extends the fit indefinitely.",
+   "size": "line",
+   "cause": "shared formatter treats all infinity as an absent budget",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The anchor menu offers a blend member as an anchor target for its own blend",
+   "where": "apps/playground/src/app/AnchorRow.tsx:27 (AnchorRow)",
+   "severity": "medium",
+   "scenario": "Blend two sibling voices with no other sibling voices. The anchor row calls the other member “it” and enables “start with it.” The edit would give both members that anchor, making the named member wait on itself. The composition rejects it, so the enabled preset does nothing. Committing the equivalent JSON by hand leaves the rejected draft visible without an error.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts",
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "anchor validation ignores the shared blend spec",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The blend stop readout rounds the values it labels as full weight, so the stop shown is not exactly where the member has full weight",
+   "where": "apps/playground/src/app/BlendField.tsx:42 (BlendRow)",
+   "severity": "low",
+   "scenario": "Blend four voices. The second says “full at 0.33.” Set the blend signal to 0.33 as shown and the second voice gets weight 0.99, leaving 0.01 on the first. The exact stop is one third.",
+   "size": "line",
+   "cause": "rounded stop presented as exact",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The delete row protects anchor dependencies only for groups, so deleting a non-group voice that other anchors depend on is not guarded",
+   "where": "apps/playground/src/app/SpecFields.tsx:275 (DeleteButton)",
+   "severity": "medium",
+   "scenario": "Make a voice start after another voice ends, then open the latter voice and click Delete. This removes the only target, leaving the dependent voice waiting on a mark that cannot arrive. The same row blocks deletion when the target is a group.",
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "deletion guard is restricted to groups",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "carried": {
@@ -591,5 +1123,54 @@
    }
   ]
  },
- "lines": 984
+ "lines": 984,
+ "reviewAt": "3ac6af8bd62043799f0f32dd3a0bf4c9e3db2312",
+ "fixMoves": [
+  {
+   "run": 50,
+   "after": 5,
+   "from": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "to": "3fa86fe5078c4f23be6f59aa6e7493dd6ea438ee",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "3fa86fe5078c4f23be6f59aa6e7493dd6ea438ee",
+   "to": "fe9862922792323f1dd83b7908737dabb79e4822",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "fe9862922792323f1dd83b7908737dabb79e4822",
+   "to": "fe9862922792323f1dd83b7908737dabb79e4822",
+   "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "fe9862922792323f1dd83b7908737dabb79e4822",
+   "to": "fe9862922792323f1dd83b7908737dabb79e4822",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "fe9862922792323f1dd83b7908737dabb79e4822",
+   "to": "3ac6af8bd62043799f0f32dd3a0bf4c9e3db2312",
+   "kept": 0.851,
+   "gained": 4,
+   "lost": 5
+  }
+ ]
 }

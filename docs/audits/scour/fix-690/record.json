@@ -1,0 +1,353 @@
+{
+ "run": 690,
+ "areas": [
+  {
+   "area": "apps.playground.app.SpecFields",
+   "ledgerCommit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e8c41d515cfad6e51f12432c84f75a3d8adab9c6",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts",
+        "apps/playground/src/app/SpecFields.tsx",
+        "apps/playground/src/app/VoiceColumn.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts",
+        "apps/playground/src/blits/blend.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts",
+        "apps/playground/src/app/VoicePanel.tsx",
+        "apps/playground/src/app/GroupPanel.tsx",
+        "apps/playground/src/blits/groupEdits.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/blend.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/GroupPanel.tsx",
+        "apps/playground/src/blits/blend.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/SpecFields.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/SpecFields.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/SpecFields.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/BlendField.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/BlendField.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/FitReadout.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/app/Layout.module.css"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/playground/README.md"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] The anchor menu suggested voices left out of the mix (scour): fixed 1e7ed9d2a",
+       "sha": "1e7ed9d2a"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] The \"peak\" preset was offered on a voice that places no such mark (scour): fixed 1e7ed9d2a",
+       "sha": "1e7ed9d2a"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] The anchor menu suggested a member of the voice's own blend (scour): fixed 3bd0fb791",
+       "sha": "3bd0fb791"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Anchor presets silently failed on a blended clip (scour): fixed 3bd0fb791",
+       "sha": "3bd0fb791"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Both unblend controls silently failed (scour): fixed 3bd0fb791",
+       "sha": "3bd0fb791"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] A span holding a blend offered orders it refuses (scour): fixed 3bd0fb791",
+       "sha": "3bd0fb791"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Deleting a voice another's anchor waits on was not guarded (scour): fixed 31521810b",
+       "sha": "31521810b"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] The fault line said \"threw\" for calls that returned a wrong value (scour): fixed 7fc4e687b (wording only, no test)",
+       "sha": "7fc4e687b"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] The freeze row said \"none\" when a freeze is inherited (scour): fixed f7593ef1e",
+       "sha": "f7593ef1e"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] The start field turned a negative start into 0 (scour): fixed 956ffd1a3",
+       "sha": "956ffd1a3"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] An anchor's parse error outlived the draft it was about (scour): fixed 54ce2b39a. This differs from the ruling: the field takes a `refuse` check that is asked again while the refused draft shows, instead of `onCommit` returning text that is then held. Dropping the reason whenever the context changes would have left bad JSON on screen with no error after an unrelated edit. `commitContext` and `onRevert` are gone.",
+       "sha": "54ce2b39a"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] The anchor placeholder showed a start anchor under a span (scour): fixed 21b287ac6",
+       "sha": "21b287ac6"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] A one-voice blend showed a stop (scour): fixed 3cfac1f5b",
+       "sha": "3cfac1f5b"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] The blend stop readout was rounded (scour): fixed 3cfac1f5b",
+       "sha": "3cfac1f5b"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] An infinite fit length and overrun read \"none\" (scour): fixed f9865000f",
+       "sha": "f9865000f"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] The seam handles kept moving after their seams stopped (scour): fixed 162ade618. I also checked it in headless Chromium: the handle's value matched the drawn size at the limit, one key step back, and after narrowing, clicking and widening.",
+       "sha": "162ade618"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] The README said expression rows commit once typing rests (scour): fixed b2afb056b",
+       "sha": "b2afb056b"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour690-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 73,
+       "total": 73
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 5.210109971428572,
+     "minutes": 36.66527619047619
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.app.DiagramTabs",
+   "ledgerCommit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e8c41d515cfad6e51f12432c84f75a3d8adab9c6",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/BothPanel.tsx",
+        "apps/playground/src/app/DiagramTabs.tsx",
+        "apps/playground/src/app/App.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/app/DiagramTabs.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/flowKey.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] A node dragged in one preset pinned another preset's node (scour): fixed b3db140a5",
+       "sha": "b3db140a5"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Flow's channel fold survived opening another composition (scour): fixed b3db140a5",
+       "sha": "b3db140a5"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Box captions and parameters stayed stale after an edit (scour): fixed abbed68ba",
+       "sha": "abbed68ba"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Folding or opening a card did not lay the diagram out again under hold (scour): fixed d85999744",
+       "sha": "d85999744"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour690-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 73,
+       "total": 73
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.2259082285714287,
+     "minutes": 8.62712380952381
+    }
+   ]
+  }
+ ],
+ "commit": "e8c41d515cfad6e51f12432c84f75a3d8adab9c6",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-27T15:48:48.491Z"
+}

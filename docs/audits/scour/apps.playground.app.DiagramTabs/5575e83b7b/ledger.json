@@ -67,6 +67,54 @@
    "at": "2026-12-07T01:36:09.041Z",
    "matcher": "gpt-6.2-sol",
    "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.18748599999999999,
+   "minutes": 1.1973833333333332,
+   "at": "2026-12-27T04:50:05.847Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.21466190000000002,
+   "minutes": 1.4863000000000002,
+   "at": "2026-12-27T04:51:41.523Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1972607,
+   "minutes": 1.34125,
+   "at": "2026-12-27T04:53:09.028Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.21372429999999998,
+   "minutes": 1.3980333333333332,
+   "at": "2026-12-27T04:54:44.124Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -84,7 +132,8 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
@@ -92,7 +141,8 @@
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    },
    "carried": {
@@ -106,7 +156,8 @@
    "firstOccasion": 1,
    "fix": [
     "apps/playground/src/app/DiagramTabs.tsx",
-    "apps/playground/src/app/App.tsx"
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/app/BothPanel.tsx"
    ]
   },
   {
@@ -333,6 +384,105 @@
      4
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Box captions and parameters can stay stale after a composition edit",
+   "where": "apps/playground/src/app/flowKey.ts:32 (flowKey)",
+   "severity": "medium",
+   "scenario": "With Timing open while playback is paused, change the fixed start of a group that owns a voice, keeping the group in the same waiting phase. The group's box detail changes, but its cache key stays the same, so the old time remains visible. Both also keeps old boxed-group parameter rows when those rows are the only change.",
+   "fix": [
+    "apps/playground/src/app/flowKey.ts"
+   ],
+   "size": "line",
+   "cause": "the cache key omits rendered box detail and parameters",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Dragging a node in one preset pins a different preset's node",
+   "where": "apps/playground/src/app/BothPanel.tsx:30 (BothPanel)",
+   "severity": "medium",
+   "scenario": "In Both, enable edit and drag flash in the marks and hits preset. Load span fit. Its different flash voice uses the same node ID and inherits the prior preset's coordinates instead of being laid out with its own group.",
+   "fix": [
+    "apps/playground/src/app/BothPanel.tsx",
+    "apps/playground/src/app/DiagramTabs.tsx",
+    "apps/playground/src/app/App.tsx"
+   ],
+   "size": "design",
+   "cause": "module-wide positions keyed only by reusable node IDs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A playback stamp update keeps Flow's layout pinned during later header clicks",
+   "where": "apps/playground/src/app/FlowPanel.tsx:47 (FlowPanel)",
+   "severity": "low",
+   "scenario": "In Flow, collapse a channel card while paused before its stamp has changed, then play until its stamp weight changes and pause again. Reopen the card. The stamp update left hold enabled even though the header click changes card height. FlowDiagram rebuilds for the collapse state with every existing node pinned to the old coordinates, so the expanded card can encroach on its neighbors instead of making room for its rows. Reopening the same card before the stamp update allows it to relayout.",
+   "fix": [
+    "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+   ],
+   "size": "function",
+   "cause": "stamp-only position hold applied to card geometry changes",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Opening a preset can leave Flow showing only a channel that the new composition does not have",
+   "where": "apps/playground/src/app/FlowPanel.tsx:26 (FlowPanel)",
+   "severity": "low",
+   "scenario": "In the default stagger wave preset, click the offset channel to open its fold, then choose marks and hits while Flow is visible. That preset has no offset writer, but the open leaves the old fold selected, so the new composition's Flow shows only “nothing writes offset” until the user clicks back. The fold should start over on an opening, as the score's folds do.",
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/app/DiagramTabs.tsx"
+   ],
+   "size": "design",
+   "cause": "channel fold survives a composition opening",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "carried": {
@@ -372,5 +522,22 @@
    "changed": true
   }
  ],
- "reviewAt": "2578066e1473c3355fa07177581f33949b9190db"
+ "reviewAt": "3ac6af8bd62043799f0f32dd3a0bf4c9e3db2312",
+ "fixMoves": [
+  {
+   "run": 160,
+   "after": 5,
+   "from": "2578066e1473c3355fa07177581f33949b9190db",
+   "to": "adc509489c10b966be63b8be225a91e57d40ac14",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "adc509489c10b966be63b8be225a91e57d40ac14",
+   "to": "3ac6af8bd62043799f0f32dd3a0bf4c9e3db2312",
+   "kept": 0.973
+  }
+ ]
 }
