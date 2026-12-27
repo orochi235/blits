@@ -486,6 +486,12 @@ export interface Mix<I, O, H = unknown> {
   /**
    * Reads the mix over a window of mix time, `from` to `to`, without moving it, as `project` reads
    * one moment: `trace.of(subject, channel)` gives that channel as points joined by straight lines.
+   *
+   * Where the mix's own {@link Mix.grid | `grid`}, or its transport's, is on all through the window and
+   * {@link TraceOptions.grid | `grid`} is not given, the points are the steps the mix shows: at each
+   * boundary or recorded call where the value changes, two or three points at one time, for the value
+   * before and after. With that grid off all through it, the points come as follows.
+   *
    * Where every voice feeding the channel is a `keys`, tween, spring, glide, or wave voice whose shape is known
    * through the window, the points are its own breakpoints and the lines are exact. Elsewhere it is
    * read every {@link TraceOptions.grid | `grid`} ms, as many `project` calls would read it. A stretch eased other than
