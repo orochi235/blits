@@ -266,6 +266,7 @@ const tables: Record<string, string[]> = {
     'engine/mix/mixer.ts: dozed',
     'engine/mix/mixer.ts: hostTouches',
     'engine/mix/mixer.ts: staggerJournals',
+    'engine/time/transport/joined.ts: mixes',
     'engine/voice/phase.ts: voices',
     'engine/voice/voice.ts: metRead',
     'engine/voice/stagger/staggers.ts: ahead',
@@ -338,6 +339,7 @@ const shared: Record<string, string[]> = {
   ],
   'always empty, read where there is none': [
     'engine/history/seek/store.ts: noStrong',
+    'engine/history/tape/stagger-branches.ts: NONE',
     'engine/marks/scored.ts: noVoices',
     'gpu/kernels.ts: NONE',
   ],

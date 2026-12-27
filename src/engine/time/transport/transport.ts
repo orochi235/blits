@@ -6,10 +6,11 @@ import { seek } from '../../history/seek/entry.js';
 import { listen } from '../../history/tape/onseek.js';
 import type { Outstanding } from '../../history/tape/outstanding.js';
 import { projectAll } from '../../history/tape/project.js';
-import type { BranchAhead } from '../../history/tape/stagger-branches.js';
+import { type BranchAhead, forkEnded } from '../../history/tape/stagger-branches.js';
 import {
   calling,
   deferHeldCall,
+  forkStaggers,
   madeTo,
   nextStamp,
   pruneTape,
@@ -61,7 +62,7 @@ import {
   steer,
   steerable,
 } from './drive.js';
-import { joinedHere, noteJoin, takeOff } from './joined.js';
+import { joinedHere, latestOf, noteJoin, takeOff } from './joined.js';
 import { Pace } from './pace.js';
 import { above, held, jumpFrom, Stamps } from './stamps.js';
 import { throwLater } from './ticker.js';
@@ -131,7 +132,8 @@ export class Transport implements TransportApi {
   /** Numbers the mixes as they join, for their order and for whose unnamed score a mark is on. */
   slots = 0;
   holders: ScoreHolders = new Map();
-  private wakeFns: (() => void)[] = [];
+  /** Who `onWake` tells. */
+  wakeFns: (() => void)[] = [];
   /** Whether it has woken since the last sync, so it wakes once. */
   woken = false;
   /** The mix clock at the last sync or seek. */
@@ -277,8 +279,7 @@ export class Transport implements TransportApi {
       const reverse = Math.min(this.rate, this.ramping?.to ?? 0);
       if (reverse < 0) steerable(this, reverse);
     }
-    if (slot === undefined) noteJoin(this, mix);
-    mix.slot = slot ?? this.slots++;
+    mix.slot = slot ?? noteJoin(this, mix) ?? this.slots++;
     const i = this.members.findIndex((m) => m.slot > mix.slot);
     if (i < 0) this.members.push(mix);
     else this.members.splice(i, 0, mix);
@@ -294,26 +295,39 @@ export class Transport implements TransportApi {
       if (m.transport === this) return;
       throw new Error(`blits: ${m.name ?? 'that mix'} is not on this transport`);
     }
-    takeOff(this, m, this.replaying ? this.u + this.offset - this.lag : this.last);
+    // While the mix is still here, so the branch the drop leaves keeps the answers its voices gave.
+    forkStaggers(this);
+    try {
+      this.dropAt(m, this.replaying ? this.u + this.offset - this.lag : this.last);
+    } finally {
+      forkEnded(this);
+    }
+    // Cancellation can call the transport, so the dropped state and its tape entry come first.
+    this.unbook(m);
+    if (this.members.length === 0 && (this.rate !== 0 || this.ramping !== null)) this.woke();
+  }
+
+  /** Takes `m` off, and records its drop where history can put it back. */
+  private dropAt(m: Member, timestamp: number): void {
+    takeOff(this, m, timestamp);
     if (this.history !== undefined) {
       const before = replayBefore(this) ?? madeTo(this.tape);
       this.dropped.push({ mix: m, at: this.now, seq: this.seq, before });
       // A host call under a debugger hold behind the tape's end is not taped, so it may have
       // dropped the mix already.
       record(this, 'drop', (stage) => {
-        const to = stage.mix(m);
+        // One made in a `Mix.call` made again since stands for the one dropped then.
+        const now = latestOf(m);
+        const to = now === undefined ? undefined : stage.mix(now);
         const on = stage.transport(this);
         if (to !== undefined && on.members.includes(to as Member))
-          on.drop(to as unknown as Mix<I, O, H>);
+          on.drop(to as unknown as Mix<unknown, unknown, unknown>);
       });
     } else {
       this.settle();
       // Nothing puts it back, and it keeps its own copy.
       this.announced = this.announced.filter((a) => a.slot !== m.slot);
     }
-    // Cancellation can call the transport, so the dropped state and its tape entry come first.
-    this.unbook(m);
-    if (this.members.length === 0 && (this.rate !== 0 || this.ramping !== null)) this.woke();
   }
 
   /**
@@ -418,6 +432,7 @@ export class Transport implements TransportApi {
   }
 
   onWake(fn: () => void): () => void {
+    refuseInAnyRead(this.members, 'listen for a wake');
     return listen(this.wakeFns, fn);
   }
 
@@ -426,18 +441,22 @@ export class Transport implements TransportApi {
   /** How many seeks it has made, so telling one stops where a listener makes another. */
   seeks = 0;
   onSeek(fn: (s: Sought) => void): () => void {
+    refuseInAnyRead(this.members, 'listen for a seek');
     return listen(this.seekFns, fn);
   }
 
-  /** A mix on it was changed outside a sync: wakes whoever sleeps on the transport, once. */
-  woke(): void {
+  /**
+   * A mix on it was changed outside a sync: wakes whoever sleeps on the transport, once. `fns` are
+   * those who listened as the change was told, where the mix told its own first.
+   */
+  woke(fns?: readonly (() => void)[]): void {
     if (this.woken || this.syncing) return;
     if (this.hushed > 0) {
       this.wakePending = true;
       return;
     }
     this.woken = true;
-    for (const fn of [...this.wakeFns])
+    for (const fn of fns ?? [...this.wakeFns])
       try {
         fn();
       } catch (err) {
@@ -455,6 +474,7 @@ export class Transport implements TransportApi {
   /** Ends a call `hushed` counted, telling the listeners of each mix it stirred. */
   unhush(): void {
     if (--this.hushed > 0) return;
+    forkEnded(this);
     for (const m of [...this.members])
       if (m.unwoken && !m.dropped) {
         m.unwoken = false;

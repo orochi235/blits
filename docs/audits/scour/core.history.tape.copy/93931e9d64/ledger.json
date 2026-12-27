@@ -40,6 +40,66 @@
    "at": "2026-12-23T04:08:56.541Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5123045,
+   "minutes": 2.9116,
+   "at": "2026-12-27T07:28:52.290Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6260692,
+   "minutes": 3.740866666666667,
+   "at": "2026-12-27T07:32:41.463Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6754239,
+   "minutes": 4.58115,
+   "at": "2026-12-27T07:37:21.206Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5673545,
+   "minutes": 3.194783333333333,
+   "at": "2026-12-27T07:40:35.943Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6144615,
+   "minutes": 3.723933333333333,
+   "at": "2026-12-27T07:44:23.606Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -307,8 +367,14 @@
    "size": "design",
    "cause": "projection drops completed voices' placement data",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
    "carried": {
     "area": "core.history.tape.project",
     "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
@@ -334,7 +400,8 @@
       ]
      }
     }
-   }
+   },
+   "firstOccasion": 7
   },
   {
    "id": "D9",
@@ -701,6 +768,245 @@
      1
     ]
    }
+  },
+  {
+   "id": "D25",
+   "claim": "A projection can leave a span child waiting after its earliest mark becomes available",
+   "where": "src/engine/history/tape/ahead.ts:178 (playTo)",
+   "severity": "medium",
+   "scenario": "In a taped mix, give a queued span child an anchored earliest time 30 ms after a scored bell announcement, as in the paging tests. Record the bell at 200 ms and rewind to before it. Project to a time when the child was playing. Replay makes the announcement on the copy, but moving the copied mix calls place without enabling refloor on the projection. The child's old fit still leaves it waiting, whereas replay on the live mix refits it and starts it after the bell.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/mix/move.ts",
+    "src/engine/time/place.ts"
+   ],
+   "size": "function",
+   "cause": "the move used by projection replay suppresses span refits",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An intermediate projection stop forgets voices that depart during the projection",
+   "where": "src/engine/history/tape/ahead.ts:68 (playAhead)",
+   "severity": "medium",
+   "scenario": "Record a finite scored lead ending at 100 ms and a follower cued at 120 ms with a start anchored after the lead's end. Keep an unrelated stepping voice active throughout. Rewind to before 100 ms and project past 120 ms. The lead exists in the initial copy and retires at the intermediate end mark, entering that stage's departure index. The next stage copies neither that index nor the gone list. The follower's replayed cue cannot resolve the lead and waits, while the live replay can resolve it. The lead departs during the projection, rather than before it is created.",
+   "fix": [
+    "src/engine/history/tape/placed.ts"
+   ],
+   "size": "function",
+   "cause": "restaging transfers active voices only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Copying a mix after an earlier member drops can reverse cross-mix placement order",
+   "where": "src/engine/history/tape/copy.ts:25 (standIn)",
+   "severity": "medium",
+   "scenario": "On one transport, create two temporary mixes, then A and B, then drop the temporary mixes. Give A a pending lead waiting for a scored announcement and B a pending follower waiting for the lead's scored start. Announce the mark and ask for the follower's timing before syncing. A joins the copy at slot 0 and is assigned its original slot 2. B joins at slot 1 and is inserted before A, then is assigned slot 3 without reordering. The timing pass visits B before A and sees an unplaced lead. The next live sync places A before B and resolves both starts.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/mix/mixer.ts",
+    "src/engine/history/tape/copy.ts",
+    "src/engine/history/tape/ahead.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "original slots are assigned after sorted insertion",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Debugger page inspection splits the restored history of a shared motion",
+   "where": "src/engine/history/tape/inspect-page.ts:114 (historySource)",
+   "severity": "medium",
+   "scenario": "Cue the same tween patch in two long-lived voices on disjoint named subjects, A first and B second. Retarget A's subject and play far enough for its early stretches to page out. Prepare an old frame on those stretches and inspect A's subject in the debugger. Stretch pages are filed under the motion's latest owner voice, B, including those for A's subject. Inspection clones the motion for B alone and restores the stretch into that clone. A samples the live motion with the stretch still missing, while a normal historical read restores it into the motion shared by both voices.",
+   "size": "function",
+   "cause": "motion isolation is keyed by voice ID instead of shared motion identity",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An ahead read can take a pending retarget's base after it starts",
+   "where": "src/engine/history/tape/ahead.ts:55 (playAhead)",
+   "severity": "medium",
+   "scenario": "After syncing at 0 without probing the subject, cue an ordinary patch that writes a rising value and a keys voice on the same channel with `from: 'current'` and `start: 200`. Give the keys voice a 100 ms duration and project to 250. The pending retarget makes 200 a known stop, but after the move it is live and neither voice carries according to the check. The stop is discarded. With no earlier pose for the subject, the base is taken from the rising patch at 250. Syncing and probing at 200 before playing to 250 takes the base at 200.",
+   "size": "function",
+   "cause": "the staging check loses newly started retargets",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A resting fade cannot settle at an announced stop the projection reads",
+   "where": "src/engine/history/tape/ahead.ts:69 (playAhead)",
+   "severity": "medium",
+   "scenario": "Fade a voice at rest whose contribution is nonzero at 0, equals channel rest at 100, and is nonzero again at 150. Keep a second voice with a step or weight signal active so an announcement at 100 is read as a projected stop. Projecting to 150 reads the 100 stop with `stop` set because there is no taped read there, so the fade does not settle and the voice contributes again at 150. Syncing and probing at those same times takes the subject out at 100.",
+   "size": "function",
+   "cause": "synthetic event reads take the taped non-frame path",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Timing skips placement on a held drive even when its next sync lands anchors",
+   "where": "src/engine/history/tape/placed.ts:26 (asPlaced)",
+   "severity": "low",
+   "scenario": "On an active mix with a tape, sync to 100, set the mix rate to -1 and then to 0 before syncing again, and cue a voice waiting for a named announcement. Announce the mark at the current time and touch the mix to request a frame. Timing still reports the voice waiting because the held-drive shortcut returns its unresolved live placement. The next sync lands the stirred mix at the same mix time and resolves the anchor, which is the placement timing promises to report.",
+   "size": "function",
+   "cause": "a stationary drive is treated as skipping the frame",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Read-ahead starts a sleeping cue before its next grid boundary",
+   "where": "src/engine/history/tape/ahead.ts:178 (playTo)",
+   "severity": "medium",
+   "scenario": "Follow the empty-mix setup in the grid test for cues between boundaries. Give a mix a 100 ms grid, sync at 0 and 130, then cue a constant patch that contributes 10. Project to 160. The unconditional move wakes the cue at sampled time 100, so the projection shows 10. A live sync at 160 stays in the same grid cell and leaves the cue pending, showing rest until the next boundary.",
+   "size": "function",
+   "cause": "the final projected move bypasses the live frame's grid advance check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Eager record copying runs patch clone callbacks outside the live read guard",
+   "where": "src/engine/history/tape/copy.ts:62 (copyAhead)",
+   "severity": "low",
+   "scenario": "Probe a subject on a stateful patch with a custom clone callback, then start a positive-duration fade of that subject and create a projection. The eager store read clones the subject's state before the projection guards the live mix. If the clone callback calls `mix.touch(subject)`, that write succeeds during projection construction. Patch callbacks inside reads are supposed to reject writes to the live mix.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "eager subject capture precedes the live read guard",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Several read-ahead stops in one grid cell run a stateful sampler several times",
+   "where": "src/engine/history/tape/ahead.ts:177 (playTo)",
+   "severity": "medium",
+   "scenario": "Use a 100 ms grid and a patch whose sampler returns an incrementing counter from `setting.keep` as x. At 100, probe the subject to get x = 1, then announce marks for 110 and 120. Live syncs and probes at 110 and 120 reuse the sample at 100, and the probe at 200 gives x = 2. A projection from 100 to 200 treats both marks as fresh moves and stages, even though both sample at 100. The staged record copies clear the cached delta and run the sampler again at each mark. The projection carries those extra increments into the sample at 200.",
+   "fix": [
+    "src/engine/history/tape/copy.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "mark stops bypass the sampled-frame advance check",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A projection samples an obsolete host-pinned mark after a rate change",
+   "where": "src/engine/history/tape/ahead.ts:134 (nextEvent)",
+   "severity": "medium",
+   "scenario": "Sync at 0, set the mix rate to 0.5, and probe a patch that increments a counter in setting.keep on each sample. Cue a second voice pinned to host time 100, then raise the rate to 2 before another sync and project to mix time 150. The pending voice now starts at mix time 200. nextEvent still picks the start calculated at the old rate and stages a read there. playTo repins the voice after that stop has already been selected. The counter advances twice instead of advancing only at the requested time.",
+   "size": "function",
+   "cause": "event scan precedes repinning",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "carried": {
@@ -789,5 +1095,23 @@
   "after": 7,
   "lines": 859
  },
- "lines": 751
+ "lines": 751,
+ "reviewAt": "281673b44e122138a7619434a1314d3c3258be54",
+ "fixMoves": [
+  {
+   "run": 506,
+   "after": 3,
+   "from": "93931e9d648b436b5814ad88f623fb719bea478e",
+   "to": "f90ccbebb0bdd062d6b1b7f7d5c90c246426201f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "f90ccbebb0bdd062d6b1b7f7d5c90c246426201f",
+   "to": "281673b44e122138a7619434a1314d3c3258be54",
+   "kept": 0.912
+  }
+ ]
 }

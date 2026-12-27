@@ -9,7 +9,7 @@ import { schedule } from '../voice/due.js';
 import { packControls } from '../voice/gone/controls.js';
 import type { WholeRecord } from '../voice/records/record.js';
 import { clearReserved } from '../voice/stagger/delay.js';
-import { trackStaggers } from '../voice/stagger/ledger.js';
+import { trackStaggers, writesStaggers } from '../voice/stagger/ledger.js';
 import { type Controls, none, type Voice } from '../voice/voice.js';
 import type { Frames } from './frames.js';
 import { logHost, packLogged, pruneHostTouches, recordHostTouch } from './host-touches.js';
@@ -598,6 +598,7 @@ export function leave<I, O>(
     const journal = voice.staggers;
     if (journal !== null) {
       const { transport } = mix;
+      writesStaggers(mix, journal);
       journal.leave(
         subject,
         mix.sampled,

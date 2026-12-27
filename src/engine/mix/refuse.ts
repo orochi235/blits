@@ -28,6 +28,16 @@ export function askIn<I, R>(mix: Reader, fn: (subject: I) => R, subject: I): R {
   }
 }
 
+/** Runs `fn`, which may ask callbacks, as a read of every one of `mixes`, which none may change. */
+export function readingEach<R>(mixes: readonly Reader[], fn: () => R): R {
+  for (const m of mixes) m.readDepth++;
+  try {
+    return fn();
+  } finally {
+    for (const m of mixes) m.endRead();
+  }
+}
+
 /** As `refuseInRead`, for a call to a transport, which changes every mix on it. */
 export function refuseInAnyRead(members: readonly Reader[], what: string): void {
   for (const m of members) refuseInRead(m, what);

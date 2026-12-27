@@ -83,6 +83,49 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - **A mark at the furthest point a ramp through 0 reaches is found.** A clock ramped from 3 to -2 over 100 ms reads 90 as it turns, and a
   mark there could come out as never reached, by the rounding of two ways of working out the same turn.
+- **A patch's `clone` can no longer change a mix while `project`, `timing` or `cue` copies its state.** A write there, such as a
+  `touch`, went through while a subject was fading out; it now throws, as from any other patch callback in a read.
+
+- **`timing` and `project` place a voice anchored across mixes as the next `sync` does once an earlier mix has dropped.** The
+  copies they read stood in another order than the mixes, so a follower in a later mix could read as `waiting` on a lead that the
+  next frame started.
+
+- **A mix made inside a `Mix.call` leaves its transport on a seek back to before the call.** The call made again on the way forward makes
+  another, so each replay left one more mix on the transport, playing over the last, or was refused where the mix has a name. Take
+  the mix from the latest run of the call.
+
+- **A change made in a `Mix.call` that first read the mix as `inert` counts from the next sync on replay too.** Live it waited for that sync,
+  but a seek back and forward started it at the call's own time, older by all the time slept.
+
+- **A retarget refused because `stagger` threw changes nothing.** The subject it was to bring back from a `fade` came back anyway, and after a
+  seek back the branch still picked lost its `stagger` answers, so a subject could start at another delay.
+
+- **A `stagger` answer given before several branches of the tape part serves each of them, whatever order they are made and picked in.** A third
+  branch could take it from the first, which then asked again and started the subject at another delay. It also holds
+  once the call before the branches has aged out of `history`.
+
+- **A branch begun from a paused frame takes no `stagger` answer from a later frame of the same pause.** At `rate` 0 every frame shares one
+  mix time, so the later answer counted as given before the branch began.
+
+- **A seek ahead that throws puts every `stagger` answer it used back.** With no other branch on the tape they were lost, and the next
+  meeting asked again. Each retry also left another voice's answers in memory.
+
+- **Two branches of the tape whose calls fall at the same host times each keep where their own were made.** With a tape that has no `idAt`, or
+  one that leaves some calls without an id, the later branch's calls took the place of the earlier's. Back on the
+  earlier branch, a seek could stop short of a call it should have made, and a handle could answer for the other branch's cue.
+
+- **A recorded call that throws as a sync makes it again is not made a second time by the next sync.** The next sync cued its voice twice.
+  The call now counts as made, and a seek back and forward makes it afresh. With a tape of your own that lets go of an entry
+  thrown out of `redo`, a seek that failed this way lost the call for good.
+
+- **A mix dropped to start a new branch of the tape leaves its `stagger` answers with the old one.** Back on the old branch, a subject
+  met again asked `stagger` anew and could start at another delay.
+
+- **`onSeek` and `onWake`, a mix's or a transport's, throw when called inside a read.** A patch, `stagger`, or `reduce` that subscribed kept
+  its listener after a seek back to before the read that added it, and each new read could add another. The function they return can still be called anywhere.
+
+- **A listener added to a mix while a seek or a wake is being told waits for the next one, whichever mix or transport it is on.** One that a
+  transport's listener added to a mix on it, or that one mix's added to another, heard the event that added it.
 
 - **`of` on a transport's projection says a mix is not there at the time read.** It said the mix was not on the transport, though a
   dropped one can be read at an earlier time.

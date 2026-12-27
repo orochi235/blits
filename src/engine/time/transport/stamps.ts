@@ -71,13 +71,18 @@ export interface Made {
 /**
  * Where each call on a transport's tape was made. The tape stamps a call with its host time, which
  * a seek back takes back, so a call on a new branch can share its stamp with one on the old; each
- * is told apart by the stamp of the call before it too. A frame at the host time the one before it
+ * is told apart by the stamp of the call before it too, stepped up where a call on another branch has
+ * both. A frame at the host time the one before it
  * made calls at stamps its own just past theirs, so stamps rise from frame to frame. A replay goes
  * by these, since a jump or a drive can part host time from mix time.
  */
 export class Stamps {
-  /** Keyed by the tape id where available, otherwise by adjacent timestamps. */
+  /** Keyed by the tape's id for the call where it gives one, otherwise by adjacent timestamps. */
   private made = new Map<string | number, Made>();
+  /** The stamp of the last call let go of from the front, which the first the tape holds came after. */
+  floor = Number.NEGATIVE_INFINITY;
+  /** Whether any call has been kept by its timestamps. */
+  private paired = false;
   private byOperation = new WeakMap<object, Made>();
   /** Counts eviction notices so a caller can distinguish tapes that report what they discarded. */
   evictions = 0;
@@ -102,17 +107,14 @@ export class Stamps {
   }
 
   /** Notes a call made at `s`, after the call stamped `prev`; `current` is its stamp until the next. */
-  mint(prev: number, s: Stamp, siblings?: readonly { timestamp: number }[]): Made | undefined {
+  mint(prev: number, s: Stamp): Made | undefined {
     if (Number.isNaN(s.u)) {
       this.k = Number.NEGATIVE_INFINITY;
       return undefined;
     }
     let k = s.u > prev ? s.u : above(prev);
-    // A distinct timestamp keeps its original position on the new branch.
-    if (siblings?.some(({ timestamp }) => timestamp === k)) {
-      for (const { timestamp } of siblings) k = Math.max(k, timestamp);
-      k = above(k);
-    }
+    // Whichever branch took this pair, at this entry or further along two of them.
+    if (this.paired) while (this.made.has(`${prev} ${k}`)) k = above(k);
     this.k = k;
     return {
       k,
@@ -127,11 +129,14 @@ export class Stamps {
   put(m: Made, id?: number): void {
     if (m.evicted) return;
     m.key = id ?? `${m.prev} ${m.k}`;
+    if (id === undefined) this.paired = true;
     this.made.set(m.key, m);
   }
 
+  /** As `of`; a call the tape gave no id for is kept by its timestamps, whatever `id` its branch has. */
   entry(prev: number, k: number, id?: number): Made | undefined {
-    return this.made.get(id ?? `${prev} ${k}`);
+    const m = id === undefined ? undefined : this.made.get(id);
+    return m ?? this.made.get(`${prev} ${k}`);
   }
 
   /** Where the call stamped `k`, after one stamped `prev`, was made. */
@@ -168,6 +173,7 @@ export class Stamps {
   /** Re-keys every surviving head from the old predecessor to the tape's new floor. */
   prune(from: number, first: Made | undefined, reported: boolean): void {
     const predecessor = first?.prev;
+    if (predecessor !== undefined && predecessor > this.floor) this.floor = predecessor;
     for (const [key, m] of this.made) {
       if (m.prev === predecessor && m.prev !== Number.NEGATIVE_INFINITY) {
         this.made.delete(key);

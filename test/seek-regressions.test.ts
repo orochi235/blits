@@ -231,3 +231,86 @@ describe('a forward seek that throws', () => {
     },
   );
 });
+
+/** A tape that has let go of the entry it was redoing where the entry throws. */
+const loses: TapeMaker = (adapter, opts) => {
+  const made = tape(adapter, opts);
+  return {
+    ...made,
+    redo() {
+      try {
+        made.redo();
+      } catch (e) {
+        made.dropRedo();
+        throw e;
+      }
+    },
+  };
+};
+
+describe.each([
+  ['the bundled tape', tape],
+  ['a tape that loses an entry thrown out of', loses],
+])('a recorded call that throws as it is made again, on %s', (_name, maker) => {
+  /** A span whose fit throws once armed, with two children cued at 100 and 150, sought back to 50. */
+  function spanned() {
+    const m = mix<string, Pose>(K, { history: { ms: 2000, tape: maker } });
+    const state = { fails: 0 };
+    m.sync(0);
+    const span = m.span({
+      duration: 1000,
+      fit: (_span, kids, plan) => {
+        if (state.fails > 0 && kids.length === state.fails) {
+          state.fails = 0;
+          throw new Error('fit fault');
+        }
+        return plan;
+      },
+    });
+    m.sync(100);
+    m.cue({ patch: run(400), owner: span });
+    m.sync(150);
+    m.cue({ patch: run(400), owner: span });
+    m.sync(200);
+    const shown = m.probe('a').x;
+    m.seek(50);
+    const held = m.tape as NonNullable<typeof m.tape>;
+    const stamps = () => {
+      const all: number[] = [];
+      for (let i = 0; held.timestampAt(i) !== undefined; i++)
+        all.push(held.timestampAt(i) as number);
+      return { depth: held.undoDepth(), all };
+    };
+    return { m, state, stamps, shown };
+  }
+
+  for (const nth of [1, 2]) {
+    it(`stays ahead for the next seek to make, call ${nth}`, () => {
+      const { m, state, stamps, shown } = spanned();
+      const before = stamps();
+      state.fails = nth;
+      expect(() => m.seek(200)).toThrow('fit fault');
+      expect(m.now).toBe(50);
+      expect(stamps()).toEqual(before);
+      m.seek(200);
+      expect(m.probe('a').x).toBe(shown);
+    });
+
+    it(`counts as made by the sync it threw out of, call ${nth}`, () => {
+      const { m, state, stamps, shown } = spanned();
+      const before = stamps();
+      state.fails = nth;
+      const at = m.timestamp + 150;
+      expect(() => m.sync(at)).toThrow('fit fault');
+      expect(stamps()).toEqual({ depth: before.depth + nth, all: before.all });
+      m.sync(at);
+      expect(m.now).toBe(200);
+      // The span and its two children, none of them cued twice.
+      expect((m as Mixer<string, Pose>).cued).toHaveLength(3);
+      m.seek(50);
+      expect(stamps()).toEqual(before);
+      m.seek(200);
+      expect(m.probe('a').x).toBe(shown);
+    });
+  }
+});

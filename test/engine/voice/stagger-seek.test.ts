@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import { delayAhead, delayOf } from '../../../src/engine/voice/stagger/delay.js';
 import { Staggers } from '../../../src/engine/voice/stagger/staggers.js';
 import { unplay } from '../../../src/engine/voice/stagger/strays.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
-import type { Handle, Mix, MixOptions, Patch } from '../../../src/types.js';
+import type { Handle, Mix, MixOptions, Patch, TapeMaker } from '../../../src/types.js';
 import { tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -305,6 +306,37 @@ it('restores answers from a saved stagger branch', () => {
   expect(v.subjects.get(a)?.delay).toBe(20);
 });
 
+it.each([false, true])(
+  'keeps a dropped mix’s answers with the branch its drop leaves (in a call %s)',
+  (grouped) => {
+    const t = transport({ history: { ms: 100_000, every: 50, tape } });
+    const other = mix<Part, Pose>(K, { transport: t, name: 'other' });
+    const m = mix<Part, Pose>(K, { transport: t, name: 'm' });
+    let delay = 20;
+    t.sync(0);
+    const v = voiceOf(
+      m.cue({ patch: drift() as unknown as Patch<Part, Pose>, stagger: () => delay }),
+    );
+    t.sync(40);
+    t.sync(60);
+    other.cue({ patch: saw, subjects: [b] });
+    m.probe(a);
+    t.seek(40);
+    t.sync(t.timestamp + 10);
+    if (grouped) other.call('leave', () => t.drop(m));
+    else t.drop(m);
+    t.seek(40);
+    const tape0 = other.tape as NonNullable<typeof other.tape>;
+    expect(t.has(m)).toBe(true);
+    const cue = tape0.branches().find((x) => !x.current);
+    tape0.switchBranch(cue?.id as number);
+    delay = 80;
+    t.seek(60);
+    m.probe(a);
+    expect(v.subjects.get(a)?.delay).toBe(20);
+  },
+);
+
 describe('two branches that each asked `stagger` after a drop', () => {
   /** Dropped at 100 with answers of 20, then at 50 with 60, and sought back to 40, before either. */
   function forked(reduce?: () => boolean) {
@@ -590,4 +622,287 @@ it('uses the next answer after the last leaving reached by a projected stage', (
   expect(journal.next('a', true, 30)).toBe(20);
   expect(journal.next('a', true, 50)).toBe(30);
   expect(journal.next('a', true, 30)).toBe(20);
+});
+
+/** The bundled tape, giving each call the id its branch has. */
+const withIds: TapeMaker = (adapter, opts) => {
+  const made = tape(adapter, opts);
+  return {
+    ...made,
+    idAt(i) {
+      const { undo, redo } = made.entries();
+      return (i < undo.length ? undo[i] : redo[i - undo.length])?.id;
+    },
+  };
+};
+
+describe.each([
+  ['a tape with no ids', tape],
+  ['a tape with ids', withIds],
+])('an answer given before branches part, on %s', (_name, maker) => {
+  /** Branches cued on `b` at `starts` in turn from 30, `a` met at 45 on the first with a delay of 20. */
+  function forked(...starts: number[]) {
+    const says = { delay: 20 };
+    const m = mix<Part, Pose>(K, { history: { ms: 100_000, every: 50, tape: maker }, stepMs: 4 });
+    m.sync(0);
+    const v = voiceOf(
+      m.cue({ patch: drift() as unknown as Patch<Part, Pose>, stagger: () => says.delay }),
+    );
+    m.sync(30);
+    const pick = (at: number) => {
+      const branch = m.tape?.branches().find(({ label }) => label === `${at}`);
+      m.tape?.switchBranch(branch?.id as number);
+    };
+    const [first] = starts as [number];
+    for (const at of starts) {
+      if (at === first) {
+        m.sync(m.timestamp + 15);
+        m.probe(a);
+      } else pick(first);
+      m.sync(m.timestamp + at - m.now);
+      m.call(`${at}`, () => {});
+      m.seek(30);
+    }
+    says.delay = 80;
+    /** The delay `a` is met with at 120, sought from 30 and back, and read ahead from 30. */
+    const met = (at: number) => {
+      pick(at);
+      const ahead = m.project(120).probe(a).x;
+      m.seek(120);
+      const x = m.probe(a).x;
+      expect(x, `${at} read ahead`).toBe(ahead);
+      const delay = v.subjects.get(a)?.delay;
+      m.seek(30);
+      return delay;
+    };
+    return { m, says, pick, met };
+  }
+
+  it('serves each that starts after it, whatever order they are made and picked in', () => {
+    for (const starts of [
+      [100, 60, 40],
+      [100, 40, 60],
+      [100, 60, 50, 35],
+    ]) {
+      const { met } = forked(...starts);
+      const all = starts.map((at) => [at, at > 45 ? 20 : 80]);
+      for (const order of [all, all.slice().reverse(), all])
+        for (const [at, delay] of order) expect(met(at as number), `${starts}: ${at}`).toBe(delay);
+    }
+  });
+
+  it('is asked for afresh on one that starts before it, and still serves the others', () => {
+    const { met } = forked(100, 60, 40);
+    expect(met(40)).toBe(80);
+    expect(met(60)).toBe(20);
+    expect(met(100)).toBe(20);
+    expect(met(40)).toBe(80);
+  });
+
+  it('serves the others once a seek into one of them has thrown', () => {
+    const { m, met, pick } = forked(100, 60, 40);
+    pick(100);
+    const taped = m.tape as NonNullable<typeof m.tape>;
+    const redo = taped.redo;
+    taped.redo = () => {
+      redo();
+      throw new Error('redo');
+    };
+    expect(() => m.seek(120)).toThrow('redo');
+    taped.redo = redo;
+    expect(met(60)).toBe(20);
+    expect(met(100)).toBe(20);
+  });
+});
+
+it.each([false, true])('gives a branch no answer from a later paused frame (lanes %s)', (lanes) => {
+  const says = { delay: 20 };
+  const m = mix<Part, Pose>(K, { ...kept(), lanes });
+  m.sync(0);
+  const v = voiceOf(
+    m.cue({ patch: drift() as unknown as Patch<Part, Pose>, stagger: () => says.delay }),
+  );
+  m.sync(40);
+  m.rate = 0;
+  m.sync(50);
+  const early = m.seq;
+  m.probe(b);
+  m.sync(60);
+  m.sync(70);
+  m.probe(a);
+  m.sync(80);
+  m.call('old', () => {});
+  m.seek({ frame: early });
+  says.delay = 40;
+  m.call('new', () => {});
+  const ahead = m.project(m.now).probe(a).x;
+  expect(m.probe(a).x).toBe(ahead);
+  expect(v.subjects.get(a)?.delay).toBe(40);
+  // The one given by then serves both.
+  m.probe(b);
+  expect(v.subjects.get(b)?.delay).toBe(20);
+  m.seek({ frame: early });
+  m.tape?.switchBranch(m.tape.branches().find(({ label }) => label === 'old')?.id as number);
+  says.delay = 80;
+  m.sync(m.timestamp + 20);
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(20);
+});
+
+it('keeps the frame of an answer in a store, and reads one stored without it', () => {
+  const journal = new Staggers<string>();
+  journal.give('a', 40, 3, 20, -1, -1, { k: 1, t: 40, u: 70, seq: 3 });
+  journal.leave('a', 40, 4, -1, -1, false, { k: 1, t: 40, u: 80, seq: 4 });
+  const packed = journal.pack((key) => key);
+  const ahead = (p: typeof packed, u: number, seq: number) => {
+    const read = Staggers.unpack(p, (key) => key);
+    read.back(1);
+    read.fork({ k: 1, t: 40, u, seq });
+    return read.queued('a').length;
+  };
+  expect([ahead(packed, 60, 2), ahead(packed, 70, 3), ahead(packed, 90, 5)]).toEqual([0, 1, 2]);
+  const old = structuredClone(packed);
+  for (const e of old.entries) e.place?.splice(2);
+  expect(ahead(old, 60, 2)).toBe(1);
+});
+
+describe('a seek ahead that throws', () => {
+  function failing(shared = false) {
+    const says = { delay: 20, fails: false };
+    const m = mix<Part, Pose>(K, {
+      ...kept(),
+      reduce: () => {
+        if (says.fails && m.now >= 100) throw new Error('reduce');
+        return false;
+      },
+    }) as Mixer<Part, Pose>;
+    m.sync(0);
+    const cue = () =>
+      m.cue({ patch: drift() as unknown as Patch<Part, Pose>, stagger: () => says.delay });
+    if (shared)
+      m.call('group', () => {
+        cue();
+        m.probe(a);
+      });
+    return { m, says, cue };
+  }
+
+  it('leaves the answers it spent on a tape with no branch', () => {
+    const { m, says, cue } = failing();
+    const v = voiceOf(cue());
+    m.sync(60);
+    m.probe(a);
+    m.sync(100);
+    m.drop(a);
+    says.delay = 60;
+    m.probe(a);
+    m.sync(150);
+    m.call('later', () => {});
+    m.sync(160);
+    m.seek(40);
+    says.delay = 80;
+    says.fails = true;
+    for (let i = 0; i < 2; i++) expect(() => m.seek(160)).toThrow('reduce');
+    says.fails = false;
+    expect(m.now).toBe(40);
+    m.seek(60);
+    m.probe(a);
+    expect(v.subjects.get(a)?.delay).toBe(20);
+    m.seek(160);
+    m.probe(a);
+    expect(v.subjects.get(a)?.delay).toBe(60);
+  });
+
+  it('keeps none of the journals made on the way', () => {
+    const { m, says } = failing();
+    m.sync(40);
+    m.sync(60);
+    m.call('group', () => {
+      m.cue({ patch: drift() as unknown as Patch<Part, Pose>, stagger: () => 20 });
+      m.probe(a);
+    });
+    m.sync(150);
+    m.call('later', () => {});
+    m.sync(160);
+    m.seek(40);
+    const journals = [...m.staggerJournals];
+    says.fails = true;
+    for (let i = 0; i < 3; i++) {
+      expect(() => m.seek(160)).toThrow('reduce');
+      expect([...m.staggerJournals]).toEqual(journals);
+    }
+    says.fails = false;
+    m.seek(160);
+    expect(m.staggerJournals.size).toBe(journals.length + 1);
+  });
+});
+
+it('shares an answer given before branches part once the tape has let go of the call before it', () => {
+  const says = { delay: 20 };
+  const m = mix<Part, Pose>(K, kept(400));
+  m.sync(0);
+  const v = voiceOf(
+    m.cue({ patch: drift() as unknown as Patch<Part, Pose>, stagger: () => says.delay }),
+  );
+  for (let t = 50; t <= 1250; t += 50) {
+    m.sync(t);
+    if (t === 950) m.probe(a);
+    if (t === 500 || t === 1200) m.call(`${t}`, () => {});
+  }
+  expect(m.tape?.undoDepth()).toBe(1);
+  m.seek(900);
+  says.delay = 80;
+  m.sync(m.timestamp + 80);
+  m.call('new', () => {});
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(20);
+});
+
+describe('a host call that ends unrecorded after a seek back', () => {
+  function ahead() {
+    const says = { delay: 20, fails: false };
+    const m = mix<Part, Pose>(K, kept());
+    const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+    m.sync(0);
+    const h = m.cue({
+      patch: motion,
+      stagger: () => {
+        if (says.fails) throw new Error('stagger');
+        return says.delay;
+      },
+    });
+    const v = voiceOf(h);
+    m.sync(20);
+    m.probe(a);
+    h.fade({ subject: a, over: 0 });
+    m.sync(40);
+    m.sync(60);
+    m.probe(b);
+    m.sync(100);
+    m.call('later', () => {});
+    m.seek(40);
+    says.delay = 80;
+    return { m, motion, h, v, says };
+  }
+
+  it('leaves the picked branch its answers and the subject faded out, when a retarget throws', () => {
+    const { m, motion, v, says } = ahead();
+    says.fails = true;
+    expect(() => motion.to(a, 30)).toThrow('stagger');
+    says.fails = false;
+    expect(v.parted?.has(a)).toBe(true);
+    expect(m.probe(a).x).toBe(0);
+    m.probe(b);
+    expect(v.subjects.get(b)?.delay).toBe(20);
+    m.seek(30);
+    m.seek(40);
+    motion.to(a, 30);
+    expect(v.parted?.has(a) ?? false).toBe(false);
+    m.sync(m.timestamp + 90);
+    m.probe(a);
+    m.probe(b);
+    // `a` as the retarget asked, and `b` as it was met above, before the branch began.
+    expect([a, b].map((s) => v.subjects.get(s)?.delay)).toEqual([80, 20]);
+    expect(m.probe(a).x).toBeGreaterThan(0);
+  });
 });

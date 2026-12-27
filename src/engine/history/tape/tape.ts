@@ -3,7 +3,7 @@ import type { Tape, TapeOp } from '../../../types.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { cutWakes, dozing, type Woke } from '../../time/transport/doze.js';
-import { dropReplaced } from '../../time/transport/joined.js';
+import { dropReplaced, latestOf } from '../../time/transport/joined.js';
 import type { Pace } from '../../time/transport/pace.js';
 import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
@@ -42,7 +42,11 @@ export interface ReplayReads {
   late: Map<Member, number>;
 }
 
-const live: Stage = { transport: (of) => of, mix: (of) => of };
+const live: Stage = {
+  transport: (of) => of,
+  // What the host called on a mix a `Mix.call` has made again since stays that one's.
+  mix: (of) => (latestOf(of as unknown as Member) === (of as unknown) ? of : undefined),
+};
 
 interface ReplayCall {
   stage: Stage;
@@ -124,7 +128,8 @@ export function forkStaggers(on: Recorder): void {
 /**
  * Records a host call, which `again` makes once more when the mix plays past it after a seek, or
  * when a read ahead does, on the stage it is given. `jump` marks a seek's jump, which replays as one.
- * Answers where it was made; undefined where the tape keeps none, or before the first sync.
+ * Answers where it was made; undefined where the tape keeps none, or before the first sync. `recorded`
+ * is given how to ask whether the path the tape is on holds the call, once it does.
  */
 export function record(
   on: Recorder,
@@ -133,7 +138,7 @@ export function record(
   jump = false,
   sleeping?: readonly Mixer<unknown, unknown>[],
   groupBefore?: ReadonlySet<Member>,
-  recorded?: (tape: Tape, id: number | undefined, stamp: number) => void,
+  recorded?: (ahead: () => boolean) => void,
 ): Made | undefined {
   const tape = on.tape;
   if (tape === undefined || !taping(on)) return undefined;
@@ -167,7 +172,7 @@ export function record(
           }
         }
         try {
-          again(live);
+          makeAgain(again, live, call);
         } finally {
           for (const [m, phase, looked] of prior) {
             if (groupBefore !== undefined) m.looked ||= looked;
@@ -181,12 +186,7 @@ export function record(
         for (const m of before) call.reads.frame.add(m);
         for (const m of after) call.reads.late.set(m, call.at);
       }
-      // Thrown inside the tape's `redo`, it would leave the tape without the entry.
-      try {
-        again(call.stage);
-      } catch (e) {
-        call.failure ??= { error: e };
-      }
+      makeAgain(again, call.stage, call);
     },
     invert: () => undone,
   };
@@ -196,14 +196,9 @@ export function record(
   const depth = tape.undoDepth();
   const first = depth > 0 ? tape.timestampAt(0) : undefined;
   const second = first === undefined ? undefined : stampEntry(t, tape, 1);
-  const siblings = tape.idAt === undefined ? tape.branches() : undefined;
   const earlySlots = before.length > 0 ? before.map((m) => m.slot) : undefined;
   const lateSlots = after.length > 0 ? after.map((m) => m.slot) : undefined;
-  const made = t.stamps.mint(
-    prev,
-    { at: t.now, u: t.u, seq: t.seq, jump, earlySlots, lateSlots },
-    siblings,
-  );
+  const made = t.stamps.mint(prev, { at: t.now, u: t.u, seq: t.seq, jump, earlySlots, lateSlots });
   if (made !== undefined) t.stamps.register(op, made);
   const evictions = t.stamps.evictions;
   const cutting = nextStamp(t) !== undefined;
@@ -214,12 +209,41 @@ export function record(
   const oldest = tape.timestampAt(0);
   if (oldest !== undefined && first !== undefined && oldest > first && tape.undoDepth() <= depth)
     t.stamps.prune(oldest, oldest === made?.k ? made : second, t.stamps.evictions > evictions);
-  recorded?.(tape, id, madeTo(tape));
+  if (recorded !== undefined) {
+    const stamp = madeTo(tape);
+    recorded(() => {
+      const i = tape.depthAt(stamp) - 1;
+      // Before the first sync no call has a stamp of its own.
+      if (made !== undefined) return stampEntry(t, tape, i) === made;
+      return tape.timestampAt(i) === stamp && (id === undefined || tape.idAt?.(i) === id);
+    });
+  }
   if (cutting) {
     dropReplaced(t);
     t.parked.settle(t);
   }
   return made;
+}
+
+/**
+ * Makes a recorded call again. What it throws is kept for `replay` to throw once the tape has moved
+ * past the call: thrown inside the tape's `redo`, it could leave the tape without the entry. It counts
+ * as made, since what it did before it threw stands, and a seek that fails puts the tape back.
+ */
+function makeAgain(
+  again: (stage: Stage) => void,
+  stage: Stage,
+  call: ReplayCall | undefined,
+): void {
+  if (call === undefined) {
+    again(stage);
+    return;
+  }
+  try {
+    again(stage);
+  } catch (e) {
+    call.failure ??= { error: e };
+  }
 }
 
 /** A call made in a sleep, made again as counting from the sync that ended the sleep. */
@@ -327,11 +351,14 @@ export function pruneTape(transport: Transport, tape: Tape, from: number): void 
     i = tape.depthAt(-above(-from));
   }
   const first = stampEntry(transport, tape, i);
+  const last = tape.timestampAt(i - 1);
   const evictions = transport.stamps.evictions;
   tape.prune(from);
   const oldest = tape.timestampAt(0);
   if (oldest === undefined || oldest >= from)
     transport.stamps.prune(from, first, transport.stamps.evictions > evictions);
+  // With none left, no call holds what came before it.
+  if (oldest === undefined && last !== undefined) transport.stamps.floor = last;
 }
 
 /** The stamp of the last call the tape has made, so a frame knows where on the tape it began. */

@@ -10,21 +10,39 @@ const AHEAD = 1;
 /** Made again by a replay, or let go of. */
 const SPENT = 2;
 
-/** Where on the tape an entry was made: the stamp `k` of the last call made by then, at clock time `t`. */
+/**
+ * Where on the tape an entry was made: the stamp `k` of the last call made by then, and the clock time
+ * `t`, host time `u` and frame `seq` of its moment. Rate 0 holds `t` across frames, and two syncs can
+ * share `u`, so only all of them tell each frame apart.
+ */
 export interface Place {
   readonly k: number;
   readonly t: number;
+  readonly u: number;
+  readonly seq: number;
 }
 
+/** A place in the same stretch between calls as `k`, before any frame of it or after them all. */
+const edge = (k: number, t: number, end: number): Place => ({ k, t, u: end, seq: end });
+
 /** Before any call, so on every branch. */
-const START: Place = { k: Number.NEGATIVE_INFINITY, t: Number.NEGATIVE_INFINITY };
+const START = edge(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
+
+/** Whether `a` comes before `b`, with `same` the answer for one and the same frame. */
+export function placedBefore(a: Place, b: Place, same: boolean): boolean {
+  if (a.k !== b.k) return a.k < b.k;
+  // Before the first sync the clock reads NaN, and every other time is after that.
+  if (a.t !== b.t && !(Number.isNaN(a.t) && Number.isNaN(b.t))) return !(a.t > b.t);
+  if (a.u !== b.u && !(Number.isNaN(a.u) && Number.isNaN(b.u))) return !(a.u > b.u);
+  return a.seq === b.seq ? same : a.seq < b.seq;
+}
 
 /**
- * Whether an entry was made by the place two branches part at, so both hold it. A leaving made at
- * that very time is the work of the call that starts its branch.
+ * Whether an entry was made by the place two branches part at, so both hold it. A leaving made in
+ * that very frame is the work of the call that starts its branch.
  */
 const sharedBy = (e: Entry<unknown>, parting: Place): boolean =>
-  e.place.k <= parting.k && (e.leaves ? e.place.t < parting.t : !(e.place.t > parting.t));
+  placedBefore(e.place, parting, !e.leaves);
 
 /** A `stagger` answer, or, with `leaves`, the subject leaving the voice: faded out or dropped. */
 interface Entry<I> {
@@ -38,18 +56,22 @@ interface Entry<I> {
   state: typeof GIVEN | typeof AHEAD | typeof SPENT;
 }
 
-/** The answers one voice had ahead on a branch of the tape, taken off its journal. */
+/** Answers one voice had ahead, taken off its journal, in the order they were made. */
 export class Future<I> {
   private bySubject: Map<I, Entry<I>[]> | null = null;
 
   constructor(readonly entries: readonly Entry<I>[]) {}
 
-  /** Those of `subject`, next first, after what `queue` holds from before the branch parted. */
-  after(queue: readonly Entry<I>[], parting: Place, subject: I): readonly Entry<I>[] {
-    return [...queue.filter((e) => sharedBy(e, parting)), ...this.of(subject)];
+  /** Splits it into what was made by `parting` and what was made after. */
+  split(parting: Place): [by: Future<I>, after: Future<I>] {
+    const by: Entry<I>[] = [];
+    const after: Entry<I>[] = [];
+    for (const e of this.entries) (sharedBy(e, parting) ? by : after).push(e);
+    return [new Future(by), new Future(after)];
   }
 
-  private of(subject: I): readonly Entry<I>[] {
+  /** Those of `subject`, next first. */
+  of(subject: I): readonly Entry<I>[] {
     if (this.bySubject === null) {
       this.bySubject = new Map();
       for (const e of this.entries) {
@@ -62,6 +84,10 @@ export class Future<I> {
   }
 }
 
+/** Those of `queue` made by `parting`. */
+export const madeBy = <I>(queue: readonly Entry<I>[], parting: Place): readonly Entry<I>[] =>
+  queue.filter((e) => sharedBy(e, parting));
+
 export interface PackedStaggers<K> {
   entries: {
     key: K;
@@ -71,9 +97,16 @@ export interface PackedStaggers<K> {
     ahead: boolean;
     reserved?: true;
     trace?: true;
-    place?: [k: number, t: number];
+    /** A store written before a place told paused frames apart holds the first two alone. */
+    place?: [k: number, t: number, u?: number, seq?: number];
   }[];
   sought?: number;
+}
+
+/** A stored place; one with no frame counts as by any frame at its time for an answer, after them for a leaving. */
+function placeOf([k, t, u, seq]: [number, number, number?, number?], leaves: boolean): Place {
+  if (u !== undefined && seq !== undefined) return { k, t, u, seq };
+  return edge(k, t, leaves ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY);
 }
 
 const isLeaving = (e: Entry<unknown>): boolean => e.leaves;
@@ -120,7 +153,7 @@ export class Staggers<I> {
         ...(reserved ? { reserved } : {}),
         ...(e.trace === true ? { trace: true } : {}),
         ...(Number.isFinite(e.place.k) && Number.isFinite(e.place.t)
-          ? { place: [e.place.k, e.place.t] }
+          ? { place: [e.place.k, e.place.t, e.place.u, e.place.seq] }
           : {}),
       });
     };
@@ -140,7 +173,7 @@ export class Staggers<I> {
       const delay = e.delay === null ? Number.NaN : Number(e.delay);
       const at = e.at ?? Number.NaN;
       const reach = Number.NEGATIVE_INFINITY;
-      const place = e.place === undefined ? START : { k: e.place[0], t: e.place[1] };
+      const place = e.place === undefined ? START : placeOf(e.place, e.delay === null);
       if (e.reserved)
         journal.hold(subject, at, e.seq, delay, reach, -Infinity, e.trace, false, place);
       else {
@@ -168,19 +201,47 @@ export class Staggers<I> {
    * replay has to give; undefined where it is to ask.
    */
   take(subject: I): number | undefined {
-    const had = this.standing(subject);
-    if (had !== undefined) return had;
+    return (
+      this.standing(subject) ?? this.takeAhead(subject)?.delay ?? this.takeReservation(subject)
+    );
+  }
+
+  /** The answer ahead a replay gives next, taken, with the leavings before it. */
+  private takeAhead(subject: I): Entry<I> | undefined {
     const queue = this.ahead.get(subject);
-    if (queue === undefined) return this.takeReservation(subject);
-    let found: number | undefined;
+    if (queue === undefined) return undefined;
+    let found: Entry<I> | undefined;
     while (found === undefined && queue.length > 0) {
       const e = queue.shift() as Entry<I>;
       this.spend(e);
       this.consumed++;
-      if (!isLeaving(e)) found = e.delay;
+      if (!isLeaving(e)) found = e;
     }
     if (queue.length === 0) this.ahead.delete(subject);
-    return found ?? this.takeReservation(subject);
+    return found;
+  }
+
+  /**
+   * Takes the answer kept for a meeting of `subject`, as `take` does, and keeps `delay`, as `give`
+   * does. One a replay gives again later than the run it was made in keeps its place on the tape,
+   * so every branch that parts after that still has it.
+   */
+  meet(
+    subject: I,
+    at: number,
+    seq: number,
+    delay: number,
+    reach: number,
+    first: number | undefined,
+    place: Place,
+  ): void {
+    let from = place;
+    if (this.standing(subject) === undefined) {
+      const e = this.takeAhead(subject);
+      if (e === undefined) this.takeReservation(subject);
+      else if (placedBefore(e.place, place, false)) from = e.place;
+    }
+    this.give(subject, at, seq, delay, reach, first, from);
   }
 
   /**

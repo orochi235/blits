@@ -1,8 +1,9 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
+import type { Mix } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 
 const make = (show: ReturnType<typeof transport>, x: number) => {
@@ -66,4 +67,101 @@ it('is plain membership without history', () => {
   expect(show.has(a)).toBe(true);
   show.drop(a);
   expect(show.has(a)).toBe(false);
+});
+
+describe.each([undefined, 'made'])('a mix made in a `Mix.call`, named %s', (name) => {
+  function grouped(tail?: (made: () => Mix<string, { x: number }>) => void) {
+    const show = transport({ history: { ms: 5000, tape } }) as Transport;
+    const host = mix<string, { x: number }>(kit({ x: sum() }), { transport: show, name: 'host' });
+    const made: Mix<string, { x: number }>[] = [];
+    const fails = { past: Number.POSITIVE_INFINITY };
+    const latest = () => made.at(-1) as Mix<string, { x: number }>;
+    show.sync(0);
+    show.sync(50);
+    show.sync(100);
+    host.call('make', () => {
+      const m = mix<string, { x: number }>(kit({ x: sum() }), {
+        transport: show,
+        ...(name === undefined ? {} : { name }),
+      });
+      made.push(m);
+      m.cue({
+        patch: patch<string, { x: number }>(100, (p) => ({ x: 1 + p }), { writes: ['x'] }),
+        loop: true,
+      });
+    });
+    const after = mix<string, { x: number }>(kit({ x: sum() }), {
+      transport: show,
+      name: 'after',
+      reduce: () => {
+        if (made.length <= fails.past) return false;
+        fails.past = Number.POSITIVE_INFINITY;
+        throw new Error('reduce');
+      },
+    });
+    show.sync(150);
+    tail?.(latest);
+    show.sync(200);
+    return { show, host, after, made, latest, fails };
+  }
+
+  it('is taken off by a seek back to before the call, and made again by one forward', () => {
+    const { show, host, after, made, latest } = grouped();
+    const live = latest().probe('a').x;
+    for (let i = 1; i <= 3; i++) {
+      show.seek(50);
+      expect(made.map((m) => show.has(m))).toEqual(made.map(() => false));
+      expect(show.members).toEqual([host, after]);
+      expect(() => latest().mute()).toThrow('was dropped from its transport');
+      show.seek(200);
+      expect(made).toHaveLength(i + 1);
+      expect(show.members).toEqual([host, latest(), after]);
+      expect(show.has(latest())).toBe(true);
+      expect(latest().probe('a').x).toBe(live);
+    }
+  });
+
+  it('is taken off by a later drop on each replay', () => {
+    const { show, host, after, made, latest } = grouped((m) => show0(m()));
+    for (let i = 1; i <= 2; i++) {
+      show.seek(120);
+      expect(show.has(latest())).toBe(true);
+      show.seek(50);
+      expect(show.dropped).toEqual([]);
+      expect(show.members).toEqual([host, after]);
+      show.seek(120);
+      expect(made).toHaveLength(i + 1);
+      expect(show.has(latest())).toBe(true);
+      show.seek(200);
+      expect(show.members).toEqual([host, after]);
+    }
+  });
+
+  it('goes with a seek forward that throws after making it', () => {
+    const { show, host, after, made, latest, fails } = grouped();
+    show.seek(50);
+    for (let i = 0; i < 2; i++) {
+      fails.past = made.length;
+      expect(() => show.seek(200)).toThrow('reduce');
+    }
+    expect(made).toHaveLength(3);
+    expect(show.now).toBe(50);
+    expect(show.members).toEqual([host, after]);
+    show.seek(200);
+    expect(show.members).toEqual([host, latest(), after]);
+    expect(made.filter((m) => show.has(m))).toEqual([latest()]);
+  });
+
+  it('leaves the host’s own later calls on the first out of a replay', () => {
+    const { show, latest } = grouped((m) => {
+      m().cue({ patch: patch<string, { x: number }>(0, () => ({ x: 9 }), { writes: ['x'] }) });
+      m().touch('a');
+    });
+    show.seek(50);
+    show.seek(200);
+    expect(latest().voices()).toHaveLength(1);
+  });
+
+  const show0 = (m: Mix<string, { x: number }>) =>
+    (m as unknown as { transport: Transport }).transport.drop(m);
 });

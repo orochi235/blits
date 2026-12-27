@@ -1,6 +1,6 @@
 import { historyPatch, motionOf } from '../../../values/motion/motion.js';
 import { clone } from '../../mix/debug/clone.js';
-import { Mixer } from '../../mix/mixer.js';
+import type { Mixer } from '../../mix/mixer.js';
 import { rewire } from '../../time/owner.js';
 import { Transport } from '../../time/transport/transport.js';
 import type { Voice } from '../../voice/voice.js';
@@ -8,7 +8,7 @@ import { begunEarly, cuedEarly, doneEarly, noteBegun, noteCue, noteDone } from '
 import { Leavings } from '../seek/leavings.js';
 import { Filled } from '../seek/store.js';
 import { pageForRead, restore } from '../unpage.js';
-import { recordOf, standIn } from './copy.js';
+import { copyMix, recordOf } from './copy.js';
 import { projectAll } from './project.js';
 
 type Member = Mixer<unknown, unknown>;
@@ -83,19 +83,7 @@ function historySource(
   past: Transport,
   motions: ReadonlySet<number> | undefined,
 ): Member {
-  const source = new Mixer(
-    live.kit,
-    {
-      ...live.opts,
-      name: live.name ?? '',
-      history: undefined,
-      transport: past,
-      lanes: false,
-      grid: undefined,
-    },
-    null,
-  );
-  standIn(live, source);
+  const source = copyMix(live, past, live.name ?? '');
   // Paging uses the live identity-to-key map for lookups. Restored voice records are separate.
   source.keys = live.keys;
   source.hostLog = live.hostLog;
