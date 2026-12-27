@@ -92,3 +92,71 @@ describe('a change played again by the tape', () => {
     expect(m.probe(a).x).toBeCloseTo(50, 9);
   });
 });
+
+describe('a callback that reads elsewhere while a change lands', () => {
+  const b: Part = { id: 'b' };
+  const history = { ms: 1e4, tape };
+  /** Another mix with no history and a motion on it, each subject of its own frame. */
+  const other = (lanes: boolean) => {
+    const m = mix<Part, Pose>(K, { lanes });
+    m.cue({ patch: tween<Part, Pose>('x', { from: 0, to: 9, ms: 1000 }) });
+    let t = 0;
+    return (pull: boolean) => {
+      m.sync(t++);
+      if (pull) m.pull([a, b], { x: new Float64Array(2) });
+      else m.probe(a);
+    };
+  };
+  for (const lanes of [true, false])
+    for (const pull of [true, false])
+      for (const callback of ['ms', 'bounds'] as const)
+        it(`leaves the stretch before it for history: ${callback}, a ${pull ? 'pull' : 'probe'}, lanes ${lanes}`, () => {
+          const nested = other(lanes);
+          let reads = false;
+          const ask = <T>(answer: T): T => {
+            if (reads) nested(pull);
+            return answer;
+          };
+          const p =
+            callback === 'ms'
+              ? tween<Part, Pose>('x', { from: 0, to: 0, ms: () => ask(100) })
+              : glide<Part, Pose>('x', { from: 0, velocity: 0, bounds: () => ask([0, 50]) });
+          const m = mix<Part, Pose>(K, { history, lanes });
+          m.sync(0);
+          const h = m.cue({ patch: p, subjects: [a] });
+          m.probe(a);
+          p.set(a, 20, 100);
+          reads = true;
+          m.sync(110);
+          m.probe(a);
+          expect(h.read(a, 50)?.value).toBe(0);
+          expect(m.project(50).probe(a).x).toBe(0);
+        });
+
+  it('leaves it where the callback probes the same mix, or throws', () => {
+    for (const throws of [false, true]) {
+      let asked = 0;
+      const m = mix<Part, Pose>(K, { history });
+      m.sync(0);
+      const p = tween<Part, Pose>('x', {
+        from: 0,
+        to: 0,
+        ms: () => {
+          if (++asked === 2) {
+            m.probe(b);
+            if (throws) throw new Error('no length');
+          }
+          return 100;
+        },
+      });
+      m.cue({ patch: tween<Part, Pose>('x', { from: 0, to: 5, ms: 1000 }), subjects: [b] });
+      const h = m.cue({ patch: p, subjects: [a] });
+      m.probe(a);
+      p.set(a, 20, 100);
+      m.sync(110);
+      if (throws) expect(() => m.probe(a)).toThrow('no length');
+      m.probe(a);
+      expect(h.read(a, 50)?.value).toBe(0);
+    }
+  });
+});

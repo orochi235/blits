@@ -196,8 +196,6 @@ export function contribution<I, O>(
     (this.aside || this.folding.has(voice.id));
   if (history?.inputs && voice.patch.reads !== undefined && !this.projecting)
     recordHost(this, subject, now);
-  // Only a motion reads it.
-  if (voice.motion !== undefined) reading.horizon = this.horizonFor(voice, held.delay, now);
 
   if (voice.patch.step && held.probed !== now) {
     // Frozen after, it steps once more to where its last pass ended, and no further; run back
@@ -278,14 +276,20 @@ export function contribution<I, O>(
       }
     }
   } else if (voice.motion !== undefined) {
-    delta = moved(
-      voice.motion,
-      voice.patch.writes[0] as string,
-      subject,
-      setting,
-      held,
-      voice.motionLoan,
-    );
+    const outer = reading.horizon;
+    reading.horizon = this.horizonFor(voice, held.delay, now);
+    try {
+      delta = moved(
+        voice.motion,
+        voice.patch.writes[0] as string,
+        subject,
+        setting,
+        held,
+        voice.motionLoan,
+      );
+    } finally {
+      reading.horizon = outer;
+    }
   } else {
     const phase =
       remap === null

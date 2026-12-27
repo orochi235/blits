@@ -175,6 +175,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   clock stood still the set showed at once, where `project` of the same frame showed none. A seek on from there lands it where play
   did, and a new sync wakes it then.
 
+- **A motion keeps its earlier stretches for history where its `ms`, `bounds` or easing reads another mix.** The read inside left word that
+  no history was kept, so the change landing around it wrote over the stretch before, and a `read` or `project` of an earlier time
+  gave the new one.
+
 ## 3.1.1
 
 ### Fixed
