@@ -1,0 +1,73 @@
+{
+ "area": "core.values",
+ "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+ "files": [
+  "src/values/ramp.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0868913,
+   "minutes": 0.6563333333333333,
+   "at": "2026-12-25T22:58:30.286Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.16345120000000002,
+   "minutes": 0.6564833333333334,
+   "at": "2026-12-25T22:59:15.113Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1405892,
+   "minutes": 0.6119166666666667,
+   "at": "2026-12-25T22:59:53.859Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Implicit integer stops can miss their exact position and trigger the next step early",
+   "where": "src/values/ramp.ts:63 (placeStops)",
+   "severity": "medium",
+   "scenario": "Sample a ramp with positions `1, omitted, omitted, 7` and values `0, 10, 20, 30`, with `{ steps: 1, jump: 'start' }` on the final stop. The second implicit position is mathematically 5, but the weighted sum places it at 4.999999999999999. Sampling at 5 therefore enters the final segment and returns 30 instead of the implicit stop's own value, 20.",
+   "fix": [
+    "src/values/ramp.ts"
+   ],
+   "size": "line",
+   "cause": "weighted endpoint sum rounds an exactly representable interpolated position down",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 107
+}

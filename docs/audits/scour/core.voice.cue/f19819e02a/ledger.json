@@ -4,7 +4,6 @@
  "files": [
   "src/engine/voice/cue.ts",
   "src/engine/voice/replaces.ts",
-  "src/engine/voice/sample-setting.ts",
   "src/engine/voice/writes.ts"
  ],
  "occasions": [
@@ -1540,7 +1539,7 @@
   "after": 12,
   "lines": 631
  },
- "reviewAt": "ea32e789bd40b23f7465644156630d9042d95388",
+ "reviewAt": "dbf6aed5f2f8be910c0f613d02e057df887c369e",
  "drifts": [
   {
    "after": 0,
@@ -1549,5 +1548,14 @@
    "kept": 1
   }
  ],
- "lines": 986
+ "lines": 986,
+ "fixMoves": [
+  {
+   "run": 540,
+   "after": 5,
+   "from": "ea32e789bd40b23f7465644156630d9042d95388",
+   "to": "dbf6aed5f2f8be910c0f613d02e057df887c369e",
+   "changed": true
+  }
+ ]
 }

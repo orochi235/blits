@@ -5,10 +5,10 @@
   "src/gpu.ts",
   "src/index.ts",
   "src/lean.ts",
+  "src/nest.ts",
+  "src/refuse.ts",
   "src/shared.ts",
   "src/show.ts",
-  "src/testing.ts",
-  "src/testing/deep.ts",
   "src/types.ts",
   "src/warn.ts"
  ],
@@ -133,6 +133,66 @@
    "at": "2026-12-11T19:08:04.738Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.44809170000000004,
+   "minutes": 2.9303999999999997,
+   "at": "2026-12-27T03:49:31.239Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.38972249999999997,
+   "minutes": 2.2590166666666667,
+   "at": "2026-12-27T03:51:51.206Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.38147390000000003,
+   "minutes": 1.7113999999999998,
+   "at": "2026-12-27T03:53:39.302Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5440877,
+   "minutes": 3.34875,
+   "at": "2026-12-27T03:57:04.362Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3927717,
+   "minutes": 2.1620666666666666,
+   "at": "2026-12-27T03:59:19.554Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -611,6 +671,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D123"
    }
   },
   {
@@ -632,6 +696,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D124"
    }
   },
   {
@@ -655,6 +723,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D125"
    }
   },
   {
@@ -722,6 +794,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D126"
    }
   },
   {
@@ -833,15 +909,21 @@
    ],
    "size": "design",
    "cause": "lean and stock engine share a module with a side-effectful lanes dependency",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    15
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     15
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D127"
    }
   },
   {
@@ -864,6 +946,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D128"
    }
   },
   {
@@ -909,6 +995,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D129"
    }
   },
   {
@@ -929,6 +1019,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D130"
    }
   },
   {
@@ -950,6 +1044,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D131"
    }
   },
   {
@@ -975,6 +1073,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D132"
    }
   },
   {
@@ -1280,6 +1382,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D133"
    }
   },
   {
@@ -1397,6 +1503,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D134"
    }
   },
   {
@@ -1523,6 +1633,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D135"
    }
   },
   {
@@ -1542,6 +1656,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D136"
    }
   },
   {
@@ -1564,6 +1682,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D137"
    }
   },
   {
@@ -1583,6 +1705,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D138"
    }
   },
   {
@@ -1759,6 +1885,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D139"
    }
   },
   {
@@ -1778,6 +1908,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D140"
    }
   },
   {
@@ -1802,6 +1936,10 @@
      5,
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D141"
    }
   },
   {
@@ -1821,6 +1959,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D142"
    }
   },
   {
@@ -1860,6 +2002,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D52"
    }
   },
   {
@@ -1882,6 +2028,10 @@
      5,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D53"
    }
   },
   {
@@ -1907,6 +2057,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D54"
    }
   },
   {
@@ -1932,6 +2086,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D55"
    }
   },
   {
@@ -1958,6 +2116,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D56"
    }
   },
   {
@@ -1981,6 +2143,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D57"
    }
   },
   {
@@ -2005,6 +2171,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D58"
    }
   },
   {
@@ -2028,6 +2198,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D59"
    }
   },
   {
@@ -2051,6 +2225,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D60"
    }
   },
   {
@@ -2072,6 +2250,10 @@
      3,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D61"
    }
   },
   {
@@ -2092,6 +2274,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D62"
    }
   },
   {
@@ -2112,6 +2298,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D63"
    }
   },
   {
@@ -2133,6 +2323,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D64"
    }
   },
   {
@@ -2160,6 +2354,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D65"
    }
   },
   {
@@ -2186,6 +2384,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D66"
    }
   },
   {
@@ -2212,6 +2414,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D67"
    }
   },
   {
@@ -2238,6 +2444,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D68"
    }
   },
   {
@@ -2265,6 +2475,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D69"
    }
   },
   {
@@ -2293,6 +2507,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D70"
    }
   },
   {
@@ -2321,6 +2539,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D71"
    }
   },
   {
@@ -2348,6 +2570,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D72"
    }
   },
   {
@@ -2374,6 +2600,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D73"
    }
   },
   {
@@ -2401,6 +2631,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D74"
    }
   },
   {
@@ -2427,6 +2661,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D75"
    }
   },
   {
@@ -2453,6 +2691,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D76"
    }
   },
   {
@@ -2477,6 +2719,10 @@
      4,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D77"
    }
   },
   {
@@ -2503,6 +2749,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D78"
    }
   },
   {
@@ -2529,6 +2779,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D79"
    }
   },
   {
@@ -2552,6 +2806,10 @@
     "sightings": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D80"
    }
   },
   {
@@ -2572,6 +2830,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D81"
    }
   },
   {
@@ -2592,6 +2854,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D82"
    }
   },
   {
@@ -2613,6 +2879,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D83"
    }
   },
   {
@@ -2640,6 +2910,10 @@
      10,
      11
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D143"
    }
   },
   {
@@ -2665,6 +2939,10 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D144"
    }
   },
   {
@@ -2709,6 +2987,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D145"
    }
   },
   {
@@ -2866,6 +3148,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D146"
    }
   },
   {
@@ -2912,6 +3198,10 @@
      8,
      11
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D147"
    }
   },
   {
@@ -3177,6 +3467,2663 @@
     "area": "core.testing",
     "id": "D122"
    }
+  },
+  {
+   "id": "D125",
+   "claim": "snapshot throws for ordinary class instances with an inherited getter",
+   "where": "src/testing/deep.ts:42 (snapshot)",
+   "severity": "medium",
+   "scenario": "A subclass defines an own value field over a getter-only property inherited from its base → the field exists legally on the source, but assigning it to the snapshot invokes the inherited getter-only descriptor and throws before checkPatch can run.",
+   "size": "line",
+   "cause": "assignment invokes inherited property behavior",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D4",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D5",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D1"
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "Deep checks miss changes to symbol and nonenumerable state",
+   "where": "src/testing/deep.ts:42 (snapshot), src/testing/deep.ts:79 (equal), src/testing/deep.ts:117 (sharedIn)",
+   "severity": "medium",
+   "scenario": "A subject has a nonenumerable counter or a symbol-keyed status and at changes it → copying and comparison both omit the property, so checkPatch reports no mutation. A clone reusing a symbol-keyed nested object likewise passes ownership checking.",
+   "size": "function",
+   "cause": "own-key walks use Object.keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D5",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D6",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D2"
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "Deep equality treats sparse arrays of different lengths as equal",
+   "where": "src/testing/deep.ts:79 (equal)",
+   "severity": "medium",
+   "scenario": "A subject contains [1] and at changes its length to 2 without populating the new index → both arrays still have just the key '0', so checkPatch misses the mutation.",
+   "size": "line",
+   "cause": "array length excluded from comparison",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D6",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D7",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D3"
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "Deep equality treats signed zeros as interchangeable",
+   "where": "src/testing/deep.ts:59 (equal)",
+   "severity": "low",
+   "scenario": "at changes a subject field from 0 to -0, or alternates those values in its delta → the checker treats the two readings as equal even though division and Math.atan2 distinguish them.",
+   "size": "line",
+   "cause": "strict equality collapses signed zero",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D8",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D4"
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "Clone check misses shared map keys",
+   "where": "src/testing/deep.ts:108 (sharedIn)",
+   "severity": "medium",
+   "scenario": "clone returns new Map(state) for a state with object keys and primitive values → the checker only walks map values, so mutating a key through the copy still changes the original key without a diagnostic.",
+   "size": "function",
+   "cause": "map traversal omits keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D9",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D5"
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "Clone check misses backing memory shared by distinct views",
+   "where": "src/testing/deep.ts:117 (sharedIn)",
+   "severity": "medium",
+   "scenario": "clone returns state.subarray() for a Uint8Array state → comparison finds equal bytes and the ownership walk only sees primitive index values, so it approves a copy whose writes alter the original.",
+   "size": "function",
+   "cause": "ownership walk omits view buffers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D9",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D10",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D6"
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "Clone check approves shared mutable children behind a frozen parent",
+   "where": "src/testing/deep.ts:105 (sharedIn)",
+   "severity": "medium",
+   "scenario": "clone shallow-copies { node: Object.freeze({ values: [] }) } → the shared node ends the walk, even though pushing through clone.node.values mutates both states.",
+   "size": "function",
+   "cause": "shallow freeze treated as deep immutability",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D10",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D11",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D7"
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "Clone check misses source objects shared at different paths",
+   "where": "src/testing/deep.ts:102 (sharedIn)",
+   "severity": "medium",
+   "scenario": "State has a and b holding distinct but equal objects and clone returns { a: state.b, b: state.a } → each positional comparison sees different references, so the checker approves two shared objects.",
+   "size": "design",
+   "cause": "lockstep comparison instead of source identity membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D12",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D8"
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "Snapshots of Node Buffers share the bytes they are supposed to preserve",
+   "where": "src/testing/deep.ts:26 (snapshot)",
+   "severity": "medium",
+   "scenario": "A Node caller puts a Buffer in its subject and at increments a byte → Buffer.slice creates a view of the original bytes, so the baseline byte changes too and the checker misses the mutation.",
+   "size": "function",
+   "cause": "view snapshot dispatches to Buffer.slice",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D13",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D9"
+   }
+  },
+  {
+   "id": "D134",
+   "claim": "checkPatch can approve a clone that breaks aliasing inside state",
+   "where": "src/testing/deep.ts:61 (equal)",
+   "severity": "medium",
+   "scenario": "State has a and b pointing to one counter object, and clone copies that counter independently into a and b → equality accepts each pair and ownership finds no source references, but stepping the cloned state through a no longer changes the counter read through b.",
+   "size": "design",
+   "cause": "equality remembers compared pairs without preserving alias topology",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D10",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D13",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D14",
+       "sightings": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D10"
+   }
+  },
+  {
+   "id": "D135",
+   "claim": "Deep checks treat distinct regular expressions as equal",
+   "where": "src/testing/deep.ts:79 (equal)",
+   "severity": "low",
+   "scenario": "A stateful patch clones a state containing /foo/i using /bar/i instead → both regular expressions have the same prototype and no enumerable own keys, so the checker accepts a clone that matches different input.",
+   "size": "function",
+   "cause": "comparison omits RegExp pattern and flags",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D14",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D15",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D11"
+   }
+  },
+  {
+   "id": "D136",
+   "claim": "A no-op patch can be accused of mutating a Map or Set subclass",
+   "where": "src/testing/deep.ts:29 (snapshot)",
+   "severity": "medium",
+   "scenario": "A subject contains an instance of class Selection extends Set {} or class Cache extends Map {} → the snapshot substitutes a base Set or Map, and equal rejects the different prototype even if no callback changes anything.",
+   "size": "function",
+   "cause": "collection snapshots lose subclass prototypes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D15",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D16",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D12"
+   }
+  },
+  {
+   "id": "D137",
+   "claim": "checkPatch misses changes to SharedArrayBuffer contents",
+   "where": "src/testing/deep.ts:28 (shellOf)",
+   "severity": "low",
+   "scenario": "A patch changes a byte of a subject's SharedArrayBuffer via a Uint8Array. The original and snapshot compare equal because the snapshot holds only a prototype shell and equal never compares SharedArrayBuffer bytes. The mutation should be reported.",
+   "size": "function",
+   "cause": "buffer handling recognizes only ArrayBuffer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D39",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D52",
+       "sightings": [
+        4
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D13"
+   }
+  },
+  {
+   "id": "D138",
+   "claim": "checkPatch misses private state changes in class instances",
+   "where": "src/testing/deep.ts:114 (equal)",
+   "severity": "medium",
+   "scenario": "A patch state is an instance of a Counter with a private #count, an increment method and a public count getter. A custom clone returns a fresh Counter at zero after step increments the original. checkPatch accepts it because the prototypes and own keys match even though the clone reads a different count.",
+   "fix": [
+    "src/testing.ts"
+   ],
+   "size": "design",
+   "cause": "reflective equality cannot observe private fields and silently treats the comparison as conclusive",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D40",
+     "sightings": [
+      1,
+      2
+     ],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D40",
+      "sightings": [
+       1,
+       2,
+       3
+      ],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D53",
+       "sightings": [
+        4,
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D14"
+   }
+  },
+  {
+   "id": "D139",
+   "claim": "checkPatch misses changes to a subject's property descriptors",
+   "where": "src/testing/deep.ts:119 (equal)",
+   "severity": "medium",
+   "scenario": "A patch's at freezes a plain subject such as { id: 'a' }. The subject's fields become non-writable and non-configurable, but checkPatch still accepts it because equal ignores descriptor flags and extensibility. The checker should report that the patch changed its subject.",
+   "fix": [
+    "src/testing.ts"
+   ],
+   "size": "function",
+   "cause": "mutation verification uses value equality instead of comparing captured object metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D41",
+     "sightings": [
+      2
+     ],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D41",
+      "sightings": [
+       1,
+       3
+      ],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D54",
+       "sightings": [
+        4,
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D15"
+   }
+  },
+  {
+   "id": "D140",
+   "claim": "checkPatch can throw when subject data comes from another browser realm",
+   "where": "src/testing/deep.ts:13 (typedBaseOf)",
+   "severity": "low",
+   "scenario": "A host checks a patch with a subject that carries a Uint8Array created by a same-origin iframe. ArrayBuffer.isView accepts it, but its prototype chain never visits this realm's typed-array prototype. The walk reaches null and Object.getPrototypeOf throws before the checker calls the patch.",
+   "size": "function",
+   "cause": "typed array recognition mixes a cross-realm predicate with a realm-specific prototype sentinel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D45",
+      "sightings": [],
+      "from": {
+       "area": "core.index",
+       "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+       "id": "D62",
+       "sightings": [
+        4,
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D16"
+   }
+  },
+  {
+   "id": "D141",
+   "claim": "The clone comparison accepts views whose backing buffers no longer alias one another.",
+   "where": "src/testing/deep.ts:115 (equal)",
+   "severity": "medium",
+   "scenario": "A patch state holds two overlapping Uint8Array views on the same buffer and clone copies each with Uint8Array.slice(). The checker accepts the clone because the two view byte ranges still match and neither new view shares memory with the original. On replay, writing one view no longer updates the other.",
+   "size": "design",
+   "cause": "view snapshots and equality omit backing-buffer relationships",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D51",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D17"
+   }
+  },
+  {
+   "id": "D142",
+   "claim": "The checker can miss mutations to a Map from another realm.",
+   "where": "src/testing/deep.ts:45 (shellOf)",
+   "severity": "low",
+   "scenario": "Use the same foreign-realm source as the typed-array test, but pass a Map from that realm, such as a browser iframe's selection map. A patch adds a selection through Map.set. The local instanceof check fails for the foreign Map, so the snapshot has no entries and equality only checks its prototype and own keys. The subject change is missed.",
+   "size": "design",
+   "cause": "realm-local brand checks for built-in contents",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D52",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D52",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D143",
+   "claim": "The clone check accepts distinct shared-buffer wrappers that reference the same memory.",
+   "where": "src/testing/deep.ts:214 (sharedIn)",
+   "severity": "medium",
+   "scenario": "Use the SharedArrayBuffer pattern from testing-deep.test.ts in state and supply structuredClone as the custom clone. The returned buffer is a distinct object with matching bytes, so checkPatch passes it. A write to the cloned buffer by a projected step still changes live state because structuredClone preserves the shared memory.",
+   "size": "design",
+   "cause": "shared storage is tested only by object identity",
+   "confidence": "sure",
+   "fix": [
+    "src/testing.ts",
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D54",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D54",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D19"
+   }
+  },
+  {
+   "id": "D144",
+   "claim": "Snapshotting views independently can break aliasing between views of the same backing buffer.",
+   "where": "src/testing/deep.ts:16 (copyView)",
+   "severity": "medium",
+   "scenario": "State has a Uint8Array and a DataView over the same ordinary buffer so a write through one can be read through the other. A custom clone copies each view to its own separate buffer. Equal compares only each view's exposed bytes, and sharedIn finds no alias with the original, so checkPatch accepts a clone whose views no longer communicate.",
+   "size": "design",
+   "cause": "view copies and equality omit the backing buffer graph",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D58",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D58",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D20"
+   }
+  },
+  {
+   "id": "D145",
+   "claim": "Deep checks ignore changes to ordinary own properties on typed arrays.",
+   "where": "src/testing/deep.ts:29 (keysOf)",
+   "severity": "low",
+   "scenario": "A subject holds a typed array with a label attached using Object.assign. Its patch changes that label without touching the elements. The subject check passes because the snapshot and comparison ignore the custom property. A custom state clone dropping such a property can pass for the same reason.",
+   "size": "function",
+   "cause": "view property filtering discards metadata with the numeric indices",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D59",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D59",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D21"
+   }
+  },
+  {
+   "id": "D146",
+   "claim": "Snapshot and equality ignore ordinary own properties attached to backing buffer objects.",
+   "where": "src/testing/deep.ts:28 (keysOf), src/testing/deep.ts:114 (equal)",
+   "severity": "low",
+   "scenario": "A caller uses Object.assign to attach a mutable metadata object to a Uint8Array in its subject. A patch changes the metadata but leaves the bytes intact. The checker misses the subject mutation because it drops custom own properties. The same omission lets separate views in fresh states share an attached metadata object without detection.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "function",
+   "cause": "byte containers bypass own-property traversal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D61",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D61",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D22"
+   }
+  },
+  {
+   "id": "D147",
+   "claim": "Deep comparisons overlook the contents of cross-realm Sets and buffers.",
+   "where": "src/testing/deep.ts:35 (shellOf), src/testing/deep.ts:108 (equal)",
+   "severity": "low",
+   "scenario": "Use the cross-realm subject pattern from test/values/motion/testing-deep.test.ts with a Map created in the other realm. When at updates an entry, neither the snapshot nor equality visits entries because the foreign map fails the local instanceof check. Standalone buffers, dates, sets and regexps from that realm have the same issue for their internal data.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "design",
+   "cause": "built-in detection relies on the current realm's constructors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D63",
+     "sightings": [],
+     "from": {
+      "area": "core.testing",
+      "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+      "id": "D63",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D148",
+   "claim": "checkPatch accepts clones that lose a resizable buffer's growth capacity.",
+   "where": "src/testing/deep.ts:160 (shellOf)",
+   "severity": "low",
+   "scenario": "A patch holds a resizable ArrayBuffer for a growable sample cache and its custom clone makes a fixed buffer with the same bytes. checkPatch accepts it. The copy cannot grow when the patch next appends a sample. The engine's default clone has explicit handling for flexible buffers, but the testing snapshot drops that capability and equal compares only current bytes.",
+   "size": "design",
+   "cause": "buffer snapshots and comparisons omit resizing metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D71",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D149",
+   "claim": "The shared-storage probe writes a transient value into live state",
+   "where": "src/testing/deep.ts:345 (sameStorage)",
+   "severity": "medium",
+   "scenario": "Check the SharedArrayBuffer-backed patch state pattern in testing-deep.test.ts while a worker polls its first byte as a flag. An alias check XORs the live byte with 255 before restoring it. A worker can read that transient byte and act on a flag the application never set, and a concurrent ordinary store between the XORs can itself be XORed by the attempted restoration.",
+   "size": "design",
+   "cause": "buffer alias detection modifies shared memory",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D75",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D150",
+   "claim": "checkPatch misses changes to entries in a subject's weak collections",
+   "where": "src/testing/deep.ts:153 (shellOf)",
+   "severity": "low",
+   "scenario": "A subject owns a WeakMap keyed by its child objects, and a patch increments a child's stored counter as it reads the subject. Snapshot replaces the map with a new empty WeakMap. Equality compares only the prototype and own properties, so the checker reports no subject mutation even though later code sees the changed counter.",
+   "size": "design",
+   "cause": "opaque weak collections are treated as empty comparable shells",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D76",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D151",
+   "claim": "checkPatch misses mutations to properties on a subject's callback",
+   "where": "src/testing/deep.ts:179 (snapshot)",
+   "severity": "medium",
+   "scenario": "Adapt the supported subject shape with an `onHit` function in testing.test.ts by attaching a numeric counter via `Object.assign(onHit, { count: 0 })`. A patch increments `subject.onHit.count` from `at`. The snapshot retains the same function reference and equality compares function identity only, so the mutated counter appears unchanged to the checker.",
+   "size": "design",
+   "cause": "functions' own properties are excluded from snapshots and equality",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts",
+    "src/testing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D77",
+     "sightings": [
+      2,
+      5
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D152",
+   "claim": "Custom clones can share mutable callable state without a diagnostic",
+   "where": "src/testing/deep.ts:376 (sharedIn)",
+   "severity": "medium",
+   "scenario": "A patch uses a custom clone as documented for function-valued state. Its state has a callable made with Object.assign(() => 1, { count: 0 }), at() reads the count, and step increments it. A shallow clone retains the same callable and checkPatch approves it. Stepping the copied state changes the original's count because sharedIn skips functions even when they have mutable own data.",
+   "size": "function",
+   "cause": "shared reference traversal excludes functions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D82",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D153",
+   "claim": "The clone check treats frozen class instances with mutable private state as safe to share",
+   "where": "src/testing/deep.ts:331 (inert)",
+   "severity": "medium",
+   "scenario": "Wrap the private Counter pattern from test/values/motion/testing-deep.test.ts in an object, freeze the Counter, and give it a method that increments its private field. A shallow clone of the wrapper shares the Counter. The comparison passes even with a pack hook that reads the private value, because both wrappers have the same value until one increments it, and the alias check treats the frozen instance as inert.",
+   "size": "design",
+   "cause": "frozen own properties are mistaken for immutable instance state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D84",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D154",
+   "claim": "viewOf throws on a temporarily out-of-bounds DataView in the subject before the patch is tested",
+   "where": "src/testing/deep.ts:124 (viewOf)",
+   "severity": "low",
+   "scenario": "A subject holds a fixed-length DataView into a resizable ArrayBuffer. Its backing buffer is shrunk below the end of that view between uses, and a patch reading only the subject's ID is checked while the view is out of bounds. DataView's byteOffset and byteLength getters throw in that state. snapshot(subject) calls them outside the callback error handler, so checkPatch throws before calling the patch. The view and buffer are still valid objects and the view becomes usable again after the buffer grows.",
+   "fix": [
+    "src/testing.ts",
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "size": "design",
+   "cause": "view introspection assumes an in-bounds DataView",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D30",
+    "sightings": [
+     1,
+     2,
+     3,
+     5,
+     9
+    ],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D90",
+     "sightings": [
+      4,
+      5,
+      6,
+      8,
+      9
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D155",
+   "claim": "Clone checking treats length-tracking and fixed-length views as the same",
+   "where": "src/testing/deep.ts:160 (shellOf), src/testing/deep.ts:283 (equal)",
+   "severity": "medium",
+   "scenario": "A state uses new Uint8Array(buffer) to track the length of a resizable backing buffer. Its custom clone correctly copies the buffer and capacity but constructs new Uint8Array(copiedBuffer, 0, state.length). The fixed-length copy compares equal at the current length and shares no storage. When a supported buffer grows, the original view exposes the new bytes and the clone does not. The checker itself constructs its comparison view with an explicit length.",
+   "size": "design",
+   "cause": "view comparison uses current dimensions alone",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D31",
+    "sightings": [
+     1,
+     2,
+     3,
+     5,
+     9
+    ],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D91",
+     "sightings": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D156",
+   "claim": "sameStorage misses distinct wrappers of the same empty growable shared buffer",
+   "where": "src/testing/deep.ts:415 (sameStorage)",
+   "severity": "low",
+   "scenario": "A patch starts a byte queue with a zero-byte growable SharedArrayBuffer and clones its state via structuredClone. That creates an equal wrapper over the same backing storage. The checker skips empty buffers, so the clone passes and later growing or writing through either record changes both queues.",
+   "size": "design",
+   "cause": "byte probe requires allocated storage",
+   "confidence": "sure",
+   "fix": [
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D32",
+    "sightings": [
+     1,
+     2,
+     3,
+     5,
+     9
+    ],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D92",
+     "sightings": [
+      4,
+      5,
+      6,
+      8,
+      9
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D157",
+   "claim": "Snapshot ignores inherited subject data, so mutations to it escape the mutation check",
+   "where": "src/testing/deep.ts:210 (snapshot)",
+   "severity": "low",
+   "scenario": "A subject inherits a settings object from its prototype. Its patch updates subject.settings.enabled and returns a constant delta. The settings change affects the subject and other instances sharing the prototype, but the checker reports no mutation because the original subject and baseline retain the same prototype and the comparison never inspects its data.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "design",
+   "cause": "prototypes are retained and compared only by identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D96",
+     "sightings": [
+      5,
+      7
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D158",
+   "claim": "Deep checks treat boxed primitives holding different values as equal",
+   "where": "src/testing/deep.ts:190 (shellOf), src/testing/deep.ts:267 (equal)",
+   "severity": "low",
+   "scenario": "A patch state includes a Number object holding a gain of 2 and reads it with valueOf(). Its clone constructs a fresh Number holding 0. The wrappers have the same prototype and no own keys, so the checker accepts the clone while the projected gain becomes 0.",
+   "fix": [
+    "src/testing/deep.ts",
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "size": "design",
+   "cause": "boxed primitive internal values are absent from snapshots and equality",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D34",
+    "sightings": [
+     2,
+     5,
+     7,
+     9
+    ],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D100",
+     "sightings": [
+      6,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D159",
+   "claim": "The shared-storage check writes into live shared memory",
+   "where": "src/testing/deep.ts:345 (sameStorage)",
+   "severity": "medium",
+   "scenario": "A patch state holds a SharedArrayBuffer used for a worker's counters, and its default clone returns another wrapper over those bytes. While the checker probes for shared storage it flips all bits in byte 0. A worker can read the probe value or atomically store a new counter value before the checker flips the byte back, corrupting that new value. Checking state must leave concurrently used bytes alone.",
+   "size": "design",
+   "cause": "alias detection mutates application memory",
+   "confidence": "sure",
+   "fix": [
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D35",
+    "sightings": [
+     7,
+     9
+    ],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D106",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D106",
+      "sightings": [
+       6,
+       8,
+       9,
+       10,
+       11
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D160",
+   "claim": "Deep equality accepts a clone that turns a resizable buffer into a fixed-length one",
+   "where": "src/testing/deep.ts:247 (equal)",
+   "severity": "low",
+   "scenario": "State uses a resizable ArrayBuffer to grow a sample queue, and a custom clone copies its bytes into a fixed ArrayBuffer. The checker compares bytes and accepts the clone, but the next step that calls resize works on live state and throws on projected state. It should compare the buffers' resizing capabilities as well as their current bytes.",
+   "size": "function",
+   "cause": "snapshots and equality omit native buffer capacity and resize flags",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D107",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D107",
+      "sightings": [
+       6,
+       7
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D36"
+   }
+  },
+  {
+   "id": "D161",
+   "claim": "Clone check overlooks mutable function objects shared between state copies",
+   "where": "src/testing/deep.ts:375 (sharedIn)",
+   "severity": "medium",
+   "scenario": "A patch with a custom clone stores a callable counter in its state, with a mutable count property on the function. Its clone copies the containing object but retains the function. The checker passes the clone, yet advancing the cloned counter changes the original state used by the running mix.",
+   "size": "design",
+   "cause": "reachability traversal excludes callable objects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D110",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D110",
+      "sightings": [
+       7,
+       8
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D162",
+   "claim": "Snapshots miss mutations of data attached to function objects in the subject",
+   "where": "src/testing/deep.ts:179 (snapshot)",
+   "severity": "low",
+   "scenario": "Use a subject with a helper created by Object.assign(() => 1, { calls: 0 }), and have a patch increment subject.helper.calls while returning a constant delta. snapshot retains the live helper by reference and equal compares it by identity, so checkPatch misses the subject mutation. The same missing traversal lets a custom clone share a mutable callable field in state.",
+   "size": "design",
+   "cause": "function values are treated as opaque identities",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D115",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D117",
+      "sightings": [
+       9,
+       11
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D38"
+   }
+  },
+  {
+   "id": "D163",
+   "claim": "Recursive graph walk overflows the call stack on a long linked state structure",
+   "where": "src/testing/deep.ts:367 (sharedIn)",
+   "severity": "low",
+   "scenario": "A state factory builds a linked sequence of thousands of samples for a recorded animation and returns a fresh sequence each time. The initial shared-state check recurses once per link → it can report a spurious state callback exception, and later equality checks can throw outside the callback wrapper. The graph walks should handle long chains iteratively, as the snapshot walk already does.",
+   "size": "function",
+   "cause": "recursive graph traversal grows the JavaScript stack with graph depth",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D121",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D123",
+      "sightings": [
+       10
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D39"
+   }
+  },
+  {
+   "id": "D164",
+   "claim": "A warning suppresses a later error about the same object.",
+   "where": "src/warn.ts:24 (errorOnce)",
+   "severity": "low",
+   "scenario": "In development, warnOnce(about, message) logs a warning and a subsequent errorOnce(about, failure) stays silent even on its first call. For example, a GPU twin comparison can warn for one output before throwing while checking another, and the catch's error for that runner is suppressed.",
+   "size": "line",
+   "cause": "warning and error deduplication share the same WeakSet",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D85",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D1",
+     "sightings": [
+      1,
+      3
+     ],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D33",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D165",
+   "claim": "After one warning is shown for a mix, a different warning for the same mix is suppressed",
+   "where": "src/warn.ts:18 (warnOnce)",
+   "severity": "low",
+   "scenario": "In development, cue a short voice using the supported legacy `locus` field before the first sync, then sync at a timestamp past its end. The deprecation warning uses the mix as its key → the separate warning explaining why the voice never appeared is suppressed. Each condition should have its own once-only key.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "warning deduplication omits the diagnostic identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D119",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D121",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D166",
+   "claim": "Anchored show cues can change length after starting",
+   "where": "src/show.ts:156 (playKind)",
+   "severity": "medium",
+   "scenario": "Cue B starts 500 ms before A ends and has length 600. After B starts, explicitly fade A so its end moves earlier → B's started placement stays fixed while its end anchor follows A's new end, so B fades before its promised 600 ms have passed.",
+   "fix": [
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "the derived end resolves the target independently of the fixed start",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D123",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D18",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D167",
+   "claim": "Structurally invalid show lengths are checked after earlier factories run",
+   "where": "src/show.ts:77 (voicesOf), src/show.ts:220 (play)",
+   "severity": "medium",
+   "scenario": "Play a show with a valid first cue whose factory advances a sequence counter and a later cue with length: -1 (or an arc piece with that length) → the first factory runs and its voice is cued before the length error, so dropping the owner cannot undo the factory's counter advance. The preflight should catch the invalid length before cueing anything.",
+   "size": "function",
+   "cause": "explicit length validation runs during factory evaluation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D124",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D19",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D168",
+   "claim": "An empty arc cue can create an open owner that never plays",
+   "where": "src/show.ts:124 (check)",
+   "severity": "medium",
+   "scenario": "Play a show containing { active: [], hold: 'open' } → preflight accepts the empty array as a part, then playArc treats it as absent and creates an open arc with no children. It stays until released or stopped, while omitting the empty array rejects the same partless cue.",
+   "size": "function",
+   "cause": "preflight and playback disagree about empty parts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D125",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D20",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D169",
+   "claim": "Bare show anchors miss named cues when a kind supplies a score",
+   "where": "src/show.ts:159 (playKind)",
+   "severity": "medium",
+   "scenario": "A kind returns { patch, score: 'music' } for a cue named intro, then a cue from an unscored kind starts at { after: 'intro' }. play passes the score through on the first voice, and bare queries only match on the asker's own score. The second cue stays pending even though intro is a sibling in the same show.",
+   "size": "function",
+   "cause": "show-local anchors inherit the underlying score filter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D126",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D23",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D170",
+   "claim": "The lean entry can retain lane code in a tree-shaken bundle.",
+   "where": "src/lean.ts:1 (mix)",
+   "severity": "medium",
+   "scenario": "A host bundles the README lean import with a bundler that preserves top-level side effects within used modules. The lean mix needs made from mixer.js, which imports Lanes. The Lanes module installs its methods with top-level Object.defineProperty calls on Lanes.prototype, retaining the lane class and the installed method implementations even when the stock mixer export is unused.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/lanes/lanes.ts"
+   ],
+   "size": "design",
+   "cause": "lean and stock engine share a module with a side-effectful lanes dependency",
+   "confidence": "sure",
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   },
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D127",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D28",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "firstOccasion": 15
+  },
+  {
+   "id": "D171",
+   "claim": "onWake can observe a show before any of its cues are installed.",
+   "where": "src/show.ts:228 (play)",
+   "severity": "medium",
+   "scenario": "On an idle mix, a host subscribes to onWake and reads voices synchronously to update its inspector. mix.owns can wake it with only the show owner installed, before play creates its cues. The mix can remain marked stirred throughout the later cue calls, so the listener receives no complete view of the show from that host call.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "composite show creation exposes individual wake notifications",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D128",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D29",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D172",
+   "claim": "A missing kind can pass preflight through the object prototype",
+   "where": "src/show.ts:108 (check)",
+   "severity": "medium",
+   "scenario": "Pass a normal kinds object and a show with a valid first cue followed by kind \"toString\" or \"constructor\", neither registered. Preflight accepts the inherited function, allowing the first cue to be created before playback fails with an unrelated patch error. The missing kind should be rejected before anything is cued.",
+   "size": "line",
+   "cause": "kind membership includes inherited Object members",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D129",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D31",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D10",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D173",
+   "claim": "Numeric ends before a cue's start throw instead of making it an instant",
+   "where": "src/show.ts:144 (playKind)",
+   "severity": "low",
+   "scenario": "Play a kind cue with start 100 and end 50. The negative inferred length throws before the factory runs. Keep the same effective times but use an anchor for end, and the cue reaches the placement resolver and becomes the documented zero-length instant.",
+   "size": "line",
+   "cause": "numeric placement end treated as an explicit negative length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D130",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D32",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D11",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D174",
+   "claim": "Large shows can fail while computing the longest fade",
+   "where": "src/show.ts:218 (play)",
+   "severity": "low",
+   "scenario": "Play a generated show of 200,000 valid short cues with no owner fade override. Spreading all cue fade lengths as arguments to Math.max can exceed the JS engine's argument limit and throw before scheduling any cue. The maximum only needs a running scan.",
+   "size": "line",
+   "cause": "argument spread over an unbounded cue array",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D131",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D12",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D175",
+   "claim": "A length after an any anchor can skip its fade-out",
+   "where": "src/show.ts:44 (shifted)",
+   "severity": "medium",
+   "scenario": "Start a cue on any of two start marks. One occurs at 100 ms and the other is still pending. Give the cue length 200 and fade.out 50. Its start resolves at 100, but the shifted any for its end stays unresolved until 300 because one alternative is still pending. On a sync at 275 the cue is still at full weight instead of halfway through its fade.",
+   "fix": [
+    "src/engine/time/place.ts",
+    "src/types/place.ts"
+   ],
+   "size": "design",
+   "cause": "offsetting any members postpones when the join becomes known",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D132",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D34",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D13",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D176",
+   "claim": "The show API types omit release from the returned arc handle.",
+   "where": "src/show.ts:173 (playArc)",
+   "severity": "medium",
+   "scenario": "Play an arc cue with hold: \"open\" and call release on the corresponding entry in play(...).cues. The object has release at runtime, but both playArc and the public ShowHandle.cues type expose only Handle, so the documented use requires a cast to compile.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "function",
+   "cause": "arc handle narrowed to base handle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D133",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D26",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D177",
+   "claim": "An empty arc part can cut off the preceding piece.",
+   "where": "src/show.ts:174 (playArc)",
+   "severity": "medium",
+   "scenario": "Build a show with an enter piece, hold: 1000 and active: [] because no active layers are enabled → the empty array reaches mix.arc as a present part, so the enter piece's segment ends at the start of the hold and nothing supplies the held pose. Omitting the empty part lets the enter pose hold through that interval.",
+   "size": "function",
+   "cause": "an empty piece list is forwarded as a present part",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D134",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "core",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D34",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D178",
+   "claim": "Cue ease makes endless patches fail to play",
+   "where": "src/show.ts:65 (eased)",
+   "severity": "medium",
+   "scenario": "A show adds ease to a cue whose kind returns an Infinity-duration patch, the endless form used in test/engine/voice/handle.test.ts. Its phase always reads 0. play nevertheless supplies a curve-only remap, and remapFor rejects the implicit [0, Infinity] window. A phase-less patch should play unchanged when given ease without a window.",
+   "size": "line",
+   "cause": "phase detection treats an infinite duration as a finite pass",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D135",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D56",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D179",
+   "claim": "A layered show cue can retain several voices bearing the cue's name",
+   "where": "src/show.ts:183 (playKind)",
+   "severity": "medium",
+   "scenario": "The named cue \"glow\" layers two factory voices that already carry the name \"glow\", for example when layering copies of a base spec. play overwrites the first name and leaves the second intact. marks then sees two named starts and anchors can select a helper voice's timing. The show documentation promises only the first voice carries the cue's name.",
+   "size": "line",
+   "cause": "applying the cue name to the first voice leaves matching names on later voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D136",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D57",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D180",
+   "claim": "A kind voice can declare replaces though play always gives it a forbidden anchor",
+   "where": "src/show.ts:182 (playKind)",
+   "severity": "medium",
+   "scenario": "A factory returns a fresh spring with explicit subjects and replaces: 'drag', which KindVoice accepts. Even a cue at time 0 gets an anchor, so the stock mix always throws that replaces needs to start at its cue without an anchor. The factory type should exclude this option if show playback cannot honor it.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "kind cue factory inherits options that require immediate unanchored placement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D137",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D58",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D181",
+   "claim": "play rejects an explicitly undefined score from a typed kind factory",
+   "where": "src/show.ts:87 (voicesOf)",
+   "severity": "low",
+   "scenario": "A factory uses a shared voice-building helper, spreads its result and clears score with score: undefined to leave routing to the show. This typechecks as KindVoice under the repository's TypeScript configuration. play still throws that the kind supplied a score, even though the value gives it no score override.",
+   "size": "line",
+   "cause": "presence check conflates an undefined option with an override",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D138",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D59",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D182",
+   "claim": "The show handle offers fade options that its owner cannot accept",
+   "where": "src/show.ts:236 (play)",
+   "severity": "low",
+   "scenario": "A host uses the returned handle to fade only one subject with handle.fade({ subject: row, over: 100 }). This typechecks because ShowHandle extends Handle. The runtime handle is an owner, whose fade contract excludes subject and deadline. The show return type should expose the owner contract.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "line",
+   "cause": "ShowHandle inherits the ordinary voice handle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D139",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D66",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D183",
+   "claim": "play throws after it has already scheduled a show when the engine's handles are non-extensible",
+   "where": "src/show.ts:269 (play)",
+   "severity": "medium",
+   "scenario": "A custom Engine delegates to the stock mix and returns a non-extensible owner handle, for example a frozen façade whose methods delegate to the underlying owner. Such a handle supports the entire OwnerHandle contract. play cues the show successfully, then Object.assign throws while attaching cues outside the cleanup block, leaving the show running without returning its handle.",
+   "size": "function",
+   "cause": "play adds a property to an engine-owned handle after the cleanup boundary",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D140",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D67",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D184",
+   "claim": "Preflight lets typed show cues set timing fields that exclude each other",
+   "where": "src/show.ts:137 (check)",
+   "severity": "low",
+   "scenario": "A typed editor keeps a cue's length while switching to an end marker, or sets freeze to after while retaining an end marker. Both cue objects typecheck as KindCue, then play refuses the entire show. The declared cue variants can express the same timing exclusivity that play checks.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "incompatible timing fields are independently optional",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D141",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D68",
+     "sightings": [
+      5,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D185",
+   "claim": "A show-wide freeze-after leaves the generated cue ends unchanged",
+   "where": "src/show.ts:172 (playKind)",
+   "severity": "medium",
+   "scenario": "A host places a 100 ms kind cue in a show and calls play with the documented OwnerSpec option freeze: 'after', leaving the cue's own freeze unset so it inherits. play still adds an end at 100 ms because it checks only cue.freeze. The scheduled out removes the voice where the same freeze written directly on the cue would keep its last frame until the show stops.",
+   "size": "function",
+   "cause": "generated cue placement ignores inherited freeze",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D142",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D69",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D186",
+   "claim": "A named layered show cue drops the first layer's distinct name",
+   "where": "src/show.ts:217 (playKind)",
+   "severity": "medium",
+   "scenario": "A kind returns two layers named \"fill\" and \"rim\", and the cue is named \"intro\". The synthetic boundary provides \"intro\", but only \"rim\" keeps its layer name. A later cue anchored to \"fill\" waits indefinitely. A distinct layer name can coexist with the cue boundary, as \"rim\" already does.",
+   "size": "line",
+   "cause": "unconditional name deletion on the first layer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D143",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D102",
+     "sightings": [
+      6,
+      8,
+      9,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D187",
+   "claim": "A motion ignores the show's length when its cue explicitly freezes after",
+   "where": "src/show.ts:208 (playKind)",
+   "severity": "medium",
+   "scenario": "Give a show cue length 100 and freeze: 'after' and have its kind return a 500 ms tween, ignoring the factory length as a reusable kind can. The show removes the placement end, but Voice ignores freeze for motions. The tween keeps contributing past 100 ms. Motion voices should retain the length limit, as they already do when the same freeze is inherited from the show owner.",
+   "size": "line",
+   "cause": "explicit freeze strips the end even on a motion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D144",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D103",
+     "sightings": [
+      6,
+      7,
+      8,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D188",
+   "claim": "A named layered cue reports itself fully faded in as soon as it starts",
+   "where": "src/show.ts:230 (playKind)",
+   "severity": "medium",
+   "scenario": "Give a named cue \"intro\" two layers and fade.in 100. An anchor of { of: 'intro', mark: 'in' } starts the next cue at intro's start while both real layers are still fading in. A single-layer intro with the same fade correctly starts the next cue 100 ms later.",
+   "size": "function",
+   "cause": "the named boundary has no relation to the layers' fade-in marks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D145",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D105",
+     "sightings": [
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D189",
+   "claim": "A named kind cue loses its custom marks when the factory adds a layer",
+   "where": "src/show.ts:213 (playKind)",
+   "severity": "medium",
+   "scenario": "A kind returns a voice with a custom halfway mark and a second cue starts at { of: 'intro', mark: 'halfway' }. This works with a single voice. When the kind adds a second visual layer, the named intro becomes a synthetic boundary without the first voice's marks. The second cue stays pending even though the original layer still reaches halfway.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "layered name resolves to a marker without layer-defined marks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D146",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D111",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D190",
+   "claim": "A kind cue whose arc fields are explicitly undefined fails runtime validation",
+   "where": "src/show.ts:116 (known)",
+   "severity": "low",
+   "scenario": "A typed `KindCue` assembled as `{ kind: 'intro', enter: undefined }` is accepted by the repository’s TypeScript configuration and serializes to `{\"kind\":\"intro\"}`. Playing the object throws over `enter`, while playing its JSON round-trip succeeds.",
+   "size": "function",
+   "cause": "key validation treats undefined optional fields as supplied",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.testing",
+    "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+    "id": "D147",
+    "sightings": [],
+    "from": {
+     "area": "core.index",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D113",
+     "sightings": [
+      8,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D191",
+   "claim": "A kind factory that play's types accept can throw at runtime because it returns a duration",
+   "where": "src/show.ts:103 (voicesOf)",
+   "severity": "medium",
+   "scenario": "Reuse a factory that returns `{ patch, duration: 250 }` to size its part in an arc. Pass that same typed factory to a show with a plain kind cue. The call typechecks and then throws. The API should distinguish factories allowed to return arc durations from those usable by plain cues.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "one factory return type for two cue contracts",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D192",
+   "claim": "An arc factory can give a part a name that is reserved for a cue",
+   "where": "src/show.ts:274 (playArc)",
+   "severity": "medium",
+   "scenario": "Play an arc cue named `title` whose active kind returns a voice also named `title`. The arc owner and its active voice both retain that name and appear under it in `mix.marks()`. CueBase promises that a cue's name is stripped from voices the kinds make, and the plain kind cue path already strips it.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "function",
+   "cause": "cue names are reserved only on the plain kind cue path",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D193",
+   "claim": "A layered cue loses its aggregate marks when more than one copy of blits is loaded",
+   "where": "src/show.ts:236 (playKind)",
+   "severity": "medium",
+   "scenario": "A library bundles blits and calls its own `play` on the host's mix from another copy of the same release. Cue a named pair of layers with a 100 ms fade-in and a following cue anchored to their `in` mark. The host engine cannot recognize the library copy's private layer symbol, so it reads the boundary voice's own zero-fade `in` instead of waiting for the layers' fade-in.",
+   "fix": [
+    "src/engine/time/cue-layer.ts",
+    "src/engine/time/place.ts"
+   ],
+   "size": "line",
+   "cause": "module-local metadata key on a spec passed between package copies",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D194",
+   "claim": "KindCue types allow two incompatible ways to schedule a cue's end",
+   "where": "src/show.ts:177 (check)",
+   "severity": "low",
+   "scenario": "Spread a reusable cue with `length: 500` into a show entry and add `end: { after: 'intro' }`. The resulting cue is accepted as `KindCue` but playing it throws. The cue type should make the documented alternatives mutually exclusive. It likewise accepts an `end` combined with explicit `freeze: 'after'` or `'both'`, which the same check refuses.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "independently optional fields for mutually exclusive end modes",
+   "confidence": "sure",
+   "recurs": "D184",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D195",
+   "claim": "An anchored cue's fixed length can change when more than one copy of blits is loaded",
+   "where": "src/show.ts:219 (playKind)",
+   "severity": "medium",
+   "scenario": "Use one copy's `play` with another copy's mix of the same release. Give a cue `start: { after: 'intro', by: -100 }` and `length: 200`, and use a patch with a longer natural duration. Slow `intro` after the cue starts but before `intro` ends. The cue's end keeps following the now-later `intro` end even though its start is fixed. It should still finish 200 ms after its own start. The mix's `endLengthOf` cannot read the other copy's metadata symbol and falls back to resolving the shifted anchor.",
+   "fix": [
+    "src/engine/time/place.ts",
+    "src/engine/time/cue-layer.ts"
+   ],
+   "size": "line",
+   "cause": "module-local key for fixed-length placement metadata",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D196",
+   "claim": "A named kind cue discards the distinct name of its only layer",
+   "where": "src/show.ts:239 (playKind)",
+   "severity": "medium",
+   "scenario": "A kind returns one voice named \"fill\" for the cue \"intro\", and a second cue starts with { with: \"fill\" }. With no cue named \"fill\", that layer name should still answer per docs/decisions.md, but playKind overwrites it and the second cue waits for an anchor that cannot resolve. Returning two layers preserves the distinct name.",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "design",
+   "cause": "a single name slot serves the cue and its layer",
+   "confidence": "sure",
+   "recurs": "D186",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D197",
+   "claim": "The play API documents one kind call per cue, but arcs call the kind once per piece",
+   "where": "src/show.ts:299 (play)",
+   "severity": "low",
+   "scenario": "A show has one arc with an enter piece and an active piece that both use a factory handing out sequence numbers. Playing it consumes two numbers because playArc invokes the factory per piece, though play's API comment promises one call per cue.",
+   "fix": [
+    "docs/show.md"
+   ],
+   "size": "line",
+   "cause": "the callback contract omits arc pieces",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D198",
+   "claim": "The show guide describes a layered cue's name as an alias for its first voice, which is not how playKind treats the name",
+   "where": "src/show.ts:249 (playKind)",
+   "severity": "low",
+   "scenario": "Following the layered naming rule in docs/show.md, anchor a cue after a named kind with 100 ms and 300 ms layers, in that order. The guide predicts 100 ms, but play gives the name to a boundary following all layers and the next cue starts at 300 ms. The guide should describe the last-layer boundary.",
+   "fix": [
+    "docs/show.md"
+   ],
+   "size": "line",
+   "cause": "guide predates layered cue boundaries",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D199",
+   "claim": "A kind factory that returns an empty layer list typechecks but aborts the show at runtime",
+   "where": "src/show.ts:97 (voicesOf)",
+   "severity": "low",
+   "scenario": "A layered kind filters its candidate effects by the cue parameters and returns the resulting array. A parameter combination that disables every effect yields an empty array, which the Kind return type accepts. Playing that cue throws and stops the whole show. If a kind must always produce a voice, the return type should require a nonempty list.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "the factory's array return type allows zero voices",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D200",
+   "claim": "A show's score is applied only to the owner, so its cues are invisible to score anchors",
+   "where": "src/show.ts:231 (playKind), src/show.ts:281 (playArc)",
+   "severity": "medium",
+   "scenario": "Call `play(m, show, kinds, { score: 'main' })` for a show with a cue named `intro`, then cue a voice with `{ start: { after: { score: 'main', name: 'intro' } } }` as its placement. The show owner has the score, but the intro voice, its layered boundary if any, and the arc owner for an arc cue are created without it. The anchor cannot find intro on main, although the Kind contract says the cues share the owner's score.",
+   "size": "function",
+   "cause": "show score never forwarded to cue specs",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D201",
+   "claim": "A throwing reduced-motion callback can prevent a failed show from removing its cues",
+   "where": "src/show.ts:343 (play)",
+   "severity": "medium",
+   "scenario": "Sync a stock mix and play a show whose first kind cues a long-running voice at 0. In the second factory, invalidate a host resource used by the mix's configured `reduce` callback and throw. During rollback, `owner.fade({ over: 0 })` still calls `fadeMsFor`, which reads `mix.reduced` and calls the now-failing host callback again. The cleanup throws before retiring the owner, masks the factory's error, and leaves the first voice playing after the host resource recovers.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "rollback uses a normal fade path that can ask the host again",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "carried": {
@@ -3218,7 +6165,7 @@
   ]
  },
  "lines": 876,
- "reviewAt": "d10a966da886c21dffab9bffffdd28ad69d05659",
+ "reviewAt": "8adbf3193573840bcf5e6c94ced2488942c19c34",
  "fixMoves": [
   {
    "run": 13,
@@ -3247,6 +6194,20 @@
    "from": "36ded409a53658ec0fe291728351c1c815ca31ee",
    "to": "d10a966da886c21dffab9bffffdd28ad69d05659",
    "changed": true
+  },
+  {
+   "run": 373,
+   "after": 11,
+   "from": "d10a966da886c21dffab9bffffdd28ad69d05659",
+   "to": "9b2b35dc1c106ee603010fca39fafe54afa13ca8",
+   "changed": true
+  },
+  {
+   "run": 386,
+   "after": 11,
+   "from": "358c87617107ded0a9c39ae8fe257bb3402f3cc8",
+   "to": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -3258,6 +6219,33 @@
    "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": true
+  },
+  {
+   "id": "D102",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "9b2b35dc1c106ee603010fca39fafe54afa13ca8",
+   "to": "358c87617107ded0a9c39ae8fe257bb3402f3cc8",
+   "changed": false
+  },
+  {
+   "id": "D106",
+   "run": null,
+   "verdict": "moved",
+   "after": 11,
+   "from": "358c87617107ded0a9c39ae8fe257bb3402f3cc8",
+   "to": "358c87617107ded0a9c39ae8fe257bb3402f3cc8",
+   "changed": false
+  },
+  {
+   "id": "D191",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 16,
+   "from": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+   "to": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+   "changed": false
   }
  ]
 }
