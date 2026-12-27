@@ -626,6 +626,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 - **A clip or group that never ends can start a link from its end, but not be dropped on there** (2026-12-27, the
   agent's call, scour `apps.playground.widgets.ScoreLanes.ClipLane` D63, D55, D67, D69). A link from the end writes the
   anchor that ends it. One that waited on that end would wait forever, so a drop takes its start wherever its bar is hit.
+- **The right edge of a clip with no passes to edit links its end, and is otherwise part of its body** (2026-12-27, the
+  agent's call, scour `apps.playground.widgets.ScoreLanes.ClipLane` D71): an Alt-drag there links the end as on any clip,
+  and a plain one moves the clip. It is no control of its own, so it takes no focus and has no name.
 
 ## Playground
 

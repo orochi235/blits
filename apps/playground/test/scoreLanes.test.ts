@@ -496,6 +496,34 @@ describe('links and the bars they are dragged between', () => {
     });
   });
 
+  it.each([
+    ['open', { pass: 0, passes: Infinity }],
+    ['cut', { pass: 0, passes: Infinity, cut: { at: 2000, fade: 0 } }],
+    ['fixed', { stops: [] }],
+  ])(
+    'drags an end link or a move from the right edge of a clip with no passes to edit (%s)',
+    (_, c) => {
+      vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+      const onEdit = vi.fn();
+      const h = header({ start: 0 });
+      const svg = mount({ labelWidth: 0, onEdit, clips: [clip(c)], headers: [h] });
+      const edge = () => svg.querySelector('[aria-label="a fade in"]')?.previousElementSibling;
+      expect(svg.querySelector('[aria-label="a passes"], [aria-label="end a\'s loop"]')).toBeNull();
+      pointer(edge() as Element, 'pointerdown', 500, { altKey: true });
+      pointer(svg, 'pointerup', 10, { clientY: 85 });
+      pointer(edge() as Element, 'pointerdown', 500);
+      pointer(svg, 'pointerup', 525);
+      expect(onEdit.mock.calls.map(([e]) => e)).toEqual([
+        {
+          clip: 'a',
+          kind: 'link',
+          link: { from: { clip: 'a', edge: 'end' }, to: { clip: 'h', edge: 'start' } },
+        },
+        { clip: 'a', kind: 'move', start: 100 },
+      ]);
+    },
+  );
+
   it('takes no drop on a row waiting for its placement', () => {
     const b = { id: 'b', label: 'b', lane: 1 };
     expect(drop({ clips: [clip(b)] }, 200)).toEqual({ clip: 'b', edge: 'start' });
@@ -829,10 +857,10 @@ it('keeps the open-loop arrow away from an editable fade near the edge', () => {
   expect(arrowX + 16 * scale).toBeLessThanOrEqual(numberAttr(fade, 'cx') - numberAttr(fade, 'r'));
 });
 
-it('shows a passive continuation arrow for an open loop without stops', () => {
+it('shows a continuation arrow that is no control for an open loop without stops', () => {
   const svg = mount({ clips: [clip({ passes: Infinity, stops: [] })] });
   expect(control(svg, "end a's loop")).toBeNull();
-  expect(svg.querySelector('g[transform][aria-hidden="true"]')).not.toBeNull();
+  expect(svg.querySelector('g[aria-hidden="true"] g[transform]')).not.toBeNull();
 });
 
 it('keeps off-score clips selectable through the lane label without an empty body button', () => {
