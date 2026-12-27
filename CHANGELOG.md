@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **An arc piece in a show that a kind names after one of the show's cues no longer answers to that name.** Only a kind cue's
+  voices had it taken off, so an anchor to the cue could find the piece.
+
 - **`play` from a second loaded copy of blits, of the same release, places its cues as the mix's own `play` does.** A named cue
   of several layers answered its `in` as if it had no fade in, and a cue anchored with a `length` had its end move with its
   target after it had started.

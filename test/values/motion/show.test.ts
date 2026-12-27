@@ -497,6 +497,35 @@ describe('a show', () => {
     expect(marksOf(m, 'next').start).toBe(100);
   });
 
+  it('takes a cue’s name off an arc’s piece, and leaves it any other', () => {
+    const m = make();
+    const voice = (name: string, ch: keyof Pose) => ({ name, patch: flat(ch)({}, {} as never) });
+    const made = { title: voice('title', 'a'), later: voice('later', 'a'), own: voice('own', 'a') };
+    play(
+      m,
+      {
+        cues: [
+          {
+            name: 'title',
+            enter: { kind: 'later' },
+            active: { kind: 'title' },
+            exit: { kind: 'own' },
+          },
+          { name: 'later', kind: 'fb', start: 50 },
+        ],
+      },
+      {
+        fb: flat('b'),
+        title: () => made.title,
+        later: () => made.later,
+        own: () => made.own,
+      } as never,
+    );
+    expect(m.describe().voices.flatMap((v) => v.name ?? [])).toEqual(['title', 'own', 'later']);
+    // The factory's own object is left as it made it.
+    expect(made.title.name).toBe('title');
+  });
+
   it('anchors after the longest layer of a named kind cue', () => {
     const m = make();
     play(

@@ -80,12 +80,16 @@ function eased<I, O, H>(voice: KindVoice<I, O, H>, ease: Ease | undefined): Kind
 
 const isPatch = <I, O, H>(x: object): x is AnyPatch<I, O, H> => 'form' in x && 'at' in x;
 
-/** What a kind makes for `cue`, as voices with `ease` on each patch. `check` has found the kind and length. */
+/**
+ * What a kind makes for `cue`, as voices with `ease` on each patch. A name that is a cue's comes off its
+ * voice, since it means that cue to every anchor of the show. `check` has found the kind and length.
+ */
 function voicesOf<I, O, H>(
   kinds: Kinds<I, O, H>,
   cue: KindCue | Piece,
   length: number | undefined,
   where: string,
+  cueNames: ReadonlySet<string>,
   isArcPiece = false,
 ): KindVoice<I, O, H>[] {
   const made = (kinds[cue.kind] as Kind<I, O, H>)(cue.params ?? {}, { length, cue });
@@ -106,7 +110,10 @@ function voicesOf<I, O, H>(
       throw new Error(
         `blits: ${where}'s kind "${cue.kind}" supplied replaces, which needs an unanchored cue`,
       );
-    return eased(voice, cue.ease);
+    const own = eased(voice, cue.ease);
+    if (own.name === undefined || !cueNames.has(own.name)) return own;
+    const { name: _, ...unnamed } = own;
+    return unnamed as KindVoice<I, O, H>;
   });
 }
 
@@ -211,7 +218,7 @@ function playKind<I, O, H>(
 ): Handle<I>[] {
   const start = cue.start ?? 0;
   const length = lengthOf(cue, show);
-  const voices = voicesOf(kinds, cue, length, where);
+  const voices = voicesOf(kinds, cue, length, where, cueNames);
   let anchor: Placement = { start };
   if (cue.end !== undefined) anchor.end = cue.end;
   else if (length !== undefined) {
@@ -229,8 +236,6 @@ function playKind<I, O, H>(
         ? { start }
         : anchor;
     const spec: VoiceSpec<I, O, H> & CueLayer = { ...v, owner, anchor: placement };
-    // A cue's name means that cue to every anchor of the show, so no voice a kind made answers to one.
-    if (spec.name !== undefined && cueNames.has(spec.name)) delete spec.name;
     if (namedLayers) {
       const token = Symbol();
       const query: Query & CueLayer = { [cueLayer]: token };
@@ -266,13 +271,14 @@ function playArc<I, O, H>(
   cue: ArcCue,
   kinds: Kinds<I, O, H>,
   where: string,
+  cueNames: ReadonlySet<string>,
 ): ArcHandle<I> {
   // An empty part is no part, so the piece before it holds rather than ending at it.
   const part = (name: 'enter' | 'active' | 'exit') => {
     const pieces = listOf(cue[name]);
     if (!pieces?.length) return undefined;
     return pieces.flatMap((piece, i) =>
-      voicesOf(kinds, piece, piece.length, `${where}'s ${name} ${i}`, true).map(
+      voicesOf(kinds, piece, piece.length, `${where}'s ${name} ${i}`, cueNames, true).map(
         (v): ArcVoice<I, O, H> =>
           piece.length === undefined ? v : { ...v, duration: piece.length },
       ),
@@ -334,7 +340,7 @@ export function play<I, O, H = unknown>(
         cues.push(
           isKindCue(cue)
             ? playKind(mix, owner, cue, show, kinds, label(cue, i), freeze, cueNames)
-            : [playArc(mix, owner, cue, kinds, label(cue, i))],
+            : [playArc(mix, owner, cue, kinds, label(cue, i), cueNames)],
         );
       });
       if (cues.length === 0) owner.fade({ over: 0 });
