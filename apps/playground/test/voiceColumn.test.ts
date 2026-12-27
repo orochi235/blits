@@ -93,6 +93,7 @@ function field(host: HTMLElement, label: string) {
     act(() => el().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })));
   return {
     text: () => el().value,
+    placeholder: () => el().placeholder,
     /** Types `text` over what it holds, and commits it with Enter. */
     enter(text: string) {
       act(() => {
@@ -239,4 +240,16 @@ it('offers a blended voice only the anchors its blend can take', () => {
   const item = inserts(host);
   expect(item('start after it ends').offered).toBe(false);
   expect(item('start at 1 s, be gone by 3 s').offered).toBe(true);
+});
+
+it.each([
+  ['under a span', { owner: 's' }, '{"out":{"with":"b"}}'],
+  ['under none', {}, '{"start":{"after":"b"}}'],
+] as const)('shows an example anchor the field takes %s', (_where, over, example) => {
+  const c = comp([v('a', over), v('b', over)], [group({ id: 's', kind: 'span', span: {} })]);
+  const { host, now } = column(c, 'a');
+  const anchor = field(host, 'anchor');
+  expect(anchor.placeholder()).toBe(example);
+  anchor.enter(example);
+  expect(now().voices[0]?.anchor).toEqual(JSON.parse(example));
 });

@@ -41,6 +41,10 @@ function AnchorRow({ row }: { row: LeafContext }) {
     });
     return { it: target?.name, inserts, made };
   }, [comp, x, spanned, placed, refusal]);
+  // One the field takes: the first the menu offers, else one that names no voice there is.
+  const example =
+    made.values().next().value ??
+    (spanned ? { out: { with: 'intro' } } : { start: { after: 'intro' } });
   const refuse = useCallback(
     (text: string) => {
       const r = parsePlacement(text);
@@ -68,7 +72,7 @@ function AnchorRow({ row }: { row: LeafContext }) {
       <ExprRow
         key={replacement}
         row={row}
-        placeholder={JSON.stringify({ start: { after: it ?? 'intro' } })}
+        placeholder={JSON.stringify(example)}
         value={x.anchor ? JSON.stringify(x.anchor) : ''}
         error={null}
         onCommit={commit}
