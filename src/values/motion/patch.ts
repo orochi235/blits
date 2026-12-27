@@ -353,6 +353,7 @@ function read(
   reuse: unknown[] | undefined,
   leaving: KeyLeaving | undefined,
   index: number,
+  turns: readonly number[],
 ): unknown {
   const numbers = track.numbers;
   const by = track.lerp ?? lerp ?? track.standaloneLerp;
@@ -395,8 +396,10 @@ function read(
   if (!Number.isFinite(e0)) return value;
   const start = derivativeAt(leaving, index, track, base, path, by, into, aValue, bValue);
   const fresh = path !== null || value === lastRead.wrote;
-  return bendKey(value, slope, start, e0, span * len, u, fresh);
+  return bendKey(value, slope, start, e0, span * len, u, fresh, turns, base);
 }
+
+const NONE: readonly number[] = [];
 
 /** The array the last `read` interpolated into, which only its caller's record holds. */
 const lastRead: { wrote: unknown } = { wrote: undefined };
@@ -450,6 +453,8 @@ export function readKeys(
   scratch?: Scratch,
   /** Where each track keeps what it works out of `base`, for as long as that holds. */
   leaving?: KeyLeaving,
+  /** Per track, the first axis of each rotation its channel holds, which a bend turns. */
+  turns?: readonly (readonly number[])[],
 ): Record<string, unknown> {
   const duration = built.duration;
   for (let i = 0; i < built.tracks.length; i++) {
@@ -473,6 +478,7 @@ export function readKeys(
             into === undefined ? undefined : (scratch as Scratch)[i],
             leaving,
             i,
+            turns?.[i] ?? NONE,
           );
     if (into !== undefined && value === lastRead.wrote)
       (scratch as Scratch)[i] = value as unknown[];

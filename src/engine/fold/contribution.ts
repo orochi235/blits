@@ -387,6 +387,7 @@ export function keyed<I, O>(
     voice.intos,
     scratch,
     leaving,
+    voice.rotations,
   );
   held.delta = delta;
   if (!nested && scratch.length > 0) voice.holder = held;

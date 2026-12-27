@@ -534,6 +534,9 @@ DevTools extension's are in their READMEs.
   vertical start stays vertical, which a retarget leaves unbent, and a fit steeper at 0 than its function is refused. Slopes
   taken from the functions and kept beside the data were dropped before: they disagreed with the curve that plays, and
   turned velocity matching off for gentle fits such as `easeInElastic`.
+- **A retarget's bend on a rotation is a turn** (2026-12-27, the agent's call, scour `core.motion.patch` D43): the rate it lacks,
+  seen from the base, composes with the interpolated value, as a motion on a `quat` moves on the rotation vector from a
+  base. Making each component's sum unit length again is weaker, since a large bend can pass near zero.
 
 ## Source layout
 

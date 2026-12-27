@@ -35,6 +35,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A moving `quat` retargeted by `keys` from `from: 'current'` stays a unit quaternion.** The correction that keeps its speed was
+  added to each component, which took it off the unit sphere through the first segment. It now turns the rotation, for
+  a quaternion inside a `vec` as well.
+
 - **A moving subject retargeted by `easeInExpo` or `easeOutCirc` is no longer thrown far back from its target.** Their fitted data
   left 0 at slopes of 977 and 1489, which their functions do not have, and matching the subject's speed took that slope
   back over the whole segment. `easeInExpo` now starts slowly and `easeOutCirc` vertically, so their values change a little.

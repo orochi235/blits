@@ -3,6 +3,7 @@ import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Easing, Keyframe } from '../../../src/types.js';
 import { mixHex } from '../../../src/values/color/color.js';
+import { quat } from '../../../src/values/geometry/rotation.js';
 import { curve } from '../../../src/values/motion/easing/easing.js';
 import { wave } from '../../../src/values/motion/easing/wave.js';
 import { evalKeys, keys, patch } from '../../../src/values/motion/patch.js';
@@ -863,4 +864,63 @@ it('takes options a class gives as methods, on the patch and on a copy alike', (
     expect(made.at(0.4, null, {} as never)).toEqual({ x: 0, y: 100 });
     expect(made.at(0.8, null, {} as never)).toEqual({ x: 50, y: 100 });
   }
+});
+
+describe('a rotation retargeted while it turns', () => {
+  type P = { q: number[] };
+  const turn = (axis: 0 | 1, by: number) => {
+    const q = [0, 0, 0, Math.cos(by / 2)];
+    q[axis] = Math.sin(by / 2);
+    return q;
+  };
+  const rate = 0.004;
+  /** How the subject turns between two readings, in radians a ms about each of its own axes. */
+  const spin = (a: number[], b: number[], ms: number) => {
+    const [ax, ay, az, aw] = a as [number, number, number, number];
+    const [bx, by, bz, bw] = b as [number, number, number, number];
+    return [
+      aw * bx - ax * bw - ay * bz + az * by,
+      aw * by + ax * bz - ay * bw - az * bx,
+      aw * bz - ax * by + ay * bx - az * bw,
+    ].map((h) => (2 * h) / ms);
+  };
+  const quarter = turn(1, Math.PI / 2);
+  it.each([
+    ['its own channel', kit<P>({ q: quat() as never }), 0, quarter],
+    ['the stop given as its negation', kit<P>({ q: quat() as never }), 0, quarter.map((x) => -x)],
+    ['a vec beside a number', kit<P>({ q: vec([sum(), quat() as never]) }), 1, quarter],
+  ])('keeps to unit length from the speed it had, in %s', (_what, channels, o, to) => {
+    const s = {};
+    const m = mix<object, P>(channels);
+    const wide = (q: number[]) => (o === 0 ? q : [5, ...q]);
+    const mover = m.cue({
+      patch: patch<object, P>(1e6, (u) => ({ q: wide(turn(0, rate * u * 1e6)) }), {
+        writes: ['q'],
+      }),
+      start: 0,
+    });
+    const read = (t: number) => {
+      m.sync(t);
+      return [...m.probe(s).q].slice(o, o + 4);
+    };
+    read(99);
+    const from = read(100);
+    mover.fade({ over: 0 });
+    m.cue({
+      patch: keys<object, P>(1000, [{ at: 1, delta: { q: wide(to) }, ease: 'ease-in' }]),
+      from: 'current',
+      loop: false,
+      freeze: 'after',
+    });
+    expect(spin(from, read(100), 1).every((w) => Math.abs(w) < 1e-9)).toBe(true);
+    const near = spin(from, read(100.5), 0.5);
+    expect(near[0]).toBeCloseTo(rate, 4);
+    expect(Math.hypot(near[1] as number, near[2] as number)).toBeLessThan(rate / 50);
+    for (let t = 150; t <= 1100; t += 50) expect(Math.hypot(...read(t))).toBeCloseTo(1, 9);
+    const end = read(1100);
+    const side = Math.sign((end[3] as number) * (to[3] as number));
+    end.forEach((x, i) => {
+      expect(x * side).toBeCloseTo(to[i] as number, 9);
+    });
+  });
 });
