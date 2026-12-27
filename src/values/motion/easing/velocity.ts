@@ -1,5 +1,6 @@
 import { rotationsOf } from '../../../engine/fold/vec/members.js';
 import { weightAhead } from '../../../engine/fold/weigh.js';
+import { copyState } from '../../../engine/history/history.js';
 import { sampleAheadRun, sampleThen } from '../../../engine/history/then.js';
 import type { Mixer } from '../../../engine/mix/mixer.js';
 import { reading } from '../../../engine/mix/signals/reading.js';
@@ -8,7 +9,12 @@ import { nowFor } from '../../../engine/time/now.js';
 import { clockSpeed, ownerReading } from '../../../engine/time/owner.js';
 import { slotOf } from '../../../engine/voice/records/chain.js';
 import { hasSample, weightAt } from '../../../engine/voice/records/everyone.js';
-import { keepAside, SampleSetting, unsent } from '../../../engine/voice/sample-setting.js';
+import {
+  keepAside,
+  SampleSetting,
+  stateFrom,
+  unsent,
+} from '../../../engine/voice/sample-setting.js';
 import { delayAhead } from '../../../engine/voice/stagger/delay.js';
 import { frameOf, unmet } from '../../../engine/voice/stagger/strays.js';
 import type { Voice } from '../../../engine/voice/voice.js';
@@ -122,7 +128,7 @@ function unframed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): boole
  * `velocity`'s, the latter in units per second of the patch's own time turned into units per
  * second of voice time by how fast that time runs there. At an edge the velocity is asked for on the
  * side the clock leaves by: running back over a loop's seam, at the end of the pass before. Called with a setting of its own, whose
- * `state` is the subject's as of its latest step, whose `send` goes nowhere, and whose new
+ * `state` is a copy of the subject's as of its latest step, whose `send` goes nowhere, and whose new
  * `keep` entries last only for the read.
  */
 function fnRead<I, O>(
@@ -169,10 +175,15 @@ function fnRead<I, O>(
   const setting = new SampleSetting(voice.setting.host, keep, unsent);
   setting.timestamp = now;
   setting.place(voice, elapsed);
-  const state = first ? patch.state?.(subject) : held?.state;
+  let own: { state: unknown } | undefined;
+  const state = (): unknown => {
+    own ??= { state: held?.state === undefined ? undefined : copyState(voice, held.state) };
+    return own.state;
+  };
+  if (first) own = { state: patch.state?.(subject) };
   setting.weight =
     lastWeight(mix, voice, subject) ?? weightAhead(mix, voice, subject, lag, keep, state);
-  setting.state = state;
+  stateFrom(setting, state);
   setting.lag = lag;
   const sampled = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
     channel

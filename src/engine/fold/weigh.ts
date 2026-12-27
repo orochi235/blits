@@ -13,7 +13,7 @@ import { elapsedRange } from '../time/history-range.js';
 import { nowFor } from '../time/now.js';
 import { ownersWeight, ownWeight } from '../time/owner.js';
 import { heldBack } from '../voice/records/held.js';
-import { keepAside, SampleSetting, unsent } from '../voice/sample-setting.js';
+import { keepAside, SampleSetting, stateFrom, unsent } from '../voice/sample-setting.js';
 import type { VoiceSetting } from '../voice/setting.js';
 import type { Voice } from '../voice/voice.js';
 
@@ -326,7 +326,8 @@ export function outsideBound<I, O>(
 /**
  * The weight a probe of `subject` at the latest frame would give it in `voice`, which has sampled it
  * in none, worked out as `weigh` does but leaving nothing behind: no record, input or weight. Its
- * signals are called with settings of their own, the voice's keeping state through `keep`.
+ * signals are called with settings of their own, the voice's keeping state through `keep` and given
+ * the patch's by `state`.
  */
 export function weightAhead<I, O>(
   mix: Mixer<I, O>,
@@ -334,7 +335,7 @@ export function weightAhead<I, O>(
   subject: I,
   delay: number,
   keep: Setting['keep'],
-  state: unknown,
+  state: () => unknown,
 ): number {
   const now = nowFor(mix, voice);
   const held = voice.subjects.get(subject);
@@ -345,7 +346,7 @@ export function weightAhead<I, O>(
   const setting = new SampleSetting(voice.setting.host, keep, unsent);
   setting.timestamp = now;
   setting.lag = delay;
-  setting.state = state;
+  stateFrom(setting, state);
   setting.place(voice, elapsed);
   const owned = ownersWeight(voice, now, mix.reducedNow, (o) =>
     ownerBaseAhead(mix, o, subject, now),

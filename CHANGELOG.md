@@ -161,6 +161,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   read 0, at a loop's seam its `velocity` was asked at the start of a pass where the clock goes into the end of the one before, and
   back at its start, held on its first frame, it still read as moving. A `replaces` cued there takes the right speed too.
 
+- **A `read` of a function patch gives its callbacks a copy of the subject's `state`.** An `at` that fills an array it keeps in its state wrote
+  the pose of the time read into the pose on screen. The copy is the patch's own `clone` where it has one, and is made only if a
+  callback asks for `state`.
+
 ## 3.1.1
 
 ### Fixed

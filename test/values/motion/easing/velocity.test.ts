@@ -861,3 +861,57 @@ describe('a function patch at an edge its clock runs back from', () => {
     expect(h.read(b)?.velocity).toBe(100);
   });
 });
+
+describe('a read of a function patch with state', () => {
+  const a = { id: 'a' };
+  const filling = (clone?: (s: { out: number[] }) => { out: number[] }) =>
+    patch<Part, Pose, { out: number[] }>(
+      1000,
+      (u, _s, { state }) => {
+        state.out[0] = 100 * u;
+        return { p: state.out };
+      },
+      {
+        writes: ['p'],
+        state: () => ({ out: [0, 0] }),
+        velocity: (_u, _s, { state }) => ({ p: [state.out[0] as number, 1] }),
+        ...(clone && { clone }),
+      },
+    );
+
+  it('fills a copy of it, one for both callbacks, and leaves the live one and its pose alone', () => {
+    let copies = 0;
+    const own = (s: { out: number[] }) => {
+      copies++;
+      return { out: [...s.out] };
+    };
+    for (const clone of [undefined, own]) {
+      const m = mix<Part, Pose>(K);
+      const h = m.cue({ patch: filling(clone), subjects: [a], tags: ['k'] });
+      frame(m, 0, a);
+      m.sync(100);
+      const pose = m.probe(a).p;
+      expect(h.read(a, 300)).toEqual({ value: [30, 0], velocity: [30, 1] });
+      expect(pose).toEqual([10, 0]);
+      expect(m.probe(a).p).toEqual([10, 0]);
+      expect(h.read(a)).toEqual({ value: [10, 0], velocity: [10, 1] });
+      expect(m.velocity(a, { tag: 'k' })).toEqual([10, 1]);
+      expect(m.probe(a).p).toEqual([10, 0]);
+    }
+    expect(copies).toBe(3);
+  });
+
+  it('copies none a callback does not ask for', () => {
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({
+      patch: patch<Part, Pose, { f: () => void }>(1000, (u) => ({ x: 100 * u }), {
+        writes: ['x'],
+        state: () => ({ f: () => {} }),
+        velocity: () => ({ x: 100 }),
+      }),
+      subjects: [a],
+    });
+    frame(m, 0, a);
+    expect(h.read(a, 500)).toEqual({ value: 50, velocity: 100 });
+  });
+});

@@ -78,6 +78,14 @@ function copiesOf(kept: ReadonlyMap<object, unknown>): Map<object, unknown> {
 /** A `send` that goes nowhere. */
 export const unsent = (): void => {};
 
+/**
+ * Gives `setting` the state `of` answers, asked for only once a callback reads it. Not a field of the
+ * setting's class, so a frame's settings stay as cheap as they are.
+ */
+export function stateFrom(setting: SampleSetting, of: () => unknown): void {
+  Object.defineProperty(setting, 'state', { get: of, enumerable: true, configurable: true });
+}
+
 /** The setting of a read outside play: its `keep` and `send` are the reader's, not the voice's. */
 export class SampleSetting<S = unknown, H = unknown> implements Setting<S, H> {
   timestamp = 0;
