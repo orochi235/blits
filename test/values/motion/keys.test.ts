@@ -775,3 +775,31 @@ it('takes a stop’s own channels, one not enumerable too, and its own handles o
   });
   expect(patched.at(0.5, null, {} as never).toString).toEqual([1, 1]);
 });
+
+it('shares no plain-object stop value with its author or with a standalone sample', () => {
+  class Paint {
+    fill = 'red';
+  }
+  type Look = { fill: string; stops: { at: number }[] };
+  type P = { look: Look; paint: Paint };
+  const red = (): Look => ({ fill: 'red', stops: [{ at: 0 }] });
+  const look = red();
+  const paint = new Paint();
+  const p = keys<null, P>(100, [
+    { at: 0, delta: { look, paint } },
+    { at: 1, delta: { look: { fill: 'green', stops: [] }, paint } },
+  ]);
+  const sample = (phase: number) => p.at(phase, null, {} as never) as P;
+  const edit = (l: Look) => {
+    l.fill = 'blue';
+    (l.stops[0] as { at: number }).at = 9;
+  };
+  // The author's object, a sample at the stop, and one held between two stops.
+  edit(look);
+  edit(sample(0).look);
+  edit(sample(0.25).look);
+  expect([sample(0).look, sample(0.25).look]).toEqual([red(), red()]);
+  expect(({ ...p }.at(0, null, {} as never) as P).look).toEqual(red());
+  // A class instance is kept, as a mix keeps one.
+  expect(sample(0).paint).toBe(paint);
+});

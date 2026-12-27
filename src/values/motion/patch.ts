@@ -1,5 +1,5 @@
 import { inheritedKey, type LerpInto, lerpInto, lerpNumber } from '../../engine/fold/channels.js';
-import { arrayCopy, copySample } from '../../engine/mix/debug/clone.js';
+import { arrayCopy, copyable, copySample } from '../../engine/mix/debug/clone.js';
 import { refuse } from '../../refuse.js';
 import type {
   Channel,
@@ -481,25 +481,43 @@ export function evalKeys<O>(
   return sampleKeys(build(stops, writes, duration, opts), phase, base);
 }
 
-/** A stop's value as the patch keeps it or a standalone sample hands it out, sharing nothing it could be edited through. */
-const keyCopy = (value: unknown): unknown => copied(value);
-
-/** Copies array geometry, including nested rows in an authored matrix. */
-function copied(value: unknown, seen?: WeakMap<object, unknown[]>): unknown {
-  if (!Array.isArray(value)) return arrayCopy(value);
+/**
+ * A stop's value as the patch keeps it or a standalone sample hands it out, sharing nothing it could
+ * be edited through: arrays, views and plain objects are copied at every depth, as `copy` does, and
+ * a class instance or a function is kept.
+ */
+function keyCopy(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return value;
   // A flat array, as nearly every sample is, takes no map: one a sample cost `keys-` 31 B.
-  if (seen === undefined && !nested(value)) return arrayCopy(value);
-  const prior = seen?.get(value);
+  if (Array.isArray(value) && !nested(value)) return [...value];
+  return deepCopy(value, new Map());
+}
+
+function deepCopy(value: unknown, copies: Map<object, unknown>): unknown {
+  if (typeof value !== 'object' || value === null || !copyable(value)) return value;
+  const prior = copies.get(value);
   if (prior !== undefined) return prior;
-  const copy = new Array<unknown>(value.length);
-  const copies = seen ?? new WeakMap<object, unknown[]>();
-  copies.set(value, copy);
-  for (let i = 0; i < value.length; i++) copy[i] = copied(value[i], copies);
-  return copy;
+  if (ArrayBuffer.isView(value)) {
+    const view = arrayCopy(value);
+    copies.set(value, view);
+    return view;
+  }
+  if (Array.isArray(value)) {
+    const out = new Array<unknown>(value.length);
+    copies.set(value, out);
+    for (let i = 0; i < value.length; i++) out[i] = deepCopy(value[i], copies);
+    return out;
+  }
+  const out: Record<string, unknown> =
+    Object.getPrototypeOf(value) === null ? Object.create(null) : {};
+  copies.set(value, out);
+  for (const [name, field] of Object.entries(value)) put(out, name, deepCopy(field, copies));
+  return out;
 }
 
 function nested(value: readonly unknown[]): boolean {
-  for (let i = 0; i < value.length; i++) if (Array.isArray(value[i])) return true;
+  for (let i = 0; i < value.length; i++)
+    if (typeof value[i] === 'object' && value[i] !== null) return true;
   return false;
 }
 

@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `keys` patch shares no plain-object stop value with its author or with a standalone sample.** Editing the object a stop
+  was made from, or one `at` returned, changed what the patch played next. Only arrays were copied.
+
 - **`keys` takes every channel a stop's `delta` holds as its own, one not enumerable too,** as a mix does, and never mistakes a
   method every object inherits for a channel's `handles`. A channel named `toString` with a `lerpBy` threw.
 
