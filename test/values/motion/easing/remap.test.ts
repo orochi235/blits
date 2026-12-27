@@ -76,7 +76,11 @@ describe('a voice remap', () => {
     expect(x(n, 5000)).toBe(250);
     for (const length of [undefined, 0]) {
       const h = made();
-      h.cue({ patch: line, start: 0, remap: { window: [250, 250], ...(length === 0 && { length }) } });
+      h.cue({
+        patch: line,
+        start: 0,
+        remap: { window: [250, 250], ...(length === 0 && { length }) },
+      });
       expect(x(h, 5000)).toBe(250);
     }
   });
@@ -377,7 +381,10 @@ it('takes an owner to the first time that reads each step, and running back to t
           const s = childTime(r, ((k + 0.5) / steps) * length);
           const before = childTime(r, ((k - 0.5) / steps) * length);
           const on = ownTime(r, k === steps ? r.to : s);
-          if (childTime(r, on) < (k === steps ? r.to : s) || childTime(r, beside(on, -1)) !== before)
+          if (
+            childTime(r, on) < (k === steps ? r.to : s) ||
+            childTime(r, beside(on, -1)) !== before
+          )
             wrong++;
           const back = ownTime(r, before, true);
           if (childTime(r, back) !== before || childTime(r, beside(back, 1)) <= before) wrong++;
@@ -415,6 +422,53 @@ it('tells an owner standing still by the side its clock runs on to, under a func
     expect([499, 500, 501].map((t) => childStands(r, t, true))).toEqual([true, true, false]);
   }
 });
+
+const leaping = {
+  steps: { steps: 2 },
+  'a function': (u: number) => (u >= 1 ? 1 : u >= 0.5 ? 0.5 : 0),
+  'doubled points': {
+    linear: [
+      [0, 0, 0.5],
+      [0.5, 0.5, 1],
+      [1, 1],
+    ],
+  },
+} as unknown as Record<string, Easing>;
+for (const [name, c] of Object.entries(leaping)) {
+  it(`does not take an owner leaving by a jump for one standing still, under ${name}`, () => {
+    const r = remapFor({ window: [0, 1000], curve: c }, 0, true);
+    expect([0, 400, 500, 600].map((t) => childStands(r, t, false))).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect([400, 500, 600, 1000].map((t) => childStands(r, t, true))).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it(`leaves a child pending on a step its owner runs back off, under ${name}`, () => {
+    for (const at of [500, 1000]) {
+      const m = made();
+      const o = m.owns({ start: 0, remap: { window: [0, 1000], curve: c }, freeze: 'after' });
+      m.cue({ patch: clock, owner: o, start: 0 });
+      x(m, 0);
+      o.seek(at);
+      o.rate = -1;
+      const late = m.cue({ patch: line, owner: o, start: at });
+      expect(m.timing(late).state).toBe('never');
+      x(m, 0);
+      expect(late.state).toBe('pending');
+      x(m, 100);
+      // Off the first step its children's clock is back at 0, with nothing left to start.
+      expect(late.state).toBe(at === 500 ? 'done' : 'pending');
+    }
+  });
+}
 
 it('starts a child at the edge of an owner’s pass, whichever way a plateau there leaves it', () => {
   for (const c of [{ steps: 2 }, 'ease-in'] as Easing[]) {

@@ -1,6 +1,6 @@
 import { passesOf, phaseOf } from '../../../engine/time/clock.js';
 import type { Remap } from '../../../types.js';
-import { CURVES, type Curve, curve, curveData, slopeAt } from './easing.js';
+import { CURVES, type Curve, curve, curveData, NEAREST, slopeAt } from './easing.js';
 import { forwardCurve } from './monotone.js';
 
 /** A `Remap` checked and filled in: its window's ends, a pass's length, and its curve, null for straight. */
@@ -151,11 +151,14 @@ export function childSpeed(r: Remapped, t: number, back = false): number {
 
 /**
  * Whether an owner's children's clock stands still from its own time `t` on: along a flat stretch of
- * its curve, not where a bezier only comes to rest at an end.
+ * its curve, not where a bezier only comes to rest at an end, nor at a jump it takes as it leaves `t`.
  */
 export function childStands(r: Remapped, t: number, back: boolean): boolean {
-  if (r.curve === null || curveData(r.curve)?.[0] === CURVES.bezier) return false;
-  return childSpeed(r, t, back) === 0;
+  const c = r.curve;
+  if (c === null || curveData(c)?.[0] === CURVES.bezier || childSpeed(r, t, back) !== 0)
+    return false;
+  const u = t / r.length;
+  return c(u) === c(u + (back ? -NEAREST : NEAREST));
 }
 
 /**
@@ -176,7 +179,10 @@ export function sourceAt(
 ): number {
   const r = remapFor(remap, duration, false);
   const passes = passesOf(loop);
-  return sourceOf(r, phaseOf(Number.isFinite(passes) ? Math.max(0, elapsed) : elapsed, r.length, passes));
+  return sourceOf(
+    r,
+    phaseOf(Number.isFinite(passes) ? Math.max(0, elapsed) : elapsed, r.length, passes),
+  );
 }
 
 /**

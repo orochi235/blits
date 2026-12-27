@@ -213,7 +213,8 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
     }
     if (Number.isNaN(whole)) whole = (end - start) / (far - u);
     // A vertical curve never agrees either, but goes on rising past the first reading.
-    if (span <= NEAREST * 1.5) return Math.abs(second) <= 0.01 * Math.abs(first) ? second + 0 : whole;
+    if (span <= NEAREST * 1.5)
+      return Math.abs(second) <= 0.01 * Math.abs(first) ? second + 0 : whole;
   }
 }
 

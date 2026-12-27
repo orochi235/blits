@@ -148,6 +148,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **`sourceAt` before the start gives the window's first frame, for one pass or a set number of them.** It gave a time near the end of the
   window, as if the playhead had come round. With `loop: true` it still reads the pass before, as a voice cued backward does.
 
+- **A child does not start on a step its owner's `remap` is running back off.** The step's speed of 0 was taken for the clock standing
+  still, so the child played for a moment from a time its owner was already leaving.
+
 ## 3.1.1
 
 ### Fixed
