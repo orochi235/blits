@@ -276,7 +276,7 @@ header, and its members sit under it, indented one step per depth.
 | sloped ends            | `fade.in` / `fade.out`, mix ms at any rate | drag the slope's top corner                 |
 | dividers inside        | passes of the period          | drag the right edge, snapping to whole passes: `loop`    |
 | a shorter clip, "· backward" after the label | a `seek`, or a rate below 0: what is left to play from where it starts, back to 0 at a rate below 0 | drag the right edge, snapping to what each whole `loop` leaves: `loop`, the fewest that leave that much; the voice panel for the rest |
-| arrow at the end       | `loop: true`                  | drag it either way, or press Enter on it, for `loop: 1`      |
+| arrow at the end       | `loop: true`                  | drag it, right as well as left, to the whole pass it should end after: `loop`, snapping to the nearest, or to the stops a clip that starts partway has; a click, or Enter on it, for `loop: 1` |
 | thin bar under it      | stagger spread, first to last | none; `stagger` is an expression                         |
 | hatched extension      | `freeze`                      | the clip's menu                                          |
 | shared color bracket   | `role`; "· blend" after the label where `mix.blend` cues it | drag a lane label onto another's, or the clip's menu |
