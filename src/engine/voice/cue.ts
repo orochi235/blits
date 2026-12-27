@@ -391,7 +391,7 @@ function recordCue<I, O>(mix: Mixer<I, O>, h: VoiceHandle<I, O>): void {
     false,
     undefined,
     undefined,
-    (tape, id, stamp) => VoiceHandle.recorded(h, tape, id, stamp),
+    (ahead) => VoiceHandle.recorded(h, ahead),
   );
 }
 

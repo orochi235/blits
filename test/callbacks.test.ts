@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import { slew } from '../src/engine/mix/signals/follow.js';
+import { transport } from '../src/engine/time/transport/transport.js';
 import type { Voice } from '../src/engine/voice/voice.js';
 import type { Easing, Mix, MixOptions } from '../src/types.js';
 import { glide, motionOf, spring, tween } from '../src/values/motion/motion.js';
@@ -653,6 +654,58 @@ describe('a callback that throws', () => {
     twice(() => m.sync(400));
     expect(m.now).toBe(310);
   });
+});
+
+describe('a callback inside a read', () => {
+  for (const asked of ['patch', 'stagger', 'reduce'] as const)
+    it(`out of its \`${asked}\` cannot listen for a seek or a wake, and leaves no listener`, () => {
+      const t = transport(past);
+      const heard: string[] = [];
+      const refused: unknown[] = [];
+      let armed = false;
+      const subscribe = () => {
+        if (!armed) return;
+        for (const on of [m, t])
+          for (const add of ['onSeek', 'onWake'] as const)
+            try {
+              on[add](() => heard.push(add));
+            } catch (e) {
+              refused.push(String(e));
+            }
+      };
+      const m = mix<Part, Pose>(K(), {
+        transport: t,
+        reduce: () => {
+          if (asked === 'reduce') subscribe();
+          return false;
+        },
+      });
+      const [p] = parts(1) as [Part];
+      t.sync(0);
+      m.cue({
+        patch: patch<Part, Pose>(
+          400,
+          () => {
+            if (asked === 'patch') subscribe();
+            return { a: 1 };
+          },
+          { writes: ['a'] },
+        ),
+        stagger: () => {
+          if (asked === 'stagger') subscribe();
+          return 0;
+        },
+      });
+      armed = true;
+      t.sync(16);
+      m.probe(p);
+      armed = false;
+      expect(refused.length).toBeGreaterThanOrEqual(4);
+      expect(new Set(refused).size).toBe(2);
+      m.touch(p);
+      t.seek(0);
+      expect(heard).toEqual([]);
+    });
 });
 
 describe('a callback that reads the mix', () => {

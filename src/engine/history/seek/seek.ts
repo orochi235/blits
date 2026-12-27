@@ -20,6 +20,7 @@ import { dropGrids } from '../../time/grid-set.js';
 import { place } from '../../time/place.js';
 import { unfixAhead } from '../../time/transport/announce.js';
 import { changedAsleep, type Dozed } from '../../time/transport/doze.js';
+import { dropRemade } from '../../time/transport/joined.js';
 import { HELD } from '../../time/transport/stamps.js';
 import type { Frame, Transport } from '../../time/transport/transport.js';
 import { refile, schedule } from '../../voice/due.js';
@@ -31,6 +32,7 @@ import { park as parkVoice } from '../../voice/phase.js';
 import { heldAt } from '../../voice/records/chain.js';
 import { listEarly, origin, rememberKey } from '../../voice/records/held.js';
 import { isRested } from '../../voice/records/record.js';
+import { writesStaggers } from '../../voice/stagger/ledger.js';
 import { clearStrays } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import {
@@ -44,7 +46,6 @@ import {
 } from '../history.js';
 import { watchLeavings } from '../leave-expiry.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
-import { guardBranches } from '../tape/stagger-branches.js';
 import { hostAhead, hostAt, madeTo, nextStamp, record, replay } from '../tape/tape.js';
 import { cover, coverFrame, cut, seekable } from '../unpage.js';
 import { SeekEffects } from './effects.js';
@@ -356,6 +357,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
   const rate = transport.rate;
   const ramping = transport.ramping;
   let jumped = false;
+  let remade: readonly Mixer<unknown, unknown>[] = [];
   let drives = false;
   if (frame === undefined) {
     // Ahead, under the rate the recorded calls up to `t` set, past any frames rate 0 held at `t`.
@@ -370,7 +372,6 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     const end = before.end;
     const effects = new SeekEffects();
     transport.seekEffects = effects;
-    guardBranches(transport, effects);
     let u: number;
     let last = Number.NaN;
     let succeeded = false;
@@ -424,7 +425,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
         transport.frames.set(frames);
         if (end === undefined) delete before.end;
         else before.end = end;
-        backTo(transport, before.at, before);
+        remade = backTo(transport, before.at, before);
         transport.seq = seq;
         transport.left = left;
         for (const m of transport.members) m.stir();
@@ -433,6 +434,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     } finally {
       transport.seekEffects = null;
       effects.finish(succeeded);
+      for (const m of remade) transport.unbook(m);
     }
   } else {
     transport.left = { t: transport.now, u: transport.u };
@@ -448,7 +450,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     if (t === frame.at) atEnd();
     else tape.goto(tape.depthAt(stamp));
     try {
-      backTo(transport, t, frame);
+      remade = backTo(transport, t, frame);
       transport.tick(t);
       for (const mix of transport.members) carryLeaps(mix, frame.seq);
     } catch (e) {
@@ -473,6 +475,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     m.stir();
     transport.unbook(m);
   }
+  if (frame !== undefined) for (const m of remade) transport.unbook(m);
   transport.sought(t);
   return { at: t, frame: frame?.seq ?? transport.seq, back: frame !== undefined };
 }
@@ -516,7 +519,9 @@ function hostBack(transport: Transport, t: number, frame: Frame): number {
   return u > transport.u ? transport.u : u < frame.u ? frame.u : u;
 }
 
-function backTo(transport: Transport, t: number, frame: Frame): void {
+/** Puts every mix back; answers those it let go of, as `dropRemade` does. */
+function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, unknown>[] {
+  const remade = dropRemade(transport);
   // On the frame itself, its own host time: rate 0 may have held the clock there for several.
   const u = hostBack(transport, t, frame);
   const seq = frame.seq;
@@ -543,6 +548,7 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
   for (const m of transport.members) back(m, sampleOf(m, t), seq, frame.at < t);
   passDepartures(transport.members, t);
   cut(transport, seq, stays);
+  return remade;
 }
 
 /**
@@ -559,7 +565,10 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   const motions = new Set<Motions<I>>();
   for (const voice of all) if (voice.motion !== undefined) motions.add(voice.motion);
   for (const voice of all) {
-    voice.staggers?.back(seq);
+    if (voice.staggers !== null) {
+      writesStaggers(mix, voice.staggers);
+      voice.staggers.back(seq);
+    }
     if (voice.cuedSeq > seq) park(mix, voice);
     else if (voice.doneSeq <= seq) gone.push(voice);
     else kept.push(voice);

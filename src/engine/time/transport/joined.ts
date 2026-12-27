@@ -1,4 +1,5 @@
-import { madeTo, stampEntry } from '../../history/tape/tape.js';
+import type { PlacedIn } from '../../history/seek/places.js';
+import { calling, madeTo, stampEntry } from '../../history/tape/tape.js';
 import { scoredDrop } from '../../marks/scored.js';
 import { retireTap } from '../../mix/debug/tap.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -13,20 +14,96 @@ interface Joined {
   /** The stamp of the last call on the tape when it joined. */
   k: number;
   after: Made | undefined;
+  /** The `Mix.call` it was made in, and which of the mixes that made. */
+  run: Run | undefined;
+  nth: number;
+}
+
+/** The mixes the latest run of one `Mix.call` made, and the slots every run's take. */
+interface Run {
+  readonly by: PlacedIn;
+  mixes: Member[];
+  readonly slots: number[];
 }
 
 const joins = new WeakMap<Member, Joined>();
+const runs = new WeakMap<PlacedIn, Run>();
+/** Mixes a seek went back to before the call that made them, which makes others when made again. */
+const remade = new WeakMap<Member, Joined>();
 
-/** Notes where `mix` joins `t`, so `joinedHere` can tell a seek back from before it. */
-export function noteJoin(t: Transport, mix: Member): void {
+/**
+ * Notes where `mix` joins `t`, so `joinedHere` can tell a seek back from before it. Answers the slot
+ * an earlier run of the `Mix.call` it is made in gave it.
+ */
+export function noteJoin(t: Transport, mix: Member): number | undefined {
   const tape = t.tape;
-  if (tape === undefined || t.replaying || t.projecting) return;
+  if (tape === undefined || t.projecting) return undefined;
+  const by = calling.get(t);
+  let run: Run | undefined;
+  if (by !== undefined) {
+    run = runs.get(by);
+    if (run === undefined) {
+      run = { by, mixes: [], slots: [] };
+      runs.set(by, run);
+    }
+  }
+  const nth = run?.mixes.length ?? 0;
+  run?.mixes.push(mix);
   const depth = tape.undoDepth();
   joins.set(mix, {
     u: Number.isNaN(t.u) ? Number.NEGATIVE_INFINITY : t.u,
     k: madeTo(tape),
     after: depth === 0 ? undefined : stampEntry(t, tape, depth - 1),
+    run,
+    nth,
   });
+  if (run === undefined) return undefined;
+  const slot = run.slots[nth];
+  if (slot === undefined) run.slots[nth] = t.slots;
+  return slot;
+}
+
+/** The mix standing for `mix`: itself, or the one its `Mix.call` made last; undefined with none since. */
+export function latestOf(mix: Member): Member | undefined {
+  const was = remade.get(mix);
+  return was === undefined ? mix : was.run?.mixes[was.nth];
+}
+
+/**
+ * As a seek goes back, the tape already there, lets go of each mix made in a `Mix.call` the tape is to
+ * make again, which makes its own: off the transport or out of those a drop took off it, with no record
+ * for a seek back to undo. Answers those it took off, for their bookers to be told once the seek is whole.
+ */
+export function dropRemade(t: Transport): Member[] {
+  const off: Member[] = [];
+  const ahead = (m: Member): boolean => {
+    const j = joins.get(m);
+    if (j?.run === undefined || !isAhead(t, j.run.by.made)) return false;
+    remade.set(m, j);
+    joins.delete(m);
+    return true;
+  };
+  const gone = new Set<Run>();
+  for (const m of [...t.members, ...t.dropped.map((d) => d.mix)]) {
+    const run = joins.get(m)?.run;
+    if (run === undefined || !ahead(m)) continue;
+    gone.add(run);
+    if (!t.members.includes(m)) continue;
+    takeOff(t, m, t.last);
+    off.push(m);
+  }
+  if (gone.size === 0) return off;
+  t.dropped = t.dropped.filter((d) => !remade.has(d.mix));
+  for (const run of gone) run.mixes = [];
+  return off;
+}
+
+/** Whether the call `made` is off the tape's made side: ahead, or on another branch. */
+function isAhead(t: Transport, made: Made | undefined): boolean {
+  const tape = t.tape;
+  if (tape === undefined || made === undefined || made.evicted) return false;
+  const i = tape.depthAt(made.k) - 1;
+  return i >= tape.undoDepth() || stampEntry(t, tape, i) !== made;
 }
 
 /**
