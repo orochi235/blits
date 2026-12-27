@@ -120,11 +120,13 @@ import { throwLater } from '../time/transport/ticker.js';
 import { Transport } from '../time/transport/transport.js';
 import { traceMix } from '../trace/trace.js';
 import {
+  asMember,
   checkCue,
   checkFitted,
   checkPlaced,
   cue,
   cueBlend,
+  namedOf,
   ownerOf,
   ownerVoice,
 } from '../voice/cue.js';
@@ -880,20 +882,13 @@ export class Mixer<I, O> implements Mix<I, O> {
     });
     // Every member is checked before any is cued, so a refused one leaves none playing.
     const checked: Cued<I, O>[] = [];
-    for (const [i, own] of owns.entries()) {
-      try {
+    for (const [i, own] of owns.entries())
+      asMember(i, own.name, () => {
         const spec = checkCue(this, own, true);
         checkFitted(this, spec);
         checkPlaced(this, spec, checked);
         checked.push(spec);
-      } catch (cause) {
-        const name = own.name === undefined ? '' : ` (${JSON.stringify(own.name)})`;
-        const reason = cause instanceof Error ? cause.message : String(cause);
-        throw Object.assign(new Error(`blits: blend member ${i}${name}: ${reason}`, { cause }), {
-          member: i,
-        });
-      }
-    }
+      });
     if (spec.owner !== undefined) {
       const fitting = ownerOf(this, spec.owner).fitting;
       if (fitting !== null && fitting.claim.order !== 'together')
@@ -901,13 +896,15 @@ export class Mixer<I, O> implements Mix<I, O> {
           "blits: a blend needs its members together; use a span with order 'together'",
         );
     }
-    const of = blendOf<I, O>(by, members.length - 1);
+    const named = checked.map((own, i) => asMember(i, own.name, () => namedOf(this, own)));
+    // Its first member's id, read once no callback of theirs is left to cue another voice before it.
+    const of = blendOf<I, O>(this.nextId, by, members.length - 1);
     const blends = members.map((member, i) => ({
       of,
       i,
       ...('patch' in member && member.muted && { muted: true as const }),
     }));
-    return cueBlend(this, checked, blends);
+    return cueBlend(this, checked, named, blends);
   }
 
   owns(spec: OwnerSpec<I>): OwnerHandle<I> {

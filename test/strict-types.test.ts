@@ -3,6 +3,7 @@ import {
   type ArcSpec,
   bind,
   type Channel,
+  type Columns,
   color,
   ink,
   type Kit,
@@ -228,4 +229,20 @@ it('traces only a channel that can hold a number', () => {
     none: never;
   }
   expectTypeOf<NumberChannel<Mixed>>().toEqualTypeOf<'x' | 'maybe' | 'step' | 'loose'>();
+});
+
+it('pulls only a channel whose every value is a number or an array of them', () => {
+  interface Mixed {
+    x: number;
+    maybe?: number;
+    pair: [number, number];
+    list?: number[];
+    clears: number | null;
+    clearsList?: number[] | null;
+    nothing: null;
+    absent?: undefined;
+    none: never;
+    label: string;
+  }
+  expectTypeOf<keyof Columns<Mixed>>().toEqualTypeOf<'x' | 'maybe' | 'pair' | 'list'>();
 });

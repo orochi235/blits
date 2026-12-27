@@ -4,6 +4,7 @@ import { callTimes, nextStamp } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { boundariesIn, griddedIn } from '../time/grid.js';
 import { above } from '../time/transport/stamps.js';
+import { overLimit } from './trace-time.js';
 
 /** Where a gridded mix's held values can change in a window. */
 export interface Steps {
@@ -19,7 +20,8 @@ export interface Steps {
  * Where `mix` may step from `from` to `to`: at the boundaries of its grids, and at the calls its
  * tape holds, which can cue or drop a voice inside a cell. Null where a grid is not on for the
  * whole window: the mix moves on every frame where none is, so a trace samples it. With calls
- * ahead the grids are those a read there plays them into, as every value is.
+ * ahead the grids are those a read there plays them into, as every value is. Throws for more than
+ * `most` times, `from` and `to` counted.
  */
 export function stepsIn<I, O>(
   mix: Mixer<I, O>,
@@ -36,6 +38,8 @@ export function stepsIn<I, O>(
   const inside = calls.filter((t) => t > from && t < to);
   const at =
     inside.length === 0 ? cells : [...new Set([...cells, ...inside])].sort((a, b) => a - b);
+  // Counted whole: the window's two ends, and the calls between the cells.
+  if (at.length + 2 > most) throw overLimit(most);
   return {
     at,
     calls: new Set(calls),

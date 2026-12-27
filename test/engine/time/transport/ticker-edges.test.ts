@@ -181,6 +181,39 @@ describe('ticker', () => {
     expect(seen).toEqual([16]);
   });
 
+  it('draws nothing for a hold taken before anything woke it, until a wake or an add', () => {
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    const drawn: number[] = [];
+    t.after((at) => drawn.push(at));
+    const step = (at: number) => {
+      for (const cb of queued.splice(0)) cb(at);
+    };
+    const release = t.hold();
+    for (const at of [0, 16, 33]) step(at);
+    expect(drawn).toEqual([]);
+    t.wake();
+    for (const at of [50, 66]) step(at);
+    expect(drawn).toEqual([50]);
+    t.add({ ...busy(), inert: true });
+    for (const at of [83, 100]) step(at);
+    expect(drawn).toEqual([50, 83]);
+    release();
+    step(116);
+    expect(queued).toHaveLength(0);
+  });
+
+  it('sleeps after a hold let go before its first frame', () => {
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    const drawn: number[] = [];
+    t.after((at) => drawn.push(at));
+    t.hold()();
+    for (const cb of queued.splice(0)) cb(0);
+    expect(queued).toHaveLength(0);
+    expect(drawn).toEqual([]);
+  });
+
   it('is stopped and closed though its cancel throws', () => {
     const queued: ((t: number) => void)[] = [];
     const caf = () => {

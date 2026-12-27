@@ -62,7 +62,8 @@ export interface MixOptions<H = unknown, I = any> {
    * sample share its frame-level inputs, including the voice's weight. Intervals count from when a subject's delay ran out and carry the fractional remainder
    * to the next sample. When capped, the oldest whole steps due are dropped for good, so sparse
    * and dense sampling can give different results. Signals and {@link Patch.at | `at`} still see
-   * the frame. Off by default.
+   * the frame. Under reduced motion no interval applies: each step runs once a sampled frame, with a
+   * {@link Setting.dt | `dt`} of Infinity. Off by default.
    */
   stepMs?: number;
   /**
@@ -136,7 +137,12 @@ export interface MixOptions<H = unknown, I = any> {
    * the transport's history. Passing both `transport` and `history` throws.
    */
   transport?: Transport;
-  /** What `Marked.mix` and errors call this mix. */
+  /**
+   * What `Marked.mix` and errors call this mix. On a {@link MixOptions.transport | `transport`} whose
+   * history has a {@link HistoryOptions.store | `store`} it is also the key the mix's records are kept
+   * by, so there it is required, and one that another mix on the transport has throws, as does that
+   * of a dropped mix a seek could still bring back.
+   */
   name?: string;
 }
 
@@ -168,7 +174,12 @@ export interface Projection<I, O> {
    * patch is read, as {@link Mix.probe | `Mix.probe`} says, so nothing in it may be read during the probe.
    */
   probe(subject: I, out?: O): O;
-  /** How sure that pose is, per channel. The least sure voice that fed a channel decides. */
+  /**
+   * How sure that pose is, per channel. The least sure voice that fed a channel decides. A voice
+   * waiting on an anchor nothing has answered yet, to start or to leave, makes every channel it
+   * writes `held` for a subject it reaches, even one it has fed nothing: when it plays, or stops, is
+   * not known.
+   */
   assess(subject: I): { [K in keyof O]-?: Doubt };
 }
 
@@ -194,13 +205,19 @@ export type ProbeOptions =
 
 /**
  * Arrays for `pull` to write, one per channel it reads. It reads any channel whose value is a
- * number or a fixed-width array of numbers. Declare the width of a rest-less array channel
+ * number or a fixed-width array of numbers, or undefined where a subject has none. One that can be
+ * null is left out, since NaN says a subject has no value, and null is one. Declare the width of a rest-less array channel
  * with `vec(n, last())`.
  *
  * @category mix
  */
 export type Columns<O> = {
-  [K in keyof O as NonNullable<O[K]> extends number | readonly number[] ? K : never]?: Float64Array;
+  // `never` extends everything, so a channel with nothing left once undefined is taken off is told first.
+  [K in keyof O as [Exclude<O[K], undefined>] extends [never]
+    ? never
+    : Exclude<O[K], undefined> extends number | readonly number[]
+      ? K
+      : never]?: Float64Array;
 };
 
 /**
@@ -305,11 +322,12 @@ export interface Mix<I, O, H = unknown> {
    * Cues an arc, an owner holding three parts that hand over in order. On its clock {@link ArcSpec.enter | `enter`} plays,
    * then {@link ArcSpec.active | `active`} for the {@link ArcSpec.hold | `hold`}, then {@link ArcSpec.exit | `exit`}, each a voice or several layered. Its marks are its
    * own: `start` as the enter begins, `in` once both its enter and its own fade-in finish,
-   * `coast` as the hold ends and `out` as the exit begins, which are one time, and `end` as the
-   * exit ends, where it leaves and {@link ArcHandle.done | `done`}
+   * `coast` as the hold ends and `out` as the exit begins, which are one time (a fade begun
+   * before the hold ends gives `out` alone), and `end` as the exit ends, where it leaves and {@link ArcHandle.done | `done`}
    * resolves. While the hold is open, `coast`, `out` and `end` are unknown until `release` fixes
    * them. Each part shows its first and last frames through the blends either side of it, and a
-   * part left out leaves its time to the one before it. Its {@link ArcHandle.fade | `fade`} takes it out with no exit. An
+   * part left out leaves its time to the one before it. Its {@link ArcHandle.fade | `fade`} takes it out from what it
+   * shows then; {@link ArcSpec.exit | `exit`} says when that plays the exit, and where it puts `out`. An
    * arc with a finite hold may sit in a span. Throws for a `rate` below 0, a hold below 0, and an
    * {@link ArcSpec.enter | `enter`} or {@link ArcSpec.exit | `exit`} that never ends.
    */
@@ -330,8 +348,8 @@ export interface Mix<I, O, H = unknown> {
    * whole mix. Below 0 the mix replays backward what it showed: each sync seeks back to where the
    * clock now reads, so everything history keeps comes back exactly. That needs `history` with a
    * tape, and throws without it or before the first sync. Running back stops at the earliest moment
-   * history reaches, where the rate reads 0. A host call made meanwhile branches the tape there, as
-   * after any seek back; turning forward again plays the tape on rather than cutting it, and once
+   * history reaches, where the rate reads 0. A host call made meanwhile branches the tape there, but
+   * for those {@link Mix.seek | `seek`} says keep it, as after any seek back; turning forward again plays the tape on rather than cutting it, and once
    * no recorded call is left ahead the mix is live and the rate is its own again. `onSeek` hears
    * each sync running back as a seek.
    * Setting it changes speed at once; `ramp` eases into a new one. It scales mix time, which
@@ -373,9 +391,11 @@ export interface Mix<I, O, H = unknown> {
    * keeps, so a seek back restores the grid in force then. Made after a seek back, while recorded
    * calls lie ahead, it keeps them as a `rate` write does: it stands over the recorded grids until a
    * seek, and once the mix plays past the last recorded call it is the mix's own and taped. On a
-   * shared transport with a grid, the
-   * mix reads the transport's, and writing a different one throws, while an equal one is kept for
-   * when the transport's is turned off; on one without, the write is this mix's own. Throws for a grid that is not 0 or a finite number above 0.
+   * shared transport it is dropped there instead where the recorded calls left the transport on a
+   * grid that differs, and the transport's applies. Live on a shared transport with a grid, the mix
+   * reads the transport's, and writing a different one throws, while an equal one is kept for when
+   * the transport's is turned off; on one without, the write is this mix's own. Throws for a grid
+   * that is not 0 or a finite number above 0.
    */
   grid: number;
   /**
@@ -383,7 +403,7 @@ export interface Mix<I, O, H = unknown> {
    * clock, running either way, comes to the next boundary on its grid or to where the grid was set,
    * or, after a seek back, where the next recorded call plays again.
    * `timestamp` itself with no grid, and Infinity where its clock never gets there, as while it is
-   * paused. A frame loop sleeps until it, as `ticker` does.
+   * paused, or on a mix dropped from its transport, with a grid or without. A frame loop sleeps until it, as `ticker` does.
    */
   next(timestamp: number): number;
   /**
@@ -466,6 +486,13 @@ export interface Mix<I, O, H = unknown> {
   /**
    * Reads the mix over a window of mix time, `from` to `to`, without moving it, as `project` reads
    * one moment: `trace.of(subject, channel)` gives that channel as points joined by straight lines.
+   *
+   * Where the mix's own {@link Mix.grid | `grid`}, or its transport's, is on all through the window and
+   * {@link TraceOptions.grid | `grid`} is not given, the points are the steps the mix shows: at each
+   * boundary or recorded call where the value changes, two or three points at one time, for the value
+   * before and after. With a {@link TraceOptions.grid | `grid`} given, or the mix's on for only part of
+   * the window, all of it is sampled. With the mix's off throughout, the points come as follows.
+   *
    * Where every voice feeding the channel is a `keys`, tween, spring, glide, or wave voice whose shape is known
    * through the window, the points are its own breakpoints and the lines are exact. Elsewhere it is
    * read every {@link TraceOptions.grid | `grid`} ms, as many `project` calls would read it. A stretch eased other than
@@ -506,8 +533,9 @@ export interface Mix<I, O, H = unknown> {
    * Forward, through a sync or a later seek, the mix plays the recorded calls again in the frames
    * they were made in: cues, handle writes, fades, retargets and pushes, its rate, marks, `mute`
    * and `drop`. A call the host makes while there are recorded calls ahead starts a new branch,
-   * and the tape keeps the old future beside it. Writing `rate` or calling `ramp` while calls are
-   * ahead instead steers playback through the recorded future. `tape.switchBranch` picks a saved
+   * and the tape keeps the old future beside it. Four calls keep the recorded future ahead instead:
+   * a `rate` write or a `ramp` steers playback through it, a {@link Mix.grid | `grid`} write stands
+   * over its grids, and a {@link Mix.gain | `gain`} write is never recorded. `tape.switchBranch` picks a saved
    * future back. Playing past a
    * time again sends its events and books its marks and hits again.
    *
@@ -523,8 +551,8 @@ export interface Mix<I, O, H = unknown> {
    */
   seek(to: number | { readonly frame: number }): void;
   /**
-   * As `Transport.prepare`, for a mix made alone. A mix on a shared transport must prepare
-   * through that transport. Calling this method on the mix throws.
+   * As `Transport.prepare`, for a mix made alone. On a mix on a shared transport it throws: call the
+   * transport's.
    */
   prepare(time: number | { readonly frame: number }): Promise<void>;
   /**

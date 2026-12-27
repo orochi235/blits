@@ -40,7 +40,8 @@ export interface TickerOptions {
    */
   now?: () => number;
   /**
-   * Stands in for `requestAnimationFrame`, as in a test. Mixes sync by the timestamps it hands over.
+   * Stands in for `requestAnimationFrame`, as in a test. Mixes sync by the timestamps it hands over,
+   * unless `now` is given: each frame then reads that instead, and the timestamp handed over goes unused.
    * With no `now` beside it nothing says what that clock reads between frames, so the ticker asks for
    * every frame while a mix has one to come; give `now` as well to have it sleep until the next
    * {@link MixOptions.grid | `grid`} boundary.

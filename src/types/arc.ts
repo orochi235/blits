@@ -67,14 +67,25 @@ export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freez
   /** What plays between the two, over the hold. Its end is the arc's `coast` mark. */
   active?: ArcPart<I, O, H>;
   /**
-   * What plays as it leaves naturally, from the arc's `out` to its `end` mark. Fading before the exit
-   * skips it and moves `out` to the start of the fade. Once the exit has begun, it supplies the
-   * fading pose and keeps its `out` boundary.
+   * What plays as it leaves naturally, from the arc's `out` to its `end` mark. A fade of the arc
+   * carries on what the arc was showing, so when it begins says whether the exit plays:
+   *
+   * - Before the exit shows at any weight, the fade skips it. `out` is at the fade's start, and the
+   *   arc never coasts.
+   * - In the first half of the {@link ArcSpec.blend | `blend`} into the exit, the exit plays through
+   *   the fade. `out` is still at the fade's start, and the arc never coasts, as the hold did not run
+   *   out before the fade began.
+   * - From the hold's end on, the exit plays through the fade, and `out` and `coast` both stay at the
+   *   hold's end.
+   *
+   * With no blend, or under reduced motion, the exit first shows at the hold's end, so there is no
+   * second case.
    */
   exit?: ArcPart<I, O, H>;
   /**
    * How long `active` plays, ms on the arc's clock, or `'open'`. A number loops `active` for it
-   * unless its {@link VoiceSpec.loop | `loop`} says how many passes; `'open'` plays it until `release`. Default: `active`'s
+   * where its {@link VoiceSpec.loop | `loop`} is left out. A `loop` given stands: with `false` or a
+   * count, `active` plays that many passes and holds its last frame for the rest. `'open'` plays it until `release`. Default: `active`'s
    * own length, held open where it loops for good, and 0 with no `active`.
    */
   hold?: number | 'open';
@@ -84,7 +95,7 @@ export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freez
 
 /**
  * An arc's handle, which can release its hold. It is an owner's handle, and `release` ends the
- * hold. `fade` skips an exit that has yet to begin.
+ * hold. {@link ArcSpec.exit | `exit`} says when a `fade` plays the exit and when it skips it.
  *
  * @category score
  */
@@ -93,6 +104,8 @@ export interface ArcHandle<I = unknown> extends OwnerHandle<I> {
    * Shortens the hold so the exit starts after half the blend, or after the enter if that
    * is later. The transition remains where it is if it would begin no earlier than planned,
    * or the arc is already fading. With no exit or under reduced motion there is no blend lead.
+   * An arc running back toward its start goes on back, and plays its exit only if its rate turns
+   * forward again; one with no exit leaves at the release.
    */
   release(): void;
 }

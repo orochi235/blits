@@ -6,6 +6,16 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Breaking
+
+- **`Columns` leaves out a channel that can be null.** `pull` took a column for a channel typed `number | null`, then threw at the first
+  subject whose pose held null. NaN in a column means a subject has no value, and null is a value. A channel typed only `undefined`
+  is left out too. Read such a channel by `probe`.
+
+- **`describe` gives a blend's members a `blend` number, and no `role`.** Each read as playing a role such as `blend:3`, which no
+  probe could read, and a voice cued in a role of that name read as one more member of the blend. `OutlineVoice.blend` is the same
+  number for every member of one blend and different for any other, so group a blend's members by it.
+
 ### Changed
 
 - **A `fling` captures the pointer once it has moved 4 px along its axis, not on the press.** A link or button inside the target never
@@ -25,6 +35,21 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   shape of a bound.
 
 ### Fixed
+
+- **`of` on a transport's projection says a mix is not there at the time read.** It said the mix was not on the transport, though a
+  dropped one can be read at an earlier time.
+
+- **A `trace` on the mix's own grid counts its two ends and the recorded calls against the million-time limit.** It counted only
+  the grid's boundaries between the ends, so a window could give more times than the limit documents.
+
+- **A ticker's first `hold` calls no `after` callback before a mix is added or `wake` is called.** Its first frame counted as woken, so
+  the callback ran once with nothing to show.
+
+- **A cue placed by an `all` or `any` that lists no anchors throws.** `{ all: names.map(…) }` over an empty list was taken, and the voice
+  waited forever without a word. Leave the anchor out where there is nothing to wait for.
+
+- **A `blend` whose `stagger` or `subjects` throws names the member it threw for.** The error reached the host bare, with no `member`
+  index or `cause`, which `Mix.blend` promises for any member it refuses.
 
 - **A child whose clock is written often keeps when it first read a time that the first of two seeks of its owner in one frame
   took it past.** Once its older clocks were let go of, a subject whose `stagger` fell there was dated from later.
