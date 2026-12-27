@@ -691,6 +691,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   D25, D31, D36), over a check of its own in each control. `tryVoice`, `tryGroup` and `tryBlend` give the composition or
   the reason, from the checks that refuse it, so a control is off exactly where its edit would do nothing: an anchor
   preset, a span's order, the unblend button. Text that is refused stays in its field with the reason under it.
+- **A voice an anchor waits on cannot be deleted** (2026-12-27, the agent's call, scour `apps.playground.app.SpecFields`
+  D38), as a group cannot: what waited on it would wait for good, with nothing to say so. One whose anchor finds another
+  voice after the deletion does not hold it back.
 
 ## GPU stagger clock edges
 

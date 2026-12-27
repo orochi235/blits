@@ -253,3 +253,10 @@ it.each([
   anchor.enter(example);
   expect(now().voices[0]?.anchor).toEqual(JSON.parse(example));
 });
+
+it('says why a voice an anchor waits on cannot be deleted', () => {
+  const { host } = column(comp([v('a'), v('b', { anchor: { start: { after: 'a' } } })]), 'a');
+  const button = [...host.querySelectorAll('button')].find((b) => b.textContent === 'delete voice');
+  expect(button?.disabled).toBe(true);
+  expect(button?.parentElement?.textContent).toContain('“b” would lose what its anchor waits on');
+});

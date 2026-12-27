@@ -94,16 +94,32 @@ export function addGroup(c: Composition, kind: Group['kind']): Composition {
   return anchorsFault(c, next) === null ? next : c;
 }
 
-/** Group `id` removed; what it held moves up to its parent. */
-export function deleteGroup(c: Composition, id: string): Composition {
+/** Voice `id` removed, and its blend with the last of its voices. Refused where an anchor would break. */
+export function tryDeleteVoice(c: Composition, id: string): Attempt {
+  if (!c.voices.some((x) => x.id === id)) return { comp: c, refused: null };
+  const voices = c.voices.filter((x) => x.id !== id);
+  const next = syncBlend({ ...c, voices });
+  const refused = anchorsFault(c, next);
+  return refused === null ? { comp: next, refused } : { comp: c, refused };
+}
+
+/** Group `id` removed; what it held moves up to its parent. Refused where an anchor would break. */
+export function tryDeleteGroup(c: Composition, id: string): Attempt {
   const g = c.groups?.find((x) => x.id === id);
-  if (!g) return c;
+  if (!g) return { comp: c, refused: null };
   const parent = c.groups?.find((x) => x.id === g.owner);
   const up = <T extends Member>(x: T) => (x.owner === id ? placedUnder(x, parent) : x);
   const groups = (c.groups ?? []).filter((x) => x.id !== id).map(up);
   const next = { ...c, voices: c.voices.map(up), groups };
-  return anchorsFault(c, next) === null ? inCueOrder(next) : c;
+  const refused = anchorsFault(c, next);
+  return refused === null ? { comp: inCueOrder(next), refused } : { comp: c, refused };
 }
+
+/** The composition `tryDeleteVoice` comes to: `c` itself where it refuses. */
+export const deleteVoice = (c: Composition, id: string): Composition => tryDeleteVoice(c, id).comp;
+
+/** The composition `tryDeleteGroup` comes to: `c` itself where it refuses. */
+export const deleteGroup = (c: Composition, id: string): Composition => tryDeleteGroup(c, id).comp;
 
 /**
  * Voice or group `id` moved under group `to`, or to the top for null. Refuses (returning `c`) an

@@ -3,7 +3,7 @@ import { placesStart } from '@pg/blits/anchor';
 import type { Built } from '@pg/blits/compile';
 import type { Composition, Group, Voice } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
-import { deleteGroup } from '@pg/blits/groupEdits';
+import { tryDeleteGroup, tryDeleteVoice } from '@pg/blits/groupEdits';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
 import type { Refuse } from '@pg/widgets/draft';
@@ -303,14 +303,17 @@ export const deleteRow =
   () => <DeleteButton label={label} />;
 
 function DeleteButton({ label }: { label: string }) {
-  const spec = useSpec();
-  const blocked = !('patch' in spec.x) && deleteGroup(spec.comp, spec.x.id) === spec.comp;
+  const { x, comp, onDelete } = useSpec();
+  const refused = useMemo(
+    () => ('patch' in x ? tryDeleteVoice(comp, x.id) : tryDeleteGroup(comp, x.id)).refused,
+    [comp, x],
+  );
   return (
     <PropertyRow group span layout="inline" label="">
-      <Button size="sm" onClick={spec.onDelete} disabled={blocked}>
+      <Button size="sm" onClick={onDelete} disabled={refused !== null}>
         {label}
       </Button>
-      {blocked && <span>Another clip depends on this group’s timing.</span>}
+      {refused !== null && <span>{refused}</span>}
     </PropertyRow>
   );
 }
