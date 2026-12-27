@@ -4,6 +4,12 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `rapier-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- The `gravity` array is copied when `physics` is called. Writing to it before the first step changed the world's gravity.
+
 ## 0.9.2
 
 ### Changed

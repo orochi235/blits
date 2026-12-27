@@ -111,3 +111,13 @@ it('keeps the physics forces added by the host when a drive stops', () => {
   expect(body.angvel()).toBeGreaterThan(rotation);
   sim.close();
 });
+
+it('keeps the gravity it was given, whatever the host later writes to the array', () => {
+  const gravity = [0, -9.81];
+  const sim = physics<Pose2>(kit<Pose2>(channels2), { rapier: R2, gravity });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+  gravity[1] = 0;
+  for (let f = 0; f <= 10; f++) sim.sync(at(f));
+  expect(sim.mix.probe(ball).position[1]).toBeLessThan(0);
+  sim.close();
+});

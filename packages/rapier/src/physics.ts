@@ -117,7 +117,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     throw new TypeError(
       `blits-rapier: the kit must provide ${dims.n}D position, force, rotation and torque`,
     );
-  const g = gravity ?? (dims.n === 2 ? [0, -9.81] : [0, -9.81, 0]);
+  // Its own copy: a world cued later is made from it, after the host may have written to its array.
+  const g = [...(gravity ?? (dims.n === 2 ? [0, -9.81] : [0, -9.81, 0]))];
   const stepMs = rest.stepMs ?? 1000 / 60;
   if (!Number.isFinite(stepMs) || stepMs <= 0)
     throw new RangeError('blits-rapier: stepMs must be finite and positive');
