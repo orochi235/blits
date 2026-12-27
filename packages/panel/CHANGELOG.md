@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- While the app makes no frames, the panel keeps up with a hold another panel takes or frees, a voice cued or changed,
+  and a new grid, within half a second, and draws the circle of a voice cued meanwhile. Only the subject list kept up.
 - A pick on the page, and a hold taken back when its mix is made again, finish though the app's `screen` throws as the
   circles are drawn. The pick changed mixes and selected nothing, and the hold was lost. The error still reaches the page.
 - A panel that closes no longer turns off a pick armed by an `arm` command that names no `viewer`, and such a command

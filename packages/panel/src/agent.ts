@@ -1,6 +1,6 @@
 import { type Finder, type Hold, type Watched, type WatchedFrame, watched } from '@msb235/blits';
 import { Circles, type Ring, type Screen } from './circles.js';
-import { throwLater } from './deliver.js';
+import { tellEach, throwLater } from './deliver.js';
 import { Delivery } from './delivery.js';
 import { Ids, sameSubject } from './ids.js';
 import { marksOf } from './marks.js';
@@ -58,8 +58,11 @@ type Wanted =
 
 const knows = (e: Watched, subject: unknown): boolean =>
   e.knows?.(subject) ?? e.subjects().includes(subject);
-/** How often the subject list and the voices' weights are sent, ms. */
-const LIST_MS = 500;
+/** Whether two things to send read alike. */
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** How often a change with no frame to tell of it is looked for, and the voices' weights are sent, ms. */
+const POLL_MS = 500;
 const VOICES_MS = 250;
 /**
  * The page side of the panel: finds the mixes, watches the one picked, holds its clock, and picks
@@ -85,6 +88,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let lastList = '';
   let voicesAt = Number.NEGATIVE_INFINITY;
   let lastMarks = '';
+  /** The hold and voices last sent, for the poll to tell a change by; null to send them again. */
+  let lastHold: HoldInfo | null = null;
+  let lastVoices: VoiceInfo[] | null = null;
   let owners = new Map<unknown, number>();
   /** What each voice was cued with, by handle id; a voice's name, tags and track never change. */
   const named = new Map<
@@ -163,9 +169,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       seekAck,
     };
   };
-  const sendHold = () => {
+  const sendHold = (hold = holdInfo()) => {
     if (JSON.stringify(entries().map(gridOf)) !== gridsSent) sendMixes();
-    emit({ kind: 'hold', hold: holdInfo() });
+    lastHold = hold;
+    emit({ kind: 'hold', hold });
   };
 
   const voices = (): VoiceInfo[] => {
@@ -206,9 +213,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       };
     });
   };
-  const sendVoices = () => {
+  const sendVoices = (list = voices()) => {
     voicesAt = Date.now();
-    emit({ kind: 'voices', voices: voices() });
+    lastVoices = list;
+    emit({ kind: 'voices', voices: list });
     sendMarks();
   };
 
@@ -302,6 +310,31 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     sendHold();
     drawCircles();
   });
+
+  /**
+   * Sends what a frame does but its sample, where it changed: the host may be making no frames, and
+   * another panel can take or free the clock with nothing to tell of it.
+   */
+  const poll = () => {
+    tellEach(
+      [
+        () => sendSubjects(),
+        () => {
+          const list = voices();
+          if (same(list, lastVoices)) sendMarks();
+          else sendVoices(list);
+        },
+        () => {
+          const hold = holdInfo();
+          if (!same(hold, lastHold) || JSON.stringify(entries().map(gridOf)) !== gridsSent)
+            sendHold(hold);
+        },
+      ],
+      (part) => {
+        if (!disposed) part();
+      },
+    );
+  };
 
   /** Lets go of the hold wanted, whether it is held, being taken or waiting on a rebuild. */
   const freeHold = () => {
@@ -584,10 +617,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         } catch {}
     }),
   );
-  const timer = setInterval(
-    delivery.unit(() => sendSubjects()),
-    LIST_MS,
-  );
+  const timer = setInterval(delivery.unit(poll), POLL_MS);
   const dispose = delivery.unit(() => {
     if (disposed) return;
     disposed = true;
@@ -630,6 +660,11 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   return {
     subscribe(fn) {
       if (disposed) return () => {};
+      // Its state can be newer than what the others were sent, and go back to that before the next poll.
+      lastList = '';
+      lastMarks = '';
+      lastHold = null;
+      lastVoices = null;
       return delivery.subscribe(fn, (first) => {
         first({ kind: 'mixes', mixes: entries().map(mixInfo) });
         first({

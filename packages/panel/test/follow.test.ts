@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { kit, mix, patch, sum } from '@msb235/blits';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { messages, thrownLater } from '../../../test/later.js';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
@@ -42,13 +42,21 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function setup(subjects: unknown[], opts: Parameters<typeof agent>[0] = {}) {
-  const m = mix<unknown, { x: number }>(K, { name: 'follow' });
+function setup(
+  subjects: unknown[],
+  opts: Parameters<typeof agent>[0] = {},
+  labelOf?: () => string,
+) {
+  const m = mix<unknown, { x: number }>(K, { name: 'follow', ...(labelOf && { labelOf }) });
   disposers.push(() => m.close());
   m.plot([{}], new Float64Array([0, 0]));
   m.cue({ patch: still, subjects });
   m.cue({ patch: still, weight: () => 1, within: { x: 0, y: 0, r: 5 } });
   m.sync(0);
+  return { m, ...watching(opts) };
+}
+/** An agent on the one mix there is. */
+function watching(opts: Parameters<typeof agent>[0] = {}) {
   const a = agent(opts);
   disposers.push(() => a.dispose());
   const events: Event[] = [];
@@ -360,4 +368,60 @@ it('selects the subject of a page pick in another mix though the circles there c
     subject: expect.any(Number),
   });
   expect(circles()).toBeNull();
+});
+
+describe('with no frame made', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('hears of a hold another panel takes and frees, and nothing while nothing changes', () => {
+    const { a, events } = setup([]);
+    const { a: b, events: heard } = watching();
+    vi.advanceTimersByTime(500);
+    a.send({ kind: 'hold', on: true });
+    vi.advanceTimersByTime(500);
+    expect(lastOf(heard, 'hold')?.hold.state).toBe('elsewhere');
+    a.send({ kind: 'hold', on: false });
+    vi.advanceTimersByTime(500);
+    expect(lastOf(heard, 'hold')?.hold.state).toBe('free');
+    events.length = 0;
+    heard.length = 0;
+    vi.advanceTimersByTime(5000);
+    expect([...events, ...heard]).toEqual([]);
+    b.dispose();
+  });
+
+  it('lists a bounded voice cued on a paused mix, with its marks, and draws its circle', () => {
+    const { a, m, events } = setup([]);
+    a.send({ kind: 'circles', on: true });
+    m.rate = 0;
+    expect(circles()?.querySelectorAll('path').length).toBe(1);
+    const v = m.cue({ patch: still, weight: () => 1, within: { x: 50, y: 0, r: 5 } });
+    vi.advanceTimersByTime(500);
+    frame();
+    expect(lastOf(events, 'voices')?.voices.map((x) => x.id)).toContain(v.id);
+    expect(lastOf(events, 'marks')?.marks.map((x) => x.voice)).toContain(v.id);
+    expect(circles()?.querySelectorAll('path').length).toBe(2);
+  });
+
+  it('sends the voices and the hold though the labels throw', () => {
+    let bad = false;
+    const { a, m, events } = setup([{}], {}, () => {
+      if (bad) throw new Error('label');
+      return 's';
+    });
+    a.send({ kind: 'circles', on: false });
+    bad = true;
+    const v = m.cue({ patch: still });
+    m.grid = 20;
+    const errors = thrownLater(() => vi.advanceTimersByTime(500));
+    expect(messages(errors)).toEqual(['label']);
+    expect(lastOf(events, 'voices')?.voices.map((x) => x.id)).toContain(v.id);
+    expect(lastOf(events, 'hold')?.hold.grid).toBe(20);
+    expect(lastOf(events, 'mixes')?.mixes[0]?.grid).toBe(20);
+  });
 });
