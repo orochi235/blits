@@ -61,6 +61,30 @@ export type LinearPoint =
   | readonly [output: number, from: number, to: number];
 
 /**
+ * A stop's value, read-only at every depth of its arrays and plain objects, which are what a patch
+ * copies. A function, a typed array and an object with methods, as a class makes, are left as they are.
+ *
+ * @category patch
+ */
+export type KeyValue<V> = unknown extends V
+  ? V
+  : V extends (...args: never) => unknown
+    ? V
+    : V extends readonly unknown[]
+      ? { readonly [I in keyof V]: KeyValue<V[I]> }
+      : V extends object
+        ? HasMethod<V> extends true
+          ? V
+          : { readonly [F in keyof V]: KeyValue<V[F]> }
+        : V;
+
+type HasMethod<V> = true extends {
+  [F in keyof V]-?: NonNullable<V[F]> extends (...args: never) => unknown ? true : false;
+}[keyof V]
+  ? true
+  : false;
+
+/**
  * One stop of a `keys` patch. Read-only: a built patch plays the stops it was given, so a stop
  * edited through its `keys` would play differently from a copy of it.
  *
@@ -69,7 +93,7 @@ export type LinearPoint =
 export interface Keyframe<O> {
   /** Phase, 0..1, not ms. */
   readonly at: number;
-  readonly delta: { readonly [K in keyof O]?: O[K] | Readonly<Extract<O[K], readonly number[]>> };
+  readonly delta: { readonly [K in keyof O]?: O[K] | KeyValue<O[K]> };
   readonly ease?: Easing;
   /**
    * Per vector channel, the handles a path through this stop takes, so the track travels a cubic

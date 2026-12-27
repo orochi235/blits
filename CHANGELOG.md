@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Changed
 
+- **A `keys` patch's stops are typed read-only at every depth.** A matrix's rows and a plain object's fields could be edited
+  through `patch.keys`, and a copy of the patch then played the edit where the patch did not. Stops you write may still be
+  editable. The new `KeyValue` type is a stop's value.
+
 - **`KeysOptions.lerpBy` and `Patch.lerpBy` must return a value of the channel they are asked about.** One that gave a number's channel
   a string compiled, and the string reached the pose. A lerp's `a` and `b` have the channel's type too, where they were
   `never`. Where channels differ in type, give a table of the new `KeyLerps` type: `lerpBy: (channel) => lerps[channel]`.

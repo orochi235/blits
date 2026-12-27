@@ -639,6 +639,42 @@ it("refuses an edit to a built patch's stops, which its copies would play and it
   expectTypeOf(stop.ease).toEqualTypeOf<Easing | undefined>();
 });
 
+it('types a stop’s value read-only at every depth, and takes an editable one', () => {
+  class Paint {
+    fill = 'red';
+    mix() {
+      this.fill = 'blue';
+    }
+  }
+  type P = {
+    rows: number[][];
+    look: { fill: string; dots: number[] };
+    bytes: Uint8Array;
+    paint: Paint;
+    any: unknown;
+  };
+  const rows = [[1, 2]];
+  const fixed = [[1, 2]] as const;
+  const look = { fill: 'red', dots: [1] };
+  const p = keys<string, P>(1000, [
+    { at: 0, delta: { rows, look, bytes: new Uint8Array(1), paint: new Paint(), any: 1 } },
+    { at: 1, delta: { rows: fixed, look: { fill: 'red', dots: [1] } as const } },
+  ]);
+  const delta = p.keys?.[0]?.delta;
+  if (delta?.rows === undefined || delta.look === undefined) throw new Error('no stop');
+  // @ts-expect-error: a matrix's row is read-only.
+  const push = () => delta.rows?.[0]?.push(9);
+  // @ts-expect-error: and so is each number in it.
+  const set = () => ((delta.rows?.[0] as NonNullable<(typeof delta.rows)[0]>)[0] = 9);
+  // @ts-expect-error: a plain object's field is.
+  const fill = () => ((delta.look as NonNullable<typeof delta.look>).fill = 'blue');
+  // @ts-expect-error: and an array it holds.
+  const dot = () => delta.look?.dots.push(9);
+  expect([push, set, fill, dot]).toHaveLength(4);
+  expectTypeOf(delta.bytes).toEqualTypeOf<Uint8Array | undefined>();
+  expectTypeOf(delta.paint).toEqualTypeOf<Paint | undefined>();
+});
+
 it.each([false, true])(
   'gives an interior key its authored value despite its easing (lanes %s)',
   (lanes) => {

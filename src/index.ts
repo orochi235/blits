@@ -84,6 +84,7 @@ export type {
   Hold,
   Keyframe,
   KeyLerps,
+  KeyValue,
   Kit,
   Limited,
   LinearPoint,
