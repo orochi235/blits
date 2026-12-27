@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `book` with `late: Infinity` takes an announced mark that passed between two syncs.** One outside `ahead` at the sync before
+  it was let go of before the booker saw it.
+
 - **A transport with no `history` keeps an announced mark until its host time, and no longer, while its clock runs back.** On a ramp
   that turned, a mark still ahead could be let go of. At a rate below 0, marks already passed and clocks already replaced built up in memory.
 

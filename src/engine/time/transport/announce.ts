@@ -86,6 +86,18 @@ function bookedFrom(transport: Transport): number {
 }
 
 /**
+ * Whether a booker with an unlimited `late` has yet to scan a mark: such a window has no earliest time,
+ * so the mark waits for each to see it once.
+ */
+function unscanned(transport: Transport, a: Announced): boolean {
+  for (const m of transport.members)
+    if (m.bookers !== null)
+      for (const b of m.bookers)
+        if (b.late === Number.POSITIVE_INFINITY && !b.scanned(a)) return true;
+  return false;
+}
+
+/**
  * Once no anchors are left to place, releases announcements outside history and booking windows. Without
  * history they go by host time, which only rises, where a clock alone can run back.
  */
@@ -94,12 +106,14 @@ export function landAnnounced(transport: Transport, reach: number): void {
   stampAnnounced(transport);
   const from = bookedFrom(transport);
   if (transport.history === undefined) {
-    transport.announced = transport.announced.filter((a) => a.at >= from);
+    transport.announced = transport.announced.filter((a) => a.at >= from || unscanned(transport, a));
     return;
   }
   const { pace, u } = transport;
   const limit = from === u ? reach : Math.min(reach, pace === null ? from : pace.reading(from));
-  transport.announced = transport.announced.filter((a) => markAt(pace, a, u) >= limit);
+  transport.announced = transport.announced.filter(
+    (a) => markAt(pace, a, u) >= limit || unscanned(transport, a),
+  );
 }
 
 /** What a clock change without history keeps of a mix's earlier clocks. */

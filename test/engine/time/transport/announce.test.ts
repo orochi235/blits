@@ -100,6 +100,38 @@ it('releases paused announcements after the largest finite booking window', () =
   expect(m.marks(0, 500).map((mark) => mark.name)).toEqual(['200', '250', '300', 'future']);
 });
 
+it.each([
+  ['no history', undefined],
+  ['history', { ms: 5, tape }],
+])('takes a mark once however late, under an unlimited window, with %s', (_, history) => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }), { history });
+  let host = 80;
+  const taken: [string | undefined, number][] = [];
+  m.sync(host);
+  m.book({
+    clock: () => host,
+    ahead: 5,
+    late: Infinity,
+    take: (item, _at, lateBy) => {
+      taken.push([item.name, lateBy]);
+      return undefined;
+    },
+  });
+  m.announce('passed', { at: 100 });
+  m.sync((host = 110));
+  expect(taken).toEqual([['passed', 10]]);
+  m.announce('already past', { at: 60 });
+  m.sync((host = 130));
+  expect(taken.slice(1)).toEqual([['already past', 70]]);
+  for (let i = 0; i < 50; i++) {
+    m.sync((host += 20));
+    m.announce(String(i));
+  }
+  m.sync((host += 20));
+  expect(taken).toHaveLength(52);
+  expect((m as unknown as { announced: unknown[] }).announced.length).toBeLessThan(3);
+});
+
 describe('a clock alone, with no history', () => {
   const held = (t: unknown) => (t as { announced: { name: string }[] }).announced.map((a) => a.name);
   const clocks = (t: unknown) => (t as { pace: { log: unknown[] } }).pace.log.length;
