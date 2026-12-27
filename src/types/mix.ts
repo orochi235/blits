@@ -62,7 +62,8 @@ export interface MixOptions<H = unknown, I = any> {
    * sample share its frame-level inputs, including the voice's weight. Intervals count from when a subject's delay ran out and carry the fractional remainder
    * to the next sample. When capped, the oldest whole steps due are dropped for good, so sparse
    * and dense sampling can give different results. Signals and {@link Patch.at | `at`} still see
-   * the frame. Off by default.
+   * the frame. Under reduced motion no interval applies: each step runs once a sampled frame, with a
+   * {@link Setting.dt | `dt`} of Infinity. Off by default.
    */
   stepMs?: number;
   /**
