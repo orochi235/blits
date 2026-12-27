@@ -757,3 +757,21 @@ it('samples a detached keys or wave callback from its original build', () => {
     expect(at(0.25, {}, {} as never)).toEqual(p.at(0.25, {}, {} as never));
   }
 });
+
+it('takes a stop’s own channels, one not enumerable too, and its own handles only', () => {
+  type P = { p: number[]; toString: number[] };
+  const delta = Object.defineProperty({ p: [0, 0] }, 'a', { value: 5, enumerable: false });
+  const hidden = keys<null, { a: number; p: number[] }>(100, [{ at: 0, delta }]);
+  expect(hidden.writes).toEqual(['p', 'a']);
+  expect(hidden.at(0, null, {} as never)).toEqual({ p: [0, 0], a: 5 });
+  // `toString` is a channel here with no handles, though every handles map inherits one.
+  const stops = [0, 1].map((at) => ({
+    at,
+    delta: { p: [at, 0], toString: [at, at] },
+    handles: { p: { out: [0, 1] } },
+  }));
+  const patched = keys<null, P>(100, stops as unknown as Keyframe<P>[], {
+    lerpBy: (c) => (c === 'toString' ? (_a: never, b: never) => b : undefined),
+  });
+  expect(patched.at(0.5, null, {} as never).toString).toEqual([1, 1]);
+});

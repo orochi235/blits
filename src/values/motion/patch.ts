@@ -101,10 +101,13 @@ export function keptKit<O>(kit: PatchKit<O> | undefined): PatchKit<O> | undefine
   return Object.freeze(ownNamed(kit));
 }
 
-/** A copy of a map keyed by channel, with every name it holds, one not enumerable too. */
-export function ownNamed<T extends object>(map: T): T {
+/** A copy of a map keyed by channel, with every name it holds, one not enumerable too, and each value as `value` gives it. */
+export function ownNamed<T extends object>(map: T, value?: (v: unknown) => unknown): T {
   const out: Record<string, unknown> = {};
-  for (const name of Object.getOwnPropertyNames(map)) put(out, name, map[name as keyof T]);
+  for (const name of Object.getOwnPropertyNames(map)) {
+    const v: unknown = map[name as keyof T];
+    put(out, name, value === undefined ? v : value(v));
+  }
   return out as T;
 }
 
@@ -224,7 +227,8 @@ function build<O>(
         value: keyCopy(value),
         ease: stop.ease === undefined ? trackEase : curve(stop.ease),
       };
-      const own = stop.handles?.[channel];
+      const { handles: held } = stop;
+      const own = held !== undefined && Object.hasOwn(held, channel) ? held[channel] : undefined;
       if (own !== undefined) handles.set(pt, own);
       all.push(pt);
     }
@@ -477,8 +481,11 @@ export function evalKeys<O>(
   return sampleKeys(build(stops, writes, duration, opts), phase, base);
 }
 
+/** A stop's value as the patch keeps it or a standalone sample hands it out, sharing nothing it could be edited through. */
+const keyCopy = (value: unknown): unknown => copied(value);
+
 /** Copies array geometry, including nested rows in an authored matrix. */
-function keyCopy(value: unknown, seen?: WeakMap<object, unknown[]>): unknown {
+function copied(value: unknown, seen?: WeakMap<object, unknown[]>): unknown {
   if (!Array.isArray(value)) return arrayCopy(value);
   // A flat array, as nearly every sample is, takes no map: one a sample cost `keys-` 31 B.
   if (seen === undefined && !nested(value)) return arrayCopy(value);
@@ -487,7 +494,7 @@ function keyCopy(value: unknown, seen?: WeakMap<object, unknown[]>): unknown {
   const copy = new Array<unknown>(value.length);
   const copies = seen ?? new WeakMap<object, unknown[]>();
   copies.set(value, copy);
-  for (let i = 0; i < value.length; i++) copy[i] = keyCopy(value[i], copies);
+  for (let i = 0; i < value.length; i++) copy[i] = copied(value[i], copies);
   return copy;
 }
 
@@ -514,13 +521,8 @@ export function keys<I, O>(
   }
   const snapshot = stops.map(({ at, delta, ease, handles }) => ({
     at,
-    ...(handles === undefined ? {} : { handles: copySample(handles) as Keyframe<O>['handles'] }),
-    delta: Object.fromEntries(
-      Object.entries(delta as Record<string, unknown>).map(([name, value]) => [
-        name,
-        keyCopy(value),
-      ]),
-    ) as Keyframe<O>['delta'],
+    ...(handles === undefined ? {} : { handles: ownNamed(handles, copySample) }),
+    delta: ownNamed(delta, keyCopy),
     ease: copySample(ease) as Easing | undefined,
   }));
   const face = opts.face;

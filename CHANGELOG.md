@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`keys` takes every channel a stop's `delta` holds as its own, one not enumerable too,** as a mix does, and never mistakes a
+  method every object inherits for a channel's `handles`. A channel named `toString` with a `lerpBy` threw.
+
 - **A backward `square` or `saw` wave jumps at the same time on the CPU and the GPU.** The CPU added the starting phase
   before it wrapped the cycle, which could round to the other side of the jump and write the far peak for a frame.
 
