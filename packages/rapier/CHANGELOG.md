@@ -17,6 +17,9 @@ section here.
   where one that replays from a copy made after the change keeps it.
 - A history store whose `page` throws once no longer loses the pushes, goals, and holds it was given. They stay in
   memory and are paged on the next frame.
+- Under a `grid`, a mix's or its transport's, a frame between two grid marks shows the world, where `world()` was
+  `undefined` and every body went to its rest. A frame's drives push the steps that frame takes, and an impulse lands on
+  the step after the time the grid rounds to, as a cue does.
 
 ## 0.9.2
 

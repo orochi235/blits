@@ -305,3 +305,105 @@ it("pushes the world's first step by the frame that takes it after steps before 
   sync(16);
   expect(vx()).toBeCloseTo(0.16, 6);
 });
+
+/** A 1 kg ball with gravity off on 10 ms steps, pushed by the host's `force`, on a 20 ms grid. */
+function gridded(on: 'mix' | 'transport' | 'later') {
+  const history = { ms: 10_000, every: 50, tape };
+  const t = on === 'transport' ? transport({ history, grid: 20 }) : undefined;
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    gravity: [0, 0],
+    stepMs: 10,
+    name: 'gridded',
+    ...(t === undefined ? { history } : { transport: t }),
+    ...(on === 'mix' ? { grid: 20 } : {}),
+  });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5).setMass(1));
+  const host = { force: 0 };
+  ball.drive({
+    patch: patch<object, Pose2>(0, () => ({ force: [host.force, 0] }), { writes: ['force'] }),
+  });
+  return {
+    sim,
+    ball,
+    host,
+    x: () => sim.mix.probe(ball).position[0] as number,
+    vx: () => (sim.world() as unknown as R2.World).getRigidBody(0).linvel().x,
+    sync(ms: number) {
+      if (t === undefined) sim.sync(ms);
+      else {
+        t.sync(ms);
+        sim.step();
+      }
+    },
+    seek: (ms: number) => (t ?? sim.mix).seek(ms),
+  };
+}
+
+it.each(['mix', 'transport', 'later'] as const)(
+  'steps and shows the world at the time a grid rounds to, set on the %s',
+  (on) => {
+    const g = gridded(on);
+    g.sync(0);
+    if (on === 'later') g.sim.mix.grid = 20;
+    g.sync(15);
+    expect(g.vx()).toBe(0);
+    g.host.force = 100;
+    // Both steps to 20 ms are taken by this frame, so both take the force it reads.
+    g.sync(25);
+    expect(g.vx()).toBeCloseTo(2, 5);
+    const x = g.x();
+    expect(x).toBeGreaterThan(0);
+    g.host.force = 0;
+    g.sync(35);
+    expect(g.vx()).toBeCloseTo(2, 5);
+    expect(g.x()).toBe(x);
+    // Made in the cell from 20, it lands on the step from there, as a cue would show from there.
+    g.ball.impulse([1, 0]);
+    g.sync(45);
+    expect(g.vx()).toBeCloseTo(3, 5);
+    for (let ms = 55; ms <= 205; ms += 10) g.sync(ms);
+    const far = g.x();
+    g.seek(33);
+    expect(g.vx()).toBeCloseTo(2, 5);
+    expect(g.x()).toBe(x);
+    g.seek(205);
+    expect(g.vx()).toBeCloseTo(3, 5);
+    expect(g.x()).toBe(far);
+    g.sim.close();
+  },
+);
+
+it.each(['mix', 'transport', 'later'] as const)(
+  'steps and shows the world at the time a grid rounds to, set on the %s',
+  (on) => {
+    const g = gridded(on);
+    g.sync(0);
+    if (on === 'later') g.sim.mix.grid = 20;
+    g.sync(15);
+    expect(g.vx()).toBe(0);
+    g.host.force = 100;
+    // Both steps to 20 ms are taken by this frame, so both take the force it reads.
+    g.sync(25);
+    expect(g.vx()).toBeCloseTo(2, 5);
+    const x = g.x();
+    expect(x).toBeGreaterThan(0);
+    g.host.force = 0;
+    g.sync(35);
+    expect(g.vx()).toBeCloseTo(2, 5);
+    expect(g.x()).toBe(x);
+    // Made in the cell from 20, it lands on the step from there, as a cue would show from there.
+    g.ball.impulse([1, 0]);
+    g.sync(45);
+    expect(g.vx()).toBeCloseTo(3, 5);
+    for (let ms = 55; ms <= 205; ms += 10) g.sync(ms);
+    const far = g.x();
+    g.seek(33);
+    expect(g.vx()).toBeCloseTo(2, 5);
+    expect(g.x()).toBe(x);
+    g.seek(205);
+    expect(g.vx()).toBeCloseTo(3, 5);
+    expect(g.x()).toBe(far);
+    g.sim.close();
+  },
+);

@@ -159,6 +159,11 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     keyOf: (subject: object) => keys.get(subject) as string,
     labelOf: rest.labelOf ?? ((subject: object) => keys.get(subject)),
   });
+  /**
+   * The mix's time as everything it hands a patch counts it: its clock, rounded down by the `grid` in
+   * force. `m.now` is the exact clock, which reads another time on a frame between two grid marks.
+   */
+  const time = (): number => (m as { readonly sampled?: number }).sampled ?? m.now;
   // Only once the mix is made, so a mix its transport refuses pages nothing in.
   if (store !== undefined) paging.get(store)?.add(frames);
   const log: Entry[] = [];
@@ -180,9 +185,9 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         applyLog(s, worlds.of(s), log, setting.timestamp, EPS, dims);
         finish(s, setting.timestamp);
       }
-      if (setting.timestamp === m.now) {
+      if (setting.timestamp === time()) {
         seen = s;
-        seenAt = m.now;
+        seenAt = setting.timestamp;
       }
       return {};
     },
@@ -223,7 +228,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     0,
     (_p, subject, setting) => {
       // A read at another time sees the world as it stands; see the README.
-      if (setting.timestamp === m.now) fresh();
+      if (setting.timestamp === time()) fresh();
       const handle = live?.handles.get((subject as Body<O, H>).key);
       if (live === undefined || handle === undefined) return {};
       const b = worlds.of(live).getRigidBody(handle);
@@ -232,7 +237,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     { writes: ['position', 'rotation'] as (keyof O)[] },
   );
 
-  const now = () => (Number.isNaN(m.now) ? Number.NEGATIVE_INFINITY : m.now);
+  const now = () => (Number.isNaN(m.now) ? Number.NEGATIVE_INFINITY : time());
   // The role a voice plays as the mix reads its spec: its `role`, or a tag `roles` names.
   const roleTags = rest.roles;
   const roleIn = (spec: { role?: string; tags?: readonly string[] }) =>
@@ -293,12 +298,13 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   });
   const unseek = m.onSeek((s) => {
     if (closed) return;
+    const at = time();
     if (s.back) {
       taped = standOf(m.tape);
       advanced = undefined;
     } else {
       reconcile();
-      frames.pass(from, s.at, s.frame);
+      frames.pass(from, at, s.frame);
     }
     // What was logged after the frame kept is from a future the tape makes again.
     if (s.back) {
@@ -306,18 +312,18 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         if ((log[i] as Entry).seq > s.frame) log.splice(i, 1);
       frames.back(s.frame);
     }
-    from = s.at;
+    from = at;
     authored.move();
     // The holds and their speed as the frame sought left them, logged by the frame after it.
     const list = frames.list;
     let n = 0;
-    while (n < list.length && (list[n] as Frame).at <= s.at + EPS) n++;
+    while (n < list.length && (list[n] as Frame).at <= at + EPS) n++;
     const after = list[n];
     // With no frame after it, the seek is to the last frame, whose holds stand as they are.
     const held = frames.holdsAt(s.frame);
     if (held !== undefined) authored.adopt(held.holds, held.at);
     else if (after !== undefined)
-      authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? s.at, s.at));
+      authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? at, at));
     stale = m.seq !== readSeq;
     if (stale && worldVoice !== undefined && m.voices().includes(worldVoice)) read();
   });
@@ -332,7 +338,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     readPlayed = m.played;
     // A probe at this time, this one or an earlier one it reads again, found the world; none did
     // at a time before the world was cued.
-    live = worldVoice?.state !== 'done' && seenAt === m.now ? seen : undefined;
+    live = worldVoice?.state !== 'done' && seenAt === time() ? seen : undefined;
     // A seek plays on from a copy, so the world it played before is done with.
     worlds.keep(live);
   };
@@ -362,10 +368,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     // up from mix time 0 on its first step.
     if (closed || Number.isNaN(m.now)) return;
     if (worldVoice === undefined || worldVoice.state === 'done') {
-      stepFrom = m.now;
+      stepFrom = time();
       worldVoice = m.cue({ patch: world, subjects: [WORLD] });
     }
-    const at = m.now;
+    const at = time();
     const seq = m.seq;
     const made = reconcile();
     // On a frame where the tape made calls again, the world takes what the frame read first.
