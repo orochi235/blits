@@ -324,12 +324,20 @@ export function reflected(
   // r^k * (speed + cost) - cost, which gives the number of crossings made by dt.
   const cost = (r * (width / tau)) / (1 - r);
   const decay = -Math.log(r);
-  const k = Math.floor(Math.log1p((speed * travel) / cost) / decay);
-  const factor = Math.exp(-k * decay);
-  const after = Math.max(
-    0,
-    Math.min(width, tau * (factor * speed * travel + cost * Math.expm1(-k * decay))),
-  );
+  const gone = speed * travel;
+  let k = Math.max(1, Math.floor(Math.log1p(gone / cost) / decay));
+  let factor = Math.exp(-k * decay);
+  let on = tau * (factor * gone + cost * Math.expm1(-k * decay));
+  // The logarithms can round to one crossing either side of the count, which the distance past the
+  // last wall tells: a whole width more is the next wall met, and less than none is one not met yet.
+  const slack = 2 * Number.EPSILON * (width + tau * factor * gone);
+  const off = on >= width - slack ? 1 : on < -slack && k > 1 ? -1 : 0;
+  if (off !== 0) {
+    k += off;
+    factor = Math.exp(-k * decay);
+    on = tau * (factor * gone + cost * Math.expm1(-k * decay));
+  }
+  const after = Math.max(0, Math.min(width, on));
   const back = k % 2 === 1;
   walked.x = (back ? (v > 0 ? hi : lo) : wall) + (back ? -1 : 1) * Math.sign(v) * after;
   walked.v = (back ? -v : v) * factor * Math.exp(-dt / tau);

@@ -391,7 +391,10 @@ export interface Remap {
    * without turning back. For a function easing this is checked by sampling. Default: straight.
    */
   curve?: Easing;
-  /** How long a pass lasts on its own clock, ms. Default: the window's width. */
+  /**
+   * How long a pass lasts on its own clock, ms. Default: the window's width. 0 only for a window of
+   * one time, which the voice then holds with no end.
+   */
   length?: number;
 }
 

@@ -135,7 +135,7 @@ export function pull<I, O>(
 ): void {
   const restore = saveRead(this);
   if (restore === undefined) this.looked = true;
-  const kept = reading.kept;
+  const { kept, horizon } = reading;
   const outer = reading.mix;
   const resume = reading.copies !== null && !this.projecting ? readLive() : null;
   const sentVoice = this.sending.voice;
@@ -146,6 +146,7 @@ export function pull<I, O>(
   } finally {
     restore?.();
     reading.kept = kept;
+    reading.horizon = horizon;
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;

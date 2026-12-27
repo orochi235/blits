@@ -1,6 +1,6 @@
 import { passesOf, phaseOf } from '../../../engine/time/clock.js';
 import type { Remap } from '../../../types.js';
-import { CURVES, type Curve, curve, curveData, slopeAt } from './easing.js';
+import { CURVES, type Curve, curve, curveData, NEAREST, slopeAt } from './easing.js';
 import { forwardCurve } from './monotone.js';
 
 /** A `Remap` checked and filled in: its window's ends, a pass's length, and its curve, null for straight. */
@@ -34,6 +34,11 @@ export function remapFor(remap: Remap, duration: number, owner: boolean): Remapp
   if (!(length >= 0 && length < Number.POSITIVE_INFINITY))
     throw new RangeError(
       `blits: a remap's length is a finite number of ms, 0 or more, not ${length}`,
+    );
+  // A pass of 0 ms has no phase, and the clock takes a duration of 0 for one with no end.
+  if (length === 0 && from !== to && !owner)
+    throw new RangeError(
+      `blits: a remap's length of 0 is only for a window of one time, which it holds, not [${from}, ${to}]`,
     );
   const ease = remap.curve === undefined || remap.curve === 'linear' ? null : curve(remap.curve);
   if (owner) forward(from, to, length, ease);
@@ -102,28 +107,37 @@ export function childTime(r: Remapped, t: number): number {
 }
 
 /**
- * Inverts `childTime` at the edge where the owner's clock first reaches `s` in its direction.
+ * Inverts `childTime` at the edge where the owner's clock first reaches `s` in its direction: the
+ * first time that reads `s` or more, or with `backs` the last that reads `s` or less.
  */
 export function ownTime(r: Remapped, s: number, backs = false): number {
   if (Number.isNaN(s)) return s;
   if (s < r.from || (!backs && s === r.from)) return (s - r.from) / slope(r);
   if (s > r.to) return r.length + (s - r.to) / slope(r);
   const c = r.curve;
-  if (c === null) return ((s - r.from) / (r.to - r.from)) * r.length;
+  if (c === null) {
+    let t = ((s - r.from) / (r.to - r.from)) * r.length;
+    // Rounded short of `s`, or past it running back, it is taken on to the time that reads it.
+    const way = backs ? -1 : 1;
+    while ((childTime(r, t) - s) * way < 0) t += way * (t * Number.EPSILON || Number.MIN_VALUE);
+    return t;
+  }
   // A nondecreasing cubic reaches its endpoint only at the end, even when rounded samples
   // immediately before the end look equal to it.
   if (s === r.to && (backs || curveData(c)?.[0] === CURVES.bezier)) return r.length;
+  // In owner time, and by what the children read there: a share of the pass turned back into a time
+  // can round to one just short of a step.
+  const least = r.length * 2 ** -60;
   let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 60; i++) {
-    const mid = (lo + hi) / 2;
-    // In source time, as the children read it: `s` taken back to a share of the window would round
-    // off a plateau it was read from.
-    const at = sourceOf(r, mid);
+  let hi = r.length;
+  while (hi > least) {
+    const mid = lo + (hi - lo) / 2;
+    if (mid <= lo || mid >= hi) break;
+    const at = childTime(r, mid);
     if (at < s || (backs && at === s)) lo = mid;
     else hi = mid;
   }
-  return (backs ? lo : hi) * r.length;
+  return backs ? lo : hi;
 }
 
 /**
@@ -137,17 +151,22 @@ export function childSpeed(r: Remapped, t: number, back = false): number {
 
 /**
  * Whether an owner's children's clock stands still from its own time `t` on: along a flat stretch of
- * its curve, not where a bezier only comes to rest at an end.
+ * its curve, not where a bezier only comes to rest at an end, nor at a jump it takes as it leaves `t`.
  */
 export function childStands(r: Remapped, t: number, back: boolean): boolean {
-  if (r.curve === null || curveData(r.curve)?.[0] === CURVES.bezier) return false;
-  return childSpeed(r, t, back) === 0;
+  const c = r.curve;
+  if (c === null || curveData(c)?.[0] === CURVES.bezier || childSpeed(r, t, back) !== 0)
+    return false;
+  const u = t / r.length;
+  return c(u) === c(u + (back ? -NEAREST : NEAREST));
 }
 
 /**
  * The source time a voice cued with `remap` plays at `elapsed` ms on its own clock, as the mix reads
  * it: `elapsed` placed in a pass of the remap's length, run through its curve and laid along its
- * window. `duration` is the patch's, and `loop` the voice's. A host that keeps its own clock, such as
+ * window. `duration` is the patch's, and `loop` the voice's. Below 0 it gives what the voice's first
+ * frame shows, as `freeze: 'before'` does; with `loop: true`, where the passes before the first one
+ * would be, as a voice cued backward plays them. A host that keeps its own clock, such as
  * a timeline evaluated at a playhead, reads a remapped stretch of it with this.
  *
  * @category voice
@@ -159,7 +178,11 @@ export function sourceAt(
   loop: boolean | number = false,
 ): number {
   const r = remapFor(remap, duration, false);
-  return sourceOf(r, phaseOf(elapsed, r.length, passesOf(loop)));
+  const passes = passesOf(loop);
+  return sourceOf(
+    r,
+    phaseOf(Number.isFinite(passes) ? Math.max(0, elapsed) : elapsed, r.length, passes),
+  );
 }
 
 /**

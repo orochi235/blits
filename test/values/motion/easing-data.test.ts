@@ -127,6 +127,18 @@ it('tells a function’s steep start from a jump or a vertical one', () => {
   expect(startSlope((u) => (u > 0 ? -0.5 : 0))).toBe(-Infinity);
   expect(startSlope(Math.sqrt)).toBe(Infinity);
   expect(startSlope((u) => -Math.sqrt(u))).toBe(-Infinity);
+  for (const k of [0.01, 1e-4, -0.01])
+    expect(
+      startSlope((u) => k * Math.sqrt(u) + (1 - k) * u),
+      `${k}`,
+    ).toBe(k * Infinity);
+  for (const k of [0, 0.001, 1, 999, 1001, 50_000])
+    expect(
+      startSlope((u) => k * u),
+      `${k}`,
+    ).toBeCloseTo(k, 6);
+  // Only rounding at 0.
+  expect(startSlope((u) => u * u + 2e-16)).toBeCloseTo(0, 6);
 });
 
 it('solves a Bézier near its vertical endpoint rather than accepting small input error', () => {
@@ -160,4 +172,34 @@ it('gives a curve’s slope on the side asked, at and beside a corner, a jump an
   expect(slopeAt(ease, 0)).toBe(startSlope(ease));
   expect(slopeAt(ease, 1)).toBe(0);
   expect(slopeAt((u) => u * u, 0.5)).toBeCloseTo(1, 9);
+});
+
+describe('a function easing’s slope', () => {
+  const agree = (f: (u: number) => number, packed: Easing, at: number[]) => {
+    const own = curve(packed);
+    for (const u of at)
+      for (const back of [false, true])
+        expect(slopeAt(f, u, back), `${u} ${back}`).toBeCloseTo(slopeAt(own, u, back), 4);
+  };
+  const beside = [0, 0.3, 0.49995, 0.499999, 0.5, 0.500001, 0.50005, 0.7, 1];
+
+  it('is the one on the side asked, beside a corner', () => {
+    agree((u) => Math.max(0, 2 * u - 1), { linear: [0, [0, 0.5], 1] }, beside);
+  });
+  it('counts nothing for a jump', () => {
+    agree((u) => (u === 1 ? 1 : u >= 0.5 ? 0.5 : 0), { steps: 2 }, beside);
+    agree(
+      (u) => (u < 0.5 ? 0.5 * u : 0.5 + u / 2),
+      { linear: [0, [0.25, 0.5], [0.75, 0.5], 1] },
+      beside,
+    );
+    agree((u) => (u > 0 ? 0.5 + u / 2 : 0), { linear: [[0, 0], [0.5, 0], 1] }, [0, 0.2]);
+  });
+  it('is that of a smooth curve anywhere, and 0 only where it is flat', () => {
+    for (const u of [0, 0.2, 0.5, 0.999999, 1]) {
+      expect(slopeAt((v) => v ** 3, u, false)).toBeCloseTo(3 * u * u, 5);
+      expect(slopeAt((v) => v ** 3, u, true)).toBeCloseTo(3 * u * u, 5);
+    }
+    expect(slopeAt((v) => v * v, 0)).not.toBe(0);
+  });
 });

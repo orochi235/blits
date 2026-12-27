@@ -5,6 +5,7 @@ import type { Easing, LinearPoint, Mix, MixOptions } from '../../../../src/types
 import { curve } from '../../../../src/values/motion/easing/easing.js';
 import {
   childSpeed,
+  childStands,
   childTime,
   ownTime,
   remapFor,
@@ -73,6 +74,15 @@ describe('a voice remap', () => {
     n.cue({ patch: line, start: 0, loop: true, remap: { window: [250, 250], length: 100 } });
     expect(x(n, 30)).toBe(250);
     expect(x(n, 5000)).toBe(250);
+    for (const length of [undefined, 0]) {
+      const h = made();
+      h.cue({
+        patch: line,
+        start: 0,
+        remap: { window: [250, 250], ...(length === 0 && { length }) },
+      });
+      expect(x(h, 5000)).toBe(250);
+    }
   });
 
   it('runs at its rate through the window, and its pass length sets its passes', () => {
@@ -111,6 +121,24 @@ describe('a voice remap', () => {
       expect(x(m, t)).toBeCloseTo(sourceAt(remap, t, 1000, true), 9);
     const ease = curve('ease-in-out');
     expect(sourceAt(remap, 150, 1000)).toBeCloseTo(100 + ease(0.5) * 800, 9);
+  });
+
+  it('reads as sourceAt says before the start: frozen there, or in the pass before of an endless loop', () => {
+    const remaps = [
+      { window: [200, 600] },
+      { window: [600, 200], curve: { linear: [0.25, 1] } },
+    ] as const;
+    for (const remap of remaps) {
+      for (const loop of [false, 2] as const) {
+        const m = made();
+        m.cue({ patch: line, start: 1000, loop, freeze: 'before', remap });
+        expect(sourceAt(remap, -100, 1000, loop)).toBe(x(m, 900));
+        expect(x(m, 900)).toBe(remap.window[0] === 200 ? 200 : 500);
+      }
+      const m = made();
+      m.cue({ patch: line, start: 0, loop: true, rate: -1, remap });
+      expect(sourceAt(remap, -100, 1000, true)).toBeCloseTo(x(m, 100), 9);
+    }
   });
 
   it('agrees with play on a seek back and a read ahead', () => {
@@ -330,6 +358,44 @@ it('finds both edges of a plateau from the time its children read there', () => 
     }
 });
 
+it('takes an owner to the first time that reads each step, and running back to the last before it', () => {
+  // The double beside `t`, above it or below.
+  const beside = (t: number, way: number) => {
+    const bits = new BigInt64Array(1);
+    const at = new Float64Array(bits.buffer);
+    at[0] = t;
+    bits[0] = (bits[0] as bigint) + BigInt(way);
+    return at[0] as number;
+  };
+  let wrong = 0;
+  for (const steps of [1, 2, 3, 7, 10, 49, 300])
+    for (const length of [100, 1000, 333.3, 7])
+      for (const window of [
+        [0, 100],
+        [0.1, 0.7],
+        [-33.3, 1e6 / 7],
+      ] as const) {
+        const r = remapFor({ window, length, curve: { steps } }, 0, true);
+        const line = remapFor({ window, length }, 0, true);
+        for (let k = 1; k <= steps; k++) {
+          const s = childTime(r, ((k + 0.5) / steps) * length);
+          const before = childTime(r, ((k - 0.5) / steps) * length);
+          const on = ownTime(r, k === steps ? r.to : s);
+          if (
+            childTime(r, on) < (k === steps ? r.to : s) ||
+            childTime(r, beside(on, -1)) !== before
+          )
+            wrong++;
+          const back = ownTime(r, before, true);
+          if (childTime(r, back) !== before || childTime(r, beside(back, 1)) <= before) wrong++;
+          if (k === steps) continue;
+          if (childTime(line, ownTime(line, s)) < s) wrong++;
+          if (childTime(line, ownTime(line, s, true)) > s) wrong++;
+        }
+      }
+  expect(wrong).toBe(0);
+});
+
 it('gives a stepped owner no child speed at or beside a jump', () => {
   const r = remapFor({ window: [0, 1000], curve: { steps: 2 } }, 1000, false);
   for (const t of [499.95, 500, 500.05]) expect(childSpeed(r, t)).toBe(0);
@@ -347,6 +413,62 @@ it('gives an owner’s child speed by the side its clock runs on to, beside a co
   expect([-1, 0, 1000, 1001].map((t) => childSpeed(stepped, t))).toEqual([1, 0, 1, 1]);
   expect([-1, 0, 1000, 1001].map((t) => childSpeed(stepped, t, true))).toEqual([1, 1, 0, 1]);
 });
+
+it('tells an owner standing still by the side its clock runs on to, under a function curve as under points', () => {
+  const corner = [(u: number) => Math.max(0, 2 * u - 1), { linear: [0, [0, 0.5], 1] }] as Easing[];
+  for (const c of corner) {
+    const r = remapFor({ window: [0, 1000], curve: c }, 0, true);
+    expect([499, 500, 501].map((t) => childStands(r, t, false))).toEqual([true, false, false]);
+    expect([499, 500, 501].map((t) => childStands(r, t, true))).toEqual([true, true, false]);
+  }
+});
+
+const leaping = {
+  steps: { steps: 2 },
+  'a function': (u: number) => (u >= 1 ? 1 : u >= 0.5 ? 0.5 : 0),
+  'doubled points': {
+    linear: [
+      [0, 0, 0.5],
+      [0.5, 0.5, 1],
+      [1, 1],
+    ],
+  },
+} as unknown as Record<string, Easing>;
+for (const [name, c] of Object.entries(leaping)) {
+  it(`does not take an owner leaving by a jump for one standing still, under ${name}`, () => {
+    const r = remapFor({ window: [0, 1000], curve: c }, 0, true);
+    expect([0, 400, 500, 600].map((t) => childStands(r, t, false))).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect([400, 500, 600, 1000].map((t) => childStands(r, t, true))).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it(`leaves a child pending on a step its owner runs back off, under ${name}`, () => {
+    for (const at of [500, 1000]) {
+      const m = made();
+      const o = m.owns({ start: 0, remap: { window: [0, 1000], curve: c }, freeze: 'after' });
+      m.cue({ patch: clock, owner: o, start: 0 });
+      x(m, 0);
+      o.seek(at);
+      o.rate = -1;
+      const late = m.cue({ patch: line, owner: o, start: at });
+      expect(m.timing(late).state).toBe('never');
+      x(m, 0);
+      expect(late.state).toBe('pending');
+      x(m, 100);
+      // Off the first step its children's clock is back at 0, with nothing left to start.
+      expect(late.state).toBe(at === 500 ? 'done' : 'pending');
+    }
+  });
+}
 
 it('starts a child at the edge of an owner’s pass, whichever way a plateau there leaves it', () => {
   for (const c of [{ steps: 2 }, 'ease-in'] as Easing[]) {

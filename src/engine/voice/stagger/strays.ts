@@ -226,9 +226,23 @@ function recordChange<I, O, S>(
     if (to === undefined) return;
     if (to !== m) return changeAhead(to, id, motion, subject, change);
     const v = cuedById(m, id) ?? m.gone.find((g) => g.id === id);
-    const again: Change = change.at === undefined ? { ...change, taped: change } : { ...change };
-    again.wokeSeq = wakeFrame(change, m.seq);
-    ((v?.motion as typeof motion | undefined) ?? motion).change(subject, again);
+    const { slept } = change;
+    const again: Change =
+      change.at === undefined || slept !== undefined ? { ...change, taped: change } : { ...change };
+    const own = (v?.motion as typeof motion | undefined) ?? motion;
+    if (slept === undefined || m.syncing) {
+      again.wokeSeq = wakeFrame(change, m.seq);
+      own.change(subject, again);
+      return;
+    }
+    // A seek may land short of its wake, where it is asleep yet.
+    again.at = slept.at;
+    again.dozing = true;
+    delete again.wokeSeq;
+    own.change(subject, again);
+    m.dozed ??= [];
+    m.dozed.push({ ...slept, motion: own as never, subject: subject as never, change: again });
+    m.waking = true;
   });
 }
 
@@ -289,6 +303,8 @@ function changeAhead<I, O>(
     seq: to.seq,
     ord: change.ord,
     wokeSeq: wakeFrame(change, to.seq),
+    slept: change.slept,
+    asked: change.asked,
   };
   const transport = to.transport;
   const fresh = transport.aheadRuns?.get(motion);

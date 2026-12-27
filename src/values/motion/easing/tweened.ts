@@ -2,7 +2,7 @@ import { Ambient } from '../../../nest.js';
 import { type Curve, slopeAt } from './easing.js';
 
 /**
- * Whether an evaluation wants a tween's velocity, which costs up to two more reads of its easing. Only
+ * Whether an evaluation wants a tween's velocity, which costs a few more reads of its easing. Only
  * `read` asks for it; a mix and a retarget never use it.
  */
 export const slope = new Ambient(false);
@@ -47,7 +47,9 @@ export function eased(
   vo: Float64Array,
 ): boolean {
   const share = left(ease, u);
-  const rate = slope.now && u < 1 ? slopeAt(ease, u, backward.now) * (1000 / ms) : 0;
+  // Running back from its very end, it is on its way already.
+  const moves = slope.now && (u < 1 || (u === 1 && backward.now));
+  const rate = moves ? slopeAt(ease, u, backward.now) * (1000 / ms) : 0;
   for (let i = 0; i < n; i++) {
     const a = x0[x + i] as number;
     const goal = to[g + i] as number;

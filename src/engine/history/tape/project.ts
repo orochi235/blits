@@ -6,6 +6,7 @@ import type {
   Projection,
   TransportProjection,
 } from '../../../types.js';
+import type { Change } from '../../../values/motion/laws/stretch.js';
 import { owned } from '../../fold/blank.js';
 import { recount } from '../../fold/roles/roster.js';
 import { clone } from '../../mix/debug/clone.js';
@@ -40,6 +41,15 @@ import { hostAt, nextStamp } from './tape.js';
 export function projectStopped<I, O>(mix: Mixer<I, O>, options?: ProbeOptions): Projection<I, O> {
   const dropped = mix as unknown as Mixer<unknown, unknown>;
   return projectAll(mix.clock, mix.now, dropped, undefined, options).of<I, O, unknown>(mix);
+}
+
+/** Leaves out of a read ahead at `t` the motion changes its tape made in a sleep that ends later. */
+function stillAsleep(stood: Transport, t: number): void {
+  const wakes = (c: Change) => c.slept === undefined || c.slept.woke <= t;
+  for (const bySubject of stood.ahead.values())
+    for (const [subject, list] of bySubject)
+      if (!(list as Change[]).every(wakes))
+        bySubject.set(subject, (list as Change[]).filter(wakes));
 }
 
 /**
@@ -168,6 +178,7 @@ export function projectAll(
     earlier = new Map();
     stood = playAhead(transport, c, copies, t, earlier);
   }
+  stillAsleep(stood, t);
   stand?.(copies);
   const back = !ahead && kept ? cut : null;
   const playedThrough = transport.callsAhead ? transport.left?.t : undefined;
@@ -178,7 +189,10 @@ export function projectAll(
     for (const mix of transport.members)
       for (const d of mix.dozed ?? []) {
         const v = cuedById(copies.get(mix) ?? mix, d.id) ?? cuedById(mix, d.id);
-        const at = v === undefined ? undefined : motionWakeAt(d, v, t);
+        const { slept } = d.change;
+        // Still asleep at `t` where the mix, played on to there, had yet to wake.
+        if (slept !== undefined && t < slept.woke) continue;
+        const at = slept?.lands ?? (v === undefined ? undefined : motionWakeAt(d, v, t));
         if (at === undefined) continue;
         retimed ??= new Map();
         retimed.set(d.change, at);

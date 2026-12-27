@@ -1,3 +1,4 @@
+import { madeBy } from '../../../engine/history/then.js';
 import { reading } from '../../../engine/mix/signals/reading.js';
 import { absent } from '../../../engine/subject/numbers.js';
 import { Loans } from '../../../nest.js';
@@ -60,6 +61,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   c.seq = this.owner === null ? Number.NaN : this.owner.seq();
   c.early = this.owner?.early() === true;
   c.ord = ordOf(this, c.seq);
+  if (this.shape.calls) c.asked ??= {};
   const timeless = c.at === undefined;
   if (c.at === undefined) {
     const at = this.frame(subject);
@@ -91,6 +93,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
     seq: c.seq,
     ord: c.ord,
   };
+  if (c.asked !== undefined) made.asked = c.asked;
   if (c.at === undefined) c.taped ??= made;
   if (timeless && this.owner?.doze(this.ownerId, this, subject, c)) {
     c.taped = made;
@@ -186,14 +189,20 @@ export function dueTo<I>(this: Motions<I>, s: number): readonly Change[] | undef
 
 /**
  * Takes back every change made after frame `seq`: each subject plays from its earliest stretch
- * kept, with the changes made by then queued to be applied again.
+ * kept, with the changes made by then queued to be applied again. One made by then in a sleep that
+ * ended later waits as it did, and is answered, for its mix to wake again.
  */
-export function rewind<I>(this: Motions<I>, seq: number): void {
+export function rewind<I>(this: Motions<I>, seq: number): { subject: I; change: Change }[] {
+  const asleep: { subject: I; change: Change }[] = [];
   // The store forgets what came after the frame, and what is paged next is from a new future.
   this.paged = null;
   this.unrelease(seq);
-  for (let s = 0; s < this.numbers.size; s++)
-    if (this.numbers.subject(s) !== absent) this.cut(s, seq);
+  for (let s = 0; s < this.numbers.size; s++) {
+    const subject = this.numbers.subject(s);
+    if (subject === absent) continue;
+    for (const change of this.cut(s, seq)) asleep.push({ subject, change });
+  }
+  return asleep;
 }
 
 /** Moves a change made in a sleep, waiting or played, to voice ms `at`: its subject stood still till then. */
@@ -221,16 +230,27 @@ export function retime<I>(this: Motions<I>, subject: I, c: Change, at: number): 
   reading.moved++;
 }
 
-export function cut<I>(this: Motions<I>, s: number, seq: number): void {
+/** Takes back subject `s`'s changes made or woken after frame `seq`; answers those left asleep. */
+export function cut<I>(this: Motions<I>, s: number, seq: number): readonly Change[] {
   const older = this.older?.[s];
   const pending = this.pending?.[s];
   const current = this.latest(s);
   const currentChain = older === undefined ? [current] : [...older, current];
-  const by = (c: Change | undefined): boolean =>
-    c === undefined || c.seq === undefined || !(c.seq > seq);
+  const at = { seq, strict: false };
+  const by = (c: Change | undefined): boolean => c === undefined || madeBy(c, at);
   const stretches = currentChain.map((seg) => stretchThen(seg, by));
   const kept = stretches.filter((seg) => by(seg.change));
   const previous = pending?.filter(by);
+  // The tape makes again only what came after the frame, so one written by then stays with the patch.
+  const asleep: Change[] = [];
+  const sleeps = (c: Change | undefined): void => {
+    const slept = c?.slept;
+    if (c === undefined || slept === undefined || by(c) || (c.seq as number) > seq) return;
+    const { wokeSeq, ...was } = c;
+    asleep.push({ ...was, at: slept.at, dozing: true });
+  };
+  for (const seg of currentChain) sleeps(seg.change);
+  for (const c of pending ?? []) sleeps(c);
   const edited =
     kept.length !== currentChain.length || stretches.some((seg, i) => seg !== currentChain[i]);
   if (edited) {
@@ -245,10 +265,18 @@ export function cut<I>(this: Motions<I>, s: number, seq: number): void {
     }
     this.write(s, latest);
   }
-  if (pending !== undefined && previous?.length !== pending.length) {
-    (this.pending as (Change[] | undefined)[])[s] = previous?.length ? previous : undefined;
-    this.flag(s, PENDING, !!previous?.length);
+  if (asleep.length > 0 || (pending !== undefined && previous?.length !== pending.length)) {
+    const waiting = previous ?? [];
+    asleep.sort((p, q) => (p.seq as number) - (q.seq as number) || (p.ord ?? 0) - (q.ord ?? 0));
+    for (const c of asleep) {
+      if (c.at === undefined) waiting.push(c);
+      else this.queue(waiting, c, c.at);
+    }
+    this.pending ??= [];
+    this.pending[s] = waiting.length > 0 ? waiting : undefined;
+    this.flag(s, PENDING, waiting.length > 0);
   }
+  return asleep;
 }
 
 /** The stretch `change` releases from `seg` at `at`, for `subject` or one no longer numbered. */
@@ -316,14 +344,17 @@ function released<I>(
   const known = subject === absent ? (undefined as I) : subject;
   const put = change.x !== undefined && change.v === undefined;
   // One read of the bounds for both, since a per-subject callback may answer anew each time.
-  const box = motions.shape.bounds?.(xs, known);
+  const asked = change.asked;
+  const box = asked?.box ?? motions.shape.bounds?.(xs, known);
   const aimed = motions.aim(xs, vs, to, known, put, box);
-  const length =
-    change.releasedLength ?? (subject === absent ? ms : (motions.shape.ms?.(known) ?? 0));
+  const length = asked?.ms ?? (subject === absent ? ms : (motions.shape.ms?.(known) ?? 0));
   const seg: Segment = { at, ms: length, x0: xs, v0: vs, to: aimed, change };
   const edges = motions.shape.edges?.(xs, known, put, box);
   if (edges !== undefined) seg.edges = edges;
-  if (remember && motions.shape.ms !== undefined) change.releasedLength ??= length;
+  if (remember && asked !== undefined) {
+    asked.ms = length;
+    if (box !== undefined) asked.box = box;
+  }
   return seg;
 }
 
@@ -378,8 +409,13 @@ export function insert<I>(this: Motions<I>, s: number, seg: Segment): void {
   const list = this.older?.[s];
   const after = seg.at >= (this.runs[this.base(s) + RunField.AT] as number);
   // With nothing older kept and no horizon, `advance`'s prune would let the stretch this replaces
-  // go straight after.
-  if (after && list === undefined && reading.horizon === Number.POSITIVE_INFINITY) {
+  // go straight after. A release that calls the host may have queued a change landing on that one.
+  if (
+    after &&
+    list === undefined &&
+    !this.shape.calls &&
+    reading.horizon === Number.POSITIVE_INFINITY
+  ) {
     this.write(s, seg);
     return;
   }

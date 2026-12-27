@@ -261,10 +261,11 @@ export function unpack<I>(this: Motions<I>, subject: I, run: Run): void {
   if (run.pending !== undefined) {
     if (this.pending === null) this.pending = [undefined];
     this.pending[s] = run.pending.map((change) => {
-      const taped = change.taped;
-      return taped !== undefined && Object.isFrozen(taped)
-        ? { ...change, taped: { ...taped } }
-        : { ...change };
+      const { taped, asked } = change;
+      const own = { ...change };
+      if (asked !== undefined && Object.isFrozen(asked)) own.asked = { ...asked };
+      if (taped !== undefined && Object.isFrozen(taped)) own.taped = { ...taped, asked: own.asked };
+      return own;
     });
     this.flag(s, PENDING, true);
   }

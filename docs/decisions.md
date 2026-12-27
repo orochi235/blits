@@ -566,6 +566,17 @@ DevTools extension's are in their READMEs.
 - **A retarget's bend on a rotation is a turn** (2026-12-27, the agent's call, scour `core.motion.patch` D43): the rate it lacks,
   seen from the base, composes with the interpolated value, as a motion on a `quat` moves on the rotation vector from a
   base. Making each component's sum unit length again is weaker, since a large bend can pass near zero.
+- **A remap of length 0 over a window that moves is refused** (2026-12-27, scour `core.motion.easing.easing` D49): jumping
+  straight to `to` was the other choice. A duration of 0 means endless throughout the engine, and a loop of 0 ms passes has no
+  pass or phase to read. A window of one time keeps its length of 0, as the hold it is.
+- **`sourceAt` below 0 holds the first frame, except under `loop: true`** (2026-12-27, scour `core.motion.easing.easing` D53):
+  wrapping every time below 0 into the end of a pass was the old rule, and is what the engine does only for an endless loop
+  cued backward, the one voice whose clock plays there. One pass or a count of them starts at 0, as in the mix.
+- **A solved spring lands at its first still time, not the first one sampled** (2026-12-27, scour
+  `core.motion.laws.changes` D34): a stiff, lightly damped spring is within `settle` for less than a
+  ms at a time, and stepping by a ms passed over it. Past its energy bound the search goes from one
+  turning point of its distances and speeds to the next, where each can enter `settle` only once, so
+  no window is missed until 100,000 reads are spent; a spring still moving then is stepped on.
 
 ## Source layout
 

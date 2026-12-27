@@ -17,8 +17,9 @@ export const reading = {
   mix: null as { frame: number } | null,
   /**
    * The earliest voice time a read may still ask for; a patch keeping a history may drop what is
-   * older. Infinity where the mix keeps none, so only what plays now is kept. Set before a motion
-   * voice's read alone, so another patch finds whatever the last one left.
+   * older. Infinity where the mix keeps none, so only what plays now is kept. It belongs to the read
+   * that set it: a motion voice's own, or a lane fill or pull as a whole, which puts back what it found, so
+   * a callback that reads another mix or voice leaves its caller's as it was.
    */
   horizon: Number.POSITIVE_INFINITY,
   /**

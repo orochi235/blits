@@ -1,20 +1,28 @@
 import { rotationsOf } from '../../../engine/fold/vec/members.js';
 import { weightAhead } from '../../../engine/fold/weigh.js';
+import { copyState } from '../../../engine/history/history.js';
+import { sampleAheadRun, sampleThen } from '../../../engine/history/then.js';
 import type { Mixer } from '../../../engine/mix/mixer.js';
+import { reading } from '../../../engine/mix/signals/reading.js';
 import { phaseOf } from '../../../engine/time/clock.js';
 import { nowFor } from '../../../engine/time/now.js';
 import { clockSpeed, ownerReading } from '../../../engine/time/owner.js';
 import { slotOf } from '../../../engine/voice/records/chain.js';
 import { hasSample, weightAt } from '../../../engine/voice/records/everyone.js';
-import { keepAside, SampleSetting, unsent } from '../../../engine/voice/sample-setting.js';
+import {
+  keepAside,
+  SampleSetting,
+  stateFrom,
+  unsent,
+} from '../../../engine/voice/sample-setting.js';
 import { delayAhead } from '../../../engine/voice/stagger/delay.js';
 import { frameOf, unmet } from '../../../engine/voice/stagger/strays.js';
 import type { Voice } from '../../../engine/voice/voice.js';
 import type { Motion, Value } from '../../../types/motion.js';
 import type { Channel } from '../../../types.js';
 import { angularAt, rateAt } from '../../geometry/spin.js';
-import { RunFlag, type Segment } from '../laws/stretch.js';
 import { axes, motionOf } from '../motion.js';
+import type { Loan, Motions } from '../motions.js';
 import { remapSlope, sourceOf, sourcePhase } from './remap.js';
 import { backward, slope } from './tweened.js';
 
@@ -49,33 +57,26 @@ export function readOf<I, O>(
     let when = at ?? (off ? undefined : frameOf(mix, voice, subject));
     const beforeFrame = Number.isNaN(when);
     if (beforeFrame && (!handoff || !unframed(mix, voice, subject))) return undefined;
-    if (mix.projecting && voice.motionLoan !== undefined) {
-      const run = motion.freshRun(subject, false, voice.motionLoan);
-      const first = run.stretches[0] as Segment;
-      const t = when ?? Number.NaN;
-      if (Number.isNaN(t) && off) return undefined;
-      slope.within(true, () =>
-        motion.evaluateSegment(first, Number.isNaN(t) ? 0 : t, motion.xs, motion.vs),
-      );
-      return {
-        value: motion.valueOf(run.flags, motion.xs),
-        velocity: motion.valueOf(run.flags, motion.vs),
-      };
+    const now = nowFor(mix, voice);
+    if (beforeFrame) when = voice.elapsedAt(now);
+    const back = voice.directionAt(now) < 0;
+    const { ahead, aheadRuns } = reading;
+    if (mix.projecting) {
+      // A `replaces` cue the tape makes reads while it is played, before a probe has set these.
+      reading.ahead = mix.transport.ahead;
+      reading.aheadRuns = mix.transport.aheadRuns;
     }
-    if (at === undefined && !off && beforeFrame) {
-      if (motion.known(subject) === undefined) {
-        const run = motion.freshRun(subject, false);
-        const first = run.stretches[0] as Segment;
-        return run.flags & RunFlag.SCALAR
-          ? { value: first.x0[0] as number, velocity: first.v0[0] as number }
-          : { value: first.x0, velocity: first.v0 };
-      }
-      when = 0;
+    try {
+      const loan = mix.projecting ? voice.motionLoan : undefined;
+      const started = reading.aheadRuns?.get(motion)?.has(subject) === true;
+      if (loan !== undefined || started || (beforeFrame && motion.known(subject) === undefined))
+        return when === undefined ? undefined : freshRead(motion, subject, when, loan, back);
+      const { read } = patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined };
+      return backward.within(back, () => read.call(patch, subject, when));
+    } finally {
+      reading.ahead = ahead;
+      reading.aheadRuns = aheadRuns;
     }
-    const { read } = patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined };
-    return backward.within(voice.directionAt(nowFor(mix, voice)) < 0, () =>
-      read.call(patch, subject, when),
-    );
   }
   const velocity = patch.velocity;
   if (velocity === undefined || !patch.writes.some((key) => sameChannel(key, channel)))
@@ -84,10 +85,36 @@ export function readOf<I, O>(
 }
 
 /**
+ * What a motion reads at voice ms `t` on a subject it has not started, or one a read ahead starts
+ * with `loan`'s velocity: the run a probe would sample there, by the same order as `moved`, kept nowhere.
+ */
+function freshRead<I>(
+  motion: Motions<I>,
+  subject: I,
+  t: number,
+  loan: Loan<I> | undefined,
+  back: boolean,
+): Motion<Value> {
+  const ahead = reading.aheadRuns?.get(motion)?.get(subject);
+  const cut = reading.back ?? { seq: Number.POSITIVE_INFINITY, strict: false };
+  const flags = slope.within(true, () =>
+    backward.within(back, () =>
+      ahead === undefined
+        ? sampleThen(motion, subject, t, cut, loan)
+        : sampleAheadRun(motion, subject, t, ahead),
+    ),
+  );
+  const value = motion.valueOf(flags, motion.xs);
+  // Before its first stretch it stands at its start.
+  if (t < 0) motion.vs.fill(0);
+  return { value, velocity: motion.valueOf(flags, motion.vs) };
+}
+
+/**
  * Whether `voice` starts on `subject` at this very moment and no frame has played it there yet: cued
  * now with no start ahead or stagger delay, before the frame that would meet the subject. Now, for a
- * voice an owner holds, is where the owner's clock reads. Such a voice is read at its first stretch's start, so a `replaces` cued in the same moment takes the
- * velocity it starts at rather than none.
+ * voice an owner holds, is where the owner's clock reads. Such a voice is read where its clock
+ * opens, so a `replaces` cued in the same moment takes the velocity it starts at rather than none.
  */
 function unframed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): boolean {
   if (voice.subjects.has(subject) || !mix.aims(voice, subject)) return false;
@@ -99,8 +126,9 @@ function unframed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): boole
 /**
  * A function patch's reading on `channel` at voice ms `at`, else the latest frame: `at`'s value and
  * `velocity`'s, the latter in units per second of the patch's own time turned into units per
- * second of voice time by how fast that time runs there. Called with a setting of its own, whose
- * `state` is the subject's as of its latest step, whose `send` goes nowhere, and whose new
+ * second of voice time by how fast that time runs there. At an edge the velocity is asked for on the
+ * side the clock leaves by: running back over a loop's seam, at the end of the pass before. Called with a setting of its own, whose
+ * `state` is a copy of the subject's as of its latest step, whose `send` goes nowhere, and whose new
  * `keep` entries last only for the read.
  */
 function fnRead<I, O>(
@@ -129,25 +157,33 @@ function fnRead<I, O>(
   const u = phaseOf(elapsed, duration, voice.passes);
   const source = remap === null ? elapsed : sourceOf(remap, u);
   const phase = remap === null ? u : sourcePhase(source, patch.duration);
+  // Which side of an edge the clock leaves by, for all that is asked of the way it moves.
+  const back = voice.directionAt(now) < 0;
+  const past = raw > voice.span || (raw === voice.span && !back);
+  // Held on its last frame, as a remap holds a subject past its passes though a later one's stagger
+  // keeps the voice on, or running back, on its first.
+  const ended =
+    (past && (voice.freezesAfter || remap !== null)) || (raw === 0 && back && !voice.beginless);
+  // Running back onto a loop's seam, it goes on into the pass before.
+  const seam = back && !ended && u === 0 && duration > 0 && duration < Number.POSITIVE_INFINITY;
   // How many ms of the patch's own time one ms of voice time plays: none while it is frozen.
-  // A remap holds a subject past its passes too, though a later one's stagger keeps the voice on.
-  const ended = raw >= voice.span && (voice.freezesAfter || remap !== null);
   let speed = !ended && elapsed === raw ? 1 : 0;
-  if (remap !== null && speed !== 0) {
-    const back = voice.directionAt(now) < 0;
-    // Running back onto a loop's seam, it goes on into the pass before.
-    const on = back && u === 0 && (elapsed > 0 || voice.beginless) ? 1 : u;
-    speed = !(duration > 0) ? 0 : remapSlope(remap, on, back) / duration;
-  }
+  if (remap !== null && speed !== 0)
+    speed = !(duration > 0) ? 0 : remapSlope(remap, seam ? 1 : u, back) / duration;
   const keep = keepAside(held === undefined ? voice.ownKept : held.kept);
   const lag = held?.delay ?? delayAhead(mix, voice, subject, true);
   const setting = new SampleSetting(voice.setting.host, keep, unsent);
   setting.timestamp = now;
   setting.place(voice, elapsed);
-  const state = first ? patch.state?.(subject) : held?.state;
+  let own: { state: unknown } | undefined;
+  const state = (): unknown => {
+    own ??= { state: held?.state === undefined ? undefined : copyState(voice, held.state) };
+    return own.state;
+  };
+  if (first) own = { state: patch.state?.(subject) };
   setting.weight =
     lastWeight(mix, voice, subject) ?? weightAhead(mix, voice, subject, lag, keep, state);
-  setting.state = state;
+  stateFrom(setting, state);
   setting.lag = lag;
   const sampled = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
     channel
@@ -155,8 +191,14 @@ function fnRead<I, O>(
   if (!isValue(sampled)) return undefined;
   // Copied now: the patch may write its velocity into the same array.
   const value = typeof sampled === 'number' ? sampled : [...sampled];
+  let leaving = phase;
+  if (seam) {
+    if (remap !== null) setting.elapsed = sourceOf(remap, 1);
+    leaving = remap === null ? 1 : sourcePhase(setting.elapsed, patch.duration);
+    setting.pass--;
+  }
   const rate = (
-    velocity.call(patch, phase, subject, setting as never) as Partial<Record<keyof O, Value>>
+    velocity.call(patch, leaving, subject, setting as never) as Partial<Record<keyof O, Value>>
   )[channel];
   if (rate === undefined) return undefined;
   return {
@@ -185,7 +227,7 @@ const isValue = (v: unknown): v is Value =>
  * mix time by how fast its clock runs through its rate and its owners', unscaled by its weight or
  * fade; a voice done, held by an owner, aiming elsewhere, writing another channel,
  * playing a patch with no velocity, not yet reaching the subject, or `gone` from it lends nothing.
- * `scalar` says whether every reading was a number.
+ * `scalar` says whether every reading was a number. `made` holds the readings `channelUnder` took.
  */
 export function velocityUnder<I, O>(
   mix: Mixer<I, O>,
@@ -194,6 +236,7 @@ export function velocityUnder<I, O>(
   channel: keyof O,
   below = Number.POSITIVE_INFINITY,
   gone?: (voice: Voice<I, O>, subject: I) => boolean,
+  made?: ReadonlyMap<Voice<I, O>, Motion<Value>>,
 ): Under | undefined {
   let sum: number[] | undefined;
   let first: number[] | undefined;
@@ -201,10 +244,11 @@ export function velocityUnder<I, O>(
   const rotations = rotationsOf(mix.kit[channel] as Channel<unknown>);
   for (const v of mix.cued) {
     if (v.id >= below) break;
-    if (gone?.(v, subject) || !lends(mix, v, subject, tag)) continue;
-    const fade = v.parts?.get(subject);
-    if (fade !== undefined && fade.at + fade.over <= nowFor(mix, v)) continue;
-    const read = readOf(mix, v, subject, channel, undefined, Number.isFinite(below));
+    if (gone?.(v, subject)) continue;
+    const read =
+      made === undefined
+        ? lentBy(mix, v, subject, tag, channel, Number.isFinite(below))
+        : made.get(v);
     if (read === undefined) continue;
     const vel = axes(read.velocity);
     scalar &&= typeof read.velocity === 'number';
@@ -223,6 +267,21 @@ export function velocityUnder<I, O>(
     }
   }
   return sum === undefined ? undefined : { sum, scalar, rotations, first };
+}
+
+/** What `voice` lends `subject` on `channel` at the latest frame; undefined where it lends nothing. */
+function lentBy<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  tag: string,
+  channel: keyof O,
+  handoff: boolean,
+): Motion<Value> | undefined {
+  if (!lends(mix, voice, subject, tag)) return undefined;
+  const fade = voice.parts?.get(subject);
+  if (fade !== undefined && fade.at + fade.over <= nowFor(mix, voice)) return undefined;
+  return readOf(mix, voice, subject, channel, undefined, handoff);
 }
 
 /** What `velocityUnder` sums. */
@@ -259,27 +318,30 @@ export function lends<I, O>(
 }
 
 /**
- * The one channel the voices `tag` gathers on `subject` could lend velocity on: a motion's, or a
- * function patch's with a `velocity`. Undefined where none could; a throw where they could on two.
+ * The one channel the voices `tag` gathers on `subject` lend velocity on at the latest frame, a motion's
+ * or a function patch's with a `velocity`, with what each reads there. Undefined where none does; a throw
+ * where they do on two.
  */
-export function channelUnder<I, O>(mix: Mixer<I, O>, subject: I, tag: string): keyof O | undefined {
+export function channelUnder<I, O>(
+  mix: Mixer<I, O>,
+  subject: I,
+  tag: string,
+): { channel: keyof O; made: Map<Voice<I, O>, Motion<Value>> } | undefined {
   let channel: keyof O | undefined;
+  const made = new Map<Voice<I, O>, Motion<Value>>();
   for (const v of mix.cued) {
-    if (!lends(mix, v, subject, tag)) continue;
-    const patch = v.patch;
-    const could =
-      motionOf(patch) !== undefined
-        ? patch.writes.slice(0, 1)
-        : patch.velocity !== undefined
-          ? patch.writes
-          : [];
-    for (const c of could) {
+    const { patch } = v;
+    if (patch.velocity === undefined && motionOf(patch) === undefined) continue;
+    for (const c of patch.writes) {
+      const read = lentBy(mix, v, subject, tag, c as keyof O, false);
+      if (read === undefined) continue;
       if (channel !== undefined && !sameChannel(c, channel))
         throw new Error(
           `blits: the voices tagged ${tag} move ${String(channel)} and ${String(c)}; name the channel to read`,
         );
       channel = c as keyof O;
+      made.set(v, read);
     }
   }
-  return channel;
+  return channel === undefined ? undefined : { channel, made };
 }

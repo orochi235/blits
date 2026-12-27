@@ -69,6 +69,13 @@ function logHypot(a: number, b: number): number {
 
 type Interval = readonly [number, number];
 
+/**
+ * Whether `low` is no higher than `high`, or higher by no more than rounding `terms` leaves. Two
+ * limits worked out apart that meet at one phase can round past each other, and it is still there.
+ */
+const reaches = (low: number, high: number, terms: number): boolean =>
+  low <= high + 8 * Number.EPSILON * terms;
+
 /** First phase in a half-period where every independent axis is within both thresholds. */
 export function stillPhase(
   w: number,
@@ -84,23 +91,27 @@ export function stillPhase(
     const direction = (v[i] as number) / w;
     const a = Math.hypot(position, direction);
     if (a <= Math.min(settle, speed)) continue;
-    const lo = Math.acos(Math.min(1, settle / a));
-    const hi = Math.asin(Math.min(1, speed / a));
-    if (!(lo <= hi)) return Infinity;
+    // It is still somewhere only where both limits at once reach as far as it swings.
+    if (!reaches(1, (settle / a) ** 2 + (speed / a) ** 2, 1)) return Infinity;
+    let lo = Math.acos(Math.min(1, settle / a));
+    let hi = Math.asin(Math.min(1, speed / a));
+    if (lo > hi) lo = hi = Math.atan2(speed, settle);
     const phase = Math.atan2(direction, position);
     const allowed: Interval[] = [];
     for (const start of [lo, Math.PI - hi]) {
       const begin = (phase + start + Math.PI) % Math.PI;
       const end = begin + (hi - lo);
       allowed.push([begin, Math.min(end, Math.PI)]);
-      if (end >= Math.PI) allowed.push([0, end - Math.PI]);
+      // The half-period's ends are one phase, which rounding can put at either.
+      if (reaches(Math.PI, end, Math.PI)) allowed.push([0, Math.max(0, end - Math.PI)]);
+      if (reaches(begin, 0, Math.PI)) allowed.push([Math.PI, Math.PI]);
     }
     const next: Interval[] = [];
     for (const [a0, a1] of common)
       for (const [b0, b1] of allowed) {
         const first = Math.max(a0, b0);
         const last = Math.min(a1, b1);
-        if (first <= last) next.push([first, last]);
+        if (reaches(first, last, Math.PI)) next.push([first, Math.max(first, last)]);
       }
     if (next.length === 0) return Infinity;
     common = merged(next);
@@ -117,7 +128,7 @@ function merged(intervals: Interval[]): Interval[] {
   const out: Interval[] = [];
   let [start, end] = intervals[0] as Interval;
   for (const [a, b] of intervals) {
-    if (a <= end) {
+    if (reaches(a, end, Math.PI)) {
       end = Math.max(end, b);
       continue;
     }
@@ -152,17 +163,25 @@ export function stillLengthPhase(
     sine += a * b;
   }
   // The position and scaled-speed squares swing in opposite directions around the same center.
-  const low = center - (speed / unit) ** 2;
-  const high = (settle / unit) ** 2 - center;
-  if (low <= cosine && cosine <= high) return 0;
+  const within = (settle / unit) ** 2;
+  const slow = (speed / unit) ** 2;
+  const low = center - slow;
+  const high = within - center;
   const radius = Math.hypot(cosine, sine);
-  if (low > high || low > radius || high < -radius) return Infinity;
+  // Each limit rounds against its own terms, so a huge one never excuses the other.
+  if (
+    !reaches(2 * center, within + slow, 2 * center) ||
+    !reaches(low, radius, center) ||
+    !reaches(-radius, high, center)
+  )
+    return Infinity;
+  if (low <= cosine && cosine <= high) return 0;
   const angle = Math.atan2(sine, cosine);
   const wrap = (phase: number) => (phase < 0 ? phase + 2 * Math.PI : phase);
   return (
     Math.min(
-      wrap(angle + Math.acos(Math.min(1, high / radius))),
-      wrap(angle - Math.acos(Math.max(-1, low / radius))),
+      wrap(angle + Math.acos(Math.max(-1, Math.min(1, high / radius)))),
+      wrap(angle - Math.acos(Math.max(-1, Math.min(1, low / radius)))),
     ) / 2
   );
 }

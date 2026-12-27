@@ -46,6 +46,7 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
   lanes.filling = true;
   const lookups = lanes.lookups;
   const inputs = reading.inputs;
+  const horizon = reading.horizon;
   try {
     lanes.fills++;
     lanes.owed.begin(lanes.fills);
@@ -125,6 +126,7 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
     lanes.filledVersion = Number.NaN;
     throw error;
   } finally {
+    reading.horizon = horizon;
     lanes.filling = false;
     lanes.late.length = 0;
   }
@@ -544,8 +546,10 @@ export function call<I, O>(
   }
   const kept = reading.kept;
   host.ready(voice, subject, rec);
-  if (this.keeps) host.horizon(voice, delay);
-  else reading.horizon = Number.POSITIVE_INFINITY;
+  if (voice.motion !== undefined) {
+    if (this.keeps) host.horizon(voice, delay);
+    else reading.horizon = Number.POSITIVE_INFINITY;
+  }
   const delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
   if (voice.unchecked) checkWrites(voice, delta);
   // What `contribution` leaves on the record, so a probe on the general path this frame reuses it.

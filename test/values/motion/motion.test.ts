@@ -1062,6 +1062,71 @@ it('reflects through more than 256 crossings without stopping early', () => {
   expect(p.read(a, 10000)?.value).toBeCloseTo(0.5);
 });
 
+describe('a reflecting glide read as it meets a wall', () => {
+  const read = (
+    from: number,
+    velocity: number,
+    bounds: [number, number],
+    reflect: number,
+    at: number,
+  ) => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const p = glide<Part, Pose>('x', {
+      from,
+      velocity,
+      ms: 1000,
+      bounds,
+      edge: { reflect },
+      settle: 0,
+    });
+    m.cue({ patch: p });
+    m.sync(0);
+    m.probe(a);
+    return p.read(a, at) as { value: number; velocity: number };
+  };
+
+  it('has turned back from it, whichever wall it is', () => {
+    const at = 1000 * Math.log(2);
+    const low = read(0.3125, 1, [0, 0.3125], 0.625, at);
+    expect(low.value).toBeCloseTo(0, 12);
+    expect(low.velocity).toBeCloseTo(0.1953125, 12);
+    const high = read(0, -1, [0, 0.3125], 0.625, at);
+    expect(high.value).toBeCloseTo(0.3125, 12);
+    expect(high.velocity).toBeCloseTo(-0.1953125, 12);
+    // A hair before, it is still on its way there.
+    expect(read(0.3125, 1, [0, 0.3125], 0.625, at - 1e-6).velocity).toBeCloseTo(-0.3125, 6);
+    expect(read(0.3125, 1, [0, 0.3125], 0.625, at + 1e-6).velocity).toBeCloseTo(0.1953125, 6);
+  });
+
+  it('has turned back at every later one, as a walk from wall to wall does', () => {
+    const ahead: unknown[] = [];
+    for (const r of [0.5, 0.625, 0.9])
+      for (const width of [0.03125, 0.09375, 1])
+        for (const v0 of [0.5, 2, 7]) {
+          // It turns at the upper wall at release. Crossing takes its width off the speed, under a
+          // friction of 1 a second, and each wall keeps `r` of what is left.
+          let speed = v0 * r;
+          let left = 1;
+          let toward = -1;
+          for (let hit = 1; hit < 9 && speed > width; hit++) {
+            left *= (speed - width) / speed;
+            speed = (speed - width) * r;
+            toward = -toward;
+            const at = -1000 * Math.log(left);
+            const wall = toward > 0 ? 0 : width;
+            const met = read(width, v0, [0, width], r, at);
+            expect(met.value).toBeCloseTo(wall, 9);
+            if (met.value === wall && Math.sign(met.velocity) !== toward)
+              ahead.push([r, width, v0, hit]);
+            const later = read(width, v0, [0, width], r, at + 1e-6);
+            expect(later.velocity).toBeCloseTo(toward * speed, 6);
+          }
+        }
+    expect(ahead).toEqual([]);
+  });
+});
+
 it('holds an unprobed subject’s retarget until a sleeping mix wakes', () => {
   const m = mix<Part, Pose>(K);
   const a = { id: 'a' };

@@ -52,7 +52,31 @@ export interface Change {
    */
   dozing?: boolean;
   wokeSeq?: number;
-  releasedLength?: number;
+  /** For one made in a sleep that has ended, how it waited and where its wake put it. */
+  slept?: Slept;
+  /**
+   * What the host's callbacks answered as its stretch was released, one object with the tape's copy, so
+   * the stretch made again is the one play made. Absent where the shape calls none.
+   */
+  asked?: Asked;
+}
+
+/** A change's wait in a sleep, kept past its wake for a seek back to between the two. */
+export interface Slept {
+  /** The voice that slept, and its elapsed then. */
+  id: number;
+  elapsed: number;
+  /** Its time before the wake, as `Change.at` was. */
+  at: number | undefined;
+  /** The mix time of the wake, and the voice ms it counts from since. */
+  woke: number;
+  lands: number;
+}
+
+/** What a release asked the host: a tween's length, and a glide's bounds. Empty until released. */
+export interface Asked {
+  ms?: number;
+  box?: Bounds;
 }
 
 /** A record of a motion patch's history leaving memory, at a mix time and frame. */

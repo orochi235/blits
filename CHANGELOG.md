@@ -16,6 +16,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   probe could read, and a voice cued in a role of that name read as one more member of the blend. `OutlineVoice.blend` is the same
   number for every member of one blend and different for any other, so group a blend's members by it.
 
+- **A `remap` with `length: 0` over a window that moves throws.** A length of 0 has no end, so the voice held the window's first time
+  forever and never reached its last. Give it a length above 0. A window of one time still takes 0, given or by default.
+
 ### Changed
 
 - **`KeyFace.channel` takes only a channel that can hold any number, and `along` only one that holds an array of numbers.** A
@@ -52,6 +55,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   shape of a bound.
 
 ### Fixed
+
+- **A motion change made by a release's own callback, on a patch sampled on no mix, lands on the stretch playing at its time.** The
+  stretch before the release was let go of first, so a `set` made in `ms` for an earlier time headed for the later target.
 
 - **`of` on a transport's projection says a mix is not there at the time read.** It said the mix was not on the transport, though a
   dropped one can be read at an earlier time.
@@ -215,6 +221,59 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A `replaces` cue is refused where another voice that replaces plays the same motion patch on its subject and either took a
   velocity there.** The later cue wrote over what the earlier had taken, so a voice started without the speed of the one it replaced.
   Two parts of one arc did this as two cues did. Give each a patch of its own.
+
+- **A retarget under a function easing that leaves 0 vertically by a little stays unbent.** One such as `0.01 * Math.sqrt(u) + 0.99 * u` was
+  taken to start at a slope of a few hundred, and the bend to match it threw the value thousands of units the wrong way.
+
+- **A function easing's slope is read on the side the clock runs on to, and a jump in it adds nothing.** At a corner a `read` of a tween
+  or a remapped voice gave the average of both sides, whichever way it ran, and beside a jump a speed thousands of times too high. A
+  function easing now reads as the `linear` or `steps` easing of the same shape does.
+
+- **A tween read at exactly its end while its clock runs back gives the speed it leaves there with.** It read 0, so a `read` at a
+  backward tween's start, and a `replaces` cued then, took no velocity from it.
+
+- **A child placed on a step of its owner's `remap` starts where `marks` says it does.** Under `{ steps: 3 }` the time given for a step
+  could round to just before it, when the child's clock had yet to take it.
+
+- **`sourceAt` before the start gives the window's first frame, for one pass or a set number of them.** It gave a time near the end of the
+  window, as if the playhead had come round. With `loop: true` it still reads the pass before, as a voice cued backward does.
+
+- **A child does not start on a step its owner's `remap` is running back off.** The step's speed of 0 was taken for the clock standing
+  still, so the child played for a moment from a time its owner was already leaving.
+
+- **A `replaces` cue takes the speed of a tween cued in the same moment, and of any motion cued then with a `seek`.** Read before its first
+  frame, a tween gave 0 and a sought motion the speed of its start, where a probe in between gave the right one.
+
+- **A projection past a recorded `replaces` cue hands on the speed the replaced motion has after its own recorded retargets.** It read
+  the replaced motion as if none had been made, so the replacement set off at another speed than in play.
+
+- **A function patch running back gives the speed of the side it leaves an edge by.** At its own end under a `remap` or `freeze: 'after'` it
+  read 0, at a loop's seam its `velocity` was asked at the start of a pass where the clock goes into the end of the one before, and
+  back at its start, held on its first frame, it still read as moving. A `replaces` cued there takes the right speed too.
+
+- **A `read` of a function patch gives its callbacks a copy of the subject's `state`.** An `at` that fills an array it keeps in its state wrote
+  the pose of the time read into the pose on screen. The copy is the patch's own `clone` where it has one, and is made only if a
+  callback asks for `state`.
+
+- **`mix.velocity` with no `channel` goes by the voices that lend at this frame.** A voice of the tag still waiting to start on another
+  channel, inside its stagger, or faded out of the subject made it throw for a channel, though only one voice had a velocity to give.
+
+- **A retarget, set or push the tape makes again keeps the `ms` and `bounds` it was given in play.** Both callbacks were asked again on
+  a seek back and forward, and by `project`, so a tween whose length had since changed showed another pose at the same time.
+
+- **A seek back to before a mix woke puts a retarget, set or push made in that sleep back to waiting for the wake.** On a voice whose
+  clock stood still the set showed at once, where `project` of the same frame showed none. A seek on from there lands it where play
+  did, and a new sync wakes it then.
+
+- **A motion keeps its earlier stretches for history where its `ms`, `bounds` or easing reads another mix.** The read inside left word that
+  no history was kept, so the change landing around it wrote over the stretch before, and a `read` or `project` of an earlier time
+  gave the new one.
+
+- **A solved spring lands the first time it is still.** `solveSpring`'s `landsIn` and `at` stepped by a millisecond near the end, so a stiff, lightly damped spring, within `settle` for less than that on each swing, landed a swing or more late.
+
+- **A reflecting glide read as it meets a wall has turned back from it.** A `glide` with `edge: { reflect }` could be at a wall still moving into it, by a rounding in how many walls it had met, and a push that took its velocity there set off the wrong way.
+
+- **An undamped spring still at one moment of its swing lands there.** Where its distance and speed come within `settle` together at a single phase, or several axes do, `solveSpring`'s `landsIn` could round past it and answer Infinity.
 
 ## 3.1.1
 

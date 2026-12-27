@@ -337,6 +337,7 @@ describe('a retarget from the current pose under an easing with no starting slop
     [{ bezier: [0, 1, 0, 1] } as const],
     [{ steps: 4 } as const],
     ['linear' as const],
+    [(u: number) => 0.01 * Math.sqrt(u) + 0.99 * u],
   ])('stays between where it was and where it goes, with %j', (ease) => {
     const m = mix<typeof s, P>(K1, { lanes: false });
     const mover = m.cue({

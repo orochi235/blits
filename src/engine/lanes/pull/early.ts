@@ -79,8 +79,8 @@ export class Early<I> {
     for (let i = 0; i < waiting; i++) {
       const change = (list as Change[])[i] as Change;
       refs[r + Ref.WAITING + i] = change;
-      // The length its release asks the patch for, which a later release may answer anew.
-      nums[from + run.stride + i] = change.releasedLength ?? Number.NaN;
+      // NaN where no release has asked the host for it, as `putBack` leaves it again.
+      nums[from + run.stride + i] = change.asked?.ms ?? Number.NaN;
     }
     this.numsEnd = end;
     this.refsEnd = r + Ref.WAITING + waiting;
@@ -162,7 +162,11 @@ export class Early<I> {
       list.length = 0;
       for (let i = 0; i < waiting; i++) {
         const change = refs[r + Ref.WAITING + i] as Change;
-        if (Number.isNaN(this.nums[from + run.stride + i])) delete change.releasedLength;
+        const asked = change.asked;
+        if (asked !== undefined && Number.isNaN(this.nums[from + run.stride + i])) {
+          delete asked.ms;
+          delete asked.box;
+        }
         list.push(change);
       }
     }

@@ -1,7 +1,11 @@
+import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { standingAt } from '../../../../src/engine/history/tape/project.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import type { Voice } from '../../../../src/engine/voice/voice.js';
 import type { Easing, Handle, Mix, Patch } from '../../../../src/index.js';
+import { readOf } from '../../../../src/values/motion/easing/velocity.js';
 import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
@@ -89,6 +93,47 @@ describe('mix.velocity', () => {
     expect(m.velocity(a, { tag: 'k', channel: 'x' })).toBe(across.read(a)?.velocity);
     expect(m.velocity(a, { tag: 'k', channel: 'y' })).toBe(up.read(a)?.velocity);
     expect(m.velocity(a, { tag: 'k', channel: 'p' })).toBeUndefined();
+  });
+
+  it('goes by the voices that lend at this frame to find the channel', () => {
+    const a = { id: 'a' };
+    const others: Record<string, (m: Mix<Part, Pose>) => unknown> = {
+      'waiting to start': (m) => m.cue({ patch: flung(9, 'y'), tags: ['k'], start: 1000 }),
+      'inside its stagger': (m) =>
+        m.cue({ patch: flung(9, 'y'), subjects: [a], tags: ['k'], stagger: () => 1000 }),
+      'faded out of': (m) => {
+        const h = m.cue({ patch: flung(9, 'y'), subjects: [a, { id: 'b' }], tags: ['k'] });
+        h.fade({ over: 0, subject: a });
+      },
+    };
+    for (const [name, other] of Object.entries(others)) {
+      const m = mix<Part, Pose>(K);
+      m.sync(0);
+      const h = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+      other(m);
+      frame(m, 0, a);
+      frame(m, 50, a);
+      expect(m.velocity(a, { tag: 'k' }), name).toBe(h.read(a)?.velocity);
+      expect(m.velocity(a, { tag: 'k', channel: 'y' }), name).toBeUndefined();
+      // Cued and not yet read, it lends none either.
+      m.cue({ patch: flung(9, 'y'), subjects: [a], tags: ['k'] });
+      expect(m.velocity(a, { tag: 'k' }), name).toBe(h.read(a)?.velocity);
+      m.probe(a);
+      expect(() => m.velocity(a, { tag: 'k' }), name).toThrow('name the channel to read');
+    }
+  });
+
+  it('asks a function patch for its speed once to find its channel and sum it', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    let asked = 0;
+    const p = patch<Part, Pose>(100, (u) => ({ x: u }), {
+      writes: ['x'],
+      velocity: () => ({ x: ++asked }),
+    });
+    m.cue({ patch: p, subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    expect(m.velocity(a, { tag: 'k' })).toBe(1);
   });
 
   it('answers a vec channel axis by axis', () => {
@@ -528,6 +573,50 @@ describe('beside a corner or a jump of a linear easing', () => {
     expect(at(1000)).toBeCloseTo(150, 9);
   });
 
+  it('reads a tween at its very end by the way its clock runs', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const cases: [Easing, number][] = [
+      ['linear', 100],
+      [{ bezier: [0.5, 0.25, 0.5, 0.75] }, 50],
+      [corner as never, 150],
+      [{ steps: 2 }, 0],
+    ];
+    for (const [ease, back] of cases) {
+      const h = m.cue({ patch: from0(ease), subjects: [a] });
+      frame(m, 0, a);
+      expect(h.read(a, 1000)).toEqual({ value: 100, velocity: 0 });
+      h.rate = -1;
+      expect(h.read(a, 1000)?.value).toBe(100);
+      expect(h.read(a, 1000)?.velocity).toBeCloseTo(back, 9);
+      expect(h.read(a, 1001)?.velocity).toBeCloseTo(0, 9);
+    }
+    const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 1000, ease: 'linear' });
+    const n = mix<Part, Pose>(K);
+    const h = n.cue({ patch: p, subjects: [a] });
+    frame(n, 0, a);
+    frame(n, 250, a);
+    p.to(a, 100);
+    frame(n, 300, a);
+    h.rate = -1;
+    expect(h.read(a, 1250)).toEqual({ value: 100, velocity: 100 });
+  });
+
+  it('reads a function easing as its linear twin, in a tween and in a remap', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const bent = m.cue({ patch: from0((u) => Math.max(0, 2 * u - 1)), subjects: [a] });
+    const steps = (u: number) => (u === 1 ? 1 : u >= 0.5 ? 0.5 : 0);
+    const held = m.cue({ patch: ramp(1000), subjects: [a], remap: { curve: steps } });
+    frame(m, 0, a);
+    expect(bent.read(a, 500)?.velocity).toBeCloseTo(200, 6);
+    expect(held.read(a, 500)).toEqual({ value: 50, velocity: 0 });
+    bent.rate = -1;
+    held.rate = -1;
+    expect(bent.read(a, 500)?.velocity).toBe(0);
+    expect(held.read(a, 500)).toEqual({ value: 50, velocity: 0 });
+  });
+
   it('lends a child none while its owner’s stepped clock stands still, from its start on', () => {
     const m = mix<Part, Pose>(K);
     const a = { id: 'a' };
@@ -672,5 +761,198 @@ describe('a read before the first probe', () => {
     expect(m.drain()).toEqual([]);
     m.probe(a);
     expect(h.weightOf(a)).toBe(0.1);
+  });
+});
+
+describe('a motion replaced in the moment it was cued', () => {
+  const a = { id: 'a' };
+  const motions: Record<string, () => Patch<Part, Pose>> = {
+    'a linear tween': () => tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: 'linear' }),
+    'an eased tween': () =>
+      tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: { bezier: [0.5, 1, 0.5, 1] } }),
+    'a spring': () => flung(400),
+  };
+  for (const [name, make] of Object.entries(motions))
+    for (const seek of [undefined, 100])
+      it(`lends what it would once probed: ${name}${seek ? ', sought' : ''}`, () => {
+        const lent = (probed: boolean, known: boolean) => {
+          const m = mix<Part, Pose>(K);
+          m.sync(0);
+          const p = make();
+          if (known) {
+            m.cue({ patch: p, subjects: [a] });
+            m.probe(a);
+          }
+          m.cue({ patch: p, subjects: [a], tags: ['k'], seek });
+          expect(m.velocity(a, { tag: 'k' })).toBeUndefined();
+          if (probed) m.probe(a);
+          const next = m.cue({ patch: flung(0), subjects: [a], replaces: 'k' });
+          m.probe(a);
+          return next.read(a, 0)?.velocity as number;
+        };
+        const want = lent(true, false);
+        expect(Math.abs(want)).toBeGreaterThan(10);
+        expect(lent(false, false)).toBe(want);
+        expect(lent(false, true)).toBe(want);
+      });
+});
+
+it('hands on a replacement’s speed in a projection as in play, its retarget counted', () => {
+  const a = { id: 'a' };
+  const m = mix<Part, Pose>(K, { history: { ms: 1e4, every: 50, tape: createHistory } });
+  const thrown = flung(400);
+  const first = flung(0);
+  const played: number[] = [];
+  for (let t = 0; t <= 400; t += 10) {
+    m.sync(t);
+    if (t === 0) m.cue({ patch: thrown, subjects: [a], tags: ['k'] });
+    if (t === 100) m.cue({ patch: first, subjects: [a], tags: ['j'], replaces: 'k' });
+    if (t === 60) thrown.to(a, 300);
+    if (t === 200) first.to(a, -500);
+    if (t === 300) m.cue({ patch: flung(0), subjects: [a], replaces: 'j' });
+    played.push(m.probe(a).x);
+  }
+  m.seek(150);
+  m.probe(a);
+  for (const t of [160, 250, 350, 400])
+    expect(m.project(t).probe(a).x, `${t}`).toBeCloseTo(played[t / 10] as number, 9);
+  // Cued again in the projection, it starts there with what it takes, and takes its retarget too.
+  m.seek(50);
+  m.probe(a);
+  const ahead = standingAt(m as unknown as Mixer<Part, Pose>, 250) as Mixer<Part, Pose>;
+  const next = ahead.cued.find((v) => v.spec.replaces === 'k') as Voice<Part, Pose>;
+  const read = readOf(ahead, next, a, 'x', 150);
+  expect(read?.value).toBeCloseTo(played[25] as number, 9);
+});
+
+describe('a function patch at an edge its clock runs back from', () => {
+  const a = { id: 'a' };
+  const rising = patch<Part, Pose>(1000, (u) => ({ x: 100 * u * u }), {
+    writes: ['x'],
+    velocity: (u) => ({ x: 200 * u }),
+  });
+  /** What a voice at `at` running back reads, as its handle, its tag, and a voice replacing it have it. */
+  const speeds = (spec: Record<string, unknown>, at: number) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const h = m.cue({ patch: rising, subjects: [a], tags: ['k'], rate: -1, seek: at, ...spec });
+    m.probe(a);
+    const read = h.read(a);
+    const tagged = m.velocity(a, { tag: 'k' });
+    const next = m.cue({ patch: flung(0), subjects: [a], replaces: 'k' });
+    m.probe(a);
+    const all = [read?.value, read?.velocity, tagged, next.read(a, 0)?.velocity] as number[];
+    return all.map((n) => Math.round(n * 1e9) / 1e9);
+  };
+  const straight = { remap: { window: [0, 1000] } };
+  it.each([
+    ['its end, remapped', straight, 1000, 100],
+    ['its end, freezing after', { freeze: 'after' }, 1000, 100],
+    ['a loop’s seam', { loop: true }, 2000, 0],
+    ['a loop’s seam, remapped', { loop: true, ...straight }, 2000, 0],
+    ['a counted loop’s seam', { loop: 3 }, 1000, 0],
+    ['0 in an endless loop', { loop: true }, 0, 0],
+  ])('leaves %s at the speed it has inside', (_, spec, at, value) => {
+    expect(speeds(spec, at)).toEqual([value, 200, -200, -200]);
+  });
+
+  it('is asked for its velocity in the pass it goes into, and its value in the one it shows', () => {
+    const seen: unknown[] = [];
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const patched = patch<Part, Pose>(
+      100,
+      (u, _s, { pass, elapsed }) => {
+        seen.push(['at', u, pass, elapsed]);
+        return { x: u };
+      },
+      {
+        writes: ['x'],
+        velocity: (u, _s, { pass, elapsed }) => {
+          seen.push(['velocity', u, pass, elapsed]);
+          return { x: 1 };
+        },
+      },
+    );
+    const remap = { window: [20, 60] } as const;
+    const h = m.cue({ patch: patched, subjects: [a], loop: true, rate: -1, seek: 80, remap });
+    m.probe(a);
+    seen.length = 0;
+    h.read(a);
+    expect(seen).toEqual([
+      ['at', 0.2, 2, 20],
+      ['velocity', 0.6, 1, 60],
+    ]);
+  });
+
+  it('lends none once back at its start, held on its first frame', () => {
+    const m = mix<Part, Pose>(K);
+    const b = { id: 'b' };
+    const h = m.cue({
+      patch: ramp(1000),
+      subjects: [a, b],
+      stagger: (s) => (s === a ? 100 : 0),
+      freeze: 'before',
+    });
+    frame(m, 0, a, b);
+    frame(m, 200, a, b);
+    h.rate = -1;
+    frame(m, 300, a, b);
+    expect(h.read(a)).toEqual({ value: 0, velocity: 0 });
+    expect(h.read(b)?.velocity).toBe(100);
+  });
+});
+
+describe('a read of a function patch with state', () => {
+  const a = { id: 'a' };
+  const filling = (clone?: (s: { out: number[] }) => { out: number[] }) =>
+    patch<Part, Pose, { out: number[] }>(
+      1000,
+      (u, _s, { state }) => {
+        state.out[0] = 100 * u;
+        return { p: state.out };
+      },
+      {
+        writes: ['p'],
+        state: () => ({ out: [0, 0] }),
+        velocity: (_u, _s, { state }) => ({ p: [state.out[0] as number, 1] }),
+        ...(clone && { clone }),
+      },
+    );
+
+  it('fills a copy of it, one for both callbacks, and leaves the live one and its pose alone', () => {
+    let copies = 0;
+    const own = (s: { out: number[] }) => {
+      copies++;
+      return { out: [...s.out] };
+    };
+    for (const clone of [undefined, own]) {
+      const m = mix<Part, Pose>(K);
+      const h = m.cue({ patch: filling(clone), subjects: [a], tags: ['k'] });
+      frame(m, 0, a);
+      m.sync(100);
+      const pose = m.probe(a).p;
+      expect(h.read(a, 300)).toEqual({ value: [30, 0], velocity: [30, 1] });
+      expect(pose).toEqual([10, 0]);
+      expect(m.probe(a).p).toEqual([10, 0]);
+      expect(h.read(a)).toEqual({ value: [10, 0], velocity: [10, 1] });
+      expect(m.velocity(a, { tag: 'k' })).toEqual([10, 1]);
+      expect(m.probe(a).p).toEqual([10, 0]);
+    }
+    expect(copies).toBe(3);
+  });
+
+  it('copies none a callback does not ask for', () => {
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({
+      patch: patch<Part, Pose, { f: () => void }>(1000, (u) => ({ x: 100 * u }), {
+        writes: ['x'],
+        state: () => ({ f: () => {} }),
+        velocity: () => ({ x: 100 }),
+      }),
+      subjects: [a],
+    });
+    frame(m, 0, a);
+    expect(h.read(a, 500)).toEqual({ value: 50, velocity: 100 });
   });
 });

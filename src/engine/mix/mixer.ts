@@ -1051,9 +1051,11 @@ export class Mixer<I, O> implements Mix<I, O> {
   velocity(subject: I, query: VelocityQuery<O>): Value | undefined {
     this.readDepth++;
     try {
-      const channel = query.channel ?? channelUnder(this, subject, query.tag);
+      const { tag } = query;
+      const one = query.channel === undefined ? channelUnder(this, subject, tag) : undefined;
+      const channel = query.channel ?? one?.channel;
       if (channel === undefined) return undefined;
-      const under = velocityUnder(this, subject, query.tag, channel);
+      const under = velocityUnder(this, subject, tag, channel, undefined, undefined, one?.made);
       if (under === undefined) return undefined;
       return under.scalar ? (under.sum[0] as number) : rateOf(under);
     } finally {
