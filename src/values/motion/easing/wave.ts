@@ -76,6 +76,15 @@ export interface WavePlan {
 /** A wave's options as a patch carries them. */
 type Taken<O> = NonNullable<Patch<unknown, O>['wave']>;
 
+/**
+ * Where in its cycle a wave is at `phase`, in cycles: the travel wraps before the start is added, as
+ * the GPU's does, so a backward wave rounds to the same side of a jump on both.
+ */
+export function cycleAt(plan: WavePlan, phase: number): number {
+  const travel = phase * plan.cycles;
+  return travel - Math.floor(travel) + plan.start;
+}
+
 /** Each patch's plan, by the patch: two that share one options object each read it for themselves. */
 const plans = new WeakMap<object, WavePlan>();
 
@@ -170,7 +179,7 @@ export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, 
     // A copy of the patch carries this `at` with a `wave` of its own, which it is read by.
     function at(this: Patch<I, O, void>, phase) {
       const plan = this?.wave == null || this.wave === opts ? own : (wavePlanOf(this) as WavePlan);
-      const unit = waveAt(plan.shape, phase * plan.cycles + plan.start);
+      const unit = waveAt(plan.shape, cycleAt(plan, phase));
       const out: Record<string, number> = {};
       for (let i = 0; i < plan.writes.length; i++)
         put(

@@ -323,3 +323,20 @@ it('refuses a kit channel its map only inherits, for `wave` and for a copy alike
   expect(() => mix<unknown, { x: number }>(kit({ x: pulse })).cue({ patch: copy })).toThrow(says);
   expect(() => copy.at(0, {}, undefined as never)).toThrow(says);
 });
+
+it('turns a backward square at its midpoint, where the GPU turns it', () => {
+  const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
+  const patch = wave<unknown, Bob>(1000, {
+    shape: 'square',
+    cycles: -1,
+    phase: 0.7,
+    depth: { x: 2 },
+  });
+  m.cue({ patch, start: 0 });
+  const at = (t: number) => {
+    m.sync(t);
+    return m.probe({}).x;
+  };
+  // Backward, the second half of the cycle comes first, and its midpoint still belongs to it.
+  expect([at(199), at(200), at(201)]).toEqual([-2, -2, 2]);
+});

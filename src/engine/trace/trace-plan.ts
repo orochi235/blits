@@ -5,7 +5,7 @@ import {
   stepsOf,
   straight,
 } from '../../values/motion/easing/easing.js';
-import { waveAt, wavePlanOf } from '../../values/motion/easing/wave.js';
+import { cycleAt, waveAt, wavePlanOf } from '../../values/motion/easing/wave.js';
 import { UNDER } from '../../values/motion/laws/closed.js';
 import { landing } from '../../values/motion/laws/solve.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -291,7 +291,7 @@ function shapeOf<I, O>(
       at(time(base));
       at(time(base + duration));
       if (shape === 'sine') {
-        const x = (t: number): number => cycles * clampWeight((own(t) - base) / duration) + start;
+        const x = (t: number) => cycleAt(waved, clampWeight((own(t) - base) / duration));
         bent.push([time(base), time(base + duration), (t) => waveAt('sine', x(t))]);
         continue;
       }

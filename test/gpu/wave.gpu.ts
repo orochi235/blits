@@ -122,3 +122,11 @@ test('a wave adds its start phase after reducing a large integral cycle position
     ],
     [500],
   ));
+
+test('a backward square turns at its midpoint on the side the CPU does', (d) =>
+  agree(
+    d,
+    [{ opts: { shape: 'square', cycles: -1, phase: 0.7, depth: { v: 2 } } }],
+    [190, 200, 210],
+    true,
+  ));

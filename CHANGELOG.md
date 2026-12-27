@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A backward `square` or `saw` wave jumps at the same time on the CPU and the GPU.** The CPU added the starting phase
+  before it wrapped the cycle, which could round to the other side of the jump and write the far peak for a frame.
+
 - **`wave` reads its options by name, so ones a class gives through getters count,** as they did for a copy of the patch. It
   spread the object, which dropped an inherited `shape`, `cycles`, or `phase`. A copy whose `wave.kit` only inherits a
   channel is now refused, as `wave` refuses it.
