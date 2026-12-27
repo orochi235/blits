@@ -322,8 +322,8 @@ export interface Mix<I, O, H = unknown> {
    * Cues an arc, an owner holding three parts that hand over in order. On its clock {@link ArcSpec.enter | `enter`} plays,
    * then {@link ArcSpec.active | `active`} for the {@link ArcSpec.hold | `hold`}, then {@link ArcSpec.exit | `exit`}, each a voice or several layered. Its marks are its
    * own: `start` as the enter begins, `in` once both its enter and its own fade-in finish,
-   * `coast` as the hold ends and `out` as the exit begins, which are one time unless a fade begins
-   * sooner, and `end` as the exit ends, where it leaves and {@link ArcHandle.done | `done`}
+   * `coast` as the hold ends and `out` as the exit begins, which are one time (a fade begun
+   * before the hold ends gives `out` alone), and `end` as the exit ends, where it leaves and {@link ArcHandle.done | `done`}
    * resolves. While the hold is open, `coast`, `out` and `end` are unknown until `release` fixes
    * them. Each part shows its first and last frames through the blends either side of it, and a
    * part left out leaves its time to the one before it. Its {@link ArcHandle.fade | `fade`} takes it out from what it

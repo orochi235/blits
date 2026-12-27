@@ -73,8 +73,8 @@ export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freez
    * - Before the exit shows at any weight, the fade skips it. `out` is at the fade's start, and the
    *   arc never coasts.
    * - In the first half of the {@link ArcSpec.blend | `blend`} into the exit, the exit plays through
-   *   the fade. `out` is at the fade's start, and `coast` stays at the hold's end where the arc
-   *   lasts that long.
+   *   the fade. `out` is still at the fade's start, and the arc never coasts, as the hold did not run
+   *   out before the fade began.
    * - From the hold's end on, the exit plays through the fade, and `out` and `coast` both stay at the
    *   hold's end.
    *
