@@ -36,6 +36,12 @@ export interface TransportOptions {
 export interface TransportProjection {
   /** Mix time: the time every mix is read at, not a host timestamp. */
   readonly timestamp: number;
+  /**
+   * One mix's reading. It takes every mix on the transport now and, for a read back with history, a
+   * mix dropped at or after the frame read: so a dropped mix reads at or before the frame of its
+   * drop, not after it. Throws for any other. {@link Transport.has | `has`} does not tell which, as
+   * it speaks of the frame the transport stands at, not of the time read.
+   */
   of<I, O, H>(mix: Mix<I, O, H>): Projection<I, O>;
 }
 

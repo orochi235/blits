@@ -268,7 +268,8 @@ export function projectAll(
     of<I, O, H>(mix: Mix<I, O, H>): Projection<I, O> {
       const key = mix as unknown as Mixer<unknown, unknown>;
       const copy = copies.get(key) as Mixer<I, O> | undefined;
-      if (copy === undefined) throw new Error('blits: that mix is not on this transport');
+      if (copy === undefined)
+        throw new Error('blits: that mix is not on this transport at the time read');
       const stages = earlier?.get(key);
       // A subject asked about is read at every stop first, in order, so the state it carries
       // crosses each event as a frame there would carry it.
