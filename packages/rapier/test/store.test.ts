@@ -12,7 +12,7 @@ import {
   physics,
   physicsStore,
 } from '../src/index.js';
-import { at, FRAME } from './scenes.js';
+import { at, FRAME, memory } from './scenes.js';
 
 /** A store that keeps each record only as JSON text, so anything but plain data is lost or throws. */
 function jsonStore(): HistoryStore & { size(): number; frames(): Paged[] } {
@@ -407,3 +407,71 @@ it('reuses an existing physics store wrapper', () => {
   const wrapped = physicsStore(jsonStore());
   expect(physicsStore(wrapped)).toBe(wrapped);
 });
+
+it.each(['blits-rapier frames', 'blits-rapier holds', 'blits-rapier branch'])(
+  'pages %s again after a store write that threw',
+  async (subject) => {
+    let failed = 0;
+    const run = async (failing: boolean) => {
+      const held = memory();
+      const store: HistoryStore = {
+        ...held,
+        page(out) {
+          if (failing && failed === 0 && out.some((r) => String(r.subject).startsWith(subject))) {
+            failed++;
+            throw new Error('over quota');
+          }
+          held.page(out);
+        },
+      };
+      const sim = physics<Pose2>(kit<Pose2>(channels2), {
+        rapier: R2,
+        gravity: [0, 0],
+        history: { ms: 200, every: 50, tape, store },
+      });
+      const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5).setMass(1));
+      let force = 0;
+      ball.drive({
+        patch: patch<object, Pose2>(0, () => ({ force: [force, 0] }), { writes: ['force'] }),
+      });
+      const hold = () =>
+        ball.cue({
+          patch: patch<object, Pose2>(100, (p) => ({ position: [p, 1] }), { writes: ['position'] }),
+          role: sim.role,
+        });
+      let shift = 0;
+      const play = (from: number, to: number) => {
+        for (let f = from; f <= to; f++) {
+          force = f % 7;
+          try {
+            sim.sync(at(f) + shift);
+          } catch (e) {
+            expect(String(e)).toContain('over quota');
+          }
+        }
+      };
+      play(0, 1);
+      hold();
+      play(2, 6);
+      // A call ahead of the seek back makes what it leaves a branch.
+      ball.impulse([0, 2]);
+      play(7, 8);
+      sim.mix.seek(at(4));
+      shift += at(8) - at(4);
+      ball.impulse([0, 1]);
+      play(5, 60);
+      const paged = await held.load(0);
+      const kinds = paged.filter((r) => String(r.subject).startsWith(subject));
+      await sim.mix.prepare(at(20));
+      sim.mix.seek(at(20));
+      const b = (sim.world() as unknown as R2.World).getRigidBody(0);
+      const state = [b.translation().x, b.translation().y, b.linvel().x];
+      sim.close();
+      return { kinds: kinds.map((r) => [r.subject, r.seq, r.data]), state };
+    };
+    const want = await run(false);
+    expect(want.kinds.length).toBeGreaterThan(0);
+    expect(await run(true)).toEqual(want);
+    expect(failed).toBe(1);
+  },
+);

@@ -13,3 +13,14 @@ export function snapshot<T>(value: T, seen = new WeakMap<object, object>()): T {
   }
   return copy as T;
 }
+
+/**
+ * Copies a rigid body's description, all but its `userData`: that is the host's own, of any kind,
+ * and Rapier keeps it by reference.
+ */
+export function snapshotBody(desc: unknown): unknown {
+  const seen = new WeakMap<object, object>();
+  const { userData } = (desc ?? {}) as { userData?: unknown };
+  if (typeof userData === 'object' && userData !== null) seen.set(userData, userData);
+  return snapshot(desc, seen);
+}

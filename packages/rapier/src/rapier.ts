@@ -1,3 +1,5 @@
+import { quat, type Vec } from '@msb235/blits';
+
 /** A vector as Rapier takes and gives it: `z` in 3D only. */
 export interface RapierVector {
   x: number;
@@ -8,6 +10,8 @@ export interface RapierVector {
 /** What blits-rapier uses of a Rapier rigid body, in either build. */
 export interface RapierBody {
   readonly handle: number;
+  /** The host's own, from the body's description. Rapier's snapshot of a world leaves it out. */
+  userData?: unknown;
   translation(): RapierVector;
   /** Local center of mass. Custom wrapper bodies may omit it when the origin is the center. */
   localCom?(): RapierVector;
@@ -184,21 +188,31 @@ const three: Dims = {
   },
 };
 
-/** The angular velocity turning `before` into `now` over `dt` ms, both `[x, y, z, w]`. */
+const channel = quat();
+
+/**
+ * The angular velocity turning `before` into `now` over `dt` ms, both `[x, y, z, w]`, the way round
+ * the `rotation` channel turns. Which way that is at a half turn is the channel's to say, so this
+ * reads the pose it gives halfway, a quarter turn away at most.
+ */
 function spin(now: readonly number[], before: readonly number[] | undefined, dt: number): number[] {
   if (before === undefined || dt <= 0) return [0, 0, 0];
-  const [ax, ay, az, aw] = now as [number, number, number, number];
-  const [bx, by, bz, bw] = before as [number, number, number, number];
-  // now · conj(before), taken the short way round: the turn in world axes, as Rapier's angvel is.
-  let x = bw * ax - bx * aw + by * az - bz * ay;
-  let y = bw * ay - by * aw + bz * ax - bx * az;
-  let z = bw * az - bz * aw + bx * ay - by * ax;
-  let w = bw * aw + bx * ax + by * ay + bz * az;
-  if (w < 0) [x, y, z, w] = [-x, -y, -z, -w];
+  const [bx, by, bz, bw] = before as Vec<4>;
+  const out = channel.lerp(before as Vec<4>, now as Vec<4>, 0.5);
+  const [ax, ay, az, aw] = out;
+  // halfway · conj(before): half the turn in world axes, as Rapier's angvel is.
+  const x = bw * ax - bx * aw + by * az - bz * ay;
+  const y = bw * ay - by * aw + bz * ax - bx * az;
+  const z = bw * az - bz * aw + bx * ay - by * ax;
+  const w = bw * aw + bx * ax + by * ay + bz * az;
   const s = Math.hypot(x, y, z);
   if (s < 1e-12) return [0, 0, 0];
-  const k = (2 * Math.atan2(s, w)) / s / (dt / 1000);
-  return [x * k, y * k, z * k];
+  const k = (4 * Math.atan2(s, w)) / s / (dt / 1000);
+  // The channel's array is a new one, so it holds the answer in its first three and spares another.
+  out[0] = x * k;
+  out[1] = y * k;
+  out[2] = z * k;
+  return out;
 }
 
 /** The 3D build where the module has `Vector3`, else the 2D. */

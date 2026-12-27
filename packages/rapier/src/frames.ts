@@ -24,6 +24,9 @@ export interface Frame {
   shared?: true;
 }
 
+/** Writes records to a history store. What it is given stays in memory until it returns, so one that throws is tried again. */
+type Page = (records: readonly Paged[]) => void;
+
 /**
  * Each frame's pushes at its mix time. A seek replays steps on what the host reads now, so the
  * world reads the pushes of the frame that caused each step from here instead: the first frame
@@ -82,27 +85,33 @@ export class FrameLog implements Pages {
    * A paused run ages in host time while its mix time stands still, from when a store gave a hold
    * back. Of those played at one host time it keeps the newest 32.
    */
-  forgetPaused(at: number, host: number, newest: number): Paged[] {
-    const records: Paged[] = [];
+  forgetPaused(at: number, host: number, newest: number, page?: Page): void {
+    const gone: number[] = [];
     for (const [seq, h] of this.bySeq) {
       if (h.at !== at) continue;
       if (h.host >= host - this.ms && (h.restored || h.host !== host || seq + 32 > newest))
         continue;
-      this.bySeq.delete(seq);
-      records.push({ mix: this.name, stream: 'host', subject: HOLDS, seq, at, data: h.holds });
+      gone.push(seq);
     }
-    return records;
+    this.dropHolds(gone, page);
   }
 
-  forgetHolds(t: number): Paged[] {
-    const records: Paged[] = [];
-    if (this.fresh()) return records;
-    for (const [seq, { at, holds }] of this.bySeq) {
-      if (at >= t) continue;
-      this.bySeq.delete(seq);
-      records.push({ mix: this.name, stream: 'host', subject: HOLDS, seq, at, data: holds });
-    }
-    return records;
+  forgetHolds(t: number, page?: Page): void {
+    if (this.fresh()) return;
+    const gone: number[] = [];
+    for (const [seq, { at }] of this.bySeq) if (at < t) gone.push(seq);
+    this.dropHolds(gone, page);
+  }
+
+  private dropHolds(seqs: readonly number[], page?: Page): void {
+    if (seqs.length === 0) return;
+    page?.(
+      seqs.map((seq) => {
+        const { at, holds } = this.bySeq.get(seq) as { at: number; holds: Holds };
+        return { mix: this.name, stream: 'host', subject: HOLDS, seq, at, data: holds };
+      }),
+    );
+    for (const seq of seqs) this.bySeq.delete(seq);
   }
 
   readonly ours = (r: Paged): boolean =>
@@ -160,6 +169,17 @@ export class FrameLog implements Pages {
       else hi = mid;
     }
     return lo;
+  }
+
+  /** The times of the frames logged after `from` and before `to`, earliest first. */
+  between(from: number, to: number): number[] {
+    const times: number[] = [];
+    for (let n = this.lowerBound((frame) => frame.at <= from); n < this.list.length; n++) {
+      const { at } = this.list[n] as Frame;
+      if (at >= to) break;
+      times.push(at);
+    }
+    return times;
   }
 
   /** Whether a frame is logged within `eps` of `t`. */
@@ -226,7 +246,7 @@ export class FrameLog implements Pages {
   }
 
   /** Lets go of the branches aside that forked before `t`, which a seek from memory no longer reaches. */
-  forget(t: number, page?: (records: readonly Paged[]) => void): void {
+  forget(t: number, page?: Page): void {
     if (this.fresh()) return;
     for (const [key, kept] of this.aside) {
       if (kept.from >= t) continue;
@@ -278,22 +298,24 @@ export class FrameLog implements Pages {
   }
 
   /**
-   * Takes out the frames older than `t`, but the last of them, which a step at `t` may still read.
+   * Lets go of the frames older than `t`, but the last of them, which a step at `t` may still read.
    * None go while a seek may still use what a load brought back, which replays from them.
    */
-  takeBefore(t: number): Frame[] | undefined {
-    if (this.fresh()) return undefined;
+  forgetBefore(t: number, page?: Page): void {
+    if (this.fresh()) return;
     const list = this.list;
     let old = 0;
     while (old < list.length - 1 && (list[old + 1] as Frame).at < t) old++;
-    return old > 0 ? list.splice(0, old) : undefined;
+    if (old === 0) return;
+    page?.(this.paged(list.slice(0, old)));
+    list.splice(0, old);
   }
 
   /**
    * Frames as the store keeps them. It has one record per subject and `seq`, so the subject of a
    * one whose `seq` is another frame's too ends in its time.
    */
-  paged(frames: readonly Frame[]): Paged[] {
+  private paged(frames: readonly Frame[]): Paged[] {
     return frames.map(({ at, seq, ...data }) => ({
       mix: this.name,
       stream: 'host',

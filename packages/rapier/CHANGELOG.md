@@ -4,6 +4,48 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `rapier-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- The `gravity` array is copied when `physics` is called. Writing to it before the first step changed the world's gravity.
+- Calling `step` before the mix's first sync does nothing. Several such calls logged frames with no time, and the first
+  real step could take the empty controls of one of them in place of a drive's force.
+- A `body` call that throws, as when the mix's `reduce` does, no longer leaves a body in the world that nothing can
+  drop.
+- The docs for `world()` say when a seek keeps a change made to the world directly. They said every seek loses it,
+  where one that replays from a copy made after the change keeps it.
+- A history store whose `page` throws once no longer loses the pushes, goals, and holds it was given. They stay in
+  memory and are paged on the next frame.
+- Under a `grid`, a mix's or its transport's, a frame between two grid marks shows the world, where `world()` was
+  `undefined` and every body went to its rest. A frame's drives push the steps that frame takes, and an impulse lands on
+  the step after the time the grid rounds to, as a cue does.
+- `world()` answers while the mix's `gain` is 0, as when a demo settles on losing focus. It was `undefined` until the
+  gain rose, so raycasts and contact queries stopped.
+- A seek by frame number to a paused frame before the world was made shows no world, where it showed the one made later
+  in the same pause.
+- Once a physics on a shared transport is closed, the transport's tape can make its calls again: a `body`, `impulse`, or
+  `drive` inside a replayed `mix.call` no longer reports that the physics is closed. The replayed `body` gives the body it
+  gave the first time, closed or not.
+- Dropping a body once its physics is closed no longer records a call on the shared transport's tape, which cut off the
+  calls ahead of a seek back.
+- A closed physics no longer keeps the handle of each voice a body's `cue` plays in the simulation's role.
+- `tape.switchBranch` back to a branch whose world another branch had replaced plays that world on. The next `step` made
+  a new one there, which lost the simulation so far and cut off the calls ahead on the branch just picked.
+- `mix.mute` no longer restarts the simulation. It fades what the bodies show, and the world plays on as it was, where
+  it began again with every body at its starting pose, or without them once history had let their calls go.
+- A seek forward past the last frame played pushes the steps from there by what the controls read where it lands, as a
+  long frame does. It went on with the last frame's force, so a drive that had ended by then kept pushing.
+- A seek under reduced motion with `maxDt` replays each frame's steps as it was played. It capped the whole stretch it
+  replayed as one frame, so most of the steps before the time sought were dropped.
+- A step whose force or torque call throws, as a wrapped Rapier body's can, takes back the pushes it had added. They
+  stayed in the world, and the next step added them again.
+- A body's `userData` is the object its description was given. It was a copy, so a `Map`, a `Date`, or an instance of
+  a class with private fields threw when used, and none was the host's own.
+- A seek keeps each body's `userData`. Rapier's snapshot leaves it out, so a world rebuilt from one had none.
+- A 3D body handed back to the simulation after an authored half turn in one frame spins on the way it was turning. At
+  an exact half turn it could spin the other way.
+
 ## 0.9.2
 
 ### Changed

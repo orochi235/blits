@@ -294,3 +294,197 @@ it('restores each recorded frame’s fixed steps under maxDt', () => {
     sim.close();
   }
 });
+
+it("pushes the world's first step by the frame that takes it after steps before the first sync", () => {
+  const { sim, ball, vx, sync } = stepped();
+  ball.drive({
+    patch: patch<object, Pose2>(0, () => ({ force: [10, 0] }), { writes: ['force'] }),
+  });
+  for (let n = 0; n < 3; n++) sim.step();
+  sync(0);
+  sync(16);
+  expect(vx()).toBeCloseTo(0.16, 6);
+});
+
+/** A 1 kg ball with gravity off on 10 ms steps, pushed by the host's `force`, on a 20 ms grid. */
+function gridded(on: 'mix' | 'transport' | 'later') {
+  const history = { ms: 10_000, every: 50, tape };
+  const t = on === 'transport' ? transport({ history, grid: 20 }) : undefined;
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    gravity: [0, 0],
+    stepMs: 10,
+    name: 'gridded',
+    ...(t === undefined ? { history } : { transport: t }),
+    ...(on === 'mix' ? { grid: 20 } : {}),
+  });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5).setMass(1));
+  const host = { force: 0 };
+  ball.drive({
+    patch: patch<object, Pose2>(0, () => ({ force: [host.force, 0] }), { writes: ['force'] }),
+  });
+  return {
+    sim,
+    ball,
+    host,
+    x: () => sim.mix.probe(ball).position[0] as number,
+    vx: () => (sim.world() as unknown as R2.World).getRigidBody(0).linvel().x,
+    sync(ms: number) {
+      if (t === undefined) sim.sync(ms);
+      else {
+        t.sync(ms);
+        sim.step();
+      }
+    },
+    seek: (ms: number) => (t ?? sim.mix).seek(ms),
+  };
+}
+
+it.each(['mix', 'transport', 'later'] as const)(
+  'steps and shows the world at the time a grid rounds to, set on the %s',
+  (on) => {
+    const g = gridded(on);
+    g.sync(0);
+    if (on === 'later') g.sim.mix.grid = 20;
+    g.sync(15);
+    expect(g.vx()).toBe(0);
+    g.host.force = 100;
+    // Both steps to 20 ms are taken by this frame, so both take the force it reads.
+    g.sync(25);
+    expect(g.vx()).toBeCloseTo(2, 5);
+    const x = g.x();
+    expect(x).toBeGreaterThan(0);
+    g.host.force = 0;
+    g.sync(35);
+    expect(g.vx()).toBeCloseTo(2, 5);
+    expect(g.x()).toBe(x);
+    // Made in the cell from 20, it lands on the step from there, as a cue would show from there.
+    g.ball.impulse([1, 0]);
+    g.sync(45);
+    expect(g.vx()).toBeCloseTo(3, 5);
+    for (let ms = 55; ms <= 205; ms += 10) g.sync(ms);
+    const far = g.x();
+    g.seek(33);
+    expect(g.vx()).toBeCloseTo(2, 5);
+    expect(g.x()).toBe(x);
+    g.seek(205);
+    expect(g.vx()).toBeCloseTo(3, 5);
+    expect(g.x()).toBe(far);
+    g.sim.close();
+  },
+);
+
+it.each(['mix', 'transport', 'later'] as const)(
+  'steps and shows the world at the time a grid rounds to, set on the %s',
+  (on) => {
+    const g = gridded(on);
+    g.sync(0);
+    if (on === 'later') g.sim.mix.grid = 20;
+    g.sync(15);
+    expect(g.vx()).toBe(0);
+    g.host.force = 100;
+    // Both steps to 20 ms are taken by this frame, so both take the force it reads.
+    g.sync(25);
+    expect(g.vx()).toBeCloseTo(2, 5);
+    const x = g.x();
+    expect(x).toBeGreaterThan(0);
+    g.host.force = 0;
+    g.sync(35);
+    expect(g.vx()).toBeCloseTo(2, 5);
+    expect(g.x()).toBe(x);
+    // Made in the cell from 20, it lands on the step from there, as a cue would show from there.
+    g.ball.impulse([1, 0]);
+    g.sync(45);
+    expect(g.vx()).toBeCloseTo(3, 5);
+    for (let ms = 55; ms <= 205; ms += 10) g.sync(ms);
+    const far = g.x();
+    g.seek(33);
+    expect(g.vx()).toBeCloseTo(2, 5);
+    expect(g.x()).toBe(x);
+    g.seek(205);
+    expect(g.vx()).toBeCloseTo(3, 5);
+    expect(g.x()).toBe(far);
+    g.sim.close();
+  },
+);
+
+it('pushes the steps a seek forward takes past the last frame by the controls it lands on', () => {
+  const run = (go: (sim: ReturnType<typeof stepped>) => void) => {
+    const s = stepped(10);
+    s.sync(0);
+    s.ball.drive({
+      patch: patch<object, Pose2>(100, () => ({ force: [10, 0] }), { writes: ['force'] }),
+    });
+    for (let ms = 10; ms <= 50; ms += 10) s.sync(ms);
+    go(s);
+    const got = [s.vx(), s.sim.mix.probe(s.ball).position[0]];
+    s.sync(520);
+    s.sim.mix.seek(1300);
+    got.push(s.vx());
+    s.sim.close();
+    return got;
+  };
+  const synced = run((s) => s.sync(500));
+  expect(synced[0]).toBeCloseTo(0.5, 5);
+  expect(run((s) => s.sim.mix.seek(1500))).toEqual(synced);
+});
+
+it("shows a transport's own listener a seek past the last frame pushed as it will replay", () => {
+  const t = transport({ history: { ms: 10_000, every: 250, tape } });
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    gravity: [0, 0],
+    stepMs: 10,
+    name: 'heard',
+    transport: t,
+  });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5).setMass(1));
+  ball.drive({
+    patch: patch<object, Pose2>(100, () => ({ force: [10, 0] }), { writes: ['force'] }),
+  });
+  const vx = () => (sim.world() as unknown as R2.World).getRigidBody(0).linvel().x;
+  for (let ms = 0; ms <= 50; ms += 10) {
+    t.sync(ms);
+    sim.step();
+  }
+  // Made since the last frame, it starts a future of its own.
+  ball.impulse([1, 0]);
+  const heard: number[] = [];
+  t.onSeek(() => heard.push(vx()));
+  t.seek(500);
+  t.seek(300);
+  expect(heard[0]).toBeCloseTo(1.5, 5);
+  expect(heard[1]).toBeCloseTo(1.5, 5);
+  sim.close();
+});
+
+it.each(['on', 'then off', 'then on'] as const)(
+  'restores each recorded frame’s capped steps with reduced motion %s',
+  (how) => {
+    let reduce = how !== 'then on';
+    const sim = physics<Pose2>(kit<Pose2>(channels2), {
+      rapier: R2,
+      stepMs: 16,
+      maxDt: 48,
+      reduce: () => reduce,
+      history: { ms: 10_000, every: 250, tape },
+    });
+    const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+    const poses = new Map<number, number[]>();
+    const play = (t: number) => {
+      sim.sync(t);
+      poses.set(t, [...sim.mix.probe(ball).position]);
+    };
+    for (let t = 0; t <= 80; t += 16) play(t);
+    if (how !== 'on') reduce = !reduce;
+    // One frame long enough for the cap to drop some of its steps.
+    for (let t = 176; t <= 320; t += 16) play(t);
+    // Forward again too, but at full motion, where the engine and not the driver caps the steps.
+    for (const t of [240, 224, 176, 160, 80, ...(how === 'then off' ? [] : [224])]) {
+      sim.mix.seek(t);
+      const want = poses.get(t);
+      if (want !== undefined) expect([t, ...sim.mix.probe(ball).position]).toEqual([t, ...want]);
+    }
+    sim.close();
+  },
+);

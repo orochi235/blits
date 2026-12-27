@@ -7,6 +7,7 @@ import {
   type MixOptions,
   mix,
   patch,
+  type Setting,
   type Signal,
   watched,
 } from '@msb235/blits';
@@ -14,7 +15,7 @@ import type { Pose2, Pose3 } from './channels.js';
 import { type Frame, FrameLog, type Goals, type Pushes } from './frames.js';
 import { Authored } from './holds.js';
 import { dimsOf, type Goal, type Placed, type RapierModule, type RapierWorld } from './rapier.js';
-import { snapshot } from './snapshot.js';
+import { snapshot, snapshotBody } from './snapshot.js';
 import { paging, physicsStore } from './store.js';
 import { madeSince, observeTape, standOf } from './tape.js';
 import {
@@ -77,10 +78,14 @@ export interface Physics<O, H> {
   sync(now: number): void;
   /**
    * Reads every body's controls and steps the world to the mix's time. On a transport, call it each
-   * frame after the transport's `sync`.
+   * frame after the transport's `sync`. Before the first sync it does nothing.
    */
   step(): void;
-  /** The world as it stands after the last `sync`, for reading. A change made to it is lost at the next seek. */
+  /**
+   * The world as it stands after the last `sync`, for reading. A change made to it directly is not
+   * recorded: a seek that replays from a copy of the world made before it loses it, and one from a
+   * copy made after keeps it. Make a change that must replay through `impulse`, `drive`, `cue`, or `drop`.
+   */
   world(): RapierWorld | undefined;
   /**
    * Closes the mix and frees every Rapier world it holds, which JavaScript's collector cannot.
@@ -91,6 +96,17 @@ export interface Physics<O, H> {
 }
 
 const ROLE = 'physics';
+
+/** A world the driver cued, which a tape's branch may bring back. */
+interface Cued {
+  readonly voice: Handle<object>;
+  /** The mix time its fixed steps count from. */
+  readonly origin: number;
+  /** The state it plays on from, where it took over from a world whose voice ended. */
+  readonly after?: State | undefined;
+  /** The mix time by which it had ended, while it has. */
+  over?: number | undefined;
+}
 
 const copyOf = (r: number | readonly number[]): number | number[] =>
   typeof r === 'number' ? r : [...r];
@@ -117,7 +133,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     throw new TypeError(
       `blits-rapier: the kit must provide ${dims.n}D position, force, rotation and torque`,
     );
-  const g = gravity ?? (dims.n === 2 ? [0, -9.81] : [0, -9.81, 0]);
+  // Its own copy: a world cued later is made from it, after the host may have written to its array.
+  const g = [...(gravity ?? (dims.n === 2 ? [0, -9.81] : [0, -9.81, 0]))];
   const stepMs = rest.stepMs ?? 1000 / 60;
   if (!Number.isFinite(stepMs) || stepMs <= 0)
     throw new RangeError('blits-rapier: stepMs must be finite and positive');
@@ -137,10 +154,19 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     );
   // A store already wrapped pages frames as it is: wrapped again, its frames never reach the outer one.
   const store = outer === undefined || paging.has(outer) ? outer : physicsStore(outer);
-  let stepFrom = 0;
-  // Match the mix's fixed grid, including its rounding of a whole count.
-  const stepAt = (at: number) => Math.floor((at - stepFrom) / stepMs + 1e-9);
-  const frames = new FrameLog(name, stepAt, () => m, history?.ms ?? 0);
+  // Every world cued, first to last, and the one the last `find` answered.
+  const cued: Cued[] = [];
+  let world: Cued | undefined;
+  // Where the steps of the world last found count from. Match the mix's fixed grid, including its
+  // rounding of a whole count.
+  let origin = 0;
+  const stepAt = (at: number, from = origin) => Math.floor((at - from) / stepMs + 1e-9);
+  const frames = new FrameLog(
+    name,
+    (at) => stepAt(at),
+    () => m,
+    history?.ms ?? 0,
+  );
   const keep = history === undefined ? 0 : history.ms + (history.every ?? 200) + 2 * stepMs;
   // Every subject is the driver's own: the world, each body and each body's controls.
   const keys = new WeakMap<object, string>();
@@ -154,71 +180,136 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     keyOf: (subject: object) => keys.get(subject) as string,
     labelOf: rest.labelOf ?? ((subject: object) => keys.get(subject)),
   });
+  /**
+   * The mix's time as everything it hands a patch counts it: its clock, rounded down by the `grid` in
+   * force. `m.now` is the exact clock, which reads another time on a frame between two grid marks.
+   */
+  const time = (): number => (m as { readonly sampled?: number }).sampled ?? m.now;
   // Only once the mix is made, so a mix its transport refuses pages nothing in.
   if (store !== undefined) paging.get(store)?.add(frames);
   const log: Entry[] = [];
-  // The world as the last probe at the mix's time found it, and that time.
+  // The world as the last probe at the mix's time found it, and whether `read` is making one.
   let seen: State | undefined;
-  let seenAt = Number.NaN;
+  let reading = false;
   let live: State | undefined;
-  const worlds = createWorlds(rapier);
+  const userData = new Map<number, unknown>();
+  const worlds = createWorlds(rapier, userData);
   let closed = false;
 
-  const world = patch<object, O, State, H>(
-    0,
-    (_p, _s, setting) => {
-      const s = setting.state;
-      // A closed physics has freed its worlds, which a debugger probing every subject would reach.
-      if (closed) return {};
-      // A world first read before it has stepped holds the bodies added before then.
-      if (Number.isNaN(s.t)) {
-        applyLog(s, worlds.of(s), log, setting.timestamp, EPS, dims);
-        finish(s, setting.timestamp);
-      }
-      if (setting.timestamp === m.now) {
-        seen = s;
-        seenAt = m.now;
-      }
-      return {};
-    },
-    {
-      writes: [],
-      state: () =>
-        closed
-          ? { bytes: null, world: null, handles: new Map(), t: Number.NaN }
-          : worlds.create(dims.vector(g)),
-      step: (s, dt, _subject, setting) => {
-        if (closed) return;
-        const w = worlds.of(s);
-        const to = setting.timestamp;
-        const take = (end: number, ms: number) =>
-          stepWorld(s, w, log, frames.atStep(stepAt(end)), end, ms, EPS, dims);
-        if (Number.isFinite(dt)) {
-          if (to > s.t + EPS || Number.isNaN(s.t)) take(to, dt);
-        }
-        // Reduced motion steps once a frame by Infinity, so animation snaps to its end. A world has
-        // no end, so it takes the steps it owes, as it would have.
-        else {
-          const base = s.t;
-          const due = Math.floor((to - base + EPS) / stepMs);
-          const cap = rest.maxDt === undefined ? due : Math.floor(rest.maxDt / stepMs);
-          for (let n = Math.max(1, due - cap + 1); n <= due; n++) take(base + n * stepMs, stepMs);
-        }
+  /** Gives a world first read before it has stepped the bodies added before then. */
+  const begin = (s: State, at: number) => {
+    if (!Number.isNaN(s.t)) return;
+    applyLog(s, worlds.of(s), log, at, EPS, dims);
+    finish(s, at);
+  };
+  const see = (setting: Setting<unknown, H>) => {
+    if (setting.timestamp === time()) seen = setting.state as State;
+  };
+  // The engine asks a weight on every probe of a voice in the mix, where at gain 0 it calls no `at`.
+  const present: Signal<object, H> = (_s, setting) => {
+    see(setting);
+    return 1;
+  };
+  /** Takes the step ending at `end`, on what the frame that reached it read. */
+  const take = (s: State, w: RapierWorld, end: number, ms: number, start: number) =>
+    stepWorld(s, w, log, frames.atStep(stepAt(end, start)), end, ms, EPS, dims);
+  /** Takes the steps a world owes up to `to`, each logged frame's stretch of them capped by `maxDt`. */
+  const catchUp = (s: State, w: RapierWorld, to: number, start: number) => {
+    const base = s.t;
+    const due = (t: number) => Math.floor((t - base + EPS) / stepMs);
+    const most = rest.maxDt === undefined ? due(to) : Math.floor(rest.maxDt / stepMs);
+    let taken = 0;
+    const reach = (end: number) => {
+      for (let n = Math.max(taken + 1, end - most + 1); n <= end; n++)
+        take(s, w, base + n * stepMs, stepMs, start);
+      taken = Math.max(taken, end);
+    };
+    // A seek replays many frames in one gap, where play capped each by itself.
+    if (most < due(to)) for (const at of frames.between(base, to)) reach(due(at));
+    reach(due(to));
+  };
+  /** The patch of a world whose steps count from `start`, begun empty or as `after` stood. */
+  const stepping = (start: number, after?: State) =>
+    patch<object, O, State, H>(
+      0,
+      (_p, _s, setting) => {
+        // A closed physics has freed its worlds, which a debugger probing every subject would reach.
+        if (closed) return {};
+        begin(setting.state, setting.timestamp);
+        see(setting);
+        return {};
       },
-      clone: copy,
-      pack,
-      unpack,
-    },
-  );
+      {
+        writes: [],
+        state: () =>
+          closed
+            ? { bytes: null, world: null, handles: new Map(), t: Number.NaN }
+            : after === undefined
+              ? worlds.create(dims.vector(g))
+              : copy(after),
+        step: (s, dt, _subject, setting) => {
+          if (closed) return;
+          // The first probe after a seek steps a copy of the state its weight was read with.
+          if (reading) seen = s;
+          const w = worlds.of(s);
+          const to = setting.timestamp;
+          if (Number.isFinite(dt)) {
+            if (to > s.t + EPS || Number.isNaN(s.t)) take(s, w, to, dt, start);
+          }
+          // Reduced motion steps once a frame by Infinity, so animation snaps to its end. A world has
+          // no end, so it takes the steps it owes, as it would have.
+          else catchUp(s, w, to, start);
+        },
+        clone: copy,
+        pack,
+        unpack,
+      },
+    );
   const WORLD = {};
   keys.set(WORLD, 'world');
-  let worldVoice: Handle<object> | undefined;
+  const playing = ({ voice: { state } }: Cued) => state !== 'pending' && state !== 'done';
+  /**
+   * The world the mix has now, else the first its tape has still to cue again, whose voice is parked.
+   * A tape's branches each have their own, so it is asked of the voices and not of the last cue.
+   */
+  const find = (): Cued | undefined => {
+    if (world === undefined || !playing(world))
+      world = cued.find(playing) ?? cued.find((w) => w.voice.state === 'pending');
+    if (world !== undefined) origin = world.origin;
+    return world;
+  };
+  const cueWorld = () => {
+    const at = time();
+    // `mix.mute` fades the world's voice with the rest, and the simulation goes on: the world that
+    // takes over begins as the last one stood, at its time, and takes the steps owed since.
+    const after = live === undefined ? undefined : copy(live);
+    if (m.tape === undefined) cued.length = 0;
+    // One that ended before history reaches, no seek brings back.
+    else
+      for (let i = cued.length - 1; i >= 0; i--) {
+        const w = cued[i] as Cued;
+        w.over = w.voice.state === 'done' ? (w.over ?? at) : undefined;
+        if (store === undefined && w.over !== undefined && w.over < at - keep) cued.splice(i, 1);
+      }
+    if (after === undefined) {
+      origin = at;
+      // One begun later than the first needs the calls before it for as long as history reaches it.
+      startAt = Number.isNaN(startAt) ? at : Math.max(startAt, at);
+    }
+    const voice = m.cue({
+      patch: stepping(origin, after),
+      subjects: [WORLD],
+      weight: present,
+      ...(after === undefined ? {} : { seek: at - after.t }),
+    });
+    cued.push({ voice, origin, after });
+  };
 
   const simulated = patch<object, O>(
     0,
     (_p, subject, setting) => {
       // A read at another time sees the world as it stands; see the README.
-      if (setting.timestamp === m.now) fresh();
+      if (setting.timestamp === time()) fresh();
       const handle = live?.handles.get((subject as Body<O, H>).key);
       if (live === undefined || handle === undefined) return {};
       const b = worlds.of(live).getRigidBody(handle);
@@ -227,7 +318,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     { writes: ['position', 'rotation'] as (keyof O)[] },
   );
 
-  const now = () => (Number.isNaN(m.now) ? Number.NEGATIVE_INFINITY : m.now);
+  const now = () => (Number.isNaN(m.now) ? Number.NEGATIVE_INFINITY : time());
   // The role a voice plays as the mix reads its spec: its `role`, or a tag `roles` names.
   const roleTags = rest.roles;
   const roleIn = (spec: { role?: string; tags?: readonly string[] }) =>
@@ -246,8 +337,9 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     weightOf: (voice) => roleWeights.get(voice.id) ?? 0,
   });
   let next = 0;
-  // A nested body cue reuses its voice ID when the enclosing host call plays again.
-  const bodyKeys = new Map<number, number>();
+  // Each body by its simulated voice's id, which its cue takes again when the tape makes a host call
+  // around it again. Kept through `close`, since a transport still plays the closed mix's tape.
+  const bySimulated = new Map<number, Body<O, H>>();
   let startAt = Number.NaN;
   // Where the mix stood before the coming frame, whose pushes stand for the stretch from there.
   let from = Number.NEGATIVE_INFINITY;
@@ -288,12 +380,13 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   });
   const unseek = m.onSeek((s) => {
     if (closed) return;
+    const at = time();
     if (s.back) {
       taped = standOf(m.tape);
       advanced = undefined;
     } else {
       reconcile();
-      frames.pass(from, s.at, s.frame);
+      frames.pass(from, at, s.frame);
     }
     // What was logged after the frame kept is from a future the tape makes again.
     if (s.back) {
@@ -301,20 +394,19 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         if ((log[i] as Entry).seq > s.frame) log.splice(i, 1);
       frames.back(s.frame);
     }
-    from = s.at;
+    from = at;
     authored.move();
     // The holds and their speed as the frame sought left them, logged by the frame after it.
     const list = frames.list;
     let n = 0;
-    while (n < list.length && (list[n] as Frame).at <= s.at + EPS) n++;
+    while (n < list.length && (list[n] as Frame).at <= at + EPS) n++;
     const after = list[n];
     // With no frame after it, the seek is to the last frame, whose holds stand as they are.
     const held = frames.holdsAt(s.frame);
     if (held !== undefined) authored.adopt(held.holds, held.at);
-    else if (after !== undefined)
-      authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? s.at, s.at));
+    else if (after !== undefined) authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? at, at));
     stale = m.seq !== readSeq;
-    if (stale && worldVoice !== undefined && m.voices().includes(worldVoice)) read();
+    if (stale) read();
   });
   // The frame the world was last read in, and the mix time played by then.
   let readSeq = Number.NaN;
@@ -322,50 +414,46 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const read = () => {
     if (closed) return;
     stale = false;
-    m.probe(WORLD);
+    const w = find();
+    // Sought past the last frame logged, the steps from there are this frame's, as a long frame's are.
+    const last = frames.list[frames.list.length - 1];
+    if (last !== undefined && last.at < time() - EPS) {
+      // Asked before the seek's own listener, a host call made since the last frame is yet to be noted.
+      reconcile();
+      const at = time();
+      frames.record(
+        { at, step: stepAt(at), seq: m.seq, ...sample(), holds: authored.holding },
+        from,
+      );
+    }
+    reading = true;
+    try {
+      m.probe(WORLD);
+    } finally {
+      reading = false;
+    }
     readSeq = m.seq;
     readPlayed = m.played;
-    // A probe at this time, this one or an earlier one it reads again, found the world; none did
-    // at a time before the world was cued.
-    live = worldVoice?.state !== 'done' && seenAt === m.now ? seen : undefined;
+    // Whether there is a world is the voice's to say: at a time before its cue it is parked. A probe
+    // answered from the pose a grid holds asks no weight, and the world stands as last seen.
+    if (w === undefined) {
+      // Ended with nothing to take over yet, it stands for `step` to play on from, but not before it.
+      if (live !== undefined && live.t > time() + EPS) live = undefined;
+    } else if (playing(w)) live = seen;
+    else {
+      // Between the end of one world and the cue that took over from it, it plays on as that one will.
+      live = w.after && copy(w.after);
+      if (live !== undefined) catchUp(live, worlds.of(live), time(), w.origin);
+    }
+    if (live !== undefined) begin(live, time());
     // A seek plays on from a copy, so the world it played before is done with.
     worlds.keep(live);
   };
   let collecting = false;
-  const fresh = () => {
-    if (!collecting && (stale || (m.seq !== readSeq && m.played === readPlayed))) read();
-  };
-  // Apart from `body`, so the closures a body keeps do not hold its description once the tape lets go.
-  const adding =
-    (key: number, desc: unknown, colliders: unknown[]) =>
-    (at: number, seq: number): Entry => ({ at, seq, key, kind: 'add', desc, colliders });
-  /** Logs a call on the mix's tape, so the mix makes it again wherever it makes the host's again. */
-  const call = (label: string, entry: (at: number, seq: number) => Entry) =>
-    m.call(label, () => {
-      // Made again by the tape of a transport the closed mix stays on, it has no world to reach.
-      if (!closed) insert(log, entry(now(), m.seq));
-    });
-
-  /** Throws for a call that needs a world, once `close` has freed them. */
-  const open = () => {
-    if (closed)
-      throw new Error('blits-rapier: this physics is closed, so it has no world to change');
-  };
-
-  const step = () => {
-    if (closed) return;
-    // Cued before the mix has a time, the world would catch up from mix time 0 on its first step.
-    if (worldVoice === undefined || worldVoice.state === 'done') {
-      stepFrom = Number.isNaN(m.now) ? 0 : m.now;
-      worldVoice = m.cue({ patch: world, subjects: [WORLD] });
-    }
-    const at = m.now;
-    const seq = m.seq;
-    const made = reconcile();
-    // On a frame where the tape made calls again, the world takes what the frame read first.
-    const first = made === 'tape' ? frames.near(at, EPS) : undefined;
-    let pushes: Pushes = {};
-    let goals: Goals = {};
+  /** What every body's controls read now, for the steps this frame takes. */
+  const sample = (): { pushes: Pushes; goals: Goals } => {
+    const pushes: Pushes = {};
+    const goals: Goals = {};
     // Every body's, since a voice cued on its controls through the mix pushes as one `drive` cues.
     collecting = true;
     try {
@@ -389,20 +477,86 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     } finally {
       collecting = false;
     }
-    if (Number.isNaN(startAt)) startAt = at;
+    return { pushes, goals };
+  };
+  const fresh = () => {
+    if (!collecting && (stale || (m.seq !== readSeq && m.played === readPlayed))) read();
+  };
+  // Apart from `body`, so the closures a body keeps do not hold its description once the tape lets go.
+  const adding =
+    (key: number, desc: unknown, colliders: unknown[]) =>
+    (at: number, seq: number): Entry => ({ at, seq, key, kind: 'add', desc, colliders });
+  /**
+   * Whether a call may change the world and what the driver keeps beside it. Every method of a body
+   * and `body` asks here. Once `close` has freed the worlds none may: a host's call that `needs` one
+   * throws, and one the tape of a transport the closed mix stays on makes again never does.
+   */
+  const admits = (needs: boolean): boolean => {
+    if (!closed) return true;
+    if (needs && !replaying())
+      throw new Error('blits-rapier: this physics is closed, so it has no world to change');
+    return false;
+  };
+  const replaying = () => (m as { readonly replaying?: boolean }).replaying === true;
+  /** Logs a call on the mix's tape, so the mix makes it again wherever it makes the host's again. */
+  const call = (label: string, entry: (at: number, seq: number) => Entry) =>
+    m.call(label, () => {
+      if (admits(false)) insert(log, entry(now(), m.seq));
+    });
+
+  const newBody = (): Body<O, H> => {
+    const key = next++;
+    const controls = {};
+    keys.set(controls, `controls ${key}`);
+    const body: Body<O, H> = {
+      key,
+      controls,
+      simulated: undefined as unknown as Handle<object>,
+      cue: (spec) => {
+        const h = self.cue(spec as unknown as BoundSpec<object, O, H>);
+        if (roleIn(spec) === ROLE && admits(false)) authored.track(body, h);
+        return h;
+      },
+      drive: (spec) => {
+        admits(true);
+        return steer.cue(spec);
+      },
+      impulse: (v) => {
+        if (!admits(true)) return;
+        const copied = [...v];
+        call('impulse', (at, seq) => ({ at, seq, key, kind: 'impulse', v: copied }));
+      },
+      // Asked before `m.call`, which would tape the call and cut off the transport's future.
+      drop: () => {
+        if (admits(false)) call('drop body', (at, seq) => ({ at, seq, key, kind: 'drop' }));
+      },
+    };
+    const self = bind(m, body as object);
+    const steer = bind(m, controls);
+    keys.set(body, `body ${key}`);
+    return body;
+  };
+
+  const step = () => {
+    // Before the first sync there is no frame to read controls in, and a world cued then would catch
+    // up from mix time 0 on its first step.
+    if (closed || Number.isNaN(m.now)) return;
+    // One the tape has yet to cue again is waited for: a cue now would cut it off the tape.
+    if (find() === undefined) cueWorld();
+    const at = time();
+    const seq = m.seq;
+    const made = reconcile();
+    // On a frame where the tape made calls again, the world takes what the frame read first.
+    const first = made === 'tape' ? frames.near(at, EPS) : undefined;
+    let { pushes, goals } = sample();
     if (first !== undefined) ({ pushes, goals } = first);
     // A frame taking no step, paused or synced at the time just sought, leaves the frame logged at
     // its time standing: the step ending there read that one.
     else if (!(at === from && frames.has(at, EPS)))
       frames.record({ at, step: stepAt(at), seq, pushes, holds: authored.holding, goals }, from);
     from = at;
-    // Stepped before older frames are paged, since a world behind after a seek steps through them.
+    // Stepped before older frames are let go of, since a world behind after a seek steps through them.
     read();
-    const gone = frames.takeBefore(at - keep);
-    frames.forget(at - keep, store?.page);
-    const olderHolds = frames.forgetHolds(at - keep);
-    if (store !== undefined && olderHolds.length > 0) store.page(olderHolds);
-    if (gone !== undefined && store !== undefined) store.page(frames.paged(gone));
     // Without a store, calls older than any copy a replay starts from are in every copy already,
     // once history no longer reaches the world's first step, which a fresh world replays from.
     const reach = Math.min(at, live?.t ?? at) - keep - stepMs;
@@ -415,62 +569,40 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     // The frame after logged the holds as they stood before the calls the tape has made again.
     const after = first === undefined ? undefined : frames.list[frames.list.indexOf(first) + 1];
     if (after !== undefined) authored.adopt(after.holds, at);
-    if (history !== undefined) {
-      frames.hold(seq, at, authored.holding, m.timestamp);
-      const paused = frames.forgetPaused(at, m.timestamp, seq);
-      if (store !== undefined && paused.length > 0) store.page(paused);
-    }
+    if (history !== undefined) frames.hold(seq, at, authored.holding, m.timestamp);
+    // Last, since a store's write can throw, which leaves only the paging for the next frame.
+    frames.forgetBefore(at - keep, store?.page);
+    frames.forget(at - keep, store?.page);
+    frames.forgetHolds(at - keep, store?.page);
+    if (history !== undefined) frames.forgetPaused(at, m.timestamp, seq, store?.page);
   };
 
   return {
     mix: m,
     role: ROLE,
     body(desc, ...colliders) {
-      open();
+      const open = admits(true);
       const cueId = (m as { readonly nextId?: number }).nextId;
-      const key = (cueId === undefined ? undefined : bodyKeys.get(cueId)) ?? next++;
-      call(
-        'add body',
-        adding(
-          key,
-          snapshot(desc),
-          colliders.map((collider) => snapshot(collider)),
-        ),
+      const again = replaying() && cueId !== undefined ? bySimulated.get(cueId) : undefined;
+      const body = again ?? newBody();
+      const add = adding(
+        body.key,
+        snapshotBody(desc),
+        colliders.map((collider) => snapshot(collider)),
       );
-      const controls = {};
-      keys.set(controls, `controls ${key}`);
-      const body: Body<O, H> = {
-        key,
-        controls,
-        simulated: undefined as unknown as Handle<object>,
-        cue: (spec) => {
-          const h = self.cue(spec as unknown as BoundSpec<object, O, H>);
-          if (roleIn(spec) === ROLE) authored.track(body, h);
-          return h;
-        },
-        drive: (spec) => {
-          open();
-          return steer.cue(spec);
-        },
-        impulse: (v) => {
-          open();
-          const copied = [...v];
-          call('impulse', (at, seq) => ({ at, seq, key, kind: 'impulse', v: copied }));
-        },
-        drop: () => call('drop body', (at, seq) => ({ at, seq, key, kind: 'drop' })),
-      };
-
-      const self = bind(m, body as object);
-      const steer = bind(m, controls);
-      keys.set(body, `body ${key}`);
       (body as { simulated: Handle<object> }).simulated = m.cue({
         patch: simulated,
         subjects: [body],
         role: ROLE,
         ...(weight === undefined ? {} : { weight }),
       });
-      bodies.set(key, body);
-      bodyKeys.set(body.simulated.id, key);
+      bySimulated.set(body.simulated.id, body);
+      if (!open) return body;
+      // After the cue, which can throw, so a body nobody was given is not in the world.
+      const given = (desc as { userData?: unknown }).userData;
+      if (given !== undefined) userData.set(body.key, given);
+      call('add body', add);
+      bodies.set(body.key, body);
       return body;
     },
     sync(t) {
@@ -498,7 +630,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       unseek();
       unobserve?.();
       bodies.clear();
-      bodyKeys.clear();
+      userData.clear();
+      if (m.tape === undefined) bySimulated.clear();
       authored.clear();
       if (store !== undefined) paging.get(store)?.delete(frames);
     },

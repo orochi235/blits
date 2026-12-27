@@ -247,6 +247,10 @@ DevTools extension's are in their READMEs.
 - **A shared transport with no history keeps every grid it was set** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D16), over trimming them to the clock as a mix's are: once its last mix is gone it runs and seeks back
   anywhere, and which grid it read there turned on when it last synced. A new one replaces those at or after its own time.
+- **`mix.mute` does not restart a physics world** (2026-12-27, the agent's call, scour `rapier.physics~b1` D68): the
+  world's voice is the driver's own, which no host cued, so muting fades what the bodies show and the simulation goes on.
+  When that voice ends, its successor begins from a copy of the last state, on the same step grid. Beginning empty would
+  add each body again at its starting pose, or not at all once its call had left the log.
 - **`grid` is a rounding layer, writable like `rate`** (2026-12-11), named over `snap`, `frames` and
   `quantize`. An ambiguous grid is an error. Steps follow the rounded gap, and a host call is stamped
   at the rounded time, so a cue between grid points shows from its cell's start. A grid write after a
