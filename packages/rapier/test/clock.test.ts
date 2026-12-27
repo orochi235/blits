@@ -407,3 +407,53 @@ it.each(['mix', 'transport', 'later'] as const)(
     g.sim.close();
   },
 );
+
+it('pushes the steps a seek forward takes past the last frame by the controls it lands on', () => {
+  const run = (go: (sim: ReturnType<typeof stepped>) => void) => {
+    const s = stepped(10);
+    s.sync(0);
+    s.ball.drive({
+      patch: patch<object, Pose2>(100, () => ({ force: [10, 0] }), { writes: ['force'] }),
+    });
+    for (let ms = 10; ms <= 50; ms += 10) s.sync(ms);
+    go(s);
+    const got = [s.vx(), s.sim.mix.probe(s.ball).position[0]];
+    s.sync(520);
+    s.sim.mix.seek(1300);
+    got.push(s.vx());
+    s.sim.close();
+    return got;
+  };
+  const synced = run((s) => s.sync(500));
+  expect(synced[0]).toBeCloseTo(0.5, 5);
+  expect(run((s) => s.sim.mix.seek(1500))).toEqual(synced);
+});
+
+it("shows a transport's own listener a seek past the last frame pushed as it will replay", () => {
+  const t = transport({ history: { ms: 10_000, every: 250, tape } });
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    gravity: [0, 0],
+    stepMs: 10,
+    name: 'heard',
+    transport: t,
+  });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5).setMass(1));
+  ball.drive({
+    patch: patch<object, Pose2>(100, () => ({ force: [10, 0] }), { writes: ['force'] }),
+  });
+  const vx = () => (sim.world() as unknown as R2.World).getRigidBody(0).linvel().x;
+  for (let ms = 0; ms <= 50; ms += 10) {
+    t.sync(ms);
+    sim.step();
+  }
+  // Made since the last frame, it starts a future of its own.
+  ball.impulse([1, 0]);
+  const heard: number[] = [];
+  t.onSeek(() => heard.push(vx()));
+  t.seek(500);
+  t.seek(300);
+  expect(heard[0]).toBeCloseTo(1.5, 5);
+  expect(heard[1]).toBeCloseTo(1.5, 5);
+  sim.close();
+});

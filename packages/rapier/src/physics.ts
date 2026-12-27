@@ -403,6 +403,17 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     if (closed) return;
     stale = false;
     const w = find();
+    // Sought past the last frame logged, the steps from there are this frame's, as a long frame's are.
+    const last = frames.list[frames.list.length - 1];
+    if (last !== undefined && last.at < time() - EPS) {
+      // Asked before the seek's own listener, a host call made since the last frame is yet to be noted.
+      reconcile();
+      const at = time();
+      frames.record(
+        { at, step: stepAt(at), seq: m.seq, ...sample(), holds: authored.holding },
+        from,
+      );
+    }
     reading = true;
     try {
       m.probe(WORLD);
@@ -424,6 +435,35 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     worlds.keep(live);
   };
   let collecting = false;
+  /** What every body's controls read now, for the steps this frame takes. */
+  const sample = (): { pushes: Pushes; goals: Goals } => {
+    const pushes: Pushes = {};
+    const goals: Goals = {};
+    // Every body's, since a voice cued on its controls through the mix pushes as one `drive` cues.
+    collecting = true;
+    try {
+      for (const body of bodies.values()) {
+        const p = m.probe(body.controls, out) as unknown as {
+          force: number[];
+          torque: number | number[];
+          goal?: number[];
+          facing?: number | number[];
+        };
+        const torque = typeof p.torque === 'number' ? [p.torque] : p.torque;
+        if (p.force.some((x) => x !== 0) || torque.some((x) => x !== 0))
+          pushes[body.key] = [...p.force, ...torque];
+        if (p.goal !== undefined || p.facing !== undefined) {
+          const g: Goal = {};
+          if (p.goal !== undefined) g.position = [...p.goal];
+          if (p.facing !== undefined) g.rotation = copyOf(p.facing);
+          goals[body.key] = g;
+        }
+      }
+    } finally {
+      collecting = false;
+    }
+    return { pushes, goals };
+  };
   const fresh = () => {
     if (!collecting && (stale || (m.seq !== readSeq && m.played === readPlayed))) read();
   };
@@ -493,31 +533,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     const made = reconcile();
     // On a frame where the tape made calls again, the world takes what the frame read first.
     const first = made === 'tape' ? frames.near(at, EPS) : undefined;
-    let pushes: Pushes = {};
-    let goals: Goals = {};
-    // Every body's, since a voice cued on its controls through the mix pushes as one `drive` cues.
-    collecting = true;
-    try {
-      for (const body of bodies.values()) {
-        const p = m.probe(body.controls, out) as unknown as {
-          force: number[];
-          torque: number | number[];
-          goal?: number[];
-          facing?: number | number[];
-        };
-        const torque = typeof p.torque === 'number' ? [p.torque] : p.torque;
-        if (p.force.some((x) => x !== 0) || torque.some((x) => x !== 0))
-          pushes[body.key] = [...p.force, ...torque];
-        if (p.goal !== undefined || p.facing !== undefined) {
-          const g: Goal = {};
-          if (p.goal !== undefined) g.position = [...p.goal];
-          if (p.facing !== undefined) g.rotation = copyOf(p.facing);
-          goals[body.key] = g;
-        }
-      }
-    } finally {
-      collecting = false;
-    }
+    let { pushes, goals } = sample();
     if (first !== undefined) ({ pushes, goals } = first);
     // A frame taking no step, paused or synced at the time just sought, leaves the frame logged at
     // its time standing: the step ending there read that one.

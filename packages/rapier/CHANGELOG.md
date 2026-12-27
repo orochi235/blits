@@ -34,6 +34,8 @@ section here.
   a new one there, which lost the simulation so far and cut off the calls ahead on the branch just picked.
 - `mix.mute` no longer restarts the simulation. It fades what the bodies show, and the world plays on as it was, where
   it began again with every body at its starting pose, or without them once history had let their calls go.
+- A seek forward past the last frame played pushes the steps from there by what the controls read where it lands, as a
+  long frame does. It went on with the last frame's force, so a drive that had ended by then kept pushing.
 
 ## 0.9.2
 
