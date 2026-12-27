@@ -89,6 +89,34 @@ describe('ticker over gridded mixes', () => {
     expect(drawn).toEqual([0, 100]);
   });
 
+  it.each([false, true])('skips a frame just short of a boundary (held %s)', (held) => {
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    t.add(gridded());
+    if (held) t.hold();
+    const drawn: number[] = [];
+    t.after((at) => drawn.push(at));
+    for (const at of [0, 99.5, 116]) for (const cb of queued.splice(0)) cb(at);
+    expect(drawn).toEqual([0, 116]);
+  });
+
+  it.each([false, true])('takes a clock that went back as a new start (its own now: %s)', (own) => {
+    vi.useFakeTimers();
+    let clock = 10_000;
+    const queued: ((t: number) => void)[] = [];
+    const raf = (cb: (t: number) => void) => queued.push(cb);
+    const t = ticker(own ? { raf, now: () => clock } : { raf });
+    const a = gridded();
+    t.add(a);
+    const step = (at: number) => {
+      clock = at;
+      vi.advanceTimersByTime(80);
+      for (const cb of queued.splice(0)) cb(at);
+    };
+    for (const at of [10_000, 0, 16, 101]) step(at);
+    expect(a.synced).toEqual([10_000, 0, 101]);
+  });
+
   it('waits for the boundaries of a mix that moves, past one at rest with no grid', () => {
     const K = kit<{ x: number }>({ x: sum() });
     const line = patch<object, { x: number }>(1e6, (p) => ({ x: p }), { writes: ['x'] });
@@ -236,6 +264,17 @@ describe('a hold', () => {
     expect(drawn).toEqual([0, 101]);
   });
 
+  it('taken on a fresh ticker draws nothing', () => {
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    const drawn: number[] = [];
+    t.after((at) => drawn.push(at));
+    t.hold();
+    for (const at of [0, 16]) for (const cb of queued.splice(0)) cb(at);
+    expect(drawn).toEqual([]);
+    expect(queued).toHaveLength(1);
+  });
+
   it('starts a stopped loop, and keeps a wake made before the stop', () => {
     vi.useFakeTimers();
     const { t, a, drawn, step } = held();
@@ -262,17 +301,6 @@ describe('a hold', () => {
     expect(queued).toHaveLength(0);
     expect(vi.getTimerCount()).toBe(1);
     t.close();
-  });
-
-  it('taken on a fresh ticker draws nothing', () => {
-    const queued: ((t: number) => void)[] = [];
-    const t = ticker({ raf: (cb) => queued.push(cb) });
-    const drawn: number[] = [];
-    t.after((at) => drawn.push(at));
-    t.hold();
-    for (const at of [0, 16]) for (const cb of queued.splice(0)) cb(at);
-    expect(drawn).toEqual([]);
-    expect(queued).toHaveLength(1);
   });
 
   it('taken inside an after callback does not have the next frame drawn', () => {

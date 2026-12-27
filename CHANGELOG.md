@@ -18,6 +18,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A ticker over a `grid` runs `after` once a boundary, on the first frame at or past it.** A frame up to 1 ms short of it ran them on the old sample, and the next ran them again.
+
+- **A ticker over a `grid` whose clock goes back syncs at once and waits for a new boundary.** It skipped every frame until the
+  clock had caught up with the old one.
+
 - **A ticker sleeps when the `next` of one mix takes off the only other mix that needed a frame.** It ran one more sync.
 
 - **A mix whose `inert` throws no longer stops its ticker.** The error is thrown again on a microtask, as one from `sync` is, and the mix counts as needing the next frame.

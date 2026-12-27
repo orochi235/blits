@@ -1,4 +1,5 @@
 import type { Ticked, Ticker, TickerOptions } from '../../../types.js';
+import { timeRounding } from '../../trace/trace-time.js';
 
 interface Clocks {
   requestAnimationFrame?: (callback: (timestamp: number) => void) => number;
@@ -30,8 +31,16 @@ function dueOf(mix: Ticked, t: number): number {
   }
 }
 
-/** Slack under the interval that still counts as due, for a display whose frames jitter. */
+/** Slack under a capped loop's interval that still counts as due, for a display whose frames jitter. */
 const SLACK = 1;
+/**
+ * Whether a frame at `t` comes before `due`, a mix's next boundary, by more than rounding: a grid takes a
+ * time a few ulps short of a cell as in it.
+ */
+function short(t: number, due: number): boolean {
+  return due === Number.POSITIVE_INFINITY || t < due - 4 * timeRounding(t, due);
+}
+
 /**
  * How long before a mix's next boundary a ticker sleeping on animation frames wakes its timer, ms:
  * a timer runs late by a few ms, and the frame after it lands on the display's next refresh.
@@ -69,6 +78,8 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   };
   let pending: unknown = null;
   let last = Number.NaN;
+  /** The time of the last frame synced; a reading before it is of a clock that went back. */
+  let synced = Number.NaN;
 
   const now = opts.now ?? perfNow;
 
@@ -142,18 +153,27 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       schedule();
       return;
     }
-    const wait = until - now() - (byFrame ? LEAD : 0);
-    if (wait <= 0) schedule();
+    const at = now();
+    const wait = until - at - (byFrame ? LEAD : 0);
+    // A clock that went back says nothing of `until`, so a frame reads both again.
+    if (wait <= 0 || at < synced) schedule();
     else timer = g.setTimeout(settle, Math.min(wait, LONGEST));
   };
   /** Per mix, the host time it next shows something new, as it answered after the last frame. */
   const dues = new Map<Ticked, number>();
+  /** The soonest of `dues`, which holds only mixes still on; Infinity with none. */
+  const soonest = () => {
+    let at = Number.POSITIVE_INFINITY;
+    for (const due of dues.values()) if (due < at) at = due;
+    return at;
+  };
   function frame(stamp: number) {
     pending = null;
     // A timer's stamp is already a reading of `now`; read again, a scripted clock would lose one.
     const t = byFrame && opts.now !== undefined ? opts.now() : stamp;
+    const back = t < synced;
     // Short of the boundary it sleeps toward, with nothing woken, a frame shows nothing new.
-    if (!woken && holds === 0 && t < until - SLACK) {
+    if (!woken && holds === 0 && !back && short(t, until)) {
       settle();
       return;
     }
@@ -168,6 +188,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       }
       last = gap < 0 || gap >= 2 * interval ? t : last + interval;
     } else last = t;
+    synced = t;
     until = Number.NEGATIVE_INFINITY;
     // Taken before any callback runs, so a wake one of them makes is the next frame's.
     let drawn = woken;
@@ -181,9 +202,13 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       } catch (err) {
         throwLater(err);
       }
-    // A frame that reached no mix's next boundary, and that nothing woke, drew nothing new.
-    for (const [mix, reg] of held)
-      if (unwakes.get(mix) === reg && !(t < (dues.get(mix) ?? t) - SLACK)) drawn = true;
+    // A frame that reached no mix's next boundary, and that nothing woke, drew nothing new. A boundary
+    // on a clock that has since gone back says nothing.
+    for (const [mix, reg] of held) {
+      const due = dues.get(mix) ?? t;
+      if (unwakes.get(mix) === reg && (!short(t, due) || (back && due !== Number.POSITIVE_INFINITY)))
+        drawn = true;
+    }
     if (drawn)
       for (const entry of [...fns]) {
         if (closed) break;
@@ -202,6 +227,8 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       // Its `next` may have taken it off.
       if (unwakes.get(mix) === reg) dues.set(mix, due);
     }
+    // Once all have answered, since one's `next` may take off another.
+    const at = soonest();
     // One asked for meanwhile, by a wake or a hold, is not to be skipped as short of a boundary.
     if (pending === null && holds === 0 && at > t) until = at;
     settle();
@@ -220,8 +247,6 @@ export function ticker(opts: TickerOptions = {}): Ticker {
 
   return {
     add(mix) {
-    // Once all have answered, since one's `next` may take off another.
-    const at = soonest();
       open('add');
       let held = unwakes.get(mix);
       if (held === undefined) {
