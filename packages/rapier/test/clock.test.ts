@@ -294,3 +294,14 @@ it('restores each recorded frame’s fixed steps under maxDt', () => {
     sim.close();
   }
 });
+
+it("pushes the world's first step by the frame that takes it after steps before the first sync", () => {
+  const { sim, ball, vx, sync } = stepped();
+  ball.drive({
+    patch: patch<object, Pose2>(0, () => ({ force: [10, 0] }), { writes: ['force'] }),
+  });
+  for (let n = 0; n < 3; n++) sim.step();
+  sync(0);
+  sync(16);
+  expect(vx()).toBeCloseTo(0.16, 6);
+});

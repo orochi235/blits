@@ -9,6 +9,8 @@ section here.
 ### Fixed
 
 - The `gravity` array is copied when `physics` is called. Writing to it before the first step changed the world's gravity.
+- Calling `step` before the mix's first sync does nothing. Several such calls logged frames with no time, and the first
+  real step could take the empty controls of one of them in place of a drive's force.
 
 ## 0.9.2
 

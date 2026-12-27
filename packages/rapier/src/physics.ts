@@ -77,7 +77,7 @@ export interface Physics<O, H> {
   sync(now: number): void;
   /**
    * Reads every body's controls and steps the world to the mix's time. On a transport, call it each
-   * frame after the transport's `sync`.
+   * frame after the transport's `sync`. Before the first sync it does nothing.
    */
   step(): void;
   /** The world as it stands after the last `sync`, for reading. A change made to it is lost at the next seek. */
@@ -354,10 +354,11 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   };
 
   const step = () => {
-    if (closed) return;
-    // Cued before the mix has a time, the world would catch up from mix time 0 on its first step.
+    // Before the first sync there is no frame to read controls in, and a world cued then would catch
+    // up from mix time 0 on its first step.
+    if (closed || Number.isNaN(m.now)) return;
     if (worldVoice === undefined || worldVoice.state === 'done') {
-      stepFrom = Number.isNaN(m.now) ? 0 : m.now;
+      stepFrom = m.now;
       worldVoice = m.cue({ patch: world, subjects: [WORLD] });
     }
     const at = m.now;
