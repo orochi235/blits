@@ -30,6 +30,7 @@ export function listen<A extends never[]>(
 
 /** As `Mix.onSeek`. */
 export function onSeek<I, O>(this: Mixer<I, O>, fn: (s: Sought) => void): () => void {
+  refuseInRead(this, 'listen for a seek');
   this.seekFns ??= [];
   return listen(this.seekFns, fn);
 }

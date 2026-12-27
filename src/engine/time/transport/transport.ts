@@ -419,6 +419,7 @@ export class Transport implements TransportApi {
   }
 
   onWake(fn: () => void): () => void {
+    refuseInAnyRead(this.members, 'listen for a wake');
     return listen(this.wakeFns, fn);
   }
 
@@ -427,6 +428,7 @@ export class Transport implements TransportApi {
   /** How many seeks it has made, so telling one stops where a listener makes another. */
   seeks = 0;
   onSeek(fn: (s: Sought) => void): () => void {
+    refuseInAnyRead(this.members, 'listen for a seek');
     return listen(this.seekFns, fn);
   }
 
