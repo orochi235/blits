@@ -550,8 +550,8 @@ export interface Mix<I, O, H = unknown> {
    */
   seek(to: number | { readonly frame: number }): void;
   /**
-   * As `Transport.prepare`, for a mix made alone. A mix on a shared transport must prepare
-   * through that transport. Calling this method on the mix throws.
+   * As `Transport.prepare`, for a mix made alone. On a mix on a shared transport it throws: call the
+   * transport's.
    */
   prepare(time: number | { readonly frame: number }): Promise<void>;
   /**
