@@ -226,7 +226,7 @@ export function ClipLane(p: ClipLaneProps) {
           mask={hatchMask}
         />
       )}
-      {drawable && <ClipHandles {...p} top={top} height={h} />}
+      {drawable && !c.empty && <ClipHandles {...p} top={top} height={h} />}
       {p.selected && drawable && (
         <foreignObject
           x={Math.max(0, p.menuRight - MENU_W)}

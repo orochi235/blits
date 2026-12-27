@@ -900,6 +900,14 @@ it('keeps a skipped outline selectable without exposing its edit controls', () =
   for (const name of ['a passes', 'a fade in', 'a fade out']) expect(control(svg, name)).toBeNull();
 });
 
+it('gives a clip with no bar no fade or pass control, but keeps its label and menu', () => {
+  const empty = clip({ passes: 0, fadeIn: 200, empty: true, stops: [1, 2] });
+  const svg = mount({ clips: [empty], selected: 'a' });
+  for (const name of ['a passes', 'a fade in', 'a fade out']) expect(control(svg, name)).toBeNull();
+  expect(svg.querySelector('text[role="button"]')).not.toBeNull();
+  expect(svg.querySelector('foreignObject')).not.toBeNull();
+});
+
 it('refuses circular waits without discarding the earlier arrangement link', () => {
   const links = [
     { from: { clip: 'spin', edge: 'start' as const }, to: { clip: 'wave', edge: 'end' as const } },
