@@ -33,6 +33,8 @@ export interface Spec {
   spanned: boolean;
   /** The build that places the score, asked what blits makes of `comp` as authored. */
   placed: Built;
+  /** Why writing `value` to the row at `path` is refused, asked of the edit itself; null where it is taken. Not for `owner`. */
+  refusal(path: string, value: unknown): string | null;
   /** Every compile error of the composition. */
   errors: FieldError[];
   /** Faults by voice or group id. */

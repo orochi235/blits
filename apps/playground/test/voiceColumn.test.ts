@@ -148,3 +148,95 @@ it('takes an anchor a span refused once the voice has left the span', () => {
   anchor.key('Enter');
   expect(now().voices[0]?.anchor).toEqual({ start: 500 });
 });
+
+/** The anchor menu's items by label: its markup, which says why where it is not offered, and whether it is. */
+function inserts(host: HTMLElement) {
+  act(() => host.querySelector<HTMLElement>('[aria-label="insert an anchor"]')?.click());
+  const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  return (label: string) => {
+    const item = items.find((i) => i.textContent?.startsWith(label));
+    if (!item) throw new Error(`no ${label}`);
+    return {
+      html: item.outerHTML,
+      offered: item.getAttribute('aria-disabled') !== 'true',
+      pick: () => act(() => item.click()),
+    };
+  };
+}
+
+const byX = { tone: { code: '(s) => s.x' } };
+const tone = (id: string, over: Partial<Voice> = {}) => v(id, { role: 'tone', ...over });
+
+it('suggests no member of its own blend to wait on, and says why such an anchor is refused', () => {
+  const pair = { ...comp([tone('a'), tone('b')]), blends: byX };
+  const { host, now } = column(pair, 'a');
+  expect(host.textContent).toContain('no voice to wait on');
+  field(host, 'anchor').enter('{"start":{"after":"b"}}');
+  expect(now()).toBe(pair);
+  expect(host.textContent).toContain('“b” would wait on its own mark');
+  done();
+
+  const { host: third } = column({ ...pair, voices: [...pair.voices, v('c')] }, 'a');
+  expect(third.textContent).toContain('“it” is c');
+});
+
+it('says why a blend cannot end, by its button and by clearing its signal', () => {
+  const c = {
+    ...comp([
+      tone('a', { marks: { peak: 200 } }),
+      v('c', { tags: ['lead'] }),
+      tone('b', { marks: { peak: 200 }, tags: ['lead'] }),
+      v('d', { anchor: { start: { of: { tag: 'lead', resolver: 'first' }, mark: 'peak' } } }),
+    ]),
+    blends: byX,
+  };
+  const { host, now } = column(c, 'a');
+  const why = '“d” would lose what its anchor waits on';
+  const button = [...host.querySelectorAll('button')].find((b) => b.textContent === 'unblend');
+  expect(button?.disabled).toBe(true);
+  expect(host.textContent).toContain(why);
+  const signal = field(host, 'blend');
+  signal.enter('');
+  expect(now()).toBe(c);
+  expect(signal.invalid()).toBe(true);
+  signal.enter('() => 0.5');
+  expect(now().blends).toEqual({ tone: { code: '() => 0.5' } });
+  done();
+
+  const free = column({ ...c, voices: c.voices.slice(0, 3) }, 'a');
+  field(free.host, 'blend').enter('');
+  expect(free.now().blends).toBeUndefined();
+});
+
+it('says why a span that holds a blend keeps its order', () => {
+  const span = group({ id: 's', kind: 'span', span: { order: 'together' } });
+  const c = comp([tone('a', { owner: 's' }), tone('b', { owner: 's' })], [span]);
+  const why = 'a span must play its children together to hold a blend';
+  expect(column({ ...c, blends: byX }, 's').host.textContent).toContain(why);
+  done();
+  expect(column(c, 's').host.textContent).not.toContain(why);
+});
+
+it.each([
+  ['voice', comp([v('a'), v('b', { anchor: { start: { with: 'a' } } })])],
+  ['group', comp([v('b', { anchor: { start: { with: 'a' } } })], [group({ id: 'a' })])],
+] as const)('offers a %s only the anchors that would not make it wait on itself', (_kind, c) => {
+  const { host, now } = column(c, 'a');
+  const item = inserts(host);
+  expect(item('start with it').offered).toBe(false);
+  expect(item('start with it').html).toContain('would wait on its own mark');
+  expect(item('fade out when it starts').offered).toBe(true);
+  item('fade out when it starts').pick();
+  expect([...now().voices, ...(now().groups ?? [])].find((x) => x.id === 'a')?.anchor).toEqual({
+    out: { with: 'b' },
+  });
+});
+
+it('offers a blended voice only the anchors its blend can take', () => {
+  // `c` waits on the blend, whose members share one anchor.
+  const c = comp([tone('a'), tone('b'), v('c', { anchor: { start: { with: 'b' } } })]);
+  const { host } = column({ ...c, blends: byX }, 'a');
+  const item = inserts(host);
+  expect(item('start after it ends').offered).toBe(false);
+  expect(item('start at 1 s, be gone by 3 s').offered).toBe(true);
+});

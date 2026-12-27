@@ -239,6 +239,15 @@ export const inPass = (at: unknown, pass: number | undefined): at is number =>
 export const isExpr = (v: unknown): v is Expr =>
   typeof v === 'object' && v !== null && typeof (v as Expr).code === 'string';
 
+/** The signal role `role` is blended by, if it is blended; never one `Object` lends every object. */
+export const blendBy = (c: Composition, role: string | undefined): Expr | undefined =>
+  role !== undefined && c.blends !== undefined && Object.hasOwn(c.blends, role)
+    ? c.blends[role]
+    : undefined;
+
+/** What an edit came to: the composition it makes, or the one it was given and why it was refused. */
+export type Attempt = { comp: Composition; refused: null } | { comp: Composition; refused: string };
+
 /** The most a composition may hold; `load` refuses more, and no editor offers more. */
 export const MAX_COLS = 64;
 export const MAX_ROWS = 64;

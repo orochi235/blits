@@ -687,6 +687,10 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 - **The start field takes a time before 0** (2026-12-27, the agent's call, scour `apps.playground.app.SpecFields` D30), as
   blits and `load` do: the clip is already part way through as the mix begins. Clamping it rewrote what was typed. A
   drag on the score still stops at 0, since a clip dragged off the left edge could not be dragged back.
+- **A panel asks the edit why it is refused** (2026-12-27, the agent's call, scour `apps.playground.app.SpecFields` D24,
+  D25, D31, D36), over a check of its own in each control. `tryVoice`, `tryGroup` and `tryBlend` give the composition or
+  the reason, from the checks that refuse it, so a control is off exactly where its edit would do nothing: an anchor
+  preset, a span's order, the unblend button. Text that is refused stays in its field with the reason under it.
 
 ## GPU stagger clock edges
 

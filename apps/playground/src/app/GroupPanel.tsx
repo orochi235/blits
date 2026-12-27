@@ -2,11 +2,12 @@ import type { FitResult, Placement } from '@msb235/blits';
 import type { Built } from '@pg/blits/compile';
 import type { Composition, Expr, Group } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
-import { spanFault } from '@pg/blits/groupEdits';
+import { spanFault, tryGroup } from '@pg/blits/groupEdits';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
 import { ControlPanel, f, type LeafRenderer } from '@weasel-js/labkit';
 import { type LeafContext, PropertyControl } from '@weasel-js/ui';
+import { useCallback } from 'react';
 import { anchorRow } from './AnchorRow';
 import s from './App.module.css';
 import { docOf } from './docs';
@@ -183,20 +184,25 @@ export interface GroupPanelProps {
 }
 
 export function GroupPanel(p: GroupPanelProps) {
-  const { group: g, spanned } = p;
+  const { group: g, comp, spanned } = p;
   const write = (path: string, value: unknown) => {
     if (path === 'owner') p.onJoin((value as string) || null);
     else p.onChange(written(g, path, value));
   };
+  const refusal = useCallback(
+    (path: string, value: unknown) => tryGroup(comp, written(g, path, value)).refused,
+    [comp, g],
+  );
   const draft = useDraft(write);
   return (
     <section className={s.panel} aria-label={`group ${g.name}`}>
       <SpecProvider
         value={{
           x: g,
-          comp: p.comp,
+          comp,
           spanned,
           placed: p.placed,
+          refusal,
           errors: p.errors,
           faultsOf: p.faultsOf,
           fitFaults: p.fitFaults,

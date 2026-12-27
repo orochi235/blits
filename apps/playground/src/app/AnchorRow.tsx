@@ -7,6 +7,7 @@ import {
   presetFault,
   SPAN_PLACES_START,
   waitableOf,
+  waitsOnSelf,
 } from '@pg/blits/anchor';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext, MenuButton } from '@weasel-js/ui';
@@ -21,26 +22,33 @@ import { ExprRow, Row, useSpec } from './SpecFields';
 export const anchorRow: LeafRenderer = (row) => <AnchorRow row={row} />;
 
 function AnchorRow({ row }: { row: LeafContext }) {
-  const { x, comp, spanned, placed } = useSpec();
+  const { x, comp, spanned, placed, refusal } = useSpec();
   const [replacement, setReplacement] = useState(0);
-  const target = useMemo(
-    () => waitableOf(comp, x, (id) => placed.handles.has(id) || placed.groupHandles.has(id)),
-    [comp, x, placed],
-  );
-  const it = target?.name;
-  const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
-    const fault = presetFault(x, preset, target, spanned);
-    return fault === null
-      ? { value: k, label: k }
-      : { value: k, label: k, disabled: true, disabledReason: fault };
-  });
+  const { it, inserts, made } = useMemo(() => {
+    const cued = (id: string) => placed.handles.has(id) || placed.groupHandles.has(id);
+    const target = waitableOf(comp, x, cued);
+    /** The placement each preset offered writes. */
+    const made = new Map<string, Placement>();
+    const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
+      const placement = mergePlacement(x.anchor, preset.make(target?.name ?? ''));
+      const fault =
+        presetFault(x, preset, target, spanned) ??
+        refusal('anchor', placement) ??
+        (waitsOnSelf(comp, x, placement, cued) ? `“${x.name}” would wait on its own mark` : null);
+      if (fault !== null) return { value: k, label: k, disabled: true, disabledReason: fault };
+      made.set(k, placement);
+      return { value: k, label: k };
+    });
+    return { it: target?.name, inserts, made };
+  }, [comp, x, spanned, placed, refusal]);
   const refuse = useCallback(
     (text: string) => {
       const r = parsePlacement(text);
       if ('error' in r) return r.error;
-      return spanned && placesStart(r.placement) ? SPAN_PLACES_START : null;
+      if (spanned && placesStart(r.placement)) return SPAN_PLACES_START;
+      return refusal('anchor', r.placement);
     },
-    [spanned],
+    [spanned, refusal],
   );
   const commit = (text: string) => {
     const r = parsePlacement(text);
@@ -73,9 +81,8 @@ function AnchorRow({ row }: { row: LeafContext }) {
           items={inserts}
           disabled={inserts.every((item) => item.disabled)}
           onAction={(k) => {
-            const preset = PLACEMENTS[k];
-            if (!preset || presetFault(x, preset, target, spanned) !== null) return;
-            replace(mergePlacement(x.anchor, preset.make(it ?? '')));
+            const placement = made.get(k);
+            if (placement) replace(placement);
           }}
         />
         {x.anchor && (

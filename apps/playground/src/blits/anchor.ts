@@ -1,5 +1,5 @@
 import type { Anchor, Mark, Placement, Query } from '@msb235/blits';
-import type { Composition, Group, Voice } from './composition';
+import { blendBy, type Composition, type Group, type Voice } from './composition';
 import { orderedItems } from './groups';
 import { writesOf } from './writes';
 
@@ -122,8 +122,8 @@ const announced = (c: Composition, asker: Item, q: Query): boolean =>
 const hasMark = (y: Pick<Item, 'marks'>, mark: string): boolean =>
   MARKS.includes(mark) || Object.hasOwn(y.marks ?? {}, mark);
 
-/** Whether an unchanged anchor loses its available targets in the edited composition. */
-export function losesAnchor(c: Composition, next: Composition): boolean {
+/** The first voice or group whose unchanged anchor loses its available targets in the edited composition. */
+function anchorLoser(c: Composition, next: Composition): Item | undefined {
   const before = orderedItems(c);
   const after = orderedItems(next);
   const oldById = new Map(before.map((x) => [x.id, x]));
@@ -143,7 +143,7 @@ export function losesAnchor(c: Composition, next: Composition): boolean {
     }
     return heard || met.some((y) => hasMark(y, mark));
   };
-  return after.some((x) => {
+  return after.find((x) => {
     const old = oldById.get(x.id);
     return (
       old !== undefined &&
@@ -231,15 +231,15 @@ export function waitsOnSelf(
 
 const plainOwner = (x: Item): boolean => 'kind' in x && x.kind === 'owner';
 
-/** Whether an edit introduces a wait on the asker's own marks. */
-export function waitsOnSelfIn(
+/** The first voice or group an edit makes wait on its own marks. */
+function selfWaiter(
   c: Composition,
   next: Composition,
   cued: (id: string) => boolean = () => true,
-): boolean {
+): Item | undefined {
   const all = (k: Composition) => [...k.voices, ...(k.groups ?? [])];
   const before = new Map(all(c).map((x) => [x.id, x]));
-  return all(next).some((x) => {
+  return all(next).find((x) => {
     if (!cued(x.id) || x.anchor === undefined || !waitsOnSelf(next, x, x.anchor, cued))
       return false;
     const old = before.get(x.id);
@@ -251,15 +251,40 @@ export function waitsOnSelfIn(
   });
 }
 
+/** Whether an edit introduces a wait on the asker's own marks. */
+export const waitsOnSelfIn = (
+  c: Composition,
+  next: Composition,
+  cued?: (id: string) => boolean,
+): boolean => selfWaiter(c, next, cued) !== undefined;
+
+/** Why the edit of `c` to `next` breaks an anchor, by a wait on its own marks or a lost target; null when it breaks none. */
+export function anchorsFault(
+  c: Composition,
+  next: Composition,
+  cued?: (id: string) => boolean,
+): string | null {
+  const waiter = selfWaiter(c, next, cued);
+  if (waiter) return `“${waiter.name}” would wait on its own mark`;
+  const loser = anchorLoser(c, next);
+  return loser ? `“${loser.name}” would lose what its anchor waits on` : null;
+}
+
 /**
  * The first voice `x` can wait on by a plain name: a cued sibling on its score, the only voices
- * blits looks among for a name, whose name finds no other. Undefined when there is none.
+ * blits looks among for a name, whose name finds no other. Never one of `x`'s own blend, which takes
+ * the anchor too and would wait on itself. Undefined when there is none.
  */
 export const waitableOf = (
   c: Composition,
   x: Item,
   cued: (id: string) => boolean = () => true,
-): Voice | undefined => c.voices.find((v) => v.id !== x.id && findsOnly(c, x, v, cued));
+): Voice | undefined => {
+  const role = 'patch' in x && blendBy(c, x.role) !== undefined ? x.role : undefined;
+  return c.voices.find(
+    (v) => v.id !== x.id && (role === undefined || v.role !== role) && findsOnly(c, x, v, cued),
+  );
+};
 
 /** A voice's own five marks, which a mark placed inside it cannot be named. */
 export const MARKS: readonly string[] = ['start', 'in', 'coast', 'out', 'end'] satisfies Mark[];

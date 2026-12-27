@@ -1,6 +1,13 @@
-import { losesAnchor, waitsOnSelfIn } from './anchor';
-import { introducesBlendFault, syncBlend } from './blend';
-import { type Composition, type Group, isMotion, spanPatchFault, type Voice } from './composition';
+import { anchorsFault } from './anchor';
+import { newBlendFault, syncBlend } from './blend';
+import {
+  type Attempt,
+  type Composition,
+  type Group,
+  isMotion,
+  spanPatchFault,
+  type Voice,
+} from './composition';
 import { groupsFull } from './edit';
 import { ancestorsOf, rowsOf } from './groups';
 import { withKey, without } from './keyed';
@@ -41,11 +48,10 @@ export function spanFault(c: Composition, id: string): string | null {
   return null;
 }
 
-/** Each member of group `id` refitted under it, as it now is; null when a span cannot hold them. */
-function refit(c: Composition, id: string): Composition | null {
+/** Each member of group `id` refitted under it, as it now is, which `spanFault` lets it hold. */
+function refit(c: Composition, id: string): Composition {
   const g = c.groups?.find((x) => x.id === id);
   if (!g) return c;
-  if (g.kind === 'span' && spanFault(c, id) !== null) return null;
   const fit = <T extends Member>(x: T) => (x.owner === id ? placedUnder(x, g) : x);
   return { ...c, voices: c.voices.map(fit), groups: c.groups?.map(fit) };
 }
@@ -85,7 +91,7 @@ export function addGroup(c: Composition, kind: Group['kind']): Composition {
     ...(kind === 'span' ? { span: {} } : {}),
   };
   const next = { ...c, groups: [...groups, g] };
-  return losesAnchor(c, next) || waitsOnSelfIn(c, next) ? c : next;
+  return anchorsFault(c, next) === null ? next : c;
 }
 
 /** Group `id` removed; what it held moves up to its parent. */
@@ -96,7 +102,7 @@ export function deleteGroup(c: Composition, id: string): Composition {
   const up = <T extends Member>(x: T) => (x.owner === id ? placedUnder(x, parent) : x);
   const groups = (c.groups ?? []).filter((x) => x.id !== id).map(up);
   const next = { ...c, voices: c.voices.map(up), groups };
-  return losesAnchor(c, next) || waitsOnSelfIn(c, next) ? c : inCueOrder(next);
+  return anchorsFault(c, next) === null ? inCueOrder(next) : c;
 }
 
 /**
@@ -121,38 +127,55 @@ export function joinGroup(c: Composition, id: string, to: string | null): Compos
         id,
       )
     : { ...c, groups: c.groups?.map((x) => (x.id === id ? placedUnder(x, target) : x)) };
-  if (v && introducesBlendFault(c, next, v.role)) return c;
+  if (v && newBlendFault(c, next, v.role) !== null) return c;
   const ordered = inCueOrder(next);
-  return losesAnchor(c, ordered) || waitsOnSelfIn(c, ordered) ? c : ordered;
+  return anchorsFault(c, ordered) === null ? ordered : c;
 }
 
 /**
  * Group `next` in place of the one with its id, its new kind and owner judged together as the tree
  * they make. A span keeps its settings and an owner has none; a kind switch refits its members. A
- * changed `owner` moves it as `joinGroup` does. Refused (returning `c`) where a span would hold an
- * owner or a motion voice or run back, or where the move would make a cycle.
+ * changed `owner` moves it as `joinGroup` does. Refused where a span would hold an owner or a motion
+ * voice, run back, or play a blend's voices apart, where the move would make a cycle, or where an
+ * anchor would break.
  */
-export function setGroup(c: Composition, next: Group, cued?: (id: string) => boolean): Composition {
+export function tryGroup(c: Composition, next: Group, cued?: (id: string) => boolean): Attempt {
+  const refuse = (refused: string): Attempt => ({ comp: c, refused });
   const was = c.groups?.find((x) => x.id === next.id);
-  if (!was) return c;
+  if (!was) return refuse('it is no longer in the composition');
   const g: Group =
     next.kind === 'span' ? { ...next, span: next.span ?? {} } : without(next, 'span');
-  if (g.kind === 'span' && g.rate < 0 && (was.kind !== 'span' || was.rate !== g.rate)) return c;
+  if (g.kind === 'span' && g.rate < 0 && (was.kind !== 'span' || was.rate !== g.rate))
+    return refuse('a span cannot run back');
   const moved = (g.owner ?? null) !== (was.owner ?? null);
   const parent = g.owner === undefined ? undefined : c.groups?.find((x) => x.id === g.owner);
-  if (moved && g.owner !== undefined && !parent) return c;
-  if (g.kind === 'owner' && parent?.kind === 'span') return c;
+  if (moved && g.owner !== undefined && !parent)
+    return refuse('that group is no longer in the composition');
+  if (g.kind === 'owner' && parent?.kind === 'span') return refuse('a span cannot hold an owner');
   if (
     moved &&
     parent &&
     (parent.id === g.id || ancestorsOf(c, parent.id).some((x) => x.id === g.id))
   )
-    return c;
+    return refuse('a group cannot hold itself');
   const placed = moved ? placedUnder(g, parent) : g;
   const swapped = { ...c, groups: c.groups?.map((x) => (x.id === g.id ? placed : x)) };
-  const fitted = g.kind === was.kind ? swapped : refit(swapped, g.id);
-  if (fitted === null) return c;
+  const turned = g.kind !== was.kind;
+  const unfit = turned && g.kind === 'span' ? spanFault(swapped, g.id) : null;
+  if (unfit !== null) return refuse(unfit);
+  const fitted = turned ? refit(swapped, g.id) : swapped;
   const ordered = moved ? inCueOrder(fitted) : fitted;
-  if (c.voices.some((v) => v.owner === g.id && introducesBlendFault(c, ordered, v.role))) return c;
-  return losesAnchor(c, ordered) || waitsOnSelfIn(c, ordered, cued) ? c : ordered;
+  for (const v of c.voices) {
+    const fault = v.owner === g.id ? newBlendFault(c, ordered, v.role) : null;
+    if (fault !== null) return refuse(fault);
+  }
+  const broken = anchorsFault(c, ordered, cued);
+  return broken === null ? { comp: ordered, refused: null } : refuse(broken);
 }
+
+/** The composition `tryGroup` comes to: `c` itself where it refuses. */
+export const setGroup = (
+  c: Composition,
+  next: Group,
+  cued?: (id: string) => boolean,
+): Composition => tryGroup(c, next, cued).comp;

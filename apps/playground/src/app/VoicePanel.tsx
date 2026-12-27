@@ -1,12 +1,12 @@
 import type { Placement } from '@msb235/blits';
-import { blendOf } from '@pg/blits/blend';
+import { blendOf, tryBlend, tryVoice } from '@pg/blits/blend';
 import type { Built } from '@pg/blits/compile';
 import type { Composition, Expr, Voice } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
 import { ControlPanel, f } from '@weasel-js/labkit';
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import { anchorRow } from './AnchorRow';
 import s from './App.module.css';
 import { blendRow } from './BlendField';
@@ -256,7 +256,7 @@ export interface VoicePanelProps {
 }
 
 export function VoicePanel(p: VoicePanelProps) {
-  const { voice: v, spanned } = p;
+  const { voice: v, comp, spanned } = p;
   const kept = useRef(new Map<string, number>()).current;
   const write = (path: string, value: unknown) => {
     if (path === 'owner') p.onJoin((value as string) || null);
@@ -266,15 +266,25 @@ export function VoicePanel(p: VoicePanelProps) {
       p.onChange(written(v, path, value, kept));
     }
   };
+  const refusal = useCallback(
+    (path: string, value: unknown) =>
+      path === 'blend'
+        ? v.role === undefined
+          ? null
+          : tryBlend(comp, v.role, value as Expr | undefined).refused
+        : tryVoice(comp, written(v, path, value, kept)).refused,
+    [comp, v, kept],
+  );
   const draft = useDraft(write);
   return (
     <section className={s.panel} aria-label={`voice ${v.name}`}>
       <SpecProvider
         value={{
           x: v,
-          comp: p.comp,
+          comp,
           spanned,
           placed: p.placed,
+          refusal,
           errors: p.errors,
           faultsOf: (key) => (key === v.id ? p.faults : undefined),
           blendMembers: p.blendMembers,
@@ -285,7 +295,7 @@ export function VoicePanel(p: VoicePanelProps) {
         <ControlPanel
           title={`voice · ${v.name}`}
           schema={SCHEMA}
-          config={configOf(v, p.comp, spanned, kept)}
+          config={configOf(v, comp, spanned, kept)}
           setConfig={write}
           draftConfig={draft}
           errors={rowErrors(p.errors, v.id, ROWED)}

@@ -1,7 +1,7 @@
 import type { Mark, Placement } from '@msb235/blits';
 import type { Clip, ClipEdit, Header, Link, ScoreMark } from '@pg/widgets/ScoreLanes';
-import { itemQueryFor, losesAnchor, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
-import { blendOf, introducesBlendFault, syncBlend } from './blend';
+import { anchorsFault, itemQueryFor, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
+import { blendOf, newBlendFault, syncBlend } from './blend';
 import {
   askedOf,
   authoredClip,
@@ -215,9 +215,7 @@ export function applyEdit(c: Composition, edit: ClipEdit, built: Built): Composi
   if (edit.kind === 'group') {
     const next = syncBlend(regrouped(c, edit.clip, edit.with), edit.with ?? edit.clip);
     const role = next.voices.find((voice) => voice.id === edit.clip)?.role;
-    return introducesBlendFault(c, next, role) || losesAnchor(c, next) || waitsOnSelfIn(c, next)
-      ? c
-      : next;
+    return newBlendFault(c, next, role) === null && anchorsFault(c, next) === null ? next : c;
   }
   const cued =
     edit.kind === 'link'
