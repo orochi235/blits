@@ -137,7 +137,12 @@ export interface MixOptions<H = unknown, I = any> {
    * the transport's history. Passing both `transport` and `history` throws.
    */
   transport?: Transport;
-  /** What `Marked.mix` and errors call this mix. */
+  /**
+   * What `Marked.mix` and errors call this mix. On a {@link MixOptions.transport | `transport`} whose
+   * history has a {@link HistoryOptions.store | `store`} it is also the key the mix's records are kept
+   * by, so there it is required, and one that another mix on the transport has throws, as does that
+   * of a dropped mix a seek could still bring back.
+   */
   name?: string;
 }
 
