@@ -101,6 +101,42 @@
    "at": "2026-12-11T19:07:57.285Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.203411,
+   "minutes": 1.1106666666666667,
+   "at": "2026-12-27T09:12:01.126Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.21861090000000002,
+   "minutes": 1.1762166666666665,
+   "at": "2026-12-27T09:13:15.169Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2398366,
+   "minutes": 1.1379833333333333,
+   "at": "2026-12-27T09:14:26.141Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -253,10 +289,64 @@
      9
     ]
    }
+  },
+  {
+   "id": "D7",
+   "claim": "The easeInExpo fit sends a retarget hundreds of times farther in the opposite direction",
+   "where": "src/values/motion/easing/penner.ts:329 (penner.easeInExpo)",
+   "severity": "medium",
+   "scenario": "Use the documented `from: 'current'` on a `keys` voice to move a still numeric position from 0 to 100 with `easeInExpo` on its first segment. The first fitted line climbs 0.000977 in 0.000001 progress, so the retarget bend subtracts about 14,474 position units one-third of the way through. The position should leave rest and approach 100 with the requested ease. The initial line turns the reference curve's tiny endpoint jump into a finite slope of 977, which the bend applies across the segment.",
+   "fix": [
+    "scripts/penner/fit.mjs",
+    "src/values/motion/easing/easing.ts"
+   ],
+   "size": "design",
+   "cause": "endpoint jump fitted as a steep finite ramp",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The easeOutCirc fit sends a retarget far outside its requested range",
+   "where": "src/values/motion/easing/penner.ts:421 (penner.easeOutCirc)",
+   "severity": "medium",
+   "scenario": "Retarget a still numeric position from 0 to 100 with `from: 'current'` and `easeOutCirc` on the first `keys` segment. The fitted first control point makes the starting slope 0.55079 / 0.00037, about 1,489. One-third of the way through, the bend subtracts about 22,054 position units from the roughly 75 produced by the curve. The circular curve has a vertical start, which the existing retarget code can recognize and leave unbent when the data preserves it.",
+   "fix": [
+    "scripts/penner/fit.mjs",
+    "src/values/motion/easing/easing.ts"
+   ],
+   "size": "design",
+   "cause": "vertical tangent fitted as a steep finite slope",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
   }
  ],
  "lines": 902,
- "reviewAt": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
+ "reviewAt": "775435c6dc98c57b1b3a37aaa248b887abd9f8e3",
  "fixMoves": [
   {
    "run": 193,
@@ -271,6 +361,21 @@
    "from": "98e16fed05a29efd1398a5f72884ab18a6fb0929",
    "to": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
    "changed": true
+  },
+  {
+   "run": 373,
+   "after": 9,
+   "from": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
+   "to": "9b2b35dc1c106ee603010fca39fafe54afa13ca8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "9b2b35dc1c106ee603010fca39fafe54afa13ca8",
+   "to": "775435c6dc98c57b1b3a37aaa248b887abd9f8e3",
+   "kept": 1
   }
  ]
 }

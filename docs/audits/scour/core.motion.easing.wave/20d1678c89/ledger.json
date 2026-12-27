@@ -58,6 +58,54 @@
    "at": "2026-12-24T01:28:05.830Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2040397,
+   "minutes": 1.1822000000000001,
+   "at": "2026-12-27T04:06:22.573Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.14964519999999998,
+   "minutes": 0.90235,
+   "at": "2026-12-27T04:07:22.698Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2026753,
+   "minutes": 1.3152166666666667,
+   "at": "2026-12-27T04:08:45.743Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1720523,
+   "minutes": 1.3886,
+   "at": "2026-12-27T04:10:15.696Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -212,11 +260,13 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    6
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     6
     ]
    }
   },
@@ -238,7 +288,126 @@
      3
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "A new patch copy can inherit an older copy's cached wave plan",
+   "where": "src/values/motion/easing/wave.ts:92 (planOf)",
+   "severity": "medium",
+   "scenario": "Take a square wave and a caller-owned options object `{ shape: 'square' as const, depth: { x: 2 } }`. Cue a spread copy with that object as `wave`, change the caller-owned depth to 5, then cue a second spread copy with the same object. The second copy plays at depth 2. The documented snapshot is taken when each copy is first cued or called, so the first copy should keep 2 and the second should take 5.",
+   "fix": [
+    "src/values/motion/easing/wave.ts"
+   ],
+   "size": "design",
+   "cause": "snapshots keyed by options identity across patches",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Constructing a wave drops inherited option values that a patch copy honors",
+   "where": "src/values/motion/easing/wave.ts:140 (wave)",
+   "severity": "low",
+   "scenario": "Supply a class instance with an own `depth = { x: 2 }` and a stable `get shape(): WaveShape { return 'square'; }`. At the start, the constructed patch yields 0 because the options spread drops the getter and the plan defaults to sine. A spread copy carrying the same instance as its replacement `wave` yields 2. Both should use the supplied square shape. Prototype getters for cycles and phase are lost on the constructor path too.",
+   "fix": [
+    "src/values/motion/easing/wave.ts"
+   ],
+   "size": "function",
+   "cause": "option capture uses an own-enumerable spread",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A copied wave can take its rest from an inherited kit channel",
+   "where": "src/values/motion/easing/wave.ts:107 (planOf)",
+   "severity": "low",
+   "scenario": "Define a class whose getter `x` returns a shared `mul()` channel. Cue a spread copy of a kitless square x wave with this instance as `wave.kit` on a mix with an own x channel holding that same `mul()`. The copy passes compatibility and swings around 1. Giving the same options to `wave()` refuses the inherited channel via `keptKit`. The copy should apply the same own-channel rule before taking the rest.",
+   "fix": [
+    "src/values/motion/easing/wave.ts"
+   ],
+   "size": "function",
+   "cause": "plan construction bypasses kit name validation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A backward square wave takes opposite sides of its midpoint on CPU and GPU",
+   "where": "src/values/motion/easing/wave.ts:151 (at)",
+   "severity": "medium",
+   "scenario": "Cue a 1000 ms square wave with `cycles: -1`, `phase: 0.7`, and `depth: { x: 2 }`. At 200 ms the CPU computes `0.7 - 0.2` as `0.49999999999999994`, so it still writes +2. The GPU wraps the negative travel before adding the starting phase, landing at 0.5 and writing -2. The documented second half starts at this midpoint. The discrepancy changes the output by the full peak-to-peak swing.",
+   "fix": [
+    "src/engine/trace/trace-plan.ts"
+   ],
+   "size": "function",
+   "cause": "CPU adds starting phase before wrapping cycle travel",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
- "lines": 139
+ "lines": 139,
+ "reviewAt": "fabc71473896c80e58d9961edd86634b4bde7e21",
+ "fixMoves": [
+  {
+   "run": 525,
+   "after": 5,
+   "from": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "to": "131c13b92605b81f278386cce625142e2b462359",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "131c13b92605b81f278386cce625142e2b462359",
+   "to": "fabc71473896c80e58d9961edd86634b4bde7e21",
+   "kept": 1
+  }
+ ]
 }

@@ -1,0 +1,446 @@
+{
+ "run": 681,
+ "areas": [
+  {
+   "area": "core.motion.patch",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "acf1da027cc731c336610b9d1b4a39a95aaa92ce",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts",
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts",
+        "src/values/motion/key-path.ts",
+        "src/values/motion/key-segment.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "src/values/motion/key-face.ts",
+        "src/values/motion/key-path.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-path.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/types/patch.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/types/patch.ts",
+        "src/engine/voice/voice.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-path.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/types/patch.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/clone.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts",
+        "src/values/geometry/rotation.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-path.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts",
+        "src/values/motion/key-face.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 65296c5ea9 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "65296c5ea9"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 65296c5ea9 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "65296c5ea9"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 65296c5ea9 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "65296c5ea9"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 65296c5ea9 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "65296c5ea9"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed ef04a0ac7a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ef04a0ac7a"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 28307e490a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "28307e490a"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 28307e490a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "28307e490a"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed c9cad0fc5e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c9cad0fc5e"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed c9cad0fc5e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c9cad0fc5e"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 3bd9f96ca9 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3bd9f96ca9"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed df6f307998 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "df6f307998"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed b07c61aa03 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b07c61aa03"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 9763d4f628 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9763d4f628"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed f5528c0ce7 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f5528c0ce7"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 610e73d10f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "610e73d10f"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed ee0085f272 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ee0085f272"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed ee0085f272 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ee0085f272"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed ee0085f272 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ee0085f272"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed ee0085f272 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ee0085f272"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 80817a3f26 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "80817a3f26"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour681-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 477,
+       "total": 477
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.16192799999999996,
+     "minutes": 37.69729487179487
+    }
+   ]
+  },
+  {
+   "area": "core.motion.easing.penner",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "acf1da027cc731c336610b9d1b4a39a95aaa92ce",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "scripts/penner/fit.mjs",
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "scripts/penner/fit.mjs",
+        "src/values/motion/easing/easing.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 82bce81910 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "82bce81910"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 82bce81910 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "82bce81910"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour681-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 477,
+       "total": 477
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.0161928,
+     "minutes": 3.7697294871794873
+    }
+   ]
+  },
+  {
+   "area": "core.motion.easing.wave",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "acf1da027cc731c336610b9d1b4a39a95aaa92ce",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/wave.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/wave.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/wave.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace-plan.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed b92b6fe094 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b92b6fe094"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 54e94e0b91 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "54e94e0b91"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 54e94e0b91 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "54e94e0b91"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed b594658344 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b594658344"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour681-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 477,
+       "total": 477
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.0323856,
+     "minutes": 7.539458974358975
+    }
+   ]
+  }
+ ],
+ "commit": "acf1da027cc731c336610b9d1b4a39a95aaa92ce",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-27T15:18:53.018Z"
+}
