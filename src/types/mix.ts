@@ -392,10 +392,10 @@ export interface Mix<I, O, H = unknown> {
    * calls lie ahead, it keeps them as a `rate` write does: it stands over the recorded grids until a
    * seek, and once the mix plays past the last recorded call it is the mix's own and taped. On a
    * shared transport it is dropped there instead where the recorded calls left the transport on a
-   * grid that differs, and the transport's applies. On a
-   * shared transport with a grid, the
-   * mix reads the transport's, and writing a different one throws, while an equal one is kept for
-   * when the transport's is turned off; on one without, the write is this mix's own. Throws for a grid that is not 0 or a finite number above 0.
+   * grid that differs, and the transport's applies. Live on a shared transport with a grid, the mix
+   * reads the transport's, and writing a different one throws, while an equal one is kept for when
+   * the transport's is turned off; on one without, the write is this mix's own. Throws for a grid
+   * that is not 0 or a finite number above 0.
    */
   grid: number;
   /**
@@ -490,7 +490,8 @@ export interface Mix<I, O, H = unknown> {
    * Where the mix's own {@link Mix.grid | `grid`}, or its transport's, is on all through the window and
    * {@link TraceOptions.grid | `grid`} is not given, the points are the steps the mix shows: at each
    * boundary or recorded call where the value changes, two or three points at one time, for the value
-   * before and after. With that grid off all through it, the points come as follows.
+   * before and after. With a {@link TraceOptions.grid | `grid`} given, or the mix's on for only part of
+   * the window, all of it is sampled. With the mix's off throughout, the points come as follows.
    *
    * Where every voice feeding the channel is a `keys`, tween, spring, glide, or wave voice whose shape is known
    * through the window, the points are its own breakpoints and the lines are exact. Elsewhere it is

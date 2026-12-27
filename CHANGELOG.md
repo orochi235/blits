@@ -28,6 +28,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`of` on a transport's projection says a mix is not there at the time read.** It said the mix was not on the transport, though a
+  dropped one can be read at an earlier time.
+
 - **A `trace` on the mix's own grid counts its two ends and the recorded calls against the million-time limit.** It counted only
   the grid's boundaries between the ends, so a window could give more times than the limit documents.
 
