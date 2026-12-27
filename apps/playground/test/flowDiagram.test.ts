@@ -77,6 +77,48 @@ describe('the flow diagram', () => {
     expect(diagramNodeOf(node('a'))?.pinned).not.toBe(true);
   });
 
+  describe('with hold on', () => {
+    const fold = (id: string) => act(async () => props().onHeaderClick?.(id));
+    const place = (id: string) => ({ x: node(id).pose.x, y: node(id).pose.y });
+
+    it('makes room for a card as it opens, and keeps the new places through a later flow', async () => {
+      await show({ hold: true });
+      const open = place('b');
+      await fold('a');
+      const folded = place('b');
+      expect(folded.y).toBeLessThan(open.y);
+      // The flow is redrawn between the two clicks, as a stamp redraws it.
+      await show({ hold: true, flow: { ...flow } });
+      expect(place('b')).toEqual(folded);
+      await fold('a');
+      expect(place('b')).toEqual(open);
+      await show({ hold: true, flow: { ...flow, nodes: [...flow.nodes].reverse() } });
+      expect(place('b')).toEqual(open);
+    });
+
+    it('leaves a dragged node where it was put as a card folds', async () => {
+      const positions = new Map([['b', { x: 400, y: 500 }]]);
+      await show({ hold: true, positions });
+      await fold('a');
+      expect(place('b')).toEqual({ x: 400, y: 500 });
+    });
+
+    it('moves nothing when a folded node is taken out', async () => {
+      const chain: FlowDiagramProps['flow'] = {
+        nodes: [...flow.nodes, { id: 'c', kind: 'voice', label: 'last' }],
+        edges: [...flow.edges, { id: 'on', from: 'b', to: 'c' }],
+      };
+      await show({ hold: true, flow: chain });
+      await fold('a');
+      const [b, c] = [place('b'), place('c')];
+      await show({
+        hold: true,
+        flow: { nodes: chain.nodes.slice(1), edges: chain.edges.slice(1) },
+      });
+      expect([place('b'), place('c')]).toEqual([b, c]);
+    });
+  });
+
   it('rejects distinct objects for the same endpoint and still accepts different ports', async () => {
     await show({ onConnect: vi.fn() });
     expect(props().canConnect?.(port('a'), port('a'))).toBe(false);
