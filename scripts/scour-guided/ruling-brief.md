@@ -3,7 +3,7 @@
 You propose rulings; you change nothing. No edits, no commits, no `skulkr defect rule` calls, no tests run.
 
 Repo: `/Users/mike/src/blits` (read code at HEAD of `main`; another session commits there, so never write).
-`S=~/src/skulkr/bin/skulkr.mjs`. For each area assigned to you, `node $S scour rule <area>` (run from the repo
+`S=~/src/skulkr/bin/skulkr.mjs`. For each area assigned to you, `node $S question ls <area>` (run from the repo
 root) lists each defect awaiting a ruling with claim, where, and the fixer's reason. The area's full defect text
 (scenario, cause) is in `~/.local/state/skulkr/blits/scour/<area-or-ledger-dir>/` — find it with
 `ls ~/.local/state/skulkr/blits/scour/ | grep <area>` and grep the ledger/scour.md there for the id.

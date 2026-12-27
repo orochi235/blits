@@ -4,8 +4,8 @@ set -e
 area=$1; dest=${2:?usage: open.sh <area> <outdir>}; S=${SKULKR:-$HOME/src/skulkr/bin/skulkr.mjs}; d=$(cd "$(dirname "$0")" && pwd)
 dest=$(cd "$dest" && pwd)
 cd "$d/../.."
-ids=$(node $S scour fix "$area" --dry | sed '/^ask/,$d' | grep -oE '^  D[0-9]+' | tr -d ' ' | head -32 | paste -sd, -)
-out=$(node $S scour guide "$area" --defects "$ids" 2>&1); echo "$out" | tail -8
+ids=$(node $S fix run "$area" --now --dry | sed '/^ask/,$d' | grep -oE '^  D[0-9]+' | tr -d ' ' | head -32 | paste -sd, -)
+out=$(node $S drive open "$area" --defects "$ids" 2>&1); echo "$out" | tail -8
 wt=$(echo "$out" | grep -oE '/[^ ]*audit-scour-guide[0-9]+' | head -1)
 run=$(echo "$wt" | grep -oE '[0-9]+$')
 [ -n "$run" ] || { echo "no run opened"; exit 1; }

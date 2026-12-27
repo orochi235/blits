@@ -48,7 +48,7 @@ What you write ships under the repo owner's name.
    `size: design` with no ruling's direction, skip it and report it as a question. Otherwise make the strict call
    (misuse throws or warns once) and say so in the report.
 6. After each commit, post progress for the Scour page, from `~/src/blits`:
-   `node ~/src/skulkr/bin/skulkr.mjs scour guide __AREA__ say "D3: <a few words>"`.
+   `node ~/src/skulkr/bin/skulkr.mjs drive say __AREA__ "D3: <a few words>"`.
 
 ## Before reporting
 
