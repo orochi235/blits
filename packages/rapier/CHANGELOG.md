@@ -38,6 +38,8 @@ section here.
   long frame does. It went on with the last frame's force, so a drive that had ended by then kept pushing.
 - A seek under reduced motion with `maxDt` replays each frame's steps as it was played. It capped the whole stretch it
   replayed as one frame, so most of the steps before the time sought were dropped.
+- A step whose force or torque call throws, as a wrapped Rapier body's can, takes back the pushes it had added. They
+  stayed in the world, and the next step added them again.
 
 ## 0.9.2
 

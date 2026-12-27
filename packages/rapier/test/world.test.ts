@@ -1,7 +1,7 @@
 import R2 from '@dimforge/rapier2d-compat';
 import { expect, it } from 'vitest';
 import { dimsOf, type RapierWorld } from '../src/rapier.js';
-import { applyLog, copy, createWorlds, type Entry, type State } from '../src/world.js';
+import { applyLog, copy, createWorlds, type Entry, type State, step } from '../src/world.js';
 
 await R2.init();
 
@@ -42,4 +42,37 @@ it('holds no more than one rebuilt world beside the live one, however many copie
   // One let go is rebuilt from its snapshot when read again.
   expect(worlds.of(copies[0] as State)).toBeDefined();
   worlds.free();
+});
+
+it.each([
+  ['addForce', 0],
+  ['addTorque', 0],
+  ['addForce', 1],
+  ['addTorque', 1],
+] as const)('leaves no push in the world when %s fails on body %i', (method, failing) => {
+  const world = new R2.World({ x: 0, y: 0 });
+  const handles = new Map<number, number>();
+  for (const key of [0, 1]) {
+    const body = world.createRigidBody(R2.RigidBodyDesc.dynamic());
+    world.createCollider(R2.ColliderDesc.ball(0.5), body);
+    handles.set(key, body.handle);
+  }
+  const state: State = { bytes: null, world: null, handles, t: 0 };
+  const w = world as unknown as RapierWorld;
+  const pushes = { 0: [2, 0, 1], 1: [0, 3, 1] };
+  const push = { at: 10, seq: 1, pushes, holds: {}, goals: {} };
+  const take = () => step(state, w, [], push, 10, 10, 0, dimsOf(R2 as never));
+  const body = world.getRigidBody(handles.get(failing) as number);
+  Object.assign(body, {
+    [method]: () => {
+      throw new Error('refused');
+    },
+  });
+  expect(take).toThrow('refused');
+  Reflect.deleteProperty(body, method);
+  for (const handle of handles.values()) {
+    expect(world.getRigidBody(handle).userForce()).toEqual({ x: 0, y: 0 });
+    expect(world.getRigidBody(handle).userTorque()).toBe(0);
+  }
+  world.free();
 });

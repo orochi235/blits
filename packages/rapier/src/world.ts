@@ -214,24 +214,27 @@ export function step(
     if (handle !== undefined && g !== undefined) dims.aim(world.getRigidBody(handle), g);
   }
   const pushes = frame?.pushes ?? {};
+  // Each force added, in order, and how many of their torques were: a call that throws ends both.
   const pushed: [number, number[]][] = [];
-  for (const k in pushes) {
-    const handle = state.handles.get(+k);
-    if (handle === undefined) continue;
-    const v = pushes[k] as number[];
-    const b = world.getRigidBody(handle);
-    b.addForce(dims.vector(v), true);
-    dims.torque(b, dims.n === 2 ? (v[2] ?? 0) : v.slice(3));
-    pushed.push([handle, v]);
-  }
+  let turned = 0;
   try {
+    for (const k in pushes) {
+      const handle = state.handles.get(+k);
+      if (handle === undefined) continue;
+      const v = pushes[k] as number[];
+      const b = world.getRigidBody(handle);
+      b.addForce(dims.vector(v), true);
+      pushed.push([handle, v]);
+      dims.torque(b, dims.n === 2 ? (v[2] ?? 0) : v.slice(3));
+      turned++;
+    }
     world.step();
   } finally {
     for (const [handle, values] of pushed) {
       const b = world.getRigidBody(handle);
       const undo = values.map((v) => -v);
       b.addForce(dims.vector(undo), false);
-      dims.torque(b, dims.n === 2 ? (undo[2] ?? 0) : undo.slice(3), false);
+      if (turned-- > 0) dims.torque(b, dims.n === 2 ? (undo[2] ?? 0) : undo.slice(3), false);
     }
   }
   finish(state, to);
