@@ -809,3 +809,100 @@ describe('a call host code makes while the hold moves the clock', () => {
     m.close();
   });
 });
+
+describe('whether a hold can step', () => {
+  type Any = Mix<object, Pose>;
+  const cases: [string, boolean, (m: Any) => void, [ms: number, can: boolean][]][] = [
+    [
+      'never synced',
+      false,
+      () => {},
+      [
+        [0, true],
+        [10, false],
+      ],
+    ],
+    [
+      'at rate 1',
+      false,
+      (m) => m.sync(0),
+      [
+        [0, true],
+        [10, true],
+        [-1, false],
+        [Infinity, false],
+        [NaN, false],
+      ],
+    ],
+    [
+      'at rate 0',
+      false,
+      (m) => {
+        m.sync(0);
+        m.rate = 0;
+        m.sync(10);
+      },
+      [
+        [0, true],
+        [10, false],
+      ],
+    ],
+    [
+      'down a ramp with 50 ms to go',
+      false,
+      (m) => {
+        m.sync(0);
+        m.ramp(0, 100);
+      },
+      [
+        [40, true],
+        [60, false],
+      ],
+    ],
+    [
+      'down that ramp with a tape',
+      true,
+      (m) => {
+        m.sync(0);
+        m.ramp(0, 100);
+      },
+      [
+        [40, true],
+        [60, true],
+      ],
+    ],
+    [
+      'running back, with the tape that takes',
+      true,
+      (m) => {
+        m.sync(0);
+        m.sync(100);
+        m.rate = -1;
+        m.sync(150);
+      },
+      [
+        [10, true],
+        [80, true],
+      ],
+    ],
+  ];
+  it.each(cases)('answers as the step does: %s', (_, taped, play, asked) => {
+    for (const [ms, can] of asked) {
+      const m = mix<object, Pose>(K, taped ? { history: { ms: 10_000, tape } } : {});
+      play(m);
+      const h = entryOf(m).hold();
+      expect(h.canStep?.(ms)).toBe(can);
+      const from = m.now;
+      if (can) {
+        h.step(ms);
+        if (ms > 0) expect(m.now).toBeCloseTo(from + ms, 6);
+      } else {
+        expect(() => h.step(ms)).toThrow(/blits/);
+        expect(m.now).toBe(from);
+      }
+      h.free();
+      expect(h.canStep?.(ms)).toBe(false);
+      m.close();
+    }
+  });
+});

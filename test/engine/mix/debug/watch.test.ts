@@ -410,6 +410,16 @@ describe('what an entry tells', () => {
     const finder = { find: () => 0 };
     expect(e.voice(m.cue({ patch: clock, weight: () => 1, within: finder }))?.within).toBe(finder);
   });
+
+  it('gives the axes its positions have now, and none before it has any', () => {
+    const m = mix<Part, Pose>(K);
+    const e = entryOf(m);
+    expect(e.axes).toBeUndefined();
+    for (const axes of [1, 2, 3] as const) {
+      m.plot([a], new Float64Array(axes), { axes });
+      expect(e.axes).toBe(axes);
+    }
+  });
 });
 
 describe('holding', () => {

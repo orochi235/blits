@@ -16,6 +16,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A subject a `fling` catches past an edge follows the drag exactly on the way in, and stays put on the way out.** One caught just
   short of `give` barely moved, while one just past it followed the pointer.
 
+### Added
+
+- `Hold.canStep(ms)` answers whether `step(ms)` has somewhere to go, by the check `step` makes itself. A step the mix's clock
+  stops short of, as on a ramp to 0 without a tape, now says so rather than that the rate is 0.
+
+- `Watched.axes` answers how many numbers each of a mix's positions has, as `plot` was last given them, so a debugger can tell the
+  shape of a bound.
+
 ### Fixed
 
 - **A child whose clock is written often keeps when it first read a time that the first of two seeks of its owner in one frame

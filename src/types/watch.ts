@@ -69,6 +69,12 @@ export interface Watched<I = unknown, O = unknown> {
    */
   readonly kinds: readonly (string | undefined)[];
   /**
+   * How many numbers each position has, 1, 2 or 3, as {@link Mix.plot | `plot`} was last given them. A
+   * bound is over that many axes: one its ball leaves out is 0, and one past them is not read.
+   * Undefined before the mix has positions. A copy of blits older than this one leaves it out.
+   */
+  readonly axes?: number | undefined;
+  /**
    * What a voice was cued with that its handle does not carry. Undefined for a handle not on this
    * mix.
    */
@@ -332,6 +338,14 @@ export interface Hold {
    * when the underlying clock cannot advance that far, as when its own rate is 0.
    */
   step(ms: number): void;
+  /**
+   * Whether `step(ms)` has somewhere to go: false once freed, before the first sync, for an `ms` it
+   * does not take, and without a tape where the mix's own clock, at its rate or down its ramp to 0,
+   * stops short of `ms` on. It does not ask whether a step may be made from here: one inside a read
+   * or a {@link Mix.call | `Mix.call`} is refused whatever this says. A copy of blits older than this one
+   * leaves it out.
+   */
+  canStep?(ms: number): boolean;
   /**
    * The held transport's grid, as `Transport.grid` reads it. Written here, it is set at once, as
    * the hold's own seek is, and kept off the tape; the host's grid writes wait for `free`.

@@ -146,6 +146,20 @@ describe('the agent', () => {
     a.send({ kind: 'hold', on: true });
     a.send({ kind: 'rate', rate: 0 });
     expect(last('hold')?.hold.canStep).toBe(true);
+    // 5 ms of mix time to go, then 50.
+    for (const [over, grid, can] of [
+      [10, 0, false],
+      [100, 0, true],
+      [100, 60, false],
+    ] as const) {
+      a.send({ kind: 'hold', on: false });
+      m.rate = 1;
+      m.sync(m.timestamp + 100);
+      m.grid = grid;
+      m.ramp(0, over);
+      a.send({ kind: 'hold', on: true });
+      expect(last('hold')?.hold.canStep).toBe(can);
+    }
   });
 
   it('can step a held taped mix whose host rate is zero', () => {
@@ -346,6 +360,15 @@ describe('the agent', () => {
     ]);
     a.send({ kind: 'arm', on: false });
     expect(heard()).toEqual([{ kind: 'arming', on: false, seq: 1, viewer: 'b' }]);
+    a.send({ kind: 'arm', on: true, seq: 6, viewer: 'a' });
+    a.send({ kind: 'arm', on: true });
+    a.send({ kind: 'arm', on: false, viewer: 'a' });
+    expect(heard()).toEqual([
+      { kind: 'arming', on: true, seq: 6, viewer: 'a' },
+      { kind: 'arming', on: true },
+    ]);
+    a.send({ kind: 'arm', on: false });
+    expect(heard()).toEqual([{ kind: 'arming', on: false }]);
   });
 
   it('picks through the app’s own function for subjects the DOM cannot see', () => {
@@ -864,4 +887,36 @@ it("says which of the picked subject's channels the panel read, channel by chann
     m.sync(300 + i * 100);
     expect(drain()).toEqual(panel);
   });
+});
+
+it('says whether picking is armed though the labels it refreshes throw or disarm', () => {
+  let onLabel = () => {};
+  const m = mix<unknown, Pose>(K, {
+    name: 'agent-arm-label',
+    labelOf: () => {
+      onLabel();
+      return 's';
+    },
+  });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: ['s'] });
+  const { a, last } = setup({ pick: () => 's' });
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-arm-label')?.id as number;
+  a.send({ kind: 'mix', id });
+  const click = () =>
+    document.body.dispatchEvent(
+      new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }),
+    );
+  onLabel = () => {
+    throw new Error('label');
+  };
+  expect(() => a.send({ kind: 'arm', on: true })).toThrow('label');
+  expect(last('arming')?.on).toBe(true);
+  onLabel = () => {};
+  expect(click()).toBe(false);
+  expect(last('arming')?.on).toBe(false);
+  onLabel = () => a.send({ kind: 'arm', on: false });
+  a.send({ kind: 'arm', on: true });
+  expect(last('arming')?.on).toBe(false);
+  expect(click()).toBe(true);
 });

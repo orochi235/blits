@@ -170,6 +170,9 @@ export function register(mix: Any): void {
     sampledAt: (at) => sampleOf(mix, at),
     channels: mix.names as string[],
     kinds: mix.channels.map((c) => c.kind ?? (isVec(c) ? `vec(${axesOf(c)})` : undefined)),
+    get axes() {
+      return mix.places?.axes;
+    },
     voice: (handle) => {
       const v =
         mix.cued.find((c) => c.handle === handle) ?? mix.gone.find((c) => c.handle === handle);

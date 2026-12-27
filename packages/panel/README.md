@@ -12,12 +12,12 @@ npm install -D @msb235/blits-panel
 import { mount } from '@msb235/blits-panel';
 
 if (import.meta.env.DEV) mount();
-// …then make your mixes.
+// …then make your mixes and transports.
 ```
 
-Call `mount()` before the app makes its mixes. Mixes made after it keep 10 s of history, which
-scrubbing back needs; a mix made earlier can only be paused and stepped forward. The panel says
-which applies to the mix you are looking at.
+Call `mount()` before the app makes its mixes and transports. Those made after it keep 10 s of
+history, which scrubbing back needs; a mix made earlier, or on a transport made earlier, can only be
+paused and stepped forward. The panel says which applies to the mix you are looking at.
 
 The panel lives in a shadow root, so the app's styles and the panel's stay apart, and it works
 whatever the app is built with. `mount()` returns a function that takes it off the page again and
@@ -43,7 +43,7 @@ gives back any clock it holds.
     canceled before it began has its ticks and no bar.
   - **◯ circles**, beside the voices: draws each bounded voice's circle (its `within`, or its
     `around` weight's) on the page, in the voice's hue. A voice whose circle the panel can draw is marked
-    ◯ in the list; one bounded by a finder is not.
+    ◯ in the list; one bounded by a finder, or over positions of one or three axes, is not.
 
 Holding a mix holds every mix on the same transport. Nothing the panel does while holding goes on
 the mix's tape, and freeing the hold lets the mix carry on from where the panel left it.
@@ -74,7 +74,7 @@ or `id`, a DOM element's tag, or their class and a number.
 
 | Option | Default | What it does |
 |---|---|---|
-| `history` | `10000` | How far back mixes made after `mount()` can scrub, in ms. `false` adds no history. |
+| `history` | `10000` | How far back mixes and transports made after `mount()` can scrub, in ms, where they name no history. A mix on a transport has the transport's, so make shared transports after `mount()` too. `false` adds no history. |
 | `pick` | none | Finds the subject under a point, for subjects the DOM cannot see. |
 | `outline` | none | Where a subject is on screen, so hovering it can outline it. |
 | `screen` | the same numbers | Where a point in the positions given to `mix.plot` is on screen, in client coordinates, so a bounded voice's circle lands in the right place. |

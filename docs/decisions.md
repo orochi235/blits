@@ -422,6 +422,11 @@ DevTools extension's are in their READMEs.
 - **Backfilled samples carry the time the mix sampled at, not the time asked for** (2026-12-23, scour
   `panel.index~b1` D39), as live samples do. The panel asks the engine for it through `Watched.sampledAt`,
   since the grid has an origin and may have changed since.
+- **A debugger asks the hold whether a step can be made, and for how far** (2026-12-27, scour `panel.agent~b1` D69,
+  D86), through `Hold.canStep(ms)`, which `step` refuses by too. The panel guessed from the rate, the ramp, and the
+  tape, and a ramp to 0 with less than a step left passed the guess. The agent asks for the interval its button
+  sends. With a tape any step can be made, since it seeks. A refusal that depends on where the call is made, as inside
+  a read, is left out: the answer is about the clock.
 - **A debugger asks the engine which marks lie in a window of mix time** (2026-12-23, scour `panel.index~b1`
   D35, D37, D38), through `Watched.marks`. The panel worked host times out from `when`, `rate`, and `ramping`,
   and each fix there covered one more course of the clock. The query leaves out an announced mark only the
@@ -571,12 +576,23 @@ DevTools extension's are in their READMEs.
   Where those are paged out it still reads as a start before the window: the panel does not guess at a cancellation.
 - **The panel draws a voice's circle point by point through the app's `screen`** (2026-12-23, scour `panel.agent~b1`
   D42), not as an ellipse fitted to three points: `screen` can be any mapping, and a perspective camera's is not affine.
-  An arc is halved until its middle is within half the stroke's width of its chord, eight times at most so a mapping
-  that jumps still ends, and the path breaks where `screen` gives no finite point. Affine mappings take the same path.
+  An arc is halved until its middle is within half the stroke's width of its chord and neither half is much the longer,
+  eight times at most so a mapping that jumps still ends. Affine mappings take the same path. The path breaks where
+  `screen` gives no finite point, and an arc hidden at its ends and middle is halved as far as any other (2026-12-27,
+  scour `panel.agent~b1` D72): three hidden points say nothing of what lies between, and a ring all hidden costs 8192
+  calls of `screen` a draw. At the last halving, an arc whose ends are still apart is followed into its longer half (D76):
+  ends that come together are a long arc, which is drawn, and ends that never do are a jump, where the path breaks.
+- **The panel keeps a hold only while its clock has the selected mix** (2026-12-27, scour `panel.agent~b2` D70, D74, D78,
+  D79, D89). A mix switch installs the new selection before it lets the old clock go, so what the app does from `onWake`
+  acts on the new mix. Nothing tells of a drop, so the agent checks at each command, frame, and timer tick, and not at the
+  drop: a mix dropped and then closed passes its hold to one left on the clock, as a rebuild does.
 - **What the panel draws over the page is followed by one frame loop** (2026-12-23, scour `panel.agent~b1` D53), which runs
-  while a subject is outlined, circles are on, or picking is armed with the pointer in the document, over the panel too:
+  while a subject is outlined, circles are on and the picked mix has one to draw, or picking is armed with the pointer in
+  the document, over the panel too:
   the panel can close or move away under a still pointer. Scroll and resize events and mix frames miss a page that lays
   out or animates with the mix paused. While picking, the app's `pick` runs each frame the panel is not under the pointer.
+  With no circle to draw, the loop stops and the overlay goes, and the frame or timer that lists a bounded voice starts
+  both again (2026-12-27, scour `panel.agent~b2` D68).
 - **Picking asks the page what is under the pointer's coordinates, for a move, a frame, and a click alike**
   (2026-12-23, scour `panel.protocol~b1` ids D27, D31). An event's own path is the capturing element while a pointer is
   captured. It still decides that a click belongs to the panel, and what a click with no pointer behind it picks.

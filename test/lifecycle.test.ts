@@ -674,6 +674,7 @@ describe('what a host ended itself', () => {
         reach: (e) => e.reach,
         sampled: (e) => e.sampled,
         sampledAt: (e) => [30, 50, 90].map((at) => e.sampledAt(at)),
+        axes: (e) => String(e.axes),
         channels: (e) => e.channels,
         kinds: (e) => e.kinds.length,
         voice: (e) => e.voice(e.mix.voices()[0]).name,
@@ -704,7 +705,12 @@ describe('what a host ended itself', () => {
         step: (h) => h.step(10),
       },
       quiet: { free: (h) => h.free() },
-      answers: { mixes: (h) => h.mixes.length, now: (h) => h.now, reach: (h) => h.reach },
+      answers: {
+        mixes: (h) => h.mixes.length,
+        now: (h) => h.now,
+        reach: (h) => h.reach,
+        canStep: (h) => [0, 10].map((ms) => h.canStep(ms)),
+      },
     },
     'a canceled booker': {
       members: () => membersOf(types('place'), 'Booker'),

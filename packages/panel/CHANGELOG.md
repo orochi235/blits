@@ -15,6 +15,37 @@ section here.
 
 ### Fixed
 
+- Switching mixes ends the outline of a subject hovered in the panel's list that the new mix does not know. The box stayed
+  over it until the next hover.
+- With circles on and no circle to draw, as after a switch to a mix with no bounded voice, the panel puts nothing over the page
+  and runs no frame loop. Both come back once a bounded voice is listed, within half a second where the app makes no frames.
+- A `labelOf` that picks another mix as the subject list is refreshed leaves that mix's subjects listed, and a patch or
+  weight that picks another subject as the panel reads the old one leaves nothing of the old one in its plot, voices or marks.
+- Disposing the panel, turning its hold off, or switching mixes from inside a patch, easing or signal of the held mix
+  frees the clock once that read is done. The clock stayed held, with nothing left to free it by.
+- The panel keeps a hold only while its clock has the selected mix. One dropped from its transport left the step button
+  moving the others there, and a switch whose `onWake` asked for a hold left the old mix held as if it were the new.
+  A hold also passes to a mix left on the clock when its own closes as it is taken, and is let go when the app
+  selects a mix off the clock meanwhile and comes back. A switch lists the subjects cued as it lets the old clock go.
+- The README and `MountOptions.history` say that a mix on a transport has the transport's history, so a shared transport too
+  has to be made after `mount()` to be scrubbed.
+- The step button is off where the mix's clock stops before the step's end, as one ramping to rate 0 does without a tape. It
+  was on, and did nothing.
+- A voice's circle is drawn where the mix's positions have two axes, whatever fields its ball sets: one with no `y` is
+  at 0, and a `z` is not read. A ball with no `z` over three axes, which is a sphere, is no longer drawn as a circle.
+- A voice's circle shows the pieces a camera's clip plane leaves of it down to a small fraction of a degree, and is broken
+  where the app's `screen` jumps. A piece between two of the 16 points it starts from was not drawn, and a jump had a line across it.
+- A voice's circle is drawn whole where the app's `screen` returns the same point object each time, written anew.
+- A panel that opens while the app's `labelOf` picks another mix or subject shows what was picked. It ended with that
+  mix selected and the subjects of the one before.
+- While the app makes no frames, the panel keeps up with a hold another panel takes or frees, a voice cued or changed,
+  and a new grid, within half a second, and draws the circle of a voice cued meanwhile. Only the subject list kept up.
+- A pick on the page, and a hold taken back when its mix is made again, finish though the app's `screen` throws as the
+  circles are drawn. The pick changed mixes and selected nothing, and the hold was lost. The error still reaches the page.
+- A panel that closes no longer turns off a pick armed by an `arm` command that names no `viewer`, and such a command
+  takes over a pick another viewer armed, as any later one does.
+- The panel shows picking armed whenever it is, though the app's `labelOf` throws or turns picking off as it is armed.
+  A throw left the page taking clicks with no panel told of it, and a disarm left the button on with nothing armed.
 - The scrub bar goes back to the page's own time when a `wireSource` is refreshed with a seek still unanswered. A seek
   lost while the connection was down left the bar at a time the page never went to.
 - Pressing the pick button again before the page answers the first press cancels it, and the button shows at once what

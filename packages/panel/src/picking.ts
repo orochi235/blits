@@ -99,6 +99,16 @@ export function picking(
     hooks.follow();
     redraw();
   };
+  /** Another mix is picked: lets go of each row hovered whose subject it does not know. */
+  const reselected = () => {
+    for (const [viewer, hovered] of [...rows])
+      if (!hooks.lists(hovered.subject)) rows.delete(viewer);
+    const left = newest();
+    if (left === row) return;
+    row = left;
+    hooks.follow();
+    redraw();
+  };
   const hoveredPage = (next: { subject: unknown } | null) => {
     if (next === null || page === null || !sameSubject(next.subject, page.subject)) page = next;
     redraw();
@@ -206,6 +216,7 @@ export function picking(
   return {
     arm,
     outline,
+    reselected,
     armed: () => armed,
     /** Whether what is outlined can move with nothing to tell of it. */
     following: () => row !== null || pointer !== null,

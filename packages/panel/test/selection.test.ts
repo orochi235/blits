@@ -1,0 +1,115 @@
+// @vitest-environment happy-dom
+
+import { kit, mix, patch, sum } from '@msb235/blits';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { agent } from '../src/agent.js';
+import type { Event } from '../src/protocol.js';
+
+// What the app's own code picks while the panel is reading through it.
+
+const K = kit<{ x: number }>({ x: sum() });
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+});
+const disposers: (() => void)[] = [];
+afterEach(() => {
+  for (const d of disposers.splice(0)) d();
+  vi.useRealTimers();
+});
+
+function made(
+  name: string,
+  subjects: string[],
+  at: (s: string) => number = () => 1,
+  labelOf: (s: string) => string = (s) => s,
+) {
+  const m = mix<string, { x: number }>(K, { name, labelOf });
+  disposers.push(() => m.close());
+  m.cue({
+    patch: patch<string, { x: number }>(100_000, (_, s) => ({ x: at(s) }), { writes: ['x'] }),
+    subjects,
+  });
+  m.sync(0);
+  return m;
+}
+
+function setup(opts: Parameters<typeof agent>[0] = {}) {
+  const a = agent(opts);
+  disposers.push(() => a.dispose());
+  const events: Event[] = [];
+  a.subscribe((e) => events.push(e));
+  const last = <K extends Event['kind']>(kind: K) =>
+    [...events].reverse().find((e) => e.kind === kind) as Extract<Event, { kind: K }> | undefined;
+  const select = (name: string) =>
+    a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === name)?.id as number });
+  const idOf = (label: string) =>
+    last('subjects')?.subjects.find((s) => s.label === label)?.id as number;
+  return { a, events, last, select, idOf };
+}
+
+it('lists the subjects of the mix a label picks as the list is refreshed', () => {
+  let pick: (() => void) | null = null;
+  const labelOf = (s: string) => {
+    const now = pick;
+    pick = null;
+    now?.();
+    return s;
+  };
+  made('labels', ['a'], undefined, labelOf);
+  made('picked-by-label', ['b']);
+  const { last, select } = setup();
+  select('labels');
+  pick = () => select('picked-by-label');
+  vi.advanceTimersByTime(500);
+  expect(pick).toBeNull();
+  expect(last('subjects')?.subjects.map((s) => s.label)).toEqual(['b']);
+});
+
+it('plots nothing of the old subject once a patch the panel reads picks another', () => {
+  let pick: (() => void) | null = null;
+  const m = made('reads', ['one', 'two', 'other'], (s) => {
+    const now = pick;
+    pick = null;
+    now?.();
+    return s === 'one' ? 1 : 2;
+  });
+  const { a, events, last, idOf, select } = setup();
+  select('reads');
+  const [one, two] = [idOf('one'), idOf('two')];
+  a.send({ kind: 'subject', id: one });
+  m.probe('other');
+  events.length = 0;
+  pick = () => a.send({ kind: 'subject', id: two });
+  m.sync(16);
+  expect(pick).toBeNull();
+  expect(last('picked')?.subject).toBe(two);
+  expect(last('samples')).toEqual({ kind: 'samples', samples: [], reset: true });
+  m.probe('other');
+  m.sync(32);
+  expect(last('samples')?.samples.map((s) => s.values.x)).toEqual([2]);
+});
+
+it('lets go of the outline of a row in the old mix, and keeps one the new mix lists too', () => {
+  const lefts: Record<string, number> = { shared: 10, former: 20 };
+  made('outlined', ['shared', 'former']);
+  made('outlined-next', ['shared']);
+  const { a, last, idOf, select } = setup({
+    outline: (s) => new DOMRect(lefts[s as string], 0, 5, 5),
+  });
+  const box = () => document.querySelector<HTMLElement>('[data-blits-panel="outline"]');
+  const hover = (label: string, viewer: string) =>
+    a.send({ kind: 'outline', subject: idOf(label), viewer });
+  select('outlined');
+  hover('former', 'one');
+  expect(box()?.style.left).toBe('20px');
+  select('outlined-next');
+  expect(box()).toBeNull();
+  select('outlined');
+  hover('shared', 'one');
+  hover('former', 'two');
+  expect(box()?.style.left).toBe('20px');
+  select('outlined-next');
+  expect(last('picked')?.subject).toBeNull();
+  expect(box()?.style.left).toBe('10px');
+});

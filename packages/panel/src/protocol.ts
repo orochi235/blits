@@ -32,7 +32,7 @@ export interface VoiceInfo {
   /** Whether it is bounded, by `within` or an `around` weight. */
   bounded: boolean;
   /**
-   * Whether its bound is a circle the page can draw: a ball, not a finder. Left out by an agent
+   * Whether its bound is a circle the page can draw: a ball over two axes, not a finder. Left out by an agent
    * older than this field, for which `bounded` stands in.
    */
   circled?: boolean;
@@ -96,7 +96,7 @@ export interface HoldInfo {
   grid?: number;
   /** The time the picked mix samples at: `now` rounded down onto its grid. Older agents omit this. */
   shown?: number;
-  /** Whether a held clock can step forward. Older agents omit this. */
+  /** Whether a held clock can move on by what the step button sends. Older agents omit this. */
   canStep?: boolean;
   /**
    * The seek answered last, by the `viewer` and `seq` it was sent with. Null where none has been, or

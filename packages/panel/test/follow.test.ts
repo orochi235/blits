@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 
 import { kit, mix, patch, sum } from '@msb235/blits';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { messages, thrownLater } from '../../../test/later.js';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
 
@@ -10,18 +11,20 @@ const still = patch<unknown, { x: number }>(100_000, () => ({ x: 1 }), { writes:
 
 const queued = new Map<number, () => void>();
 let next = 0;
-/** Runs one animation frame, returning what its callbacks threw. */
+/** Runs one animation frame, returning what its callbacks threw, then or later. */
 const frame = () => {
   const run = [...queued.values()];
   queued.clear();
   const thrown: unknown[] = [];
-  for (const fn of run)
-    try {
-      fn();
-    } catch (err) {
-      thrown.push(err);
-    }
-  return thrown;
+  const later = thrownLater(() => {
+    for (const fn of run)
+      try {
+        fn();
+      } catch (err) {
+        thrown.push(err);
+      }
+  });
+  return [...thrown, ...later];
 };
 const disposers: (() => void)[] = [];
 beforeEach(() => {
@@ -39,13 +42,21 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function setup(subjects: unknown[], opts: Parameters<typeof agent>[0] = {}) {
-  const m = mix<unknown, { x: number }>(K, { name: 'follow' });
+function setup(
+  subjects: unknown[],
+  opts: Parameters<typeof agent>[0] = {},
+  labelOf?: () => string,
+) {
+  const m = mix<unknown, { x: number }>(K, { name: 'follow', ...(labelOf && { labelOf }) });
   disposers.push(() => m.close());
   m.plot([{}], new Float64Array([0, 0]));
   m.cue({ patch: still, subjects });
   m.cue({ patch: still, weight: () => 1, within: { x: 0, y: 0, r: 5 } });
   m.sync(0);
+  return { m, ...watching(opts) };
+}
+/** An agent on the one mix there is. */
+function watching(opts: Parameters<typeof agent>[0] = {}) {
   const a = agent(opts);
   disposers.push(() => a.dispose());
   const events: Event[] = [];
@@ -328,4 +339,139 @@ it('outlines the latest hover of the panels left, whichever panel’s ends', () 
   expect(box()).toBeNull();
   hover('one', null);
   expect(box()).toBeNull();
+});
+
+it('selects the subject of a page pick in another mix though the circles there cannot be drawn', () => {
+  const el = document.body.appendChild(document.createElement('i'));
+  let bad = false;
+  const { a, events } = setup([el], {
+    screen: (x, y) => {
+      if (bad) throw new Error('screen');
+      return { x, y };
+    },
+  });
+  const other = mix<unknown, { x: number }>(K, { name: 'follow-other' });
+  disposers.push(() => other.close());
+  const idOf = (name: string) =>
+    lastOf(events, 'mixes')?.mixes.find((m) => m.name === name)?.id as number;
+  a.send({ kind: 'mix', id: idOf('follow-other') });
+  a.send({ kind: 'circles', on: true });
+  a.send({ kind: 'arm', on: true });
+  under(() => el);
+  bad = true;
+  const errors = thrownLater(() =>
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })),
+  );
+  expect(messages(errors)).toEqual(['screen']);
+  expect(lastOf(events, 'picked')).toMatchObject({
+    mix: idOf('follow'),
+    subject: expect.any(Number),
+  });
+  expect(circles()).toBeNull();
+});
+
+describe('with no frame made', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('hears of a hold another panel takes and frees, and nothing while nothing changes', () => {
+    const { a, events } = setup([]);
+    const { a: b, events: heard } = watching();
+    vi.advanceTimersByTime(500);
+    a.send({ kind: 'hold', on: true });
+    vi.advanceTimersByTime(500);
+    expect(lastOf(heard, 'hold')?.hold.state).toBe('elsewhere');
+    a.send({ kind: 'hold', on: false });
+    vi.advanceTimersByTime(500);
+    expect(lastOf(heard, 'hold')?.hold.state).toBe('free');
+    events.length = 0;
+    heard.length = 0;
+    vi.advanceTimersByTime(5000);
+    expect([...events, ...heard]).toEqual([]);
+    b.dispose();
+  });
+
+  it('lists a bounded voice cued on a paused mix, with its marks, and draws its circle', () => {
+    const { a, m, events } = setup([]);
+    a.send({ kind: 'circles', on: true });
+    m.rate = 0;
+    expect(circles()?.querySelectorAll('path').length).toBe(1);
+    const v = m.cue({ patch: still, weight: () => 1, within: { x: 50, y: 0, r: 5 } });
+    vi.advanceTimersByTime(500);
+    frame();
+    expect(lastOf(events, 'voices')?.voices.map((x) => x.id)).toContain(v.id);
+    expect(lastOf(events, 'marks')?.marks.map((x) => x.voice)).toContain(v.id);
+    expect(circles()?.querySelectorAll('path').length).toBe(2);
+  });
+
+  it('follows circles only while the picked mix has one, and again once one is cued', () => {
+    const { a, m, events } = setup([]);
+    const plain = mix<unknown, { x: number }>(K, { name: 'follow-unbounded' });
+    disposers.push(() => plain.close());
+    plain.plot([{}], new Float64Array([0, 0]));
+    plain.cue({ patch: still });
+    plain.sync(0);
+    a.send({ kind: 'circles', on: true });
+    expect(circles()).not.toBeNull();
+    const idOf = (name: string) =>
+      lastOf(events, 'mixes')?.mixes.find((x) => x.name === name)?.id as number;
+    a.send({ kind: 'mix', id: idOf('follow-unbounded') });
+    expect(circles()).toBeNull();
+    expect(queued.size).toBe(0);
+    const v = plain.cue({ patch: still, weight: () => 1, within: { x: 0, y: 0, r: 5 } });
+    vi.advanceTimersByTime(500);
+    expect(circles()?.querySelectorAll('path').length).toBe(1);
+    expect(queued.size).toBe(1);
+    v.fade({ over: 0 });
+    plain.sync(16);
+    vi.advanceTimersByTime(500);
+    frame();
+    expect(circles()).toBeNull();
+    expect(queued.size).toBe(0);
+    a.send({ kind: 'mix', id: idOf('follow') });
+    expect(circles()?.querySelectorAll('path').length).toBe(1);
+    m.close();
+    expect(circles()).toBeNull();
+  });
+
+  it('sends the voices and the hold though the labels throw', () => {
+    let bad = false;
+    const { a, m, events } = setup([{}], {}, () => {
+      if (bad) throw new Error('label');
+      return 's';
+    });
+    a.send({ kind: 'circles', on: false });
+    bad = true;
+    const v = m.cue({ patch: still });
+    m.grid = 20;
+    const errors = thrownLater(() => vi.advanceTimersByTime(500));
+    expect(messages(errors)).toEqual(['label']);
+    expect(lastOf(events, 'voices')?.voices.map((x) => x.id)).toContain(v.id);
+    expect(lastOf(events, 'hold')?.hold.grid).toBe(20);
+    expect(lastOf(events, 'mixes')?.mixes[0]?.grid).toBe(20);
+  });
+});
+
+it('draws the circle of a ball over two axes, by the axes the mix has now', () => {
+  const { a, m, events } = setup([]);
+  m.cue({ patch: still, weight: () => 1, within: { x: 10, r: 5 } });
+  m.cue({ patch: still, weight: () => 1, within: { x: 10, y: 0, z: 3, r: 5 } });
+  a.send({ kind: 'circles', on: true });
+  const plotted = (axes: 1 | 2 | 3) => {
+    m.plot([{}], new Float64Array(axes), { axes });
+    frame();
+    a.send({ kind: 'circles', on: true });
+    const listed = lastOf(events, 'voices')?.voices.filter((v) => v.circled).length;
+    const drawn = [...document.querySelectorAll('[data-blits-panel="circles"] path')];
+    expect(drawn.length).toBe(listed);
+    return drawn.map((p) => p.getAttribute('d')?.split('L')[0]);
+  };
+  expect(plotted(2)).toEqual(['M5 0', 'M15 0', 'M15 0']);
+  expect(plotted(1)).toEqual([]);
+  expect(plotted(3)).toEqual([]);
+  expect(plotted(2)).toEqual(['M5 0', 'M15 0', 'M15 0']);
 });

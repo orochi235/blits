@@ -8,9 +8,10 @@ import { Panel } from './ui/Panel.js';
 
 export interface MountOptions extends Omit<AgentOptions, 'ignore'> {
   /**
-   * How far back every mix made from now on can scrub, ms, where it names no history of its own;
-   * `false` adds none. Default 10 s, unless the app already set `watched().history`, which then
-   * stands. A mix made before `mount` keeps what it has.
+   * How far back every mix or transport made from now on can scrub, ms, where it names no history of
+   * its own; `false` adds none. Default 10 s, unless the app already set `watched().history`, which
+   * then stands. A mix or transport made before `mount` keeps what it has, and a mix on a transport
+   * has the transport's, whenever it was made.
    */
   history?: number | false;
 }
@@ -52,7 +53,8 @@ const made = (history: History) => (history === undefined ? undefined : defaults
 
 /**
  * Puts the panel on the page: a pill in a corner that opens into a window over every blits mix
- * on it. Call it before the app makes its mixes, so they keep the history scrubbing back needs.
+ * on it. Call it before the app makes its mixes and transports, so they keep the history
+ * scrubbing back needs.
  * Returns what takes it off again, freeing any clock it holds.
  */
 export function mount(opts: MountOptions = {}): () => void {

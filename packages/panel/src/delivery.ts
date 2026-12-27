@@ -107,15 +107,20 @@ export class Delivery {
     this.subscribers = [...this.subscribers, sub];
     try {
       this.unit(() => {
+        // The app's code runs as the state is collected. What it changes is newer than what is
+        // sent of the state, so all of that goes first, after what was waiting before.
+        const waiting = this.pending.length;
+        const state: Pending[] = [];
         try {
           snapshot((event) => {
-            if (!this.ended) this.pending.push({ event, to: only, failed: refuse });
+            state.push({ event, to: only, failed: refuse });
           });
         } catch (error) {
-          // Before the unit delivers the part of the state that was sent.
+          // Before the unit delivers what else was sent meanwhile.
           this.remove(sub);
           throw error;
         }
+        if (!this.ended) this.pending.splice(waiting, 0, ...state);
       })();
       if (refused !== null) throw (refused as { error: unknown }).error;
     } catch (error) {
