@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { kit, mix, sum } from '@msb235/blits';
+import { kit, mix, patch, sum } from '@msb235/blits';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,6 +24,9 @@ afterEach(() => {
   stored.clear();
   vi.unstubAllGlobals();
 });
+
+/** Every panel names itself. */
+const viewer = expect.any(String);
 
 async function open(docked: boolean, window = true) {
   const fns = new Set<(e: Event) => void>();
@@ -60,7 +63,7 @@ async function open(docked: boolean, window = true) {
   await act(async () => {
     row?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
   });
-  expect(sent.at(-1)).toEqual({ kind: 'outline', subject: 7 });
+  expect(sent.at(-1)).toEqual({ kind: 'outline', subject: 7, viewer });
   const emit = (e: Event) => {
     for (const fn of [...fns]) fn(e);
   };
@@ -81,7 +84,7 @@ describe("a hovered subject's outline", () => {
       );
       filter.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null });
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null, viewer });
     await act(async () => root.unmount());
   });
 
@@ -92,7 +95,28 @@ describe("a hovered subject's outline", () => {
       for (const kind of ['pointerover', 'pointerout'])
         box?.dispatchEvent(new PointerEvent(kind, { bubbles: true, pointerType: 'touch' }));
     });
-    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: 7 });
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: 7, viewer });
+    await act(async () => root.unmount());
+  });
+
+  it('goes back to the row the mouse is still over when a pen leaves another', async () => {
+    const { host, root, sent } = await open(true);
+    const row = (label: string) =>
+      [...host.querySelectorAll('.bp-item')].find((b) => b.textContent === label);
+    const pointer = (kind: string, label: string, pointerId: number, pointerType: string) =>
+      act(async () => {
+        row(label)?.dispatchEvent(
+          new PointerEvent(kind, { bubbles: true, pointerId, pointerType }),
+        );
+      });
+    await pointer('pointerout', 'ball', 0, 'mouse');
+    await pointer('pointerover', 'ball', 1, 'mouse');
+    await pointer('pointerover', 'box', 2, 'pen');
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: 8, viewer });
+    await pointer('pointerout', 'box', 2, 'pen');
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: 7, viewer });
+    await pointer('pointerout', 'ball', 1, 'mouse');
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null, viewer });
     await act(async () => root.unmount());
   });
 
@@ -101,14 +125,14 @@ describe("a hovered subject's outline", () => {
     await act(async () => {
       (host.querySelector('button[title="collapse"]') as HTMLButtonElement).click();
     });
-    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null });
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null, viewer });
     await act(async () => root.unmount());
   });
 
   it('clears when the panel unmounts', async () => {
     const { root, sent } = await open(true);
     await act(async () => root.unmount());
-    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null });
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null, viewer });
   });
 });
 
@@ -149,7 +173,7 @@ it('clears only the previous source’s outline when switching pages', async () 
     await act(async () => {
       root.render(createElement(Panel, { docked: true, source: replacement }));
     });
-    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null });
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null, viewer });
     expect(fresh).toEqual([]);
   } finally {
     await act(async () => root.unmount());
@@ -349,34 +373,37 @@ it('tells a screen reader what is picked, and whether picking and circles are on
   await act(async () => root.unmount());
 });
 
+/** A panel on a connection of its own. */
+async function connected(a: ReturnType<typeof agent>) {
+  const ends = [new Set<(t: string) => void>(), new Set<(t: string) => void>()] as const;
+  const end = (own: 0 | 1): Wire => ({
+    send: (text) => {
+      for (const fn of [...ends[own === 0 ? 1 : 0]]) fn(text);
+    },
+    listen: (fn) => {
+      ends[own].add(fn);
+      return () => ends[own].delete(fn);
+    },
+  });
+  const stop = serve(a, end(0));
+  const source = wireSource(end(1));
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(Panel, { source, docked: true })));
+  const pick = () =>
+    act(async () =>
+      host.querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]')?.click(),
+    );
+  const close = async () => {
+    await act(async () => root.unmount());
+    source.close();
+    stop();
+  };
+  return { host, pick, source, close };
+}
+
 it('leaves the pick another panel took over armed when the panel that lost it closes', async () => {
   const a = agent();
-  const stops: (() => void)[] = [];
-  /** A panel on a connection of its own. */
-  const panel = async () => {
-    const ends = [new Set<(t: string) => void>(), new Set<(t: string) => void>()] as const;
-    const end = (own: 0 | 1): Wire => ({
-      send: (text) => {
-        for (const fn of [...ends[own === 0 ? 1 : 0]]) fn(text);
-      },
-      listen: (fn) => {
-        ends[own].add(fn);
-        return () => ends[own].delete(fn);
-      },
-    });
-    stops.push(serve(a, end(0)));
-    const source = wireSource(end(1));
-    const host = document.body.appendChild(document.createElement('div'));
-    const root = createRoot(host);
-    await act(async () => root.render(createElement(Panel, { source, docked: true })));
-    const pick = () =>
-      act(async () =>
-        host
-          .querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]')
-          ?.click(),
-      );
-    return { pick, source, close: () => act(async () => root.unmount()) };
-  };
   const arming = () => {
     let on = false;
     a.subscribe((e) => {
@@ -384,8 +411,8 @@ it('leaves the pick another panel took over armed when the panel that lost it cl
     })();
     return on;
   };
-  const first = await panel();
-  const second = await panel();
+  const first = await connected(a);
+  const second = await connected(a);
   await first.pick();
   // The first panel's arm shows here too, so its button would turn it off: arm as an unaware one does.
   second.source.send({ kind: 'arm', on: true, seq: 1, viewer: 'second' });
@@ -396,6 +423,38 @@ it('leaves the pick another panel took over armed when the panel that lost it cl
   await second.pick();
   await second.close();
   expect(arming()).toBe(false);
-  for (const stop of stops) stop();
   a.dispose();
+});
+
+it('leaves the outline another panel shows as the panel hovered before it closes', async () => {
+  const name = 'panel-outline-viewers';
+  const m = mix<unknown, { x: number }>(kit({ x: sum() }), { name });
+  const subjects = [{ name: 'left' }, { name: 'right' }];
+  m.cue({ patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }), subjects });
+  m.sync(0);
+  const a = agent({
+    outline: (s) => new DOMRect(s === subjects[0] ? 10 : 20, 0, 5, 5),
+  });
+  const left = () =>
+    document.querySelector<HTMLElement>('[data-blits-panel="outline"]')?.style.left;
+  const first = await connected(a);
+  const second = await connected(a);
+  const hover = (panel: typeof first, label: string) =>
+    act(async () => {
+      [...panel.host.querySelectorAll('.bp-item')]
+        .find((b) => b.textContent === label)
+        ?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerId: 1 }));
+    });
+  try {
+    await hover(first, 'left');
+    await hover(second, 'right');
+    expect(left()).toBe('20px');
+    await first.close();
+    expect(left()).toBe('20px');
+    await second.close();
+    expect(left()).toBeUndefined();
+  } finally {
+    a.dispose();
+    m.close();
+  }
 });

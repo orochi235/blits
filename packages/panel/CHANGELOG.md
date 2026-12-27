@@ -26,6 +26,9 @@ section here.
 - Dragging the floating panel by its mix name or time no longer selects that text.
 - Voice names stay readable in a narrow window: the state and weight go below the name where they leave it too little
   room. At phone widths the name had no room at all.
+- A pen leaving one subject's row while the mouse is over another brings back the mouse's outline, and a panel that
+  closes leaves the outline another panel shows over a connection of its own. Either cleared it. The `outline` command
+  carries an optional `viewer`, and one with no subject that names a viewer ends that viewer's outline alone.
 
 ## 3.1.1
 

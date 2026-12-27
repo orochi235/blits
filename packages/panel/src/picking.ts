@@ -5,6 +5,8 @@ import { Outline } from './outline.js';
 interface Hooks {
   /** The mix that lists a subject, by id. */
   owner(subject: unknown): number | undefined;
+  /** Whether the picked mix still knows a subject. */
+  lists(subject: unknown): boolean;
   arming(on: boolean): void;
   picked(subject: unknown, mix: number): void;
   /** What `following` answers may have changed. */
@@ -57,6 +59,8 @@ export function picking(
   hooks: Hooks,
 ) {
   const box = new Outline();
+  /** The subject each viewer's panel hovers in its list, the latest last, and the one that shows. */
+  const rows = new Map<string | undefined, { subject: unknown }>();
   let row: { subject: unknown } | null = null;
   let page: { subject: unknown } | null = null;
   /** Where the page's hover is found again as the page, or the panel, moves under a still pointer. */
@@ -79,8 +83,19 @@ export function picking(
     }
     box.show(rect);
   };
-  const outline = (next: { subject: unknown } | null) => {
-    row = next;
+  /** The latest hover left, letting go of any whose subject has gone meanwhile. */
+  const newest = (): { subject: unknown } | null => {
+    for (const [viewer, hovered] of [...rows].reverse()) {
+      if (hovered === row || hooks.lists(hovered.subject)) return hovered;
+      rows.delete(viewer);
+    }
+    return null;
+  };
+  const outline = (next: { subject: unknown } | null, viewer: string | undefined) => {
+    if (next === null && viewer === undefined) rows.clear();
+    rows.delete(viewer);
+    if (next !== null) rows.set(viewer, next);
+    row = next ?? newest();
     hooks.follow();
     redraw();
   };

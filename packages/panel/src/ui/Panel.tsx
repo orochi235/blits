@@ -61,7 +61,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   }, [open, armed, source, viewer]);
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
-  const hover = useOutline(source, open ? shown : []);
+  const hover = useOutline(source, viewer, open ? shown : []);
   const scrub = useScrub(s.hold, s.frontier, source, viewer);
   const { observe } = scrub;
 

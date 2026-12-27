@@ -146,7 +146,11 @@ export type Command =
    */
   | { kind: 'arm'; on: boolean; seq?: number; viewer?: string }
   | { kind: 'circles'; on: boolean }
-  | { kind: 'outline'; subject: number | null };
+  /**
+   * Outlines a subject on the page, or none. The latest viewer's to hover one shows. A null that names
+   * a viewer ends that one's alone; one that names none clears them all.
+   */
+  | { kind: 'outline'; subject: number | null; viewer?: string };
 
 /** One side of the seam: events come up from the page, commands go down to it. */
 export interface Source {
