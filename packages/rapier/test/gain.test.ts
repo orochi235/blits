@@ -22,7 +22,7 @@ function falling(opts: { history?: boolean; grid?: number; rate?: number } = {})
   );
   const state = () => {
     const world = sim.world() as unknown as R2.World | undefined;
-    const b = world?.getRigidBody(1);
+    const b = world?.bodies.getAll().find((body) => body.isDynamic());
     return b && [world?.bodies.len(), b.translation().x, b.translation().y, b.linvel().y];
   };
   return { sim, box, state };

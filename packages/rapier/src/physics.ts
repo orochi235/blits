@@ -439,8 +439,11 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       // Ended with nothing to take over yet, it stands for `step` to play on from, but not before it.
       if (live !== undefined && live.t > time() + EPS) live = undefined;
     } else if (playing(w)) live = seen;
-    // Between the end of one world and the cue that took over from it, it stands as it ended.
-    else live = w.after && copy(w.after);
+    else {
+      // Between the end of one world and the cue that took over from it, it plays on as that one will.
+      live = w.after && copy(w.after);
+      if (live !== undefined) catchUp(live, worlds.of(live), time(), w.origin);
+    }
     if (live !== undefined) begin(live, time());
     // A seek plays on from a copy, so the world it played before is done with.
     worlds.keep(live);
