@@ -38,4 +38,43 @@ describe('the copies a read ahead or a timing read is made on', () => {
     expect(asked).toEqual(second.timing(follower));
     expect(asked.state).toBe('shows');
   });
+
+  it('refuse a write a patch makes from its clone, on any mix of the transport', () => {
+    for (const other of [false, true])
+      for (const ask of ['project', 'timing'] as const) {
+        const t = transport();
+        const m = mix<Part, Pose>(K, { transport: t });
+        const beside = mix<Part, Pose>(K, { transport: t });
+        const to = other ? beside : m;
+        let write = false;
+        const h = m.cue({
+          patch: patch<Part, Pose, { x: number }>(0, (_p, _s, st) => ({ x: st.state.x }), {
+            writes: ['x'],
+            state: () => ({ x: 0 }),
+            step: (s) => {
+              s.x++;
+            },
+            clone: (s) => {
+              if (write) to.touch(a);
+              return { ...s };
+            },
+          }),
+        });
+        const waits = m.cue({ patch: flat(100), anchor: { start: { with: 'go' } } });
+        t.sync(0);
+        m.probe(a);
+        h.fade({ subject: a, over: 100 });
+        m.announce('go');
+        write = true;
+        expect(
+          () => (ask === 'project' ? m.project(50) : m.timing(waits)),
+          `${ask} ${other}`,
+        ).toThrow(/cannot touch/);
+        write = false;
+        to.touch(a);
+        expect(ask === 'project' ? m.project(50).probe(a).x : m.timing(waits).rate).toBeTypeOf(
+          'number',
+        );
+      }
+  });
 });

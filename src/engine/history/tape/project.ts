@@ -11,6 +11,7 @@ import { recount } from '../../fold/roles/roster.js';
 import { clone } from '../../mix/debug/clone.js';
 import { copyHeld as copyKept } from '../../mix/held-poses.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { readingEach } from '../../mix/refuse.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
@@ -134,7 +135,7 @@ export function projectAll(
       ...members,
       ...transport.dropped.filter((d) => !within(cut, d.seq)).map((d) => d.mix),
     ].sort((a, b) => a.slot - b.slot);
-  for (const mix of members) {
+  const copyIn = (mix: Mixer<unknown, unknown>): void => {
     const copy = copyMix(mix, c);
     if (!ahead && kept) copy.places = mix.places?.backTo(cut) ?? null;
     copies.set(mix, copy);
@@ -143,7 +144,11 @@ export function projectAll(
     if (ahead) copyAhead(mix, copy, stopped === undefined, t === transport.now);
     else if (kept) copyBack(mix, copy, sampled, cut);
     else copyStanding(mix, copy, sampled, cut);
-  }
+  };
+  // Copying a record runs its patch's `clone`, a read of the live mixes like any other of its callbacks.
+  readingEach(members, () => {
+    for (const mix of members) copyIn(mix);
+  });
   if (originals !== undefined)
     for (const [original, source] of originals) {
       const copy = copies.get(source);

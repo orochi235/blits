@@ -53,6 +53,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A patch's `clone` can no longer change a mix while `project`, `timing` or `cue` copies its state.** A write there, such as a
+  `touch`, went through while a subject was fading out; it now throws, as from any other patch callback in a read.
+
 - **`timing` and `project` place a voice anchored across mixes as the next `sync` does once an earlier mix has dropped.** The
   copies they read stood in another order than the mixes, so a follower in a later mix could read as `waiting` on a lead that the
   next frame started.

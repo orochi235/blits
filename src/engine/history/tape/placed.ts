@@ -1,4 +1,5 @@
 import type { Mixer } from '../../mix/mixer.js';
+import { readingEach } from '../../mix/refuse.js';
 import { misplaced, place, repin } from '../../time/place.js';
 import { heldHost } from '../../time/transport/drive-host.js';
 import type { Transport } from '../../time/transport/transport.js';
@@ -73,12 +74,15 @@ function placed(transport: Transport): Copies {
 export function standingCopies(transport: Transport): { on: Transport; copies: Copies } {
   const on = restage(transport);
   const copies: Copies = new Map();
-  for (const m of transport.members) {
-    const c = copyMix(m, on);
-    copyAhead(m, c);
-    takeLeft(m, c);
-    copies.set(m, c);
-  }
+  // Copying a record runs its patch's `clone`, a read of the live mixes like any other of its callbacks.
+  readingEach(transport.members, () => {
+    for (const m of transport.members) {
+      const c = copyMix(m, on);
+      copyAhead(m, c);
+      takeLeft(m, c);
+      copies.set(m, c);
+    }
+  });
   return { on, copies };
 }
 
