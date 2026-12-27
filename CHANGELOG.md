@@ -50,6 +50,37 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - **A `blend` whose `stagger` or `subjects` throws names the member it threw for.** The error reached the host bare, with no `member`
   index or `cause`, which `Mix.blend` promises for any member it refuses.
+- **A `fade` or `rise` made while a mix slept waits for the next sync again once a seek back to before the wake is followed by a new
+  call.** It kept the old wake's time, so the new run held it until then. With no new call it plays as it did.
+
+- **`when` of a time right at the edge of `history` still answers when the clock got there.** After a pause at that time, the next sync
+  moved the answer to when the clock ran on.
+
+- **A `book` with `late: Infinity` takes an announced mark that passed between two syncs.** One outside `ahead` at the sync before
+  it was let go of before the booker saw it.
+
+- **A transport with no `history` keeps an announced mark until its host time, and no longer, while its clock runs back.** On a ramp
+  that turned, a mark still ahead could be let go of. At a rate below 0, marks already passed and clocks already replaced built up in memory.
+
+- **`when` on a transport running back answers the host time its clock read a time at, the present one included.** With no mix on it
+  and a rate below 0, `when` of the time it stood at gave the host time the rate was set.
+
+- **A transport with no `history` lets go of a mix's announced marks when it drops the mix.** Those ahead of a paused clock stayed
+  in memory for as long as the clock did.
+
+- **`announce` wakes the mixes that may act on the mark.** A ticker asleep over a mix with a `book` stayed asleep, so the booker never
+  saw the mark until something else woke it.
+
+- **A ticker over a `grid` runs `after` once a boundary, on the first frame at or past it.** A frame up to 1 ms short of it ran them on the old sample, and the next ran them again.
+
+- **A ticker over a `grid` whose clock goes back syncs at once and waits for a new boundary.** It skipped every frame until the
+  clock had caught up with the old one.
+
+- **A ticker sleeps when the `next` of one mix takes off the only other mix that needed a frame.** It ran one more sync.
+
+- **A mix whose `inert` throws no longer stops its ticker.** The error is thrown again on a microtask, as one from `sync` is, and the mix counts as needing the next frame.
+
+- **A mix whose `onWake` closes the ticker adding it is let go of.** Its listener stayed attached, and the mix on the closed ticker.
 
 - **A child whose clock is written often keeps when it first read a time that the first of two seeks of its owner in one frame
   took it past.** Once its older clocks were let go of, a subject whose `stagger` fell there was dated from later.

@@ -106,20 +106,57 @@ export function nextRead(clock: Clock, now: number, elapsed: number): number {
   return elapsed < c.anchorElapsed ? backWith(c, elapsed) : timeWith(c, elapsed);
 }
 
+/** When `clock` reads `t` running forward, a time before its anchor as it ran up to it. */
+export function forwardRead(clock: Clock, t: number): number {
+  const r = clock.ramp;
+  return r !== null && r.from < 0 && r.to > 0 ? runsThrough(clock, t, 1) : timeWith(clock, t);
+}
+
+/** Whether a clock never runs back, a ramp's rates included. */
+function runsForward(c: Clock): boolean {
+  return c.ramp === null ? c.rate >= 0 : c.ramp.from >= 0 && c.ramp.to >= 0;
+}
+
+/** Whether a clock runs back as it leaves its anchor. */
+function startsBack(c: Clock): boolean {
+  const r = c.ramp;
+  return r === null ? c.rate < 0 : r.from < 0 || (r.from === 0 && r.to < 0);
+}
+
+/** Whether `c` reads `elapsed` between its anchor and that of `next`, or the jump to `next` passes over it. */
+function readsBefore(c: Clock, next: Clock, elapsed: number): boolean {
+  const from = c.anchorElapsed;
+  const to = next.anchorElapsed;
+  if (elapsed === from || (elapsed > from ? elapsed <= to : elapsed >= to)) return true;
+  // One that only runs forward has read no more than it hands on.
+  if (from <= to && runsForward(c)) return false;
+  const between = (at: number) => (elapsed > from ? elapsed <= at : elapsed >= at);
+  if (between(elapsedWith(c, next.anchorNow))) return true;
+  const r = c.ramp;
+  if (r === null || !(r.from * r.to < 0)) return false;
+  const turn = c.anchorNow + (r.over * r.from) / (r.from - r.to);
+  return turn < next.anchorNow && between(elapsedWith(c, turn));
+}
+
 /**
- * Which of `log` first reads `elapsed`, where each clock runs on from the one before until the next is
- * anchored, and none runs back.
+ * Which of `log` first reads `elapsed`, either way it runs, where each clock runs on from the one
+ * before until the next is anchored; the last where none does. A time behind a first clock that starts
+ * forward is taken as read before it, at the rate it starts at.
  */
 export function firstOn(log: readonly Clock[], elapsed: number): number {
+  const oldest = log[0] as Clock;
+  if (elapsed < oldest.anchorElapsed && !startsBack(oldest)) return 0;
   let i = 0;
-  while (i + 1 < log.length && elapsed > (log[i + 1] as Clock).anchorElapsed) i++;
+  while (i + 1 < log.length && !readsBefore(log[i] as Clock, log[i + 1] as Clock, elapsed)) i++;
   return i;
 }
 
 /** When `log`, as `firstOn` takes it, first reads `elapsed`; Infinity where it never will. */
 export function firstReadOn(log: readonly Clock[], elapsed: number): number {
   const i = firstOn(log, elapsed);
-  const at = timeWith(log[i] as Clock, elapsed);
+  const c = log[i] as Clock;
+  const back = elapsed < c.anchorElapsed && (i > 0 || startsBack(c));
+  const at = back ? backWith(c, elapsed) : timeWith(c, elapsed);
   // A time a jump passed over is reached where the jump lands.
   const next = log[i + 1];
   return next !== undefined && at > next.anchorNow ? next.anchorNow : at;

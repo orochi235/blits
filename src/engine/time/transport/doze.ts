@@ -17,6 +17,40 @@ export interface Woke {
   at: number;
   /** The mix time it slept at. */
   readonly from: number;
+  /** The frame it slept in, which rate 0 can leave at the mix time it woke at. */
+  readonly seq: number;
+}
+
+/**
+ * What a fade begun in a sleep keeps, on the ramp the saved controls hold as well as the voice. A seek
+ * back to before the wake finds it waiting again. While the calls recorded from there play on, it wakes
+ * when it did, at the `at` its wake gave it; once a new call replaces them, at the next sync.
+ */
+export interface Waking {
+  at: number;
+  waking?: boolean;
+  /** The sleep it was begun in, once that has ended; the calls the tape kept in it hold the same one. */
+  woke?: Woke;
+  /** A new call has replaced what was played from here, so its recorded wake no longer holds. */
+  cut?: boolean;
+}
+
+/** The ramps of a voice waiting for a wake. */
+function waitingOf<I, O>(voice: Voice<I, O>): Waking[] {
+  const all: (Waking | null)[] = [voice.out, voice.back, ...(voice.parts?.values() ?? [])];
+  return all.filter((r): r is Waking => r?.waking === true);
+}
+
+/** Before a new call is recorded: the wakes a seek back put ahead of it are not to come as they did. */
+export function cutWakes<I, O>(mix: Mixer<I, O>): void {
+  for (const voice of mix.cued) {
+    if (!voice.dozed) continue;
+    for (const r of waitingOf(voice))
+      if (r.woke !== undefined) {
+        r.cut = true;
+        r.woke.at = mix.sampled;
+      }
+  }
 }
 
 /** A motion change made while the mix slept, counted from the next sync. */
@@ -40,8 +74,15 @@ export function dozing<I, O>(mix: Mixer<I, O>): boolean {
  * it counted from then.
  */
 export function doze<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
-  if (!Number.isNaN(mix.wokeTo)) wakeVoice(mix, voice, mix.wokeTo);
-  else if (dozing(mix)) {
+  if (!Number.isNaN(mix.wokeTo)) {
+    const { wokeTo, wokeBy } = mix;
+    for (const r of waitingOf(voice))
+      if (r.woke === undefined && wokeBy !== null) {
+        r.at = wokeTo;
+        r.woke = wokeBy;
+      }
+    wakeVoice(mix, voice, wokeTo, mix.sampled);
+  } else if (dozing(mix)) {
     voice.dozed = true;
     mix.waking = true;
   }
@@ -75,20 +116,53 @@ export function redated<I, O>(voice: Voice<I, O>, from: number, to: number): voi
   if (voice.holding !== null) descendants(voice, move);
 }
 
-/** Counts what a voice was changed by in a sleep from mix time `now`. */
-export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
+/**
+ * Counts what a voice was changed by in a sleep from mix time `now`, with the mix standing at `stands`.
+ * A fade a seek back put before its recorded wake waits on until the mix is there.
+ */
+export function wakeVoice<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  now: number,
+  stands = now,
+): void {
   voice.dozed = false;
-  // A projection's copy holds the live voice's ramps.
-  const moved = <R extends { at: number; waking?: boolean }>(r: R): R => {
-    const to = mix.projecting ? { ...r } : r;
-    to.at = now;
-    to.waking = false;
+  let woken = false;
+  // The ramp that waited is left as it was, since the controls saved before the wake hold it.
+  const moved = <R extends Waking>(r: R): R => {
+    const recorded = r.woke !== undefined && r.cut !== true;
+    const { seq } = mix.transport;
+    if (recorded && (stands < r.at || (stands === r.at && seq <= (r.woke as Woke).seq))) {
+      voice.dozed = true;
+      mix.waking = true;
+      return r;
+    }
+    woken = true;
+    const at = recorded ? r.at : now;
+    if (!mix.projecting) {
+      r.at = at;
+      r.woke ??= mix.woke ?? { at, from: at, seq: seq - 1 };
+      r.woke.at = at;
+      r.cut = false;
+    }
+    const to = { ...r, at, waking: false };
+    delete to.woke;
+    delete to.cut;
     return to;
   };
   if (voice.out?.waking) voice.out = moved(voice.out);
   if (voice.back?.waking) voice.back = moved(voice.back);
   if (voice.parts !== null)
-    for (const [subject, r] of voice.parts) if (r.waking) voice.parts.set(subject, moved(r));
+    for (const [subject, r] of voice.parts)
+      if (r.waking) {
+        const to = moved(r);
+        if (to === r) continue;
+        if (!mix.projecting) to.asked = { ramp: r, seq: mix.transport.seq };
+        voice.parts.set(subject, to);
+      }
+  // Only fades, all still waiting.
+  if (voice.dozed && !woken && Number.isNaN(voice.dozedAt) && voice.releaseOnWake === undefined)
+    return;
   const was = voice.dozedAt;
   if (!Number.isNaN(was)) {
     voice.dozedAt = Number.NaN;
@@ -131,6 +205,15 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
         });
       mix.markIx.clockMoved(mix, voice);
     }
+  }
+  const last = voice.log?.at(-1);
+  if (
+    last !== undefined &&
+    !mix.projecting &&
+    (last.out !== voice.out || last.back !== voice.back)
+  ) {
+    const { seq } = mix.transport;
+    voice.note(now, seq, last.seq === seq ? last.sync : true);
   }
   if (voice.releaseOnWake !== undefined) {
     voice.releaseOnWake = undefined;

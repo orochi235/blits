@@ -153,6 +153,9 @@ export class Book<I, O> implements Booker {
   private floor = Number.NEGATIVE_INFINITY;
   /** The number the next voice or announced mark was to take at that seek. */
   private floorId = 0;
+  /** The host time of the last scan for marks, less the offset then, and the number the next mark was to take. */
+  private scannedTo = Number.NEGATIVE_INFINITY;
+  private scannedId = 0;
   /** Bookings of marks, by `keyOf`, kept while listed so one already taken is not taken late. */
   private readonly marked = new Map<number | string, Booking<I, O>>();
   private readonly tracks = new Map<Voice<I, O>, Track<I, O>>();
@@ -327,6 +330,8 @@ export class Book<I, O> implements Booker {
     const host = this.host;
     this.floor = host.timestamp - host.offset;
     this.floorId = host.nextId;
+    this.scannedTo = this.floor;
+    this.scannedId = this.floorId;
     host.unretire();
     this.prev = host.seekTime;
     for (const voice of host.voices) {
@@ -358,6 +363,14 @@ export class Book<I, O> implements Booker {
     for (const b of this.marked.values()) if (!playedBy(b, reads)) retract(b);
     for (const t of this.tracks.values())
       for (const b of t.booked.values()) if (!playedBy(b, reads)) retract(b);
+  }
+
+  /**
+   * Whether it has looked at an announced mark once it was past: by number too, since one can be
+   * announced at a time already scanned.
+   */
+  scanned(mark: { readonly at: number; readonly order: number }): boolean {
+    return mark.order < this.scannedId && mark.at <= this.scannedTo;
   }
 
   /** How late, host ms, an item first seen past may be and still be taken. */
@@ -421,6 +434,8 @@ export class Book<I, O> implements Booker {
   private marks(due: Due<I, O>[], now: number, epoch: number): void {
     const host = this.host;
     const listed = host.marks(now - this.opts.late, now + this.opts.ahead);
+    this.scannedTo = now - host.offset;
+    this.scannedId = host.nextId;
     const marked = this.marked;
     const seen = new Set<number | string>();
     for (const m of listed) {

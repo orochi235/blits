@@ -1,6 +1,8 @@
 import type { KeyDerivatives } from '../../values/motion/key-bend.js';
+import { type Cut, within } from '../history/seek/cut.js';
 import type { Stamp } from '../history/seek/restored.js';
 import type { RoleKey } from '../mix/signals/blend.js';
+import type { Woke } from '../time/transport/doze.js';
 
 /**
  * A subject's record as it left a voice, faded out of it or dropped: the mix time and frame it
@@ -30,6 +32,18 @@ export interface Parting {
   early?: boolean;
   /** As `Ramp.waking`. */
   waking?: boolean;
+  /** As `Waking.woke`. */
+  woke?: Woke;
+  /** As `Waking.cut`. */
+  cut?: boolean;
+  /** For one that took the place of a ramp begun in a sleep: that ramp, and the frame it woke in. */
+  asked?: { ramp: Parting; seq: number };
+}
+
+/** A subject's ramp as it stood at `cut`: still waiting for a wake that came after it. */
+export function rampThen(r: Parting, cut: Cut): Parting {
+  const { asked } = r;
+  return asked !== undefined && !within(cut, asked.seq, true) ? asked.ramp : r;
 }
 
 /** A completed spell at rest and the frame that brought the subject back. */

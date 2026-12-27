@@ -281,6 +281,53 @@ describe('a mix callback that calls the ticker back', () => {
     expect(b.synced).toEqual([0, 16]);
   });
 
+  it('sleeps once the only mix that needed a frame is taken off in the next of another', () => {
+    const { t, queued, run, due } = byHand();
+    const off = t.add(busy());
+    t.add(
+      due(() => {
+        off();
+        return Infinity;
+      }),
+    );
+    run(0);
+    expect(queued).toHaveLength(0);
+  });
+
+  it('keeps going past a mix whose inert throws, and throws it later', () => {
+    const { t, run } = byHand();
+    let throws = true;
+    t.add({
+      ...busy(),
+      get inert() {
+        if (!throws) return true;
+        throws = false;
+        throw new Error('parameter');
+      },
+    });
+    const b = busy();
+    t.add(b);
+    expect(messages(thrownLater(() => run(0)))).toEqual(['parameter']);
+    run(16);
+    expect(b.synced).toEqual([0, 16]);
+  });
+
+  it('lets go of a mix whose onWake closes it', () => {
+    const { t, queued } = byHand();
+    let unwoken = 0;
+    const off = t.add({
+      ...busy(),
+      onWake: () => {
+        t.close();
+        return () => unwoken++;
+      },
+    });
+    expect(unwoken).toBe(1);
+    off();
+    expect(unwoken).toBe(1);
+    expect(queued).toHaveLength(0);
+  });
+
   it('stays closed when closed in a next', () => {
     const { t, queued, run, due } = byHand();
     let asked = 0;

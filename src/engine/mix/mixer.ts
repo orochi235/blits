@@ -370,6 +370,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   woke: Woke | null = null;
   /** While the tape plays a call made in a sleep again: the mix time that sleep ended at. */
   wokeTo = Number.NaN;
+  /** That sleep, for a fade the call begins to wait on; null otherwise. */
+  wokeBy: Woke | null = null;
   /** Counts the changes `stir` records, which a frame's record of a probe is current only before. */
   stirs = 0;
 

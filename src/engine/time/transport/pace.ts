@@ -10,7 +10,7 @@ import {
   restsBefore,
   retime,
 } from '../clock.js';
-import { firstOn, firstReadOn, leavesAt, nextRead, runsThrough } from '../map.js';
+import { firstOn, firstReadOn, forwardRead, leavesAt, nextRead, runsThrough } from '../map.js';
 import type { Marked } from './announce.js';
 
 /**
@@ -34,10 +34,13 @@ export function paceUpTo(pace: Pace | null, t: number): Clock {
   return pace === null ? HOST : pace.upTo(t);
 }
 
-/** The rate a mix clock ran at as it read `t`, and whether a ramp was bending it there. */
+/**
+ * The rate a mix clock ran at as it read `t`, and whether a ramp was bending it there. A mix only runs
+ * forward, so on a ramp that turned before it joined, `t` is read past the turn.
+ */
 export function pacedAt(clock: Clock, t: number): { rate: number; bent: boolean } {
   // One never anchored, set before the first sync, has yet to start its ramp.
-  const u = Number.isNaN(clock.anchorNow) ? Number.NaN : firstReadOn([clock], t);
+  const u = Number.isNaN(clock.anchorNow) ? Number.NaN : forwardRead(clock, t);
   if (Number.isNaN(u)) return { rate: clock.ramp?.from ?? clock.rate, bent: clock.ramp !== null };
   return { rate: rateWith(clock, u), bent: rampOf(clock, u) !== null };
 }
@@ -241,7 +244,7 @@ export class Pace {
    */
   private thin(marked: Marked): void {
     const log = this.log;
-    const first = this.firstKept(marked.from);
+    const first = this.on(marked.from);
     if (first === 0) return;
     const keep = new Uint8Array(first);
     for (const t of marked.times) {
@@ -284,11 +287,15 @@ export class Pace {
     else this.log[this.log.length - 1] = next;
   }
 
+  /**
+   * How many clocks were over before mix time `reach`. One the next took over from right at `reach` is
+   * kept, since it is the one that got there.
+   */
   private firstKept(reach: number): number {
     let drop = 0;
     for (let i = 1; i < this.log.length; i++) {
       const next = this.log[i] as Paced;
-      if (!(next.anchorElapsed <= reach)) break;
+      if (!(next.anchorElapsed < reach)) break;
       drop++;
     }
     return drop;

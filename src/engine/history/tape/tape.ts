@@ -2,7 +2,7 @@ import { Ambient } from '../../../nest.js';
 import type { Tape, TapeOp } from '../../../types.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { dozing, type Woke } from '../../time/transport/doze.js';
+import { cutWakes, dozing, type Woke } from '../../time/transport/doze.js';
 import { dropReplaced } from '../../time/transport/joined.js';
 import type { Pace } from '../../time/transport/pace.js';
 import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transport/stamps.js';
@@ -140,11 +140,12 @@ export function record(
   const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
   if (muteHeldTape.get(t)?.()) return undefined;
   forkStaggers(on);
+  for (const m of t.members) if (m.waking) cutWakes(m);
   const mixes =
     sleeping === undefined ? [...(on.members ?? [on as unknown as Member])] : [...t.members];
   const slept = sleeping ?? (on.members === undefined ? mixes.filter(dozing) : []);
   for (const m of slept) {
-    m.woke ??= { at: Number.NaN, from: m.sampled };
+    m.woke ??= { at: Number.NaN, from: m.sampled, seq: t.seq };
     again = inSleep(m, m.woke, again);
   }
   // A call made before anything read its mix this frame shows in that frame's read.
@@ -228,12 +229,14 @@ function inSleep(
   return (stage) => {
     const m = stage.mix(mix);
     if (m === undefined) return again(stage);
-    const prior = m.wokeTo;
+    const { wokeTo, wokeBy } = m;
     m.wokeTo = woke.at;
+    m.wokeBy = woke;
     try {
       again(stage);
     } finally {
-      m.wokeTo = prior;
+      m.wokeTo = wokeTo;
+      m.wokeBy = wokeBy;
     }
   };
 }

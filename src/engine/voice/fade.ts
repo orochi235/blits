@@ -6,7 +6,13 @@ import { arcFadePart, cutMoved, retireArc } from '../marks/arcs.js';
 import { markOf } from '../marks/marks.js';
 import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
-import type { Left, Parted, Parting, Subject } from '../subject/subject.js';
+import {
+  type Left,
+  type Parted,
+  type Parting,
+  rampThen,
+  type Subject,
+} from '../subject/subject.js';
 import {
   clampWeight,
   envelope,
@@ -185,7 +191,7 @@ export function fadesAt<I>(
     if (ramp === undefined || ramp === null || !within(cut, ramp.seq, ramp.early !== false))
       continue;
     fades.parts ??= new Map();
-    fades.parts.set(e.subject, ramp);
+    fades.parts.set(e.subject, rampThen(ramp, cut));
   }
 }
 
@@ -222,6 +228,7 @@ export function fadesThen<I, O>(voice: Voice<I, O>, left: readonly Left<I>[], cu
   if (voice.parts !== null) {
     for (const [subject, r] of voice.parts)
       if (!within(cut, r.seq, r.early !== false)) voice.parts.delete(subject);
+      else if (r.asked !== undefined) voice.parts.set(subject, rampThen(r, cut));
     if (voice.parts.size === 0) voice.parts = null;
   }
   if (voice.parted !== null) {
@@ -230,7 +237,7 @@ export function fadesThen<I, O>(voice: Voice<I, O>, left: readonly Left<I>[], cu
       voice.parted.delete(subject);
       if (p.ramp === undefined || !within(cut, p.ramp.seq, p.ramp.early !== false)) continue;
       voice.parts ??= new Map();
-      voice.parts.set(subject, p.ramp);
+      voice.parts.set(subject, rampThen(p.ramp, cut));
     }
     if (voice.parted.size === 0) voice.parted = null;
   }

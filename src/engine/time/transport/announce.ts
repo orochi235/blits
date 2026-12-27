@@ -49,10 +49,17 @@ export function announce(
   };
   transport.announced.push(mark);
   transport.settle();
-  record(transport, 'announce', (stage) => {
-    const to = stage.transport(transport);
-    to.announced.push({ ...mark, seq: to.seq });
-  });
+  transport.hushed++;
+  try {
+    // Only a booker, or a voice yet to be placed, does anything at a mark.
+    for (const m of transport.members) if (m.bookers !== null || m.anchored > 0) m.stir();
+    record(transport, 'announce', (stage) => {
+      const to = stage.transport(transport);
+      to.announced.push({ ...mark, seq: to.seq });
+    });
+  } finally {
+    transport.unhush();
+  }
 }
 
 /**
@@ -69,62 +76,82 @@ export function stampAnnounced(transport: Transport): void {
   for (const a of transport.announced) if (Number.isNaN(a.at)) a.at = transport.u;
 }
 
-/** Once no anchors are left to place, releases announcements outside history and booking windows. */
-export function landAnnounced(transport: Transport, now: number, reach: number): void {
-  if (transport.announced.length === 0) return;
-  stampAnnounced(transport);
+/** The earliest host time a booker with a finite `late` still takes an item from: now, with none. */
+function bookedFrom(transport: Transport): number {
   let late = 0;
   for (const m of transport.members)
     if (m.bookers !== null)
       for (const b of m.bookers) if (Number.isFinite(b.late) && b.late > late) late = b.late;
+  return transport.u - late;
+}
 
-  const oldest = transport.u - late;
-  const pace = transport.pace;
-  const limit = late === 0 ? reach : Math.min(reach, pace === null ? oldest : pace.reading(oldest));
-  transport.announced = transport.announced.filter((a) => {
-    const at = markAt(pace, a, transport.u);
-    return at >= limit && (transport.history !== undefined || a.at >= oldest || at > now);
-  });
+/**
+ * Whether a booker with an unlimited `late` has yet to scan a mark: such a window has no earliest time,
+ * so the mark waits for each to see it once.
+ */
+function unscanned(transport: Transport, a: Announced): boolean {
+  for (const m of transport.members)
+    if (m.bookers !== null)
+      for (const b of m.bookers)
+        if (b.late === Number.POSITIVE_INFINITY && !b.scanned(a)) return true;
+  return false;
+}
+
+/**
+ * Once no anchors are left to place, releases announcements outside history and booking windows. Without
+ * history they go by host time, which only rises, where a clock alone can run back.
+ */
+export function landAnnounced(transport: Transport, reach: number): void {
+  if (transport.announced.length === 0) return;
+  stampAnnounced(transport);
+  const from = bookedFrom(transport);
+  if (transport.history === undefined) {
+    transport.announced = transport.announced.filter(
+      (a) => a.at >= from || unscanned(transport, a),
+    );
+    return;
+  }
+  const { pace, u } = transport;
+  const limit = from === u ? reach : Math.min(reach, pace === null ? from : pace.reading(from));
+  transport.announced = transport.announced.filter(
+    (a) => markAt(pace, a, u) >= limit || unscanned(transport, a),
+  );
 }
 
 /** What a clock change without history keeps of a mix's earlier clocks. */
 export interface Marked {
-  /** Every clock from the one in force at this mix time on: now, or as far back as a booker reads. */
+  /** Every clock from the one in force at this host time on: now, or as far back as a booker reads. */
   from: number;
-  /** Mix times of marks still listed at or behind `from`, each keeping the clock in force there. */
+  /** Mix times of voices' marks still listed that an earlier clock may have read, each keeping it. */
   times: number[];
-  /** Host times of announced marks at or behind `from`, each keeping the clock in force there. */
+  /** Host times of announced marks before `from`, each keeping the clock in force there. */
   hosts: number[];
 }
 
 /**
  * The marks a clock change keeps the clocks for without history, so they keep their host times:
- * those of a voice still in a mix on `transport`, and those announced on it, at mix time `now`.
+ * those of a voice still in a mix on `transport`, and those announced on it.
  */
-export function keptMarks(transport: Transport, now: number): Marked {
-  let late = 0;
-  for (const m of transport.members)
-    if (m.bookers !== null)
-      for (const b of m.bookers) if (Number.isFinite(b.late) && b.late > late) late = b.late;
+export function keptMarks(transport: Transport): Marked {
+  const from = bookedFrom(transport);
   const pace = transport.pace;
-  let from = now;
-  if (late > 0 && pace !== null) from = Math.min(from, pace.reading(transport.u - late));
+  // A clock that ran back can have read a time later than this before it.
+  const until =
+    pace === null ? from : pace.forward() ? pace.reading(from) : Number.POSITIVE_INFINITY;
   const times: number[] = [];
   for (const m of transport.members)
     for (const v of m.cued) {
-      if (v.state === 'done' || !(startOf(v) <= from)) continue;
-      for (const mark of voiceMarks) behind(markOf(m, v, mark), from, times);
+      if (v.state === 'done' || !(startOf(v) <= until)) continue;
+      for (const mark of voiceMarks) behind(markOf(m, v, mark), until, times);
       const inner = v.spec.marks;
       if (inner !== undefined)
-        for (const mark of Object.keys(inner)) behind(markOf(m, v, mark), from, times);
+        for (const mark of Object.keys(inner)) behind(markOf(m, v, mark), until, times);
     }
   const hosts: number[] = [];
-  for (const a of transport.announced)
-    if (a.t === undefined && !Number.isNaN(a.at) && markAt(pace, a, transport.u) <= from)
-      hosts.push(a.at);
+  for (const a of transport.announced) if (a.t === undefined && a.at < from) hosts.push(a.at);
   return { from, times, hosts };
 }
 
-function behind(t: number | undefined, from: number, out: number[]): void {
-  if (t !== undefined && t <= from) out.push(t);
+function behind(t: number | undefined, until: number, out: number[]): void {
+  if (t !== undefined && t <= until) out.push(t);
 }
