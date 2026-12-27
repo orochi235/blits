@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A child whose clock is written often keeps when it first read a time that the first of two seeks of its owner in one frame
+  took it past.** Once its older clocks were let go of, a subject whose `stagger` fell there was dated from later.
+
 - **A `ramp`'s stops with no place land exactly on the places a number can hold.** A stop spread to 5 landed at
   4.999999999999999, so a read at 5 fell past it and gave the next segment's value where that one steps at once.
 

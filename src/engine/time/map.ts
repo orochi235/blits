@@ -585,9 +585,7 @@ function momentAt<I, O>(
       const order = orderOf(s);
       if (order < least) least = order;
       if (!soughtThen(s)) continue;
-      const t = v.owner === null ? by : ownerReadingAt(v.owner, by, order);
-      const was = inForce(stints, t, by, order - 1);
-      seeks.push({ order, rebuilt: rebuildsOf(v, s) !== rebuildsOf(v, was) });
+      seeks.push({ order, rebuilt: rebuiltBy(v, s) });
     }
   }
   if (seeks.length > 1) seeks.sort((a, b) => a.order - b.order);
@@ -1020,6 +1018,18 @@ export interface Change {
   readonly bySeek: boolean;
   /** Whether its owners took it onto another of its clocks there, which reads something else. */
   readonly jumped: boolean;
+  /** When it was written among those made at one mix time: see `Stint.order`. Absent for one nothing wrote. */
+  readonly order?: number;
+  /** Whether it is a seek that rebuilt the voice's state. */
+  readonly rebuilt?: boolean;
+}
+
+/** Whether the seek that made one of a voice's stints rebuilt its state. */
+export function rebuiltBy<I, O>(voice: Voice<I, O>, s: Stint): boolean {
+  const order = orderOf(s);
+  const t = voice.owner === null ? s.since : ownerReadingAt(voice.owner, s.since, order);
+  const was = inForce(voice.stints as readonly Stint[], t, s.since, order - 1);
+  return rebuildsOf(voice, s) !== rebuildsOf(voice, was);
 }
 
 /**
@@ -1030,8 +1040,12 @@ export function changesOf<I, O>(voice: Voice<I, O>): Change[] {
   const { stints, owner } = voice;
   const out: Change[] = turnsOf(voice).map((at) => ({ at, bySeek: false, jumped: false }));
   if (stints === null) return out;
-  for (const s of stints)
-    if (Number.isFinite(s.since)) out.push({ at: s.since, bySeek: soughtThen(s), jumped: false });
+  for (const s of stints) {
+    if (!Number.isFinite(s.since)) continue;
+    const bySeek = soughtThen(s);
+    const rebuilt = bySeek && rebuiltBy(voice, s);
+    out.push({ at: s.since, bySeek, jumped: false, order: orderOf(s), rebuilt });
+  }
   if (owner === null) return out;
   const last = ranOnFrom(owner);
   for (let i = 1; i < stints.length; i++) {
