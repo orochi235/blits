@@ -181,6 +181,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - **A solved spring lands the first time it is still.** `solveSpring`'s `landsIn` and `at` stepped by a millisecond near the end, so a stiff, lightly damped spring, within `settle` for less than that on each swing, landed a swing or more late.
 
+- **A reflecting glide read as it meets a wall has turned back from it.** A `glide` with `edge: { reflect }` could be at a wall still moving into it, by a rounding in how many walls it had met, and a push that took its velocity there set off the wrong way.
+
 ## 3.1.1
 
 ### Fixed
