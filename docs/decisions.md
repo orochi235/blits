@@ -529,6 +529,11 @@ DevTools extension's are in their READMEs.
 - **A `face` over a track its lerp interpolates follows that lerp** (2026-12-27, the agent's call, scour `core.motion.patch` D26),
   rather than being refused as handles are. A handle cannot act there, but the lerp can say which way the track goes, by
   three samples of it a read. An easing's speed or overshoot still turns nothing.
+- **A named curve's starting slope is its fitted data's, and the fitter keeps that data honest** (2026-12-27, the agent's call,
+  scour `core.motion.easing.penner` D7 and D8). A jump at 0 smaller than the fit's tolerance is absorbed into the first line, a
+  vertical start stays vertical, which a retarget leaves unbent, and a fit steeper at 0 than its function is refused. Slopes
+  taken from the functions and kept beside the data were dropped before: they disagreed with the curve that plays, and
+  turned velocity matching off for gentle fits such as `easeInElastic`.
 
 ## Source layout
 

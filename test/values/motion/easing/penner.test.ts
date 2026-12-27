@@ -1,7 +1,11 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { penner as reference } from '../../../../scripts/penner/reference.mjs';
+import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { mix } from '../../../../src/engine/mix/mixer.js';
 import { curve, curveData, startSlope } from '../../../../src/values/motion/easing/easing.js';
 import { type PennerName, penner } from '../../../../src/values/motion/easing/penner.js';
+import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 const names = Object.keys(reference) as PennerName[];
 
@@ -80,4 +84,40 @@ it('gives named CSS curves the same analytical starting slope as their cubic Bé
   expect(startSlope(curve('ease-in'))).toBe(0);
   expect(startSlope(curve('ease-out'))).toBe(1 / 0.58);
   expect(startSlope(curve('ease'))).toBe(0.4);
+});
+
+it('starts easeInExpo slowly and easeOutCirc vertically, as their functions do', () => {
+  expect(startSlope(curve('easeInExpo'))).toBeGreaterThan(0);
+  expect(startSlope(curve('easeInExpo'))).toBeLessThan(0.05);
+  expect(startSlope(curve('easeOutCirc'))).toBe(Number.POSITIVE_INFINITY);
+});
+
+it.each(names)('%s retargets a number without throwing it back from its target', (name) => {
+  const s = {};
+  type P = { x: number };
+  for (const speed of [0, 0.01]) {
+    const m = mix<object, P>(kit<P>({ x: sum() }), { history: { ms: 5000, tape } });
+    const mover = m.cue({
+      patch: patch<object, P>(1e6, (u) => ({ x: (u * 1e6 - 100) * speed }), { writes: ['x'] }),
+      start: 0,
+    });
+    for (const t of [84, 100]) {
+      m.sync(t);
+      m.probe(s);
+    }
+    mover.fade({ over: 0 });
+    const stops = [{ at: 1, delta: { x: 100 }, ease: name }];
+    m.cue({ patch: keys<object, P>(1000, stops), from: 'current', loop: false, freeze: 'after' });
+    const c = curve(name);
+    const read: number[] = [];
+    for (let i = 0; i <= 50; i++) {
+      m.sync(100 + i * 20);
+      read.push(m.probe(s).x);
+      // Matching a slow start takes some back from a curve that leaves fast: about 15 of the 100 for easeOutExpo.
+      expect(read[i]).toBeGreaterThan(Math.min(0, 100 * c(i / 50)) - 25);
+    }
+    expect(read[50]).toBeCloseTo(100, 6);
+    m.seek(100 + 17 * 20);
+    expect(m.probe(s).x).toBe(read[17]);
+  }
 });

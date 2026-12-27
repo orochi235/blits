@@ -1,6 +1,8 @@
 // Writes src/values/motion/easing/penner.ts: each of Penner's curves as easing data `curve` carries on the CPU and the
 // GPU. A CSS cubic-bezier where the best one strays at most BEZIER_TOL from the function, otherwise
 // `linear()` points placed until no stretch strays more than LINEAR_TOL.
+// A curve's starting slope is read off this data to bend a retarget, so a fit may not make up a steep one: a jump at 0
+// smaller than LINEAR_TOL is absorbed into the first line, and a vertical start stays vertical.
 // Run: node scripts/penner/fit.mjs
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -55,6 +57,19 @@ function monotone(f) {
   return true;
 }
 
+/** How far `f` jumps as it leaves 0. */
+const jumpOf = (f) => Math.abs(f(1e-12) - f(0));
+
+/** Whether `f` leaves 0 vertically without jumping: its slope there grows as it is read nearer 0. */
+const isVertical = (f) => jumpOf(f) < 1e-5 && Math.abs(f(1e-12)) > 1e-2 * Math.abs(f(1e-9));
+
+/** Refuses a fit that leaves 0 far steeper than `f` does, or at any finite slope where `f` leaves vertically. */
+function checkStart(name, f, slope) {
+  const steepest = isVertical(f) ? 0 : 2 * Math.max(1, Math.abs(f(1e-3) - f(0)) / 1e-3);
+  if (Number.isFinite(slope) && Math.abs(slope) > steepest)
+    throw new Error(`${name} is fitted with a starting slope of ${slope}, which it does not have`);
+}
+
 function nelderMead(cost, start, step, iters) {
   const n = start.length;
   let simplex = [start];
@@ -97,10 +112,12 @@ function nelderMead(cost, start, step, iters) {
 
 function fitBezier(f) {
   const bounded = monotone(f);
+  // A first control point straight above 0 is what leaves it vertically.
+  const vertical = isVertical(f);
   // Cubic Y is monotone when both interior ordinates are in the unit interval. The derivative is
   // affine in those ordinates and nonnegative at all four corners of that square.
   const controls = ([x1, y1, x2, y2]) => [
-    unit(x1),
+    vertical ? 0 : unit(x1),
     bounded ? unit(y1) : y1,
     unit(x2),
     bounded ? unit(y2) : y2,
@@ -129,6 +146,8 @@ function fitBezier(f) {
 function fitLinear(f) {
   const round = (v) => Math.round(v * 1e6) / 1e6;
   const points = [[0, round(f(0))]];
+  // The line from 0 strays by a jump there however short it is, so splitting it only makes it steeper.
+  const fromZero = Math.min(LINEAR_TOL, Math.max(LINEAR_TOL * 0.9, jumpOf(f)));
   const split = (a, b, depth) => {
     const fa = f(a);
     const fb = f(b);
@@ -139,7 +158,7 @@ function fitLinear(f) {
       const err = Math.abs(f(x) - (fa + ((fb - fa) * (x - a)) / (b - a)));
       if (err > worstErr) [worstErr, worstAt] = [err, x];
     }
-    if (worstErr > LINEAR_TOL * 0.9 && depth < 24) {
+    if (worstErr > (a === 0 ? fromZero : LINEAR_TOL * 0.9) && depth < 24) {
       split(a, worstAt, depth + 1);
       split(worstAt, b, depth + 1);
     } else {
@@ -164,11 +183,15 @@ const rows = [];
 for (const [name, f] of Object.entries(penner)) {
   const b = fitBezier(f);
   if (b.error <= BEZIER_TOL) {
+    const [x1, y1] = b.p;
+    checkStart(name, f, x1 === 0 ? Number.POSITIVE_INFINITY : y1 / x1);
     out.push(`  ${name}: { bezier: [${b.p.join(', ')}] },`);
     rows.push(`${name.padEnd(17)} bezier ${b.error.toFixed(5)}`);
     continue;
   }
   const l = fitLinear(f);
+  const [[x0, y0], [x1, y1]] = l.points;
+  checkStart(name, f, (y1 - y0) / (x1 - x0));
   out.push(`  ${name}: { linear: [${l.points.map(([x, y]) => `[${y}, ${x}]`).join(', ')}] },`);
   rows.push(
     `${name.padEnd(17)} linear ${l.error.toFixed(5)} ${String(l.points.length).padStart(4)} points (best bezier ${b.error.toFixed(5)})`,

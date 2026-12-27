@@ -35,6 +35,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A moving subject retargeted by `easeInExpo` or `easeOutCirc` is no longer thrown far back from its target.** Their fitted data
+  left 0 at slopes of 977 and 1489, which their functions do not have, and matching the subject's speed took that slope
+  back over the whole segment. `easeInExpo` now starts slowly and `easeOutCirc` vertically, so their values change a little.
+
 - **A `face` turns the way its subject is really traveling in four cases it got wrong.** It follows a `lerpBy`, or a channel's
   lerp, that does not run straight. At a stop it keeps the heading the easing had reached there. Where a curve stands
   still for a moment it keeps the way it came. And two stops at one phase are a jump, which turns nothing.
