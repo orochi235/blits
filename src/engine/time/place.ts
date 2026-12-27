@@ -1,3 +1,4 @@
+import { release } from '../../shared.js';
 import type { Placement } from '../../types.js';
 import { warnOnce } from '../../warn.js';
 import { noted } from '../history/history.js';
@@ -14,7 +15,8 @@ import { mixAt, resolve, resolveStart } from './resolve.js';
 import { misfitted, refloor } from './spans.js';
 import { unlisted } from './stints.js';
 
-const END_LENGTH = Symbol('anchored show cue length');
+/** Registered by name, so a mix reads it off a spec another copy of this release's `play` made. */
+const END_LENGTH: unique symbol = Symbol.for(`@msb235/blits/cue length@${release}`);
 type ShowPlacement = Placement & { [END_LENGTH]?: number };
 
 /** Keeps a show cue's derived end with its start once the start can no longer move. */

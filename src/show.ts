@@ -80,12 +80,16 @@ function eased<I, O, H>(voice: KindVoice<I, O, H>, ease: Ease | undefined): Kind
 
 const isPatch = <I, O, H>(x: object): x is AnyPatch<I, O, H> => 'form' in x && 'at' in x;
 
-/** What a kind makes for `cue`, as voices with `ease` on each patch. `check` has found the kind and length. */
+/**
+ * What a kind makes for `cue`, as voices with `ease` on each patch. A name that is a cue's comes off its
+ * voice, since it means that cue to every anchor of the show. `check` has found the kind and length.
+ */
 function voicesOf<I, O, H>(
   kinds: Kinds<I, O, H>,
   cue: KindCue | Piece,
   length: number | undefined,
   where: string,
+  cueNames: ReadonlySet<string>,
   isArcPiece = false,
 ): KindVoice<I, O, H>[] {
   const made = (kinds[cue.kind] as Kind<I, O, H>)(cue.params ?? {}, { length, cue });
@@ -106,7 +110,10 @@ function voicesOf<I, O, H>(
       throw new Error(
         `blits: ${where}'s kind "${cue.kind}" supplied replaces, which needs an unanchored cue`,
       );
-    return eased(voice, cue.ease);
+    const own = eased(voice, cue.ease);
+    if (own.name === undefined || !cueNames.has(own.name)) return own;
+    const { name: _, ...unnamed } = own;
+    return unnamed as KindVoice<I, O, H>;
   });
 }
 
@@ -208,10 +215,11 @@ function playKind<I, O, H>(
   where: string,
   inheritedFreeze: OwnerSpec<I, H>['freeze'],
   cueNames: ReadonlySet<string>,
+  score: string | undefined,
 ): Handle<I>[] {
   const start = cue.start ?? 0;
   const length = lengthOf(cue, show);
-  const voices = voicesOf(kinds, cue, length, where);
+  const voices = voicesOf(kinds, cue, length, where, cueNames);
   let anchor: Placement = { start };
   if (cue.end !== undefined) anchor.end = cue.end;
   else if (length !== undefined) {
@@ -219,7 +227,9 @@ function playKind<I, O, H>(
     else anchor = endLength({ start, end: shifted(start, length) }, length);
   }
   const layers: Anchor[] = [];
-  const namedLayers = cue.name !== undefined && voices.length > 1;
+  // A lone voice with a name of its own keeps it, as one of several does.
+  const namedLayers =
+    cue.name !== undefined && (voices.length > 1 || voices[0]?.name !== undefined);
   const handles = voices.map((v) => {
     const freeze = cue.freeze ?? (v.patch.form === 'motion' ? undefined : inheritedFreeze);
     const placement =
@@ -229,8 +239,7 @@ function playKind<I, O, H>(
         ? { start }
         : anchor;
     const spec: VoiceSpec<I, O, H> & CueLayer = { ...v, owner, anchor: placement };
-    // A cue's name means that cue to every anchor of the show, so no voice a kind made answers to one.
-    if (spec.name !== undefined && cueNames.has(spec.name)) delete spec.name;
+    if (score !== undefined) spec.score = score;
     if (namedLayers) {
       const token = Symbol();
       const query: Query & CueLayer = { [cueLayer]: token };
@@ -250,6 +259,7 @@ function playKind<I, O, H>(
     // The named boundary follows the real layers, which keep their own placement and clocks.
     mix.cue({
       name: cue.name,
+      ...(score !== undefined && { score }),
       owner,
       patch: patch<I, O, void, H>(Infinity, () => ({}), { writes: [] }),
       anchor: { start, end: { all: layers } },
@@ -266,20 +276,26 @@ function playArc<I, O, H>(
   cue: ArcCue,
   kinds: Kinds<I, O, H>,
   where: string,
+  cueNames: ReadonlySet<string>,
+  score: string | undefined,
 ): ArcHandle<I> {
   // An empty part is no part, so the piece before it holds rather than ending at it.
   const part = (name: 'enter' | 'active' | 'exit') => {
     const pieces = listOf(cue[name]);
     if (!pieces?.length) return undefined;
     return pieces.flatMap((piece, i) =>
-      voicesOf(kinds, piece, piece.length, `${where}'s ${name} ${i}`, true).map(
-        (v): ArcVoice<I, O, H> =>
-          piece.length === undefined ? v : { ...v, duration: piece.length },
+      voicesOf(kinds, piece, piece.length, `${where}'s ${name} ${i}`, cueNames, true).map(
+        (v): ArcVoice<I, O, H> => ({
+          ...v,
+          ...(piece.length !== undefined && { duration: piece.length }),
+          ...(score !== undefined && { score }),
+        }),
       ),
     );
   };
   return mix.arc({
     owner,
+    ...(score !== undefined && { score }),
     anchor: { start: cue.start ?? 0 },
     ...(cue.name !== undefined && { name: cue.name }),
     ...(cue.fade !== undefined && { fade: cue.fade }),
@@ -295,8 +311,10 @@ function playArc<I, O, H>(
 /**
  * Cues `show` on `mix` under one owner, made from `spec` and named for the show unless `spec`
  * names it. Each kind cue is its kind's voices, placed, faded and frozen as the cue says; each arc
- * cue is a `mix.arc`. A bare name in a cue's anchor means another cue of the show. Every cue is
- * checked before any is cued, kinds are called once per cue in show order, and a kind that throws
+ * cue is a `mix.arc`. All of them are on `spec`'s `score`, where it gives one. A bare name in a cue's
+ * anchor means another cue of the show. Every cue is
+ * checked before any is cued, kinds are called once per kind cue and once per piece of an arc cue,
+ * in show order and within an arc in the order enter, active, exit, and a kind that throws
  * drops what was cued before it. The handle stops the show with `fade()`, over the longest
  * `fade.out` among its cues unless `spec.fade.out` says, or drops it at once with
  * `fade({ over: 0 })`. A show with no cues is dropped as it is played.
@@ -333,14 +351,18 @@ export function play<I, O, H = unknown>(
       show.cues.forEach((cue, i) => {
         cues.push(
           isKindCue(cue)
-            ? playKind(mix, owner, cue, show, kinds, label(cue, i), freeze, cueNames)
-            : [playArc(mix, owner, cue, kinds, label(cue, i))],
+            ? playKind(mix, owner, cue, show, kinds, label(cue, i), freeze, cueNames, spec.score)
+            : [playArc(mix, owner, cue, kinds, label(cue, i), cueNames, spec.score)],
         );
       });
       if (cues.length === 0) owner.fade({ over: 0 });
       return played;
     } catch (e) {
-      owner.fade({ over: 0 });
+      try {
+        owner.fade({ over: 0 });
+      } catch {
+        // What stopped the show is what its caller has to hear of, not what its cleanup met after it.
+      }
       throw e;
     }
   });

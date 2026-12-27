@@ -275,6 +275,50 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
     }
     expect(child.stints?.length).toBeLessThan(3 * MOST);
   });
+  // Up past 100 at 2 and back to 10, or back and then up, its child on another rate at each landing.
+  for (const [name, first, second] of [
+    ['up then back', 200, 10],
+    ['back then up', 2, 260],
+  ] as const)
+    it(`dates a child as one that keeps every clock does, its owner sought ${name} in one frame`, () => {
+      const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+      m.sync(0);
+      const owner = m.owns({});
+      const spec = { patch: counted(100), start: 0, stagger: (s: Part) => s.delay };
+      const h = m.cue({ owner, ...spec, freeze: 'after' });
+      m.cue({ owner, patch: ten() });
+      const child = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+      for (const delay of [0, 100]) m.probe({ delay });
+      const whole: Stint[] = [];
+      const keep = () => {
+        const ran = whole.length - 1;
+        for (const s of child.stints ?? []) if (s.n >= ran) whole[s.n] = s;
+      };
+      m.sync(10);
+      h.rate = 2;
+      owner.seek(first, { state: 'keep' });
+      h.rate = 0.5;
+      owner.seek(second, { state: 'keep' });
+      owner.rate = 0;
+      keep();
+      for (let i = 0; i < 3 * MOST; i++) {
+        m.sync(20 + i * FRAME);
+        h.rate = 1 + (i % 2);
+        keep();
+      }
+      expect(child.stints?.length).toBeLessThan(whole.length / 2);
+      const twin = Object.assign(Object.create(Object.getPrototypeOf(child)), child, {
+        stints: whole,
+      }) as Voice<Part, Pose>;
+      const read = (v: Voice<Part, Pose>) =>
+        [5, 50, 100, 150, 300].map((e) => [
+          originOf(v, e, true),
+          originOf(v, e, false),
+          endReached(v, e, m.now),
+        ]);
+      expect(read(child)).toEqual(read(twin));
+      expect(originOf(twin, 100, false)).toBeLessThanOrEqual(10);
+    });
   it('joins no clock that would read on through one let go of', () => {
     const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
     m.sync(0);

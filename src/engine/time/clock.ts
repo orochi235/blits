@@ -486,7 +486,7 @@ export function stepOf(
   return tick !== undefined && tick > 0 && !mix.reducedNow ? tick : undefined;
 }
 
-/** How long a fade of `ms` lasts on `mix`: none under reduced motion. */
+/** How long a fade of `ms` lasts on `mix`: none under reduced motion, which one of 0 ms does not ask. */
 export function fadeMsFor(mix: { readonly reduced: boolean }, ms: number): number {
-  return mix.reduced ? 0 : ms;
+  return ms === 0 || mix.reduced ? 0 : ms;
 }

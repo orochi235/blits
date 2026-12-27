@@ -8,6 +8,7 @@ import {
   openedAt,
   ownerZone,
   past,
+  rebuiltBy,
   shortOf,
   startsBetween,
 } from './map.js';
@@ -38,6 +39,8 @@ interface Leg {
   readonly peak: number;
   /** Whether a seek, its own or an owner's, put it where it begins. */
   readonly landed: boolean;
+  /** Whether that seek rebuilt its state. */
+  readonly rebuilt: boolean;
 }
 
 /** The elapsed times a stint dates: past `base`, up to `peak`. */
@@ -187,51 +190,89 @@ function legsOf<I, O>(voice: Voice<I, O>, stints: readonly Stint[], opened: numb
   const legs: Leg[] = [];
   const breaks = breaksOf(voice, opened, (stints[stints.length - 1] as Stint).since);
   let next = 0;
+  // Where the write of `order` left it, which another made at the same mix time took it on from.
+  const moment = (i: number, at: number, order: number, landed: boolean, rebuilt: boolean) => {
+    const t = localAt(voice, at, order);
+    if (Number.isFinite(t))
+      legs.push(legOn(stints, covering(stints, i, t), i, at, at, t, t, landed, rebuilt));
+  };
   for (let i = 0; i < stints.length; i++) {
     const { since, from } = stints[i] as Stint;
+    const order = orderOf(stints[i] as Stint);
     const sought = soughtThen(stints[i] as Stint);
+    const rebuilt = sought && rebuiltBy(voice, stints[i] as Stint);
     const to = (stints[i + 1] as Stint | undefined)?.since ?? since;
     if (to < opened) continue;
     let at = Math.max(since, opened);
     // Those made as it began, or within rounding of that, are its own as well as the last one's.
     while (next > 0 && (breaks[next - 1] as Break).at >= shortOf(at)) next--;
     while (next < breaks.length && (breaks[next] as Break).at < shortOf(at)) next++;
+    // Its owners' seeks made then, those between the write before this one and this among them.
+    const prior = stints[i - 1];
+    const least = prior?.since === since ? orderOf(prior) : Number.NEGATIVE_INFINITY;
+    if (at === since)
+      for (const seek of seeksAt(breaks, next, since))
+        if (seek.order > least && seek.order < order)
+          moment(i - 1, since, seek.order, true, seek.rebuilt);
     if (!(to > since)) {
       // One of several writes at one time, read for that moment where it applied there.
-      const t = localAt(voice, since, orderOf(stints[i] as Stint));
+      const t = localAt(voice, since, order);
       if (Number.isFinite(t) && from <= t)
-        legs.push(legOn(stints, i, i, since, since, t, t, sought || soughtAt(breaks, next, since)));
+        legs.push(legOn(stints, i, i, since, since, t, t, sought, rebuilt));
       continue;
     }
     // An owner's seek made as it begins puts it there as well as its own does.
-    let landed = (sought && at === since) || soughtAt(breaks, next, at);
+    let seeks = seeksAt(breaks, next, at);
+    if (at === since) {
+      seeks = seeks.filter((seek) => seek.order > order);
+      if (seeks.length > 0) moment(i, at, order, sought, rebuilt);
+    }
+    let landed = seeks.length > 0 || (sought && at === since);
+    let fresh = seeks[seeks.length - 1]?.rebuilt ?? (at === since && rebuilt);
     for (;;) {
+      for (const seek of seeks.slice(0, -1)) moment(i, at, seek.order, true, seek.rebuilt);
       const a = beside(voice, breaks, next, at, true);
       const then = localAt(voice, at, false);
       if (landed && Number.isFinite(then) && then !== a) {
         // It landed there for that moment, and was taken on from it at once.
-        legs.push(legOn(stints, covering(stints, i, then), i, at, at, then, then, true));
+        legs.push(legOn(stints, covering(stints, i, then), i, at, at, then, then, true, fresh));
         landed = false;
+        fresh = false;
       }
       while (next < breaks.length && (breaks[next] as Break).at <= past(at)) next++;
       const cut = breaks[next];
       const until = cut !== undefined && cut.at < to ? cut.at : to;
       const b = beside(voice, breaks, next, until, false);
       if (Number.isFinite(a) && Number.isFinite(b))
-        across(legs, stints, i, at, until, a, b, landed);
+        across(legs, stints, i, at, until, a, b, landed, fresh);
       if (until === to) break;
       at = until;
-      landed = soughtAt(breaks, next, at);
+      seeks = seeksAt(breaks, next, at);
+      landed = seeks.length > 0;
+      fresh = seeks[seeks.length - 1]?.rebuilt ?? false;
     }
   }
   return legs;
 }
 
-/** Whether an owner's seek, of `breaks` from `next` on, was made at mix time `at`. */
-function soughtAt(breaks: readonly Break[], next: number, at: number): boolean {
-  for (let k = next; k < breaks.length && (breaks[k] as Break).at <= at; k++)
-    if ((breaks[k] as Break).at === at && (breaks[k] as Break).bySeek) return true;
-  return false;
+/** An owner's seek, as the order it was made in and whether it rebuilt its state. */
+interface Seek {
+  readonly order: number;
+  readonly rebuilt: boolean;
+}
+
+const NONE: readonly Seek[] = [];
+
+/** The owners' seeks, of `breaks` from `next` on, made at mix time `at`, in the order they were made. */
+function seeksAt(breaks: readonly Break[], next: number, at: number): readonly Seek[] {
+  let out: Seek[] | null = null;
+  for (let k = next; k < breaks.length && (breaks[k] as Break).at <= at; k++) {
+    const { at: made, bySeek, order = 0, rebuilt = false } = breaks[k] as Break;
+    if (made !== at || !bySeek) continue;
+    out ??= [];
+    out.push({ order, rebuilt });
+  }
+  return out ?? NONE;
 }
 
 /** Adds what the first `i + 1` stints read as their owner's clock ran from `a` to `b`. */
@@ -244,6 +285,7 @@ function across(
   a: number,
   b: number,
   landed: boolean,
+  rebuilt: boolean,
 ): void {
   let t = a;
   let first = landed;
@@ -263,7 +305,7 @@ function across(
       then = on - 1;
       while (then > 0 && !((stints[then] as Stint).from < end)) then--;
     }
-    legs.push(legOn(stints, on, i, at, to, t, end, first));
+    legs.push(legOn(stints, on, i, at, to, t, end, first, first && rebuilt));
     if (then < 0) return;
     first = false;
     t = end;
@@ -287,8 +329,9 @@ function legOn(
   a: number,
   b: number,
   landed: boolean,
+  rebuilt: boolean,
 ): Leg {
-  return { on, in: within, at, to, a, b, landed, ...rangeOf(stints[on] as Stint, a, b) };
+  return { on, in: within, at, to, a, b, landed, rebuilt, ...rangeOf(stints[on] as Stint, a, b) };
 }
 
 /** What a clock read from `a` to `b`, either way round. */
@@ -320,7 +363,7 @@ function breaksOf<I, O>(voice: Voice<I, O>, from: number, to: number): Break[] {
     for (const at of startsBetween(o, from, past(to)))
       out.push({ at, bySeek: false, jumped: false, edge: true });
   }
-  return out.sort((x, y) => x.at - y.at);
+  return out.sort((x, y) => x.at - y.at || (x.order ?? 0) - (y.order ?? 0));
 }
 
 /** How far a voice had read as each leg began: in all, and since a rebuild or the last seek back. */
@@ -336,6 +379,8 @@ function dating(legs: readonly Leg[], rebuiltAt: number): { answers: Answer[]; r
   let since: Answer[] = [];
   let most = Number.NEGATIVE_INFINITY;
   let reach = Number.NEGATIVE_INFINITY;
+  // Of several seeks made as it was rebuilt, those from the one that did it on count.
+  const known = legs.some((leg) => leg.at === rebuiltAt && leg.rebuilt);
   for (const leg of legs) {
     const { on, peak } = leg;
     reached.most.push(most);
@@ -343,7 +388,7 @@ function dating(legs: readonly Leg[], rebuiltAt: number): { answers: Answer[]; r
       first.push({ on, base: most, peak });
       most = peak;
     }
-    if (leg.at === rebuiltAt) {
+    if (leg.at === rebuiltAt && (leg.rebuilt || !known)) {
       since = [];
       reach = Number.NEGATIVE_INFINITY;
     }

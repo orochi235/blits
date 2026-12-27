@@ -18,6 +18,29 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A child whose clock is written often keeps when it first read a time that the first of two seeks of its owner in one frame
+  took it past.** Once its older clocks were let go of, a subject whose `stagger` fell there was dated from later.
+
+- **A `ramp`'s stops with no place land exactly on the places a number can hold.** A stop spread to 5 landed at
+  4.999999999999999, so a read at 5 fell past it and gave the next segment's value where that one steps at once.
+
+- **A show whose kind throws comes off the mix, and throws the kind's error, even where the mix's `reduce` callback throws
+  too.** The cleanup asked `reduce` how long a fade of 0 ms lasts, and left the first cues playing. A handle's `fade({ over: 0
+  })` no longer asks either.
+
+- **A named cue whose kind makes one voice with a name of its own answers to both names.** The cue's name replaced the voice's,
+  so an anchor to the voice's name resolved with two layers and never with one.
+
+- **A show played on a `score` puts every cue on it.** Only the show's owner was, so an anchor or a `book` naming the score
+  missed the show's cues and their hits.
+
+- **An arc piece in a show that a kind names after one of the show's cues no longer answers to that name.** Only a kind cue's
+  voices had it taken off, so an anchor to the cue could find the piece.
+
+- **`play` from a second loaded copy of blits, of the same release, places its cues as the mix's own `play` does.** A named cue
+  of several layers answered its `in` as if it had no fade in, and a cue anchored with a `length` had its end move with its
+  target after it had started.
+
 - **A cue into a span still held to its anchor is fitted as if the span had yet to run.** Where the span's owner had moved on past where
   the span waited, the fit counted time the span had not played, and could start the cue late or shorten it.
 

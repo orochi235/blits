@@ -58,9 +58,16 @@ export function placeStops<T>(
   fillRuns(ats, (a, b, k, of, from) => {
     if (Number.isNaN(a + b))
       refuse('ramp', `stops[${from}].at`, 'given between -Infinity and Infinity', undefined);
-    const t = k / of;
-    // Weighted rather than `a + (b - a) * t`, which is NaN from an infinite `a`.
-    return a === b ? a : (1 - t) * a + t * b;
+    if (a === b) return a;
+    // Weighted rather than `a + (b - a) * t`, which is NaN from an infinite `a`; by whole steps,
+    // divided once, so a place a number holds exactly comes out as it.
+    let at = (a * (of - k) + b * k) / of;
+    if (!Number.isFinite(at) && Number.isFinite(a) && Number.isFinite(b)) {
+      const t = k / of;
+      at = (1 - t) * a + t * b;
+    }
+    // Rounded past a neighbor, it would sort past it.
+    return Math.min(Math.max(at, Math.min(a, b)), Math.max(a, b));
   });
   return stops.map((stop, i) => ({ ...stop, at: ats[i] as number })).sort((x, y) => x.at - y.at);
 }

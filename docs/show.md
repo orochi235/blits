@@ -67,7 +67,10 @@ Settled from the code, all 2026-11-25:
   as any owner is. It costs history-less back reads, which refuse owners and anchors; a read ahead
   (what x-pcb and x-xstitch do: `sync(0)`, then `project(ms)`) works through both.
 - **A cue has a `name`.** Without one nothing could anchor to it. Of a cue its kind made several
-  voices for, only the first carries the name, so anchors and `marks` see one voice per cue.
+  voices for, a boundary around them all carries the name, so an anchor to it reads the last layer's
+  marks: `{ after: 'intro' }` starts once every layer has left. A layer keeps the name its kind gave
+  it, unless a cue of the show has that name, and an anchor to it means that layer alone. This
+  holds for one voice too: where its kind named it, the boundary goes around it.
 - **A kind cue's end is placed, and its `fade.out` ends there**, as x-pcb's ramp out does and as
   blits' `Placement.end` does. `length` places it after the start (an anchored start shifted by
   `length`, which every anchor form allows); `end` places it outright. With neither, the cue lasts
@@ -77,8 +80,9 @@ Settled from the code, all 2026-11-25:
 - **The factory gets the length to build its patch to**, `(params, { length, cue })`, since x-pcb's
   and x-xstitch's patches are built to it. It is not how long the cue plays; `KindInput.length` says
   what it is for each cue. It is undefined where no number gives one, and the factory picks its
-  patch's own. `play` calls each factory once per cue, in show order, so a kind may carry
-  a value from one cue to the next (x-xstitch's `from: 'carry'`).
+  patch's own. `play` calls a factory once per kind cue and once per piece of an arc cue, in show
+  order, and within an arc in the order enter, active, exit, so a kind may carry a value from one
+  call to the next (x-xstitch's `from: 'carry'`).
 - **`ease` warps a cue's phase**, as x-xstitch's does: it becomes the curve of each voice's `remap`
   (2026-11-27), so it works on `patch()`, `keys` and `wave` patches alike. A motion takes no remap
   and is refused; a patch with no duration has no phase, and is left as it is. A remapped voice

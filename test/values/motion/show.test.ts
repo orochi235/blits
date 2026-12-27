@@ -377,6 +377,34 @@ describe('a show', () => {
     expect(at(n, 50)).toEqual([0, 0, 0]);
   });
 
+  it('drops what a throwing kind left while the mix’s reduce callback throws', () => {
+    let lost = false;
+    const m = make({
+      reduce: () => {
+        if (lost) throw new Error('no media query');
+        return false;
+      },
+    });
+    const plain = m.cue({ patch: patch(1000, () => ({ c: 1 }), { writes: ['c'] }) });
+    expect(() =>
+      play(
+        m,
+        { cues: [{ kind: 'long' }, { kind: 'boom' }] },
+        {
+          long: flat('a', 1000),
+          boom: () => {
+            lost = true;
+            throw new Error('boom');
+          },
+        },
+      ),
+    ).toThrow('boom');
+    // A drop at once has no length to ask about, so a voice's own goes through too.
+    plain.fade({ over: 0 });
+    lost = false;
+    expect(at(m, 10)).toEqual([0, 0, 0]);
+  });
+
   it('keeps the weight a kind gave a muted cue, for its unmute', () => {
     const m = make();
     const h = play(
@@ -495,6 +523,121 @@ describe('a show', () => {
     );
     at(m, 0);
     expect(marksOf(m, 'next').start).toBe(100);
+  });
+
+  it('takes a cue’s name off an arc’s piece, and leaves it any other', () => {
+    const m = make();
+    const voice = (name: string, ch: keyof Pose) => ({ name, patch: flat(ch)({}, {} as never) });
+    const made = { title: voice('title', 'a'), later: voice('later', 'a'), own: voice('own', 'a') };
+    play(
+      m,
+      {
+        cues: [
+          {
+            name: 'title',
+            enter: { kind: 'later' },
+            active: { kind: 'title' },
+            exit: { kind: 'own' },
+          },
+          { name: 'later', kind: 'fb', start: 50 },
+        ],
+      },
+      {
+        fb: flat('b'),
+        title: () => made.title,
+        later: () => made.later,
+        own: () => made.own,
+      } as never,
+    );
+    expect(m.describe().voices.flatMap((v) => v.name ?? [])).toEqual(['title', 'own', 'later']);
+    // The factory's own object is left as it made it.
+    expect(made.title.name).toBe('title');
+  });
+
+  it('puts every cue on the score the show is played on', () => {
+    const played = (score?: string) => {
+      const m = make();
+      const heard: string[] = [];
+      m.book({
+        clock: () => m.now,
+        ahead: 1000,
+        late: 0,
+        ...(score !== undefined && { score }),
+        take: (i) => {
+          if ('hit' in i) heard.push(i.event as string);
+          return undefined;
+        },
+      });
+      const one = (ch: keyof Pose) => patch<Row, Pose>(100, () => ({ [ch]: 1 }), { writes: [ch] });
+      play(
+        m,
+        {
+          cues: [
+            { name: 'plain', kind: 'hits', start: 100 },
+            { name: 'pair', kind: 'pair', start: { after: 'plain' } },
+            { name: 'arc', active: { kind: 'one', length: 100 }, start: { after: 'pair' } },
+            { name: 'last', kind: 'one', start: { after: 'arc' } },
+          ],
+        },
+        {
+          one: () => one('a'),
+          hits: () => ({ patch: one('a'), hits: [{ at: 50, event: 'tick' }] }),
+          pair: () => [{ patch: one('a') }, { patch: one('b') }],
+        },
+        score === undefined ? {} : { score },
+      );
+      const starts = ['plain', 'pair', 'arc', 'last'].map((name) => {
+        const h = m.cue({
+          patch: one('c'),
+          anchor: { start: { with: score === undefined ? name : { score, name } } },
+        });
+        return () =>
+          m.marks(0, 1000).find((k) => k.voice === h.id && k.mark === 'start')?.timestamp;
+      });
+      m.sync(10);
+      return {
+        starts: starts.map((s) => s()),
+        heard,
+        scores: m.describe().voices.map((v) => v.score),
+      };
+    };
+    const main = played('main');
+    expect(main.starts).toEqual([100, 200, 300, 400]);
+    expect(main.heard).toEqual(['tick']);
+    // The show's own voices, and not the four that follow it.
+    expect(main.scores.filter((s) => s === 'main')).toHaveLength(main.scores.length - 4);
+    const bare = played();
+    expect(bare.heard).toEqual(['tick']);
+    expect(bare.scores.every((s) => s === undefined)).toBe(true);
+  });
+
+  it('answers to a lone layer’s own name beside its cue’s, and again after a seek back', () => {
+    const m = make({ history: { ms: 1000, tape } });
+    const h = play(
+      m,
+      {
+        cues: [
+          { name: 'intro', kind: 'one', start: 100, fade: { in: 50 } },
+          { name: 'byLayer', kind: 'fb', start: { with: 'fill', by: 20 } },
+          { name: 'byCue', kind: 'fc', start: { with: 'intro', by: 20 } },
+          { name: 'plain', kind: 'fc', start: 400 },
+        ],
+      },
+      { ...KINDS, one: (p, input) => ({ name: 'fill', patch: flat('a')(p, input) as never }) },
+    );
+    expect(h.cues[0]).toHaveLength(1);
+    // Only the cue whose voice is named takes a boundary: its owner, four voices and that one.
+    expect(m.describe().voices).toHaveLength(6);
+    const read = () => {
+      const poses = [50, 90, 110, 130, 190, 230].map((t) => at(m, t));
+      return { poses, fill: marksOf(m, 'fill'), intro: marksOf(m, 'intro') };
+    };
+    const first = read();
+    expect(first.poses[3]).toEqual([round(0.6), 1, 1]);
+    expect(first.intro).toEqual(first.fill);
+    expect(first.intro).toMatchObject({ start: 100, in: 150, end: 200 });
+    m.seek(50);
+    expect(read()).toEqual(first);
   });
 
   it('anchors after the longest layer of a named kind cue', () => {

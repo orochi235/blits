@@ -159,6 +159,22 @@ describe('placeStops', () => {
       2, 4, 6, 8, 10,
     ]));
 
+  it('puts a run exactly on the places a number holds, either way along', () => {
+    const at = (...ats: (number | undefined)[]) => places(ats).map(([place]) => place);
+    expect(at(1, undefined, undefined, 7)).toEqual([1, 3, 5, 7]);
+    expect(at(7, undefined, undefined, 1)).toEqual([1, 3, 5, 7]);
+    // So a read there is the stop's own value, whatever its way on does at once.
+    const read = num([
+      { at: 1, value: 0 },
+      { value: 10 },
+      { value: 20 },
+      { at: 7, value: 30, ease: { steps: 1, jump: 'start' } },
+    ]);
+    expect(read(5)).toBe(20);
+    // Places whose sum is past what a number holds.
+    expect(at(1e308, undefined, 1.5e308)[1]).toBeCloseTo(1.25e308, -300);
+  });
+
   it('keeps a run between two equal places exactly there', () =>
     expect(places([0.1, undefined, undefined, 0.1]).map(([at]) => at)).toEqual([
       0.1, 0.1, 0.1, 0.1,
