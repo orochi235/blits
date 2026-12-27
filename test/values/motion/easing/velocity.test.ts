@@ -1,7 +1,11 @@
+import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { standingAt } from '../../../../src/engine/history/tape/project.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import type { Voice } from '../../../../src/engine/voice/voice.js';
 import type { Easing, Handle, Mix, Patch } from '../../../../src/index.js';
+import { readOf } from '../../../../src/values/motion/easing/velocity.js';
 import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
@@ -717,4 +721,65 @@ describe('a read before the first probe', () => {
     m.probe(a);
     expect(h.weightOf(a)).toBe(0.1);
   });
+});
+
+describe('a motion replaced in the moment it was cued', () => {
+  const a = { id: 'a' };
+  const motions: Record<string, () => Patch<Part, Pose>> = {
+    'a linear tween': () => tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: 'linear' }),
+    'an eased tween': () =>
+      tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: { bezier: [0.5, 1, 0.5, 1] } }),
+    'a spring': () => flung(400),
+  };
+  for (const [name, make] of Object.entries(motions))
+    for (const seek of [undefined, 100])
+      it(`lends what it would once probed: ${name}${seek ? ', sought' : ''}`, () => {
+        const lent = (probed: boolean, known: boolean) => {
+          const m = mix<Part, Pose>(K);
+          m.sync(0);
+          const p = make();
+          if (known) {
+            m.cue({ patch: p, subjects: [a] });
+            m.probe(a);
+          }
+          m.cue({ patch: p, subjects: [a], tags: ['k'], seek });
+          expect(m.velocity(a, { tag: 'k' })).toBeUndefined();
+          if (probed) m.probe(a);
+          const next = m.cue({ patch: flung(0), subjects: [a], replaces: 'k' });
+          m.probe(a);
+          return next.read(a, 0)?.velocity as number;
+        };
+        const want = lent(true, false);
+        expect(Math.abs(want)).toBeGreaterThan(10);
+        expect(lent(false, false)).toBe(want);
+        expect(lent(false, true)).toBe(want);
+      });
+});
+
+it('hands on a replacement’s speed in a projection as in play, its retarget counted', () => {
+  const a = { id: 'a' };
+  const m = mix<Part, Pose>(K, { history: { ms: 1e4, every: 50, tape: createHistory } });
+  const thrown = flung(400);
+  const first = flung(0);
+  const played: number[] = [];
+  for (let t = 0; t <= 400; t += 10) {
+    m.sync(t);
+    if (t === 0) m.cue({ patch: thrown, subjects: [a], tags: ['k'] });
+    if (t === 100) m.cue({ patch: first, subjects: [a], tags: ['j'], replaces: 'k' });
+    if (t === 60) thrown.to(a, 300);
+    if (t === 200) first.to(a, -500);
+    if (t === 300) m.cue({ patch: flung(0), subjects: [a], replaces: 'j' });
+    played.push(m.probe(a).x);
+  }
+  m.seek(150);
+  m.probe(a);
+  for (const t of [160, 250, 350, 400])
+    expect(m.project(t).probe(a).x, `${t}`).toBeCloseTo(played[t / 10] as number, 9);
+  // Cued again in the projection, it starts there with what it takes, and takes its retarget too.
+  m.seek(50);
+  m.probe(a);
+  const ahead = standingAt(m as unknown as Mixer<Part, Pose>, 250) as Mixer<Part, Pose>;
+  const next = ahead.cued.find((v) => v.spec.replaces === 'k') as Voice<Part, Pose>;
+  const read = readOf(ahead, next, a, 'x', 150);
+  expect(read?.value).toBeCloseTo(played[25] as number, 9);
 });

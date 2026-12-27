@@ -151,6 +151,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A child does not start on a step its owner's `remap` is running back off.** The step's speed of 0 was taken for the clock standing
   still, so the child played for a moment from a time its owner was already leaving.
 
+- **A `replaces` cue takes the speed of a tween cued in the same moment, and of any motion cued then with a `seek`.** Read before its first
+  frame, a tween gave 0 and a sought motion the speed of its start, where a probe in between gave the right one.
+
+- **A projection past a recorded `replaces` cue hands on the speed the replaced motion has after its own recorded retargets.** It read
+  the replaced motion as if none had been made, so the replacement set off at another speed than in play.
+
 ## 3.1.1
 
 ### Fixed

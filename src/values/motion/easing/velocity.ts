@@ -1,6 +1,8 @@
 import { rotationsOf } from '../../../engine/fold/vec/members.js';
 import { weightAhead } from '../../../engine/fold/weigh.js';
+import { sampleAheadRun, sampleThen } from '../../../engine/history/then.js';
 import type { Mixer } from '../../../engine/mix/mixer.js';
+import { reading } from '../../../engine/mix/signals/reading.js';
 import { phaseOf } from '../../../engine/time/clock.js';
 import { nowFor } from '../../../engine/time/now.js';
 import { clockSpeed, ownerReading } from '../../../engine/time/owner.js';
@@ -13,8 +15,8 @@ import type { Voice } from '../../../engine/voice/voice.js';
 import type { Motion, Value } from '../../../types/motion.js';
 import type { Channel } from '../../../types.js';
 import { angularAt, rateAt } from '../../geometry/spin.js';
-import { RunFlag, type Segment } from '../laws/stretch.js';
 import { axes, motionOf } from '../motion.js';
+import type { Loan, Motions } from '../motions.js';
 import { remapSlope, sourceOf, sourcePhase } from './remap.js';
 import { backward, slope } from './tweened.js';
 
@@ -49,33 +51,26 @@ export function readOf<I, O>(
     let when = at ?? (off ? undefined : frameOf(mix, voice, subject));
     const beforeFrame = Number.isNaN(when);
     if (beforeFrame && (!handoff || !unframed(mix, voice, subject))) return undefined;
-    if (mix.projecting && voice.motionLoan !== undefined) {
-      const run = motion.freshRun(subject, false, voice.motionLoan);
-      const first = run.stretches[0] as Segment;
-      const t = when ?? Number.NaN;
-      if (Number.isNaN(t) && off) return undefined;
-      slope.within(true, () =>
-        motion.evaluateSegment(first, Number.isNaN(t) ? 0 : t, motion.xs, motion.vs),
-      );
-      return {
-        value: motion.valueOf(run.flags, motion.xs),
-        velocity: motion.valueOf(run.flags, motion.vs),
-      };
+    const now = nowFor(mix, voice);
+    if (beforeFrame) when = voice.elapsedAt(now);
+    const back = voice.directionAt(now) < 0;
+    const { ahead, aheadRuns } = reading;
+    if (mix.projecting) {
+      // A `replaces` cue the tape makes reads while it is played, before a probe has set these.
+      reading.ahead = mix.transport.ahead;
+      reading.aheadRuns = mix.transport.aheadRuns;
     }
-    if (at === undefined && !off && beforeFrame) {
-      if (motion.known(subject) === undefined) {
-        const run = motion.freshRun(subject, false);
-        const first = run.stretches[0] as Segment;
-        return run.flags & RunFlag.SCALAR
-          ? { value: first.x0[0] as number, velocity: first.v0[0] as number }
-          : { value: first.x0, velocity: first.v0 };
-      }
-      when = 0;
+    try {
+      const loan = mix.projecting ? voice.motionLoan : undefined;
+      const started = reading.aheadRuns?.get(motion)?.has(subject) === true;
+      if (loan !== undefined || started || (beforeFrame && motion.known(subject) === undefined))
+        return when === undefined ? undefined : freshRead(motion, subject, when, loan, back);
+      const { read } = patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined };
+      return backward.within(back, () => read.call(patch, subject, when));
+    } finally {
+      reading.ahead = ahead;
+      reading.aheadRuns = aheadRuns;
     }
-    const { read } = patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined };
-    return backward.within(voice.directionAt(nowFor(mix, voice)) < 0, () =>
-      read.call(patch, subject, when),
-    );
   }
   const velocity = patch.velocity;
   if (velocity === undefined || !patch.writes.some((key) => sameChannel(key, channel)))
@@ -84,10 +79,36 @@ export function readOf<I, O>(
 }
 
 /**
+ * What a motion reads at voice ms `t` on a subject it has not started, or one a read ahead starts
+ * with `loan`'s velocity: the run a probe would sample there, by the same order as `moved`, kept nowhere.
+ */
+function freshRead<I>(
+  motion: Motions<I>,
+  subject: I,
+  t: number,
+  loan: Loan<I> | undefined,
+  back: boolean,
+): Motion<Value> {
+  const ahead = reading.aheadRuns?.get(motion)?.get(subject);
+  const cut = reading.back ?? { seq: Number.POSITIVE_INFINITY, strict: false };
+  const flags = slope.within(true, () =>
+    backward.within(back, () =>
+      ahead === undefined
+        ? sampleThen(motion, subject, t, cut, loan)
+        : sampleAheadRun(motion, subject, t, ahead),
+    ),
+  );
+  const value = motion.valueOf(flags, motion.xs);
+  // Before its first stretch it stands at its start.
+  if (t < 0) motion.vs.fill(0);
+  return { value, velocity: motion.valueOf(flags, motion.vs) };
+}
+
+/**
  * Whether `voice` starts on `subject` at this very moment and no frame has played it there yet: cued
  * now with no start ahead or stagger delay, before the frame that would meet the subject. Now, for a
- * voice an owner holds, is where the owner's clock reads. Such a voice is read at its first stretch's start, so a `replaces` cued in the same moment takes the
- * velocity it starts at rather than none.
+ * voice an owner holds, is where the owner's clock reads. Such a voice is read where its clock
+ * opens, so a `replaces` cued in the same moment takes the velocity it starts at rather than none.
  */
 function unframed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): boolean {
   if (voice.subjects.has(subject) || !mix.aims(voice, subject)) return false;
