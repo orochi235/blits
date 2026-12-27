@@ -1,14 +1,13 @@
 import { TextArea, useIdleSettle } from '@weasel-js/ui';
 import { type KeyboardEvent, useRef } from 'react';
-import { useDraft } from '../draft';
+import { type Refuse, useDraft } from '../draft';
 import s from './ExprInput.module.css';
 
 export interface ExprInputProps {
   value: string;
   onCommit(next: string): void;
-  onRevert?(): void;
-  /** Changing validation context allows the same draft to be submitted again. */
-  commitContext?: unknown;
+  /** Turns down a commit, whose reason shows under the text in place of `error` for as long as both stand. */
+  refuse?: Refuse;
   /** Commit on a pause while typing. False waits for Enter or blur. */
   settleOnIdle?: boolean;
   error?: string | null;
@@ -21,15 +20,15 @@ export interface ExprInputProps {
 export function ExprInput({
   value,
   onCommit,
-  onRevert,
-  commitContext,
+  refuse,
   settleOnIdle = true,
   error,
   placeholder,
   label,
   hideLabel = false,
 }: ExprInputProps) {
-  const { draft, setDraft, commit: send, revert } = useDraft(value, onCommit, commitContext);
+  const { draft, setDraft, commit: send, revert, refused } = useDraft(value, onCommit, refuse);
+  const shown = refused ?? error;
   const composing = useRef(false);
   /** Focus has left the field, so what an IME still puts in it is committed as it lands. */
   const left = useRef(false);
@@ -54,7 +53,6 @@ export function ExprInput({
     if (e.key === 'Escape') {
       idle.stop();
       revert();
-      onRevert?.();
     }
   };
   return (
@@ -68,8 +66,8 @@ export function ExprInput({
       spellCheck="false"
       ref={(el) => el?.setAttribute('autocapitalize', 'none')}
       autoCorrect="off"
-      invalid={Boolean(error)}
-      errorMessage={error ?? undefined}
+      invalid={Boolean(shown)}
+      errorMessage={shown ?? undefined}
       onChange={(next) => {
         setDraft(next);
         changed();

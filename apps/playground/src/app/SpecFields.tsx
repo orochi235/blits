@@ -6,6 +6,7 @@ import type { Faults } from '@pg/blits/expr';
 import { deleteGroup } from '@pg/blits/groupEdits';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
+import type { Refuse } from '@pg/widgets/draft';
 import { ExprInput } from '@pg/widgets/ExprInput';
 import { type ConfigShape, f, type LeafRenderer, resolveConfigSchema } from '@weasel-js/labkit';
 import {
@@ -246,16 +247,15 @@ export function ExprRow({
   error,
   value = typeof row.value === 'string' ? row.value : '',
   onCommit = (code) => row.setValue(code),
-  onRevert,
-  commitContext,
+  refuse,
 }: {
   row: LeafContext;
   placeholder?: string;
   error: string | null;
   value?: string;
   onCommit?(code: string): void;
-  onRevert?(): void;
-  commitContext?: unknown;
+  /** Turns down a commit, saying why under the field. */
+  refuse?: Refuse;
 }) {
   return (
     <ExprInput
@@ -265,8 +265,7 @@ export function ExprRow({
       value={value}
       error={error}
       onCommit={onCommit}
-      onRevert={onRevert}
-      commitContext={commitContext}
+      refuse={refuse}
       settleOnIdle={false}
     />
   );
