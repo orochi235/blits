@@ -106,7 +106,9 @@ export function landAnnounced(transport: Transport, reach: number): void {
   stampAnnounced(transport);
   const from = bookedFrom(transport);
   if (transport.history === undefined) {
-    transport.announced = transport.announced.filter((a) => a.at >= from || unscanned(transport, a));
+    transport.announced = transport.announced.filter(
+      (a) => a.at >= from || unscanned(transport, a),
+    );
     return;
   }
   const { pace, u } = transport;

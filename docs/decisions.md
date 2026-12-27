@@ -512,6 +512,10 @@ DevTools extension's are in their READMEs.
   `core.time.transport.pace` D58). Without that, one passed between two syncs was let go of before the booker saw it. Such
   a window has no earliest time to keep marks from, and keeping them all would never end, so each booker says how far it has
   scanned, by host time and by the mark's number, as one can be announced at a time already past.
+- **A seek back to before a sleep ended finds a fade begun in it still waiting** (2026-12-27, scour
+  `core.time.transport.pace` D66). It wakes when it did while the recorded calls play on, and at the next sync once a new call
+  has replaced them. The recorded time stays on the ramp that waited, since replaying from the next sync would move a fade
+  the host had already been shown.
 
 ## Source layout
 

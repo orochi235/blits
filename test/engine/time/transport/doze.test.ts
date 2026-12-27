@@ -423,3 +423,75 @@ for (const owned of [false, true])
       expect(run(false)).toEqual(want);
       expect(run(true)).toEqual(want);
     });
+
+describe('a fade begun in a sleep, sought back to before its wake', () => {
+  const want = [10, 5];
+
+  it('climbs back from the next sync once a new call replaces its record', () => {
+    const { m, at } = rig(true);
+    const h = m.cue({ patch: hold(), subjects: [part], freeze: 'after' });
+    at(500);
+    h.fade({ over: 1000 });
+    at(1000);
+    m.rate = 0;
+    expect(at(1100)).toBeCloseTo(5, 6);
+    expect(m.inert).toBe(true);
+    const frame = (m as unknown as Mixer<Part, Pose>).transport.seq;
+    h.rise({ over: 100 });
+    m.rate = 1;
+    expect(at(2000)).toBeCloseTo(5, 6);
+    expect(at(2025)).toBeCloseTo(7.5, 6);
+    at(2200);
+    m.seek({ frame });
+    m.seek(1025);
+    expect(m.probe(part).x).toBeCloseTo(7.5, 6);
+    m.seek({ frame });
+    m.announce('branch');
+    m.rate = 1;
+    const start = m.timestamp;
+    expect(at(start + 25)).toBeCloseTo(5, 6);
+    expect(at(start + 50)).toBeCloseTo(7.5, 6);
+  });
+
+  for (const subject of [undefined, part])
+    describe(subject === undefined ? 'of a voice' : 'of a subject', () => {
+      function slept() {
+        const { m, at } = rig(true);
+        const h = m.cue({ patch: hold(), subjects: [part], freeze: 'after' });
+        for (const t of [500, 1000]) at(t);
+        expect(m.inert).toBe(true);
+        h.fade(subject === undefined ? { over: 100 } : { subject, over: 100 });
+        for (const t of [2000, 2050, 2500]) at(t);
+        return { m, at };
+      }
+
+      it.each([1000, 1500])('wakes when it did as its record plays on, from %s', (to) => {
+        const { m, at } = slept();
+        m.seek(to);
+        expect(m.probe(part).x).toBe(10);
+        const start = m.timestamp;
+        const seen = [2000, 2050].map((t) => Number(at(start + t - to).toFixed(6)));
+        expect(seen).toEqual(want);
+        m.seek(2050);
+        expect(m.probe(part).x).toBeCloseTo(5, 6);
+      });
+
+      it.each([1000, 1500])('wakes at the next sync once a new call replaces it, from %s', (to) => {
+        const { m, at } = slept();
+        m.seek(to);
+        m.announce('branch');
+        const start = m.timestamp;
+        const read = () => [20, 70].map((t) => Number(at(start + t).toFixed(6)));
+        expect(read()).toEqual(want);
+        at(start + 200);
+        // And again as the new run is sought and played, from its frames and from its calls.
+        for (const back of [to, 500]) {
+          m.seek(back);
+          m.seek(to + 20);
+          expect(m.probe(part).x).toBeCloseTo(10, 6);
+          m.seek(to + 70);
+          expect(m.probe(part).x).toBeCloseTo(5, 6);
+        }
+      });
+    });
+});

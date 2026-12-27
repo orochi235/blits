@@ -44,6 +44,7 @@ import type { Bounds } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import { forgetStart } from '../time/started.js';
 import { type Ran, ranOn, type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
+import type { Woke } from '../time/transport/doze.js';
 import type { Group } from './gone/filed.js';
 import type { Early } from './records/early.js';
 import { Ref } from './ref.js';
@@ -178,8 +179,12 @@ export interface Ramp {
   arcPart?: 0 | 1 | 2;
   /** Begun as its passes ran out, not by the host or its placement; absent from an older store. */
   ran?: boolean;
-  /** Begun while the mix slept: `at` becomes the next sync's time. */
+  /** Begun while the mix slept: a ramp from the next sync's time takes its place. See `Waking`. */
   waking?: boolean;
+  /** As `Waking.woke`. */
+  woke?: Woke;
+  /** As `Waking.cut`. */
+  cut?: boolean;
   deadline?: number;
   /** Begun where the voice ran back to its start, whose first frame it holds through the fade. */
   back?: boolean;
@@ -210,6 +215,10 @@ export interface Rise {
   over: number;
   /** As `Ramp.waking`. */
   waking?: boolean;
+  /** As `Waking.woke`. */
+  woke?: Woke;
+  /** As `Waking.cut`. */
+  cut?: boolean;
 }
 
 /** A subject that left a motion voice's `met` in frame `seq`, met first in frame `met`: -1 unknown. */

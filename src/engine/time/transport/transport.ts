@@ -744,8 +744,7 @@ export class Transport implements TransportApi {
         for (const motion of m.playing.keys()) expireReleased(motion, now - ms, this.frames);
       }
     const reach = this.keepsFrom();
-    if (history === undefined || this.members.length === 0)
-      landAnnounced(this, reach);
+    if (history === undefined || this.members.length === 0) landAnnounced(this, reach);
     // In steps: the tape shifts every entry it keeps to let go of the oldest, and one a second
     // behind reach is never played again: those made before the frame a seek to reach lands in.
     // A store's reach has no end, and it keeps the tape whole.
@@ -1162,14 +1161,7 @@ export class Transport implements TransportApi {
     if (!this.replaying) this.dozedRamp = null;
     const pace = this.paced();
     if (this.history === undefined)
-      pace.change(
-        this.u,
-        rate,
-        over,
-        Number.NEGATIVE_INFINITY,
-        this.seq,
-        keptMarks(this),
-      );
+      pace.change(this.u, rate, over, Number.NEGATIVE_INFINITY, this.seq, keptMarks(this));
     else pace.change(this.u, rate, over, this.keepsFrom(), this.seq);
     this.hushed++;
     try {

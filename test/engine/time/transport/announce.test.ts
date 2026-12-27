@@ -118,22 +118,27 @@ it.each([
     },
   });
   m.announce('passed', { at: 100 });
-  m.sync((host = 110));
+  host = 110;
+  m.sync(host);
   expect(taken).toEqual([['passed', 10]]);
   m.announce('already past', { at: 60 });
-  m.sync((host = 130));
+  host = 130;
+  m.sync(host);
   expect(taken.slice(1)).toEqual([['already past', 70]]);
   for (let i = 0; i < 50; i++) {
-    m.sync((host += 20));
+    host += 20;
+    m.sync(host);
     m.announce(String(i));
   }
-  m.sync((host += 20));
+  host += 20;
+  m.sync(host);
   expect(taken).toHaveLength(52);
   expect((m as unknown as { announced: unknown[] }).announced.length).toBeLessThan(3);
 });
 
 describe('a clock alone, with no history', () => {
-  const held = (t: unknown) => (t as { announced: { name: string }[] }).announced.map((a) => a.name);
+  const held = (t: unknown) =>
+    (t as { announced: { name: string }[] }).announced.map((a) => a.name);
   const clocks = (t: unknown) => (t as { pace: { log: unknown[] } }).pace.log.length;
 
   it('keeps a mark ahead in host time through a ramp that turns', () => {

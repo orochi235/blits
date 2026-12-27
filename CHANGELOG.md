@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `fade` or `rise` made while a mix slept waits for the next sync again once a seek back to before the wake is followed by a new
+  call.** It kept the old wake's time, so the new run held it until then. With no new call it plays as it did.
+
 - **`when` of a time right at the edge of `history` still answers when the clock got there.** After a pause at that time, the next sync
   moved the answer to when the clock ran on.
 

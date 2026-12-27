@@ -322,6 +322,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   dozed: { back: 'logged', copy: 'blank' },
   woke: { back: 'host', copy: 'blank' },
   wokeTo: { back: 'scratch', copy: 'blank' },
+  wokeBy: { back: 'scratch', copy: 'blank' },
   stirs: { back: 'count', copy: 'blank' },
   syncing: { back: 'scratch', copy: 'blank' },
   unshown: { back: 'derived', copy: 'blank' },

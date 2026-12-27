@@ -206,7 +206,10 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     // on a clock that has since gone back says nothing.
     for (const [mix, reg] of held) {
       const due = dues.get(mix) ?? t;
-      if (unwakes.get(mix) === reg && (!short(t, due) || (back && due !== Number.POSITIVE_INFINITY)))
+      if (
+        unwakes.get(mix) === reg &&
+        (!short(t, due) || (back && due !== Number.POSITIVE_INFINITY))
+      )
         drawn = true;
     }
     if (drawn)
