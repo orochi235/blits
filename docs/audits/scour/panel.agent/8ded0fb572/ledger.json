@@ -4,9 +4,10 @@
  "files": [
   "packages/panel/src/agent.ts",
   "packages/panel/src/circles.ts",
+  "packages/panel/src/index.ts",
+  "packages/panel/src/mount.tsx",
   "packages/panel/src/offer.ts",
-  "packages/panel/src/outline.ts",
-  "packages/panel/src/picking.ts"
+  "packages/panel/src/styles.ts"
  ],
  "occasions": [
   {
@@ -128,6 +129,66 @@
    "at": "2026-12-23T04:40:27.116Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.32701880000000005,
+   "minutes": 1.8838166666666667,
+   "at": "2026-12-27T09:50:16.574Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.40376760000000006,
+   "minutes": 2.6744999999999997,
+   "at": "2026-12-27T09:52:59.120Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3682764,
+   "minutes": 2.3245,
+   "at": "2026-12-27T09:55:20.545Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3316116,
+   "minutes": 2.0446833333333334,
+   "at": "2026-12-27T09:57:28.695Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.32756660000000004,
+   "minutes": 1.9556666666666667,
+   "at": "2026-12-27T09:59:29.050Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -340,6 +401,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D1"
    }
   },
   {
@@ -364,6 +429,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D2"
    }
   },
   {
@@ -462,6 +531,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D3"
    }
   },
   {
@@ -484,6 +557,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D4"
    }
   },
   {
@@ -851,6 +928,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D5"
    }
   },
   {
@@ -875,6 +956,10 @@
      4,
      6
     ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D6"
    }
   },
   {
@@ -1068,6 +1153,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D7"
    }
   },
   {
@@ -1087,6 +1176,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D8"
    }
   },
   {
@@ -1106,6 +1199,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D9"
    }
   },
   {
@@ -1134,7 +1231,11 @@
    },
    "fix": [
     "packages/panel/src/picking.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D10"
+   }
   },
   {
    "id": "D42",
@@ -1328,6 +1429,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D11"
    }
   },
   {
@@ -1388,6 +1493,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D12"
    }
   },
   {
@@ -1496,6 +1605,10 @@
      9,
      11
     ]
+   },
+   "movedTo": {
+    "area": "panel.ids",
+    "id": "D13"
    }
   },
   {
@@ -1539,10 +1652,710 @@
      11
     ]
    }
+  },
+  {
+   "id": "D60",
+   "claim": "A failed mount leaves the default history installed and can leave a panel host in the DOM",
+   "where": "packages/panel/src/mount.tsx:59 (mount)",
+   "severity": "medium",
+   "scenario": "Mount with one already watched mix whose subject label callback throws during the agent's initial pick. The host has already been appended and the default history installed. The agent cleans up its own hooks and rethrows, and mount never returns a disposer for its host or history. Mounting before document.body exists likewise leaves the changed history behind.",
+   "size": "function",
+   "cause": "mount has no rollback on setup failure",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/src/mount.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Unmounting the first default panel disables history for the second panel.",
+   "where": "packages/panel/src/mount.tsx:32 (mount)",
+   "severity": "low",
+   "scenario": "With no app history, call mount() twice. The second panel uses the 10 s default already present. Dispose the first while leaving the second open, then create a mix. The disposer restores undefined and the new mix cannot be scrubbed back from the remaining panel.",
+   "size": "function",
+   "cause": "inherited panel default has no remaining owner",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D14",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Panels loaded from separate bundles release or restore each other's history incorrectly",
+   "where": "packages/panel/src/mount.tsx:20 (takeHistory)",
+   "severity": "low",
+   "scenario": "Two independently bundled widgets each call mount() in one page. The shared watched registry gets the first panel's 10-second default. The second bundle sees the value but cannot see its ownership, so disposing the first clears history while the second is still mounted. If the second instead mounts with history: 5000, disposing the first and then the second restores the first panel's 10-second object after both are gone.",
+   "size": "design",
+   "cause": "module-local ownership for a page-wide default",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/test/mount.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D24",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "An armed panel intercepts clicks meant for another mounted panel",
+   "where": "packages/panel/src/mount.tsx:92 (mount)",
+   "severity": "low",
+   "scenario": "Mount two panels and arm subject picking in the first. Click a control on the second panel. The first panel's document capture handler checks only its own shadow host, treats the second panel's control as a page click, stops propagation before the control handles it, and disarms or picks a subject underneath. Controls belonging to either debugger should remain usable during picking.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "function",
+   "cause": "excluding only one debugger host from document-wide picking",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D25",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Replacing mounted panels can retain every previous history default",
+   "where": "packages/panel/src/mount.tsx:33 (takeHistory)",
+   "severity": "low",
+   "scenario": "A host remounts debug tools by calling mount({ history: 10000 }) before disposing the prior panel so a history default is always installed. Each new default points to the previous default, and disposal of the prior panel only decrements its user count. Repeating this retains one old history object and metadata entry per replacement as long as the current panel stays mounted. The history stack should retain the live owners and the default that must be restored.",
+   "size": "design",
+   "cause": "inactive defaults remain linked from the current default",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.index",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D45",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A failed circle projection consumes a cross-mix page pick without selecting its subject",
+   "where": "packages/panel/src/agent.ts:418 (picking picked hook)",
+   "severity": "medium",
+   "scenario": "Turn on circles, arm page picking, and click a subject from another mix with a bounded voice. If the app's screen callback throws while projecting that voice, pickMix has already switched mixes and cleared the subject, but the throw skips pickSubject. The click should still select the subject while the failed overlay is cleared.",
+   "size": "function",
+   "cause": "overlay drawing inside an unfinished pick",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A failed circle projection drops the hold across a same-name rebuild",
+   "where": "packages/panel/src/agent.ts:517 (adopt)",
+   "severity": "medium",
+   "scenario": "Hold a named mix with circles enabled, then close and rebuild it before the next frame. If projecting a freshly cued ring throws during the adoption microtask, pickMix selects the replacement but adopt never acquires its hold. The pending hold expires and the new clock keeps running at the host's rate.",
+   "size": "function",
+   "cause": "overlay drawing inside an unfinished hold transfer",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Arming can install page-wide click interception without sending the armed state",
+   "where": "packages/panel/src/agent.ts:412 (picking arming hook)",
+   "severity": "medium",
+   "scenario": "With a mix already selected, let its labelOf throw on the label refresh triggered by the next Pick press. The picking helper sets armed and installs its document listeners before that refresh. Existing subscribers never receive the armed event, yet a subsequent page click is intercepted. The agent should either finish announcing the arm or roll it back.",
+   "size": "function",
+   "cause": "fallible label refresh before the arming event",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Circles keep an empty overlay and a frame loop after switching to an unbounded mix",
+   "where": "packages/panel/src/agent.ts:231 (follow)",
+   "severity": "medium",
+   "scenario": "Enable circles on a bounded mix and select another mix with only unbounded voices. The old paths are removed, but an empty popover and its overlay observers stay active, and the agent schedules a callback every frame even if the new mix is idle. The circles option can stay on while drawing and following stop until there are rings to show.",
+   "fix": [
+    "packages/panel/src/circles.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "following keyed to mix selection instead of drawable rings",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The panel enables forward stepping on a clock that only runs backward",
+   "where": "packages/panel/src/agent.ts:145 (holdInfo)",
+   "severity": "medium",
+   "scenario": "Start a mix without a tape at rate -1, sync it, and hold it before it has ever reached a higher mix time. The panel advertises canStep because the rate is nonzero. Its positive Step command cannot reach the target, so Hold.step refuses it and the agent swallows the error. A ramp to zero with less than one step of forward travel remaining produces the same enabled button that does nothing.",
+   "fix": [
+    "src/engine/mix/debug/hold.ts",
+    "src/types/mix.ts",
+    "src/types/watch.ts",
+    "packages/panel/src/ui/Clock.tsx"
+   ],
+   "size": "design",
+   "cause": "rate heuristic in place of checking the step target",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Switching away from a hold can publish a subject list from before the release callbacks",
+   "where": "packages/panel/src/agent.ts:348 (pickMix)",
+   "severity": "low",
+   "scenario": "Select mix B while holding mix A. A's onWake callback, triggered when the hold is freed, cues a voice on B with a new subject. The agent enumerates B again for its owner map after releasing A but sends the prepared list from before the callback. The new subject is missing from the panel until the next list poll.",
+   "size": "function",
+   "cause": "subject snapshot taken before a callback that can change it",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A second panel's hold status stays stale while the mix is idle",
+   "where": "packages/panel/src/agent.ts:582 (agent)",
+   "severity": "low",
+   "scenario": "Open two agents on a synced, idle mix. Hold or free it from agent A while the host produces no frames. Agent B's existing subscribers keep the previous free or elsewhere state, while a fresh subscription to B sees the actual state. The timer polls subjects only and hold changes in A do not notify B.",
+   "size": "function",
+   "cause": "external holds are refreshed only on frame and command paths",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     16
+    ]
+   },
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ]
+  },
+  {
+   "id": "D72",
+   "claim": "A visible piece of a ring can disappear at a camera clip plane",
+   "where": "packages/panel/src/circles.ts:63 (outlineOf)",
+   "severity": "low",
+   "scenario": "Clip a radius-100 ring just inside its tangent, with the visible cap centered at 5.625 degrees. For example, return nonfinite coordinates when the projection onto that direction is below 99.9, and scale visible points by four. The cap spans roughly 36 screen pixels along the tangent but misses the endpoints and midpoint of the first 22.5-degree arc. The code discards that whole arc without subdivision and draws nothing.",
+   "size": "design",
+   "cause": "three hidden samples treated as proof the arc is hidden",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/panel/test/circles.test.ts",
+    "packages/panel/src/circles.ts"
+   ]
+  },
+  {
+   "id": "D73",
+   "claim": "A screen callback that reuses its output point collapses a circle",
+   "where": "packages/panel/src/circles.ts:47 (outlineOf)",
+   "severity": "medium",
+   "scenario": "An app projects into a reusable point, updates its x and y on each screen call, and returns that point. Every sampled point then aliases the same object, so evaluating a midpoint overwrites both chord endpoints. Even an identity projection written this way draws a degenerate path. The panel should retain the coordinates returned by each call.",
+   "size": "line",
+   "cause": "retaining mutable projection results",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/panel/src/circles.ts"
+   ]
+  },
+  {
+   "id": "D74",
+   "claim": "Switching away and back during hold acquisition bypasses release",
+   "where": "packages/panel/src/agent.ts:332 (takeHold)",
+   "severity": "low",
+   "scenario": "Hold a mix whose onWake listener selects another mix and then selects the original mix again. The final ID matches the original, so the handle is installed even though the intermediate selection left its clock and should have canceled the acquisition. The same switch after acquisition frees the hold.",
+   "size": "function",
+   "cause": "acquisition checks the final mix ID rather than invalidating when a selection leaves the clock",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A subject label can leave subscribers with a subject list for the wrong mix",
+   "where": "packages/panel/src/agent.ts:282 (sendSubjects)",
+   "severity": "medium",
+   "scenario": "While the 500 ms refresh is labeling mix A, A's labelOf selects mix B through the agent. The nested pick queues B's selection and subject list, then the outer refresh queues A's list after them. The panel displays A's rows for B until a later refresh.",
+   "size": "function",
+   "cause": "subject refresh guards disposal but accepts results after a reentrant selection",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ]
+  },
+  {
+   "id": "D76",
+   "claim": "A discontinuous screen mapping draws strokes across the gap",
+   "where": "packages/panel/src/circles.ts:65 (outlineOf)",
+   "severity": "low",
+   "scenario": "Enable circles with the existing circles test's screen mapping that adds 5000 px to x on one side of x = 13. At each crossing, subdivision reaches its cap with three finite points, then the fallback draws an L across the 5000 px discontinuity. The boundary should break across the gap.",
+   "size": "design",
+   "cause": "the subdivision limit treats every finite discontinuity as a drawable segment",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/panel/test/circles.test.ts"
+   ]
+  },
+  {
+   "id": "D77",
+   "claim": "Circle availability follows the ball's fields instead of the plotted axes",
+   "where": "packages/panel/src/agent.ts:40 (ringOf)",
+   "severity": "medium",
+   "scenario": "With ordinary two-axis plot data, give an around voice the documented ball shape { x: 10, r: 5 }. The engine uses y = 0, but the panel omits the indicator and the circle. Conversely, with three-axis plot data, { x: 10, y: 20, r: 5 } is a sphere centered at z = 0, but the panel reports a drawable circle.",
+   "fix": [
+    "src/types/watch.ts",
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "design",
+   "cause": "the watch data omits plot dimensionality and the panel infers it from optional coordinates",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A dropped selection still controls its former transport",
+   "where": "packages/panel/src/agent.ts:127 (holdInfo)",
+   "severity": "medium",
+   "scenario": "Hold mix A on a shared transport with B, then call transport.drop(A) and leave A open. A stays listed and its own clock stops. The agent still says A is held and sends Step to the shared transport, advancing B while the chosen mix stays stopped. The panel should distinguish the selected stopped mix from the clock it can control.",
+   "size": "design",
+   "cause": "held state follows the stored handle without checking whether the current mix still belongs to it",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A mix switch can leave the previous mix's independent clock held",
+   "where": "packages/panel/src/agent.ts:350 (pickMix)",
+   "severity": "medium",
+   "scenario": "While A is held, select B on a different transport. During A's release, a one-shot onWake listener sends Hold on. The command still sees A as selected and acquires it again. The outer pick installs B and reports it as held, so B's Step now moves A. Selection and the retained hold should agree.",
+   "size": "function",
+   "cause": "the switch checks the original handle once before a reentrant free",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A subscriber can finish opening with another mix's subject list",
+   "where": "packages/panel/src/agent.ts:644 (subscribe)",
+   "severity": "medium",
+   "scenario": "Subscribe while A is selected and its labelOf selects B on that invocation. The opening snapshot has already queued A's picked event. Labeling then queues B's pick and subject list, after which the snapshot queues A's subjects. The new subscriber finishes with B selected and A's rows.",
+   "fix": [
+    "packages/panel/src/delivery.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "design",
+   "cause": "snapshot events and changes raised during snapshot collection share an interleaved queue",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Labeling subjects can reannounce an arm that has already ended",
+   "where": "packages/panel/src/agent.ts:411 (arming hook)",
+   "severity": "medium",
+   "scenario": "Arm picking while the selected mix's labelOf sends Arm off. The nested disarm removes the listeners and queues arming false. The outer hook then queues arming true. The UI ends up showing an armed picker with no page click listener.",
+   "size": "function",
+   "cause": "the arm event is sent after a reentrant label callback without checking the current arm",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16
+    ]
+   },
+   "fix": [
+    "packages/panel/src/picking.ts",
+    "packages/panel/src/agent.ts"
+   ]
+  },
+  {
+   "id": "D82",
+   "claim": "A stopped frame loop can leave the plan and circles stale after host edits",
+   "where": "packages/panel/src/agent.ts:582 (agent refresh timer)",
+   "severity": "medium",
+   "scenario": "On a paused page, enable circles and cue a new bounded voice without syncing or reading another frame. The subject poll can show the new voice's subjects, but it never sends the new voice or its marks. The overlay redraws every animation frame and still skips the new voice because its bound has never been loaded into named. The panel should show cues made while the clock stands still.",
+   "size": "function",
+   "cause": "periodic refresh only updates subjects and the circle loop depends on the frame-driven voice cache",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A read can send a sample from the old subject after the new subject's reset",
+   "where": "packages/panel/src/agent.ts:296 (onFrame)",
+   "severity": "medium",
+   "scenario": "The host omits a channel read and a patch called by the panel's fallback read switches the panel to another subject → the nested pick resets the plot and then the frame handler appends the old subject's sample to the new subject's plot.",
+   "size": "function",
+   "cause": "frame output is not tied to the selection it sampled",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Disposing the agent from inside an inspected read can leave the clock held",
+   "where": "packages/panel/src/agent.ts:310 (freeHold)",
+   "severity": "medium",
+   "scenario": "A patch invoked by the panel's own read tears down the panel and calls dispose while its clock is held → free refuses inside the read, after the agent has discarded its handle. Disposal clears the other hooks, and subsequent disposal is a no-op, so the engine keeps holding the clock.",
+   "size": "design",
+   "cause": "the hold is forgotten before a refused release",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Mount's history guarantee does not cover mixes on transports that already exist",
+   "where": "packages/panel/src/mount.tsx:11 (MountOptions.history)",
+   "severity": "low",
+   "scenario": "Make a shared transport without history, mount the panel, and then add a mix to that transport → the new mix inherits the transport's lack of history despite the option describing every subsequently made mix with no history of its own. Calling mount before making the mixes, as instructed, still leaves scrubbing unavailable.",
+   "fix": [
+    "packages/panel/README.md",
+    "packages/panel/src/mount.tsx"
+   ],
+   "size": "line",
+   "cause": "documentation omits the transport creation order",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A short ramp to zero leaves the step button enabled for an interval the clock can never reach",
+   "where": "packages/panel/src/agent.ts:142 (holdInfo)",
+   "severity": "medium",
+   "scenario": "On a synced mix without a tape, ramp from rate 1 to zero over 10 ms and take the hold before the ramp completes. The standard 16.7 ms step lies beyond where the underlying clock stops. The agent advertises `canStep` because the rate is nonzero or ramping, then swallows the engine’s refusal and the step button does nothing. Availability should reflect whether that step is reachable.",
+   "fix": [
+    "src/engine/mix/debug/hold.ts",
+    "src/types/watch.ts"
+   ],
+   "size": "design",
+   "cause": "clock state used as a proxy for step reachability",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Switching mixes leaves the previous mix's subject outline active",
+   "where": "packages/panel/src/agent.ts:359 (pickMix)",
+   "severity": "low",
+   "scenario": "A source viewer outlines a subject on A, then selects B through the mix command. The command clears the sampled subject but leaves the row overlay registered with picking. With no new pointer event or outline command, the old box can keep redrawing over A even though `subjectOf` would now reject A’s ID. A mix switch should retire row outlines that do not belong to the new selection.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "function",
+   "cause": "mix selection does not invalidate row outlines",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A named viewer can cancel a pick arm that it did not create",
+   "where": "packages/panel/src/agent.ts:430 (armFor)",
+   "severity": "low",
+   "scenario": "A caller uses the supported untagged arm-on command. A different panel then sends a tagged arm-off during cleanup. The agent treats the missing owner as matching the tagged viewer and disarms page picking, although a tagged off should affect only the arm from that viewer.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "line",
+   "cause": "missing owner treated as matching any viewer",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A hold is lost when the selected mix closes during hold acquisition while a sibling mix remains",
+   "where": "packages/panel/src/agent.ts:332 (takeHold)",
+   "severity": "low",
+   "scenario": "Two listed mixes share a transport. The selected mix's onWake closes itself as the panel acquires a hold. The registry handler sees only the acquiring marker, so it cannot select a surviving sibling on the held clock. The hold returns, fails the selected-ID check and is freed, leaving the sibling playing despite the hold request.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "design",
+   "cause": "acquiring state lacks the clock membership needed for replacement",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "lines": 637,
- "reviewAt": "e4ab2258b3214a37818e5260c50e2c826d783cff",
+ "reviewAt": "3801efdf4f731e261cb63aa229493bef44cc533d",
  "fixMoves": [
   {
    "run": 42,
@@ -1566,6 +2379,25 @@
    "to": "e4ab2258b3214a37818e5260c50e2c826d783cff",
    "kept": 0.939,
    "lost": 1
+  },
+  {
+   "after": 11,
+   "from": "48f7879e74cafab6ce32befb9d3938863df3af3c",
+   "to": "3801efdf4f731e261cb63aa229493bef44cc533d",
+   "kept": 0.922,
+   "gained": 3,
+   "lost": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D42",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "e4ab2258b3214a37818e5260c50e2c826d783cff",
+   "to": "48f7879e74cafab6ce32befb9d3938863df3af3c",
+   "changed": true
   }
  ]
 }

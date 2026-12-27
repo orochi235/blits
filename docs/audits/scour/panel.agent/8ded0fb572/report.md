@@ -1,11 +1,11 @@
 # panel.agent: saturation
 
-Repeated blind reviews of the area `panel.agent` (5 files, 637 lines) at the frozen commit
+Repeated blind reviews of the area `panel.agent` (6 files, 637 lines) at the frozen commit
 `8ded0fb572`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D42 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report panel.agent` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
+Stopped: D72 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr ledger report panel.agent` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        9 |   3 |       50 |  22 |  15 |       64.3 |   14.3 |    20.7% | $0.20 |    $0.05 |     1.0 |
 |  10 | codex  |        7 |   1 |       51 |  21 |  15 |       64.2 |   13.2 |    18.5% | $0.21 |    $0.05 |     1.2 |
 |  11 | codex  |        6 |   1 |       52 |  21 |  15 |       65.4 |   13.4 |    17.7% | $0.21 |    $0.05 |     1.1 |
+|  12 | codex  |        9 |   9 |       61 |  30 |  15 |       88.5 |   27.5 |    24.3% | $0.33 |    $0.05 |     1.9 |
+|  13 | codex  |       12 |   9 |       70 |  36 |  18 |      103.2 |   33.2 |    26.6% | $0.40 |    $0.05 |     2.7 |
+|  14 | codex  |       14 |   3 |       73 |  30 |  25 |       89.7 |   16.7 |    19.1% | $0.37 |    $0.05 |     2.3 |
+|  15 | codex  |        8 |   2 |       75 |  30 |  25 |       91.8 |   16.8 |    18.2% | $0.33 |    $0.06 |     2.0 |
+|  16 | codex  |       10 |   2 |       77 |  31 |  23 |       96.6 |   19.6 |    18.0% | $0.33 |    $0.06 |     2.0 |
 
 ## Estimates
 
@@ -34,8 +39,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       19 |       27.1 |    8.1 |    18.4% |       – |
-| all sources | Chao2     |        11 |       52 |       11.0 |   13.4 |    17.7% |       – |
+| codex       | Chao2     |         5 |       25 |       30.0 |    5.0 |    13.5% |       – |
+| all sources | Chao2     |        16 |       77 |       16.0 |   19.6 |    18.0% |       – |
 
 ## Defects
 
@@ -102,3 +107,33 @@ Each source's column counts the occasions that found the defect.
 | D57 | An outline callback that disposes the agent can leave an overlay behind after disposal                             | packages/panel/src/picking.ts:24 (redraw)                  |     9 |     2 | low      |
 | D58 | A delayed outline command can highlight a subject from the previous mix                                            | packages/panel/src/agent.ts:396 (send)                     |    10 |     1 | low      |
 | D59 | Disposing the agent from a subscriber on the picked event can repopulate the subject owner cache after disposal    | packages/panel/src/agent.ts:296 (pickMix)                  |    11 |     1 | low      |
+| D60 | A failed mount leaves the default history installed and can leave a panel host in the DOM                          | packages/panel/src/mount.tsx:59 (mount)                    |     – |     0 | medium   |
+| D61 | Unmounting the first default panel disables history for the second panel.                                          | packages/panel/src/mount.tsx:32 (mount)                    |     – |     0 | low      |
+| D62 | Panels loaded from separate bundles release or restore each other's history incorrectly                            | packages/panel/src/mount.tsx:20 (takeHistory)              |     – |     0 | low      |
+| D63 | An armed panel intercepts clicks meant for another mounted panel                                                   | packages/panel/src/mount.tsx:92 (mount)                    |     – |     0 | low      |
+| D64 | Replacing mounted panels can retain every previous history default                                                 | packages/panel/src/mount.tsx:33 (takeHistory)              |     – |     0 | low      |
+| D65 | A failed circle projection consumes a cross-mix page pick without selecting its subject                            | packages/panel/src/agent.ts:418 (picking picked hook)      |    12 |     1 | medium   |
+| D66 | A failed circle projection drops the hold across a same-name rebuild                                               | packages/panel/src/agent.ts:517 (adopt)                    |    12 |     2 | medium   |
+| D67 | Arming can install page-wide click interception without sending the armed state                                    | packages/panel/src/agent.ts:412 (picking arming hook)      |    12 |     2 | medium   |
+| D68 | Circles keep an empty overlay and a frame loop after switching to an unbounded mix                                 | packages/panel/src/agent.ts:231 (follow)                   |    12 |     3 | medium   |
+| D69 | The panel enables forward stepping on a clock that only runs backward                                              | packages/panel/src/agent.ts:145 (holdInfo)                 |    12 |     2 | medium   |
+| D70 | Switching away from a hold can publish a subject list from before the release callbacks                            | packages/panel/src/agent.ts:348 (pickMix)                  |    12 |     2 | low      |
+| D71 | A second panel's hold status stays stale while the mix is idle                                                     | packages/panel/src/agent.ts:582 (agent)                    |    12 |     3 | low      |
+| D72 | A visible piece of a ring can disappear at a camera clip plane                                                     | packages/panel/src/circles.ts:63 (outlineOf)               |    12 |     5 | low      |
+| D73 | A screen callback that reuses its output point collapses a circle                                                  | packages/panel/src/circles.ts:47 (outlineOf)               |    12 |     5 | medium   |
+| D74 | Switching away and back during hold acquisition bypasses release                                                   | packages/panel/src/agent.ts:332 (takeHold)                 |    13 |     1 | low      |
+| D75 | A subject label can leave subscribers with a subject list for the wrong mix                                        | packages/panel/src/agent.ts:282 (sendSubjects)             |    13 |     4 | medium   |
+| D76 | A discontinuous screen mapping draws strokes across the gap                                                        | packages/panel/src/circles.ts:65 (outlineOf)               |    13 |     2 | low      |
+| D77 | Circle availability follows the ball's fields instead of the plotted axes                                          | packages/panel/src/agent.ts:40 (ringOf)                    |    13 |     2 | medium   |
+| D78 | A dropped selection still controls its former transport                                                            | packages/panel/src/agent.ts:127 (holdInfo)                 |    13 |     2 | medium   |
+| D79 | A mix switch can leave the previous mix's independent clock held                                                   | packages/panel/src/agent.ts:350 (pickMix)                  |    13 |     1 | medium   |
+| D80 | A subscriber can finish opening with another mix's subject list                                                    | packages/panel/src/agent.ts:644 (subscribe)                |    13 |     4 | medium   |
+| D81 | Labeling subjects can reannounce an arm that has already ended                                                     | packages/panel/src/agent.ts:411 (arming hook)              |    13 |     3 | medium   |
+| D82 | A stopped frame loop can leave the plan and circles stale after host edits                                         | packages/panel/src/agent.ts:582 (agent refresh timer)      |    13 |     1 | medium   |
+| D83 | A read can send a sample from the old subject after the new subject's reset                                        | packages/panel/src/agent.ts:296 (onFrame)                  |    14 |     1 | medium   |
+| D84 | Disposing the agent from inside an inspected read can leave the clock held                                         | packages/panel/src/agent.ts:310 (freeHold)                 |    14 |     1 | medium   |
+| D85 | Mount's history guarantee does not cover mixes on transports that already exist                                    | packages/panel/src/mount.tsx:11 (MountOptions.history)     |    14 |     2 | low      |
+| D86 | A short ramp to zero leaves the step button enabled for an interval the clock can never reach                      | packages/panel/src/agent.ts:142 (holdInfo)                 |    15 |     1 | medium   |
+| D87 | Switching mixes leaves the previous mix's subject outline active                                                   | packages/panel/src/agent.ts:359 (pickMix)                  |    15 |     1 | low      |
+| D88 | A named viewer can cancel a pick arm that it did not create                                                        | packages/panel/src/agent.ts:430 (armFor)                   |    16 |     1 | low      |
+| D89 | A hold is lost when the selected mix closes during hold acquisition while a sibling mix remains                    | packages/panel/src/agent.ts:332 (takeHold)                 |    16 |     1 | low      |

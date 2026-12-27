@@ -1,0 +1,396 @@
+{
+ "run": 669,
+ "areas": [
+  {
+   "area": "panel.agent",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2adb51625bcfdf7bf09faf10979ed36641730d20",
+     "defects": [
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts",
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/delivery.ts",
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/circles.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": true,
+       "files": [
+        "packages/panel/test/circles.test.ts",
+        "packages/panel/src/circles.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/panel/test/circles.test.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts",
+        "src/engine/mix/debug/watch.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts",
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts",
+        "src/types/mix.ts",
+        "src/types/watch.ts",
+        "packages/panel/src/ui/Clock.tsx"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/panel/README.md",
+        "packages/panel/src/mount.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Labeling subjects reannounces an arm that has already ended (scour): fixed 639b2e7f3",
+       "sha": "639b2e7f3"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Arming installs click interception without sending the armed state (scour): fixed 639b2e7f3",
+       "sha": "639b2e7f3"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] A failed circle projection consumes a cross-mix page pick (scour): fixed 2f3244868",
+       "sha": "2f3244868"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] A failed circle projection drops the hold across a same-name rebuild (scour): fixed 2f3244868",
+       "sha": "2f3244868"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] A named viewer cancels an arm that names no viewer (scour): fixed 3695c24ae. The same rule was broken the other way, so it is fixed there too: an unnamed arm now takes over a named viewer's arm.",
+       "sha": "3695c24ae"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] A second panel's hold status stays stale while the mix is idle (scour): fixed ffdf5159e",
+       "sha": "ffdf5159e"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] A stopped frame loop leaves the plan and circles stale (scour): fixed ffdf5159e. The timer now catches a grid change too. After a new subscriber joins, each state is sent once more to every panel, in case it was newer than what the others had.",
+       "sha": "ffdf5159e"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] A subscriber finishes opening with another mix's subjects (scour): fixed aa17a9877",
+       "sha": "aa17a9877"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] A `screen` that reuses its output point collapses a circle (scour): fixed 9fdaeffaa",
+       "sha": "9fdaeffaa"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] A visible piece of a ring disappears at a clip plane (scour): fixed cd7d37882. Question: is the cost acceptable? A ring that is entirely hidden now costs 8192 `screen` calls a draw, up from about 32, on every animation frame while circles are on. The brief's direction implies this, and a ring that shows whole costs what it did.",
+       "sha": "cd7d37882"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] A discontinuous screen mapping draws strokes across the gap (scour): fixed cd7d37882. A jump along the line of the circle passed the flatness check, so an arc now also counts as flat only if neither half is much longer than the other. A jump shorter than about a quarter of an otherwise flat arc can still be drawn across.",
+       "sha": "cd7d37882"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Circle availability follows the ball's fields, not the plotted axes (scour): fixed 3171e45fb. This adds an optional `Watched.axes`, read live. The engine ignores `z` on a 2-axis plot, so the circle keeps its full radius.",
+       "sha": "3171e45fb"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] A short ramp to zero leaves the step button enabled (scour): fixed ad4496059. This adds an optional `Hold.canStep(ms)`, which shares its check with `step`. The refusal for a clock that stops short now reads \"the mix's own clock stops before it gets that far\".",
+       "sha": "ad4496059"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] The panel enables forward stepping on a clock that cannot get there (scour): fixed ad4496059. The rate -1 case without a tape no longer applies, because the engine refuses a rate below 0 there. The ramp case did apply. Rate -1 with a tape is tested and still steps.",
+       "sha": "ad4496059"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Mount's history guarantee does not cover mixes on existing transports (scour): fixed 74cd0bf21",
+       "sha": "74cd0bf21"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour669-panel.agent-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 473,
+       "total": 473
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.4824873999999997,
+     "minutes": 38.3788
+    },
+    {
+     "n": 2,
+     "on": "446b47da13377f8d87119e1490a12bf279298d8f",
+     "defects": [
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/circles.ts",
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "- [D78] A dropped selection still controls its former transport (scour): fixed 8327a4a93. The agent now checks for a drop at each command, frame and timer tick. While the panel holds a clock, that check copies the hold's `mixes` list once per watched frame; frames without a hold pay nothing.",
+       "sha": "8327a4a93"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "- [D74] Switching away and back while a hold is being taken bypasses release (scour): fixed 8327a4a93",
+       "sha": "8327a4a93"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "- [D89] A hold is lost when the selected mix closes while the hold is being taken and a sibling remains (scour): fixed 8327a4a93",
+       "sha": "8327a4a93"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "- [D70] A mix switch can publish a subject list from before the release callbacks (scour): fixed 8327a4a93",
+       "sha": "8327a4a93"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- [D79] A mix switch can leave the previous mix's own clock held (scour): fixed 8327a4a93",
+       "sha": "8327a4a93"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "- [D68] Circles keep an empty overlay and a frame loop on an unbounded mix (scour): fixed 454358a49",
+       "sha": "454358a49"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "- [D75] A subject label can leave subscribers with the wrong mix's subject list (scour): fixed 77d5a66e6. This departs from the ruling in one way: the subject list is dropped only when another mix was picked. A nested subject pick sends no list of its own, so dropping it there would have lost it.",
+       "sha": "77d5a66e6"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "- [D83] A read can send the old subject's sample after the new subject's reset (scour): fixed 77d5a66e6. The same check covers the backfill, voices and marks.",
+       "sha": "77d5a66e6"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "- [D84] Disposing from inside an inspected read can leave the clock held (scour): fixed a28efa40e. After a Hold off made inside a read, the panel is told `elsewhere` until the retry frees the clock, then `free`.",
+       "sha": "a28efa40e"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "- [D87] Switching mixes leaves the previous mix's subject outline active (scour): fixed 0f16539a8",
+       "sha": "0f16539a8"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour669-panel.agent-b2",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 473,
+       "total": 473
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.4050814000000003,
+     "minutes": 31.987616666666668
+    }
+   ]
+  }
+ ],
+ "commit": "2adb51625bcfdf7bf09faf10979ed36641730d20",
+ "on": "main",
+ "started": "2026-12-27T14:12:17.079Z"
+}
