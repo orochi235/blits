@@ -62,7 +62,7 @@ import {
   steer,
   steerable,
 } from './drive.js';
-import { joinedHere, noteJoin, takeOff } from './joined.js';
+import { joinedHere, latestOf, noteJoin, takeOff } from './joined.js';
 import { Pace } from './pace.js';
 import { above, held, jumpFrom, Stamps } from './stamps.js';
 import { throwLater } from './ticker.js';
@@ -279,8 +279,7 @@ export class Transport implements TransportApi {
       const reverse = Math.min(this.rate, this.ramping?.to ?? 0);
       if (reverse < 0) steerable(this, reverse);
     }
-    if (slot === undefined) noteJoin(this, mix);
-    mix.slot = slot ?? this.slots++;
+    mix.slot = slot ?? noteJoin(this, mix) ?? this.slots++;
     const i = this.members.findIndex((m) => m.slot > mix.slot);
     if (i < 0) this.members.push(mix);
     else this.members.splice(i, 0, mix);
@@ -317,7 +316,9 @@ export class Transport implements TransportApi {
       // A host call under a debugger hold behind the tape's end is not taped, so it may have
       // dropped the mix already.
       record(this, 'drop', (stage) => {
-        const to = stage.mix(m);
+        // One made in a `Mix.call` made again since stands for the one dropped then.
+        const now = latestOf(m);
+        const to = now === undefined ? undefined : stage.mix(now);
         const on = stage.transport(this);
         if (to !== undefined && on.members.includes(to as Member))
           on.drop(to as unknown as Mix<unknown, unknown, unknown>);

@@ -3,7 +3,7 @@ import type { Tape, TapeOp } from '../../../types.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { cutWakes, dozing, type Woke } from '../../time/transport/doze.js';
-import { dropReplaced } from '../../time/transport/joined.js';
+import { dropReplaced, latestOf } from '../../time/transport/joined.js';
 import type { Pace } from '../../time/transport/pace.js';
 import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
@@ -42,7 +42,11 @@ export interface ReplayReads {
   late: Map<Member, number>;
 }
 
-const live: Stage = { transport: (of) => of, mix: (of) => of };
+const live: Stage = {
+  transport: (of) => of,
+  // What the host called on a mix a `Mix.call` has made again since stays that one's.
+  mix: (of) => (latestOf(of as unknown as Member) === (of as unknown) ? of : undefined),
+};
 
 interface ReplayCall {
   stage: Stage;

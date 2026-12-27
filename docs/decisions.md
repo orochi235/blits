@@ -53,6 +53,10 @@ DevTools extension's are in their READMEs.
   (2026-12-27, `core.history.tape.tape` D43). An answer's place counts its host time and frame, since a pause
   holds many frames at one mix time (D45), and one a replay gives again later keeps the place it had. A
   drop on a new branch ends the stay the answers ahead by then were for, so the next meeting asks.
+- **A mix made inside a `Mix.call` leaves its transport once a seek goes back to before the call** (2026-12-27, the agent's
+  call, `core.history.tape.tape` D46), as a voice cued inside one is `done`: the call made again makes another, so keeping
+  the first left two, or, with a name, refused the second. The new one takes its slot, and a drop on the tape takes
+  off whichever the latest run made. Other calls the host made on the first are left out of a replay.
 - **An unsubscribed listener is not called again, the dispatch under way included** (2026-12-23, the agent's call,
   scour `core.history.tape.tape` D36): `onSeek` and `onWake` return a function that takes the listener off, and a host
   calls it to tear something down, so one more call reaches what is gone. A listener added during a dispatch still

@@ -666,7 +666,9 @@ export interface Mix<I, O, H = unknown> {
    * a branch `tape.switchBranch` picks. It is a host call like any other: made while the tape holds
    * calls ahead, it starts a new branch, and what the mix does inside `fn` is part of it, made
    * again with it rather than recorded apart. On a seek back to before it, the driver takes back
-   * what `fn` did, by {@link Mix.onSeek | `onSeek`}. A read ahead does not make it. Without a
+   * what `fn` did, by {@link Mix.onSeek | `onSeek`}. A mix `fn` makes on the transport is the exception: the
+   * seek takes it off, and `fn` made again makes another, so take the mix from the latest run. What you
+   * called on the earlier one yourself is not made again on it. A read ahead does not make `fn`. Without a
    * `history.tape` it only calls `fn`. Syncing or seeking this mix or its transport inside `fn` throws. With
    * a tape, a rate write inside `fn` sets the recorded pace, even while a host drive is active.
    * An `fn` that throws is kept all the same, with what it did

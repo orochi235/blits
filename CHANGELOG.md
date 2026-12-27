@@ -53,6 +53,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A mix made inside a `Mix.call` leaves its transport on a seek back to before the call.** The call made again on the way forward makes
+  another, so each replay left one more mix on the transport, playing over the last, or was refused where the mix has a name. Take
+  the mix from the latest run of the call.
+
 - **A change made in a `Mix.call` that first read the mix as `inert` counts from the next sync on replay too.** Live it waited for that sync,
   but a seek back and forward started it at the call's own time, older by all the time slept.
 
