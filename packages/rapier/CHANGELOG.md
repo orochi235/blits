@@ -11,6 +11,8 @@ section here.
 - The `gravity` array is copied when `physics` is called. Writing to it before the first step changed the world's gravity.
 - Calling `step` before the mix's first sync does nothing. Several such calls logged frames with no time, and the first
   real step could take the empty controls of one of them in place of a drive's force.
+- A `body` call that throws, as when the mix's `reduce` does, no longer leaves a body in the world that nothing can
+  drop.
 
 ## 0.9.2
 

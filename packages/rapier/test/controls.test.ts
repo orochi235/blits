@@ -121,3 +121,24 @@ it('keeps the gravity it was given, whatever the host later writes to the array'
   expect(sim.mix.probe(ball).position[1]).toBeLessThan(0);
   sim.close();
 });
+
+it('adds nothing to the world for a body whose cue throws', () => {
+  let fail = false;
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    reduce: () => {
+      if (fail) throw new Error('no answer');
+      return false;
+    },
+  });
+  sim.sync(at(0));
+  fail = true;
+  expect(() => sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5))).toThrow(
+    'no answer',
+  );
+  fail = false;
+  sim.sync(at(1));
+  sim.sync(at(2));
+  expect((sim.world() as unknown as R2.World).bodies.len()).toBe(0);
+  sim.close();
+});

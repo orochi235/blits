@@ -431,13 +431,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       open();
       const cueId = (m as { readonly nextId?: number }).nextId;
       const key = (cueId === undefined ? undefined : bodyKeys.get(cueId)) ?? next++;
-      call(
-        'add body',
-        adding(
-          key,
-          snapshot(desc),
-          colliders.map((collider) => snapshot(collider)),
-        ),
+      const add = adding(
+        key,
+        snapshot(desc),
+        colliders.map((collider) => snapshot(collider)),
       );
       const controls = {};
       keys.set(controls, `controls ${key}`);
@@ -471,6 +468,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         role: ROLE,
         ...(weight === undefined ? {} : { weight }),
       });
+      // After the cue, which can throw, so a body nobody was given is not in the world.
+      call('add body', add);
       bodies.set(key, body);
       bodyKeys.set(body.simulated.id, key);
       return body;
