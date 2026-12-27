@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- **`Columns` leaves out a channel that can be null.** `pull` took a column for a channel typed `number | null`, then threw at the first
+  subject whose pose held null. NaN in a column means a subject has no value, and null is a value. A channel typed only `undefined`
+  is left out too. Read such a channel by `probe`.
+
 - **`describe` gives a blend's members a `blend` number, and no `role`.** Each read as playing a role such as `blend:3`, which no
   probe could read, and a voice cued in a role of that name read as one more member of the blend. `OutlineVoice.blend` is the same
   number for every member of one blend and different for any other, so group a blend's members by it.

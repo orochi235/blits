@@ -194,13 +194,19 @@ export type ProbeOptions =
 
 /**
  * Arrays for `pull` to write, one per channel it reads. It reads any channel whose value is a
- * number or a fixed-width array of numbers. Declare the width of a rest-less array channel
+ * number or a fixed-width array of numbers, or undefined where a subject has none. One that can be
+ * null is left out, since NaN says a subject has no value, and null is one. Declare the width of a rest-less array channel
  * with `vec(n, last())`.
  *
  * @category mix
  */
 export type Columns<O> = {
-  [K in keyof O as NonNullable<O[K]> extends number | readonly number[] ? K : never]?: Float64Array;
+  // `never` extends everything, so a channel with nothing left once undefined is taken off is told first.
+  [K in keyof O as [Exclude<O[K], undefined>] extends [never]
+    ? never
+    : Exclude<O[K], undefined> extends number | readonly number[]
+      ? K
+      : never]?: Float64Array;
 };
 
 /**
