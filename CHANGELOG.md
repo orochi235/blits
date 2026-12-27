@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `ramp`'s stops with no place land exactly on the places a number can hold.** A stop spread to 5 landed at
+  4.999999999999999, so a read at 5 fell past it and gave the next segment's value where that one steps at once.
+
 - **A show whose kind throws comes off the mix, and throws the kind's error, even where the mix's `reduce` callback throws
   too.** The cleanup asked `reduce` how long a fade of 0 ms lasts, and left the first cues playing. A handle's `fade({ over: 0
   })` no longer asks either.
