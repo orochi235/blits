@@ -313,7 +313,8 @@ function playArc<I, O, H>(
  * names it. Each kind cue is its kind's voices, placed, faded and frozen as the cue says; each arc
  * cue is a `mix.arc`. All of them are on `spec`'s `score`, where it gives one. A bare name in a cue's
  * anchor means another cue of the show. Every cue is
- * checked before any is cued, kinds are called once per cue in show order, and a kind that throws
+ * checked before any is cued, kinds are called once per kind cue and once per piece of an arc cue,
+ * in show order and within an arc in the order enter, active, exit, and a kind that throws
  * drops what was cued before it. The handle stops the show with `fade()`, over the longest
  * `fade.out` among its cues unless `spec.fade.out` says, or drops it at once with
  * `fade({ over: 0 })`. A show with no cues is dropped as it is played.

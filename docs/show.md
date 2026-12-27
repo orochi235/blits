@@ -80,8 +80,9 @@ Settled from the code, all 2026-11-25:
 - **The factory gets the length to build its patch to**, `(params, { length, cue })`, since x-pcb's
   and x-xstitch's patches are built to it. It is not how long the cue plays; `KindInput.length` says
   what it is for each cue. It is undefined where no number gives one, and the factory picks its
-  patch's own. `play` calls each factory once per cue, in show order, so a kind may carry
-  a value from one cue to the next (x-xstitch's `from: 'carry'`).
+  patch's own. `play` calls a factory once per kind cue and once per piece of an arc cue, in show
+  order, and within an arc in the order enter, active, exit, so a kind may carry a value from one
+  call to the next (x-xstitch's `from: 'carry'`).
 - **`ease` warps a cue's phase**, as x-xstitch's does: it becomes the curve of each voice's `remap`
   (2026-11-27), so it works on `patch()`, `keys` and `wave` patches alike. A motion takes no remap
   and is refused; a patch with no duration has no phase, and is left as it is. A remapped voice
