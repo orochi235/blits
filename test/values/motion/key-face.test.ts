@@ -14,7 +14,8 @@ const corner = [
 
 const faced = (stops: typeof corner, opts = {}) =>
   keys<unknown, Pose>(1000, stops, { face: { channel: 'r', along: 'p' }, ...opts });
-const r = (p: ReturnType<typeof faced>, u: number) => p.at(u, undefined, undefined as never).r;
+const r = (p: ReturnType<typeof faced>, u: number) =>
+  p.at(u, undefined, undefined as never).r as number;
 
 describe('keys facing along a path', () => {
   it('turns to each straight segment’s heading, in degrees by default', () => {
@@ -96,6 +97,84 @@ describe('keys facing along a path', () => {
     expect(m.probe('b').r).toBeCloseTo(90, 9);
   });
 
+  /** The angle at each phase, read alone and through a mix, which must agree. */
+  const both = (p: ReturnType<typeof faced>, phases: number[]) => {
+    const m = mix<string, Pose>(kit<Pose>({ p: vec([sum(), sum()]), r: sum() }));
+    m.cue({ patch: p, start: 0, loop: false, freeze: 'after' });
+    return phases.map((u) => {
+      m.sync(u * 1000);
+      expect(m.probe('a').r).toBeCloseTo(r(p, u), 6);
+      return r(p, u);
+    });
+  };
+  const close = (got: number[], want: number[]) =>
+    got.forEach((x, i) => {
+      expect(x, `reading ${i}`).toBeCloseTo(want[i] as number, 3);
+    });
+
+  it('follows the way an interpolator takes the track', () => {
+    const arc = (a: number[], b: number[], u: number) => [
+      (a[0] as number) + ((b[0] as number) - (a[0] as number)) * u,
+      40 * u * (1 - u),
+    ];
+    const deg = (y: number, x: number) => (Math.atan2(y, x) * 180) / Math.PI;
+    const line = [corner[0], { at: 1, delta: { p: [10, 0] } }] as typeof corner;
+    const p = faced(line, { lerpBy: (c: string) => (c === 'p' ? arc : undefined) });
+    close(both(p, [0, 0.25, 0.5, 1]), [deg(40, 10), deg(20, 10), 0, deg(-40, 10)]);
+    // Straight up and back: at the top it keeps the way it came.
+    const up = [corner[0], { at: 1, delta: { p: [0, 0] } }] as typeof corner;
+    const hop = faced(up, { lerpBy: (c: string) => (c === 'p' ? arc : undefined) });
+    close(both(hop, [0.2, 0.5, 0.8]), [90, 90, -90]);
+    // And the channel's own lerp, which a mix hands it.
+    const turning = kit<Pose>({ p: vec([angle(), angle()]), r: sum() });
+    const m = mix<string, Pose>(turning);
+    const wraps = [
+      { at: 0, delta: { p: [350, 0] } },
+      { at: 1, delta: { p: [10, 0] } },
+    ];
+    m.cue({ patch: faced(wraps), start: 0 });
+    m.sync(500);
+    expect(m.probe('a').r).toBeCloseTo(0, 6);
+    expect(r(faced(wraps, { kit: turning }), 0.5)).toBeCloseTo(0, 6);
+  });
+
+  it('keeps at a stop the heading its easing had brought it to', () => {
+    const H = 100 * 0.5522847498;
+    const quarter = [
+      { at: 0, delta: { p: [100, 0] }, handles: { p: { out: [0, H] } } },
+      {
+        at: 0.5,
+        delta: { p: [0, 100] },
+        handles: { p: { in: [H, 0] } },
+        ease: { linear: [0, 0.5] },
+      },
+      { at: 1, delta: { p: [0, 100] } },
+    ] as unknown as typeof corner;
+    close(both(faced(quarter), [0.4999999, 0.5, 0.75]), [135, 135, 135]);
+    const paced = { pace: 'path', ease: { linear: [0.25, 0.4] } };
+    close(both(faced(corner, paced), [0, 0.9, 1]), [0, 0, 0]);
+  });
+
+  it('keeps the way it came through a moment’s standstill inside a curve', () => {
+    const back = [
+      { at: 0, delta: { p: [0, 0] }, handles: { p: { out: [20, 0] } } },
+      { at: 1, delta: { p: [10, 0] }, handles: { p: { in: [0, 0] } } },
+    ] as unknown as typeof corner;
+    close(both(faced(back), [0.4, 0.5, 0.6]), [0, 0, 180]);
+  });
+
+  it('takes no heading from a jump between two stops at one phase', () => {
+    const jump = [
+      { at: 0, delta: { p: [0, 0] } },
+      { at: 0.5, delta: { p: [10, 0] } },
+      { at: 0.5, delta: { p: [10, 10] } },
+      { at: 1, delta: { p: [10, 10] } },
+    ];
+    close(both(faced(jump), [0.25, 0.5, 0.75, 1]), [0, 0, 0, 0]);
+    // A path's pace ignores the phases between its ends, so it travels the same segment.
+    close(both(faced(jump, { pace: 'path' }), [0.25, 0.75]), [0, 90]);
+  });
+
   it('throws on stops it cannot follow', () => {
     expect(() =>
       keys<unknown, Pose>(1000, [{ at: 0, delta: { p: [0, 0], r: 1 } }], {
@@ -107,11 +186,30 @@ describe('keys facing along a path', () => {
         face: { channel: 'r', along: 'p' },
       }),
     ).toThrow(/no \[x, y\]/);
-    expect(() => keys<unknown, Pose>(1000, corner, { face: { channel: 'p', along: 'p' } })).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      keys<unknown, Pose>(1000, corner, { face: { channel: 'p' as never, along: 'p' } }),
+    ).toThrow(RangeError);
     expect(() =>
       keys<unknown, Pose>(1000, corner, { face: { channel: 'r', along: 'q' as never } }),
     ).toThrow(/which no stop keys/);
+  });
+
+  it('holds a copy’s face to what keys takes, at cue and at a call', () => {
+    type P = Pose & { q: number[] };
+    const p = keys<string, P>(1000, corner);
+    const along = { ...p, writes: ['p', 'r'], face: { channel: 'r', along: 'q' } } as const;
+    const unlisted = { ...p, face: { channel: 'r', along: 'p' } } as const;
+    const m = mix<string, P>(kit<P>({ p: vec([sum(), sum()]), q: vec([sum(), sum()]), r: sum() }));
+    for (const [copy, says] of [
+      [along, /face follows q, which no stop keys/],
+      [unlisted, /face needs r in the patch's writes/],
+      [{ ...along, writes: ['r'], face: { channel: 'r', along: 'p' } } as const, /needs p in the/],
+    ] as const) {
+      expect(() => m.cue({ patch: copy })).toThrow(says);
+      expect(() => copy.at(0.5, 'a', undefined as never)).toThrow(says);
+    }
+    m.cue({ patch: { ...unlisted, writes: ['p', 'r'] }, start: 0 });
+    m.sync(750);
+    expect(m.probe('a').r).toBeCloseTo(90, 9);
   });
 });

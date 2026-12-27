@@ -95,9 +95,9 @@ describe('a voice at weight 0', () => {
           { at: 1, delta: { crawl: 10 } },
         ],
         {
-          lerpBy: () => (x: never, y: never, u: number) => {
+          lerpBy: () => (x: number, y: number, u: number) => {
             lerps++;
-            return ((x as number) + ((y as number) - (x as number)) * u) as never;
+            return x + (y - x) * u;
           },
         },
       );

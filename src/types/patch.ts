@@ -61,6 +61,26 @@ export type LinearPoint =
   | readonly [output: number, from: number, to: number];
 
 /**
+ * A stop's value, read-only at every depth of its arrays and plain objects, which are what a patch
+ * copies. A function, a typed array and an object with methods, as a class makes, are left as they are.
+ *
+ * @category patch
+ */
+export type KeyValue<V> = unknown extends V
+  ? V
+  : V extends (...args: never) => unknown
+    ? V
+    : V extends readonly unknown[]
+      ? { readonly [I in keyof V]: KeyValue<V[I]> }
+      : V extends object
+        ? true extends {
+            [F in keyof V]-?: NonNullable<V[F]> extends (...args: never) => unknown ? true : false;
+          }[keyof V]
+          ? V
+          : { readonly [F in keyof V]: KeyValue<V[F]> }
+        : V;
+
+/**
  * One stop of a `keys` patch. Read-only: a built patch plays the stops it was given, so a stop
  * edited through its `keys` would play differently from a copy of it.
  *
@@ -69,11 +89,12 @@ export type LinearPoint =
 export interface Keyframe<O> {
   /** Phase, 0..1, not ms. */
   readonly at: number;
-  readonly delta: { readonly [K in keyof O]?: O[K] | Readonly<Extract<O[K], readonly number[]>> };
+  readonly delta: { readonly [K in keyof O]?: O[K] | KeyValue<O[K]> };
   readonly ease?: Easing;
   /**
    * Per vector channel, the handles a path through this stop takes, so the track travels a cubic
-   * curve rather than a straight line between stops. See {@link KeyHandles}.
+   * curve rather than a straight line between stops. See {@link KeyHandles}. Every stop that keys
+   * the channel then holds an array of numbers of one length.
    */
   readonly handles?: {
     readonly [K in keyof O]?: unknown extends O[K]
@@ -83,6 +104,22 @@ export interface Keyframe<O> {
         : never;
   };
 }
+
+/**
+ * How each channel interpolates between two stops, by its name: from `a` to `b`, `u` of the way,
+ * as a value of that channel. It types `KeysOptions.lerpBy` and is the type to give a table of them.
+ *
+ * @category patch
+ */
+export type KeyLerps<O> = {
+  readonly [N in `${Exclude<keyof O, symbol>}`]?: {
+    [K in keyof O]-?: `${Exclude<K, symbol>}` extends N ? O[K] : never;
+  }[keyof O] extends infer V
+    ? unknown extends V
+      ? (a: never, b: never, u: number) => unknown
+      : (a: NonNullable<V>, b: NonNullable<V>, u: number) => NonNullable<V>
+    : never;
+};
 
 /**
  * What a patch may read and did not compute, for one subject this frame. The mix reuses the object,
@@ -301,10 +338,12 @@ export interface Patch<I, O, S = void, H = unknown> {
   readonly ease?: Easing;
   easeBy?(channel: `${Exclude<keyof O, symbol>}`): Easing | undefined;
   delayBy?(channel: `${Exclude<keyof O, symbol>}`): number;
-  lerpBy?(
-    channel: `${Exclude<keyof O, symbol>}`,
-  ): ((a: never, b: never, u: number) => unknown) | undefined;
+  lerpBy?<K extends `${Exclude<keyof O, symbol>}`>(channel: K): KeyLerps<O>[K];
   readonly pace?: KeyPace;
+  /**
+   * A copy that adds or changes it must list both its channels in {@link Patch.writes}, and have a
+   * stop key the one it follows. A copy that does not is refused when it is first cued or called.
+   */
   readonly face?: KeyFace<O>;
   /**
    * What `wave` took, present on a `wave` patch, and frozen: to change it, copy the patch with a

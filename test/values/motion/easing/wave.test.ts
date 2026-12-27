@@ -269,3 +269,74 @@ it('refuses to cue a copied wave whose kit is not the mix’s, whichever kit the
   m.sync(100);
   expect(m.probe({}).x).toBe(1.25);
 });
+
+it('reads a copy’s options once for each copy, when it is first cued or called', () => {
+  const p = wave<unknown, Bob>(1000, { shape: 'square', depth: { x: 1 } });
+  const shared = { shape: 'square' as const, depth: { x: 2 } };
+  const cued = { ...p, wave: shared };
+  const called = { ...p, wave: shared };
+  const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
+  m.cue({ patch: cued, start: 0 });
+  expect(read(called, 0).x).toBe(2);
+  shared.depth.x = 5;
+  const later = { ...p, wave: shared };
+  m.sync(100);
+  expect(m.probe({}).x).toBe(2);
+  expect(read(cued, 0).x).toBe(2);
+  expect(read(called, 0).x).toBe(2);
+  // One made over a patch, as `checkPatch` watches it, plays that patch's own reading.
+  expect(read(Object.create(cued), 0).x).toBe(2);
+  expect(read(later, 0).x).toBe(5);
+});
+
+it('reads its options by name, a class’s getters too, for `wave` and for a copy alike', () => {
+  class Options {
+    depth = { x: 2 };
+    get shape(): WaveShape {
+      return 'square';
+    }
+    get cycles() {
+      return 2;
+    }
+    get phase() {
+      return 0.5;
+    }
+  }
+  const made = wave<unknown, Bob>(1000, new Options());
+  const copy = { ...wave<unknown, Bob>(1000, { depth: { x: 1 } }), wave: new Options() };
+  expect(made.wave).toEqual({ shape: 'square', cycles: 2, phase: 0.5, depth: { x: 2 } });
+  for (const p of [made, copy])
+    expect([0, 0.25, 0.5].map((u) => read(p, u).x)).toEqual([-2, 2, -2]);
+});
+
+it('refuses a kit channel its map only inherits, for `wave` and for a copy alike', () => {
+  const pulse = mul();
+  class Inherits {
+    get x() {
+      return pulse;
+    }
+  }
+  const says = /kit channel "x" must be an own property/;
+  const options = { shape: 'square' as const, depth: { x: 1 }, kit: new Inherits() };
+  expect(() => wave<unknown, { x: number }>(1000, options)).toThrow(says);
+  const copy = { ...wave<unknown, { x: number }>(1000, { depth: { x: 1 } }), wave: options };
+  expect(() => mix<unknown, { x: number }>(kit({ x: pulse })).cue({ patch: copy })).toThrow(says);
+  expect(() => copy.at(0, {}, undefined as never)).toThrow(says);
+});
+
+it('turns a backward square at its midpoint, where the GPU turns it', () => {
+  const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
+  const patch = wave<unknown, Bob>(1000, {
+    shape: 'square',
+    cycles: -1,
+    phase: 0.7,
+    depth: { x: 2 },
+  });
+  m.cue({ patch, start: 0 });
+  const at = (t: number) => {
+    m.sync(t);
+    return m.probe({}).x;
+  };
+  // Backward, the second half of the cycle comes first, and its midpoint still belongs to it.
+  expect([at(199), at(200), at(201)]).toEqual([-2, -2, 2]);
+});

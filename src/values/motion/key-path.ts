@@ -47,6 +47,8 @@ export interface KeyPath {
   pace: KeyPace | undefined;
   /** The track's own easing, which a `'path'` pace travels by. */
   ease: Curve | undefined;
+  /** The handles its stops were given, for `pathFrom`. */
+  handles: readonly (KeyHandles | undefined)[];
 }
 
 const numbers = (v: unknown, axes: number): v is readonly number[] =>
@@ -69,20 +71,54 @@ export function pathOf(
   const axes = first.length;
   if (!values.every((v) => numbers(v, axes))) return null;
   const spans: (Span | null)[] = [null];
-  const to = new Float64Array(values.length);
-  for (let k = 1; k < values.length; k++) {
-    const a = values[k - 1] as readonly number[];
-    const b = values[k] as readonly number[];
-    const out = handles[k - 1]?.out;
-    const inn = handles[k]?.in;
-    const span =
-      out === undefined && inn === undefined
-        ? straight(a, b)
-        : curved(a, b, offset(a, out, axes), offset(b, inn, axes));
-    spans.push(span);
-    to[k] = (to[k - 1] as number) + span.len;
-  }
-  return { axes, spans, to, pace, ease };
+  for (let k = 1; k < values.length; k++)
+    spans.push(
+      spanOf(
+        values[k - 1] as readonly number[],
+        values[k] as readonly number[],
+        handles[k - 1]?.out,
+        handles[k]?.in,
+      ),
+    );
+  return { axes, spans, to: lengthsTo(spans), pace, ease, handles };
+}
+
+/**
+ * `path` as a subject leaving `base` travels it: from there into the stop at index `next`, by that
+ * stop's own `in` handle, then on as before. Null where `base` is no array of as many numbers.
+ */
+export function pathFrom(
+  path: KeyPath,
+  base: unknown,
+  values: readonly unknown[],
+  next: number,
+): KeyPath | null {
+  if (!numbers(base, path.axes)) return null;
+  const spans: (Span | null)[] = [null];
+  if (next < values.length)
+    spans.push(
+      spanOf(base, values[next] as readonly number[], undefined, path.handles[next]?.in),
+      ...path.spans.slice(next + 1),
+    );
+  return { ...path, spans, to: lengthsTo(spans) };
+}
+
+function spanOf(
+  a: readonly number[],
+  b: readonly number[],
+  out: readonly number[] | undefined,
+  inn: readonly number[] | undefined,
+): Span {
+  return out === undefined && inn === undefined
+    ? straight(a, b)
+    : curved(a, b, offset(a, out, a.length), offset(b, inn, a.length));
+}
+
+/** The length of a path up to each of its stops. */
+function lengthsTo(spans: readonly (Span | null)[]): Float64Array {
+  const to = new Float64Array(spans.length);
+  for (let k = 1; k < spans.length; k++) to[k] = (to[k - 1] as number) + (spans[k] as Span).len;
+  return to;
 }
 
 function offset(
@@ -188,34 +224,9 @@ export function alongSpan(
 }
 
 /**
- * Where a `'path'`-paced track is at `phase`, its stops `values` from `first` to `last`: the
- * whole path at one speed under the track's easing.
- */
-export function alongPath(
-  path: KeyPath,
-  values: readonly unknown[],
-  first: number,
-  last: number,
-  phase: number,
-): number[] {
-  const n = values.length;
-  const u = last > first ? (phase - first) / (last - first) : 1;
-  const clamped = u <= 0 ? 0 : u >= 1 ? 1 : u;
-  const eased = path.ease ? path.ease(clamped) : clamped;
-  const total = path.to[n - 1] as number;
-  const s = eased * total;
-  let k = 1;
-  while (k < n - 1 && (path.to[k] as number) < s) k++;
-  const from = path.to[k - 1] as number;
-  const len = (path.to[k] as number) - from;
-  const a = values[k - 1] as readonly number[];
-  const b = values[k] as readonly number[];
-  return alongSpan(path, k, a, b, len > 0 ? (s - from) / len : 0);
-}
-
-/**
  * Which way segment `k` of `path`, from `a` to `b`, heads `eased` of the way along, as `alongSpan`
- * places it, into `out`: all zero where it stands still there.
+ * places it, into `out`: all zero where the whole of it stands still. Where only its curve stops for
+ * a moment, the way it was heading just before, with `back` and past its start, else just after.
  */
 export function tangentAt(
   path: KeyPath,
@@ -223,6 +234,7 @@ export function tangentAt(
   a: readonly number[],
   b: readonly number[],
   eased: number,
+  back: boolean,
   out: number[],
 ): number[] {
   const span = path.spans[k] as Span;
@@ -232,20 +244,28 @@ export function tangentAt(
     return out;
   }
   const t = path.pace === undefined ? eased : paramAt(span.lengths, eased * span.len);
-  const s = 1 - t;
   const c1 = span.c1;
   const c2 = span.c2;
-  for (let i = 0; i < n; i++)
-    out[i] =
-      3 * s * s * ((c1[i] as number) - (a[i] as number)) +
-      6 * s * t * ((c2[i] as number) - (c1[i] as number)) +
-      3 * t * t * ((b[i] as number) - (c2[i] as number));
-  if (!still(out)) return out;
-  // A handle on its stop leaves the curve no speed there: it leaves toward the other handle.
-  const from = t < 0.5 ? a : c1;
-  const to = t < 0.5 ? c2 : b;
-  for (let i = 0; i < n; i++) out[i] = (to[i] as number) - (from[i] as number);
-  if (still(out)) for (let i = 0; i < n; i++) out[i] = (b[i] as number) - (a[i] as number);
+  // Its derivatives in turn, less a factor each, until one is not zero.
+  for (let order = 1; order <= 3; order++) {
+    for (let i = 0; i < n; i++) {
+      const d0 = (c1[i] as number) - (a[i] as number);
+      const d1 = (c2[i] as number) - (c1[i] as number);
+      const d2 = (b[i] as number) - (c2[i] as number);
+      const s = 1 - t;
+      out[i] =
+        order === 1
+          ? s * s * d0 + 2 * s * t * d1 + t * t * d2
+          : order === 2
+            ? s * (d1 - d0) + t * (d2 - d1)
+            : d2 - 2 * d1 + d0;
+    }
+    if (still(out)) continue;
+    // Just before a stop the first derivative points against the second.
+    if (order === 2 && (back ? t > 0 : t >= 1))
+      for (let i = 0; i < n; i++) out[i] = -(out[i] as number);
+    return out;
+  }
   return out;
 }
 
@@ -255,26 +275,47 @@ export function still(v: ArrayLike<number>): boolean {
   return true;
 }
 
-/**
- * Where a `'path'`-paced track is at `phase`, as `alongPath` finds it: the segment, and how far
- * along it by length, 0..1. The segment is 0 where the path has no length.
- */
-export function placeOnPath(
-  path: KeyPath,
-  n: number,
-  first: number,
-  last: number,
-  phase: number,
-): { k: number; f: number } {
-  const total = path.to[n - 1] as number;
-  if (!(total > 0)) return { k: 0, f: 0 };
-  const u = last > first ? (phase - first) / (last - first) : 1;
-  const clamped = u <= 0 ? 0 : u >= 1 ? 1 : u;
-  const eased = path.ease ? path.ease(clamped) : clamped;
-  const s = eased * total;
+/** Where `spotAt` leaves its answer: a segment, and how far along it by length. */
+export const spot = { k: 0, f: 0 };
+
+/** Finds `eased` of the way along the whole of `path` by length, into `spot`. */
+export function spotAt(path: KeyPath, eased: number): void {
+  const { to } = path;
+  const n = to.length;
+  const s = eased * (to[n - 1] as number);
   let k = 1;
-  while (k < n - 1 && (path.to[k] as number) < s) k++;
-  const from = path.to[k - 1] as number;
-  const len = (path.to[k] as number) - from;
-  return { k, f: len > 0 ? (s - from) / len : 0 };
+  while (k < n - 1 && (to[k] as number) < s) k++;
+  const from = to[k - 1] as number;
+  const len = (to[k] as number) - from;
+  spot.k = k;
+  spot.f = len > 0 ? (s - from) / len : 0;
+}
+
+/**
+ * How far a path moves on each axis per unit of the easing it runs under as it leaves its first
+ * stop, `value` giving each stop's: its whole length under a `'path'` pace, its first segment's
+ * under `'stop'`, and the curve's own start with no pace.
+ */
+export function pathStart(path: KeyPath, value: (k: number) => readonly number[]): number[] {
+  const { pace, spans, to, axes } = path;
+  const out = new Array<number>(axes).fill(0);
+  let k = 1;
+  if (pace === 'path') while (k < to.length - 1 && to[k] === 0) k++;
+  const len = pace === 'path' ? (to[to.length - 1] as number) : (to[k] as number);
+  if (len === 0) return out;
+  const a = value(k - 1);
+  const b = value(k);
+  const { c1 } = spans[k] as Span;
+  if (pace === undefined) {
+    for (let i = 0; i < axes; i++)
+      out[i] =
+        c1 === null
+          ? (b[i] as number) - (a[i] as number)
+          : 3 * ((c1[i] as number) - (a[i] as number));
+    return out;
+  }
+  tangentAt(path, k, a, b, 0, false, out);
+  const norm = distance(out, new Float64Array(axes));
+  for (let i = 0; i < axes; i++) out[i] = norm === 0 ? 0 : ((out[i] as number) * len) / norm;
+  return out;
 }

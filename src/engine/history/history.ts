@@ -230,7 +230,7 @@ export function copyHeld<I, O>(
     copied: h.copied,
     base: h.base === undefined ? undefined : clone(h.base),
     slope: h.slope === undefined ? undefined : clone(h.slope),
-    keyDerivatives: undefined,
+    keyLeaving: undefined,
     kept,
     unkept,
     keepSpans: h.keepSpans === undefined ? undefined : new Map(h.keepSpans),
@@ -303,7 +303,7 @@ export function copyHeldInto<I, O>(
   into.copied = h.copied;
   into.base = h.base === undefined ? undefined : clone(h.base);
   into.slope = h.slope === undefined ? undefined : clone(h.slope);
-  into.keyDerivatives = undefined;
+  into.keyLeaving = undefined;
   const { kept, unkept } = keepsOf(h);
   into.kept = kept;
   into.unkept = unkept;

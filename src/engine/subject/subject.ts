@@ -1,4 +1,4 @@
-import type { KeyDerivatives } from '../../values/motion/key-bend.js';
+import type { KeyLeaving } from '../../values/motion/key-bend.js';
 import { type Cut, within } from '../history/seek/cut.js';
 import type { Stamp } from '../history/seek/restored.js';
 import type { RoleKey } from '../mix/signals/blend.js';
@@ -170,8 +170,8 @@ export interface Subject<S> {
   base?: Record<string, unknown>;
   /** The pose's velocity per channel at that moment, units per ms, so the first segment leaves at it. */
   slope?: Record<string, unknown>;
-  /** Each track's starting derivative, cached while the retarget's base holds. */
-  keyDerivatives?: { base: Record<string, unknown>; list: KeyDerivatives };
+  /** What the keyed tracks leaving `base` worked out of it, kept while it holds. */
+  keyLeaving?: KeyLeaving & { base: Record<string, unknown> };
   /** What `setting.keep` holds for this voice and subject, by owner; null until it holds any. */
   kept: Map<object, unknown> | null;
   /** Kept state a history store gave back, which each owner takes in turn on its first keep. */

@@ -83,6 +83,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   built: { back: 'fixed', copy: 'share' },
   lerps: { back: 'fixed', copy: 'share' },
   intos: { back: 'fixed', copy: 'share' },
+  rotations: { back: 'fixed', copy: 'share' },
   scratch: { back: 'scratch', copy: 'blank' },
   holder: { back: 'scratch', copy: 'blank' },
   laned: { back: 'derived', copy: 'blank' },

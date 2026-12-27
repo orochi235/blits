@@ -12,6 +12,7 @@ import { remapFor, remapLength } from '../../values/motion/easing/remap.js';
 import { wavePlanOf } from '../../values/motion/easing/wave.js';
 import { spaceOf } from '../../values/motion/laws/spaces.js';
 import { motionOf } from '../../values/motion/motion.js';
+import { builtOf } from '../../values/motion/patch.js';
 import { checkFold } from '../fold/blank.js';
 import { enlist } from '../fold/roles/roster.js';
 import { axisWeights, turnsOf } from '../fold/vec/axes.js';
@@ -448,6 +449,8 @@ export function roleOf<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): VoiceSpec
 export function checkPatch<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): void {
   const patch = spec.patch;
   waveWrites(patch);
+  // A copy of a keys patch is built, and so checked, here rather than partway into the cue.
+  if (patch.form === 'keys' && patch.keys) builtOf(patch);
   playable(mix, spec);
   if (spec.from === 'current' && patch.form !== 'keys')
     throw new Error("blits: from: 'current' needs a keys patch");

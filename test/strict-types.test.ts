@@ -6,6 +6,8 @@ import {
   type Columns,
   color,
   ink,
+  type KeyFace,
+  type KeyLerps,
   type Kit,
   keys,
   kit,
@@ -195,7 +197,7 @@ describe("a keys stop's handles", () => {
     { at: 0, delta: { p: [0, 0], q: [0, 0] }, handles: { p: { out: [1, 0] } } },
     { at: 1, delta: { p: [1, 1], q: [1, 1] } },
   ];
-  const by = (_a: never, b: never) => b;
+  const by = (_a: number[], b: number[]) => b;
 
   it('are refused on a channel lerpBy interpolates', () => {
     expect(() => keys<unknown, P>(100, stops, { lerpBy: () => by })).toThrow(
@@ -214,6 +216,65 @@ describe("a keys stop's handles", () => {
     const plain = stops.map(({ at, delta }) => ({ at, delta }));
     expect(() => keys<unknown, P>(100, plain, { pace: 'path', lerpBy: () => by })).not.toThrow();
   });
+});
+
+describe('a keys lerpBy', () => {
+  type P = { x: number; label: string; 0: number };
+  const stops = [
+    { at: 0, delta: { x: 0, label: 'a', 0: 0 } },
+    { at: 1, delta: { x: 10, label: 'b', 0: 10 } },
+  ];
+
+  it('gives each channel a value of its own type, from a table where they differ', () => {
+    const lerps: KeyLerps<P> = {
+      x: (a, b, u) => a + (b - a) * u * u,
+      label: (a) => a,
+      0: (_a, b) => b,
+    };
+    const p = keys<unknown, P>(100, stops, { lerpBy: (channel) => lerps[channel] });
+    expect(p.at(0.5, undefined, undefined as never)).toEqual({ x: 2.5, label: 'a', 0: 10 });
+    keys<unknown, P>(100, stops, { lerpBy: () => undefined });
+    type Same = { x: number; y: number };
+    keys<unknown, Same>(100, [], {
+      lerpBy: (c) => (c === 'x' ? (a: number, _b: number) => a : undefined),
+    });
+    keys<unknown, { any: unknown }>(100, [], { lerpBy: () => (a: number, _b: number) => a });
+  });
+
+  it('refuses a value of another type', () => {
+    // @ts-expect-error: x holds a number.
+    const text: KeyLerps<P> = { x: () => '10' };
+    // @ts-expect-error: and label a string.
+    const number: KeyLerps<P> = { label: (_a: string, _b: string) => 1 };
+    // @ts-expect-error: a numbered channel too.
+    const numbered: KeyLerps<P> = { 0: () => 'a' };
+    // @ts-expect-error: one lerp cannot do for channels of two types.
+    keys<unknown, P>(100, stops, { lerpBy: () => (a: number) => a });
+    const p = keys<unknown, P>(100, stops);
+    // @ts-expect-error: a copy's is held to the same.
+    const copy: typeof p = { ...p, lerpBy: () => () => '10' };
+    expect([text, number, numbered, copy]).toHaveLength(4);
+  });
+});
+
+it('a face turns only a channel that can hold any number, along an array of them', () => {
+  type P = { p?: number[]; q: readonly [number, number]; r: number; on: 0 | 1; label: string };
+  const stops = [{ at: 0, delta: { p: [0, 0] } }];
+  const faced = (face: KeyFace<P>) => () => keys<unknown, P>(100, stops, { face });
+  const p = faced({ channel: 'r', along: 'p' })();
+  faced({ channel: 'r', along: 'q' });
+  // @ts-expect-error: a string channel cannot take an angle.
+  faced({ channel: 'label', along: 'p' });
+  // @ts-expect-error: nor can one of two numbers.
+  faced({ channel: 'on', along: 'p' });
+  // @ts-expect-error: and a number has no direction.
+  faced({ channel: 'r', along: 'on' });
+  const loose: KeyFace<{ a: unknown; 0: unknown }> = { channel: 'a', along: '0' };
+  // A patch still fits a mix with more channels, and one typed loosely.
+  const wider: Patch<unknown, P & { more: number }> = p;
+  // biome-ignore lint/suspicious/noExplicitAny: the loosest patch
+  const any: Patch<any, any, any> = p;
+  expect([loose, wider, any]).toHaveLength(3);
 });
 
 it('traces only a channel that can hold a number', () => {

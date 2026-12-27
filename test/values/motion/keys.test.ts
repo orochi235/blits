@@ -3,6 +3,7 @@ import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Easing, Keyframe } from '../../../src/types.js';
 import { mixHex } from '../../../src/values/color/color.js';
+import { quat } from '../../../src/values/geometry/rotation.js';
 import { curve } from '../../../src/values/motion/easing/easing.js';
 import { wave } from '../../../src/values/motion/easing/wave.js';
 import { evalKeys, keys, patch } from '../../../src/values/motion/patch.js';
@@ -304,7 +305,7 @@ describe('keyed stops interpolate through the channel', () => {
           { at: 0, delta: { angle: 0 } },
           { at: 1, delta: { angle: 1 } },
         ],
-        { lerpBy: () => (_a: never, b: never) => b },
+        { lerpBy: () => (_a: number, b: number) => b },
       ),
       loop: false,
     });
@@ -639,6 +640,42 @@ it("refuses an edit to a built patch's stops, which its copies would play and it
   expectTypeOf(stop.ease).toEqualTypeOf<Easing | undefined>();
 });
 
+it('types a stop’s value read-only at every depth, and takes an editable one', () => {
+  class Paint {
+    fill = 'red';
+    mix() {
+      this.fill = 'blue';
+    }
+  }
+  type P = {
+    rows: number[][];
+    look: { fill: string; dots: number[] };
+    bytes: Uint8Array;
+    paint: Paint;
+    any: unknown;
+  };
+  const rows = [[1, 2]];
+  const fixed = [[1, 2]] as const;
+  const look = { fill: 'red', dots: [1] };
+  const p = keys<string, P>(1000, [
+    { at: 0, delta: { rows, look, bytes: new Uint8Array(1), paint: new Paint(), any: 1 } },
+    { at: 1, delta: { rows: fixed, look: { fill: 'red', dots: [1] } as const } },
+  ]);
+  const delta = p.keys?.[0]?.delta;
+  if (delta?.rows === undefined || delta.look === undefined) throw new Error('no stop');
+  // @ts-expect-error: a matrix's row is read-only.
+  const push = () => delta.rows?.[0]?.push(9);
+  // @ts-expect-error: and so is each number in it.
+  const set = () => ((delta.rows?.[0] as NonNullable<(typeof delta.rows)[0]>)[0] = 9);
+  // @ts-expect-error: a plain object's field is.
+  const fill = () => ((delta.look as NonNullable<typeof delta.look>).fill = 'blue');
+  // @ts-expect-error: and an array it holds.
+  const dot = () => delta.look?.dots.push(9);
+  expect([push, set, fill, dot]).toHaveLength(4);
+  expectTypeOf(delta.bytes).toEqualTypeOf<Uint8Array | undefined>();
+  expectTypeOf(delta.paint).toEqualTypeOf<Paint | undefined>();
+});
+
 it.each([false, true])(
   'gives an interior key its authored value despite its easing (lanes %s)',
   (lanes) => {
@@ -756,4 +793,134 @@ it('samples a detached keys or wave callback from its original build', () => {
     const at = p.at;
     expect(at(0.25, {}, {} as never)).toEqual(p.at(0.25, {}, {} as never));
   }
+});
+
+it('takes a stop’s own channels, one not enumerable too, and its own handles only', () => {
+  type P = { p: number[]; toString: number[] };
+  const delta = Object.defineProperty({ p: [0, 0] }, 'a', { value: 5, enumerable: false });
+  const hidden = keys<null, { a: number; p: number[] }>(100, [{ at: 0, delta }]);
+  expect(hidden.writes).toEqual(['p', 'a']);
+  expect(hidden.at(0, null, {} as never)).toEqual({ p: [0, 0], a: 5 });
+  // `toString` is a channel here with no handles, though every handles map inherits one.
+  const stops = [0, 1].map((at) => ({
+    at,
+    delta: { p: [at, 0], toString: [at, at] },
+    handles: { p: { out: [0, 1] } },
+  }));
+  const patched = keys<null, P>(100, stops as unknown as Keyframe<P>[], {
+    lerpBy: (c) => (c === 'toString' ? (_a: number[], b: number[]) => b : undefined),
+  });
+  expect(patched.at(0.5, null, {} as never).toString).toEqual([1, 1]);
+});
+
+it('shares no plain-object stop value with its author or with a standalone sample', () => {
+  class Paint {
+    fill = 'red';
+  }
+  type Look = { fill: string; stops: { at: number }[] };
+  type P = { look: Look; paint: Paint };
+  const red = (): Look => ({ fill: 'red', stops: [{ at: 0 }] });
+  const look = red();
+  const paint = new Paint();
+  const p = keys<null, P>(100, [
+    { at: 0, delta: { look, paint } },
+    { at: 1, delta: { look: { fill: 'green', stops: [] }, paint } },
+  ]);
+  const sample = (phase: number) => p.at(phase, null, {} as never) as P;
+  const edit = (l: Look) => {
+    l.fill = 'blue';
+    (l.stops[0] as { at: number }).at = 9;
+  };
+  // The author's object, a sample at the stop, and one held between two stops.
+  edit(look);
+  edit(sample(0).look);
+  edit(sample(0.25).look);
+  expect([sample(0).look, sample(0.25).look]).toEqual([red(), red()]);
+  expect(({ ...p }.at(0, null, {} as never) as P).look).toEqual(red());
+  // A class instance is kept, as a mix keeps one.
+  expect(sample(0).paint).toBe(paint);
+});
+
+it('takes options a class gives as methods, on the patch and on a copy alike', () => {
+  type P = { x: number; y: number };
+  class Options {
+    wait = 50;
+    delayBy(channel: 'x' | 'y') {
+      return channel === 'x' ? this.wait : 0;
+    }
+    easeBy(channel: 'x' | 'y'): Easing | undefined {
+      return channel === 'x' ? { steps: 2 } : undefined;
+    }
+    lerpBy(channel: 'x' | 'y') {
+      return channel === 'y' ? (_a: number, b: number) => b : undefined;
+    }
+  }
+  const stops = [
+    { at: 0, delta: { x: 0, y: 0 } },
+    { at: 1, delta: { x: 100, y: 100 } },
+  ];
+  const p = keys<null, P>(100, stops, new Options());
+  for (const made of [p, { ...p }]) {
+    expect(made.at(0.4, null, {} as never)).toEqual({ x: 0, y: 100 });
+    expect(made.at(0.8, null, {} as never)).toEqual({ x: 50, y: 100 });
+  }
+});
+
+describe('a rotation retargeted while it turns', () => {
+  type P = { q: number[] };
+  const turn = (axis: 0 | 1, by: number) => {
+    const q = [0, 0, 0, Math.cos(by / 2)];
+    q[axis] = Math.sin(by / 2);
+    return q;
+  };
+  const rate = 0.004;
+  /** How the subject turns between two readings, in radians a ms about each of its own axes. */
+  const spin = (a: number[], b: number[], ms: number) => {
+    const [ax, ay, az, aw] = a as [number, number, number, number];
+    const [bx, by, bz, bw] = b as [number, number, number, number];
+    return [
+      aw * bx - ax * bw - ay * bz + az * by,
+      aw * by + ax * bz - ay * bw - az * bx,
+      aw * bz - ax * by + ay * bx - az * bw,
+    ].map((h) => (2 * h) / ms);
+  };
+  const quarter = turn(1, Math.PI / 2);
+  it.each([
+    ['its own channel', kit<P>({ q: quat() as never }), 0, quarter],
+    ['the stop given as its negation', kit<P>({ q: quat() as never }), 0, quarter.map((x) => -x)],
+    ['a vec beside a number', kit<P>({ q: vec([sum(), quat() as never]) }), 1, quarter],
+  ])('keeps to unit length from the speed it had, in %s', (_what, channels, o, to) => {
+    const s = {};
+    const m = mix<object, P>(channels);
+    const wide = (q: number[]) => (o === 0 ? q : [5, ...q]);
+    const mover = m.cue({
+      patch: patch<object, P>(1e6, (u) => ({ q: wide(turn(0, rate * u * 1e6)) }), {
+        writes: ['q'],
+      }),
+      start: 0,
+    });
+    const read = (t: number) => {
+      m.sync(t);
+      return [...m.probe(s).q].slice(o, o + 4);
+    };
+    read(99);
+    const from = read(100);
+    mover.fade({ over: 0 });
+    m.cue({
+      patch: keys<object, P>(1000, [{ at: 1, delta: { q: wide(to) }, ease: 'ease-in' }]),
+      from: 'current',
+      loop: false,
+      freeze: 'after',
+    });
+    expect(spin(from, read(100), 1).every((w) => Math.abs(w) < 1e-9)).toBe(true);
+    const near = spin(from, read(100.5), 0.5);
+    expect(near[0]).toBeCloseTo(rate, 4);
+    expect(Math.hypot(near[1] as number, near[2] as number)).toBeLessThan(rate / 50);
+    for (let t = 150; t <= 1100; t += 50) expect(Math.hypot(...read(t))).toBeCloseTo(1, 9);
+    const end = read(1100);
+    const side = Math.sign((end[3] as number) * (to[3] as number));
+    end.forEach((x, i) => {
+      expect(x * side).toBeCloseTo(to[i] as number, 9);
+    });
+  });
 });

@@ -1,10 +1,11 @@
 import { inheritedKey, type LerpInto, lerpInto, lerpNumber } from '../../engine/fold/channels.js';
-import { arrayCopy, copySample } from '../../engine/mix/debug/clone.js';
+import { arrayCopy, copyable, copySample } from '../../engine/mix/debug/clone.js';
 import { refuse } from '../../refuse.js';
 import type {
   Channel,
   Easing,
   Keyframe,
+  KeyLerps,
   Patch,
   PatchKit,
   PatchState,
@@ -12,17 +13,10 @@ import type {
   Velocities,
 } from '../../types.js';
 import { type Curve, curve, startSlope } from './easing/easing.js';
-import { bendKey, derivativeAt, type KeyDerivatives, type Lerp } from './key-bend.js';
+import { bendKey, derivativeAt, type KeyLeaving, type Lerp, pathOn } from './key-bend.js';
 import { checkFace, type Face, faceAt, faceTrack, type KeyFace } from './key-face.js';
-import {
-  alongPath,
-  alongSpan,
-  type KeyHandles,
-  type KeyPace,
-  type KeyPath,
-  pathOf,
-} from './key-path.js';
-import { AT, NOTHING, seg, segment, shifted } from './key-segment.js';
+import { alongSpan, type KeyHandles, type KeyPace, type KeyPath, pathOf } from './key-path.js';
+import { AT, authored, NOTHING, place, seg, shifted } from './key-segment.js';
 
 /** A channel's name as an object's keys give it: a string, where `O` names it by a number too. */
 type Name<O> = `${Exclude<keyof O, symbol>}`;
@@ -101,10 +95,13 @@ export function keptKit<O>(kit: PatchKit<O> | undefined): PatchKit<O> | undefine
   return Object.freeze(ownNamed(kit));
 }
 
-/** A copy of a map keyed by channel, with every name it holds, one not enumerable too. */
-export function ownNamed<T extends object>(map: T): T {
+/** A copy of a map keyed by channel, with every name it holds, one not enumerable too, and each value as `value` gives it. */
+export function ownNamed<T extends object>(map: T, value?: (v: unknown) => unknown): T {
   const out: Record<string, unknown> = {};
-  for (const name of Object.getOwnPropertyNames(map)) put(out, name, map[name as keyof T]);
+  for (const name of Object.getOwnPropertyNames(map)) {
+    const v: unknown = map[name as keyof T];
+    put(out, name, value === undefined ? v : value(v));
+  }
   return out as T;
 }
 
@@ -123,16 +120,24 @@ export interface KeysOptions<O> {
   ease?: Easing;
   /** A curve for one channel, where it differs from the rest. */
   easeBy?: (channel: `${Exclude<keyof O, symbol>}`) => Easing | undefined;
-  /** Milliseconds one channel waits before it starts moving; it then travels in the time left. */
+  /**
+   * Milliseconds one channel waits before it starts moving; it then travels in the time left. The
+   * channel `face` writes waits as the one it follows does, so one of its own is refused.
+   */
   delayBy?: (channel: `${Exclude<keyof O, symbol>}`) => number;
   /**
    * How one channel interpolates, where it should differ from the channel's own `lerp`. A mix hands
    * every keyed channel its kit's `lerp` unless this names one. A channel it names travels no path:
    * `pace` leaves it alone, and a stop giving it {@link Keyframe.handles | `handles`} throws.
+   * One lerp does for channels of one type. Where they differ, look it up in a table, since
+   * TypeScript does not tell from a comparison which channel was asked about:
+   *
+   * ```ts
+   * const lerps: KeyLerps<Pose> = { x: (a, b, u) => a + (b - a) * u * u, label: (a, b) => b };
+   * keys<Part, Pose>(1000, stops, { lerpBy: (channel) => lerps[channel] });
+   * ```
    */
-  lerpBy?: (
-    channel: `${Exclude<keyof O, symbol>}`,
-  ) => ((a: never, b: never, u: number) => unknown) | undefined;
+  lerpBy?: <K extends `${Exclude<keyof O, symbol>}`>(channel: K) => KeyLerps<O>[K];
   /** The channels these stops were written against, which `cue` checks a mix's kit against. */
   kit?: PatchKit<O>;
   /**
@@ -190,6 +195,8 @@ export interface Track {
 export interface Built {
   tracks: Track[];
   duration: number;
+  /** Whether any track travels a path. */
+  paths: boolean;
 }
 
 function build<O>(
@@ -201,8 +208,9 @@ function build<O>(
   const fallback = opts.ease === undefined ? undefined : curve(opts.ease);
   const tracks: Track[] = [];
   const face = opts.face;
+  if (face !== undefined) checkFace(face, stops, writes);
   let faced = -1;
-  let followed: { track: Track; handles: (KeyHandles | undefined)[] } | undefined;
+  let followed: { track: Track; at: number; handles: (KeyHandles | undefined)[] } | undefined;
   for (const channel of writes as readonly (keyof O)[]) {
     const name = String(channel) as Name<O>;
     if (face !== undefined && name === face.channel) {
@@ -224,17 +232,19 @@ function build<O>(
         value: keyCopy(value),
         ease: stop.ease === undefined ? trackEase : curve(stop.ease),
       };
-      const own = stop.handles?.[channel];
+      const { handles: held } = stop;
+      const own = held !== undefined && Object.hasOwn(held, channel) ? held[channel] : undefined;
       if (own !== undefined) handles.set(pt, own);
       all.push(pt);
     }
     all.sort((x, y) => x.at - y.at);
     const tail = all.filter((pt) => pt.at !== 0);
-    const lerp = opts.lerpBy?.(name);
+    const lerp = opts.lerpBy?.(name) as Lerp | undefined;
     if (lerp !== undefined && handles.size > 0)
       throw new Error(
         `blits: keys stops give handles for ${JSON.stringify(name)}, which \`lerpBy\` interpolates; drop one of them`,
       );
+    if (handles.size > 0) checkHandled(name, stops);
     const plain =
       all.length > 0 &&
       (lerp === undefined || lerp === (lerpNumber as Lerp)) &&
@@ -249,7 +259,7 @@ function build<O>(
       lerp,
       standaloneLerp: opts.kit?.[channel]?.lerp as Lerp | undefined,
       path:
-        lerp === undefined && all.length > 1
+        lerp === undefined
           ? pathOf(
               all.map((pt) => pt.value),
               all.map((pt) => handles.get(pt)),
@@ -267,11 +277,41 @@ function build<O>(
     };
     tracks.push(track);
     if (face !== undefined && name === face.along)
-      followed = { track, handles: all.map((pt) => handles.get(pt)) };
+      followed = { track, at: tracks.length - 1, handles: all.map((pt) => handles.get(pt)) };
   }
-  if (face !== undefined && faced >= 0 && followed !== undefined)
-    tracks[faced] = faceTrack(face, followed.track, followed.handles, opts.kit as never);
-  return { tracks, duration };
+  if (face !== undefined && faced >= 0 && followed !== undefined) {
+    const wait = opts.delayBy?.(face.channel as Name<O>) ?? 0;
+    const { delay } = followed.track;
+    if (wait !== 0 && wait !== delay)
+      throw new Error(
+        `blits: keys delayBy gives ${face.channel} ${wait} ms, but face turns it with ${face.along}, which waits ${delay}`,
+      );
+    tracks[faced] = faceTrack(
+      face,
+      followed.track,
+      followed.at,
+      followed.handles,
+      opts.kit as never,
+    );
+  }
+  return { tracks, duration, paths: tracks.some((t) => t.path !== null) };
+}
+
+/** Throws where a channel given handles has a stop its path cannot pass through. */
+function checkHandled(name: string, stops: readonly { readonly delta: object }[]): void {
+  let axes: number | undefined;
+  for (let i = 0; i < stops.length; i++) {
+    const { delta } = stops[i] as { delta: Record<string, unknown> };
+    const v = Object.hasOwn(delta, name) ? delta[name] : undefined;
+    if (v === undefined) continue;
+    if (Array.isArray(v) && v.every((x) => typeof x === 'number')) {
+      axes ??= v.length;
+      if (v.length === axes) continue;
+    }
+    throw new Error(
+      `blits: keys stops give handles for ${JSON.stringify(name)}, but stops[${i}] holds no array of ${axes === undefined ? '' : `${axes} `}numbers there`,
+    );
+  }
 }
 
 /**
@@ -311,10 +351,10 @@ function read(
   span: number,
   into: LerpInto | undefined,
   reuse: unknown[] | undefined,
-  starts: KeyDerivatives | undefined,
+  leaving: KeyLeaving | undefined,
   index: number,
+  turns: readonly number[],
 ): unknown {
-  if (track.face !== undefined) return faceAt(track.face, phase);
   const numbers = track.numbers;
   const by = track.lerp ?? lerp ?? track.standaloneLerp;
   if (
@@ -324,20 +364,9 @@ function read(
     (by === undefined || by === (lerpNumber as Lerp))
   )
     return readNumber(numbers, phase);
-  const path = track.path;
-  if (path !== null && path.pace === 'path' && base === undefined && slope === undefined) {
-    const all = track.all;
-    const first = (all[0] as Point).at;
-    const last = (all[all.length - 1] as Point).at;
-    return alongPath(
-      path,
-      all.map((pt) => pt.value),
-      first,
-      last,
-      phase,
-    );
-  }
-  const found = segment(track, phase, base);
+  const own = track.path;
+  const path = own === null ? null : pathOn(track, base, leaving, index);
+  const found = place(track, path, phase, base);
   if (found === NOTHING) return undefined;
   if (found === AT) return seg.a;
   const aValue = seg.a;
@@ -348,22 +377,29 @@ function read(
   const len = seg.len;
   const ease = seg.ease;
   let value: unknown;
-  if (path !== null && !first) {
+  if (path !== null) {
     value = alongSpan(path, seg.k, aValue as number[], bValue as number[], eased);
+  } else if (own !== null && !first) {
+    // Past a base that is no point of the path, the stops' own segments still follow it.
+    const k = seg.k + authored(track, base);
+    value = alongSpan(own, k, aValue as number[], bValue as number[], eased);
   } else if (into !== undefined) {
     value = into(reuse, aValue, bValue, eased);
     lastRead.wrote = value;
   } else {
     value = by ? by(aValue as never, bValue as never, eased) : interpolate(aValue, bValue, eased);
   }
-  // Leaving a retarget's base, bend the first segment so it starts at the slope the subject had:
+  // Leaving a retarget's base, bend what its easing spans so it starts at the slope the subject had:
   // add c·u(1−u)², which is 0 at both ends, flat at the end, and fixes the slope at the start.
   if (slope === undefined || !first) return value;
   const e0 = ease ? startSlope(ease) : 1;
   if (!Number.isFinite(e0)) return value;
-  const derivative = derivativeAt(starts, index, by, into, aValue, bValue);
-  return bendKey(value, slope, derivative, e0, span * len, u, value === lastRead.wrote);
+  const start = derivativeAt(leaving, index, track, base, path, by, into, aValue, bValue);
+  const fresh = path !== null || value === lastRead.wrote;
+  return bendKey(value, slope, start, e0, span * len, u, fresh, turns, base);
 }
+
+const NONE: readonly number[] = [];
 
 /** The array the last `read` interpolated into, which only its caller's record holds. */
 const lastRead: { wrote: unknown } = { wrote: undefined };
@@ -415,8 +451,10 @@ export function readKeys(
   slopes?: Record<string, unknown>,
   intos?: readonly (LerpInto | undefined)[],
   scratch?: Scratch,
-  /** Where the bend keeps each track's starting derivative for as long as `base` holds. */
-  starts?: KeyDerivatives,
+  /** Where each track keeps what it works out of `base`, for as long as that holds. */
+  leaving?: KeyLeaving,
+  /** Per track, the first axis of each rotation its channel holds, which a bend turns. */
+  turns?: readonly (readonly number[])[],
 ): Record<string, unknown> {
   const duration = built.duration;
   for (let i = 0; i < built.tracks.length; i++) {
@@ -424,18 +462,24 @@ export function readKeys(
     const perMs = slopes?.[track.channel];
     const into = scratch === undefined ? undefined : intos?.[i];
     lastRead.wrote = undefined;
-    const value = read(
-      track,
-      shifted(track, phase, duration),
-      base?.[track.channel],
-      lerps?.[i],
-      duration === 0 ? undefined : perMs,
-      duration - track.delay,
-      into,
-      into === undefined ? undefined : (scratch as Scratch)[i],
-      starts,
-      i,
-    );
+    const face = track.face;
+    const at = shifted(track, phase, duration);
+    const value =
+      face !== undefined
+        ? faceAt(face, at, base?.[face.along.channel], leaving, lerps?.[face.at], intos?.[face.at])
+        : read(
+            track,
+            at,
+            base?.[track.channel],
+            lerps?.[i],
+            duration === 0 ? undefined : perMs,
+            duration - track.delay,
+            into,
+            into === undefined ? undefined : (scratch as Scratch)[i],
+            leaving,
+            i,
+            turns?.[i] ?? NONE,
+          );
     if (into !== undefined && value === lastRead.wrote)
       (scratch as Scratch)[i] = value as unknown[];
     const channel = track.channel;
@@ -477,22 +521,43 @@ export function evalKeys<O>(
   return sampleKeys(build(stops, writes, duration, opts), phase, base);
 }
 
-/** Copies array geometry, including nested rows in an authored matrix. */
-function keyCopy(value: unknown, seen?: WeakMap<object, unknown[]>): unknown {
-  if (!Array.isArray(value)) return arrayCopy(value);
+/**
+ * A stop's value as the patch keeps it or a standalone sample hands it out, sharing nothing it could
+ * be edited through: arrays, views and plain objects are copied at every depth, as `copy` does, and
+ * a class instance or a function is kept.
+ */
+function keyCopy(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return value;
   // A flat array, as nearly every sample is, takes no map: one a sample cost `keys-` 31 B.
-  if (seen === undefined && !nested(value)) return arrayCopy(value);
-  const prior = seen?.get(value);
+  if (Array.isArray(value) && !nested(value)) return [...value];
+  return deepCopy(value, new Map());
+}
+
+function deepCopy(value: unknown, copies: Map<object, unknown>): unknown {
+  if (typeof value !== 'object' || value === null || !copyable(value)) return value;
+  const prior = copies.get(value);
   if (prior !== undefined) return prior;
-  const copy = new Array<unknown>(value.length);
-  const copies = seen ?? new WeakMap<object, unknown[]>();
-  copies.set(value, copy);
-  for (let i = 0; i < value.length; i++) copy[i] = keyCopy(value[i], copies);
-  return copy;
+  if (ArrayBuffer.isView(value)) {
+    const view = arrayCopy(value);
+    copies.set(value, view);
+    return view;
+  }
+  if (Array.isArray(value)) {
+    const out = new Array<unknown>(value.length);
+    copies.set(value, out);
+    for (let i = 0; i < value.length; i++) out[i] = deepCopy(value[i], copies);
+    return out;
+  }
+  const out: Record<string, unknown> =
+    Object.getPrototypeOf(value) === null ? Object.create(null) : {};
+  copies.set(value, out);
+  for (const [name, field] of Object.entries(value)) put(out, name, deepCopy(field, copies));
+  return out;
 }
 
 function nested(value: readonly unknown[]): boolean {
-  for (let i = 0; i < value.length; i++) if (Array.isArray(value[i])) return true;
+  for (let i = 0; i < value.length; i++)
+    if (typeof value[i] === 'object' && value[i] !== null) return true;
   return false;
 }
 
@@ -514,22 +579,18 @@ export function keys<I, O>(
   }
   const snapshot = stops.map(({ at, delta, ease, handles }) => ({
     at,
-    ...(handles === undefined ? {} : { handles: copySample(handles) as Keyframe<O>['handles'] }),
-    delta: Object.fromEntries(
-      Object.entries(delta as Record<string, unknown>).map(([name, value]) => [
-        name,
-        keyCopy(value),
-      ]),
-    ) as Keyframe<O>['delta'],
+    ...(handles === undefined ? {} : { handles: ownNamed(handles, copySample) }),
+    delta: ownNamed(delta, keyCopy),
     ease: copySample(ease) as Easing | undefined,
   }));
-  const face = opts.face;
-  if (face !== undefined) checkFace(face, snapshot);
   const writes = [...new Set(snapshot.flatMap((s) => Object.keys(s.delta) as Name<O>[]))];
-  if (face !== undefined) writes.push(face.channel as Name<O>);
   const metadata = given(opts);
+  const { face } = metadata;
+  if (face !== undefined && !writes.includes(face.channel as Name<O>))
+    writes.push(face.channel as Name<O>);
   const kit = keptKit(opts.kit);
-  const made = build(snapshot, writes, duration, { ...opts, kit, ease: metadata.ease });
+  // From what the patch carries, so a copy of it cannot be built from another reading of the options.
+  const made = build(snapshot, writes, duration, { ...metadata, kit });
   const p: Patch<I, O, void> = {
     form: 'keys',
     duration,
@@ -546,13 +607,16 @@ export function keys<I, O>(
   return p;
 }
 
-/** The `keys` options a patch carries as fields, those given only: an absent one adds no key. */
+/**
+ * The `keys` options a patch carries as fields, those given only: an absent one adds no key. Each is
+ * read by name, and a method stays bound to the options it came with, so a class can give them.
+ */
 function given<O>(opts: KeysOptions<O>): Partial<Patch<never, O>> {
   const out: { -readonly [K in keyof Patch<never, O>]?: Patch<never, O>[K] } = {};
   if (opts.ease !== undefined) out.ease = copySample(opts.ease) as Easing;
-  if (opts.easeBy !== undefined) out.easeBy = opts.easeBy;
-  if (opts.delayBy !== undefined) out.delayBy = opts.delayBy;
-  if (opts.lerpBy !== undefined) out.lerpBy = opts.lerpBy;
+  if (opts.easeBy !== undefined) out.easeBy = opts.easeBy.bind(opts);
+  if (opts.delayBy !== undefined) out.delayBy = opts.delayBy.bind(opts);
+  if (opts.lerpBy !== undefined) out.lerpBy = opts.lerpBy.bind(opts);
   if (opts.pace !== undefined) out.pace = opts.pace;
   if (opts.face !== undefined) out.face = { ...opts.face };
   return out;

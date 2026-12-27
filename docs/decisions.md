@@ -491,6 +491,8 @@ DevTools extension's are in their READMEs.
 - **The options on `Patch.wave` cannot be changed in place** (2026-12-23, the agent's call, scour
   `core.motion.easing.easing` D37). Reading them again each frame would let a change name channels `writes` lacks after
   `cue` checked it. A copy carrying its own options has them read once, so the CPU, the GPU and a trace agree.
+  The read is once for each patch, not for each options object (2026-12-27, scour `core.motion.easing.wave` D9), so two
+  copies sharing one object that is edited between their cues each play what it held at their own.
 - **A `wave`'s `depth` keeps every channel's key and types the unusable ones `never`** (2026-12-23, the agent's call, scour
   `core.motion.easing.wave` D2 and D5). Leaving them out left an empty map, which takes any key. A channel of numeric
   literals is unusable, as it is for a motion: a wave writes every number between its peaks.
@@ -537,6 +539,33 @@ DevTools extension's are in their READMEs.
   `core.time.transport.pace` D66). It wakes when it did while the recorded calls play on, and at the next sync once a new call
   has replaced them. The recorded time stays on the ramp that waited, since replaying from the next sync would move a fade
   the host had already been shown.
+- **A `wave`'s options are read by name, and its `depth` and `kit` by their own names** (2026-12-27, the agent's call, scour
+  `core.motion.easing.wave` D10 and D11). Options are settings, so a class's getter for `shape` counts, as `patch()` reads
+  its own. `depth` and `kit` are maps whose keys name channels, so an inherited name is refused there. `wave` and a copy
+  of its patch take them in through one function, so the two cannot differ.
+- **`keys` refuses handles on a track whose stops differ in length** (2026-12-27, the agent's call, scour `core.motion.patch`
+  D44), rather than curving only the segments that fit: no segment into the odd stop has a meaning, and an option that
+  cannot act is refused, as handles are under `lerpBy`. A `pace` is for every track, so it passes over such a one.
+- **A `face` channel takes no delay of its own** (2026-12-27, the agent's call, scour `core.motion.patch` D36). Its angle is the
+  way the followed track moves at each phase, so a separate delay would show a heading the subject is not traveling. An
+  equal delay, or 0, passes, so a `delayBy` that answers every channel alike still works.
+- **A retarget keeps its path** (2026-12-27, the agent's call, scour `core.motion.patch` D29, D32, D38, and D45), rather than
+  dropping the authored pace and handles on the way from the base. The path runs from the base, with no `out` handle since
+  the stop at 0 is replaced with its own, by the first later stop's `in` handle, and is built once for each base. The bend to
+  the subject's speed spans what the easing spans, which under `pace: 'path'` is the whole path. A value and its `face` are placed
+  by one function, and until the subject reaches the first stop the face heads as the stops alone would have it. A base that
+  is no point of the path leaves by the channel's lerp, and the stops' own segments follow.
+- **A `face` over a track its lerp interpolates follows that lerp** (2026-12-27, the agent's call, scour `core.motion.patch` D26),
+  rather than being refused as handles are. A handle cannot act there, but the lerp can say which way the track goes, by
+  three samples of it a read. An easing's speed or overshoot still turns nothing.
+- **A named curve's starting slope is its fitted data's, and the fitter keeps that data honest** (2026-12-27, the agent's call,
+  scour `core.motion.easing.penner` D7 and D8). A jump at 0 smaller than the fit's tolerance is absorbed into the first line, a
+  vertical start stays vertical, which a retarget leaves unbent, and a fit steeper at 0 than its function is refused. Slopes
+  taken from the functions and kept beside the data were dropped before: they disagreed with the curve that plays, and
+  turned velocity matching off for gentle fits such as `easeInElastic`.
+- **A retarget's bend on a rotation is a turn** (2026-12-27, the agent's call, scour `core.motion.patch` D43): the rate it lacks,
+  seen from the base, composes with the interpolated value, as a motion on a `quat` moves on the rotation vector from a
+  base. Making each component's sum unit length again is weaker, since a large bend can pass near zero.
 
 ## Source layout
 

@@ -1,10 +1,18 @@
 import { type LerpInto, lerpNumber } from '../../engine/fold/channels.js';
+import { type KeyPath, pathFrom, pathStart } from './key-path.js';
+import { stopAt } from './key-segment.js';
+import type { Track } from './patch.js';
 
 export type Lerp = (a: never, b: never, u: number) => unknown;
 type Derivative = number | number[] | null;
 
-/** The derivative of each track's first segment, kept while its base holds. */
-export type KeyDerivatives = (Derivative | undefined)[];
+/** What each track leaving a `from: 'current'` base works out once, by its index, kept while that base holds. */
+export interface KeyLeaving {
+  /** How it leaves the base, per unit of its easing. */
+  starts: (Derivative | undefined)[];
+  /** The path it travels from the base, or null where the base is no point of it. */
+  paths: (KeyPath | null | undefined)[];
+}
 
 // Three forward samples remove the first-order error without reading outside the lerp's domain.
 const STEP = 1e-4;
@@ -42,22 +50,50 @@ function startDerivative(
   return null;
 }
 
-export function derivativeAt(
-  starts: KeyDerivatives | undefined,
+/** The path a track with one travels: its own, or from `base` where there is one. */
+export function pathOn(
+  track: Track,
+  base: unknown,
+  leaving: KeyLeaving | undefined,
   index: number,
+): KeyPath | null {
+  const path = track.path;
+  if (path === null || base === undefined) return path;
+  const had = leaving?.paths[index];
+  if (had !== undefined) return had;
+  const values = track.all.map((pt) => pt.value);
+  const made = pathFrom(path, base, values, values.length - track.tail.length);
+  if (leaving !== undefined) leaving.paths[index] = made;
+  return made;
+}
+
+/** How a track leaves its base: along `path` where it has one, else as its lerp does from `a` to `b`. */
+export function derivativeAt(
+  leaving: KeyLeaving | undefined,
+  index: number,
+  track: Track,
+  base: unknown,
+  path: KeyPath | null,
   by: Lerp | undefined,
   into: LerpInto | undefined,
   a: unknown,
   b: unknown,
 ): Derivative {
-  const had = starts?.[index];
+  const had = leaving?.starts[index];
   if (had !== undefined) return had;
-  const made = startDerivative(by, into, a, b);
-  if (starts !== undefined) starts[index] = made;
+  const made =
+    path === null
+      ? startDerivative(by, into, a, b)
+      : pathStart(path, (k) => stopAt(track, base, k) as readonly number[]);
+  if (leaving !== undefined) leaving.starts[index] = made;
   return made;
 }
 
-/** Corrects the segment's starting derivative while leaving its final value and derivative alone. */
+/**
+ * Corrects the segment's starting derivative while leaving its final value and derivative alone.
+ * `turns` names the first axis of each rotation among them, which turns from `base` rather than
+ * moving off the unit sphere.
+ */
 export function bendKey(
   value: unknown,
   slope: unknown,
@@ -66,6 +102,8 @@ export function bendKey(
   ms: number,
   u: number,
   reuse: boolean,
+  turns: readonly number[],
+  base: unknown,
 ): unknown {
   const envelope = u * (1 - u) * (1 - u);
   const bend = (s: number, d: number) => (s * ms - d * easeSlope) * envelope;
@@ -78,9 +116,74 @@ export function bendKey(
     const s = slope[i];
     const d = derivative[i];
     out[i] =
-      typeof v === 'number' && typeof s === 'number' && d !== undefined && Number.isFinite(d)
+      typeof v === 'number' &&
+      typeof s === 'number' &&
+      d !== undefined &&
+      Number.isFinite(d) &&
+      !turned(turns, i)
         ? v + bend(s, d)
         : v;
   }
+  for (const o of turns)
+    turnBy(out, o, slope, derivative, easeSlope, ms, envelope, base as number[]);
   return out;
+}
+
+function turned(turns: readonly number[], axis: number): boolean {
+  for (const o of turns) if (axis >= o && axis < o + 4) return true;
+  return false;
+}
+
+/**
+ * The bend on the rotation at `out[o]`: the rate it lacks, seen from `base`, is a turn about an axis,
+ * which composes with the value as a unit quaternion and so leaves it as long as it was.
+ */
+function turnBy(
+  out: unknown[],
+  o: number,
+  slope: readonly unknown[],
+  derivative: readonly number[],
+  easeSlope: number,
+  ms: number,
+  envelope: number,
+  base: readonly number[],
+): void {
+  let known = false;
+  for (let i = o; i < o + 4; i++) {
+    if (typeof slope[i] === 'number') known = true;
+    if (!Number.isFinite(derivative[i]) || typeof out[i] !== 'number') return;
+  }
+  if (!known) return;
+  // An axis that stayed put has no slope of its own, and 0 as part of a turn.
+  const rate = (i: number) =>
+    ((typeof slope[o + i] === 'number' ? (slope[o + i] as number) : 0) * ms -
+      (derivative[o + i] as number) * easeSlope) *
+    envelope;
+  const vx = rate(0);
+  const vy = rate(1);
+  const vz = rate(2);
+  const vw = rate(3);
+  const bx = base[o] as number;
+  const by = base[o + 1] as number;
+  const bz = base[o + 2] as number;
+  const bw = base[o + 3] as number;
+  // conj(base) ⊗ rate, whose scalar part is what would leave the sphere.
+  const hx = bw * vx - bx * vw - by * vz + bz * vy;
+  const hy = bw * vy + bx * vz - by * vw - bz * vx;
+  const hz = bw * vz - bx * vy + by * vx - bz * vw;
+  const half = Math.sqrt(hx * hx + hy * hy + hz * hz);
+  if (half === 0) return;
+  const f = Math.sin(half) / half;
+  const rx = hx * f;
+  const ry = hy * f;
+  const rz = hz * f;
+  const rw = Math.cos(half);
+  const x = out[o] as number;
+  const y = out[o + 1] as number;
+  const z = out[o + 2] as number;
+  const w = out[o + 3] as number;
+  out[o] = w * rx + x * rw + y * rz - z * ry;
+  out[o + 1] = w * ry - x * rz + y * rw + z * rx;
+  out[o + 2] = w * rz + x * ry - y * rx + z * rw;
+  out[o + 3] = w * rw - x * rx - y * ry - z * rz;
 }

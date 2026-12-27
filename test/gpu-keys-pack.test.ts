@@ -235,7 +235,9 @@ it('packs independently constructed stock vector lerps but refuses an overridden
     { at: 1, delta: { p: [3, 4] } },
   ];
   expect(pack(keys<unknown, O>(1000, specs, { kit: { p: local } }))).toHaveProperty('values');
-  const override = keys<unknown, O>(1000, specs, { lerpBy: () => (a) => a });
+  const override = keys<unknown, O>(1000, specs, {
+    lerpBy: () => ((a: unknown) => a) as never,
+  });
   expect(pack(override)).toEqual({
     why: 'p interpolates by its own lerp',
   });

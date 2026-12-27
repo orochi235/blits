@@ -1,9 +1,11 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
 import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { keysPack } from '../../../src/gpu/runners/keys-pack.js';
-import { evalKeys, keys } from '../../../src/values/motion/patch.js';
+import type { KeysOptions } from '../../../src/index.js';
+import { evalKeys, keys, patch } from '../../../src/values/motion/patch.js';
 
 type Pose = { p: number[] };
 
@@ -88,5 +90,138 @@ describe('keys traveling a path', () => {
     expect(p.keys?.[0]?.handles).toEqual({ p: { out: [0, H] } });
     const copy = { ...p, duration: 2000 };
     expect(copy.at(0.5, {}, {} as never).p).toEqual(p.at(0.5, {}, {} as never).p);
+  });
+});
+
+describe('the ends of a paced path', () => {
+  it('are the stops as authored, whatever the easing gives there', () => {
+    const stops = [
+      { at: 0.2, delta: { p: [0, 0] } },
+      { at: 0.5, delta: { p: [90, 0] } },
+      { at: 0.8, delta: { p: [100, 0] } },
+    ];
+    const opts = { pace: 'path', ease: { linear: [0.2, 0.8] } } as const;
+    const read = (u: number) => evalKeys<Pose>(stops, ['p'], u, 1000, opts).p;
+    expect([0, 0.2, 0.8, 1].map(read)).toEqual([
+      [0, 0],
+      [0, 0],
+      [100, 0],
+      [100, 0],
+    ]);
+    expect(read(0.5)).toEqual([50, 0]);
+  });
+});
+
+describe("a path left from: 'current'", () => {
+  type P = { p: number[]; r: number };
+  const K = () => kit<P>({ p: vec([sum(), sum()]), r: sum() });
+  const s = {};
+  type Stops = Parameters<typeof keys<object, P>>[1];
+  /** A mix whose subject stands at `at` moving `vx`, `vy` units a ms, then leaves it by `stops` at 100. */
+  const leave = (
+    stops: Stops,
+    opts: KeysOptions<P>,
+    at: [number, number],
+    [vx, vy] = [0, 0],
+    loop: false | number = false,
+  ) => {
+    const m = mix<object, P>(K(), { history: { ms: 10_000, tape } });
+    const mover = m.cue({
+      patch: patch<object, P>(
+        1e6,
+        (u) => ({ p: [at[0] + vx * (u * 1e6 - 100), at[1] + vy * (u * 1e6 - 100)] }),
+        { writes: ['p'] },
+      ),
+      start: 0,
+    });
+    for (const t of [84, 100]) {
+      m.sync(t);
+      m.probe(s);
+    }
+    mover.fade({ over: 0 });
+    m.cue({ patch: keys<object, P>(1000, stops, opts), from: 'current', loop, freeze: 'after' });
+    const read = (t: number) => {
+      m.sync(100 + t);
+      return m.probe(s);
+    };
+    read(0);
+    return { m, read };
+  };
+  const late: Stops = [
+    { at: 0, delta: { p: [0, 0] } },
+    { at: 0.9, delta: { p: [10, 0] } },
+    { at: 1, delta: { p: [10, 10] } },
+  ];
+  const face = { channel: 'r', along: 'p' } as const;
+
+  it('keeps one speed from the base to the last stop, and faces the way it goes', () => {
+    const { read } = leave(late, { pace: 'path', face }, [0, 0]);
+    // 20 units in all, so the corner comes halfway whatever the stop's phase.
+    expect(read(400)).toEqual({ p: [8, 0], r: 0 });
+    expect(read(600).p).toEqual([10, 2]);
+    expect(read(600).r).toBeCloseTo(90, 9);
+    expect(read(1000).p).toEqual([10, 10]);
+    const far = leave(late, { pace: 'path', face }, [-20, 0]).read;
+    expect(far(500).p[0]).toBeCloseTo(0, 9);
+    expect(far(800).p[1]).toBeCloseTo(2, 9);
+  });
+
+  it('faces as its stops have it until it reaches the first, wherever it left from', () => {
+    const { read } = leave(late, { face }, [0, 90]);
+    expect(read(450)).toEqual({ p: [5, 45], r: 0 });
+    expect(read(950).r).toBeCloseTo(90, 9);
+  });
+
+  it('arrives by the first stop’s own handle, one stop alone too', () => {
+    const arrives = { at: 1, delta: { p: [10, 0] }, handles: { p: { in: [0, 10] } } };
+    const authored = [{ at: 0, delta: { p: [0, 0] } }, arrives];
+    const want = (u: number) => evalKeys<P>(authored, ['p'], u, 1000, {}).p as number[];
+    expect(want(0.5)[1]).toBeGreaterThan(3);
+    for (const stops of [authored, [arrives]]) {
+      const { read } = leave(stops, {}, [0, 0]);
+      for (const u of [0, 0.25, 0.5, 0.75, 1]) expect(read(u * 1000).p).toEqual(want(u));
+    }
+    expect(keysPack(keys<object, P>(1000, [arrives]), new Map())).toEqual({
+      why: 'p travels a path',
+    });
+  });
+
+  const curve: Stops = [
+    { at: 0.5, delta: { p: [100, 0] }, handles: { p: { in: [0, 80], out: [0, -80] } } },
+    { at: 1, delta: { p: [200, 0] } },
+  ];
+  it.each([undefined, 'stop', 'path'] as const)(
+    'leaves at the speed the subject had under pace %s, and reads the same sought back and looped',
+    (pace) => {
+      const { m, read } = leave(curve, { pace, ease: 'ease-out' }, [0, 0], [0.3, -0.2], 2);
+      const near = read(2).p;
+      expect(near[0] as number).toBeCloseTo(0.6, 1);
+      expect(near[1] as number).toBeCloseTo(-0.4, 1);
+      const times = [2, 200, 499, 500, 700, 999, 1200, 1700];
+      const played = times.map((t) => read(t).p);
+      if (pace !== 'path') expect(played[3]).toEqual([100, 0]);
+      for (const i of [6, 1, 4, 0, 3]) {
+        m.seek(100 + (times[i] as number));
+        expect(m.probe(s).p).toEqual(played[i]);
+      }
+      // A later pass starts at the base again, on the path’s own start and not the subject’s speed.
+      const still = leave(curve, { pace, ease: 'ease-out' }, [0, 0], [0, 0], 2).read(1200).p;
+      played[6]?.forEach((x, i) => {
+        expect(x).toBeCloseTo(still[i] as number, 9);
+      });
+    },
+  );
+
+  it('keeps its later segments where the base is no point of the path', () => {
+    const three = kit<P>({ p: vec([sum(), sum(), sum()]), r: sum() });
+    const m = mix<object, P>(three);
+    m.sync(0);
+    m.probe(s);
+    m.cue({ patch: keys<object, P>(1000, curve), from: 'current', loop: false });
+    m.sync(0);
+    m.probe(s);
+    m.sync(750);
+    const want = evalKeys<P>(curve, ['p'], 0.75, 1000, {}).p as number[];
+    expect(m.probe(s).p.slice(0, 2)).toEqual(want);
   });
 });

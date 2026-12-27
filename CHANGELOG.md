@@ -18,6 +18,23 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Changed
 
+- **`KeyFace.channel` takes only a channel that can hold any number, and `along` only one that holds an array of numbers.** A
+  face pointed at a string channel compiled, and put a number in it.
+
+- **A `keys` patch's stops are typed read-only at every depth.** A matrix's rows and a plain object's fields could be edited
+  through `patch.keys`, and a copy of the patch then played the edit where the patch did not. Stops you write may still be
+  editable. The new `KeyValue` type is a stop's value.
+
+- **`KeysOptions.lerpBy` and `Patch.lerpBy` must return a value of the channel they are asked about.** One that gave a number's channel
+  a string compiled, and the string reached the pose. A lerp's `a` and `b` have the channel's type too, where they were
+  `never`. Where channels differ in type, give a table of the new `KeyLerps` type: `lerpBy: (channel) => lerps[channel]`.
+
+- **`keys` refuses a `delayBy` for the channel `face` writes that differs from the delay of the track it follows.** The angle
+  turned with that track whatever the delay said.
+
+- **`keys` refuses `handles` on a channel whose stops are not all arrays of numbers of one length.** The odd stop made the whole
+  track play straight, and dropped the handles its other stops were given.
+
 - **A `fling` captures the pointer once it has moved 4 px along its axis, not on the press.** A link or button inside the target never
   got its click. The press still stops the subject, and a press that ends sooner lets go at rest. Of nested flings, the first to
   start its drag keeps the pointer; the outer one always took it. `PointerLike` takes an optional `buttons`, by which
@@ -81,6 +98,45 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A mix whose `inert` throws no longer stops its ticker.** The error is thrown again on a microtask, as one from `sync` is, and the mix counts as needing the next frame.
 
 - **A mix whose `onWake` closes the ticker adding it is let go of.** Its listener stayed attached, and the mix on the closed ticker.
+- **A moving `quat` retargeted by `keys` from `from: 'current'` stays a unit quaternion.** The correction that keeps its speed was
+  added to each component, which took it off the unit sphere through the first segment. It now turns the rotation, for
+  a quaternion inside a `vec` as well.
+
+- **A moving subject retargeted by `easeInExpo` or `easeOutCirc` is no longer thrown far back from its target.** Their fitted data
+  left 0 at slopes of 977 and 1489, which their functions do not have, and matching the subject's speed took that slope
+  back over the whole segment. `easeInExpo` now starts slowly and `easeOutCirc` vertically, so their values change a little.
+
+- **A `face` turns the way its subject is really traveling in four cases it got wrong.** It follows a `lerpBy`, or a channel's
+  lerp, that does not run straight. At a stop it keeps the heading the easing had reached there. Where a curve stands
+  still for a moment it keeps the way it came. And two stops at one phase are a jump, which turns nothing.
+
+- **A `keys` track that travels a path keeps its `pace` and its handles when it leaves `from: 'current'`.** `pace: 'path'` was dropped
+  for the whole track, and the first segment ran straight past its stop's `in` handle. The path now runs from where the
+  subject is through every stop after phase 0, and `face` turns where the position does.
+
+- **`pace: 'path'` holds its first and last stops as authored** whatever its easing gives at 0 and 1, as every other track does.
+
+- **A copy of a `keys` patch that gives it a `face` it cannot play is refused at `cue`.** A face whose channel was not in
+  `writes` was dropped without a word, and one following a channel no stop keys crashed at the first sample.
+
+- **`keys` honors options a class gives as methods.** It spread its options, so an inherited `delayBy`, `easeBy`, or `lerpBy`
+  acted on a copy of the patch and not on the patch itself. Each is called on the options object it came from.
+
+- **A `keys` patch shares no plain-object stop value with its author or with a standalone sample.** Editing the object a stop
+  was made from, or one `at` returned, changed what the patch played next. Only arrays were copied.
+
+- **`keys` takes every channel a stop's `delta` holds as its own, one not enumerable too,** as a mix does, and never mistakes a
+  method every object inherits for a channel's `handles`. A channel named `toString` with a `lerpBy` threw.
+
+- **A backward `square` or `saw` wave jumps at the same time on the CPU and the GPU.** The CPU added the starting phase
+  before it wrapped the cycle, which could round to the other side of the jump and write the far peak for a frame.
+
+- **`wave` reads its options by name, so ones a class gives through getters count,** as they did for a copy of the patch. It
+  spread the object, which dropped an inherited `shape`, `cycles`, or `phase`. A copy whose `wave.kit` only inherits a
+  channel is now refused, as `wave` refuses it.
+
+- **Two copies of a `wave` that share one options object each play what it held when they were first cued or called.** An
+  object edited between two cues played its older depths for the second as well.
 
 - **A child whose clock is written often keeps when it first read a time that the first of two seeks of its owner in one frame
   took it past.** Once its older clocks were let go of, a subject whose `stagger` fell there was dated from later.

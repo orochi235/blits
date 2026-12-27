@@ -6,6 +6,7 @@ import type { Loan, Motions } from '../../values/motion/motions.js';
 import { type Built, builtOf, intosOf, type Scratch } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
 import { type AxisWeights, axisWeights } from '../fold/vec/axes.js';
+import { rotationsOf } from '../fold/vec/members.js';
 import { begunEarly, type Cut, within } from '../history/seek/cut.js';
 import type { SeekEffects } from '../history/seek/effects.js';
 import type { Leavings } from '../history/seek/leavings.js';
@@ -266,6 +267,8 @@ export class Voice<I, O> {
   readonly lerps: Channel<unknown>['lerp'][];
   /** Per keyed channel, the in-place form of the lerp its stops take, where it has one. */
   readonly intos: ReturnType<typeof intosOf> | undefined;
+  /** Per keyed channel of a retarget, the first axis of each rotation it holds. */
+  readonly rotations: (readonly number[])[] | undefined;
   /**
    * The arrays keyed reads interpolate into: one set for the voice, not one per subject, since 10k
    * subjects' worth of long-lived arrays costs more in cache misses than allocating them did.
@@ -824,6 +827,10 @@ export class Voice<I, O> {
           this.slots.map((slot) => channels[slot] as Channel<unknown>),
         )
       : undefined;
+    this.rotations =
+      this.built !== null && spec.from === 'current'
+        ? this.slots.map((slot) => rotationsOf(channels[slot] as Channel<unknown>))
+        : undefined;
     this.ease = fade.ease === undefined ? undefined : curve(fade.ease);
     this.passes = passesOf(spec.loop);
     const owns = patch === ownerPatch;
