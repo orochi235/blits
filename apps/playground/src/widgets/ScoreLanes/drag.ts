@@ -135,10 +135,7 @@ export function hatchOf(c: Clip): Hatch {
 
 /** Whether `c` can be grouped with `o`: another lane's clip, not skipped or in its group already. */
 export const canGroup = (c: Clip, o: Clip): boolean =>
-  !c.skipped &&
-  !o.skipped &&
-  o.lane !== c.lane &&
-  (c.group === undefined || o.group !== c.group);
+  !c.skipped && !o.skipped && o.lane !== c.lane && (c.group === undefined || o.group !== c.group);
 
 /** Dropping clip `id` on `lane`'s label groups it with that lane's first clip. */
 export function groupDrop(clips: readonly Clip[], id: string, lane: number): ClipEdit | null {
