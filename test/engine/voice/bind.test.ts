@@ -134,21 +134,28 @@ it('drops voices restored by seeking before an earlier binding drop', () => {
 
 it('retries a binding drop whose first cut threw', () => {
   let fail = false;
-  const m = mix<object, Pose>(K, {
-    reduce: () => {
-      if (fail) {
-        fail = false;
-        throw new Error('reduce failed');
-      }
-      return false;
-    },
-  });
+  const ease = (t: number) => {
+    if (fail) {
+      fail = false;
+      throw new Error('ease failed');
+    }
+    return t;
+  };
+  const m = mix<object, Pose>(K);
   const self = bind(m, {});
   m.sync(0);
-  const a = self.cue({ patch: push(1), loop: true });
+  const a = self.cue({ patch: push(1), loop: true, fade: { ease } });
   const b = self.cue({ patch: push(2), loop: true });
+  // Faded again while still climbing back, so cutting it reads its climb through `ease`.
+  a.fade({ over: 100 });
+  m.sync(50);
+  a.rise({ over: 100 });
+  m.sync(60);
+  a.fade({ over: 100 });
+  m.sync(70);
   fail = true;
-  expect(() => self.drop()).toThrow('reduce failed');
+  expect(() => self.drop()).toThrow('ease failed');
+  expect(b.state).toBe('live');
   self.drop();
   expect([a.state, b.state]).toEqual(['done', 'done']);
 });
