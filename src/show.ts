@@ -358,7 +358,11 @@ export function play<I, O, H = unknown>(
       if (cues.length === 0) owner.fade({ over: 0 });
       return played;
     } catch (e) {
-      owner.fade({ over: 0 });
+      try {
+        owner.fade({ over: 0 });
+      } catch {
+        // What stopped the show is what its caller has to hear of, not what its cleanup met after it.
+      }
       throw e;
     }
   });

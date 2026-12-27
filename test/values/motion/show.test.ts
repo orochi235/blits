@@ -377,6 +377,34 @@ describe('a show', () => {
     expect(at(n, 50)).toEqual([0, 0, 0]);
   });
 
+  it('drops what a throwing kind left while the mix’s reduce callback throws', () => {
+    let lost = false;
+    const m = make({
+      reduce: () => {
+        if (lost) throw new Error('no media query');
+        return false;
+      },
+    });
+    const plain = m.cue({ patch: patch(1000, () => ({ c: 1 }), { writes: ['c'] }) });
+    expect(() =>
+      play(
+        m,
+        { cues: [{ kind: 'long' }, { kind: 'boom' }] },
+        {
+          long: flat('a', 1000),
+          boom: () => {
+            lost = true;
+            throw new Error('boom');
+          },
+        },
+      ),
+    ).toThrow('boom');
+    // A drop at once has no length to ask about, so a voice's own goes through too.
+    plain.fade({ over: 0 });
+    lost = false;
+    expect(at(m, 10)).toEqual([0, 0, 0]);
+  });
+
   it('keeps the weight a kind gave a muted cue, for its unmute', () => {
     const m = make();
     const h = play(
