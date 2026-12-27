@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- The panel shows picking armed whenever it is, though the app's `labelOf` throws or turns picking off as it is armed.
+  A throw left the page taking clicks with no panel told of it, and a disarm left the button on with nothing armed.
 - The scrub bar goes back to the page's own time when a `wireSource` is refreshed with a seek still unanswered. A seek
   lost while the connection was down left the bar at a time the page never went to.
 - Pressing the pick button again before the page answers the first press cancels it, and the button shows at once what

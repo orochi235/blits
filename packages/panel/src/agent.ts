@@ -409,8 +409,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       return live.find((x) => knows(x, subject))?.id;
     },
     arming: (on) => {
-      if (on) sendSubjects();
+      // First: the app's `labelOf` runs in the refresh, and can throw or disarm.
       emit(arming(on));
+      if (on) sendSubjects();
     },
     picked: (s, e) => {
       if (curId !== e) {

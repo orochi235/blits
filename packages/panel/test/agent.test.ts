@@ -865,3 +865,35 @@ it("says which of the picked subject's channels the panel read, channel by chann
     expect(drain()).toEqual(panel);
   });
 });
+
+it('says whether picking is armed though the labels it refreshes throw or disarm', () => {
+  let onLabel = () => {};
+  const m = mix<unknown, Pose>(K, {
+    name: 'agent-arm-label',
+    labelOf: () => {
+      onLabel();
+      return 's';
+    },
+  });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: ['s'] });
+  const { a, last } = setup({ pick: () => 's' });
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-arm-label')?.id as number;
+  a.send({ kind: 'mix', id });
+  const click = () =>
+    document.body.dispatchEvent(
+      new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }),
+    );
+  onLabel = () => {
+    throw new Error('label');
+  };
+  expect(() => a.send({ kind: 'arm', on: true })).toThrow('label');
+  expect(last('arming')?.on).toBe(true);
+  onLabel = () => {};
+  expect(click()).toBe(false);
+  expect(last('arming')?.on).toBe(false);
+  onLabel = () => a.send({ kind: 'arm', on: false });
+  a.send({ kind: 'arm', on: true });
+  expect(last('arming')?.on).toBe(false);
+  expect(click()).toBe(true);
+});
