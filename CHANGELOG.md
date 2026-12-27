@@ -183,6 +183,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - **A reflecting glide read as it meets a wall has turned back from it.** A `glide` with `edge: { reflect }` could be at a wall still moving into it, by a rounding in how many walls it had met, and a push that took its velocity there set off the wrong way.
 
+- **An undamped spring still at one moment of its swing lands there.** Where its distance and speed come within `settle` together at a single phase, or several axes do, `solveSpring`'s `landsIn` could round past it and answer Infinity.
+
 ## 3.1.1
 
 ### Fixed

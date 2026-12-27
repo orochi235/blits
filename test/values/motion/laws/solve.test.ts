@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../../src/engine/fold/channels.js';
 import { closed, UNDER } from '../../../../src/values/motion/laws/closed.js';
+import { stillLengthPhase } from '../../../../src/values/motion/laws/landing-bound.js';
 import { solveSpring } from '../../../../src/values/motion/laws/solve.js';
 
 interface Pose {
@@ -207,6 +208,81 @@ it('lands in the first narrow length-settle window of an undamped spring', () =>
   expect(run.at(785, x, v)).toBe(false);
   expect(run.at(250 * Math.PI, x, v)).toBe(true);
   expect([x[0], v[0]]).toEqual([0, 0]);
+});
+
+describe('an undamped spring still at one phase alone', () => {
+  const ends = (ms: number, opts: Parameters<typeof solveSpring>[0]) => {
+    const run = solveSpring({ damping: 0, ...opts });
+    const n = opts.to.length;
+    const x = new Float64Array(n);
+    const v = new Float64Array(n);
+    expect(run.landsIn(0)).toBeCloseTo(ms, 6);
+    expect(run.at(ms - 0.001, x, v)).toBe(false);
+    expect(run.at(ms + 0.001, x, v)).toBe(true);
+    expect([...x]).toEqual([...opts.to]);
+  };
+
+  it('lands there though its two limits round past each other', () => {
+    ends(6283.185307179586, {
+      from: [-8],
+      to: [0],
+      velocity: [-0.5],
+      stiffness: 0.0625,
+      settle: 2,
+    });
+    ends((Math.asin(0.8) / 3) * 1000, {
+      from: [-1],
+      to: [0],
+      velocity: [-9],
+      stiffness: 9,
+      settle: 3,
+      settleBy: 'length',
+    });
+  });
+
+  it('finds the one phase of a length settle it is released at', () => {
+    // Its distance and speed are both exactly the settle, which the scaled squares round apart.
+    expect(stillLengthPhase(3, 15, 1, [-15], [-15])).toBeCloseTo(0, 12);
+  });
+
+  it('lands where the windows of several axes meet at one phase', () => {
+    // Each is still at 45 degrees of its swing alone, whichever of its two windows that is.
+    for (const at of [0.1, 0.7, 1.3, 2, 3]) {
+      const from: number[] = [];
+      const velocity: number[] = [];
+      for (const k of [1, 3, 5, 7]) {
+        const phase = at + (k * Math.PI) / 4;
+        from.push(Math.SQRT2 * Math.cos(phase));
+        velocity.push(Math.SQRT2 * Math.sin(phase));
+      }
+      const run = solveSpring({
+        from,
+        to: [0, 0, 0, 0],
+        velocity,
+        stiffness: 1,
+        damping: 0,
+        settle: 1,
+      });
+      expect(run.landsIn(0)).toBeCloseTo((at % (Math.PI / 2)) * 1000, 6);
+    }
+  });
+
+  it('never lands where the limits miss by more than rounding', () => {
+    const over = Math.SQRT2 * (1 + 1e-9);
+    for (const settleBy of ['axis', 'length'] as const)
+      for (const phase of [0, 0.3, 1, 2]) {
+        const run = solveSpring({
+          from: [over * Math.cos(phase)],
+          to: [0],
+          velocity: [over * Math.sin(phase)],
+          stiffness: 1,
+          damping: 0,
+          settle: 1,
+          settleBy,
+        });
+        expect(run.landsIn(0)).toBe(Infinity);
+      }
+  });
 });
 
 describe('the first still time of a damped spring', () => {
