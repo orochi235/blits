@@ -269,3 +269,22 @@ it('refuses to cue a copied wave whose kit is not the mix’s, whichever kit the
   m.sync(100);
   expect(m.probe({}).x).toBe(1.25);
 });
+
+it('reads a copy’s options once for each copy, when it is first cued or called', () => {
+  const p = wave<unknown, Bob>(1000, { shape: 'square', depth: { x: 1 } });
+  const shared = { shape: 'square' as const, depth: { x: 2 } };
+  const cued = { ...p, wave: shared };
+  const called = { ...p, wave: shared };
+  const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
+  m.cue({ patch: cued, start: 0 });
+  expect(read(called, 0).x).toBe(2);
+  shared.depth.x = 5;
+  const later = { ...p, wave: shared };
+  m.sync(100);
+  expect(m.probe({}).x).toBe(2);
+  expect(read(cued, 0).x).toBe(2);
+  expect(read(called, 0).x).toBe(2);
+  // One made over a patch, as `checkPatch` watches it, plays that patch's own reading.
+  expect(read(Object.create(cued), 0).x).toBe(2);
+  expect(read(later, 0).x).toBe(5);
+});

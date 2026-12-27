@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Two copies of a `wave` that share one options object each play what it held when they were first cued or called.** An
+  object edited between two cues played its older depths for the second as well.
+
 - **A child whose clock is written often keeps when it first read a time that the first of two seeks of its owner in one frame
   took it past.** Once its older clocks were let go of, a subject whose `stagger` fell there was dated from later.
 

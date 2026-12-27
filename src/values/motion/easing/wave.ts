@@ -76,6 +76,7 @@ export interface WavePlan {
 /** A wave's options as a patch carries them. */
 type Taken<O> = NonNullable<Patch<unknown, O>['wave']>;
 
+/** Each patch's plan, by the patch: two that share one options object each read it for themselves. */
 const plans = new WeakMap<object, WavePlan>();
 
 /** Refuses a depth the wave would leave out: one for a symbol, or one its map only inherits. */
@@ -89,40 +90,52 @@ function checkNames(depth: object): void {
 }
 
 function planOf<O>(opts: Taken<O>): WavePlan {
-  let plan = plans.get(opts);
-  if (plan === undefined) {
-    // Checked here rather than in `wave`, since a copy of a patch brings options of its own.
-    const { cycles = 1, phase = 0 } = opts;
-    if (!Number.isFinite(cycles)) refuse('wave', 'cycles', 'finite', cycles);
-    if (!(phase >= 0 && phase <= 1)) refuse('wave', 'phase', 'from 0 to 1', phase);
-    const depth: Record<string, number | undefined> = opts.depth;
-    checkNames(depth);
-    const entries = Object.entries(ownNamed(depth)).filter(
-      (entry): entry is [string, number] => entry[1] !== undefined,
-    );
-    for (const [channel, d] of entries)
-      if (!Number.isFinite(d)) refuse('wave', `depth.${channel}`, 'finite', d);
-    const writes = entries.map(([channel]) => channel);
-    const kit = opts.kit as Partial<Record<string, Channel<unknown>>> | undefined;
-    const channels = writes.map((c) => kit?.[c]);
-    plan = {
-      shape: opts.shape ?? 'sine',
-      cycles,
-      start: phase,
-      writes,
-      depths: entries.map(([, depth]) => depth),
-      rests: channels.map((c) => (typeof c?.rest === 'number' ? c.rest : 0)),
-      channels,
-    };
-    plans.set(opts, plan);
-  }
+  // Checked here rather than in `wave`, since a copy of a patch brings options of its own.
+  const { cycles = 1, phase = 0 } = opts;
+  if (!Number.isFinite(cycles)) refuse('wave', 'cycles', 'finite', cycles);
+  if (!(phase >= 0 && phase <= 1)) refuse('wave', 'phase', 'from 0 to 1', phase);
+  const depth: Record<string, number | undefined> = opts.depth;
+  checkNames(depth);
+  const entries = Object.entries(ownNamed(depth)).filter(
+    (entry): entry is [string, number] => entry[1] !== undefined,
+  );
+  for (const [channel, d] of entries)
+    if (!Number.isFinite(d)) refuse('wave', `depth.${channel}`, 'finite', d);
+  const writes = entries.map(([channel]) => channel);
+  const kit = opts.kit as Partial<Record<string, Channel<unknown>>> | undefined;
+  const channels = writes.map((c) => kit?.[c]);
+  return {
+    shape: opts.shape ?? 'sine',
+    cycles,
+    start: phase,
+    writes,
+    depths: entries.map(([, depth]) => depth),
+    rests: channels.map((c) => (typeof c?.rest === 'number' ? c.rest : 0)),
+    channels,
+  };
+}
+
+/** The plan of a patch `wave` made, read from its options on first ask, or undefined for any other patch. */
+export function wavePlanOf(patch: object): WavePlan | undefined {
+  const held = plans.get(patch);
+  if (held !== undefined) return held;
+  const opts = (patch as { wave?: Taken<unknown> }).wave;
+  if (opts == null) return undefined;
+  const holder = holderOf(patch);
+  const plan = plans.get(holder) ?? planOf(opts);
+  plans.set(holder, plan);
+  plans.set(patch, plan);
   return plan;
 }
 
-/** The plan of a patch `wave` made, or undefined for any other patch. */
-export function wavePlanOf(patch: object): WavePlan | undefined {
-  const opts = (patch as { wave?: Taken<unknown> }).wave;
-  return opts === undefined ? undefined : planOf(opts);
+/** The object whose own field is `patch.wave`: another patch, where this one is made over it. */
+function holderOf(patch: object): object {
+  for (let o: object | null = patch; o !== null; o = Object.getPrototypeOf(o)) {
+    const field = Object.getOwnPropertyDescriptor(o, 'wave');
+    // A getter on a class answers for each patch made of it.
+    if (field !== undefined) return 'value' in field ? o : patch;
+  }
+  return patch;
 }
 
 /**
@@ -147,7 +160,7 @@ export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, 
     duration,
     // A copy of the patch carries this `at` with a `wave` of its own, which it is read by.
     function at(this: Patch<I, O, void>, phase) {
-      const plan = this?.wave == null || this.wave === opts ? own : planOf(this.wave);
+      const plan = this?.wave == null || this.wave === opts ? own : (wavePlanOf(this) as WavePlan);
       const unit = waveAt(plan.shape, phase * plan.cycles + plan.start);
       const out: Record<string, number> = {};
       for (let i = 0; i < plan.writes.length; i++)
@@ -160,5 +173,7 @@ export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, 
     },
     { writes: own.writes as Patch<I, O>['writes'][number][] },
   );
-  return { ...made, kit, wave: opts };
+  const p: Patch<I, O, void> = { ...made, kit, wave: opts };
+  plans.set(p, own);
+  return p;
 }
