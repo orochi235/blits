@@ -21,6 +21,8 @@ section here.
   was asked for. Over a slow connection both presses armed picking.
 - Closing or collapsing a panel turns off a pick it armed while its opening state was still arriving. The page was
   left taking clicks.
+- The note over a held mix that has never synced no longer offers stepping while the step button is off, with an agent
+  that leaves out `canStep`.
 
 ## 3.1.1
 

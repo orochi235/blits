@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useStat
 import type { Command, HoldInfo, MixInfo, Source } from '../protocol.js';
 import { Samples } from '../store.js';
 import { ask, disarm, follow, heard, leave } from './arm.js';
-import { Clock, GridSelect, RateSelect, useScrub } from './Clock.js';
+import { Clock, GridSelect, RateSelect, steppable, useScrub } from './Clock.js';
 import { Plots } from './Plots.js';
 import { usePlace } from './place.js';
 import { Side, useOutline } from './Side.js';
@@ -223,10 +223,7 @@ function Notes({ mix, hold }: { mix: MixInfo; hold: HoldInfo }) {
   const h = mix.history;
   const duration =
     h === null ? '' : h.ms < 1000 ? `${h.ms} ms` : `${Number((h.ms / 1000).toFixed(2))} s`;
-  // A free clock's reading says nothing of stepping. A held one's leaves it out only where the agent is
-  // older than the field, and there the step button is on.
-  const steps = hold.canStep ?? hold.state === 'held';
-  const held = steps
+  const held = steppable(hold)
     ? 'playback and stepping available while held'
     : 'playback available while held';
   const note =

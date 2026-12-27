@@ -197,6 +197,10 @@ describe('the scrub bar', () => {
     expect(
       (document.querySelector('button[title="step one frame"]') as HTMLButtonElement).disabled,
     ).toBe(true);
+    // Its agent says nothing of stepping, and the note must not promise it.
+    expect(document.querySelector('.bp-note')?.textContent).toBe(
+      'no history · playback available while held',
+    );
     await act(async () => root.unmount());
   });
 
