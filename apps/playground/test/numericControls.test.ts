@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 import { RulesPanel } from '@pg/app/RulesPanel';
 import { VoicePanel } from '@pg/app/VoicePanel';
+import { compile } from '@pg/blits/compile';
 import type { Voice } from '@pg/blits/composition';
 import { load } from '@pg/blits/load';
 import { act, createElement, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
-import { comp, voice } from './helpers';
+import { comp, subjects, voice } from './helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
@@ -102,6 +103,7 @@ function weighted(weight: Voice['weight']) {
       voice: v,
       comp: comp([v]),
       spanned: false,
+      placed: compile(comp([v]), subjects, { listed: false }),
       onJoin: () => {},
       onBlend: () => {},
       errors: [],

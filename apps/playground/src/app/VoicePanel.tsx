@@ -1,5 +1,6 @@
 import type { Placement } from '@msb235/blits';
 import { blendOf } from '@pg/blits/blend';
+import type { Built } from '@pg/blits/compile';
 import type { Composition, Expr, Voice } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
 import { withKey } from '@pg/blits/keyed';
@@ -241,6 +242,8 @@ export interface VoicePanelProps {
   comp: Composition;
   /** Under a span, which places it: no start of its own, and hints for the span's fit. */
   spanned: boolean;
+  /** The build of `comp` that places the score. */
+  placed: Built;
   onJoin(owner: string | null): void;
   /** Blends the voice's role by a signal, or unblends it. */
   onBlend(by: Expr | undefined): void;
@@ -271,6 +274,7 @@ export function VoicePanel(p: VoicePanelProps) {
           x: v,
           comp: p.comp,
           spanned,
+          placed: p.placed,
           errors: p.errors,
           faultsOf: (key) => (key === v.id ? p.faults : undefined),
           blendMembers: p.blendMembers,

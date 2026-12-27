@@ -206,6 +206,7 @@ export function App() {
           voice={voice}
           group={group}
           player={player}
+          placed={built}
           subject={shown !== null ? subjects[shown] : undefined}
           live={live}
           shared={shared}

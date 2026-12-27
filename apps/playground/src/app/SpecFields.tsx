@@ -1,5 +1,6 @@
 import type { FitResult } from '@msb235/blits';
 import { placesStart } from '@pg/blits/anchor';
+import type { Built } from '@pg/blits/compile';
 import type { Composition, Group, Voice } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
 import { deleteGroup } from '@pg/blits/groupEdits';
@@ -15,7 +16,7 @@ import {
   prefFieldProps,
   RowScope,
 } from '@weasel-js/ui';
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import { useBurst } from './drafting';
 import { EaseField } from './EaseField';
 import g from './Group.module.css';
@@ -29,6 +30,8 @@ export interface Spec {
   comp: Composition;
   /** Under a span, which places it. */
   spanned: boolean;
+  /** The build that places the score, asked what blits makes of `comp` as authored. */
+  placed: Built;
   /** Every compile error of the composition. */
   errors: FieldError[];
   /** Faults by voice or group id. */
@@ -158,6 +161,34 @@ const startRow: LeafRenderer = (row) => <StartRow row={row} />;
 function StartRow({ row }: { row: LeafContext }) {
   const { spanned } = useSpec();
   return <NotedRow row={row} off={spanned ? 'a span places it' : 'its anchor places it'} />;
+}
+
+/** The freeze row, whose unset choice says what the voice or group takes from its groups instead. */
+const freezeRow: LeafRenderer = (row) => <FreezeRow row={row} />;
+
+function FreezeRow({ row }: { row: LeafContext }) {
+  const { x, placed } = useSpec();
+  const ownersFreeze = useMemo(() => {
+    const cued = placed.handles.get(x.id) ?? placed.groupHandles.get(x.id);
+    return cued && placed.mix.timing(cued).ownersFreeze;
+  }, [placed, x.id]);
+  return (
+    <Row row={row}>
+      <PropertyControl
+        kind="enum"
+        name={row.pref.name}
+        value={row.value as string}
+        options={['none', 'before', 'after', 'both'].map((value) => ({
+          value,
+          label:
+            value === 'none' && ownersFreeze !== undefined
+              ? `inherited from its group (${ownersFreeze})`
+              : value,
+        }))}
+        onChange={(freeze) => row.setValue(freeze)}
+      />
+    </Row>
+  );
 }
 
 export interface OptionalNumber {
@@ -358,7 +389,10 @@ export function sharedNodes(doc: (member: string) => string | undefined) {
       .label('fade ease')
       .render(fadeEaseRow)
       .describe(d('fade')),
-    freeze: f.enum('none', ['none', 'before', 'after', 'both']).describe(d('freeze')),
+    freeze: f
+      .enum('none', ['none', 'before', 'after', 'both'])
+      .describe(d('freeze'))
+      .render(freezeRow),
   };
 }
 

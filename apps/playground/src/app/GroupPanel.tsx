@@ -1,4 +1,5 @@
 import type { FitResult, Placement } from '@msb235/blits';
+import type { Built } from '@pg/blits/compile';
 import type { Composition, Expr, Group } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
 import { spanFault } from '@pg/blits/groupEdits';
@@ -168,6 +169,8 @@ export interface GroupPanelProps {
   comp: Composition;
   /** Under a span, which places it: no start or start anchor, and hints for the span's fit. */
   spanned: boolean;
+  /** The build of `comp` that places the score. */
+  placed: Built;
   errors: FieldError[];
   /** Faults by voice or group id. */
   faultsOf(key: string): Faults | undefined;
@@ -193,6 +196,7 @@ export function GroupPanel(p: GroupPanelProps) {
           x: g,
           comp: p.comp,
           spanned,
+          placed: p.placed,
           errors: p.errors,
           faultsOf: p.faultsOf,
           fitFaults: p.fitFaults,
