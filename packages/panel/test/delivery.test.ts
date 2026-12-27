@@ -165,7 +165,7 @@ describe("the agent's events", () => {
       };
       a.subscribe((e) => seen.push(e))();
       const last = <T extends Event['kind']>(kind: T) =>
-        seen.findLast((e): e is Extract<Event, { kind: T }> => e.kind === kind);
+        seen.filter((e): e is Extract<Event, { kind: T }> => e.kind === kind).at(-1);
       return { seen, last };
     };
     const whole = opened(() => {}).last('subjects')?.subjects ?? [];
