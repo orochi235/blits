@@ -23,6 +23,7 @@ section here.
   left taking clicks.
 - The note over a held mix that has never synced no longer offers stepping while the step button is off, with an agent
   that leaves out `canStep`.
+- Dragging the floating panel by its mix name or time no longer selects that text.
 
 ## 3.1.1
 

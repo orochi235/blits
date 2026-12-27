@@ -59,6 +59,19 @@
   flex-wrap: wrap;
 }
 
+/* A drag from the mix's name or the time would select their text too. A host's own field in the bar
+   keeps its selection, which in Safari it needs to be typed in. */
+.bp-pill,
+.bp-bar {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.bp-bar :is(input, textarea, [contenteditable]:not([contenteditable="false"])) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* A long mix name would otherwise set the select's width and push the bar's other controls out. */
 .bp-bar > select {
   min-width: 0;
@@ -232,4 +245,6 @@
 
 .bp-docked .bp-bar {
   touch-action: auto;
+  -webkit-user-select: auto;
+  user-select: auto;
 }
