@@ -517,6 +517,9 @@ DevTools extension's are in their READMEs.
 - **`keys` refuses handles on a track whose stops differ in length** (2026-12-27, the agent's call, scour `core.motion.patch`
   D44), rather than curving only the segments that fit: no segment into the odd stop has a meaning, and an option that
   cannot act is refused, as handles are under `lerpBy`. A `pace` is for every track, so it passes over such a one.
+- **A `face` channel takes no delay of its own** (2026-12-27, the agent's call, scour `core.motion.patch` D36). Its angle is the
+  way the followed track moves at each phase, so a separate delay would show a heading the subject is not traveling. An
+  equal delay, or 0, passes, so a `delayBy` that answers every channel alike still works.
 
 ## Source layout
 

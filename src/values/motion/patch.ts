@@ -126,7 +126,10 @@ export interface KeysOptions<O> {
   ease?: Easing;
   /** A curve for one channel, where it differs from the rest. */
   easeBy?: (channel: `${Exclude<keyof O, symbol>}`) => Easing | undefined;
-  /** Milliseconds one channel waits before it starts moving; it then travels in the time left. */
+  /**
+   * Milliseconds one channel waits before it starts moving; it then travels in the time left. The
+   * channel `face` writes waits as the one it follows does, so one of its own is refused.
+   */
   delayBy?: (channel: `${Exclude<keyof O, symbol>}`) => number;
   /**
    * How one channel interpolates, where it should differ from the channel's own `lerp`. A mix hands
@@ -274,8 +277,15 @@ function build<O>(
     if (face !== undefined && name === face.along)
       followed = { track, handles: all.map((pt) => handles.get(pt)) };
   }
-  if (face !== undefined && faced >= 0 && followed !== undefined)
+  if (face !== undefined && faced >= 0 && followed !== undefined) {
+    const wait = opts.delayBy?.(face.channel as Name<O>) ?? 0;
+    const { delay } = followed.track;
+    if (wait !== 0 && wait !== delay)
+      throw new Error(
+        `blits: keys delayBy gives ${face.channel} ${wait} ms, but face turns it with ${face.along}, which waits ${delay}`,
+      );
     tracks[faced] = faceTrack(face, followed.track, followed.handles, opts.kit as never);
+  }
   return { tracks, duration };
 }
 

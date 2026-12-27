@@ -25,7 +25,7 @@ import type { Track } from './patch.js';
  * @category patch
  */
 export interface KeyFace<O> {
-  /** The angle channel it writes, which no stop may key. */
+  /** The angle channel it writes, which no stop may key. It waits by `delayBy` as `along` does. */
   readonly channel: `${Exclude<keyof O, symbol>}`;
   /** The track it follows: every stop that keys it holds two numbers, x then y. */
   readonly along: `${Exclude<keyof O, symbol>}`;

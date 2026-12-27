@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Changed
 
+- **`keys` refuses a `delayBy` for the channel `face` writes that differs from the delay of the track it follows.** The angle
+  turned with that track whatever the delay said.
+
 - **`keys` refuses `handles` on a channel whose stops are not all arrays of numbers of one length.** The odd stop made the whole
   track play straight, and dropped the handles its other stops were given.
 

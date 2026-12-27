@@ -502,3 +502,23 @@ it('refuses handles on a channel whose stops are not one length, naming the stop
   const plain = curved.map(({ at, delta }) => ({ at, delta }));
   expect(() => keys<Part, P>(100, plain, { pace: 'path' })).not.toThrow();
 });
+
+it('refuses a delay for a face channel other than the one the track it follows has', () => {
+  type P = { p: number[]; r: number };
+  const stops = [
+    { at: 0, delta: { p: [0, 0] } },
+    { at: 1, delta: { p: [10, 0] } },
+  ];
+  const face = { channel: 'r', along: 'p' } as const;
+  const faced = (delayBy?: (c: 'p' | 'r') => number) =>
+    keys<Part, P>(1000, stops, { face, delayBy });
+  const says = 'keys delayBy gives r 800 ms, but face turns it with p, which waits 0';
+  expect(() => faced((c) => (c === 'r' ? 800 : 0))).toThrow(says);
+  const copy = { ...faced(), delayBy: (c: 'p' | 'r') => (c === 'r' ? 800 : 0) };
+  expect(() =>
+    mix<Part, P>(kit<P>({ p: vec([sum(), sum()]), r: sum() })).cue({ patch: copy }),
+  ).toThrow(says);
+  // The same delay for every channel, or none for this one, is the one it takes.
+  expect(() => faced(() => 800)).not.toThrow();
+  expect(() => faced((c) => (c === 'p' ? 800 : 0))).not.toThrow();
+});
