@@ -16,14 +16,26 @@ import type { Fitting } from './spans.js';
  * ran back to its start, or that starts after `local`, which only a clock gone back leaves quiet.
  * Its layout up to there was made going forward, and stands until the clock passes it again.
  */
-export function ranBackOver<I, O>(span: Voice<I, O>, local: number): boolean {
+export function ranBackOver<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, local: number): boolean {
   for (const child of (span.holding as Holding<Voice<I, O>>).children)
     if (
       child.out?.stays === true &&
-      ((child.out.back === true && !child.backs) || child.start > local)
+      ((child.out.back === true && !child.backs) || child.start > local) &&
+      child.quietAt(mix.sampled)
     )
       return true;
   return false;
+}
+
+/**
+ * Whether a child is done with its passes as its clock stands, fading, frozen or kept quiet past them.
+ * A handle's seek or rate can have put its clock back in them since the last frame, though it is not
+ * marked as playing again until the next.
+ */
+function spent<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {
+  if (child.state === 'done') return true;
+  if (child.state === 'frozen') return child.stateAt(mix.sampled) === 'frozen';
+  return child.out !== null && (child.out.stays !== true || child.quietAt(mix.sampled));
 }
 
 /**
@@ -110,21 +122,17 @@ export function lineUp<I, O>(
   waiting: Voice<I, O>[];
   seen: [Voice<I, O>, number][];
 } {
-  // A child fading, or kept quiet past its passes, has nothing left to fit.
   const live = (span.holding?.children ?? []).filter(
     (c) =>
-      c.state !== 'done' &&
-      c.state !== 'frozen' &&
-      c.out === null &&
+      !spent(mix, c) &&
       (remaining(mix, c, local, by) > 0 || (c.state === 'pending' && !begun(c, by))),
   );
+  const ranked = (a: Voice<I, O>, b: Voice<I, O>) => (a.spec.rank ?? 0) - (b.spec.rank ?? 0);
   const kids = live.filter((c) => begun(c, by));
   const floors: (number | undefined)[] = kids.map(() => undefined);
   const waiting: Voice<I, O>[] = [];
   const seen: [Voice<I, O>, number][] = [];
-  const pending = live
-    .filter((c) => !begun(c, by))
-    .sort((a, b) => (a.spec.rank ?? 0) - (b.spec.rank ?? 0));
+  const pending = live.filter((c) => !begun(c, by)).sort(ranked);
   const chained = (span.fitting as Fitting).claim.order !== 'together';
   for (const c of pending) {
     const e = c.spec.earliest;
@@ -271,7 +279,7 @@ export function trialFit<I, O>(
     inFitFrame(mix.transport.seq, () => {
       for (let s: Voice<I, O> | null = span; s?.fitting && s.state !== 'done'; s = s.owner) {
         const local = clockOf(s, mix.sampled);
-        if (ranBackOver(s, local)) return;
+        if (ranBackOver(mix, s, local)) return;
         const planned = planFit(mix, s, local, Number.NEGATIVE_INFINITY);
         trials.push({ span: s.id, planned: planned as Planned<unknown, unknown> });
         const end = endBy(s, planned, local);

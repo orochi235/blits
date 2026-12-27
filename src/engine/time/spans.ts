@@ -111,7 +111,7 @@ export function refit<I, O>(
 function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical: boolean): void {
   const fitting = span.fitting as Fitting;
   const local = clockOf(span, from, historical);
-  if (ranBackOver(span, local)) return;
+  if (ranBackOver(mix, span, local)) return;
   const by = from < mix.sampled ? local : Number.NEGATIVE_INFINITY;
   const { kids, waiting, seen, claim, claims, plan, fell } = planFit(mix, span, local, by);
   // Only once the fit has answered: after one that throws, the next sync still finds the floor moved.

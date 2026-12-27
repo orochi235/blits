@@ -36,6 +36,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A sibling cued just after a `seek` puts a finished child back in its passes waits for that child.** A child frozen at its end, or kept
+  quiet past it under history, still counted as done until the next frame, so the sibling started alongside it.
+
 - **Four fixes to reading back what a store 2.0.0 wrote.** Going back to controls from before the first clock the store kept no longer throws.
   A rate change is no longer taken for a seek, which put a voice's marks elsewhere. A read from before a child's rate was written, on an
   owner's earlier pass, gets the rate it had then. State a `seek` with `state: 'keep'` sent back starts afresh past where it landed.
