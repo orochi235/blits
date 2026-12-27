@@ -67,7 +67,9 @@ Settled from the code, all 2026-11-25:
   as any owner is. It costs history-less back reads, which refuse owners and anchors; a read ahead
   (what x-pcb and x-xstitch do: `sync(0)`, then `project(ms)`) works through both.
 - **A cue has a `name`.** Without one nothing could anchor to it. Of a cue its kind made several
-  voices for, only the first carries the name, so anchors and `marks` see one voice per cue.
+  voices for, a boundary around them all carries the name, so an anchor to it reads the last layer's
+  marks: `{ after: 'intro' }` starts once every layer has left. A layer keeps the name its kind gave
+  it, unless a cue of the show has that name, and an anchor to it means that layer alone.
 - **A kind cue's end is placed, and its `fade.out` ends there**, as x-pcb's ramp out does and as
   blits' `Placement.end` does. `length` places it after the start (an anchored start shifted by
   `length`, which every anchor form allows); `end` places it outright. With neither, the cue lasts
