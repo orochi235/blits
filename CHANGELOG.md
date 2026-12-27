@@ -16,6 +16,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   probe could read, and a voice cued in a role of that name read as one more member of the blend. `OutlineVoice.blend` is the same
   number for every member of one blend and different for any other, so group a blend's members by it.
 
+- **A `remap` with `length: 0` over a window that moves throws.** A length of 0 has no end, so the voice held the window's first time
+  forever and never reached its last. Give it a length above 0. A window of one time still takes 0, given or by default.
+
 ### Changed
 
 - **A `fling` captures the pointer once it has moved 4 px along its axis, not on the press.** A link or button inside the target never

@@ -35,6 +35,11 @@ export function remapFor(remap: Remap, duration: number, owner: boolean): Remapp
     throw new RangeError(
       `blits: a remap's length is a finite number of ms, 0 or more, not ${length}`,
     );
+  // A pass of 0 ms has no phase, and the clock takes a duration of 0 for one with no end.
+  if (length === 0 && from !== to && !owner)
+    throw new RangeError(
+      `blits: a remap's length of 0 is only for a window of one time, which it holds, not [${from}, ${to}]`,
+    );
   const ease = remap.curve === undefined || remap.curve === 'linear' ? null : curve(remap.curve);
   if (owner) forward(from, to, length, ease);
   return { from, to, length, curve: ease };

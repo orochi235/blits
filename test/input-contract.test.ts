@@ -21,9 +21,11 @@ import {
   norm,
   overlay,
   patch,
+  remapLength,
   scale,
   slew,
   solveSpring,
+  sourceAt,
   spring,
   sum,
   ticker,
@@ -269,6 +271,21 @@ const rows: [string, () => unknown, string][] = [
     'track ms',
     () => track({ ms: 0 }),
     'a track takes a positive, finite ms and a stop of 0 or more',
+  ],
+  [
+    'remap length 0 over a window that moves',
+    cue({ remap: { window: [20, 60], length: 0 } }),
+    "a remap's length of 0 is only for a window of one time, which it holds, not [20, 60]",
+  ],
+  [
+    'remap length 0 over a backward window, in sourceAt',
+    () => sourceAt({ window: [60, 20], length: 0 }, 0, 100),
+    "a remap's length of 0 is only for a window of one time, which it holds, not [60, 20]",
+  ],
+  [
+    'remap length 0 over the whole pass, in remapLength',
+    () => remapLength({ length: 0 }, 100),
+    "a remap's length of 0 is only for a window of one time, which it holds, not [0, 100]",
   ],
   ['track axes', () => track({ axes: 0 }), 'a track takes a whole number of axes, 1 or more'],
 ];

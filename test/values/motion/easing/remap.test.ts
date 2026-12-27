@@ -74,6 +74,11 @@ describe('a voice remap', () => {
     n.cue({ patch: line, start: 0, loop: true, remap: { window: [250, 250], length: 100 } });
     expect(x(n, 30)).toBe(250);
     expect(x(n, 5000)).toBe(250);
+    for (const length of [undefined, 0]) {
+      const h = made();
+      h.cue({ patch: line, start: 0, remap: { window: [250, 250], ...(length === 0 && { length }) } });
+      expect(x(h, 5000)).toBe(250);
+    }
   });
 
   it('runs at its rate through the window, and its pass length sets its passes', () => {

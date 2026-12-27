@@ -529,6 +529,9 @@ DevTools extension's are in their READMEs.
   D43, D44): what a voice leaves `from: 'current'` is what the host was shown, and a host shown one column was
   shown nothing of the others, so those come from this frame's fold. `Probes` keeps when each was pulled, apart
   from the rows a probe writes, so a probe costs what it did.
+- **A remap of length 0 over a window that moves is refused** (2026-12-27, scour `core.motion.easing.easing` D49): jumping
+  straight to `to` was the other choice. A duration of 0 means endless throughout the engine, and a loop of 0 ms passes has no
+  pass or phase to read. A window of one time keeps its length of 0, as the hold it is.
 
 ## Source layout
 
