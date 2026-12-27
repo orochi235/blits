@@ -1,15 +1,9 @@
 import { numericOf } from '../../engine/fold/channels.js';
 import { refuse } from '../../refuse.js';
 import type { Channel } from '../../types.js';
-import {
-  type KeyHandles,
-  type KeyPath,
-  pathOf,
-  placeOnPath,
-  still,
-  tangentAt,
-} from './key-path.js';
-import { locate } from './key-segment.js';
+import { type KeyLeaving, pathOn } from './key-bend.js';
+import { type KeyHandles, type KeyPath, pathOf, still, tangentAt } from './key-path.js';
+import { AT, authored, NOTHING, place, seg } from './key-segment.js';
 import type { Track } from './patch.js';
 
 /**
@@ -20,7 +14,8 @@ import type { Track } from './patch.js';
  * unit, so `rotate="auto-reverse"` is half a turn. It follows the path's shape, curved by
  * {@link Keyframe.handles | handles} and paced by {@link KeysOptions.pace | pace}, not its speed:
  * an easing does not turn it. Where the path stands still, it keeps the last direction it had,
- * or the first it will have before it moves. A `from: 'current'` start does not turn it.
+ * or the first it will have before it moves. A `from: 'current'` start does not turn it: until the
+ * subject reaches the first stop, it faces as the stops alone would have it.
  *
  * @category patch
  */
@@ -51,6 +46,8 @@ export interface KeyFace<O> {
 /** What a face track reads: the track it follows, and the angle's unit and offset. */
 export interface Face {
   along: Track;
+  /** The followed track's index among the patch's. */
+  at: number;
   path: KeyPath;
   /** A full turn in the angle's unit. */
   turn: number;
@@ -93,6 +90,7 @@ export function checkFace<O>(
 export function faceTrack<O>(
   face: KeyFace<O>,
   along: Track,
+  at: number,
   handles: readonly (KeyHandles | undefined)[],
   kit: Partial<Record<string, Channel<unknown>>> | undefined,
 ): Track {
@@ -118,6 +116,7 @@ export function faceTrack<O>(
     numbers: null,
     face: {
       along,
+      at,
       path,
       turn: (channel === undefined ? undefined : numericOf(channel)?.turn) ?? 360,
       offset: face.offset ?? 0,
@@ -127,41 +126,35 @@ export function faceTrack<O>(
 
 const way = [0, 0];
 
-/** The angle a face track writes at `phase`, its own delay already applied. */
-export function faceAt(face: Face, phase: number): number {
-  const d = directionAt(face, phase);
+/**
+ * The angle a face track writes at `phase`, its own delay already applied: `base` is where the track
+ * it follows leaves from, and `path` the one it travels from there.
+ */
+export function faceAt(
+  face: Face,
+  phase: number,
+  base: unknown,
+  leaving: KeyLeaving | undefined,
+): number {
+  const d = directionAt(face, phase, base, pathOn(face.along, base, leaving, face.at));
   const angle = still(d)
     ? 0
     : (Math.atan2(d[1] as number, d[0] as number) * face.turn) / (2 * Math.PI);
   return angle + face.offset;
 }
 
-/** Which way the track a face follows heads at `phase`: see `KeyFace` where it stands still. */
-function directionAt(face: Face, phase: number): number[] {
-  const { along, path } = face;
-  const all = along.all;
-  const n = all.length;
-  if (path.pace === 'path') {
-    const { k, f } = placeOnPath(
-      path,
-      n,
-      (all[0] as { at: number }).at,
-      all[n - 1]?.at ?? 0,
-      phase,
-    );
-    if (k > 0 && !still(spanWay(face, k, f))) return way;
-    return around(face, k > 0 ? k : 1, k > 0);
-  }
-  const lo = locate(along.ats, 0, 1, n, phase);
-  if (lo < 0) return around(face, 1, false);
-  if (lo >= n) return around(face, n - 1, true);
-  const b = all[lo] as { at: number; ease?: (u: number) => number };
+/**
+ * Which way the track a face follows heads at `phase`, on the segment its value is on there: see
+ * `KeyFace` where it stands still. Leaving a base, it heads as the stops alone would have it.
+ */
+function directionAt(face: Face, phase: number, base: unknown, path: KeyPath | null): number[] {
+  const found = place(face.along, path, phase, base);
+  if (found === NOTHING || seg.k === 0) return around(face, 1, false);
+  const k = seg.k + authored(face.along, base);
+  if (k < 1) return around(face, 1, false);
   // At a stop it keeps the way it came in.
-  if (phase === b.at) return around(face, lo, true);
-  const aAt = (all[lo - 1] as { at: number }).at;
-  const u = (phase - aAt) / (b.at - aAt);
-  if (!still(spanWay(face, lo, b.ease ? b.ease(u) : u))) return way;
-  return around(face, lo, true);
+  if (found === AT || still(spanWay(face, k, seg.eased))) return around(face, k, true);
+  return way;
 }
 
 /** Segment `k`'s direction `eased` of the way along, into `way`. */

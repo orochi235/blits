@@ -13,17 +13,10 @@ import type {
   Velocities,
 } from '../../types.js';
 import { type Curve, curve, startSlope } from './easing/easing.js';
-import { bendKey, derivativeAt, type KeyDerivatives, type Lerp } from './key-bend.js';
+import { bendKey, derivativeAt, type KeyLeaving, type Lerp, pathOn } from './key-bend.js';
 import { checkFace, type Face, faceAt, faceTrack, type KeyFace } from './key-face.js';
-import {
-  alongPath,
-  alongSpan,
-  type KeyHandles,
-  type KeyPace,
-  type KeyPath,
-  pathOf,
-} from './key-path.js';
-import { AT, NOTHING, seg, segment, shifted } from './key-segment.js';
+import { alongSpan, type KeyHandles, type KeyPace, type KeyPath, pathOf } from './key-path.js';
+import { AT, authored, NOTHING, place, seg, shifted } from './key-segment.js';
 
 /** A channel's name as an object's keys give it: a string, where `O` names it by a number too. */
 type Name<O> = `${Exclude<keyof O, symbol>}`;
@@ -202,6 +195,8 @@ export interface Track {
 export interface Built {
   tracks: Track[];
   duration: number;
+  /** Whether any track travels a path. */
+  paths: boolean;
 }
 
 function build<O>(
@@ -215,7 +210,7 @@ function build<O>(
   const face = opts.face;
   if (face !== undefined) checkFace(face, stops, writes);
   let faced = -1;
-  let followed: { track: Track; handles: (KeyHandles | undefined)[] } | undefined;
+  let followed: { track: Track; at: number; handles: (KeyHandles | undefined)[] } | undefined;
   for (const channel of writes as readonly (keyof O)[]) {
     const name = String(channel) as Name<O>;
     if (face !== undefined && name === face.channel) {
@@ -264,7 +259,7 @@ function build<O>(
       lerp,
       standaloneLerp: opts.kit?.[channel]?.lerp as Lerp | undefined,
       path:
-        lerp === undefined && all.length > 1
+        lerp === undefined
           ? pathOf(
               all.map((pt) => pt.value),
               all.map((pt) => handles.get(pt)),
@@ -282,7 +277,7 @@ function build<O>(
     };
     tracks.push(track);
     if (face !== undefined && name === face.along)
-      followed = { track, handles: all.map((pt) => handles.get(pt)) };
+      followed = { track, at: tracks.length - 1, handles: all.map((pt) => handles.get(pt)) };
   }
   if (face !== undefined && faced >= 0 && followed !== undefined) {
     const wait = opts.delayBy?.(face.channel as Name<O>) ?? 0;
@@ -291,9 +286,15 @@ function build<O>(
       throw new Error(
         `blits: keys delayBy gives ${face.channel} ${wait} ms, but face turns it with ${face.along}, which waits ${delay}`,
       );
-    tracks[faced] = faceTrack(face, followed.track, followed.handles, opts.kit as never);
+    tracks[faced] = faceTrack(
+      face,
+      followed.track,
+      followed.at,
+      followed.handles,
+      opts.kit as never,
+    );
   }
-  return { tracks, duration };
+  return { tracks, duration, paths: tracks.some((t) => t.path !== null) };
 }
 
 /** Throws where a channel given handles has a stop its path cannot pass through. */
@@ -350,10 +351,9 @@ function read(
   span: number,
   into: LerpInto | undefined,
   reuse: unknown[] | undefined,
-  starts: KeyDerivatives | undefined,
+  leaving: KeyLeaving | undefined,
   index: number,
 ): unknown {
-  if (track.face !== undefined) return faceAt(track.face, phase);
   const numbers = track.numbers;
   const by = track.lerp ?? lerp ?? track.standaloneLerp;
   if (
@@ -363,20 +363,9 @@ function read(
     (by === undefined || by === (lerpNumber as Lerp))
   )
     return readNumber(numbers, phase);
-  const path = track.path;
-  if (path !== null && path.pace === 'path' && base === undefined && slope === undefined) {
-    const all = track.all;
-    const first = (all[0] as Point).at;
-    const last = (all[all.length - 1] as Point).at;
-    return alongPath(
-      path,
-      all.map((pt) => pt.value),
-      first,
-      last,
-      phase,
-    );
-  }
-  const found = segment(track, phase, base);
+  const own = track.path;
+  const path = own === null ? null : pathOn(track, base, leaving, index);
+  const found = place(track, path, phase, base);
   if (found === NOTHING) return undefined;
   if (found === AT) return seg.a;
   const aValue = seg.a;
@@ -387,21 +376,26 @@ function read(
   const len = seg.len;
   const ease = seg.ease;
   let value: unknown;
-  if (path !== null && !first) {
+  if (path !== null) {
     value = alongSpan(path, seg.k, aValue as number[], bValue as number[], eased);
+  } else if (own !== null && !first) {
+    // Past a base that is no point of the path, the stops' own segments still follow it.
+    const k = seg.k + authored(track, base);
+    value = alongSpan(own, k, aValue as number[], bValue as number[], eased);
   } else if (into !== undefined) {
     value = into(reuse, aValue, bValue, eased);
     lastRead.wrote = value;
   } else {
     value = by ? by(aValue as never, bValue as never, eased) : interpolate(aValue, bValue, eased);
   }
-  // Leaving a retarget's base, bend the first segment so it starts at the slope the subject had:
+  // Leaving a retarget's base, bend what its easing spans so it starts at the slope the subject had:
   // add c·u(1−u)², which is 0 at both ends, flat at the end, and fixes the slope at the start.
   if (slope === undefined || !first) return value;
   const e0 = ease ? startSlope(ease) : 1;
   if (!Number.isFinite(e0)) return value;
-  const derivative = derivativeAt(starts, index, by, into, aValue, bValue);
-  return bendKey(value, slope, derivative, e0, span * len, u, value === lastRead.wrote);
+  const start = derivativeAt(leaving, index, track, base, path, by, into, aValue, bValue);
+  const fresh = path !== null || value === lastRead.wrote;
+  return bendKey(value, slope, start, e0, span * len, u, fresh);
 }
 
 /** The array the last `read` interpolated into, which only its caller's record holds. */
@@ -454,8 +448,8 @@ export function readKeys(
   slopes?: Record<string, unknown>,
   intos?: readonly (LerpInto | undefined)[],
   scratch?: Scratch,
-  /** Where the bend keeps each track's starting derivative for as long as `base` holds. */
-  starts?: KeyDerivatives,
+  /** Where each track keeps what it works out of `base`, for as long as that holds. */
+  leaving?: KeyLeaving,
 ): Record<string, unknown> {
   const duration = built.duration;
   for (let i = 0; i < built.tracks.length; i++) {
@@ -463,18 +457,23 @@ export function readKeys(
     const perMs = slopes?.[track.channel];
     const into = scratch === undefined ? undefined : intos?.[i];
     lastRead.wrote = undefined;
-    const value = read(
-      track,
-      shifted(track, phase, duration),
-      base?.[track.channel],
-      lerps?.[i],
-      duration === 0 ? undefined : perMs,
-      duration - track.delay,
-      into,
-      into === undefined ? undefined : (scratch as Scratch)[i],
-      starts,
-      i,
-    );
+    const face = track.face;
+    const at = shifted(track, phase, duration);
+    const value =
+      face !== undefined
+        ? faceAt(face, at, base?.[face.along.channel], leaving)
+        : read(
+            track,
+            at,
+            base?.[track.channel],
+            lerps?.[i],
+            duration === 0 ? undefined : perMs,
+            duration - track.delay,
+            into,
+            into === undefined ? undefined : (scratch as Scratch)[i],
+            leaving,
+            i,
+          );
     if (into !== undefined && value === lastRead.wrote)
       (scratch as Scratch)[i] = value as unknown[];
     const channel = track.channel;

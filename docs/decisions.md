@@ -520,6 +520,12 @@ DevTools extension's are in their READMEs.
 - **A `face` channel takes no delay of its own** (2026-12-27, the agent's call, scour `core.motion.patch` D36). Its angle is the
   way the followed track moves at each phase, so a separate delay would show a heading the subject is not traveling. An
   equal delay, or 0, passes, so a `delayBy` that answers every channel alike still works.
+- **A retarget keeps its path** (2026-12-27, the agent's call, scour `core.motion.patch` D29, D32, D38, and D45), rather than
+  dropping the authored pace and handles on the way from the base. The path runs from the base, with no `out` handle since
+  the stop at 0 is replaced with its own, by the first later stop's `in` handle, and is built once for each base. The bend to
+  the subject's speed spans what the easing spans, which under `pace: 'path'` is the whole path. A value and its `face` are placed
+  by one function, and until the subject reaches the first stop the face heads as the stops alone would have it. A base that
+  is no point of the path leaves by the channel's lerp, and the stops' own segments follow.
 
 ## Source layout
 

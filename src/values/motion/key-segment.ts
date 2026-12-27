@@ -1,4 +1,5 @@
 import type { Curve } from './easing/easing.js';
+import { type KeyPath, spot, spotAt } from './key-path.js';
 import type { Point, Track } from './patch.js';
 
 /** What `segment` found: nothing to read, one value, or a segment to interpolate along. */
@@ -7,9 +8,9 @@ export const AT = 1;
 export const BETWEEN = 2;
 
 /**
- * Where `segment` leaves a track's reading: the value, or the segment's two ends, how far along it
- * is before and after its easing, whether it leaves `base`, its length and its easing. Read it
- * before anything else reads a track.
+ * Where `segment` and `place` leave a track's reading: the value, or the segment's two ends, how far
+ * along it is, and the easing that says so, with the progress and phase that easing runs over and
+ * whether it leaves `base`. Read it before anything else reads a track.
  */
 export const seg = {
   a: undefined as unknown,
@@ -19,7 +20,7 @@ export const seg = {
   first: false,
   len: 0,
   ease: undefined as Curve | undefined,
-  /** The index in the track's `all` of the stop the segment ends at. */
+  /** The stop read or the segment ends at, from 0: an index in the track's `all`, or with a base, 0 for that and then its `tail`. */
   k: 0,
 };
 
@@ -92,18 +93,21 @@ export function segment(track: Track, phase: number, base: unknown): number {
     lo = locate(track.ats, 0, 1, n, phase);
     if (lo === -2) return NOTHING;
     if (lo === -1 || lo === n) {
-      seg.a = (pts[lo === -1 ? 0 : n - 1] as Point).value;
+      seg.k = lo === -1 ? 0 : n - 1;
+      seg.a = (pts[seg.k] as Point).value;
       return AT;
     }
   } else {
     // Stop 0 is `base`, at phase 0, and stop k is the tail's k - 1.
     const n = pts.length + 1;
     if (phase <= 0) {
+      seg.k = 0;
       seg.a = base;
       return AT;
     }
     const last = pts[pts.length - 1] as Point | undefined;
     if (last === undefined || phase >= last.at) {
+      seg.k = n - 1;
       seg.a = last === undefined ? base : last.value;
       return AT;
     }
@@ -112,6 +116,7 @@ export function segment(track: Track, phase: number, base: unknown): number {
   }
   const b = pts[lo - o] as Point;
   if (phase === b.at) {
+    seg.k = lo;
     seg.a = b.value;
     return AT;
   }
@@ -126,6 +131,49 @@ export function segment(track: Track, phase: number, base: unknown): number {
   seg.first = lo - 1 < o;
   seg.len = b.at - aAt;
   seg.ease = b.ease;
-  seg.k = lo - o + (o === 0 ? 0 : track.all.length - pts.length);
+  seg.k = lo;
+  return BETWEEN;
+}
+
+/** The value of the stop at index `k`, counted as `seg.k` is. */
+export function stopAt(track: Track, base: unknown, k: number): unknown {
+  if (base === undefined) return (track.all[k] as Point).value;
+  return k === 0 ? base : (track.tail[k - 1] as Point).value;
+}
+
+/** What turns an index counted as `seg.k` is into one in the track's `all`. */
+export function authored(track: Track, base: unknown): number {
+  return base === undefined ? 0 : track.all.length - track.tail.length - 1;
+}
+
+/**
+ * Finds where one track is at a phase, into `seg`, as `segment` does, for a track traveling `path`:
+ * under a `'path'` pace, by the length of the whole of it. A value and the heading `face` gives it
+ * are both placed here. `path` starts at `base` where there is one.
+ */
+export function place(track: Track, path: KeyPath | null, phase: number, base: unknown): number {
+  if (path === null || path.pace !== 'path') return segment(track, phase, base);
+  const all = track.all;
+  const n = path.to.length;
+  const first = base === undefined ? (all[0] as Point).at : 0;
+  const last = n === 1 ? first : (all[all.length - 1] as Point).at;
+  // Its ends are held as they were authored, whatever its easing gives there.
+  if (phase <= first || phase >= last) {
+    seg.k = phase <= first ? 0 : n - 1;
+    seg.a = stopAt(track, base, seg.k);
+    return AT;
+  }
+  const u = fraction(phase, first, last);
+  // Before any of `seg` or `spot` is written, as in `segment`.
+  spotAt(path, path.ease ? path.ease(u) : u);
+  const { k, f } = spot;
+  seg.a = stopAt(track, base, k - 1);
+  seg.b = stopAt(track, base, k);
+  seg.u = u;
+  seg.eased = f;
+  seg.first = base !== undefined;
+  seg.len = last - first;
+  seg.ease = path.ease;
+  seg.k = k;
   return BETWEEN;
 }

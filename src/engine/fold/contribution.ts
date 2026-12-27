@@ -273,7 +273,7 @@ export function contribution<I, O>(
       if (provisional) {
         held.base = undefined;
         held.slope = undefined;
-        held.keyDerivatives = undefined;
+        held.keyLeaving = undefined;
         held.delta = null;
       }
     }
@@ -368,15 +368,16 @@ export function keyed<I, O>(
     base = held.base;
   }
   const slope = voice.setting.pass === 0 ? held.slope : undefined;
-  let starts = held.keyDerivatives;
-  if (slope !== undefined && base !== undefined && starts?.base !== base)
-    starts = held.keyDerivatives = { base, list: [] };
+  let leaving = held.keyLeaving;
+  const built = voice.built as Built;
+  if (base !== undefined && leaving?.base !== base && (slope !== undefined || built.paths))
+    leaving = held.keyLeaving = { base, starts: [], paths: [] };
   const nested = this.readDepth > 1;
   const scratch = nested ? [] : voice.scratch;
   // Its arrays are written as the stops are read, so an easing that throws leaves them no record's.
   if (!nested) voice.holder = null;
   const delta = readKeys(
-    voice.built as Built,
+    built,
     held.phase,
     nested ? {} : (held.delta ?? {}),
     base,
@@ -385,7 +386,7 @@ export function keyed<I, O>(
     slope,
     voice.intos,
     scratch,
-    slope === undefined ? undefined : starts?.list,
+    leaving,
   );
   held.delta = delta;
   if (!nested && scratch.length > 0) voice.holder = held;

@@ -35,6 +35,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `keys` track that travels a path keeps its `pace` and its handles when it leaves `from: 'current'`.** `pace: 'path'` was dropped
+  for the whole track, and the first segment ran straight past its stop's `in` handle. The path now runs from where the
+  subject is through every stop after phase 0, and `face` turns where the position does.
+
+- **`pace: 'path'` holds its first and last stops as authored** whatever its easing gives at 0 and 1, as every other track does.
+
 - **A copy of a `keys` patch that gives it a `face` it cannot play is refused at `cue`.** A face whose channel was not in
   `writes` was dropped without a word, and one following a channel no stop keys crashed at the first sample.
 

@@ -1,10 +1,18 @@
 import { type LerpInto, lerpNumber } from '../../engine/fold/channels.js';
+import { type KeyPath, pathFrom, pathStart } from './key-path.js';
+import { stopAt } from './key-segment.js';
+import type { Track } from './patch.js';
 
 export type Lerp = (a: never, b: never, u: number) => unknown;
 type Derivative = number | number[] | null;
 
-/** The derivative of each track's first segment, kept while its base holds. */
-export type KeyDerivatives = (Derivative | undefined)[];
+/** What each track leaving a `from: 'current'` base works out once, by its index, kept while that base holds. */
+export interface KeyLeaving {
+  /** How it leaves the base, per unit of its easing. */
+  starts: (Derivative | undefined)[];
+  /** The path it travels from the base, or null where the base is no point of it. */
+  paths: (KeyPath | null | undefined)[];
+}
 
 // Three forward samples remove the first-order error without reading outside the lerp's domain.
 const STEP = 1e-4;
@@ -42,18 +50,42 @@ function startDerivative(
   return null;
 }
 
-export function derivativeAt(
-  starts: KeyDerivatives | undefined,
+/** The path a track with one travels: its own, or from `base` where there is one. */
+export function pathOn(
+  track: Track,
+  base: unknown,
+  leaving: KeyLeaving | undefined,
   index: number,
+): KeyPath | null {
+  const path = track.path;
+  if (path === null || base === undefined) return path;
+  const had = leaving?.paths[index];
+  if (had !== undefined) return had;
+  const values = track.all.map((pt) => pt.value);
+  const made = pathFrom(path, base, values, values.length - track.tail.length);
+  if (leaving !== undefined) leaving.paths[index] = made;
+  return made;
+}
+
+/** How a track leaves its base: along `path` where it has one, else as its lerp does from `a` to `b`. */
+export function derivativeAt(
+  leaving: KeyLeaving | undefined,
+  index: number,
+  track: Track,
+  base: unknown,
+  path: KeyPath | null,
   by: Lerp | undefined,
   into: LerpInto | undefined,
   a: unknown,
   b: unknown,
 ): Derivative {
-  const had = starts?.[index];
+  const had = leaving?.starts[index];
   if (had !== undefined) return had;
-  const made = startDerivative(by, into, a, b);
-  if (starts !== undefined) starts[index] = made;
+  const made =
+    path === null
+      ? startDerivative(by, into, a, b)
+      : pathStart(path, (k) => stopAt(track, base, k) as readonly number[]);
+  if (leaving !== undefined) leaving.starts[index] = made;
   return made;
 }
 
