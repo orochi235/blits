@@ -32,6 +32,8 @@ section here.
 - A closed physics no longer keeps the handle of each voice a body's `cue` plays in the simulation's role.
 - `tape.switchBranch` back to a branch whose world another branch had replaced plays that world on. The next `step` made
   a new one there, which lost the simulation so far and cut off the calls ahead on the branch just picked.
+- `mix.mute` no longer restarts the simulation. It fades what the bodies show, and the world plays on as it was, where
+  it began again with every body at its starting pose, or without them once history had let their calls go.
 
 ## 0.9.2
 

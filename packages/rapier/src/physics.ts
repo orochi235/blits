@@ -102,6 +102,8 @@ interface Cued {
   readonly voice: Handle<object>;
   /** The mix time its fixed steps count from. */
   readonly origin: number;
+  /** The state it plays on from, where it took over from a world whose voice ended. */
+  readonly after?: State | undefined;
   /** The mix time by which it had ended, while it has. */
   over?: number | undefined;
 }
@@ -207,8 +209,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     see(setting);
     return 1;
   };
-  /** The patch of a world whose steps count from `start`. */
-  const stepping = (start: number) =>
+  /** The patch of a world whose steps count from `start`, begun empty or as `after` stood. */
+  const stepping = (start: number, after?: State) =>
     patch<object, O, State, H>(
       0,
       (_p, _s, setting) => {
@@ -223,7 +225,9 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         state: () =>
           closed
             ? { bytes: null, world: null, handles: new Map(), t: Number.NaN }
-            : worlds.create(dims.vector(g)),
+            : after === undefined
+              ? worlds.create(dims.vector(g))
+              : copy(after),
         step: (s, dt, _subject, setting) => {
           if (closed) return;
           // The first probe after a seek steps a copy of the state its weight was read with.
@@ -264,6 +268,9 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   };
   const cueWorld = () => {
     const at = time();
+    // `mix.mute` fades the world's voice with the rest, and the simulation goes on: the world that
+    // takes over begins as the last one stood, at its time, and takes the steps owed since.
+    const after = live === undefined ? undefined : copy(live);
     if (m.tape === undefined) cued.length = 0;
     // One that ended before history reaches, no seek brings back.
     else
@@ -272,11 +279,18 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         w.over = w.voice.state === 'done' ? (w.over ?? at) : undefined;
         if (store === undefined && w.over !== undefined && w.over < at - keep) cued.splice(i, 1);
       }
-    origin = at;
-    const voice = m.cue({ patch: stepping(origin), subjects: [WORLD], weight: present });
-    cued.push({ voice, origin });
-    // One begun later than the first needs the calls before it for as long as history reaches it.
-    startAt = Number.isNaN(startAt) ? at : Math.max(startAt, at);
+    if (after === undefined) {
+      origin = at;
+      // One begun later than the first needs the calls before it for as long as history reaches it.
+      startAt = Number.isNaN(startAt) ? at : Math.max(startAt, at);
+    }
+    const voice = m.cue({
+      patch: stepping(origin, after),
+      subjects: [WORLD],
+      weight: present,
+      ...(after === undefined ? {} : { seek: at - after.t }),
+    });
+    cued.push({ voice, origin, after });
   };
 
   const simulated = patch<object, O>(
@@ -399,7 +413,12 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     readPlayed = m.played;
     // Whether there is a world is the voice's to say: at a time before its cue it is parked. A probe
     // answered from the pose a grid holds asks no weight, and the world stands as last seen.
-    live = w !== undefined && playing(w) ? seen : undefined;
+    if (w === undefined) {
+      // Ended with nothing to take over yet, it stands for `step` to play on from, but not before it.
+      if (live !== undefined && live.t > time() + EPS) live = undefined;
+    } else if (playing(w)) live = seen;
+    // Between the end of one world and the cue that took over from it, it stands as it ended.
+    else live = w.after && copy(w.after);
     if (live !== undefined) begin(live, time());
     // A seek plays on from a copy, so the world it played before is done with.
     worlds.keep(live);
