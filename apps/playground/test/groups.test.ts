@@ -95,6 +95,18 @@ describe('waitableOf', () => {
     const tail = v({ id: 'tail', patch, owner: 'o' });
     expect(waitableOf(comp([intro, lead, tail], [g({ id: 'o' })]), lead)?.id).toBe('tail');
   });
+
+  it('passes over a voice left out of the mix, and one whose name finds another', () => {
+    const [broken, one, two, last, x] = ['broken', 'twin', 'twin', 'last', 'x'].map((name, i) =>
+      v({ id: `v${i}`, name, patch }),
+    ) as [Voice, Voice, Voice, Voice, Voice];
+    const c = comp([broken, one, two, last, x]);
+    const cued = (id: string) => id !== broken.id;
+    expect(waitableOf(c, x, cued)?.name).toBe('last');
+    expect(waitableOf(comp([broken, x]), x, cued)).toBeUndefined();
+    // The twin left out of the mix takes nothing from the name of the one in it.
+    expect(waitableOf(comp([one, two, x]), x, (id) => id !== one.id)?.id).toBe(two.id);
+  });
 });
 
 it('puts groups with members before empty siblings even without any voices', () => {

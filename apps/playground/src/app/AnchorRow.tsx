@@ -9,7 +9,7 @@ import {
 } from '@pg/blits/anchor';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext, MenuButton } from '@weasel-js/ui';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import g from './Group.module.css';
 import { ExprRow, Row, useSpec } from './SpecFields';
 
@@ -20,12 +20,16 @@ import { ExprRow, Row, useSpec } from './SpecFields';
 export const anchorRow: LeafRenderer = (row) => <AnchorRow row={row} />;
 
 function AnchorRow({ row }: { row: LeafContext }) {
-  const { x, comp, spanned } = useSpec();
+  const { x, comp, spanned, placed } = useSpec();
   const [error, setError] = useState<string | null>(null);
   const [replacement, setReplacement] = useState(0);
-  const it = waitableOf(comp, x)?.name;
+  const target = useMemo(
+    () => waitableOf(comp, x, (id) => placed.handles.has(id) || placed.groupHandles.has(id)),
+    [comp, x, placed],
+  );
+  const it = target?.name;
   const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
-    const fault = presetFault(x, preset, spanned, it !== undefined);
+    const fault = presetFault(x, preset, target, spanned);
     return fault === null
       ? { value: k, label: k }
       : { value: k, label: k, disabled: true, disabledReason: fault };
@@ -65,7 +69,7 @@ function AnchorRow({ row }: { row: LeafContext }) {
           disabled={inserts.every((item) => item.disabled)}
           onAction={(k) => {
             const preset = PLACEMENTS[k];
-            if (!preset || presetFault(x, preset, spanned, it !== undefined) !== null) return;
+            if (!preset || presetFault(x, preset, target, spanned) !== null) return;
             replace(JSON.stringify(mergePlacement(x.anchor, preset.make(it ?? ''))));
           }}
         />
