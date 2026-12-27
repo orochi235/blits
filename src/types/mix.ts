@@ -174,7 +174,12 @@ export interface Projection<I, O> {
    * patch is read, as {@link Mix.probe | `Mix.probe`} says, so nothing in it may be read during the probe.
    */
   probe(subject: I, out?: O): O;
-  /** How sure that pose is, per channel. The least sure voice that fed a channel decides. */
+  /**
+   * How sure that pose is, per channel. The least sure voice that fed a channel decides. A voice
+   * waiting on an anchor nothing has answered yet, to start or to leave, makes every channel it
+   * writes `held` for a subject it reaches, even one it has fed nothing: when it plays, or stops, is
+   * not known.
+   */
   assess(subject: I): { [K in keyof O]-?: Doubt };
 }
 
