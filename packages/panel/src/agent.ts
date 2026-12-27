@@ -53,11 +53,12 @@ function ringOf(
 /**
  * The hold the user wants. `pending`: its mix closed with no other mix on its clock to keep it, and
  * it waits for a mix of the same name to come back before the next frame, as an app's rebuild makes
- * it again. `acquiring`: the clock is being held, which runs the app's `onWake`.
+ * it again. `acquiring`: the clock is being held, which runs the app's `onWake`, and `chosen` is each
+ * mix selected meanwhile, null for none, to be judged once the hold says which mixes are on its clock.
  */
 type Wanted =
   | { state: 'pending'; name: string; rate: number; cancel(): void }
-  | { state: 'acquiring' }
+  | { state: 'acquiring'; chosen: (Watched['mix'] | null)[] }
   | { state: 'held'; handle: Hold };
 
 const knows = (e: Watched, subject: unknown): boolean =>
@@ -308,6 +309,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   };
 
   const onFrame = delivery.unit((frame: WatchedFrame<unknown, unknown>) => {
+    checkHold();
     const e = current();
     if (e === null) return;
     if (picked !== null) {
@@ -326,6 +328,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const poll = () => {
     tellEach(
       [
+        checkHold,
         () => sendSubjects(),
         () => {
           const list = voices();
@@ -358,50 +361,85 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (wanted?.state === 'pending') freeHold();
   };
 
+  /**
+   * Frees a hold whose clock lacks the selected mix, as one switched away from or dropped from its
+   * transport does: a hold is kept only while its clock has that mix. Answers whether it freed one.
+   */
+  const matchHold = (): boolean => {
+    const hold = held();
+    if (hold === null) return false;
+    const e = current();
+    // Closed, and the registry has yet to say so: the hold then passes to a mix left on its clock.
+    if (e === null && curId !== null) return false;
+    if (e !== null && hold.mixes.includes(e.mix)) return false;
+    try {
+      freeHold();
+    } catch (err) {
+      throwLater(err);
+    }
+    return true;
+  };
+  /** As `matchHold`, for a mix dropped from its transport, which nothing tells of. */
+  const checkHold = () => {
+    if (matchHold() && !disposed) sendHold();
+  };
+
   const takeHold = (entry: Watched): Hold | null => {
     forgetPending();
-    const asked: Wanted = { state: 'acquiring' };
+    const asked: Wanted = { state: 'acquiring', chosen: [] };
     wanted = asked;
     let handle: Hold | null = null;
     try {
       handle = entry.hold();
     } finally {
-      // Released, disposed or moved to another mix by the app's `onWake`.
+      // Released or disposed by the app's `onWake`.
       if (wanted === asked) wanted = null;
       else if (handle !== null) {
         handle.free();
         handle = null;
       }
     }
-    if (handle !== null && curId !== entry.id) {
-      handle.free();
-      return null;
-    }
-    if (handle !== null) wanted = { state: 'held', handle };
+    if (handle === null) return null;
+    wanted = { state: 'held', handle };
     holdFrontier = -Infinity;
-    return handle;
+    const { mixes } = handle;
+    if (asked.chosen.some((m) => m === null || !mixes.includes(m))) freeHold();
+    else if (curId === null) {
+      // It closed meanwhile, with nothing chosen since: the hold passes on as a finished one does.
+      const left = entries().find((e) => mixes.includes(e.mix));
+      if (left === undefined) freeHold();
+      else
+        try {
+          pickMix(left.id);
+        } catch (err) {
+          if (held() === handle) freeHold();
+          throw err;
+        }
+    } else matchHold();
+    return held() === handle ? handle : null;
   };
 
-  /** How many picks have begun, so one the app's code interrupts can tell. */
+  /** Counts the mixes picked, so a pick the app's code interrupts with another can tell. */
   let picks = 0;
-  const pickMix = (id: number | null) => {
-    const pick = ++picks;
+  /** `closed`: the selected mix closed, which is no choice to leave its clock. */
+  const pickMix = (id: number | null, closed = false) => {
+    let pick = picks;
     // `labelOf` and `onWake` are the app's: either can dispose, pick another mix or close this one.
     const overtaken = () => disposed || pick !== picks;
     const e = id === null ? undefined : byId(id);
-    const prepared = e === undefined ? undefined : subjectList(e);
-    if (overtaken()) return;
-    const hold = held();
-    if (hold !== null && (e === undefined || !hold.mixes.includes(e.mix))) freeHold();
+    // First, so a `labelOf` that throws leaves the selection as it was.
+    const labeled = e === undefined ? undefined : subjectList(e);
     if (overtaken()) return;
     if (e !== undefined && byId(e.id) === undefined) {
       pickMix(null);
       return;
     }
+    pick = ++picks;
     unwatch?.();
     unwatch = null;
     curId = e?.id ?? null;
     curName = e?.name ?? null;
+    if (wanted?.state === 'acquiring' && !closed) wanted.chosen.push(e?.mix ?? null);
     follow();
     picked = null;
     lastList = '';
@@ -410,10 +448,19 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (e !== undefined) unwatch = e.watch(onFrame);
     emit({ kind: 'picked', mix: curId, subject: null });
     emit({ kind: 'samples', samples: [], reset: true });
-    sendSubjects(prepared);
-    sendVoices();
-    sendHold();
-    drawCircles();
+    // Only now, so what the app does as its clock is let go acts on the new selection.
+    const freed = matchHold();
+    if (overtaken()) return;
+    try {
+      // The app can have changed the subjects as the clock was let go.
+      sendSubjects(freed ? undefined : labeled);
+    } finally {
+      if (!overtaken()) {
+        sendVoices();
+        sendHold();
+        drawCircles();
+      }
+    }
   };
 
   /** The subject a command names, boxed since it can be undefined; null for one the picked mix does not know. */
@@ -488,6 +535,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   };
 
   const send = delivery.unit((c: Command) => {
+    if (disposed) return;
+    checkHold();
     if (disposed) return;
     const hold = held();
     switch (c.kind) {
@@ -602,10 +651,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         // Unless letting go of the hold had the app pick another.
         if (curId === change.id)
           try {
-            pickMix(replacement?.id ?? null);
+            pickMix(replacement?.id ?? null, replacement === undefined);
           } catch (err) {
             // The app's `labelOf` can throw, and the closed mix is no longer there to stay on.
-            if (curId === change.id) pickMix(null);
+            if (curId === change.id) pickMix(null, true);
             throw err;
           }
       }

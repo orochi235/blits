@@ -578,6 +578,10 @@ DevTools extension's are in their READMEs.
   scour `panel.agent~b1` D72): three hidden points say nothing of what lies between, and a ring all hidden costs 8192
   calls of `screen` a draw. At the last halving, an arc whose ends are still apart is followed into its longer half (D76):
   ends that come together are a long arc, which is drawn, and ends that never do are a jump, where the path breaks.
+- **The panel keeps a hold only while its clock has the selected mix** (2026-12-27, scour `panel.agent~b2` D70, D74, D78,
+  D79, D89). A mix switch installs the new selection before it lets the old clock go, so what the app does from `onWake`
+  acts on the new mix. Nothing tells of a drop, so the agent checks at each command, frame, and timer tick, and not at the
+  drop: a mix dropped and then closed passes its hold to one left on the clock, as a rebuild does.
 - **What the panel draws over the page is followed by one frame loop** (2026-12-23, scour `panel.agent~b1` D53), which runs
   while a subject is outlined, circles are on, or picking is armed with the pointer in the document, over the panel too:
   the panel can close or move away under a still pointer. Scroll and resize events and mix frames miss a page that lays

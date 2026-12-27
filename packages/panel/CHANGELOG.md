@@ -15,6 +15,10 @@ section here.
 
 ### Fixed
 
+- The panel keeps a hold only while its clock has the selected mix. One dropped from its transport left the step button
+  moving the others there, and a switch whose `onWake` asked for a hold left the old mix held as if it were the new.
+  A hold also passes to a mix left on the clock when its own closes as it is taken, and is let go when the app
+  selects a mix off the clock meanwhile and comes back. A switch lists the subjects cued as it lets the old clock go.
 - The README and `MountOptions.history` say that a mix on a transport has the transport's history, so a shared transport too
   has to be made after `mount()` to be scrubbed.
 - The step button is off where the mix's clock stops before the step's end, as one ramping to rate 0 does without a tape. It
