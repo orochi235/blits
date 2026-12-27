@@ -104,6 +104,8 @@ export interface ArcHandle<I = unknown> extends OwnerHandle<I> {
    * Shortens the hold so the exit starts after half the blend, or after the enter if that
    * is later. The transition remains where it is if it would begin no earlier than planned,
    * or the arc is already fading. With no exit or under reduced motion there is no blend lead.
+   * An arc running back toward its start goes on back, and plays its exit only if its rate turns
+   * forward again; one with no exit leaves at the release.
    */
   release(): void;
 }
