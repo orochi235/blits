@@ -107,9 +107,9 @@ describe('keys facing along a path', () => {
         face: { channel: 'r', along: 'p' },
       }),
     ).toThrow(/no \[x, y\]/);
-    expect(() => keys<unknown, Pose>(1000, corner, { face: { channel: 'p', along: 'p' } })).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      keys<unknown, Pose>(1000, corner, { face: { channel: 'p' as never, along: 'p' } }),
+    ).toThrow(RangeError);
     expect(() =>
       keys<unknown, Pose>(1000, corner, { face: { channel: 'r', along: 'q' as never } }),
     ).toThrow(/which no stop keys/);

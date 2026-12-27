@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Changed
 
+- **`KeyFace.channel` takes only a channel that can hold any number, and `along` only one that holds an array of numbers.** A
+  face pointed at a string channel compiled, and put a number in it.
+
 - **A `keys` patch's stops are typed read-only at every depth.** A matrix's rows and a plain object's fields could be edited
   through `patch.keys`, and a copy of the patch then played the edit where the patch did not. Stops you write may still be
   editable. The new `KeyValue` type is a stop's value.

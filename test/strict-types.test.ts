@@ -5,6 +5,7 @@ import {
   type Channel,
   color,
   ink,
+  type KeyFace,
   type KeyLerps,
   type Kit,
   keys,
@@ -253,6 +254,26 @@ describe('a keys lerpBy', () => {
     const copy: typeof p = { ...p, lerpBy: () => () => '10' };
     expect([text, number, numbered, copy]).toHaveLength(4);
   });
+});
+
+it('a face turns only a channel that can hold any number, along an array of them', () => {
+  type P = { p?: number[]; q: readonly [number, number]; r: number; on: 0 | 1; label: string };
+  const stops = [{ at: 0, delta: { p: [0, 0] } }];
+  const faced = (face: KeyFace<P>) => () => keys<unknown, P>(100, stops, { face });
+  const p = faced({ channel: 'r', along: 'p' })();
+  faced({ channel: 'r', along: 'q' });
+  // @ts-expect-error: a string channel cannot take an angle.
+  faced({ channel: 'label', along: 'p' });
+  // @ts-expect-error: nor can one of two numbers.
+  faced({ channel: 'on', along: 'p' });
+  // @ts-expect-error: and a number has no direction.
+  faced({ channel: 'r', along: 'on' });
+  const loose: KeyFace<{ a: unknown; 0: unknown }> = { channel: 'a', along: '0' };
+  // A patch still fits a mix with more channels, and one typed loosely.
+  const wider: Patch<unknown, P & { more: number }> = p;
+  // biome-ignore lint/suspicious/noExplicitAny: the loosest patch
+  const any: Patch<any, any, any> = p;
+  expect([loose, wider, any]).toHaveLength(3);
 });
 
 it('traces only a channel that can hold a number', () => {

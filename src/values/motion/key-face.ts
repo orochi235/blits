@@ -25,10 +25,25 @@ import type { Track } from './patch.js';
  * @category patch
  */
 export interface KeyFace<O> {
-  /** The angle channel it writes, which no stop may key. It waits by `delayBy` as `along` does. */
-  readonly channel: `${Exclude<keyof O, symbol>}`;
+  /** The angle channel it writes, which no stop may key. It waits by `delayBy` as `along` does, and
+   *  can hold any number. */
+  readonly channel: {
+    [K in keyof O]-?: unknown extends O[K]
+      ? `${Exclude<K, symbol>}`
+      : NonNullable<O[K]> extends number
+        ? number extends O[K]
+          ? `${Exclude<K, symbol>}`
+          : never
+        : never;
+  }[keyof O];
   /** The track it follows: every stop that keys it holds two numbers, x then y. */
-  readonly along: `${Exclude<keyof O, symbol>}`;
+  readonly along: {
+    [K in keyof O]-?: unknown extends O[K]
+      ? `${Exclude<K, symbol>}`
+      : NonNullable<O[K]> extends readonly number[]
+        ? `${Exclude<K, symbol>}`
+        : never;
+  }[keyof O];
   /** Added to the angle, in its unit. Default 0. */
   readonly offset?: number;
 }

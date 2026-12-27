@@ -73,16 +73,12 @@ export type KeyValue<V> = unknown extends V
     : V extends readonly unknown[]
       ? { readonly [I in keyof V]: KeyValue<V[I]> }
       : V extends object
-        ? HasMethod<V> extends true
+        ? true extends {
+            [F in keyof V]-?: NonNullable<V[F]> extends (...args: never) => unknown ? true : false;
+          }[keyof V]
           ? V
           : { readonly [F in keyof V]: KeyValue<V[F]> }
         : V;
-
-type HasMethod<V> = true extends {
-  [F in keyof V]-?: NonNullable<V[F]> extends (...args: never) => unknown ? true : false;
-}[keyof V]
-  ? true
-  : false;
 
 /**
  * One stop of a `keys` patch. Read-only: a built patch plays the stops it was given, so a stop
@@ -116,14 +112,14 @@ export interface Keyframe<O> {
  * @category patch
  */
 export type KeyLerps<O> = {
-  readonly [N in `${Exclude<keyof O, symbol>}`]?: LerpOf<
-    { [K in keyof O]-?: `${Exclude<K, symbol>}` extends N ? O[K] : never }[keyof O]
-  >;
+  readonly [N in `${Exclude<keyof O, symbol>}`]?: {
+    [K in keyof O]-?: `${Exclude<K, symbol>}` extends N ? O[K] : never;
+  }[keyof O] extends infer V
+    ? unknown extends V
+      ? (a: never, b: never, u: number) => unknown
+      : (a: NonNullable<V>, b: NonNullable<V>, u: number) => NonNullable<V>
+    : never;
 };
-
-type LerpOf<V> = unknown extends V
-  ? (a: never, b: never, u: number) => unknown
-  : (a: NonNullable<V>, b: NonNullable<V>, u: number) => NonNullable<V>;
 
 /**
  * What a patch may read and did not compute, for one subject this frame. The mix reuses the object,
