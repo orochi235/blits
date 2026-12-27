@@ -5,7 +5,7 @@ import type { Clip, ClipEdit, Edge, Header } from './index';
 
 /** A gesture in progress, and the pointer that holds it. */
 export type Drag = { pointerId: number } & (
-  | { clip: Clip; handle: Handle; x0: number; moved: boolean } // `moved` ever, even if back at x0
+  | { clip: Clip; handle: Handle; x0: number; y0: number; moved: boolean } // `moved` ever, even if back at x0, y0
   | { link: { clip: string; edge: Edge }; x: number; y: number }
   | { scrub: true }
   | { group: string; label: string; x: number; y: number }
@@ -70,7 +70,7 @@ export function useGesture(o: GestureOptions) {
         x: p.x,
         y: p.y,
       });
-    else setDrag({ pointerId: e.pointerId, clip, handle, x0: p.x, moved: false });
+    else setDrag({ pointerId: e.pointerId, clip, handle, x0: p.x, y0: p.y, moved: false });
   };
   /** An Alt-press on a group's bar: a link from its nearer edge, which writes the group's anchor. */
   const beginHeaderLink = (e: PointerEvent, header: Header) => {
@@ -111,12 +111,15 @@ export function useGesture(o: GestureOptions) {
     else if ('link' in drag) setDrag({ ...drag, x: p.x, y: p.y });
     else if ('group' in drag) setDrag({ ...drag, x: p.x, y: p.y });
     else {
-      if (!drag.moved && p.x !== drag.x0) setDrag({ ...drag, moved: true });
+      if (!drag.moved && travels(drag, p)) setDrag({ ...drag, moved: true });
       setPreview(editAt(drag, p.x));
     }
   };
+  const travels = (d: { x0: number; y0: number }, p: { x: number; y: number }) =>
+    p.x !== d.x0 || p.y !== d.y0;
+  /** The edit a clip drag makes at `x`: none back where it began, however far it strayed up or down. */
   const editAt = (d: { clip: Clip; handle: Handle; x0: number }, x: number) =>
-    dragEdit(d.clip, d.handle, scale.t(x) - scale.t(d.x0), duration);
+    x === d.x0 ? null : dragEdit(d.clip, d.handle, scale.t(x) - scale.t(d.x0), duration);
   const onUp = (e: PointerEvent) => {
     if (stray(e)) return;
     if (drag && 'scrub' in drag) scrubTo(local(e).x);
@@ -146,11 +149,11 @@ export function useGesture(o: GestureOptions) {
       const edit = dropAt(drag.group, p.x, p.y);
       if (edit) o.onEdit(edit);
     } else if (drag) {
-      const x = local(e).x;
-      const moved = drag.moved || x !== drag.x0;
+      const p = local(e);
+      const moved = drag.moved || travels(drag, p);
       // An open loop's end is a button: pressed without a drag, it ends the loop as Enter does.
       const loop = drag.handle === 'end' && !Number.isFinite(shownEnd(drag.clip));
-      const edit = moved ? editAt(drag, x) : loop ? endLoop(drag.clip) : null;
+      const edit = moved ? editAt(drag, p.x) : loop ? endLoop(drag.clip) : null;
       if (edit) o.onEdit(edit);
     }
     reset();

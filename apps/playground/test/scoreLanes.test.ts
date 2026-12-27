@@ -252,6 +252,16 @@ describe('ScoreLanes', () => {
     expect(arrow()).not.toBeNull();
   });
 
+  it.each([true, false])('leaves a loop open when its arrow is let go on another lane', (moves) => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const svg = mount({ clips: [clip({ passes: Number.POSITIVE_INFINITY })], onEdit });
+    pointer(svg.querySelector('[aria-label="end a\'s loop"]') as Element, 'pointerdown', 990);
+    if (moves) pointer(svg, 'pointermove', 990, { clientY: 90 });
+    pointer(svg, 'pointerup', 990, { clientY: 90 });
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+
   it('keeps a link on the clip it anchors to while that clip is dragged', () => {
     vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
     const clips = [clip({ pass: 1000, passes: 1 }), clip({ id: 'b', label: 'b', lane: 1 })];
