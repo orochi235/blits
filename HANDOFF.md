@@ -43,11 +43,11 @@ waiting to land: `git branch --list 'batch/*'` prints none when nothing waits.
   428 had landed on 2026-12-22; its leftover branch was a failed first try.
 - **A kept `batch/*` branch may already be in.** Before calling one unlanded, read `.landing` in
   `~/.local/state/skulkr/blits/scour/fix-<N>/record.json` and run `git cherry main <branch>`.
-  `skulkr scour fix <area> --land` lands a run's newest branch again.
+  `skulkr fix land <area>` lands a run's newest branch again.
 - **Landings move local `main` only** (`git.push: false`), and GitHub's `main` can gain a commit meanwhile: fetch before a push.
 - **Site** had failed since 2026-12-23, and **Smoke** failed now and then. Both faults were in the checks, not the demos or the
   engine: `6b5814c41` and `2ac5dc26b` say what each was. Read both runs after a push (`gh run list -L 4`).
-- **Next:** the fix queue still holds small areas, core.marks.listed first (`skulkr scour fix ls`; the drain is not running, and
+- **Next:** the fix queue still holds small areas, core.marks.listed first (`skulkr fix ls`; the drain is not running, and
   a run spends money, so ask before starting it). core.gpu.table D21 has since been ruled on.
 - **Open, not started:** two moderate Dependabot alerts on `minimatch` in `package-lock.json`.
 - **Not this repo's:** Mike says onto's failed landings, fixes 83 and 99, are "covered elsewhere".
@@ -60,13 +60,13 @@ Before 3.0.0, a v2.0.0-against-HEAD A/B read HEAD 1.01–1.05× on six rows, all
 **Mike asked** (2026-12-22): "have the questions in the queue been triaged? all questions should go through triage and
 only the ones that don't have obvious answers should be kept".
 
-- Ran `skulkr scour triage run` over the nine untriaged areas; it started a drain (`skulkr scour triage ls` shows
+- Ran `skulkr triage run` over the nine untriaged areas; it started a drain (`skulkr triage ls` shows
   progress; areas above the cut line are still to go). **Next:** once it finishes, read its new asks
-  (`skulkr scour triage ls`, "triage asks a person") and rule every one a CLAUDE.md rule settles (correctness first; the
+  (`skulkr triage ls`, "triage asks a person") and rule every one a CLAUDE.md rule settles (correctness first; the
   demo rules) or a `docs/TODO.md` entry already covers (`filed --in`), with `skulkr-rule`. Keep only genuine calls of his.
 - **core.fling D51 and D93 are answered** in `docs/decisions.md` (what `checkPatch` counts as a callable's data: values, not
   methods, accessors, prototypes, or a class's statics) and in `src/testing/deep.ts`, `callableData`. Triage's ask list still prints defects
-  ruled by hand; `skulkr scour rule <area>` tells whether anything still awaits.
+  ruled by hand; `skulkr question ls <area>` tells whether anything still awaits.
 - From 2026-12-21, maybe still open: cards q80–q88 on the "Scour rulings to make" artifact
   (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd, answers in its `answers` collection).
 

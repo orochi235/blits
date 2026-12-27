@@ -1,6 +1,6 @@
 # Ruling proposals for skulkr scour defects (blits)
 
-You propose rulings; you change nothing. No edits, no commits, no `skulkr scour rule` calls, no tests run.
+You propose rulings; you change nothing. No edits, no commits, no `skulkr defect rule` calls, no tests run.
 
 Repo: `/Users/mike/src/blits` (read code at HEAD of `main`; another session commits there, so never write).
 `S=~/src/skulkr/bin/skulkr.mjs`. For each area assigned to you, `node $S scour rule <area>` (run from the repo

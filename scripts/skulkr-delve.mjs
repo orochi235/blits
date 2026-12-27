@@ -16,7 +16,7 @@ const usage =
   'Usage: node scripts/skulkr-delve.mjs start [--parallel N] [--passes N] | status <batch-id> | stop <batch-id>';
 
 function start(parallel, passes) {
-  const areas = execFileSync(process.execPath, [bin, 'scour', 'areas'], {
+  const areas = execFileSync(process.execPath, [bin, 'area', 'ls'], {
     cwd: root,
     encoding: 'utf8',
   })
@@ -59,7 +59,7 @@ async function supervise(dir, parallel, passes, areas) {
     return;
   }
 
-  const passArgs = passes ? ['--by', 'spread', '--passes', passes, '--force'] : [];
+  const passArgs = passes ? ['--by', 'spread', '--passes', passes, '--force'] : ['--by', 'finish'];
   const active = new Set();
   const outcomes = [];
   let nextArea = 0;
@@ -75,7 +75,7 @@ async function supervise(dir, parallel, passes, areas) {
       const area = areas[nextArea++];
       const child = spawn(
         process.execPath,
-        [bin, 'scour', 'run', '--root', root, '--config', config, ...passArgs, area],
+        [bin, 'delve', 'run', area, '--now', ...passArgs, '--root', root, '--config', config],
         { cwd: root, stdio: 'inherit' },
       );
       active.add(child);
