@@ -436,6 +436,19 @@ describe('links and the bars they are dragged between', () => {
     expect(drop({ headers: [header({ end: 1000 })] }, 1012)).toEqual({ clip: 'h', edge: 'end' });
   });
 
+  it('offers no end on a row that never ends, however near the view’s edge', () => {
+    const open = clip({ id: 'b', label: 'b', lane: 1, passes: Infinity });
+    expect(drop({ clips: [open] }, 3900)).toEqual({ clip: 'b', edge: 'start' });
+    act(() => root?.unmount());
+    const cut = { ...open, cut: { at: 3000, fade: 0 } };
+    expect(drop({ clips: [cut] }, 2900)).toEqual({ clip: 'b', edge: 'end' });
+    act(() => root?.unmount());
+    expect(drop({ headers: [header({ end: Infinity })] }, 3900)).toEqual({
+      clip: 'h',
+      edge: 'start',
+    });
+  });
+
   it('takes no drop on a row waiting for its placement', () => {
     const b = { id: 'b', label: 'b', lane: 1 };
     expect(drop({ clips: [clip(b)] }, 200)).toEqual({ clip: 'b', edge: 'start' });

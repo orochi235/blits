@@ -128,7 +128,9 @@ export function useGesture(o: GestureOptions) {
         if (row.lane !== lane || row.id === drag.link.clip) continue;
         const bar = barOf(row, scale, duration);
         if (!bar || t < bar.start || t > bar.end) continue;
-        hit = { id: row.id, edge: t - bar.start < bar.end - t ? 'start' : 'end' };
+        // An open bar is drawn to the view's edge, which is no end to wait on.
+        const ends = Number.isFinite('pass' in row ? shownEnd(row) : row.end);
+        hit = { id: row.id, edge: ends && bar.end - t <= t - bar.start ? 'end' : 'start' };
         break;
       }
       if (hit) {
