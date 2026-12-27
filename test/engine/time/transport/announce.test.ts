@@ -47,6 +47,32 @@ it('places an anchor on a pre-sync announcement in the first frame', () => {
   expect(m.probe('subject').x).toBe(3);
 });
 
+it.each(['mix', 'transport'] as const)('wakes a sleeping mix for its booker, from its %s', (by) => {
+  const t = transport();
+  const m = mix<string, { x: number }>(kit({ x: sum() }), { transport: t });
+  let host = 0;
+  const taken: string[] = [];
+  m.book({
+    clock: () => host,
+    ahead: 10,
+    late: 0,
+    take: (item) => {
+      taken.push(item.name ?? '');
+      return undefined;
+    },
+  });
+  t.sync(0);
+  expect(m.inert).toBe(true);
+  let woken = 0;
+  t.onWake(() => woken++);
+  (by === 'mix' ? m : t).announce('beat', { at: 100, score: 's' });
+  expect(woken).toBe(1);
+  expect(m.inert).toBe(false);
+  for (host = 0; host <= 100; host += 20) t.sync(host);
+  expect(taken).toEqual(['beat']);
+  expect(m.inert).toBe(true);
+});
+
 it('releases paused announcements after the largest finite booking window', () => {
   const m = mix<string, { x: number }>(kit({ x: sum() }));
   m.sync(0);

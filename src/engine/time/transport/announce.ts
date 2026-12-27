@@ -49,10 +49,17 @@ export function announce(
   };
   transport.announced.push(mark);
   transport.settle();
-  record(transport, 'announce', (stage) => {
-    const to = stage.transport(transport);
-    to.announced.push({ ...mark, seq: to.seq });
-  });
+  transport.hushed++;
+  try {
+    // A sleeping mix's booker may be waiting for it.
+    for (const m of transport.members) m.stir();
+    record(transport, 'announce', (stage) => {
+      const to = stage.transport(transport);
+      to.announced.push({ ...mark, seq: to.seq });
+    });
+  } finally {
+    transport.unhush();
+  }
 }
 
 /**

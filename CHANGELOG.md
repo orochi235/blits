@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`announce` wakes the mixes that may act on the mark.** A ticker asleep over a mix with a `book` stayed asleep, so the booker never
+  saw the mark until something else woke it.
+
 - **A ticker over a `grid` runs `after` once a boundary, on the first frame at or past it.** A frame up to 1 ms short of it ran them on the old sample, and the next ran them again.
 
 - **A ticker over a `grid` whose clock goes back syncs at once and waits for a new boundary.** It skipped every frame until the
