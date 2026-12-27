@@ -5,8 +5,9 @@ import type { SendLog, SentCount } from '../fold/step-sends.js';
 import { scoredLeft } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Parted, Parting, Subject } from '../subject/subject.js';
+import { type PackedControls, unpackControls } from '../voice/gone/controls.js';
 import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
-import type { Controls, MetRead, Voice } from '../voice/voice.js';
+import type { MetRead, Voice } from '../voice/voice.js';
 import { restoreHostTouch, SUBJECT_HOST, unpackLogged } from './host-touches.js';
 import { watchLeavings } from './leave-expiry.js';
 import { type PackedRecord, unpackHeld } from './pack.js';
@@ -92,9 +93,9 @@ function unpageVoice(
       .filter((r) => keys.subject(r.subject, objectPage(r)) !== GONE);
   if (voice.log !== null)
     voice.log = before(
-      of('controls').flatMap((r) =>
-        Array.isArray(r.data) ? (r.data as Controls[]) : [r.data as Controls],
-      ),
+      of('controls')
+        .flatMap((r) => (Array.isArray(r.data) ? r.data : [r.data]) as PackedControls[])
+        .map((c) => unpackControls(c)),
       voice.log,
       (a, b) => a.seq === b.seq && !!a.sync === !!b.sync,
     );

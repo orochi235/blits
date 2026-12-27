@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import { patch } from '../src/values/motion/patch.js';
+import { memoryStore } from './store.js';
 
 interface Pose {
   crawl: number;
@@ -227,6 +228,34 @@ describe.each([{ lanes: false }, { lanes: true }])(
       expect(m.probe(0).crawl).toBeCloseTo(held, 9);
       expect(m.probe(1).crawl).toBeCloseTo(late, 9);
       expect(m.project(900).probe(0).crawl).toBeCloseTo(0.6 * 10 * 0.5, 9);
+    });
+
+    it('reads the same from a store, the voice still playing or gone', async () => {
+      const store = memoryStore();
+      const spec = { as: { kind: 'flat', data: null }, patch: flat, loop: true, fade: { in: 500, out: 200 } };
+      const m = mix<number, Pose>(K, {
+        lanes,
+        history: { ms: 100, tape, store, revive: () => spec },
+      });
+      m.sync(0);
+      const h = m.cue(spec);
+      const seen = new Map<number, number>();
+      for (let t = 0; t <= 1600; t += 20) {
+        m.sync(t);
+        seen.set(t, m.probe(0).crawl);
+        if (t === 100 || t === 240) h.fade();
+        if (t === 200 || t === 300) h.rise({ over: 0 });
+        if (t === 1000) h.fade({ over: 0 });
+        if (t !== 800 && t !== 1600) continue;
+        for (const [at, crawl] of seen) {
+          await m.prepare(at);
+          expect(m.project(at).probe(0).crawl ?? 0).toBeCloseTo(crawl ?? 0, 9);
+        }
+      }
+      expect([...store.held.values()].some((r) => r.stream === 'controls')).toBe(true);
+      await m.prepare(620);
+      m.seek(620);
+      expect(m.probe(0).crawl).toBeCloseTo(seen.get(620) as number, 9);
     });
 
     it('is whole again after thousands of fades turned around', () => {

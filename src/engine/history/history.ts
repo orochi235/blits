@@ -6,6 +6,7 @@ import type { BandMark, Snap, Subject } from '../subject/subject.js';
 import { elapsedWith } from '../time/clock.js';
 import { nowSoFar } from '../time/now.js';
 import { schedule } from '../voice/due.js';
+import { packControls } from '../voice/gone/controls.js';
 import type { WholeRecord } from '../voice/records/record.js';
 import { clearReserved } from '../voice/stagger/delay.js';
 import { trackStaggers } from '../voice/stagger/ledger.js';
@@ -107,12 +108,12 @@ export function noteControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   let drop = past(log, reach);
   while (drop > 0 && log[drop - 1]?.seq === log[drop]?.seq) drop--;
   if (drop > 0) {
-    pageOut(mix, 'controls', voice.id, undefined, log.slice(0, drop), copied, reach);
+    pageOut(mix, 'controls', voice.id, undefined, log.slice(0, drop), pagedControls, reach);
     log.splice(0, drop);
   }
 }
 
-const copied = <T extends object>(e: T): T => ({ ...e });
+const pagedControls = (c: Controls) => packControls(c);
 
 /** Lets go of unreadable frames within a pause, keeping the latest value that can seed a read. */
 function prunePaused<T extends { at: number; seq: number }>(
