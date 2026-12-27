@@ -488,6 +488,23 @@ it('draws preview links at fade boundaries before a compiled mark is available',
   expect(linkTime({ ...cue, marks: { in: 425, out: 1200 } }, 'start', 'in', 4000)).toBe(425);
 });
 
+it('meets the placed end over the longer bar of a staggered clip, held to the score', () => {
+  const staggered = clip({ passes: 3, marks: { end: 1000 } });
+  expect(linkTime(staggered, 'end', undefined, 4000)).toBe(1000);
+  expect(linkTime(staggered, 'end', undefined, 800)).toBe(800);
+  expect(linkTime(clip({ passes: Infinity }), 'end', undefined, 4000)).toBe(4000);
+});
+
+it('falls back to the fades as the bar draws them, and to no coast an open loop never has', () => {
+  const led = clip({ start: 100, lead: 200, fadeIn: 250 });
+  expect(linkTime(led, 'start', 'in', 4000)).toBe(350);
+  const cut = clip({ pass: 1900, passes: 1, fadeOut: 500, cut: { at: 2200, fade: 100 } });
+  expect(linkTime(cut, 'end', 'out', 4000)).toBe(1900);
+  expect(linkTime({ ...cut, passes: 2 }, 'end', 'out', 4000)).toBe(2100);
+  expect(linkTime(cut, 'end', 'coast', 4000)).toBe(1900);
+  expect(linkTime(clip({ passes: Infinity }), 'end', 'coast', 4000)).toBeUndefined();
+});
+
 it.each([true, false])(
   'draws tracks on the score time scale and clips faint samples after the playhead (open %s)',
   (open) => {

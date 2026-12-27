@@ -112,6 +112,12 @@ export const cutOf = (c: Clip): Clip['cut'] => (c.cut && c.cut.at < clipEnd(c) ?
 /** Where the clip is drawn to: its own end, or its group's cut. */
 export const shownEnd = (c: Clip): number => cutOf(c)?.at ?? clipEnd(c);
 
+/** Where the clip's bar begins to fall: at its out, or for its cut's fade where that comes first. */
+export function fallStart(c: Clip): number {
+  const cut = cutOf(c);
+  return cut ? Math.max(bodyStart(c), Math.min(outOf(c), cut.at - cut.fade)) : outOf(c);
+}
+
 export interface Extent {
   start: number;
   end: number; // Infinity = open-ended
@@ -201,10 +207,7 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
 export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: number): string {
   if (c.empty) return '';
   const cut = cutOf(c);
-  const own = clipEnd(c) - c.fadeOut;
-  const fadeOut = cut
-    ? cut.at - Math.max(bodyStart(c), Math.min(own, cut.at - cut.fade))
-    : c.fadeOut;
+  const fadeOut = cut ? cut.at - fallStart(c) : c.fadeOut;
   return slopePolygon(
     {
       start: bodyStart(c),
