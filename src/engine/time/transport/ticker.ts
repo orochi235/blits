@@ -226,11 +226,18 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       open('add');
       let held = unwakes.get(mix);
       if (held === undefined) {
-        // First, so one that throws leaves the ticker as it was.
-        held = { unwake: mix.onWake(wake), adds: 0 };
+        // On before its `onWake` runs, which may close the ticker or add the mix again.
+        held = { unwake: () => {}, adds: 1 };
         unwakes.set(mix, held);
-      }
-      held.adds++;
+        try {
+          held.unwake = mix.onWake(wake);
+        } catch (err) {
+          if (unwakes.get(mix) === held) unwakes.delete(mix);
+          throw err;
+        }
+        // Closed meanwhile, with no unsubscribe yet for the close to call.
+        if (closed) held.unwake();
+      } else held.adds++;
       wake();
       const mine = held;
       let removed = false;

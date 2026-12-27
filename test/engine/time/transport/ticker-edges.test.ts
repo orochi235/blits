@@ -248,6 +248,22 @@ describe('a mix callback that calls the ticker back', () => {
     expect(b.synced).toEqual([0, 16]);
   });
 
+  it('lets go of a mix whose onWake closes it', () => {
+    const { t, queued } = byHand();
+    let unwoken = 0;
+    const off = t.add({
+      ...busy(),
+      onWake: () => {
+        t.close();
+        return () => unwoken++;
+      },
+    });
+    expect(unwoken).toBe(1);
+    off();
+    expect(unwoken).toBe(1);
+    expect(queued).toHaveLength(0);
+  });
+
   it('stays closed when closed in a next', () => {
     const { t, queued, run, due } = byHand();
     let asked = 0;
