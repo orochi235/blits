@@ -10,6 +10,7 @@ import type { BranchAhead } from '../../history/tape/stagger-branches.js';
 import {
   calling,
   deferHeldCall,
+  forkStaggers,
   madeTo,
   nextStamp,
   pruneTape,
@@ -295,6 +296,8 @@ export class Transport implements TransportApi {
       if (m.transport === this) return;
       throw new Error(`blits: ${m.name ?? 'that mix'} is not on this transport`);
     }
+    // While the mix is still here, so the branch the drop leaves keeps the answers its voices gave.
+    forkStaggers(this);
     takeOff(this, m, this.replaying ? this.u + this.offset - this.lag : this.last);
     if (this.history !== undefined) {
       const before = replayBefore(this) ?? madeTo(this.tape);

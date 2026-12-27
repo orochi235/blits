@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import { delayAhead, delayOf } from '../../../src/engine/voice/stagger/delay.js';
 import { Staggers } from '../../../src/engine/voice/stagger/staggers.js';
@@ -304,6 +305,37 @@ it('restores answers from a saved stagger branch', () => {
   m.probe(a);
   expect(v.subjects.get(a)?.delay).toBe(20);
 });
+
+it.each([false, true])(
+  'keeps a dropped mix’s answers with the branch its drop leaves (in a call %s)',
+  (grouped) => {
+    const t = transport({ history: { ms: 100_000, every: 50, tape } });
+    const other = mix<Part, Pose>(K, { transport: t, name: 'other' });
+    const m = mix<Part, Pose>(K, { transport: t, name: 'm' });
+    let delay = 20;
+    t.sync(0);
+    const v = voiceOf(
+      m.cue({ patch: drift() as unknown as Patch<Part, Pose>, stagger: () => delay }),
+    );
+    t.sync(40);
+    t.sync(60);
+    other.cue({ patch: saw, subjects: [b] });
+    m.probe(a);
+    t.seek(40);
+    t.sync(t.timestamp + 10);
+    if (grouped) other.call('leave', () => t.drop(m));
+    else t.drop(m);
+    t.seek(40);
+    const tape0 = other.tape as NonNullable<typeof other.tape>;
+    expect(t.has(m)).toBe(true);
+    const cue = tape0.branches().find((x) => !x.current);
+    tape0.switchBranch(cue?.id as number);
+    delay = 80;
+    t.seek(60);
+    m.probe(a);
+    expect(v.subjects.get(a)?.delay).toBe(20);
+  },
+);
 
 describe('two branches that each asked `stagger` after a drop', () => {
   /** Dropped at 100 with answers of 20, then at 50 with 60, and sought back to 40, before either. */

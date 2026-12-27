@@ -53,6 +53,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A mix dropped to start a new branch of the tape leaves its `stagger` answers with the old one.** Back on the old branch, a subject
+  met again asked `stagger` anew and could start at another delay.
+
 - **`onSeek` and `onWake`, a mix's or a transport's, throw when called inside a read.** A patch, `stagger`, or `reduce` that subscribed kept
   its listener after a seek back to before the read that added it, and each new read could add another. The function they return can still be called anywhere.
 
