@@ -528,6 +528,35 @@ describe('beside a corner or a jump of a linear easing', () => {
     expect(at(1000)).toBeCloseTo(150, 9);
   });
 
+  it('reads a tween at its very end by the way its clock runs', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const cases: [Easing, number][] = [
+      ['linear', 100],
+      [{ bezier: [0.5, 0.25, 0.5, 0.75] }, 50],
+      [corner as never, 150],
+      [{ steps: 2 }, 0],
+    ];
+    for (const [ease, back] of cases) {
+      const h = m.cue({ patch: from0(ease), subjects: [a] });
+      frame(m, 0, a);
+      expect(h.read(a, 1000)).toEqual({ value: 100, velocity: 0 });
+      h.rate = -1;
+      expect(h.read(a, 1000)?.value).toBe(100);
+      expect(h.read(a, 1000)?.velocity).toBeCloseTo(back, 9);
+      expect(h.read(a, 1001)?.velocity).toBeCloseTo(0, 9);
+    }
+    const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 1000, ease: 'linear' });
+    const n = mix<Part, Pose>(K);
+    const h = n.cue({ patch: p, subjects: [a] });
+    frame(n, 0, a);
+    frame(n, 250, a);
+    p.to(a, 100);
+    frame(n, 300, a);
+    h.rate = -1;
+    expect(h.read(a, 1250)).toEqual({ value: 100, velocity: 100 });
+  });
+
   it('reads a function easing as its linear twin, in a tween and in a remap', () => {
     const m = mix<Part, Pose>(K);
     const a = { id: 'a' };

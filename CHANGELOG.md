@@ -136,6 +136,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   or a remapped voice gave the average of both sides, whichever way it ran, and beside a jump a speed thousands of times too high. A
   function easing now reads as the `linear` or `steps` easing of the same shape does.
 
+- **A tween read at exactly its end while its clock runs back gives the speed it leaves there with.** It read 0, so a `read` at a
+  backward tween's start, and a `replaces` cued then, took no velocity from it.
+
 ## 3.1.1
 
 ### Fixed

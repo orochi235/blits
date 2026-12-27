@@ -47,7 +47,9 @@ export function eased(
   vo: Float64Array,
 ): boolean {
   const share = left(ease, u);
-  const rate = slope.now && u < 1 ? slopeAt(ease, u, backward.now) * (1000 / ms) : 0;
+  // Running back from its very end, it is on its way already.
+  const moves = slope.now && (u < 1 || (u === 1 && backward.now));
+  const rate = moves ? slopeAt(ease, u, backward.now) * (1000 / ms) : 0;
   for (let i = 0; i < n; i++) {
     const a = x0[x + i] as number;
     const goal = to[g + i] as number;
