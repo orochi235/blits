@@ -2,7 +2,7 @@ import { Ambient } from '../../../nest.js';
 import { type Curve, slopeAt } from './easing.js';
 
 /**
- * Whether an evaluation wants a tween's velocity, which costs up to two more reads of its easing. Only
+ * Whether an evaluation wants a tween's velocity, which costs a few more reads of its easing. Only
  * `read` asks for it; a mix and a retarget never use it.
  */
 export const slope = new Ambient(false);

@@ -5,6 +5,7 @@ import type { Easing, LinearPoint, Mix, MixOptions } from '../../../../src/types
 import { curve } from '../../../../src/values/motion/easing/easing.js';
 import {
   childSpeed,
+  childStands,
   childTime,
   ownTime,
   remapFor,
@@ -346,6 +347,15 @@ it('gives an owner’s child speed by the side its clock runs on to, beside a co
   const stepped = remapFor({ window: [0, 1000], curve: { steps: 2 } }, 0, true);
   expect([-1, 0, 1000, 1001].map((t) => childSpeed(stepped, t))).toEqual([1, 0, 1, 1]);
   expect([-1, 0, 1000, 1001].map((t) => childSpeed(stepped, t, true))).toEqual([1, 1, 0, 1]);
+});
+
+it('tells an owner standing still by the side its clock runs on to, under a function curve as under points', () => {
+  const corner = [(u: number) => Math.max(0, 2 * u - 1), { linear: [0, [0, 0.5], 1] }] as Easing[];
+  for (const c of corner) {
+    const r = remapFor({ window: [0, 1000], curve: c }, 0, true);
+    expect([499, 500, 501].map((t) => childStands(r, t, false))).toEqual([true, false, false]);
+    expect([499, 500, 501].map((t) => childStands(r, t, true))).toEqual([true, true, false]);
+  }
 });
 
 it('starts a child at the edge of an owner’s pass, whichever way a plateau there leaves it', () => {

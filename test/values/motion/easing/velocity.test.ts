@@ -528,6 +528,21 @@ describe('beside a corner or a jump of a linear easing', () => {
     expect(at(1000)).toBeCloseTo(150, 9);
   });
 
+  it('reads a function easing as its linear twin, in a tween and in a remap', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const bent = m.cue({ patch: from0((u) => Math.max(0, 2 * u - 1)), subjects: [a] });
+    const steps = (u: number) => (u === 1 ? 1 : u >= 0.5 ? 0.5 : 0);
+    const held = m.cue({ patch: ramp(1000), subjects: [a], remap: { curve: steps } });
+    frame(m, 0, a);
+    expect(bent.read(a, 500)?.velocity).toBeCloseTo(200, 6);
+    expect(held.read(a, 500)).toEqual({ value: 50, velocity: 0 });
+    bent.rate = -1;
+    held.rate = -1;
+    expect(bent.read(a, 500)?.velocity).toBe(0);
+    expect(held.read(a, 500)).toEqual({ value: 50, velocity: 0 });
+  });
+
   it('lends a child none while its owner’s stepped clock stands still, from its start on', () => {
     const m = mix<Part, Pose>(K);
     const a = { id: 'a' };

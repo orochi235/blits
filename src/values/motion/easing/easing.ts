@@ -161,13 +161,17 @@ export function startSlope(c: Curve): number {
   return slope;
 }
 
-/** How far a curve known only as a function, or a bezier, is read either side of a point for its slope there. */
+/** How far from a point a curve known only as a function, or a bezier, is read for its slope there. */
 const SPAN = 1e-4;
+
+/** The nearest a curve known only as a function is read, looking for a corner or a jump. */
+export const NEAREST = 1e-10;
 
 /**
  * A curve's slope at `u` of 0..1, on the side it runs on to: above `u`, or below with `back`, and at
  * either end the side inside. A jump adds nothing. A `steps` or `linear` easing gives its own slope,
  * so a corner or a jump nearby does not show; any other curve is differenced. `null` is a straight one.
+ * Exactly 0 only along a flat stretch, for a plain function, not where it comes to rest at a point.
  */
 export function slopeAt(c: Curve | null, u: number, back = false): number {
   const data = c === null ? undefined : packed.get(c);
@@ -179,9 +183,38 @@ export function slopeAt(c: Curve | null, u: number, back = false): number {
     const end = u <= 0 ? bezierStart(x1, y1, x2, y2) : bezierStart(1 - x2, 1 - y2, 1 - x1, 1 - y1);
     if (Number.isFinite(end)) return end;
   }
+  if (data === undefined) return sideSlope(c, u, back);
   const lo = Math.max(0, u - SPAN);
   const hi = Math.min(1, u + SPAN);
   return (c(hi) - c(lo)) / (hi - lo);
+}
+
+/**
+ * A plain function's slope at `u`, read on the side it runs on to alone. Two readings a span apart
+ * agree where the curve is smooth between; where they don't, a corner or a jump is there, and nearer
+ * ones miss it. One still there at the nearest is a jump at `u`, left out for the slope past it.
+ */
+function sideSlope(c: Curve, u: number, back: boolean): number {
+  let way = u >= 1 || (back && u > 0) ? -1 : 1;
+  if ((way > 0 ? 1 - u : u) < NEAREST) way = -way;
+  const room = way > 0 ? 1 - u : u;
+  const start = c(u);
+  let whole = Number.NaN;
+  for (let span = SPAN; ; span /= 100) {
+    const far = u + way * Math.min(span, room);
+    const mid = u + (far - u) / 2;
+    const half = c(mid);
+    const end = c(far);
+    const first = (half - start) / (mid - u);
+    const second = (end - half) / (far - mid);
+    if (Math.abs(first - second) <= 0.01 * (1 + Math.abs(first))) {
+      const slope = (3 * first - second) / 2;
+      return (slope === 0 ? first : slope) + 0;
+    }
+    if (Number.isNaN(whole)) whole = (end - start) / (far - u);
+    // A vertical curve never agrees either, but goes on rising past the first reading.
+    if (span <= NEAREST * 1.5) return Math.abs(second) <= 0.01 * Math.abs(first) ? second + 0 : whole;
+  }
 }
 
 /** The slope of a packed `linear` easing's line above `u`, or below it, carried on past its ends. */

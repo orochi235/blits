@@ -132,6 +132,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A retarget under a function easing that leaves 0 vertically by a little stays unbent.** One such as `0.01 * Math.sqrt(u) + 0.99 * u` was
   taken to start at a slope of a few hundred, and the bend to match it threw the value thousands of units the wrong way.
 
+- **A function easing's slope is read on the side the clock runs on to, and a jump in it adds nothing.** At a corner a `read` of a tween
+  or a remapped voice gave the average of both sides, whichever way it ran, and beside a jump a speed thousands of times too high. A
+  function easing now reads as the `linear` or `steps` easing of the same shape does.
+
 ## 3.1.1
 
 ### Fixed
