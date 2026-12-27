@@ -1,0 +1,171 @@
+{
+ "run": 552,
+ "areas": [
+  {
+   "area": "panel.ui.Panel",
+   "ledgerCommit": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d95be0e12f7664a75f77867f1803a0f4563c7c97",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx",
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx",
+        "packages/panel/src/ui/state.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/panel.css"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/panel.css"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/ui/place.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/ui/place.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/ui/Side.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/protocol.ts",
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Clock.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] a seek lost while the wire was down left the scrub bar at its target after a reconnect (scour): fixed db77d63fb. `wireSource.refresh()` now sends a new `renewed` event ahead of the state, and the panel drops its pending seek on it. This adds a kind to the published `Event` type.",
+       "sha": "db77d63fb"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] an older unlabeled `arming` off cleared the panel's claim on its pick, so closing the panel left the page armed (scour): fixed ef656a2cf",
+       "sha": "ef656a2cf"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] a second pick press could not cancel an arm still in transit (scour): fixed ef656a2cf. Same cause as D12: one arm record per source in `ui/arm.ts`. It also disarms again if the off sent on collapse was lost.",
+       "sha": "ef656a2cf"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] voice names had no room in the sidebar at phone widths (scour): fixed daf7b0ec2. Measured in Chromium and WebKit at 240, 320, 360 and 900px. The 900px layout is unchanged. No permanent test, for the same reason.",
+       "sha": "daf7b0ec2"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] dragging the floating panel by its name or time selected text (scour): fixed 316307b8d. Checked in headless Chromium and WebKit; no permanent test, since happy-dom does no layout.",
+       "sha": "316307b8d"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] a scaled host made the floating panel miss its position and drag distance (scour): fixed c81405fc9. In Chromium and WebKit, a 30px drag moves the pill and the window 30px under plain, scaled, rotated and sliding hosts.",
+       "sha": "c81405fc9"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] a moving host carried the floating panel offscreen (scour): fixed c81405fc9. Same cause as D2: the panel is now a manual popover in the top layer. Browsers without popovers keep the old `originOf` path, so both defects remain there.",
+       "sha": "c81405fc9"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] a pen leaving one row cleared the mouse's hover on another (scour): fixed 185fb8baf",
+       "sha": "185fb8baf"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] one panel could clear an outline set over another connection (scour): fixed 185fb8baf. Same cause as D4: the page now keeps hovers by viewer, and each panel keeps its own by pointer. This adds an optional `viewer` to the published `outline` command.",
+       "sha": "185fb8baf"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] the step note could disagree with the step button under an older agent (scour): fixed d424e3fed. This is D8's rule again, so one predicate, `steppable`, now decides both.",
+       "sha": "d424e3fed"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour552-panel.ui.Panel-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 88,
+       "total": 88
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.3337046,
+     "minutes": 23.559833333333334
+    }
+   ]
+  }
+ ],
+ "commit": "d95be0e12f7664a75f77867f1803a0f4563c7c97",
+ "on": "main",
+ "started": "2026-12-27T04:15:18.729Z"
+}

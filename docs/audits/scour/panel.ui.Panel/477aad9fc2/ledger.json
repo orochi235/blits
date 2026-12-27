@@ -1,0 +1,591 @@
+{
+ "area": "panel.ui.Panel",
+ "commit": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+ "files": [
+  "packages/panel/src/ui/Clock.tsx",
+  "packages/panel/src/ui/Panel.tsx",
+  "packages/panel/src/ui/Side.tsx",
+  "packages/panel/src/ui/place.ts",
+  "packages/panel/src/ui/state.ts",
+  "packages/panel/src/ui/time.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0943294,
+   "minutes": 0.9245,
+   "at": "2026-12-24T01:46:15.247Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2185316,
+   "minutes": 1.4943333333333333,
+   "at": "2026-12-24T01:47:48.026Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1645929,
+   "minutes": 1.0463333333333333,
+   "at": "2026-12-24T01:48:51.714Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2143275,
+   "minutes": 1.4681666666666666,
+   "at": "2026-12-24T01:50:20.936Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1824945,
+   "minutes": 1.1697833333333334,
+   "at": "2026-12-24T01:51:32.187Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1312528,
+   "minutes": 0.6749333333333334,
+   "at": "2026-12-24T01:52:18.441Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.32266670000000003,
+   "minutes": 2.5654500000000002,
+   "at": "2026-12-25T23:19:17.932Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2210124,
+   "minutes": 1.3397,
+   "at": "2026-12-25T23:20:46.487Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A custom grid can remove the preset needed to replace it",
+   "where": "packages/panel/src/ui/Clock.tsx:157 (gridsWith)",
+   "severity": "low",
+   "scenario": "An app sets its mix grid to 33.334 ms. The menu labels that value and the 1000/30 ms preset “30/s” and removes the preset. Choosing “30/s” therefore cannot set an exact 30 Hz grid directly. The user must first switch away, which changes the mix grid before switching back.",
+   "fix": [
+    "packages/panel/src/ui/time.ts"
+   ],
+   "size": "function",
+   "cause": "rounded labels used to identify distinct grid values",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A scaled host makes the floating panel miss its position and drag distance",
+   "where": "packages/panel/src/ui/place.ts:81 (originOf)",
+   "severity": "medium",
+   "scenario": "Mount the floating panel inside a host with transform: scale(2), then drag its bar by 30 viewport pixels. The hook treats the scaled containing block as a pure offset and freely mixes viewport pixels with CSS left and top, so with the origin held fixed the panel moves 60 viewport pixels. Remeasuring also changes the inferred origin as left and top change, so screen clamping and pointer tracking can disagree.",
+   "size": "design",
+   "cause": "viewport to containing-block conversion assumes translation only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A moving containing block can carry the floating panel offscreen",
+   "where": "packages/panel/src/ui/place.ts:113 (usePlace)",
+   "severity": "medium",
+   "scenario": "A host renders the floating panel inside a translated drawer and then slides the drawer out with a CSS transform transition. The panel's bounding position moves while its dimensions, the viewport and scroll offsets stay fixed. The observer and listeners never refresh the origin, so the panel can disappear with the drawer despite its viewport position being clamped.",
+   "size": "design",
+   "cause": "containing-block position changes are observed only through size and viewport events",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A pen leaving one subject row clears a mouse hover on another",
+   "where": "packages/panel/src/ui/Side.tsx:8 (hoverOn)",
+   "severity": "low",
+   "scenario": "Leave a mouse over one row on a pen-capable desktop, hover a second row with a pen, and lift the pen out of hover range. The pen's entry overwrites the viewer's mouse hover and its departure clears the outline. The mouse is still over the first row, but its outline will not return until it leaves and enters again.",
+   "size": "design",
+   "cause": "simultaneous pointers share one hover entry per viewer",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Scrub can stay at an unacknowledged target after the page reconnects",
+   "where": "packages/panel/src/ui/Clock.tsx:33 (useScrub)",
+   "severity": "medium",
+   "scenario": "Keep a public Panel mounted on a wireSource over a reconnecting Wire, and replace the peer while a scrub seek is in flight. The replacement can begin with the same mix ID held and no acknowledgment for that seek. Calling wireSource.refresh() sends the new state through the same Source, so the scrubber keeps displaying the lost command's target instead of the replacement clock's time.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx",
+    "packages/panel/src/wire.ts"
+   ],
+   "size": "design",
+   "cause": "pending seek has no connection lifetime",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Screen readers cannot determine whether picking or circles are active",
+   "where": "packages/panel/src/ui/Side.tsx:72 (Side), packages/panel/src/ui/Side.tsx:106 (Side)",
+   "severity": "medium",
+   "scenario": "Activate Pick or Circles with a keyboard and screen reader. Each toggle keeps its accessible name and has no exposed pressed state. Sighted users get the bp-on styling, but the screen reader has no equivalent state to announce.",
+   "size": "line",
+   "cause": "toggle state exposed only as a CSS class",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Switching from docked to a closed floating panel leaves page picking armed",
+   "where": "packages/panel/src/ui/Panel.tsx:59 (Panel)",
+   "severity": "medium",
+   "scenario": "Render a docked Panel with the default closed floating placement, arm picking, then switch the same Panel to floating. The pill replaces the sidebar without calling toggleOpen or tearing down the source subscription, so the next page click can still pick a subject with no pick control visible. Hiding the sidebar should disarm the pick this panel owns, as explicitly collapsing it does.",
+   "size": "function",
+   "cause": "disarm tied to explicit collapse rather than sidebar visibility",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The history note promises stepping before the agent has established it is available",
+   "where": "packages/panel/src/ui/Panel.tsx:238 (Notes)",
+   "severity": "low",
+   "scenario": "Select a synced mix with no tape and rate 0, with no rate ramp in progress. While the clock is free its reading omits canStep, so the note says playback and stepping are available while held. Hold the clock and the agent reports canStep false, which disables Step. The free-clock note should avoid promising a capability the reading has not established.",
+   "size": "line",
+   "cause": "missing capability interpreted as affirmative in free-clock readings",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A second pick-button press cannot cancel an arm still in transit",
+   "where": "packages/panel/src/ui/Side.tsx:75 (Side)",
+   "severity": "medium",
+   "scenario": "In the DevTools panel, click pick and immediately click it again before a round trip through the extension ports. Both presses read arming=false and send arm-on, leaving the page intercepting clicks after the user toggled twice. The panel should allow the queued arm to be canceled.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx",
+    "packages/panel/src/ui/state.ts"
+   ],
+   "size": "design",
+   "cause": "toggle decisions use only acknowledged state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The floating panel clips its inspection panes in a short viewport",
+   "where": "packages/panel/src/ui/panel.css:46 (.bp-window)",
+   "severity": "medium",
+   "scenario": "Open a selected mix in a narrow browser window and shorten the viewport until the wrapped toolbar and history note fill the available height, as can happen with a mobile keyboard open. The window is capped at 100dvh, its body can shrink to zero, and the window clips overflow. The subjects, voices, and plots have no usable scrollport even though the panel is open. The reader should be able to scroll to the panes, as in the short dock.",
+   "size": "line",
+   "cause": "floating overflow clipping with a zero-minimum body",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Voice names disappear in the sidebar at phone widths",
+   "where": "packages/panel/src/ui/panel.css:193 (.bp-voice)",
+   "severity": "medium",
+   "scenario": "Open the panel in a 240 CSS pixel viewport, such as a 960px desktop viewport at 400% browser zoom, with a named parked voice. The sidebar is capped at 96px including its padding and border. The row also spends 12px on padding and 12px on grid gaps before reserving an intrinsic state column and a 5ch numeric column. The first track can shrink below a glyph or to zero. The name has no usable column even though it is allowed to wrap. The row should reflow so the name, state, and weight remain readable.",
+   "size": "design",
+   "cause": "fixed three-column layout in a width-capped sidebar",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An older unarmed reading can leave page picking armed after the panel closes",
+   "where": "packages/panel/src/ui/Panel.tsx:130 (Panel)",
+   "severity": "medium",
+   "scenario": "Across a wire, the opening snapshot's mix list arrives and enables Pick before its unarmed reading arrives. Click Pick, then receive the snapshot's unarmed event with no viewer or sequence. The handler clears the just-recorded owner, even though the event predates the click. The agent next accepts the arm and its matching on event does not restore ownership. Collapsing the floating panel or unmounting a panel with a live source now sends no disarm, leaving the page's click interception active.",
+   "size": "function",
+   "cause": "unversioned off events erase pending ownership and matching on events do not reconcile it",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A delayed legacy clock reading can snap the scrubber back before the seek is handled",
+   "where": "packages/panel/src/ui/Clock.tsx:38 (useScrub)",
+   "severity": "low",
+   "scenario": "With an older agent that omits both seek and seekAck, drag the held scrubber from 900 ms to 300 ms over an asynchronous bridge. A 900 ms reading already in flight arrives first. The delivered HoldInfo is a different object from the pre-drag reading, so observe drops the pending 300 ms position and puts the thumb back at 900 ms until the response arrives. The thumb should retain its requested position while the seek is still in flight.",
+   "fix": [
+    "packages/panel/src/protocol.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "design",
+   "cause": "reading identity is used as evidence of command acknowledgment",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "With an older agent, the step availability note can disagree with the step button",
+   "where": "packages/panel/src/ui/Panel.tsx:250 (Notes)",
+   "severity": "low",
+   "scenario": "Hold a mix without history before its first sync through an agent that omits canStep. The note says stepping is available because the state is held, while Clock disables Step because the engine has no finite time to advance from. The note should use the same availability check.",
+   "fix": [
+    "packages/panel/src/ui/Clock.tsx"
+   ],
+   "size": "function",
+   "cause": "fallback step predicates check different clock conditions",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "One panel can clear an outline established by another connection",
+   "where": "packages/panel/src/ui/Side.tsx:8 (hoverOn)",
+   "severity": "low",
+   "scenario": "Connect two panels to one agent using separate wireSource instances, as in the separate-connection picking setup in packages/panel/test/outline.test.ts. Hover a row in the first panel, then a row in the second panel. Unmount the first while the second still hovers. The first source's cleanup sends outline null, clearing the shared page outline set by the second panel.",
+   "fix": [
+    "packages/panel/src/protocol.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "design",
+   "cause": "outline arbitration is keyed by local source while the outline is shared by the agent",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Dragging the floating panel from the mix name also selects text",
+   "where": "packages/panel/src/ui/place.ts:174 (drag)",
+   "severity": "low",
+   "scenario": "In the floating pill, press on the visible mix name with a mouse and drag horizontally across it. The panel starts moving, but pointer capture does not cancel the default text-selection gesture, and the pill has no user-select rule. The drag leaves a text selection alongside the panel move.",
+   "fix": [
+    "packages/panel/src/ui/panel.css"
+   ],
+   "size": "line",
+   "cause": "the drag surface permits native text selection",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "panel.ui.Plots",
+  "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+  "reviewAt": "964d12653d91611adc0ef67b0389ccbfa3b5381e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.26089,
+    "minutes": 2.412916666666667,
+    "at": "2026-12-07T17:20:39.261Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.1852984,
+    "minutes": 1.7543499999999999,
+    "at": "2026-12-07T17:22:25.174Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.23376999999999998,
+    "minutes": 1.5378166666666666,
+    "at": "2026-12-07T17:23:58.044Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.42151019999999995,
+    "minutes": 2.01215,
+    "at": "2026-12-11T19:11:11.143Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.4462734,
+    "minutes": 2.4445833333333336,
+    "at": "2026-12-11T19:13:39.199Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.438845,
+    "minutes": 2.4290666666666665,
+    "at": "2026-12-11T19:16:06.058Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   }
+  ],
+  "after": 6,
+  "lines": 943
+ },
+ "reviewAt": "a64f983d3cc1e454cf6dfee66d1d45fcc726c964",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+   "to": "d2d9b663c8b35fe54f68aa4d0d4cf11fbc45fbef",
+   "kept": 1,
+   "gained": 6,
+   "lost": 1
+  },
+  {
+   "after": 5,
+   "from": "d2d9b663c8b35fe54f68aa4d0d4cf11fbc45fbef",
+   "to": "64a0553b8cf6dbf6711517e84ac3225ce548e6e2",
+   "kept": 1,
+   "gained": 1,
+   "lost": 6
+  },
+  {
+   "after": 6,
+   "from": "3715f81850a4138f81a14d1cc742e2ed9a9207fc",
+   "to": "a64f983d3cc1e454cf6dfee66d1d45fcc726c964",
+   "kept": 0.975,
+   "gained": 6,
+   "lost": 1
+  }
+ ],
+ "lines": 904,
+ "fixMoves": [
+  {
+   "run": 520,
+   "after": 6,
+   "from": "64a0553b8cf6dbf6711517e84ac3225ce548e6e2",
+   "to": "3715f81850a4138f81a14d1cc742e2ed9a9207fc",
+   "changed": true
+  }
+ ]
+}
