@@ -306,6 +306,10 @@ export interface Patch<I, O, S = void, H = unknown> {
     channel: `${Exclude<keyof O, symbol>}`,
   ): ((a: never, b: never, u: number) => unknown) | undefined;
   readonly pace?: KeyPace;
+  /**
+   * A copy that adds or changes it must list both its channels in {@link Patch.writes}, and have a
+   * stop key the one it follows. A copy that does not is refused when it is first cued or called.
+   */
   readonly face?: KeyFace<O>;
   /**
    * What `wave` took, present on a `wave` patch, and frozen: to change it, copy the patch with a

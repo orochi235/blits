@@ -42,8 +42,15 @@ export interface Face {
   offset: number;
 }
 
-/** Throws where `face` cannot follow the stops given: see `KeyFace`. */
-export function checkFace<O>(face: KeyFace<O>, stops: readonly { readonly delta: object }[]): void {
+/**
+ * Throws where `face` cannot follow the stops given, or names a channel missing from `writes`, which
+ * a mix takes a patch's channels from: see `KeyFace`.
+ */
+export function checkFace<O>(
+  face: KeyFace<O>,
+  stops: readonly { readonly delta: object }[],
+  writes: readonly PropertyKey[],
+): void {
   const { channel, along, offset } = face;
   if (offset !== undefined && !Number.isFinite(offset))
     refuse('keys', 'face.offset', 'a finite number', offset);
@@ -60,6 +67,11 @@ export function checkFace<O>(face: KeyFace<O>, stops: readonly { readonly delta:
       throw new Error(`blits: keys() face follows ${along}, but stops[${i}] holds no [x, y] there`);
   }
   if (!keyed) throw new Error(`blits: keys() face follows ${along}, which no stop keys`);
+  for (const name of [channel, along])
+    if (!writes.some((w) => String(w) === name))
+      throw new Error(
+        `blits: keys() face needs ${name} in the patch's writes; add it there, or call keys again`,
+      );
 }
 
 /** The track that writes `face.channel`, following `along`, whose stops carried `handles`. */

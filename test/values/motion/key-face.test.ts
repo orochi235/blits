@@ -114,4 +114,23 @@ describe('keys facing along a path', () => {
       keys<unknown, Pose>(1000, corner, { face: { channel: 'r', along: 'q' as never } }),
     ).toThrow(/which no stop keys/);
   });
+
+  it('holds a copy’s face to what keys takes, at cue and at a call', () => {
+    type P = Pose & { q: number[] };
+    const p = keys<string, P>(1000, corner);
+    const along = { ...p, writes: ['p', 'r'], face: { channel: 'r', along: 'q' } } as const;
+    const unlisted = { ...p, face: { channel: 'r', along: 'p' } } as const;
+    const m = mix<string, P>(kit<P>({ p: vec([sum(), sum()]), q: vec([sum(), sum()]), r: sum() }));
+    for (const [copy, says] of [
+      [along, /face follows q, which no stop keys/],
+      [unlisted, /face needs r in the patch's writes/],
+      [{ ...along, writes: ['r'], face: { channel: 'r', along: 'p' } } as const, /needs p in the/],
+    ] as const) {
+      expect(() => m.cue({ patch: copy })).toThrow(says);
+      expect(() => copy.at(0.5, 'a', undefined as never)).toThrow(says);
+    }
+    m.cue({ patch: { ...unlisted, writes: ['p', 'r'] }, start: 0 });
+    m.sync(750);
+    expect(m.probe('a').r).toBeCloseTo(90, 9);
+  });
 });

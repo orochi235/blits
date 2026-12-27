@@ -207,6 +207,7 @@ function build<O>(
   const fallback = opts.ease === undefined ? undefined : curve(opts.ease);
   const tracks: Track[] = [];
   const face = opts.face;
+  if (face !== undefined) checkFace(face, stops, writes);
   let faced = -1;
   let followed: { track: Track; handles: (KeyHandles | undefined)[] } | undefined;
   for (const channel of writes as readonly (keyof O)[]) {
@@ -571,11 +572,11 @@ export function keys<I, O>(
     delta: ownNamed(delta, keyCopy),
     ease: copySample(ease) as Easing | undefined,
   }));
-  const face = opts.face;
-  if (face !== undefined) checkFace(face, snapshot);
   const writes = [...new Set(snapshot.flatMap((s) => Object.keys(s.delta) as Name<O>[]))];
-  if (face !== undefined) writes.push(face.channel as Name<O>);
   const metadata = given(opts);
+  const { face } = metadata;
+  if (face !== undefined && !writes.includes(face.channel as Name<O>))
+    writes.push(face.channel as Name<O>);
   const kit = keptKit(opts.kit);
   // From what the patch carries, so a copy of it cannot be built from another reading of the options.
   const made = build(snapshot, writes, duration, { ...metadata, kit });

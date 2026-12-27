@@ -24,6 +24,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A copy of a `keys` patch that gives it a `face` it cannot play is refused at `cue`.** A face whose channel was not in
+  `writes` was dropped without a word, and one following a channel no stop keys crashed at the first sample.
+
 - **`keys` honors options a class gives as methods.** It spread its options, so an inherited `delayBy`, `easeBy`, or `lerpBy`
   acted on a copy of the patch and not on the patch itself. Each is called on the options object it came from.
 
