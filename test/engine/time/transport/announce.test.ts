@@ -99,3 +99,34 @@ it('releases paused announcements after the largest finite booking window', () =
   }
   expect(m.marks(0, 500).map((mark) => mark.name)).toEqual(['200', '250', '300', 'future']);
 });
+
+describe('a clock alone, with no history', () => {
+  const held = (t: unknown) => (t as { announced: { name: string }[] }).announced.map((a) => a.name);
+  const clocks = (t: unknown) => (t as { pace: { log: unknown[] } }).pace.log.length;
+
+  it('keeps a mark ahead in host time through a ramp that turns', () => {
+    const t = transport();
+    t.sync(100);
+    t.rate = -1;
+    t.ramp(1, 100);
+    t.announce('ahead', { at: 140, score: 's' });
+    t.sync(110);
+    t.rate = 1;
+    for (const at of [120, 139]) t.sync(at);
+    expect(t.marks(140, 140).map((m) => m.name)).toEqual(['ahead']);
+    t.sync(141);
+    expect(held(t)).toEqual([]);
+  });
+
+  it.each([1, -1, 0])('lets go of its marks and clocks once passed, at rate %s', (rate) => {
+    const t = transport();
+    t.sync(100);
+    for (let at = 101; at < 200; at++) {
+      t.rate = rate * (1 + (at % 2));
+      t.sync(at);
+      t.announce(String(at), { score: 's' });
+    }
+    expect(held(t).length).toBeLessThan(3);
+    expect(clocks(t)).toBeLessThan(4);
+  });
+});

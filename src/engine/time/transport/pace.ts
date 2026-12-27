@@ -251,7 +251,7 @@ export class Pace {
    */
   private thin(marked: Marked): void {
     const log = this.log;
-    const first = this.firstKept(marked.from);
+    const first = this.on(marked.from);
     if (first === 0) return;
     const keep = new Uint8Array(first);
     for (const t of marked.times) {

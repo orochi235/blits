@@ -92,7 +92,7 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
   if (mix.pins !== null && mix.pins.size > 0) repin(mix);
   if (mix.anchored > 0) place(mix);
   if (mix.transport.history !== undefined && placesLast(mix))
-    landAnnounced(mix.transport, now, mix.transport.keepsFrom());
+    landAnnounced(mix.transport, mix.transport.keepsFrom());
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.
   const queued = !mix.projecting && !mix.walkAll;
   const visit = queued ? popDue(mix, now) : mix.cued;

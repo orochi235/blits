@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A transport with no `history` keeps an announced mark until its host time, and no longer, while its clock runs back.** On a ramp
+  that turned, a mark still ahead could be let go of. At a rate below 0, marks already passed and clocks already replaced built up in memory.
+
 - **`when` on a transport running back answers the host time its clock read a time at, the present one included.** With no mix on it
   and a rate below 0, `when` of the time it stood at gave the host time the rate was set.
 
