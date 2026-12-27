@@ -47,7 +47,7 @@ const CLIPS: Clip[] = [
     ...base,
     id: 'settle',
     lane: 2,
-    label: 'settle · spring',
+    label: 'settle · keys',
     hue: 280,
     start: 3000,
     pass: 1300,
@@ -79,6 +79,7 @@ const CLIPS: Clip[] = [
     pass: 0,
     passes: Number.POSITIVE_INFINITY,
     fadeIn: 400,
+    canHatch: false,
   },
   {
     ...base,

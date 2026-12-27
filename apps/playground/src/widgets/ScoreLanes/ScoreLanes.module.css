@@ -180,12 +180,12 @@
 }
 
 .arrow,
-.arrowStill {
+.stillEnd {
   color: var(--wzl-fg);
   opacity: 0.6;
 }
 
-/* A glyph's own strokes are thin; this takes the press anywhere in its box. */
+/* Takes a press anywhere in its box, where a glyph's own strokes are thin. */
 .hit {
   fill: transparent;
 }
@@ -194,8 +194,17 @@
   cursor: w-resize;
 }
 
-.arrowStill {
-  pointer-events: none;
+.stillEnd {
+  cursor: grab;
+}
+
+.locked .stillEnd {
+  cursor: default;
+}
+
+.clip:not(.locked) .stillEnd {
+  display: block;
+  touch-action: none;
 }
 
 .link {

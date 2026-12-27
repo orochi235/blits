@@ -71,6 +71,7 @@ const pointer = (el: Element, type: string, clientX: number, init: PointerEventI
         pointerId: 1,
         clientX,
         clientY: 40,
+        buttons: type === 'pointerup' ? 0 : 1,
         ...init,
       }),
     );
@@ -166,6 +167,30 @@ describe('ScoreLanes', () => {
     expect(onScrub).toHaveBeenCalledTimes(2);
   });
 
+  it('ends a drag where the button that began it is released, with another still held', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const clips = [clip({ pass: 1000, passes: 1 })];
+    const svg = mount({ clips, onEdit, labelWidth: 0 });
+    pointer(svg.querySelector('polygon[aria-label^="a,"]') as Element, 'pointerdown', 100);
+    pointer(svg, 'pointermove', 150, { buttons: 3 });
+    pointer(svg, 'pointermove', 200, { button: 0, buttons: 2 });
+    pointer(svg, 'pointermove', 400, { buttons: 2 });
+    pointer(svg, 'pointerup', 400, { button: 2 });
+    expect(onEdit.mock.calls).toEqual([[{ clip: 'a', kind: 'move', start: 400 }]]);
+
+    act(() => root?.unmount());
+    const onScrub = vi.fn();
+    const onScrubbing = vi.fn();
+    const strips = mount({ onScrub, onScrubbing, open: false, labelWidth: 0 });
+    pointer(strips, 'pointerdown', 100);
+    pointer(strips, 'pointermove', 200, { button: 0, buttons: 2 });
+    pointer(strips, 'pointermove', 400, { buttons: 2 });
+    pointer(strips, 'pointerup', 400, { button: 2 });
+    expect(onScrub.mock.calls).toEqual([[400], [800]]);
+    expect(onScrubbing.mock.calls).toEqual([[true], [false]]);
+  });
+
   it('keeps the selection from a second pointer while a drag is held', () => {
     vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
     const onSelect = vi.fn();
@@ -180,6 +205,18 @@ describe('ScoreLanes', () => {
     pointer(headerBar, 'pointerdown', 200);
     pointer(svg, 'pointerdown', 900);
     expect(onSelect.mock.calls).toEqual([['a'], ['h'], [null]]);
+  });
+
+  it('leaves the score free to scrub under a press on a locked body, which only selects', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onSelect = vi.fn();
+    const onScrub = vi.fn();
+    const svg = mount({ clips: [clip({ locked: true })], onSelect, onScrub, labelWidth: 0 });
+    pointer(svg.querySelector('polygon[aria-label^="a,"]') as Element, 'pointerdown', 100);
+    expect(onSelect.mock.calls).toEqual([['a']]);
+    const ruler = svg.querySelector('[aria-label="playhead"]') as Element;
+    pointer(ruler, 'pointerdown', 500, { pointerId: 2 });
+    expect(onScrub.mock.calls).toEqual([[2000]]);
   });
 
   it('scrubs to where the pointer is let go', () => {
@@ -250,6 +287,16 @@ describe('ScoreLanes', () => {
     }
     expect(onEdit).not.toHaveBeenCalled();
     expect(arrow()).not.toBeNull();
+  });
+
+  it.each([true, false])('leaves a loop open when its arrow is let go on another lane', (moves) => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const svg = mount({ clips: [clip({ passes: Number.POSITIVE_INFINITY })], onEdit });
+    pointer(svg.querySelector('[aria-label="end a\'s loop"]') as Element, 'pointerdown', 990);
+    if (moves) pointer(svg, 'pointermove', 990, { clientY: 90 });
+    pointer(svg, 'pointerup', 990, { clientY: 90 });
+    expect(onEdit).not.toHaveBeenCalled();
   });
 
   it('keeps a link on the clip it anchors to while that clip is dragged', () => {
@@ -436,6 +483,47 @@ describe('links and the bars they are dragged between', () => {
     expect(drop({ headers: [header({ end: 1000 })] }, 1012)).toEqual({ clip: 'h', edge: 'end' });
   });
 
+  it('offers no end on a row that never ends, however near the view’s edge', () => {
+    const open = clip({ id: 'b', label: 'b', lane: 1, passes: Infinity });
+    expect(drop({ clips: [open] }, 3900)).toEqual({ clip: 'b', edge: 'start' });
+    act(() => root?.unmount());
+    const cut = { ...open, cut: { at: 3000, fade: 0 } };
+    expect(drop({ clips: [cut] }, 2900)).toEqual({ clip: 'b', edge: 'end' });
+    act(() => root?.unmount());
+    expect(drop({ headers: [header({ end: Infinity })] }, 3900)).toEqual({
+      clip: 'h',
+      edge: 'start',
+    });
+  });
+
+  it.each([
+    ['open', { pass: 0, passes: Infinity }],
+    ['cut', { pass: 0, passes: Infinity, cut: { at: 2000, fade: 0 } }],
+    ['fixed', { stops: [] }],
+  ])(
+    'drags an end link or a move from the right edge of a clip with no passes to edit (%s)',
+    (_, c) => {
+      vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+      const onEdit = vi.fn();
+      const h = header({ start: 0 });
+      const svg = mount({ labelWidth: 0, onEdit, clips: [clip(c)], headers: [h] });
+      const edge = () => svg.querySelector('[aria-label="a fade in"]')?.previousElementSibling;
+      expect(svg.querySelector('[aria-label="a passes"], [aria-label="end a\'s loop"]')).toBeNull();
+      pointer(edge() as Element, 'pointerdown', 500, { altKey: true });
+      pointer(svg, 'pointerup', 10, { clientY: 85 });
+      pointer(edge() as Element, 'pointerdown', 500);
+      pointer(svg, 'pointerup', 525);
+      expect(onEdit.mock.calls.map(([e]) => e)).toEqual([
+        {
+          clip: 'a',
+          kind: 'link',
+          link: { from: { clip: 'a', edge: 'end' }, to: { clip: 'h', edge: 'start' } },
+        },
+        { clip: 'a', kind: 'move', start: 100 },
+      ]);
+    },
+  );
+
   it('takes no drop on a row waiting for its placement', () => {
     const b = { id: 'b', label: 'b', lane: 1 };
     expect(drop({ clips: [clip(b)] }, 200)).toEqual({ clip: 'b', edge: 'start' });
@@ -452,6 +540,24 @@ describe('links and the bars they are dragged between', () => {
     pointer(bar, 'pointerdown', at(2450), { altKey: true });
     pointer(svg, 'pointerup', 10);
     expect(onEdit.mock.calls[0]?.[0]?.link.from).toEqual({ clip: 'h', edge: 'start' });
+  });
+
+  it.each([
+    [1200, 'start'],
+    [3900, 'end'],
+  ])('drags a link from the nearer edge of an open header, at %s ms', (ms, edge) => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const svg = mount({
+      labelWidth: 0,
+      onEdit,
+      clips: [clip({ pass: 1000, passes: 1 })],
+      headers: [header({ end: Infinity })],
+    });
+    const bar = svg.querySelector('polygon[aria-label^="h,"]') as Element;
+    pointer(bar, 'pointerdown', at(ms), { altKey: true });
+    pointer(svg, 'pointerup', 10);
+    expect(onEdit.mock.calls[0]?.[0]?.link.from).toEqual({ clip: 'h', edge });
   });
 
   it('draws no link to a header waiting for its placement', () => {
@@ -486,6 +592,23 @@ it('draws preview links at fade boundaries before a compiled mark is available',
   expect(linkTime(cue, 'start', 'in', 4000)).toBe(350);
   expect(linkTime(cue, 'end', 'out', 4000)).toBe(1100);
   expect(linkTime({ ...cue, marks: { in: 425, out: 1200 } }, 'start', 'in', 4000)).toBe(425);
+});
+
+it('meets the placed end over the longer bar of a staggered clip, held to the score', () => {
+  const staggered = clip({ passes: 3, marks: { end: 1000 } });
+  expect(linkTime(staggered, 'end', undefined, 4000)).toBe(1000);
+  expect(linkTime(staggered, 'end', undefined, 800)).toBe(800);
+  expect(linkTime(clip({ passes: Infinity }), 'end', undefined, 4000)).toBe(4000);
+});
+
+it('falls back to the fades as the bar draws them, and to no coast an open loop never has', () => {
+  const led = clip({ start: 100, lead: 200, fadeIn: 250 });
+  expect(linkTime(led, 'start', 'in', 4000)).toBe(350);
+  const cut = clip({ pass: 1900, passes: 1, fadeOut: 500, cut: { at: 2200, fade: 100 } });
+  expect(linkTime(cut, 'end', 'out', 4000)).toBe(1900);
+  expect(linkTime({ ...cut, passes: 2 }, 'end', 'out', 4000)).toBe(2100);
+  expect(linkTime(cut, 'end', 'coast', 4000)).toBe(1900);
+  expect(linkTime(clip({ passes: Infinity }), 'end', 'coast', 4000)).toBeUndefined();
 });
 
 it.each([true, false])(
@@ -734,10 +857,10 @@ it('keeps the open-loop arrow away from an editable fade near the edge', () => {
   expect(arrowX + 16 * scale).toBeLessThanOrEqual(numberAttr(fade, 'cx') - numberAttr(fade, 'r'));
 });
 
-it('shows a passive continuation arrow for an open loop without stops', () => {
+it('shows a continuation arrow that is no control for an open loop without stops', () => {
   const svg = mount({ clips: [clip({ passes: Infinity, stops: [] })] });
   expect(control(svg, "end a's loop")).toBeNull();
-  expect(svg.querySelector('g[transform][aria-hidden="true"]')).not.toBeNull();
+  expect(svg.querySelector('g[aria-hidden="true"] g[transform]')).not.toBeNull();
 });
 
 it('keeps off-score clips selectable through the lane label without an empty body button', () => {
@@ -765,6 +888,14 @@ it('starts the tail hatch at time zero when the whole clip precedes the score', 
   expect(numberAttr(svg.querySelector('rect[mask]'), 'x')).toBe(140);
 });
 
+it('hatches a clip none of whose passes show, unless it takes no subject to hold', () => {
+  const held = clip({ start: 1000, passes: 0, empty: true, freezeBefore: true, freezeAfter: true });
+  const svg = mount({ clips: [held] });
+  expect(svg.querySelectorAll('rect[mask]')).toHaveLength(2);
+  act(() => updateScore({ clips: [{ ...held, unmatched: true }] }));
+  expect(svg.querySelectorAll('rect[mask]')).toHaveLength(0);
+});
+
 it('keeps a skipped outline selectable without exposing its edit controls', () => {
   const onSelect = vi.fn();
   const onEdit = vi.fn();
@@ -775,6 +906,14 @@ it('keeps a skipped outline selectable without exposing its edit controls', () =
   expect(onSelect).toHaveBeenCalledWith('a');
   expect(onEdit).not.toHaveBeenCalled();
   for (const name of ['a passes', 'a fade in', 'a fade out']) expect(control(svg, name)).toBeNull();
+});
+
+it('gives a clip with no bar no fade or pass control, but keeps its label and menu', () => {
+  const empty = clip({ passes: 0, fadeIn: 200, empty: true, stops: [1, 2] });
+  const svg = mount({ clips: [empty], selected: 'a' });
+  for (const name of ['a passes', 'a fade in', 'a fade out']) expect(control(svg, name)).toBeNull();
+  expect(svg.querySelector('text[role="button"]')).not.toBeNull();
+  expect(svg.querySelector('foreignObject')).not.toBeNull();
 });
 
 it('refuses circular waits without discarding the earlier arrangement link', () => {
@@ -904,4 +1043,50 @@ it('does not close the remaining branch of an any-join in the score story', () =
   expect(editLink(linked, { clip: 'settle', kind: 'link', link: tight('settle', 'wave') })).toBe(
     linked,
   );
+});
+
+it('takes no property its marks object inherits for a named mark', () => {
+  expect(linkTime(clip({ marks: { in: 200 } }), 'start', 'constructor', 4000)).toBeUndefined();
+});
+
+describe('a click no pointer made, as assistive technology sends', () => {
+  const rows = {
+    clips: [
+      clip({ passes: Infinity }),
+      clip({ id: 'b', label: 'b', lane: 1, start: 9000 }), // out of view, so its label is the button
+    ],
+    headers: [
+      { id: 'h', lane: 2, depth: 0, label: 'h', hue: 40, start: 0, end: 1000 },
+      { id: 'i', lane: 3, depth: 0, label: 'i', hue: 40, start: 8000, end: 9000 },
+    ],
+  };
+  const click = (el: Element | null, detail = 0) =>
+    act(() => el?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail })));
+
+  it('selects a clip or header, by its bar or label, and ends an open loop', () => {
+    const onSelect = vi.fn();
+    const onEdit = vi.fn();
+    const svg = mount({ ...rows, onSelect, onEdit });
+    for (const id of ['a', 'b', 'h', 'i'])
+      click(svg.querySelector(`[role="button"][aria-label^="${id},"]`));
+    expect(onSelect.mock.calls).toEqual([['a'], ['b'], ['h'], ['i']]);
+    click(control(svg, "end a's loop"));
+    expect(onEdit.mock.calls).toEqual([[{ clip: 'a', kind: 'passes', passes: 1 }]]);
+  });
+
+  it('acts once for a press and the click that follows it, and not under a drag', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onSelect = vi.fn();
+    const onEdit = vi.fn();
+    const svg = mount({ ...rows, onSelect, onEdit });
+    const arrow = control(svg, "end a's loop");
+    pointer(arrow as Element, 'pointerdown', 990);
+    click(arrow);
+    click(svg.querySelector('polygon[aria-label^="h,"]'));
+    expect(onEdit).not.toHaveBeenCalled();
+    pointer(svg, 'pointerup', 990);
+    click(arrow, 1);
+    expect(onSelect.mock.calls).toEqual([['a']]);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
 });

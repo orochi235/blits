@@ -7,7 +7,7 @@ import s from './ScoreLanes.module.css';
 
 type Props = Pick<
   ClipLaneProps,
-  'raw' | 'clip' | 'scale' | 'duration' | 'onBegin' | 'onKeyEdit' | 'onEdit'
+  'raw' | 'clip' | 'scale' | 'duration' | 'onBegin' | 'onClick' | 'onKeyEdit' | 'onEdit'
 > & { top: number; height: number };
 
 const RADIUS = 4;
@@ -47,6 +47,10 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
       ? fadeInX - RADIUS - arrowSize - 2
       : arrowRight;
   const arrowAt = `translate(${arrowX} ${top + (height - arrowSize) / 2}) scale(${arrowSize / GLYPH_PX})`;
+  const finish = () => {
+    const edit = endLoop(raw);
+    if (edit) actions.onEdit(edit);
+  };
   const fade = (handle: 'fadeIn' | 'fadeOut', x: number, y: number) => {
     const room = fadeRoom(raw, handle);
     const bounded = Number.isFinite(room);
@@ -72,6 +76,21 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
     );
   };
 
+  const mark = open ? (
+    <g transform={arrowAt}>
+      <rect className={s.hit} width={GLYPH_PX} height={GLYPH_PX} />
+      <Glyph name="ui:arrowRight" />
+    </g>
+  ) : (
+    <rect
+      className={range ? s.edge : s.hit}
+      x={passX - 3}
+      y={top + RADIUS + 1}
+      width={6}
+      height={Math.max(6, height + 6 - RADIUS - 1)}
+    />
+  );
+
   return (
     <>
       {range && (
@@ -93,38 +112,30 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
                 : `${c.passes} ${c.passes === 1 ? 'pass' : 'passes'}`
           }
           onPointerDown={(e) => actions.onBegin(e, raw, 'end')}
+          onClick={open ? (e) => actions.onClick(e, finish) : undefined}
           onKeyDown={(e) => {
             if (!open) actions.onKeyEdit(e, raw, 'end');
             else if (activates(e)) {
               e.preventDefault();
-              const edit = endLoop(raw);
-              if (edit) actions.onEdit(edit);
+              finish();
             }
           }}
         >
-          {open ? (
-            <g transform={arrowAt}>
-              <rect className={s.hit} width={GLYPH_PX} height={GLYPH_PX} />
-              <Glyph name="ui:arrowRight" />
-            </g>
-          ) : (
-            <rect
-              className={s.edge}
-              x={passX - 3}
-              y={top + RADIUS + 1}
-              width={6}
-              height={Math.max(6, height + 6 - RADIUS - 1)}
-            />
-          )}
+          {mark}
+        </g>
+      )}
+      {!range && (
+        // With no passes to edit it is part of the body, but for an Alt-press, which links the end.
+        <g
+          className={s.stillEnd}
+          aria-hidden
+          onPointerDown={(e) => actions.onBegin(e, raw, e.altKey ? 'end' : 'body')}
+        >
+          {mark}
         </g>
       )}
       {fade('fadeIn', fadeInX, fadeInY)}
       {outVisible && fade('fadeOut', fadeOutX, top)}
-      {open && !range && (
-        <g className={s.arrowStill} transform={arrowAt} aria-hidden>
-          <Glyph name="ui:arrowRight" />
-        </g>
-      )}
     </>
   );
 }

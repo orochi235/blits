@@ -2,7 +2,7 @@ import { compile } from '@pg/blits/compile';
 import type { Composition, Group, Voice } from '@pg/blits/composition';
 import { applyEdit, clipsOf } from '@pg/blits/score';
 import { linksOf } from '@pg/blits/scoreLinks';
-import { hatchOf, markAt } from '@pg/widgets/ScoreLanes';
+import { type Clip, hatchOf, markAt } from '@pg/widgets/ScoreLanes';
 import { dragEdit } from '@pg/widgets/ScoreLanes/drag';
 import {
   bodyStart,
@@ -607,6 +607,22 @@ it('does not draw passes for a backward stagger that has no playing subjects', (
     expect(clipPolygon(a, scaleOf(2000, 1000, 120), 0, 20, 2000)).toBe('');
   }
 });
+
+it.each(['before', 'after', 'both'] as const)(
+  'tells a target that takes nobody from one whose passes are over, frozen %s',
+  (freeze) => {
+    const { clip } = drawn(
+      comp([
+        once('none', { freeze, target: { code: '() => false' } }),
+        once('over', { freeze, seek: 500, target: { code: '() => true' } }),
+      ]),
+    );
+    expect(clip('none')).toMatchObject({ empty: true, unmatched: true });
+    expect(clip('over')).toMatchObject({ empty: true });
+    expect(clip('over')?.unmatched).toBeUndefined();
+    expect(clip('none') && hatchOf(clip('none') as Clip)).toBe(freeze);
+  },
+);
 
 it('ignores an already expired subject when locating a backward stagger', () => {
   const { clip } = drawn(

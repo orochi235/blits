@@ -1,6 +1,6 @@
 import { hueColor } from '@msb235/blits-panel';
 import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { barOf, headerExtent, INDENT, type Scale, slopePolygon, WIDTH } from './geometry';
 import type { Header, Track } from './index';
 import { activates, seconds } from './keys';
@@ -29,6 +29,8 @@ export interface HeaderLaneProps {
   onSelect(id: string): void;
   /** A pointer press that selects it, unlike a key, only while no gesture is held. */
   onPress(id: string): void;
+  /** Runs `act` for a click no pointer made, while no gesture is held. */
+  onClick(e: MouseEvent, act: () => void): void;
   onFold?(id: string, folded: boolean): void;
   /** An Alt-press on its bar, which starts a link from the group's edge. */
   onLink?(e: PointerEvent, header: Header): void;
@@ -49,6 +51,7 @@ export function HeaderLane(p: HeaderLaneProps) {
     e.stopPropagation();
     p.onPress(hd.id);
   };
+  const click = (e: MouseEvent) => p.onClick(e, () => p.onSelect(hd.id));
   const key = (e: KeyboardEvent, act: () => void) => {
     if (!activates(e)) return;
     e.preventDefault();
@@ -103,6 +106,7 @@ export function HeaderLane(p: HeaderLaneProps) {
         aria-current={visible ? undefined : selected}
         aria-label={visible ? undefined : label}
         onPointerDown={select}
+        onClick={visible ? undefined : click}
         onKeyDown={visible ? undefined : (e) => key(e, () => p.onSelect(hd.id))}
       >
         {hd.label}
@@ -133,6 +137,7 @@ export function HeaderLane(p: HeaderLaneProps) {
           aria-current={selected}
           aria-label={label}
           onPointerDown={(e) => (e.altKey && p.onLink ? p.onLink(e, hd) : select(e))}
+          onClick={click}
           onKeyDown={(e) => key(e, () => p.onSelect(hd.id))}
         />
       )}

@@ -136,6 +136,11 @@ describe('groupDrop', () => {
     expect(groupDrop(clips, 'a', 9)).toBeNull();
     expect(groupDrop(clips, 'c', 3)).toBeNull();
   });
+  it('groups no clip with a skipped one, but still with others in its group', () => {
+    const fitted = clips.map((c) => (c.id === 'd' ? { ...c, skipped: true } : c));
+    expect(groupDrop(fitted, 'a', 3)).toBeNull();
+    expect(groupDrop(fitted, 'a', 2)).toEqual({ clip: 'a', kind: 'group', with: 'c' });
+  });
 });
 
 describe('the end of a clip its group cuts', () => {

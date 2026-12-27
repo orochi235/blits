@@ -276,11 +276,11 @@ header, and its members sit under it, indented one step per depth.
 | sloped ends            | `fade.in` / `fade.out`, mix ms at any rate | drag the slope's top corner                 |
 | dividers inside        | passes of the period          | drag the right edge, snapping to whole passes: `loop`    |
 | a shorter clip, "· backward" after the label | a `seek`, or a rate below 0: what is left to play from where it starts, back to 0 at a rate below 0 | drag the right edge, snapping to what each whole `loop` leaves: `loop`, the fewest that leave that much; the voice panel for the rest |
-| arrow at the end       | `loop: true`                  | drag it either way, or press Enter on it, for `loop: 1`      |
+| arrow at the end       | `loop: true`                  | drag it, right as well as left, to the whole pass it should end after: `loop`, snapping to the nearest, or to the stops a clip that starts partway has; a click, or Enter on it, for `loop: 1` |
 | thin bar under it      | stagger spread, first to last | none; `stagger` is an expression                         |
 | hatched extension      | `freeze`                      | the clip's menu                                          |
 | shared color bracket   | `role`; "· blend" after the label where `mix.blend` cues it | drag a lane label onto another's, or the clip's menu |
-| dashed link            | `anchor`, where it names one voice or group, from a voice or a group header | Alt-drag from the body (the start) or the right edge (the end), or from a group header's bar (its nearer edge), onto another clip or header, which takes the nearer of its edges: its end for `after`, its start for `with`; the voice panel for the rest |
+| dashed link            | `anchor`, where it names one voice or group, from a voice or a group header | Alt-drag from the body (the start) or the right edge (the end, whether or not it has passes to edit), or from a group header's bar (its nearer edge), onto another clip or header, which takes the nearer of its edges: its end for `after`, its start for `with`, and its start wherever one that never ends is hit; the voice panel for the rest |
 | dotted link, close dots | an `all`: one link from each voice it waits on | the voice panel; an Alt-drag from the edge replaces the join |
 | dotted link, wide dots | an `any`, or a query by `tag`, `writes` or a `resolver`: one link from each voice it could wait on | the voice panel; an Alt-drag from the edge replaces it |
 | notch on the top edge  | a hit, every pass             | the voice panel                                          |
@@ -312,8 +312,8 @@ start, one pass long, to move but not to loop.
 The dotted links come from `timingOf`, so the score and the Timing tab agree on which voices an
 anchor could wait on. A link is `all` only when every step from the anchor to that voice is an
 `all`; a query inside an `all` still picks one voice, so its links are `any`. A group at the far end of
-a join draws its link as a voice does; a mark draws none. A link drag starts and lands only on
-clips: a group's anchor is set in the group panel.
+a join draws its link as a voice does; a mark draws none. A link drag starts and lands on
+clips and group headers alike.
 
 ## The flow
 

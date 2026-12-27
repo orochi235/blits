@@ -11,7 +11,7 @@ import {
   timeAt,
   WIDTH,
 } from './geometry';
-import { primary } from './gesture';
+import { holding, primary } from './gesture';
 import type { ScoreLanesProps } from './index';
 import { MarkLines } from './Marks';
 import { Ruler } from './Ruler';
@@ -62,7 +62,11 @@ export function Strips(props: ScoreLanesProps) {
         onScrubbing?.(true);
         scrub(e);
       }}
-      onPointerMove={(e) => held.current === e.pointerId && scrub(e)}
+      onPointerMove={(e) => {
+        if (held.current !== e.pointerId) return;
+        scrub(e);
+        if (!holding(e)) release(e);
+      }}
       onPointerUp={(e) => {
         if (held.current === e.pointerId) scrub(e);
         release(e);

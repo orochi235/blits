@@ -133,11 +133,14 @@ export function hatchOf(c: Clip): Hatch {
   return null;
 }
 
+/** Whether `c` can be grouped with `o`: another lane's clip, not skipped or in its group already. */
+export const canGroup = (c: Clip, o: Clip): boolean =>
+  !c.skipped && !o.skipped && o.lane !== c.lane && (c.group === undefined || o.group !== c.group);
+
 /** Dropping clip `id` on `lane`'s label groups it with that lane's first clip. */
 export function groupDrop(clips: readonly Clip[], id: string, lane: number): ClipEdit | null {
   const moving = clips.find((c) => c.id === id);
   const target = clips.find((c) => c.lane === lane && c.id !== id);
-  if (!moving || !target || moving.lane === lane) return null;
-  if (moving.group !== undefined && moving.group === target.group) return null;
+  if (!moving || !target || !canGroup(moving, target)) return null;
   return { clip: id, kind: 'group', with: target.id };
 }

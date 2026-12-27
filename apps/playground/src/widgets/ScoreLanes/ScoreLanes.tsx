@@ -215,6 +215,8 @@ function Lanes(props: ScoreLanesProps) {
           track={props.tracks?.get(raw.id)}
           played={played}
           ahead={ahead}
+          onSelect={onSelect}
+          onClick={g.click}
           onBegin={g.begin}
           onBeginGroup={g.beginGroup}
           onKeyEdit={keyEdit}
@@ -239,6 +241,7 @@ function Lanes(props: ScoreLanesProps) {
           ahead={ahead}
           onSelect={onSelect}
           onPress={g.select}
+          onClick={g.click}
           onFold={props.onFold}
           onLink={g.beginHeaderLink}
         />

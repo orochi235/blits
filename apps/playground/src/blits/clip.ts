@@ -304,6 +304,8 @@ export function clipOf(
   if (inner.length > 0) clip.inner = inner;
   const marks = builtInOf(placed);
   if (Object.keys(marks).length > 0) clip.marks = marks;
+  // A subject whose passes are over is still listed, so none means the voice takes nobody.
+  if (p.each && t.subjects.length === 0) clip.unmatched = true;
   const anchored = v.anchor?.end !== undefined || v.anchor?.out !== undefined;
 
   if (t.skipped && !anchored && pass > 0 && t.plays.to > t.plays.from) {

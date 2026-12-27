@@ -1,4 +1,4 @@
-import { bodyStart, cutOf, outOf, shownEnd } from './geometry';
+import { fadeStart, fallStart, passEnd, shownEnd } from './geometry';
 import type { BuiltIn, Clip, Edge, Header, Link, ScoreMark } from './index';
 
 /** A key telling apart every distinct link, whatever its ids hold. */
@@ -17,32 +17,41 @@ export function markAt(
   lane: { inner?: readonly ScoreMark[]; marks?: BuiltIn },
   name: string,
 ): number | undefined {
-  return lane.inner?.find((m) => m.label === name)?.at ?? lane.marks?.[name as keyof BuiltIn];
+  const inner = lane.inner?.find((m) => m.label === name)?.at;
+  return inner ?? (isBuiltIn(name) ? lane.marks?.[name] : undefined);
 }
 
 /** Whether `name` is one of blits' own marks, which a lane leaves out until it knows its time. */
 export const isBuiltIn = (name: string): name is keyof BuiltIn =>
   name === 'start' || name === 'in' || name === 'coast' || name === 'out' || name === 'end';
 
-/** The built mark when available, or the visible edge of its fade. */
+/**
+ * The placed mark when available, else where the lane's bar is drawn to reach it. An unmarked edge
+ * past the view meets it at the view's end, as does one that never comes.
+ */
 export function linkTime(
   lane: Clip | Header,
   edge: Edge,
   mark: string | undefined,
   duration: number,
 ): number | undefined {
-  const name = mark ?? (edge === 'start' ? edge : undefined);
-  const at = name === undefined ? undefined : markAt(lane, name);
-  if (at !== undefined) return at;
+  const at = mark === undefined ? lane.marks?.[edge] : markAt(lane, mark);
+  if (at !== undefined) return mark === undefined && edge === 'end' ? Math.min(at, duration) : at;
   if (mark !== undefined && !isBuiltIn(mark)) return undefined;
   const clip = 'pass' in lane;
   const end = Math.min(clip ? shownEnd(lane) : lane.end, duration);
-  if (mark === 'in')
-    return Math.min(end, (clip ? bodyStart(lane) : lane.start) + (lane.fadeIn ?? 0));
-  if (mark === 'out') {
-    const cut = clip ? cutOf(lane) : undefined;
-    const out = cut ? cut.at - cut.fade : clip ? outOf(lane) : lane.end - (lane.fadeOut ?? 0);
-    return Math.min(end, out);
+  switch (mark ?? edge) {
+    case 'start':
+      return lane.start;
+    case 'in':
+      return Math.min(end, (clip ? fadeStart(lane) : lane.start) + (lane.fadeIn ?? 0));
+    case 'coast': {
+      const coast = clip ? passEnd(lane) : Number.POSITIVE_INFINITY;
+      return Number.isFinite(coast) ? Math.min(end, coast) : undefined;
+    }
+    case 'out':
+      return Math.min(end, clip ? fallStart(lane) : lane.end - (lane.fadeOut ?? 0));
+    default:
+      return end;
   }
-  return edge === 'start' ? lane.start : end;
 }
