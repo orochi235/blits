@@ -682,6 +682,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   spaces, so always trimming makes one tag unreachable and never trimming misses the other when pasted with a space.
   Whether it takes only one tag is a control of its own (scour `apps.playground.app.EventsPanel` D22), so an empty tag
   field means the empty tag, which an imported voice may carry, and never every voice.
+- **The start field takes a time before 0** (2026-12-27, the agent's call, scour `apps.playground.app.SpecFields` D30), as
+  blits and `load` do: the clip is already part way through as the mix begins. Clamping it rewrote what was typed. A
+  drag on the score still stops at 0, since a clip dragged off the left edge could not be dragged back.
 
 ## GPU stagger clock edges
 

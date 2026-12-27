@@ -383,7 +383,7 @@ export function writtenShared<T extends Timed>(x: T, path: string, value: unknow
     case 'name':
       return { ...x, name: (value as string) || '' };
     case 'start':
-      return n === undefined ? x : { ...x, start: Math.max(0, n) };
+      return n === undefined ? x : { ...x, start: n };
     case 'rate':
       return n === undefined ? x : { ...x, rate: n };
     case 'seek':
