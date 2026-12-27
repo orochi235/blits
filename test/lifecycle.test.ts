@@ -705,7 +705,12 @@ describe('what a host ended itself', () => {
         step: (h) => h.step(10),
       },
       quiet: { free: (h) => h.free() },
-      answers: { mixes: (h) => h.mixes.length, now: (h) => h.now, reach: (h) => h.reach },
+      answers: {
+        mixes: (h) => h.mixes.length,
+        now: (h) => h.now,
+        reach: (h) => h.reach,
+        canStep: (h) => [0, 10].map((ms) => h.canStep(ms)),
+      },
     },
     'a canceled booker': {
       members: () => membersOf(types('place'), 'Booker'),

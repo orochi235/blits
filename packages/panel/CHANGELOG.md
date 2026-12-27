@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- The step button is off where the mix's clock stops before the step's end, as one ramping to rate 0 does without a tape. It
+  was on, and did nothing.
 - A voice's circle is drawn where the mix's positions have two axes, whatever fields its ball sets: one with no `y` is
   at 0, and a `z` is not read. A ball with no `z` over three axes, which is a sphere, is no longer drawn as a circle.
 - A voice's circle shows the pieces a camera's clip plane leaves of it down to a small fraction of a degree, and is broken

@@ -17,6 +17,7 @@ import type {
 } from './protocol.js';
 
 import { BACKFILL_MS, backfill, sampleOf } from './samples.js';
+import { stepOf } from './step.js';
 
 /** What the page side of the panel can be told about the app; `offer()` tells it the same from afar. */
 export interface AgentOptions {
@@ -149,12 +150,14 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         now,
         grid,
         shown: entry?.sampled ?? now,
+        // A hold from a release before `canStep` leaves the clock's own state to guess by.
         canStep:
-          Number.isFinite(now) &&
-          (mix === undefined ||
-            mix.rate !== 0 ||
-            mix.ramping != null ||
-            entry?.history?.tape === true),
+          hold.canStep?.(stepOf({ grid })) ??
+          (Number.isFinite(now) &&
+            (mix === undefined ||
+              mix.rate !== 0 ||
+              mix.ramping != null ||
+              entry?.history?.tape === true)),
         reach: hold.reach,
         seek: sought,
         seekAck,

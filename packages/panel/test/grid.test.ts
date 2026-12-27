@@ -5,7 +5,8 @@ import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it } from 'vitest';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
-import { gridsWith, stepOf } from '../src/ui/Clock.js';
+import { stepOf } from '../src/step.js';
+import { gridsWith } from '../src/ui/Clock.js';
 import { gridOption } from '../src/ui/time.js';
 
 interface Pose {

@@ -541,7 +541,7 @@ it('leaves a watched frame intact when a held clock cannot step', () => {
   const stop = e.watch((frame) => frames.push(frame));
   const h = e.hold();
   m.probe(a);
-  expect(() => h.step(16)).toThrow(/never moves/);
+  expect(() => h.step(16)).toThrow(/stops before/);
   expect(frames).toHaveLength(0);
   m.probe(b);
   m.sync(120);

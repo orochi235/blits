@@ -96,7 +96,7 @@ export interface HoldInfo {
   grid?: number;
   /** The time the picked mix samples at: `now` rounded down onto its grid. Older agents omit this. */
   shown?: number;
-  /** Whether a held clock can step forward. Older agents omit this. */
+  /** Whether a held clock can move on by what the step button sends. Older agents omit this. */
   canStep?: boolean;
   /**
    * The seek answered last, by the `viewer` and `seq` it was sent with. Null where none has been, or

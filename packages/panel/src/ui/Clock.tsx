@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import type { Command, HoldInfo, Source } from '../protocol.js';
+import { stepOf } from '../step.js';
 import { gridOption } from './time.js';
 
 const RATES = [0, 0.1, 0.25, 0.5, 1, 2];
-const STEP_MS = 1000 / 60;
 /** The grids the menu offers, ms: none, then 30, 24, 12, 8 and 6 a second. */
 const GRIDS = [0, 1000 / 30, 1000 / 24, 1000 / 12, 1000 / 8, 1000 / 6];
 
@@ -153,12 +153,6 @@ export function RateSelect({ hold, send }: { hold: HoldInfo; send: (c: Command) 
       ))}
     </select>
   );
-}
-
-/** What a step moves the held clock: one grid interval on a grid, else one 60 Hz frame. */
-export function stepOf(hold: HoldInfo): number {
-  const grid = hold.grid ?? 0;
-  return grid > 0 ? grid : STEP_MS;
 }
 
 /** The grids the menu offers: the presets, and the mix's own where it is none of them. */

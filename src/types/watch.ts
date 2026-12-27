@@ -339,6 +339,14 @@ export interface Hold {
    */
   step(ms: number): void;
   /**
+   * Whether `step(ms)` has somewhere to go: false once freed, before the first sync, for an `ms` it
+   * does not take, and without a tape where the mix's own clock, at its rate or down its ramp to 0,
+   * stops short of `ms` on. It does not ask whether a step may be made from here: one inside a read
+   * or a {@link Mix.call | `Mix.call`} is refused whatever this says. A copy of blits older than this one
+   * leaves it out.
+   */
+  canStep?(ms: number): boolean;
+  /**
    * The held transport's grid, as `Transport.grid` reads it. Written here, it is set at once, as
    * the hold's own seek is, and kept off the tape; the host's grid writes wait for `free`.
    */

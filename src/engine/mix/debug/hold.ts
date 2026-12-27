@@ -118,7 +118,7 @@ export function hold(t: Transport): Hold {
       } else if (tape !== undefined) {
         seekHeld(target);
       } else {
-        throw new RangeError("blits: the mix's own rate is 0, so it never moves");
+        throw new RangeError("blits: the mix's own clock stops before it gets that far");
       }
       break;
     }
@@ -137,6 +137,14 @@ export function hold(t: Transport): Hold {
   };
   fit(t);
 
+  /** Whether `ms` is one a step takes. */
+  const steps = (ms: number) => ms >= 0 && ms < Number.POSITIVE_INFINITY;
+  /** What keeps the clock from getting `ms` further on, if anything does. */
+  const stuck = (ms: number): 'unsynced' | 'still' | undefined => {
+    if (ms === 0) return undefined;
+    if (Number.isNaN(t.last)) return 'unsynced';
+    return t.tape === undefined && !Number.isFinite(hostAhead(t, t.now + ms)) ? 'still' : undefined;
+  };
   const live = () => {
     if (freed) throw new Error('blits: that hold was freed');
   };
@@ -190,17 +198,19 @@ export function hold(t: Transport): Hold {
     step(ms) {
       live();
       refuseSeek(t);
-      if (!(ms >= 0 && ms < Number.POSITIVE_INFINITY))
+      if (!steps(ms))
         throw new RangeError(`blits: a hold steps a finite number of ms, 0 or more, not ${ms}`);
       if (ms === 0) return;
-      if (Number.isNaN(t.last))
+      const why = stuck(ms);
+      if (why === 'unsynced')
         throw new Error('blits: a mix that has never synced has nothing to step');
-      if (t.tape === undefined && !Number.isFinite(hostAhead(t, t.now + ms)))
-        throw new RangeError("blits: the mix's own rate is 0, so it never moves");
+      if (why === 'still')
+        throw new RangeError("blits: the mix's own clock stops before it gets that far");
       c.frame(() => {
         if (!freed) stepBy(ms);
       });
     },
+    canStep: (ms) => !freed && steps(ms) && stuck(ms) === undefined,
     free() {
       if (freed) return;
       refuseInAnyRead(t.members, 'free the hold');

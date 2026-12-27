@@ -146,6 +146,20 @@ describe('the agent', () => {
     a.send({ kind: 'hold', on: true });
     a.send({ kind: 'rate', rate: 0 });
     expect(last('hold')?.hold.canStep).toBe(true);
+    // 5 ms of mix time to go, then 50.
+    for (const [over, grid, can] of [
+      [10, 0, false],
+      [100, 0, true],
+      [100, 60, false],
+    ] as const) {
+      a.send({ kind: 'hold', on: false });
+      m.rate = 1;
+      m.sync(m.timestamp + 100);
+      m.grid = grid;
+      m.ramp(0, over);
+      a.send({ kind: 'hold', on: true });
+      expect(last('hold')?.hold.canStep).toBe(can);
+    }
   });
 
   it('can step a held taped mix whose host rate is zero', () => {

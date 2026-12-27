@@ -418,6 +418,11 @@ DevTools extension's are in their READMEs.
 - **Backfilled samples carry the time the mix sampled at, not the time asked for** (2026-12-23, scour
   `panel.index~b1` D39), as live samples do. The panel asks the engine for it through `Watched.sampledAt`,
   since the grid has an origin and may have changed since.
+- **A debugger asks the hold whether a step can be made, and for how far** (2026-12-27, scour `panel.agent~b1` D69,
+  D86), through `Hold.canStep(ms)`, which `step` refuses by too. The panel guessed from the rate, the ramp, and the
+  tape, and a ramp to 0 with less than a step left passed the guess. The agent asks for the interval its button
+  sends. With a tape any step can be made, since it seeks. A refusal that depends on where the call is made, as inside
+  a read, is left out: the answer is about the clock.
 - **A debugger asks the engine which marks lie in a window of mix time** (2026-12-23, scour `panel.index~b1`
   D35, D37, D38), through `Watched.marks`. The panel worked host times out from `when`, `rate`, and `ramping`,
   and each fix there covered one more course of the clock. The query leaves out an announced mark only the
