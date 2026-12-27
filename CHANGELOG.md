@@ -58,6 +58,31 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - **A motion change made by a release's own callback, on a patch sampled on no mix, lands on the stretch playing at its time.** The
   stretch before the release was let go of first, so a `set` made in `ms` for an earlier time headed for the later target.
+- **`result.length` says where the children a span played ended, once a child that never started is taken out.** It said the time the fit
+  was made, though nothing had played since the last child ended.
+
+- **A span lays the next child out after the last one to start.** Children `rank` or `earliest` had started in another order than they were
+  cued in went back to cue order once playing, so a staggered child could start too early.
+
+- **A sibling cued just after a `seek` puts a finished child back in its passes waits for that child.** A child frozen at its end, or kept
+  quiet past it under history, still counted as done until the next frame, so the sibling started alongside it.
+
+- **Four fixes to reading back what a store 2.0.0 wrote.** Going back to controls from before the first clock the store kept no longer throws.
+  A rate change is no longer taken for a seek, which put a voice's marks elsewhere. A read from before a child's rate was written, on an
+  owner's earlier pass, gets the rate it had then. State a `seek` with `state: 'keep'` sent back starts afresh past where it landed.
+
+- **History keeps the motion a child is read back by where its owner dips onto an older clock, or an arc holds it.** The bound on what is
+  let go ran each logged clock over the owner's times, so a dip between two syncs, or an enter an arc held, could lose what a read back
+  asks for. It now follows the clock the voice ran on.
+
+- **A fade out backdated past an earlier fade and rise holds the fade in where it stood then.** `fade({ at })` on a voice whose fade in had
+  since finished forgot the time an earlier fade had held it, and read too high a weight.
+
+- **A voice faded out while it still climbs back from an earlier fade only falls.** The climb ran on under the new fade, so the weight could
+  rise first, and one turned around again could jump. A subject faded out of such a voice falls the same way.
+
+- **A mark at the furthest point a ramp through 0 reaches is found.** A clock ramped from 3 to -2 over 100 ms reads 90 as it turns, and a
+  mark there could come out as never reached, by the rounding of two ways of working out the same turn.
 
 - **`of` on a transport's projection says a mix is not there at the time read.** It said the mix was not on the transport, though a
   dropped one can be read at an earlier time.

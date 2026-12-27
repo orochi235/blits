@@ -7,7 +7,7 @@ import { byId } from '../history/sorted.js';
 import { retireArc, settleArcs } from '../marks/arcs.js';
 import { outrunsFade } from '../marks/marks.js';
 import { scoredLeft, scoredRemove } from '../marks/scored.js';
-import { elapsedWith, riseEnd } from '../time/clock.js';
+import { elapsedWith, rampTurn } from '../time/clock.js';
 import { sampleOf } from '../time/grid.js';
 import { localAt } from '../time/origin.js';
 import {
@@ -26,7 +26,7 @@ import { holdStart, startedAt } from '../time/started.js';
 import { restate, shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
 import { landAnnounced, stampAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
-import { popDue, schedule } from '../voice/due.js';
+import { popDue, risenAt, schedule } from '../voice/due.js';
 import { beginFade, coasted, part, release, retire, rouse, stay } from '../voice/fade.js';
 import { expireGone } from '../voice/gone/gone.js';
 import { releaseLeft } from '../voice/gone/release.js';
@@ -372,8 +372,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   if (voice.parts !== null && !mix.projecting)
     for (const [subject, r] of voice.parts)
       if (now - r.at >= r.over) part(mix, voice, subject, r.at + r.over);
-  const back = voice.back;
-  if (back !== null && now >= riseEnd(back) && !mix.projecting) {
+  if (voice.back !== null && now >= risenAt(voice) && !mix.projecting) {
     voice.back = null;
     mix.lanes?.refill();
   }
@@ -551,7 +550,7 @@ function wake<I, O>(mix: Mixer<I, O>, now: number): void {
  */
 function turn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   const r = voice.ramp as NonNullable<Voice<I, O>['ramp']>;
-  const at = voice.anchorNow + (r.over * r.from) / (r.from - r.to);
+  const at = rampTurn(voice, r);
   if (localAt(voice, now) < at) return;
   const was = standing(voice);
   if (voice.owner !== null) voice.clockSince = at;

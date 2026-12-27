@@ -1,6 +1,6 @@
 import { byId } from '../history/sorted.js';
 import type { Mixer } from '../mix/mixer.js';
-import { ended, riseEnd } from '../time/clock.js';
+import { ended, heldBy, riseEnd } from '../time/clock.js';
 import type { Ref } from './ref.js';
 import type { Voice } from './voice.js';
 
@@ -229,6 +229,19 @@ export class DueQueue<I, O> {
 }
 
 /**
+ * When a voice's climb back from a fade out is over and nothing reads it short of its end: Infinity
+ * while a fade out of the voice, or of a subject, that began before it ended holds it there.
+ */
+export function risenAt<I, O>(voice: Voice<I, O>): number {
+  if (voice.back === null) return Number.POSITIVE_INFINITY;
+  const end = riseEnd(voice.back);
+  if (heldBy(voice.out, end) < end) return Number.POSITIVE_INFINITY;
+  if (voice.parts !== null)
+    for (const r of voice.parts.values()) if (r.at < end) return Number.POSITIVE_INFINITY;
+  return end;
+}
+
+/**
  * The earliest mix time `moveTo` would change a voice: its start, its anchored out, the end of
  * its last pass, the end of its fade or of a subject's ramp out; -Infinity where it must be
  * visited every frame, Infinity where nothing will happen until a handle or anchor changes it.
@@ -245,8 +258,7 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
   if (voice.early !== null && voice.state !== 'pending') due = voice.early.until;
   if (voice.parts !== null)
     for (const r of voice.parts.values()) due = Math.min(due, r.at + r.over);
-  const back = voice.back;
-  if (back !== null) due = Math.min(due, riseEnd(back));
+  if (voice.back !== null) due = Math.min(due, risenAt(voice));
   if (voice.state === 'pending')
     return Math.min(due, voice.outAt, Number.isNaN(voice.start) ? due : voice.start);
   // A ramp through 0 turns the clock around, which is looked for each frame until it has.

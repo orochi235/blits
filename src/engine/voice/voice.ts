@@ -43,6 +43,7 @@ import {
 } from '../time/owner.js';
 import type { Bounds } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
+import type { Stalls } from '../time/stalls.js';
 import { forgetStart } from '../time/started.js';
 import { type Ran, ranOn, type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
 import type { Woke } from '../time/transport/doze.js';
@@ -72,8 +73,7 @@ export interface Controls extends Clock {
   weight: number;
   out: Ramp | null;
   back: Rise | null;
-  /** Absent from a store written before a voice kept them. */
-  stalls?: readonly number[] | null;
+  stalls?: Stalls | null;
   /** Where its anchors had placed it then: start, and the start of an anchored fade out. */
   start: number;
   startFloor?: number;
@@ -111,7 +111,8 @@ export interface Controls extends Clock {
   earlier?: Earlier | null;
   later?: Earlier | null;
   /** A span's end and how its fit came out; absent for any other voice. */
-  fitted?: { end: number; report: FitResult } | null;
+  /** Its `left` is absent from a store written before a span kept it. */
+  fitted?: { end: number; report: FitResult; left?: number } | null;
   /** A join's last answer by its path in the authored spec. Older snapshots omit it. */
   answers?: ReadonlyMap<string, number> | null;
   /** Shows in its own frame: made by a sync, or before anything read the mix that frame. */
@@ -246,10 +247,10 @@ export class Voice<I, O> {
   /** A fade out turned around, still climbing back; null once back in, or never turned. */
   back: Rise | null = null;
   /**
-   * Where its fade in stood still under a fade out later turned around, as pairs of mix times,
-   * from and to; null where it never did. Replaced, never changed, so a noted copy stays good.
+   * Where its fade in stood still under a fade out later turned around; null where it never did.
+   * Replaced, never changed, so a noted copy stays good.
    */
-  stalls: readonly number[] | null = null;
+  stalls: Stalls | null = null;
   subjects = new Store<I, Subject<unknown>>();
   /** The subjects its spec names, or null where it names none. */
   readonly named: Named<I> | null;
@@ -668,8 +669,11 @@ export class Voice<I, O> {
     return unplayed;
   }
 
-  /** Takes on a set of controls: its clock, weight, fades and where its anchors put it. */
-  take(c: Omit<Controls, 'at' | 'seq' | 'sync'>): void {
+  /**
+   * Takes on a set of controls: its clock, weight, fades and where its anchors put it. `log` is the
+   * one they are from, which dates the clocks an old store's list.
+   */
+  take(c: Omit<Controls, 'at' | 'seq' | 'sync'>, log = this.log): void {
     forgetStart(this);
     this.anchorNow = c.anchorNow;
     this.clockSince = c.clockSince;
@@ -708,7 +712,7 @@ export class Voice<I, O> {
     this.dozedRebuilds = c.dozedRebuilds ?? -1;
     this.releaseOnWake = c.releaseOnWake;
     if (c.given === undefined) {
-      const old = stintsGiven(c, this.owner === null ? this.stints : null);
+      const old = stintsGiven(c, this.owner === null ? this.stints : null, log);
       this.stints = old?.stints ?? null;
       this.stint = old?.stint ?? 0;
       if (old !== null) this.rebuiltAt = old.rebuiltAt;
@@ -721,6 +725,7 @@ export class Voice<I, O> {
     if (fitted && this.fitting !== null) {
       this.fitting.end = fitted.end;
       this.fitting.report = fitted.report;
+      this.fitting.left = fitted.left ?? Number.NEGATIVE_INFINITY;
     }
   }
 
@@ -1131,7 +1136,10 @@ export class Voice<I, O> {
       given: stintCount(this.stints),
       stint: this.stint,
       ...(ran === undefined ? {} : { ran }),
-      fitted: this.fitting === null ? null : { end: this.fitting.end, report: this.fitting.report },
+      fitted:
+        this.fitting === null
+          ? null
+          : { end: this.fitting.end, report: this.fitting.report, left: this.fitting.left },
     });
   }
 
@@ -1179,7 +1187,7 @@ export class Voice<I, O> {
     v.goneGroup = null;
     // A span's fit writes its own, which a read ahead's must not write through to the live span.
     if (this.fitting !== null) v.fitting = { ...this.fitting };
-    if (controls) v.take(controls);
+    if (controls) v.take(controls, this.log);
     else if (v.answers !== null) v.answers = new Map(v.answers);
     if (v.stints === this.stints && v.stints !== null) v.stints = v.stints.slice();
     v.quiet = true;

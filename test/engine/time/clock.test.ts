@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  backWith,
   type Clock,
   clampWeight,
+  crossingWith,
   elapsedWith,
-  fadeInAt,
   passAt,
   passesOf,
   phaseAt,
   phaseBefore,
+  rampTurn,
   rateWith,
   rebaseWith,
   retime,
-  stalled,
   timeWith,
 } from '../../../src/engine/time/clock.js';
 
@@ -40,6 +41,43 @@ describe('clock', () => {
     expect(clampWeight(1.7)).toBe(1);
   });
 
+  it('reaches the furthest a turning ramp reads at the moment it turns', () => {
+    const check = (from: number, to: number, over: number, anchorNow: number, e: number) => {
+      const ramp = { from, to, over };
+      const c: Clock = { anchorNow, anchorElapsed: e, rate: to, ramp };
+      const turn = rampTurn(c, ramp);
+      const furthest = elapsedWith(c, turn);
+      const first = Math.sign(from);
+      expect(crossingWith(c, furthest, first)).toBe(turn);
+      expect(first > 0 ? timeWith(c, furthest) : backWith(c, furthest)).toBe(turn);
+      const inside = furthest - first * 2 * Number.EPSILON * Math.max(1, Math.abs(furthest));
+      if ((inside - e) * first > 0)
+        expect(crossingWith(c, inside, first)).toBeLessThanOrEqual(turn);
+    };
+    check(3, -2, 100, 0, 0);
+    check(-3, 2, 100, 0, 0);
+    check(7, -43, 50, 0, 100);
+    check(-7, 43, 50, 0, -100);
+    for (let i = 1; i < 40; i++)
+      for (let j = 1; j < 40; j += 3) {
+        check(i / 7, -j / 3, 10 * i + j, 1e5 / j, i * 0.3);
+        check(-i / 7, j / 3, 10 * i + j, 1e5 / j, i * 0.3);
+      }
+  });
+
+  it('reaches what a ramp to rest reads at its end when it ends', () => {
+    for (let i = 1; i < 60; i++) {
+      const c: Clock = {
+        anchorNow: 1000 / i,
+        anchorElapsed: i / 3,
+        rate: 0,
+        ramp: { from: i / 7, to: 0, over: 100 / i },
+      };
+      const end = c.anchorNow + 100 / i;
+      expect(timeWith(c, elapsedWith(c, end))).toBe(end);
+    }
+  });
+
   it('reaches the target of a ramp at its end, where host time far from 0 lands a few ulps short', () => {
     const anchorNow = 1e7 + 0.1;
     const c: Clock = {
@@ -56,11 +94,6 @@ describe('clock', () => {
     expect(c.ramp).toBeNull();
     expect(rateWith(c, short + 1)).toBe(2.3);
   });
-});
-
-it('keeps the fade-in still across a backdated rise that overlaps earlier stalls', () => {
-  const stalls = stalled([100, 200, 220, 250], 50, 300, 1000, 300);
-  expect(fadeInAt(1000, null, undefined, 300, 0, stalls)).toBe(0.05);
 });
 
 it('inverts the first crossing of a ramp that turns forward', () => {

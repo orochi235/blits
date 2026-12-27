@@ -555,6 +555,95 @@ describe.each([true, false])('a span’s played, lanes %s', (lanes) => {
   });
 });
 
+describe('a sibling cued in the frame a child that had run out is put back in its passes', () => {
+  const made = (freeze?: 'after' | 'both') => {
+    const m = mix<Row, Pose>(K, { history: { ms: 5000, tape } });
+    m.sync(0);
+    const s = m.span({ duration: 1000 });
+    const h = m.cue({ patch: write(200), owner: s, ...(freeze ? { freeze } : {}) });
+    m.sync(100);
+    return { m, s, h };
+  };
+
+  it.each(['after', undefined] as const)('waits for what it has left (freeze %s)', (freeze) => {
+    const { m, s, h } = made(freeze);
+    m.sync(250);
+    m.sync(260);
+    h.seek(50);
+    m.cue({ patch: write(100), owner: s, name: 'next' });
+    expect(startOf(m, 'next')).toEqual([410]);
+    m.sync(270);
+    expect(h.state).toBe('live');
+    expect(h.elapsed).toBe(60);
+    expect(startOf(m, 'next')).toEqual([410]);
+    m.seek(100);
+    m.sync(100);
+    m.sync(420);
+    expect(startOf(m, 'next')[0]).toBeCloseTo(410, 2);
+  });
+
+  it('waits for one frozen at its start and turned on again', () => {
+    const { m, s, h } = made('both');
+    h.rate = -1;
+    m.sync(250);
+    expect(h.state).toBe('frozen');
+    m.sync(300);
+    m.cue({ patch: write(10), owner: s, name: 'early' });
+    expect(startOf(m, 'early')).toEqual([300]);
+    m.sync(320);
+    h.seek(0);
+    h.rate = 1;
+    m.cue({ patch: write(100), owner: s, name: 'next' });
+    expect(startOf(m, 'next')).toEqual([520]);
+  });
+
+  it('takes one still frozen for done', () => {
+    const { m, s } = made('after');
+    m.sync(250);
+    m.cue({ patch: write(100), owner: s, name: 'next' });
+    expect(startOf(m, 'next')).toEqual([250]);
+  });
+});
+
+it('lays the next child out after the last to start, not the last cued', () => {
+  const m = mix<Row, Pose>(K, { history: { ms: 5000, tape } });
+  m.sync(0);
+  const s = m.span({ order: 'stagger', share: 0.5 });
+  m.cue({ patch: write(1000), owner: s });
+  m.cue({ patch: write(600), owner: s, rank: 1, earliest: 800, name: 'a' });
+  m.cue({ patch: write(600), owner: s, rank: 0, name: 'b' });
+  expect([startOf(m, 'a'), startOf(m, 'b')]).toEqual([[800], [500]]);
+  m.sync(850);
+  m.cue({ patch: write(100), owner: s, name: 'c' });
+  expect(startOf(m, 'c')).toEqual([1125]);
+  m.seek(400);
+  m.sync(400);
+  m.sync(900);
+  expect(startOf(m, 'c')).toEqual([1125]);
+});
+
+it.each([true, false])(
+  'ends where the last child it played did, one that never started taken out (history %s)',
+  (history) => {
+    const m = mix<Row, Pose>(K, history ? { history: { ms: 5000, tape } } : {});
+    m.sync(0);
+    const s = m.span({ duration: 1000 });
+    m.cue({ patch: write(100), owner: s });
+    const waits = m.cue({ patch: write(50), owner: s, earliest: 800 });
+    m.sync(150);
+    expect(s.result.length).toBe(850);
+    m.sync(300);
+    waits.fade({ over: 0 });
+    expect(s.result.length).toBe(100);
+    if (!history) return;
+    m.seek(200);
+    expect(s.result.length).toBe(850);
+    m.sync(200);
+    m.sync(350);
+    expect(s.result.length).toBe(100);
+  },
+);
+
 describe('a child cued into a span mid-frame', () => {
   const rise = (ms: number) =>
     patch<Row, Pose>(ms, (phase) => ({ x: 1 + phase }), { writes: ['x'] });

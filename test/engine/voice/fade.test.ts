@@ -58,7 +58,8 @@ describe('fades', () => {
     h.fade({ over: 100 });
     m.sync(70);
     const at = m.probe(a).x;
-    expect(at).toBeCloseTo(0.63);
+    // The rise had come to 0.6, and stands there under the fade.
+    expect(at).toBeCloseTo(0.54);
     h.rise({ over: 100 });
     expect(m.probe(a).x).toBeCloseTo(at);
     m.sync(80);

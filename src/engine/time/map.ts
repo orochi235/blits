@@ -5,9 +5,11 @@ import {
   type Clock,
   crossingWith,
   elapsedWith,
+  rampTurn,
   rateWith,
   rebased,
   timeWith,
+  turnsAround,
 } from './clock.js';
 import { clockAt, elapsedAt, ownerReadingAt } from './origin.js';
 import { turnedBack } from './owner.js';
@@ -80,7 +82,7 @@ function readsAt(
   next: boolean,
 ): number {
   const r = clock.ramp;
-  if (r !== null && r.from * r.to < 0) return turnAt(clock, elapsed, turned);
+  if (r !== null && turnsAround(r)) return turnAt(clock, elapsed, turned);
   if (next && r !== null && r.from === 0 && (elapsed - clock.anchorElapsed) * (back ? -1 : 1) < 0)
     return Number.POSITIVE_INFINITY;
   return back ? backWith(clock, elapsed) : timeWith(clock, elapsed);
@@ -133,8 +135,8 @@ function readsBefore(c: Clock, next: Clock, elapsed: number): boolean {
   const between = (at: number) => (elapsed > from ? elapsed <= at : elapsed >= at);
   if (between(elapsedWith(c, next.anchorNow))) return true;
   const r = c.ramp;
-  if (r === null || !(r.from * r.to < 0)) return false;
-  const turn = c.anchorNow + (r.over * r.from) / (r.from - r.to);
+  if (r === null || !turnsAround(r)) return false;
+  const turn = rampTurn(c, r);
   return turn < next.anchorNow && between(elapsedWith(c, turn));
 }
 
@@ -173,8 +175,8 @@ export function untilOut(clock: Clock, top: number, bottom: number, now: number)
   const r = c.ramp;
   if (out(elapsedWith(c, now), rateWith(c, now) || r?.to || c.lastWay || 1)) return 0;
   let at = Math.min(crossingWith(c, top, 1), crossingWith(c, bottom, -1));
-  if (r !== null && r.from * r.to < 0) {
-    const turn = c.anchorNow + (r.over * r.from) / (r.from - r.to);
+  if (r !== null && turnsAround(r)) {
+    const turn = rampTurn(c, r);
     if (turn < at && out(elapsedWith(c, turn), r.to)) at = turn;
   }
   return at - now;
@@ -996,9 +998,10 @@ export function turnsOf<I, O>(voice: Voice<I, O>): number[] {
   const all = stints ?? [voice];
   for (let i = 0; i < all.length; i++) {
     const s = all[i] as Clock;
-    const { ramp, anchorNow } = stints === null ? voice : clockOf(voice, s as Stint);
-    if (ramp === null || !(ramp.from * ramp.to < 0)) continue;
-    const t = anchorNow + (ramp.over * ramp.from) / (ramp.from - ramp.to);
+    const clock: Clock = stints === null ? voice : clockOf(voice, s as Stint);
+    const { ramp } = clock;
+    if (ramp === null || !turnsAround(ramp)) continue;
+    const t = rampTurn(clock, ramp);
     // Until one written later applies from before the turn: one from the turn on turns there too.
     const since = stints === null ? -Infinity : (s as Stint).since;
     let until = Number.POSITIVE_INFINITY;

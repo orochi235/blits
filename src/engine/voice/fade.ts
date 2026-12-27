@@ -18,9 +18,9 @@ import {
   envelope,
   fadeInAt,
   fadeMsFor,
+  heldBy,
   rampTime,
   riseWeight,
-  stalled,
 } from '../time/clock.js';
 import { boundsCue } from '../time/cue-layer.js';
 import { mixTime } from '../time/map.js';
@@ -34,7 +34,8 @@ import {
   starts,
   turnedBack,
 } from '../time/owner.js';
-import { lingers, refit } from '../time/spans.js';
+import { leftAt, lingers, refit } from '../time/spans.js';
+import { stalled } from '../time/stalls.js';
 import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { paceUpTo } from '../time/transport/pace.js';
@@ -101,8 +102,8 @@ export function fadeSubject<I, O>(
 
 /**
  * What a subject's own ramp out of a voice leaves of its weight this frame. It also holds the
- * voice's fade in where the ramp began, as a fade out of the whole voice does, so it is a ratio to
- * the fade in the voice's envelope gives.
+ * voice's fade in, and its climb back from a fade out, where the ramp began, as a fade out of the
+ * whole voice does, so it is a ratio to what the voice's envelope gives of each.
  */
 export function parting<I, O>(
   this: Mixer<I, O>,
@@ -114,11 +115,16 @@ export function parting<I, O>(
   if (r === undefined) return 1;
   if (now - r.at >= r.over) return 0;
   const reduced = this.reducedNow;
-  const w = envelope(0, { at: r.at, over: r.over, rest: false }, voice.ease, reduced, now, 0);
+  let w = envelope(0, { at: r.at, over: r.over, rest: false }, voice.ease, reduced, now, 0);
+  const { out, back } = voice;
+  if (back !== null && !reduced) {
+    const read = heldBy(out, now);
+    const risen = r.at < read ? riseWeight(back, voice.ease, read) : 0;
+    if (risen > 0) w *= riseWeight(back, voice.ease, r.at) / risen;
+  }
   const fadeIn = voice.fade.in ?? 0;
   const since = voice.subjects.get(subject)?.shown;
   if (!(fadeIn > 0) || reduced || since === undefined || !(r.at < now)) return w;
-  const out = voice.out;
   const climbing = fadeInAt(fadeIn, out, voice.ease, now, since, voice.stalls);
   if (!(climbing > 0)) return w;
   return w * (fadeInAt(fadeIn, out, voice.ease, now, since, voice.stalls, r.at) / climbing);
@@ -458,7 +464,8 @@ export function beginRise<I, O>(
   voice.state = waiting ? 'pending' : voice.stateAt(at) === 'frozen' ? 'frozen' : 'live';
   if (waiting) voice.begunSeq = Number.POSITIVE_INFINITY;
   if (!out.rest) {
-    const gain = riseWeight(voice.back, voice.ease, at);
+    // As the fade out held it, or the weight would jump as the voice turns around.
+    const gain = riseWeight(voice.back, voice.ease, heldBy(out, at));
     voice.back =
       over > 0 && (from < 1 || gain < 1)
         ? { from, at, over, waking: dozes(mix), ...(gain === 1 ? {} : { gain }) }
@@ -466,12 +473,7 @@ export function beginRise<I, O>(
   }
   // Its fade in stood still from where the fade out began, and climbs on from where it stood.
   const fadeIn = voice.fade.in ?? 0;
-  if (fadeIn > 0 && !out.rest && out.at < at) {
-    // A subject ramping out reads its fade in as of its ramp's start.
-    let by = at;
-    if (voice.parts !== null) for (const r of voice.parts.values()) if (r.at < by) by = r.at;
-    voice.stalls = stalled(voice.stalls, out.at, at, fadeIn, by);
-  }
+  if (fadeIn > 0 && !out.rest) voice.stalls = stalled(voice.stalls, out.at, at);
   if (waiting) changed(mix, voice);
   // One faded before its start and raised after it begins now, as it would have unfaded.
   else if (voice.begunSeq === Number.POSITIVE_INFINITY) begin(mix, voice, mix.sampled);
@@ -612,7 +614,10 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
       span.state !== 'done' &&
       !voice.skipped &&
       heading(span, now, true) >= 0
-    )
-      refit(mix, span, voice.doneAt, voice.out?.authored === true);
+    ) {
+      const historical = voice.out?.authored === true;
+      leftAt(span, voice, voice.doneAt, historical);
+      refit(mix, span, voice.doneAt, historical);
+    }
   }
 }

@@ -2,6 +2,7 @@ import { curveData, pointsOf, stepsOf } from '../../values/motion/easing/easing.
 import { fadeOutMs, freezesAtExit, outrunsFade } from '../marks/marks.js';
 import type { Mixer } from '../mix/mixer.js';
 import { clampWeight, envelope, fadeMsFor, riseEnd } from '../time/clock.js';
+import { climbedBy } from '../time/stalls.js';
 import type { Voice } from '../voice/voice.js';
 import { clampedAt, type Mover } from './trace-clamp.js';
 import type { Bent, Ends } from './trace-fit.js';
@@ -70,20 +71,16 @@ export function envelopeOf<I, O>(
     if (b > a && b > from && a < to) spans.push([a, b]);
   };
   if (fadeIn > 0) {
-    let stood = 0;
-    const stalls = voice.stalls;
-    if (stalls !== null)
-      for (let i = 0; i < stalls.length; i += 2)
-        stood += Math.max(0, (stalls[i + 1] as number) - Math.max(stalls[i] as number, since));
-    const end = since + fadeIn + stood;
+    const end = climbedBy(voice.stalls, since, fadeIn);
+    const stood = end > since + fadeIn;
     moves(since, end);
-    if (cuts.length > 0 && stood > 0) return false;
+    if (cuts.length > 0 && stood) return false;
     // It stands from where a fade out begins.
     movers.push({
       lo: since,
       hi: Math.min(end, out?.at ?? end),
       at: (u) => since + u * fadeIn,
-      plain: stood === 0,
+      plain: !stood,
     });
     for (const u of cuts) knots.push(since + u * fadeIn);
   }
@@ -91,8 +88,10 @@ export function envelopeOf<I, O>(
   if (back !== null && !reduced) {
     const { from: low, at: start, over } = back;
     const at = (u: number): number => start + (u - low) * over;
-    moves(start, riseEnd(back));
-    movers.push({ lo: start, hi: riseEnd(back), at, plain: low === 1 || (back.gain ?? 1) === 1 });
+    // It stands from where a fade out begins, as the fade in does.
+    const end = Math.max(start, Math.min(riseEnd(back), out?.at ?? Number.POSITIVE_INFINITY));
+    moves(start, end);
+    movers.push({ lo: start, hi: end, at, plain: low === 1 || (back.gain ?? 1) === 1 });
     for (const u of cuts) if (u > low) knots.push(at(u));
   }
   if (out !== null) {

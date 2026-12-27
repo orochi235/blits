@@ -1,12 +1,13 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { type Clock, elapsedWith, fadeMsFor } from '../time/clock.js';
+import { type Clock, elapsedWith, fadeMsFor, rampTurn } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
 import { crossing, nextForward, openedAt, originOf } from '../time/map.js';
 
 import { clockAt } from '../time/origin.js';
 import { ownerReading, turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
+import { climbedBy } from '../time/stalls.js';
 import type { Stint } from '../time/stints.js';
 import { inPass, type Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
@@ -281,15 +282,7 @@ export function freezesAtExit<I, O>(voice: Voice<I, O>): boolean {
 
 /** When the fade in finishes, counting the time its climb stood still. */
 export function fullIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): number {
-  let t = start + fadeMsFor(mix, voice.fade.in ?? 0);
-  const stalls = voice.stalls;
-  if (t > start && stalls !== null)
-    for (let i = 0; i < stalls.length; i += 2) {
-      const a = Math.max(start, stalls[i] as number);
-      if (a >= t) break;
-      t += Math.max(0, (stalls[i + 1] as number) - a);
-    }
-  return t;
+  return climbedBy(voice.stalls, start, fadeMsFor(mix, voice.fade.in ?? 0));
 }
 
 /** When a voice's fade in is over, mix time; none where it leaves or begins to fade out first. */
@@ -385,7 +378,7 @@ function lowestBeforeForward<I, O>(voice: Voice<I, O>): number {
     low = Math.min(low, clock.anchorElapsed, elapsedWith(clock, until));
     const r = clock.ramp;
     if (r !== null && r.from < 0 && r.to > 0) {
-      const turn = clock.anchorNow + (r.over * -r.from) / (r.to - r.from);
+      const turn = rampTurn(clock, r);
       if (turn < until) low = Math.min(low, elapsedWith(clock, turn));
     }
   };

@@ -1,6 +1,6 @@
 import { childSpeed, childStands, childTimeFor } from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
-import { type Clock, elapsedWith, rateWith } from '../time/clock.js';
+import { type Clock, elapsedWith, rampTurn, rateWith, turnsAround } from '../time/clock.js';
 import { ownerReads, runsThrough } from '../time/map.js';
 import { inForce, type Stint } from '../time/stints.js';
 import { pacedAt, paceUpTo } from '../time/transport/pace.js';
@@ -50,8 +50,8 @@ function legsOf(clock: Clock, from = -Infinity, to = Infinity, by = 0): Leg[] {
       { ...straight(at, e, clock.rate, Math.sign(clock.rate) || clock.lastWay || 1), from, to },
     ];
   const done = at + ramp.over;
-  const turned = ramp.from * ramp.to < 0;
-  const turn = turned ? at + (ramp.over * ramp.from) / (ramp.from - ramp.to) : done;
+  const turned = turnsAround(ramp);
+  const turn = turned ? rampTurn(clock, ramp) : done;
   const last = Math.sign(ramp.to) || Math.sign(ramp.from) || 1;
   const first = Math.sign(ramp.from) || last;
   const curve = by === 0 ? clock : { ...clock, anchorElapsed: e };

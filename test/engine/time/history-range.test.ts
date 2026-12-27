@@ -1,0 +1,56 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { expect, it } from 'vitest';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { elapsedAt } from '../../../src/engine/time/origin.js';
+import type { Handle } from '../../../src/types.js';
+import { clock, K, type Part, type Pose, x } from '../../owner-fixtures.js';
+
+const make = (ms = 100) => mix<Part, Pose>(K, { history: { ms, tape } });
+
+/** The horizon a voice's motion is let go behind, with the least any read of history gives it. */
+function reach(m: ReturnType<typeof make>, h: Handle<Part>, now: number, ms = 100) {
+  const raw = m as unknown as Mixer<Part, Pose>;
+  const voice = raw.cued.find((v) => v.id === h.id) as Mixer<Part, Pose>['cued'][number];
+  let least = Number.POSITIVE_INFINITY;
+  for (let t = now - ms; t <= now; t += 0.25) {
+    const e = elapsedAt(voice, t);
+    if (Number.isFinite(e)) least = Math.min(least, e);
+  }
+  return { horizon: raw.horizonFor(voice, 0, now), least };
+}
+
+it('covers an older clock of a child that an owner dips back onto between two syncs', () => {
+  const m = make();
+  m.sync(0);
+  const outer = m.owns({});
+  const o = m.owns({ owner: outer });
+  const h = m.cue({ patch: clock, owner: o, loop: true, rate: 10 });
+  x(m, 100);
+  h.rate = 1;
+  x(m, 110);
+  outer.ramp(-3, 20);
+  x(m, 125);
+  outer.ramp(3, 20);
+  for (const now of [160, 200, 220]) {
+    x(m, now);
+    const { horizon, least } = reach(m, h, now);
+    expect(horizon).toBeLessThanOrEqual(least);
+    expect(horizon).toBeGreaterThan(least - 5);
+  }
+});
+
+it('stays at the position an arc holds a child at while the arc’s clock runs on', () => {
+  const m = make(50);
+  m.sync(0);
+  m.arc({ enter: { patch: clock, duration: 100 }, hold: 1000 });
+  const enter = (m as unknown as Mixer<Part, Pose>).cued.find((v) => v.owner !== null);
+  let held = 0;
+  for (const now of [80, 120, 150, 200, 260]) {
+    x(m, now);
+    const { horizon, least } = reach(m, enter as unknown as Handle<Part>, now, 50);
+    expect(horizon).toBeLessThanOrEqual(least);
+    expect(horizon).toBeGreaterThan(least - 1);
+    held = least;
+  }
+  expect(held).toBe(100);
+});
