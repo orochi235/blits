@@ -783,3 +783,81 @@ it('hands on a replacement’s speed in a projection as in play, its retarget co
   const read = readOf(ahead, next, a, 'x', 150);
   expect(read?.value).toBeCloseTo(played[25] as number, 9);
 });
+
+describe('a function patch at an edge its clock runs back from', () => {
+  const a = { id: 'a' };
+  const rising = patch<Part, Pose>(1000, (u) => ({ x: 100 * u * u }), {
+    writes: ['x'],
+    velocity: (u) => ({ x: 200 * u }),
+  });
+  /** What a voice at `at` running back reads, as its handle, its tag, and a voice replacing it have it. */
+  const speeds = (spec: Record<string, unknown>, at: number) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const h = m.cue({ patch: rising, subjects: [a], tags: ['k'], rate: -1, seek: at, ...spec });
+    m.probe(a);
+    const read = h.read(a);
+    const tagged = m.velocity(a, { tag: 'k' });
+    const next = m.cue({ patch: flung(0), subjects: [a], replaces: 'k' });
+    m.probe(a);
+    const all = [read?.value, read?.velocity, tagged, next.read(a, 0)?.velocity] as number[];
+    return all.map((n) => Math.round(n * 1e9) / 1e9);
+  };
+  const straight = { remap: { window: [0, 1000] } };
+  it.each([
+    ['its end, remapped', straight, 1000, 100],
+    ['its end, freezing after', { freeze: 'after' }, 1000, 100],
+    ['a loop’s seam', { loop: true }, 2000, 0],
+    ['a loop’s seam, remapped', { loop: true, ...straight }, 2000, 0],
+    ['a counted loop’s seam', { loop: 3 }, 1000, 0],
+    ['0 in an endless loop', { loop: true }, 0, 0],
+  ])('leaves %s at the speed it has inside', (_, spec, at, value) => {
+    expect(speeds(spec, at)).toEqual([value, 200, -200, -200]);
+  });
+
+  it('is asked for its velocity in the pass it goes into, and its value in the one it shows', () => {
+    const seen: unknown[] = [];
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const patched = patch<Part, Pose>(
+      100,
+      (u, _s, { pass, elapsed }) => {
+        seen.push(['at', u, pass, elapsed]);
+        return { x: u };
+      },
+      {
+        writes: ['x'],
+        velocity: (u, _s, { pass, elapsed }) => {
+          seen.push(['velocity', u, pass, elapsed]);
+          return { x: 1 };
+        },
+      },
+    );
+    const remap = { window: [20, 60] } as const;
+    const h = m.cue({ patch: patched, subjects: [a], loop: true, rate: -1, seek: 80, remap });
+    m.probe(a);
+    seen.length = 0;
+    h.read(a);
+    expect(seen).toEqual([
+      ['at', 0.2, 2, 20],
+      ['velocity', 0.6, 1, 60],
+    ]);
+  });
+
+  it('lends none once back at its start, held on its first frame', () => {
+    const m = mix<Part, Pose>(K);
+    const b = { id: 'b' };
+    const h = m.cue({
+      patch: ramp(1000),
+      subjects: [a, b],
+      stagger: (s) => (s === a ? 100 : 0),
+      freeze: 'before',
+    });
+    frame(m, 0, a, b);
+    frame(m, 200, a, b);
+    h.rate = -1;
+    frame(m, 300, a, b);
+    expect(h.read(a)).toEqual({ value: 0, velocity: 0 });
+    expect(h.read(b)?.velocity).toBe(100);
+  });
+});

@@ -157,6 +157,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A projection past a recorded `replaces` cue hands on the speed the replaced motion has after its own recorded retargets.** It read
   the replaced motion as if none had been made, so the replacement set off at another speed than in play.
 
+- **A function patch running back gives the speed of the side it leaves an edge by.** At its own end under a `remap` or `freeze: 'after'` it
+  read 0, at a loop's seam its `velocity` was asked at the start of a pass where the clock goes into the end of the one before, and
+  back at its start, held on its first frame, it still read as moving. A `replaces` cued there takes the right speed too.
+
 ## 3.1.1
 
 ### Fixed

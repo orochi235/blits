@@ -120,7 +120,8 @@ function unframed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): boole
 /**
  * A function patch's reading on `channel` at voice ms `at`, else the latest frame: `at`'s value and
  * `velocity`'s, the latter in units per second of the patch's own time turned into units per
- * second of voice time by how fast that time runs there. Called with a setting of its own, whose
+ * second of voice time by how fast that time runs there. At an edge the velocity is asked for on the
+ * side the clock leaves by: running back over a loop's seam, at the end of the pass before. Called with a setting of its own, whose
  * `state` is the subject's as of its latest step, whose `send` goes nowhere, and whose new
  * `keep` entries last only for the read.
  */
@@ -150,16 +151,19 @@ function fnRead<I, O>(
   const u = phaseOf(elapsed, duration, voice.passes);
   const source = remap === null ? elapsed : sourceOf(remap, u);
   const phase = remap === null ? u : sourcePhase(source, patch.duration);
+  // Which side of an edge the clock leaves by, for all that is asked of the way it moves.
+  const back = voice.directionAt(now) < 0;
+  const past = raw > voice.span || (raw === voice.span && !back);
+  // Held on its last frame, as a remap holds a subject past its passes though a later one's stagger
+  // keeps the voice on, or running back, on its first.
+  const ended =
+    (past && (voice.freezesAfter || remap !== null)) || (raw === 0 && back && !voice.beginless);
+  // Running back onto a loop's seam, it goes on into the pass before.
+  const seam = back && !ended && u === 0 && duration > 0 && duration < Number.POSITIVE_INFINITY;
   // How many ms of the patch's own time one ms of voice time plays: none while it is frozen.
-  // A remap holds a subject past its passes too, though a later one's stagger keeps the voice on.
-  const ended = raw >= voice.span && (voice.freezesAfter || remap !== null);
   let speed = !ended && elapsed === raw ? 1 : 0;
-  if (remap !== null && speed !== 0) {
-    const back = voice.directionAt(now) < 0;
-    // Running back onto a loop's seam, it goes on into the pass before.
-    const on = back && u === 0 && (elapsed > 0 || voice.beginless) ? 1 : u;
-    speed = !(duration > 0) ? 0 : remapSlope(remap, on, back) / duration;
-  }
+  if (remap !== null && speed !== 0)
+    speed = !(duration > 0) ? 0 : remapSlope(remap, seam ? 1 : u, back) / duration;
   const keep = keepAside(held === undefined ? voice.ownKept : held.kept);
   const lag = held?.delay ?? delayAhead(mix, voice, subject, true);
   const setting = new SampleSetting(voice.setting.host, keep, unsent);
@@ -176,8 +180,14 @@ function fnRead<I, O>(
   if (!isValue(sampled)) return undefined;
   // Copied now: the patch may write its velocity into the same array.
   const value = typeof sampled === 'number' ? sampled : [...sampled];
+  let leaving = phase;
+  if (seam) {
+    if (remap !== null) setting.elapsed = sourceOf(remap, 1);
+    leaving = remap === null ? 1 : sourcePhase(setting.elapsed, patch.duration);
+    setting.pass--;
+  }
   const rate = (
-    velocity.call(patch, phase, subject, setting as never) as Partial<Record<keyof O, Value>>
+    velocity.call(patch, leaving, subject, setting as never) as Partial<Record<keyof O, Value>>
   )[channel];
   if (rate === undefined) return undefined;
   return {
