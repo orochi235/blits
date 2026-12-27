@@ -1,11 +1,11 @@
 # rapier.physics: saturation
 
-Repeated blind reviews of the area `rapier.physics` (7 files, 977 lines) at the frozen commit
+Repeated blind reviews of the area `rapier.physics` (4 files, 977 lines) at the frozen commit
 `44b8f7d83e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report rapier.physics` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
+Stopped: D63 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr ledger report rapier.physics` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,9 +18,14 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |       11 |  11 |       11 |  11 |   0 |          – |      – |        – | $0.42 |    $0.04 |     2.8 |
 |   2 | codex  |       14 |   6 |       17 |   9 |   8 |       19.5 |    2.5 |    13.0% | $0.49 |    $0.05 |     4.1 |
 |   3 | codex  |        8 |   2 |       19 |  10 |   4 |       27.3 |    8.3 |    21.6% | $0.26 |    $0.06 |     2.2 |
-|   4 | codex  |       11 |  10 |       29 |  19 |   5 |       56.1 |   27.1 |    36.7% | $0.61 |    $0.06 |     3.8 |
-|   5 | codex  |        9 |   3 |       32 |  17 |  10 |       43.6 |   11.6 |    24.8% | $0.57 |    $0.07 |     3.6 |
-|   6 | codex  |       11 |   2 |       34 |  16 |   8 |       47.3 |   13.3 |    20.8% | $0.65 |    $0.09 |     3.4 |
+|   4 | codex  |       11 |  10 |       29 |  20 |   4 |       66.5 |   37.5 |    41.0% | $0.61 |    $0.06 |     3.8 |
+|   5 | codex  |        9 |   3 |       32 |  18 |   9 |       46.4 |   14.4 |    28.2% | $0.57 |    $0.07 |     3.6 |
+|   6 | codex  |       11 |   2 |       34 |  17 |   7 |       51.2 |   17.2 |    23.9% | $0.65 |    $0.09 |     3.4 |
+|   7 | codex  |        9 |   9 |       43 |  26 |   7 |       84.4 |   41.4 |    34.1% | $0.58 |    $0.08 |     3.8 |
+|   8 | codex  |        8 |   4 |       47 |  25 |  12 |       69.8 |   22.8 |    27.8% | $0.53 |    $0.09 |     3.8 |
+|   9 | codex  |        7 |   2 |       49 |  26 |   9 |       82.4 |   33.4 |    27.8% | $0.44 |    $0.09 |     2.9 |
+|  10 | codex  |       11 |   4 |       53 |  27 |  12 |       80.3 |   27.3 |    25.3% | $0.45 |    $0.09 |     2.9 |
+|  11 | codex  |        6 |   2 |       55 |  29 |  11 |       89.8 |   34.8 |    26.2% | $0.40 |    $0.10 |     2.7 |
 
 ## Estimates
 
@@ -29,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       17 |       22.3 |    5.3 |    17.2% |       – |
-| all sources | Chao2     |         9 |       60 |        6.0 |   24.9 |    23.6% |       – |
+| codex       | Chao2     |         5 |       21 |       35.4 |   14.4 |    24.5% |       – |
+| all sources | Chao2     |        14 |       81 |       11.0 |   45.5 |    26.6% |       – |
 
 ## Defects
 
@@ -41,7 +46,7 @@ Each source's column counts the occasions that found the defect.
 | D1  | A call just before a step misses that step                                                                | packages/rapier/src/world.ts:146 (applyLog)                                                   |     1 |     2 | medium   |
 | D2  | A failed collider creation can apply an earlier impulse twice                                             | packages/rapier/src/world.ts:185 (step)                                                       |     1 |     3 | medium   |
 | D3  | A hold discards an impulse on the hand-back step                                                          | packages/rapier/src/world.ts:185 (step)                                                       |     1 |     2 | medium   |
-| D4  | Reduced motion bypasses the catch-up limit                                                                | packages/rapier/src/physics.ts:174 (world patch step)                                         |     1 |     5 | medium   |
+| D4  | Reduced motion bypasses the catch-up limit                                                                | packages/rapier/src/physics.ts:174 (world patch step)                                         |     1 |     3 | medium   |
 | D5  | A zero step interval hangs reduced-motion sync                                                            | packages/rapier/src/physics.ts:174 (world patch step)                                         |     1 |     3 | high     |
 | D6  | A nearby earlier frame can supply the controls for a later step                                           | packages/rapier/src/physics.ts:322 (step)                                                     |     1 |     1 | medium   |
 | D7  | Switching branches with the same first timestamp leaves the wrong control history selected                | packages/rapier/src/tape.ts:44 (madeSince)                                                    |     1 |     1 | medium   |
@@ -49,7 +54,7 @@ Each source's column counts the occasions that found the defect.
 | D9  | Wrapping an already wrapped physics store drops the outer worlds' frame records on load                   | packages/rapier/src/store.ts:26 (physicsStore)                                                |     1 |     3 | medium   |
 | D10 | Turning reduced motion off repeats physics steps already taken                                            | packages/rapier/src/physics.ts:170 (world patch step)                                         |     1 |     2 | medium   |
 | D11 | A body probe in a transport seek listener can show the pose from before the seek                          | packages/rapier/src/physics.ts:190 (simulated patch)                                          |     1 |     2 | medium   |
-| D12 | A capped world can lose valid steps when read after a seek.                                               | packages/rapier/src/physics.ts:163 (world patch step)                                         |     2 |     2 | medium   |
+| D12 | A capped world can lose valid steps when read after a seek.                                               | packages/rapier/src/physics.ts:163 (world patch step)                                         |     2 |     1 | medium   |
 | D13 | A pose voice cued through the mix cannot hand the body back from its shown position.                      | packages/rapier/src/physics.ts:368 (body cue)                                                 |     2 |     1 | medium   |
 | D14 | Reusing a body description can change the pose of an earlier body on replay.                              | packages/rapier/src/physics.ts:261 (adding)                                                   |     2 |     1 | medium   |
 | D15 | A paged seek can recover a tape branch whose physics frames have already been discarded.                  | packages/rapier/src/physics.ts:328 (step)                                                     |     2 |     1 | medium   |
@@ -98,3 +103,24 @@ Each source's column counts the occasions that found the defect.
 | D58 | A body created inside a recorded host call gets a different key on replay                                 | packages/rapier/src/physics.ts:392 (physics.body)                                             |     5 |     2 | medium   |
 | D59 | A control push erases forces and torques added through Rapier                                             | packages/rapier/src/world.ts:230 (step)                                                       |     6 |     1 | medium   |
 | D60 | A host call after a redo in the same frame fails to preserve the abandoned branch                         | packages/rapier/src/physics.ts:262 (tape observer)                                            |     6 |     1 | medium   |
+| D61 | Replaying a host spawn disconnects the original body's controls                                           | packages/rapier/src/physics.ts:472 (physics.body)                                             |     7 |     5 | medium   |
+| D62 | A closed physics mix retains every new authored pose voice                                                | packages/rapier/src/physics.ts:448 (physics.body)                                             |     7 |     2 | low      |
+| D63 | Seeking with reduced motion drops fixed steps that played before the target                               | packages/rapier/src/physics.ts:204 (physics world patch step)                                 |     7 |     5 | medium   |
+| D64 | A gridded mix loses its world on frames between grid marks                                                | packages/rapier/src/physics.ts:178 (physics world patch)                                      |     7 |     5 | medium   |
+| D65 | Grid rounding assigns a step to a frame that never took it                                                | packages/rapier/src/physics.ts:397 (physics.step)                                             |     7 |     3 | medium   |
+| D66 | Dropping a body after close forks the shared tape                                                         | packages/rapier/src/physics.ts:460 (physics.body)                                             |     7 |     2 | medium   |
+| D67 | Switching back across the first world cue starts a replacement world                                      | packages/rapier/src/physics.ts:358 (physics.step)                                             |     7 |     1 | medium   |
+| D68 | Mix mute destroys the native bodies of a running simulation                                               | packages/rapier/src/physics.ts:358 (physics.step)                                             |     7 |     4 | medium   |
+| D69 | Setting the mix gain to zero makes the native world disappear                                             | packages/rapier/src/physics.ts:330 (physics.read)                                             |     7 |     2 | medium   |
+| D70 | Deferred world creation reads later edits to the gravity option                                           | packages/rapier/src/physics.ts:120 (physics)                                                  |     8 |     1 | low      |
+| D71 | Rapier body metadata copied from a Map loses its entries and its methods throw                            | packages/rapier/src/snapshot.ts:7 (snapshot)                                                  |     8 |     2 | medium   |
+| D72 | Direct world edits can survive a seek through a later snapshot                                            | packages/rapier/src/world.ts:90 (copy)                                                        |     8 |     1 | low      |
+| D73 | A throwing cue can leave an invisible body in the simulation                                              | packages/rapier/src/physics.ts:432 (physics.body)                                             |     8 |     1 | medium   |
+| D74 | A negative mix rate leaves the world at the latest forward step instead of running it backward            | packages/rapier/src/physics.ts:198 (physics world patch step)                                 |     9 |     1 | medium   |
+| D75 | Seeking to an earlier paused frame can show a world cued in a later frame                                 | packages/rapier/src/physics.ts:330 (physics read)                                             |     9 |     1 | medium   |
+| D76 | A forward seek beyond the recorded run keeps applying a finished drive                                    | packages/rapier/src/physics.ts:196 (physics world patch step)                                 |    10 |     1 | medium   |
+| D77 | A failed force or torque application leaves earlier pushes in the world                                   | packages/rapier/src/world.ts:218 (step)                                                       |    10 |     1 | low      |
+| D78 | An unsuccessful store write drops frames needed for later seeks                                           | packages/rapier/src/physics.ts:401 (step)                                                     |    10 |     1 | medium   |
+| D79 | A 3D half-turn can hand the body back spinning opposite to the authored turn                              | packages/rapier/src/rapier.ts:195 (spin)                                                      |    10 |     1 | low      |
+| D80 | Replaying a host spawn after closing physics raises an asynchronous error                                 | packages/rapier/src/physics.ts:429 (physics.body)                                             |    11 |     1 | medium   |
+| D81 | Stepping before the first sync can discard the first frame's force                                        | packages/rapier/src/physics.ts:362 (physics.step)                                             |    11 |     1 | low      |

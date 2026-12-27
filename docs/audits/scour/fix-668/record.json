@@ -1,0 +1,322 @@
+{
+ "run": 668,
+ "areas": [
+  {
+   "area": "rapier.physics",
+   "ledgerCommit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2adb51625bcfdf7bf09faf10979ed36641730d20",
+     "defects": [
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": true,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/test/teardown.test.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts",
+        "packages/rapier/README.md"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/frames.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Later edits to the gravity array reach a deferred world (scour): fixed 7ba65e863",
+       "sha": "7ba65e863"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Gridded mix loses its world between grid marks (scour): fixed 4cbbe9d36",
+       "sha": "4cbbe9d36"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Grid rounding assigns a step to a frame that never took it (scour): fixed 4cbbe9d36",
+       "sha": "4cbbe9d36"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Forward seek past the recorded run keeps applying a finished drive (scour): fixed 0f9493750",
+       "sha": "0f9493750"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Gain 0 makes the native world disappear (scour): fixed 1b04cad4a",
+       "sha": "1b04cad4a"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Seek to an earlier paused frame shows a world cued later (scour): fixed 1b04cad4a",
+       "sha": "1b04cad4a"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Switching back across the first world cue starts a replacement world (scour): fixed 03bf7f396",
+       "sha": "03bf7f396"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Stepping before the first sync discards the first frame's force (scour): fixed bcaf91dac. It reproduced with three steps before the first sync, not with one or two. `step()` now does nothing before the first sync.",
+       "sha": "bcaf91dac"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Replaying a host spawn after close raises an asynchronous error (scour): fixed 71f433cef. A replayed `body` now returns the Body it made the first time, whether the physics is closed or not.",
+       "sha": "71f433cef"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Closed physics retains every new authored pose voice (scour): fixed 71f433cef",
+       "sha": "71f433cef"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Dropping a body after close forks the shared tape (scour): fixed 71f433cef",
+       "sha": "71f433cef"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Throwing cue leaves an invisible body in the simulation (scour): fixed 43a85029d",
+       "sha": "43a85029d"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Direct world edits can survive a seek through a later snapshot (scour): fixed b6c8af992. Docs only (JSDoc and README), as the ruling directed.",
+       "sha": "b6c8af992"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Reduced-motion seek drops fixed steps played before the target (scour): fixed 3941f50a0",
+       "sha": "3941f50a0"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Mix mute destroys the running simulation's bodies (scour): fixed a1a2e0a58, completed in 5acbdf72b, which covers the frame between the mute's end and the new world's cue and corrects a test helper that was reading the floor instead of the box. The choice is recorded in `docs/decisions.md`.",
+       "sha": "a1a2e0a58"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Unsuccessful store write drops frames needed for later seeks (scour): fixed c60930b65",
+       "sha": "c60930b65"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour668-rapier.physics-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 26,
+       "total": 26
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.8127344,
+     "minutes": 41.867733333333334
+    },
+    {
+     "n": 2,
+     "on": "861bea44f603edcb4115e44d6f3d5c964e7ea99a",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": true,
+       "files": [
+        "packages/rapier/test/transport.test.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/rapier.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/world.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "not a defect",
+       "line": "[D61] replaying a host spawn disconnects the original body's controls (scour): not a defect (no longer applies). b44a840fe made `body()` look up a replayed spawn by its cue id and return the same `Body`, with its controls and binds. I ran the reported scenario in a throwaway script, on a transport and on a standalone mix, with the drive cued before the seek and after it. The replay returned the original body each time, and its drive pushed the respawned ball. `transport.test.ts` already pins that it is the same body, so I added no test.",
+       "sha": null
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] a 3D half-turn can hand the body back spinning opposite to the authored turn (scour): fixed 55ecf42ef. `spin` now takes the channel's halfway pose from `quat().lerp` and doubles that turn. The new `spin.test.ts` covers the reported keys, their reverse, and turns at and either side of a half turn, and fails on the old code. Cost: one slerp per held 3D body per step, with no added allocation because the result reuses the array `lerp` returns.",
+       "sha": "55ecf42ef"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] body metadata copied from a Map loses its entries and its methods throw (scour): fixed 48dcdd3b3. `userData` of any kind is now carried by reference, and the rest of the description is still copied. Tested with a Map, a class with a private field, a plain object and a string.",
+       "sha": "48dcdd3b3"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] a failed force or torque application leaves earlier pushes in the world (scour): fixed 3af0a26f0. The cleanup now covers the calls that add the pushes, and takes back only those that were added. Tested with either call failing on the first or second body.",
+       "sha": "3af0a26f0"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour668-rapier.physics-b2",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 26,
+       "total": 26
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.4582172,
+     "minutes": 22.08565
+    }
+   ]
+  }
+ ],
+ "commit": "2adb51625bcfdf7bf09faf10979ed36641730d20",
+ "on": "main",
+ "started": "2026-12-27T14:11:16.917Z"
+}

@@ -2,12 +2,9 @@
  "area": "rapier.physics",
  "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
  "files": [
-  "packages/rapier/src/channels.ts",
-  "packages/rapier/src/index.ts",
   "packages/rapier/src/physics.ts",
   "packages/rapier/src/rapier.ts",
-  "packages/rapier/src/store.ts",
-  "packages/rapier/src/tape.ts",
+  "packages/rapier/src/snapshot.ts",
   "packages/rapier/src/world.ts"
  ],
  "occasions": [
@@ -75,6 +72,66 @@
    "at": "2026-12-11T19:41:44.442Z",
    "matcher": "claude-opus-5-5",
    "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5838938,
+   "minutes": 3.7689166666666667,
+   "at": "2026-12-27T09:55:07.676Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5289607999999999,
+   "minutes": 3.8289500000000003,
+   "at": "2026-12-27T09:58:58.991Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4380718,
+   "minutes": 2.9051666666666667,
+   "at": "2026-12-27T10:01:56.313Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4451856,
+   "minutes": 2.883566666666667,
+   "at": "2026-12-27T10:04:53.180Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3999011,
+   "minutes": 2.7089833333333333,
+   "at": "2026-12-27T10:07:38.772Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -160,19 +217,19 @@
    "sightings": [
     1,
     2,
-    3,
-    5,
-    6
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     5,
-     6
+     3
     ]
-   }
+   },
+   "late": [
+    5,
+    6
+   ]
   },
   {
    "id": "D5",
@@ -290,6 +347,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "rapier.frames",
+    "id": "D12"
    }
   },
   {
@@ -348,15 +409,16 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2,
-    4
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     4
+     2
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D13",
@@ -680,6 +742,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "rapier.frames",
+    "id": "D13"
    }
   },
   {
@@ -723,6 +789,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "rapier.frames",
+    "id": "D14"
    }
   },
   {
@@ -1212,6 +1282,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "rapier.frames",
+    "id": "D15"
    }
   },
   {
@@ -1308,6 +1382,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "rapier.frames",
+    "id": "D16"
    }
   },
   {
@@ -1417,6 +1495,468 @@
      6
     ]
    }
+  },
+  {
+   "id": "D61",
+   "claim": "Replaying a host spawn disconnects the original body's controls",
+   "where": "packages/rapier/src/physics.ts:472 (physics.body)",
+   "severity": "medium",
+   "scenario": "Spawn a ball inside `sim.mix.call` as in the transport replay test, and keep the original returned body in a controller. Seek back before the spawn and play through it again. The spawn reuses the physics key but replaces the Body and its controls subject. A subsequent `original.drive({ patch: gust })` cues successfully on the old controls, yet `step` probes only the replacement controls and applies no gust to the respawned ball. The controller's body should still drive that same replayed ball.",
+   "size": "design",
+   "cause": "replay preserves the key but recreates the subjects",
+   "confidence": "sure",
+   "recurs": "D58",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/rapier/test/transport.test.ts"
+   ]
+  },
+  {
+   "id": "D62",
+   "claim": "A closed physics mix retains every new authored pose voice",
+   "where": "packages/rapier/src/physics.ts:448 (physics.body)",
+   "severity": "low",
+   "scenario": "Close a physics mix and keep using its readable mix to cue finite pose animations on a body in `sim.role`, as the ended-body contract allows for `cue`. Each cue enters `Authored`'s maps, but closed physics skips every `step`, so finished voices never get removed and repeated `close` cannot clear the new entries. The pose cues should work without retaining their handles in the freed physics driver.",
+   "size": "line",
+   "cause": "hold tracking resumes after teardown",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Seeking with reduced motion drops fixed steps that played before the target",
+   "where": "packages/rapier/src/physics.ts:204 (physics world patch step)",
+   "severity": "medium",
+   "scenario": "Set `reduce: true`, `stepMs: 16`, `maxDt: 48` and history with a tape and `every: 250`. Play a falling ball in 16 ms frames through 320 ms, then seek back to 160 ms. The first pass took ten steps by 160 ms. The seek restores the initial snapshot, and the reduced-motion callback applies the 48 ms cap once to the entire replay interval, taking only the last three steps. The ball at 160 ms should have the same pose and velocity as on the first pass.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "a per-frame cap is applied once across a multi-frame restore",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A gridded mix loses its world on frames between grid marks",
+   "where": "packages/rapier/src/physics.ts:178 (physics world patch)",
+   "severity": "medium",
+   "scenario": "Use `grid: 20` with `stepMs: 10`, add a falling ball, and sync at 0 and 25 ms. The world is sampled at 20 ms, so its patch never stores the sample as `seen` for the exact mix clock of 25 ms. `read` clears `live`, making `sim.world()` undefined and subsequent body probes fall back to rest. The ball and world should show their 20 ms state until the next grid mark.",
+   "size": "design",
+   "cause": "sampled timestamps are compared to the exact clock",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Grid rounding assigns a step to a frame that never took it",
+   "where": "packages/rapier/src/physics.ts:397 (physics.step)",
+   "severity": "medium",
+   "scenario": "With `grid: 20`, `stepMs: 10`, and a drive controlled by a host variable, sync at 0 and 15 ms with zero force. Set the drive to a nonzero force before syncing at 25 ms. The engine takes both the 10 and 20 ms steps at the 25 ms sync because the 15 ms sync samples at zero. The physics log indexes the 15 ms frame as having reached step 1, so the first actual step uses its old zero force. Both steps should take the new force sampled at the 25 ms sync.",
+   "size": "design",
+   "cause": "frame step indices use unsampled time",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Dropping a body after close forks the shared tape",
+   "where": "packages/rapier/src/physics.ts:460 (physics.body)",
+   "severity": "medium",
+   "scenario": "Close a physics driver on a taped transport, seek the transport back before a cue in another mix, then call the old body's `drop()` during teardown. The entry callback skips insertion, but the enclosing `m.call` still records a host operation and replaces the active future. The other mix's cue stops replaying. Dropping the body after close should leave the transport's future intact.",
+   "size": "line",
+   "cause": "teardown guard runs inside the taped operation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "packages/rapier/test/teardown.test.ts"
+   ]
+  },
+  {
+   "id": "D67",
+   "claim": "Switching back across the first world cue starts a replacement world",
+   "where": "packages/rapier/src/physics.ts:358 (physics.step)",
+   "severity": "medium",
+   "scenario": "Start a taped transport, join a physics mix, and play several frames with a falling body. Seek back before the driver's first `step`, take a different branch and step it so it cues a replacement world. Return to the fork, select the original branch and sync past its world cue. The tape restores the original voice, but the driver still tests the replacement branch's handle, sees it is done, and cues another world. The newly cued patch is read on the same world subject and initializes at that frame, losing the elapsed simulation from the original branch.",
+   "size": "design",
+   "cause": "the current world handle and step origin live outside branch history",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Mix mute destroys the native bodies of a running simulation",
+   "where": "packages/rapier/src/physics.ts:358 (physics.step)",
+   "severity": "medium",
+   "scenario": "Run a standalone simulation without history for one second with a ball added before its first sync. Call the public `sim.mix.mute({ over: 0 })` to fade its voices and continue syncing. Mute retires the internal world voice too. The next step creates a blank world whose log has already discarded the ball's add, so `sim.world()` has lost the ball and future impulses on it have no effect. Fading the mix's voices should leave the native simulation's bodies intact.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "design",
+   "cause": "the internal world voice participates in the public voice fade",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Setting the mix gain to zero makes the native world disappear",
+   "where": "packages/rapier/src/physics.ts:330 (physics.read)",
+   "severity": "medium",
+   "scenario": "Sync a ball into the world, lower `sim.mix.gain` to 0 as when settling a demo, and sync the next frame. The mix still runs the world's stateful step, but skips its zero-weight patch evaluation, which is the only path that publishes the current state to `seen`. The stale timestamp causes `sim.world()` to return undefined, so raycasts and contact queries stop working until the gain rises. Gain should attenuate the pose contributions while the native world stays available.",
+   "size": "design",
+   "cause": "publishing the world depends on a weighted patch evaluation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Deferred world creation reads later edits to the gravity option",
+   "where": "packages/rapier/src/physics.ts:120 (physics)",
+   "severity": "low",
+   "scenario": "Pass a mutable array [0, -9.81] as gravity, then reuse it for a second simulation by setting its y component to zero before either simulation syncs. The first simulation also gets zero gravity because it holds the array until its world patch initializes. A later fresh initialization can similarly read a different value for the same simulation.",
+   "size": "line",
+   "cause": "Constructor retains mutable gravity input until patch state creation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Rapier body metadata copied from a Map loses its entries and its methods throw",
+   "where": "packages/rapier/src/snapshot.ts:7 (snapshot)",
+   "severity": "medium",
+   "scenario": "Build the descriptor with Rapier's setUserData(new Map([['kind', 'player']])) and add it through sim.body. The copied descriptor supplies Rapier with an object inheriting Map.prototype but with no Map storage. Reading the live rigid body's userData and calling get('kind') throws instead of returning 'player'.",
+   "size": "function",
+   "cause": "Prototype copying omits built-in collection state",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Direct world edits can survive a seek through a later snapshot",
+   "where": "packages/rapier/src/world.ts:90 (copy)",
+   "severity": "low",
+   "scenario": "With history enabled, use the live Rapier body to move a stationary body to x = 5, then sync long enough to take a history snapshot of that pose. Seek backward to a frame after that snapshot. The restored world still has the body at x = 5 because the snapshot recorded the live edit. The public world() documentation says a direct change is lost at the next seek.",
+   "fix": [
+    "packages/rapier/src/physics.ts",
+    "packages/rapier/README.md"
+   ],
+   "size": "line",
+   "cause": "The seek contract overlooks direct edits already captured in snapshots",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A throwing cue can leave an invisible body in the simulation",
+   "where": "packages/rapier/src/physics.ts:432 (physics.body)",
+   "severity": "medium",
+   "scenario": "Use a reduce callback that can temporarily throw, as in the engine's lifecycle and callback tests. Call sim.body while the callback throws. The driver has already logged the body addition when the simulated voice's cue asks reduce and fails. Let reduce recover and sync. The failed addition creates a rigid body and its colliders, even though the caller received no Body and has no corresponding pose voice or driver handle to drop it. Retrying the addition creates a second body.",
+   "size": "function",
+   "cause": "The world addition is committed before the simulated cue can fail",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A negative mix rate leaves the world at the latest forward step instead of running it backward",
+   "where": "packages/rapier/src/physics.ts:198 (physics world patch step)",
+   "severity": "medium",
+   "scenario": "Run a falling ball with history until 480 ms, set `sim.mix.rate = -1`, and sync another 160 ms of host time. The mix clock runs back to 320 ms, but no step restores the physics state at 320 ms. The world still shows the later pose, unlike a seek to 320 ms.",
+   "size": "design",
+   "cause": "reverse clock movement has no world restore path",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Seeking to an earlier paused frame can show a world cued in a later frame",
+   "where": "packages/rapier/src/physics.ts:330 (physics read)",
+   "severity": "medium",
+   "scenario": "Join a taped transport while it is paused. Keep a frame before the first `sim.step()`, then initialize the world and advance through more paused host frames. Seek by frame number back to the frame before the world's cue. The cue is parked, with a pending handle, and the old `seenAt` still equals the paused mix time. A subsequent `sim.world()` can return the future world even though the target frame had none.",
+   "size": "function",
+   "cause": "cached world identified by time and completion state alone",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A forward seek beyond the recorded run keeps applying a finished drive",
+   "where": "packages/rapier/src/physics.ts:196 (physics world patch step)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms constant-force drive, sync the simulation through 50 ms, then seek forward to 500 ms with history and tape. The seek's world read takes steps beyond the last logged frame without sampling the controls at the destination. `frames.atStep` supplies the 50 ms frame for every unrecorded step, so the body keeps accelerating even after the drive is finished at the destination. By the frame-sampling rule, the unrecorded stretch should use the controls sampled for the new frame, so a finished drive supplies zero.",
+   "size": "function",
+   "cause": "seek reuses the latest known inputs for steps beyond recorded frames",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A failed force or torque application leaves earlier pushes in the world",
+   "where": "packages/rapier/src/world.ts:218 (step)",
+   "severity": "low",
+   "scenario": "Use a supported Rapier world wrapper in which a body method can throw transiently, for example a torque call failing once after a drive adds linear force. On the next attempt the same step adds the force again because the first addition happened outside the cleanup block. The body receives an extra push, and pushes already applied to earlier bodies in that step can also persist.",
+   "size": "function",
+   "cause": "cleanup begins after all force and torque calls",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "An unsuccessful store write drops frames needed for later seeks",
+   "where": "packages/rapier/src/physics.ts:401 (step)",
+   "severity": "medium",
+   "scenario": "Use a paged history store whose synchronous `page` throws once, for example when a browser storage write temporarily exceeds its quota. When frames age out, the driver removes them from memory before trying the write. After storage recovers and sync resumes, those frames are never retried. A seek into that interval may still get the world snapshot from the store but replays with missing force, goal, or hold records.",
+   "fix": [
+    "packages/rapier/src/frames.ts"
+   ],
+   "size": "function",
+   "cause": "eviction precedes successful paging",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A 3D half-turn can hand the body back spinning opposite to the authored turn",
+   "where": "packages/rapier/src/rapier.ts:195 (spin)",
+   "severity": "low",
+   "scenario": "A held body follows quaternion keys from `[0, 1, 0, 0]` to `[0, 0, 1, 0]`. If sampling spans that entire segment in one frame, then hands the body back before another hold replaces the measured velocity, the channel chose the positive local X arc, which is negative world X from the starting pose. Rapier derives positive world X instead. The end orientations agree but the released body spins the other way.",
+   "size": "function",
+   "cause": "angular velocity omits the quaternion channel's exact half-turn tie rule",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Replaying a host spawn after closing physics raises an asynchronous error",
+   "where": "packages/rapier/src/physics.ts:429 (physics.body)",
+   "severity": "medium",
+   "scenario": "On a shared transport with a tape, spawn a body inside a recorded `sim.mix.call`, close the physics, then seek the transport back and play through the call. The transport still replays the enclosing callback on the original mix. Its `sim.body` reaches `open()` and throws, and the tape reports the error on a microtask. Replaying the closed driver's calls should leave the shared transport's remaining mixes running quietly.",
+   "size": "design",
+   "cause": "nested replay bypasses the closed-driver guard",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Stepping before the first sync can discard the first frame's force",
+   "where": "packages/rapier/src/physics.ts:362 (physics.step)",
+   "severity": "low",
+   "scenario": "With `stepMs: 16` and zero gravity, add a dynamic ball and a constant force drive. Call `sim.step()` before the first sync, then sync at 0 and 16 ms. The pre-sync call logs a frame whose step number is NaN and whose controls read their rests. At the first real step, the frame lookup can select that entry because NaN is never less than the requested step. The first integration uses no force instead of the drive sampled at 16 ms.",
+   "size": "line",
+   "cause": "unsynced frame enters ordered step log",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "carried": {
@@ -1458,7 +1998,7 @@
   ]
  },
  "lines": 977,
- "reviewAt": "4133b09bd1f01e4e56da6e06603b96476819d530",
+ "reviewAt": "fe9c14b6671e3a1993c5f5bbf8a96bf1a4b51542",
  "fixMoves": [
   {
    "run": 55,
@@ -1473,6 +2013,13 @@
    "from": "afb4aa9df9d6cc2279c52695ef02fe2cf4b1e64c",
    "to": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
    "changed": true
+  },
+  {
+   "run": 384,
+   "after": 6,
+   "from": "4133b09bd1f01e4e56da6e06603b96476819d530",
+   "to": "620f9b2456c3145f8c8ce9e32484ce10401f7e25",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -1484,6 +2031,25 @@
    "from": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
    "to": "4133b09bd1f01e4e56da6e06603b96476819d530",
    "changed": false
+  },
+  {
+   "id": "D61",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 11,
+   "from": "fe9c14b6671e3a1993c5f5bbf8a96bf1a4b51542",
+   "to": "fe9c14b6671e3a1993c5f5bbf8a96bf1a4b51542",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "620f9b2456c3145f8c8ce9e32484ce10401f7e25",
+   "to": "fe9c14b6671e3a1993c5f5bbf8a96bf1a4b51542",
+   "kept": 0.944,
+   "gained": 1,
+   "lost": 4
   }
  ]
 }
