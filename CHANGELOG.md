@@ -168,6 +168,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **`mix.velocity` with no `channel` goes by the voices that lend at this frame.** A voice of the tag still waiting to start on another
   channel, inside its stagger, or faded out of the subject made it throw for a channel, though only one voice had a velocity to give.
 
+- **A retarget, set or push the tape makes again keeps the `ms` and `bounds` it was given in play.** Both callbacks were asked again on
+  a seek back and forward, and by `project`, so a tween whose length had since changed showed another pose at the same time.
+
 ## 3.1.1
 
 ### Fixed

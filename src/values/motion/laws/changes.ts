@@ -60,6 +60,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   c.seq = this.owner === null ? Number.NaN : this.owner.seq();
   c.early = this.owner?.early() === true;
   c.ord = ordOf(this, c.seq);
+  if (this.shape.calls) c.asked ??= {};
   const timeless = c.at === undefined;
   if (c.at === undefined) {
     const at = this.frame(subject);
@@ -91,6 +92,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
     seq: c.seq,
     ord: c.ord,
   };
+  if (c.asked !== undefined) made.asked = c.asked;
   if (c.at === undefined) c.taped ??= made;
   if (timeless && this.owner?.doze(this.ownerId, this, subject, c)) {
     c.taped = made;
@@ -316,14 +318,17 @@ function released<I>(
   const known = subject === absent ? (undefined as I) : subject;
   const put = change.x !== undefined && change.v === undefined;
   // One read of the bounds for both, since a per-subject callback may answer anew each time.
-  const box = motions.shape.bounds?.(xs, known);
+  const asked = change.asked;
+  const box = asked?.box ?? motions.shape.bounds?.(xs, known);
   const aimed = motions.aim(xs, vs, to, known, put, box);
-  const length =
-    change.releasedLength ?? (subject === absent ? ms : (motions.shape.ms?.(known) ?? 0));
+  const length = asked?.ms ?? (subject === absent ? ms : (motions.shape.ms?.(known) ?? 0));
   const seg: Segment = { at, ms: length, x0: xs, v0: vs, to: aimed, change };
   const edges = motions.shape.edges?.(xs, known, put, box);
   if (edges !== undefined) seg.edges = edges;
-  if (remember && motions.shape.ms !== undefined) change.releasedLength ??= length;
+  if (remember && asked !== undefined) {
+    asked.ms = length;
+    if (box !== undefined) asked.box = box;
+  }
   return seg;
 }
 

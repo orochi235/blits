@@ -289,6 +289,7 @@ function changeAhead<I, O>(
     seq: to.seq,
     ord: change.ord,
     wokeSeq: wakeFrame(change, to.seq),
+    asked: change.asked,
   };
   const transport = to.transport;
   const fresh = transport.aheadRuns?.get(motion);

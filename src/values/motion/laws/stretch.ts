@@ -52,7 +52,17 @@ export interface Change {
    */
   dozing?: boolean;
   wokeSeq?: number;
-  releasedLength?: number;
+  /**
+   * What the host's callbacks answered as its stretch was released, one object with the tape's copy, so
+   * the stretch made again is the one play made. Absent where the shape calls none.
+   */
+  asked?: Asked;
+}
+
+/** What a release asked the host: a tween's length, and a glide's bounds. Empty until released. */
+export interface Asked {
+  ms?: number;
+  box?: Bounds;
 }
 
 /** A record of a motion patch's history leaving memory, at a mix time and frame. */
