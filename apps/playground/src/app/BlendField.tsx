@@ -1,4 +1,4 @@
-import { blendActivationFault, blendOf, stopOf } from '@pg/blits/blend';
+import { blendActivationFault, blendOf, stopText } from '@pg/blits/blend';
 import type { Voice } from '@pg/blits/composition';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext } from '@weasel-js/ui';
@@ -29,7 +29,6 @@ function BlendRow({ row }: { row: LeafContext }) {
   }
   const cued = blendMembers?.get(blend.role) ?? [];
   const i = cued.indexOf(v.id);
-  const n = cued.length;
   const error = errors.find(
     (e) => e.field === 'blend' && blend.members.some((m) => m.id === e.voice),
   );
@@ -39,7 +38,7 @@ function BlendRow({ row }: { row: LeafContext }) {
       label="blend by"
       hint="clear to unblend"
       wide
-      readout={i < 0 ? 'not cued' : `stop ${i + 1} of ${n}: full at ${stopOf(i, n).toFixed(2)}`}
+      readout={i < 0 ? 'not cued' : stopText(i, cued.length)}
     >
       <ExprRow
         row={row}

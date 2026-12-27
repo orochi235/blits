@@ -56,6 +56,20 @@ export function blendOf(c: Composition, v: Pick<Voice, 'role'>): Blend | undefin
 /** Where member `i` of `n` is the whole blend: its signal's value there. */
 export const stopOf = (i: number, n: number) => (n > 1 ? i / (n - 1) : 0);
 
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+/**
+ * Where member `i` of `n` is the whole blend, in words. The stop is exact, a fraction where two
+ * decimals would round it, so it can be typed into the signal as it reads.
+ */
+export function stopText(i: number, n: number): string {
+  if (n === 1) return 'the only voice: always full';
+  const at = stopOf(i, n);
+  const by = gcd(i, n - 1);
+  const exact = Number(at.toFixed(2)) === at ? `${at}` : `${i / by}/${(n - 1) / by}`;
+  return `stop ${i + 1} of ${n}: full at ${exact}`;
+}
+
 /** The first shared field `v` holds differently from `lead`, or null when it matches. */
 export function strayOf(lead: Voice, v: Voice): (typeof SHARED)[number] | null {
   return SHARED.find((k) => !sameJson(lead[k], v[k])) ?? null;
