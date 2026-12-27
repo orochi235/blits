@@ -535,6 +535,11 @@ DevTools extension's are in their READMEs.
 - **`sourceAt` below 0 holds the first frame, except under `loop: true`** (2026-12-27, scour `core.motion.easing.easing` D53):
   wrapping every time below 0 into the end of a pass was the old rule, and is what the engine does only for an endless loop
   cued backward, the one voice whose clock plays there. One pass or a count of them starts at 0, as in the mix.
+- **A solved spring lands at its first still time, not the first one sampled** (2026-12-27, scour
+  `core.motion.laws.changes` D34): a stiff, lightly damped spring is within `settle` for less than a
+  ms at a time, and stepping by a ms passed over it. Past its energy bound the search goes from one
+  turning point of its distances and speeds to the next, where each can enter `settle` only once, so
+  no window is missed until 100,000 reads are spent; a spring still moving then is stepped on.
 
 ## Source layout
 

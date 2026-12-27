@@ -179,6 +179,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   no history was kept, so the change landing around it wrote over the stretch before, and a `read` or `project` of an earlier time
   gave the new one.
 
+- **A solved spring lands the first time it is still.** `solveSpring`'s `landsIn` and `at` stepped by a millisecond near the end, so a stiff, lightly damped spring, within `settle` for less than that on each swing, landed a swing or more late.
+
 ## 3.1.1
 
 ### Fixed

@@ -208,3 +208,64 @@ it('lands in the first narrow length-settle window of an undamped spring', () =>
   expect(run.at(250 * Math.PI, x, v)).toBe(true);
   expect([x[0], v[0]]).toEqual([0, 0]);
 });
+
+describe('the first still time of a damped spring', () => {
+  it('lands in a settling window shorter than a ms', () => {
+    const run = solveSpring({
+      from: [0],
+      to: [0],
+      velocity: [70],
+      stiffness: 4900,
+      damping: 0.14,
+      settle: 1,
+    });
+    expect(run.landsIn(0)).toBeGreaterThan(22);
+    expect(run.landsIn(0)).toBeLessThan(22.45);
+  });
+
+  it('lands no later than the first moment a dense scan finds still', () => {
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    let late = 0;
+    let short = 0;
+    for (let i = 0; i < 180; i++) {
+      const n = 1 + (i % 3);
+      const settleBy = i % 2 === 0 ? 'axis' : 'length';
+      const settle = 0.2 + random();
+      const w = [4, 20, 70][Math.floor(i / 6) % 3] as number;
+      const zeta = [0.01, 0.03, 0.4, 1, 2.5][i % 5] as number;
+      const from = Array.from({ length: n }, () => (random() - 0.5) * 3);
+      const velocity = Array.from({ length: n }, () => (random() - 0.5) * 3 * w);
+      const stiffness = w * w;
+      const damping = 2 * zeta * w;
+      const to = from.map(() => 0);
+      const run = solveSpring({ from, to, velocity, stiffness, damping, settle, settleBy });
+      // With no settle to land on, the same spring reads out its whole swing.
+      const free = solveSpring({ from, to, velocity, stiffness, damping, settle: 0 });
+      const x = new Float64Array(n);
+      const v = new Float64Array(n);
+      const size = (a: Float64Array) =>
+        settleBy === 'length' ? Math.hypot(...a) : Math.max(...a.map(Math.abs));
+      const lands = run.landsIn(0);
+      const step = 0.1 / w;
+      let scan = 0;
+      for (; scan < 60_000; scan += step * 100) {
+        free.at(scan, x, v);
+        if (size(x) <= settle && size(v) <= settle) break;
+      }
+      if (scan < 60_000 && lands > scan + 1e-6) late++;
+      if (scan - lands > step * 100) short++;
+      free.at(lands, x, v);
+      expect(size(x)).toBeLessThanOrEqual(settle * (1 + 1e-9));
+      expect(size(v)).toBeLessThanOrEqual(settle * (1 + 1e-9));
+      expect(run.at(lands, x, v)).toBe(true);
+      if (lands > 0) expect(run.at(lands * (1 - 1e-6), x, v)).toBe(false);
+    }
+    expect(late).toBe(0);
+    // Windows the scan stepped over and the search did not.
+    expect(short).toBeGreaterThan(0);
+  });
+});
