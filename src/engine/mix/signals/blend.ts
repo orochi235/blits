@@ -12,6 +12,8 @@ import { changedSince } from './sleepers.js';
 
 /** A `mix.blend`'s one signal, read once for all its members. */
 export interface Blend<I, O> {
+  /** The number an outline names it by, which no other blend on the transport has. */
+  readonly id: number;
   readonly role: symbol;
   by: Signal<I>;
   stops: number;
@@ -51,8 +53,14 @@ export type RoleKey = string | symbol;
 export const roleKey = <I, O>(voice: Voice<I, O>): RoleKey | undefined =>
   voice.blend?.of.role ?? voice.spec.role;
 
-export function blendOf<I, O>(by: Signal<I>, stops: number, role = Symbol()): Blend<I, O> {
+export function blendOf<I, O>(
+  id: number,
+  by: Signal<I>,
+  stops: number,
+  role = Symbol(),
+): Blend<I, O> {
   return {
+    id,
     role,
     by,
     stops,
@@ -95,7 +103,7 @@ export function ownBlend<I, O>(
   const live = v.blend.of;
   let of = own.get(live);
   if (of === undefined) {
-    of = blendOf(live.by, live.stops, live.role);
+    of = blendOf(live.id, live.by, live.stops, live.role);
     own.set(live, of);
   }
   v.blend = { ...v.blend, of };

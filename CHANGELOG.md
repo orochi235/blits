@@ -6,6 +6,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Breaking
+
+- **`describe` gives a blend's members a `blend` number, and no `role`.** Each read as playing a role such as `blend:3`, which no
+  probe could read, and a voice cued in a role of that name read as one more member of the blend. `OutlineVoice.blend` is the same
+  number for every member of one blend and different for any other, so group a blend's members by it.
+
 ### Changed
 
 - **A `fling` captures the pointer once it has moved 4 px along its axis, not on the press.** A link or button inside the target never

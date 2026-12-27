@@ -112,19 +112,19 @@ export function cueParts<I, O>(
 }
 
 /**
- * Cues the members of a blend together, each spec checked as `cue` would: every callback is asked
- * for them all, and their span's fit about them all, before the mix takes any, so one that throws
- * leaves none playing.
+ * Cues the members of a blend together, each spec checked as `cue` would and its subjects `named`:
+ * every callback is asked for them all, and their span's fit about them all, before the mix takes
+ * any, so one that throws leaves none playing.
  */
 export function cueBlend<I, O>(
   mix: Mixer<I, O>,
   specs: readonly Cued<I, O>[],
+  named: readonly (Named<I> | null)[],
   blends: readonly NonNullable<Voice<I, O>['blend']>[],
 ): VoiceHandle<I, O>[] {
   const first = specs[0];
   if (first === undefined) return [];
   const owner = first.owner === undefined ? null : ownerOf(mix, first.owner);
-  const named = specs.map((spec, i) => asMember(i, spec.name, () => namedOf(mix, spec)));
   const voices = specs.map((spec, i) =>
     make(mix, owner, spec, { blend: blends[i], named: named[i] }),
   );

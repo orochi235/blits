@@ -48,12 +48,20 @@ export interface OutlineVoice {
   readonly state: Handle['state'];
   /** The channels its patch writes, in kit order; none for an owner. */
   readonly writes: readonly string[];
-  /** The role it plays, from its `role`, a tag the mix's `roles` names, or a generated blend role. */
+  /**
+   * The role it plays, from its `role` or a tag the mix's `roles` names; undefined for none, and for
+   * a member of a blend, which `blend` tells instead.
+   */
   readonly role: string | undefined;
   /**
+   * A number naming the {@link Mix.blend | `blend`} it is a member of, the same for every member of
+   * one blend and different for any other; undefined for a voice in none.
+   */
+  readonly blend: number | undefined;
+  /**
    * What sets its weight: a number, its handle's {@link Handle.weight | `weight`} now; `'signal'`
-   * for a signal read per subject; or `'blend'` for a member of `mix.blend`, whose weight is its
-   * share of the blend's signal.
+   * for a signal read per subject; or `'blend'` for a member of the blend `blend` names, whose
+   * weight is its share of that blend's signal.
    */
   readonly weight: number | 'signal' | 'blend';
   /** Whether a `stagger` delays it per subject. */

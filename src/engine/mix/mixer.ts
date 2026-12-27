@@ -126,6 +126,7 @@ import {
   checkPlaced,
   cue,
   cueBlend,
+  namedOf,
   ownerOf,
   ownerVoice,
 } from '../voice/cue.js';
@@ -895,13 +896,15 @@ export class Mixer<I, O> implements Mix<I, O> {
           "blits: a blend needs its members together; use a span with order 'together'",
         );
     }
-    const of = blendOf<I, O>(by, members.length - 1);
+    const named = checked.map((own, i) => asMember(i, own.name, () => namedOf(this, own)));
+    // Its first member's id, read once no callback of theirs is left to cue another voice before it.
+    const of = blendOf<I, O>(this.nextId, by, members.length - 1);
     const blends = members.map((member, i) => ({
       of,
       i,
       ...('patch' in member && member.muted && { muted: true as const }),
     }));
-    return cueBlend(this, checked, blends);
+    return cueBlend(this, checked, named, blends);
   }
 
   owns(spec: OwnerSpec<I>): OwnerHandle<I> {

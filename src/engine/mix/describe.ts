@@ -83,7 +83,9 @@ function outlineOf<I, O>(
     part: voice.part < 0 ? undefined : PARTS[voice.part],
     state: voice.state,
     writes: (mix.names as string[]).filter((n) => writesChannel(writes, n)),
-    role: spec.role,
+    // A blend folds under a key of its own, not under the role its members' specs were given.
+    role: voice.blend === null ? spec.role : undefined,
+    blend: voice.blend?.of.id,
     weight:
       voice.blend !== null ? 'blend' : typeof spec.weight === 'function' ? 'signal' : voice.weight,
     stagger: spec.stagger !== undefined,

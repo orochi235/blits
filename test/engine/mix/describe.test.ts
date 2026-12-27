@@ -94,8 +94,40 @@ describe('describe', () => {
     expect(byName(voices, 's')).toMatchObject({ weight: 'signal', stagger: true, target: true });
     const blended = voices.filter((v) => v.name === 'bl');
     expect(blended.map((v) => v.weight)).toEqual(['blend', 'blend']);
-    expect(blended[0]?.role).toBe(blended[1]?.role);
-    expect(blended[0]?.role).toBeDefined();
+    expect(blended[0]?.blend).toBeDefined();
+    expect(blended.map((v) => v.blend)).toEqual([blended[0]?.blend, blended[0]?.blend]);
+    expect(blended.map((v) => v.role)).toEqual([undefined, undefined]);
+    expect(byName(voices, 'n').blend).toBeUndefined();
+  });
+
+  it('tells a blend from every other blend, and from a voice in any role', () => {
+    const m = mix<Row, Pose>(K, { history: { ms: 1000, tape } });
+    m.sync(0);
+    const [first] = m.blend([writing('b'), writing('b')], level(0));
+    m.blend([writing('b'), writing('b')], level(0));
+    // The role the engine makes for a blend's members, which an outline once gave as theirs.
+    const role = `blend:${first?.id}`;
+    m.cue({ patch: writing('b'), role });
+    const read = () => m.describe().voices.map((v) => [v.blend, v.role]);
+    const was = read();
+    const [a, , b] = was.map(([blend]) => blend);
+    expect(a).not.toBe(b);
+    expect(was).toEqual([
+      [a, undefined],
+      [a, undefined],
+      [b, undefined],
+      [b, undefined],
+      [undefined, role],
+    ]);
+    // A member leaving, and a seek back, leave the others the number they had.
+    m.sync(10);
+    first?.fade({ over: 0 });
+    m.sync(20);
+    expect(read()).toEqual(was.slice(1));
+    m.seek(5);
+    expect(read()).toEqual(was);
+    m.sync(30);
+    expect(read()).toEqual(was.slice(1));
   });
 
   it('names roles, given by role or by a tag the mix calls a role', () => {
