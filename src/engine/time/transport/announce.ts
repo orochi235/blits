@@ -51,8 +51,8 @@ export function announce(
   transport.settle();
   transport.hushed++;
   try {
-    // A sleeping mix's booker may be waiting for it.
-    for (const m of transport.members) m.stir();
+    // Only a booker, or a voice yet to be placed, does anything at a mark.
+    for (const m of transport.members) if (m.bookers !== null || m.anchored > 0) m.stir();
     record(transport, 'announce', (stage) => {
       const to = stage.transport(transport);
       to.announced.push({ ...mark, seq: to.seq });
