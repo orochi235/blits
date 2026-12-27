@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { release } from '../../../src/shared.js';
+import { play, type Show } from '../../../src/show.js';
 import { spring } from '../../../src/values/motion/motion.js';
-import { keys } from '../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
   x: number;
@@ -68,6 +69,51 @@ describe('two copies of blits', () => {
     expect(theirs.xs).toEqual(ours.xs);
     expect(theirs.read).toEqual(ours.read);
     expect(ours.read).toBeDefined();
+  });
+
+  it("place a show the other copy plays as this copy's own play does", async () => {
+    // A whole second graph, so the engine modules `play` leans on are the other copy's too.
+    vi.resetModules();
+    const other = (await import('../../../src/show.js')) as typeof import('../../../src/show.js');
+    expect(other.play).not.toBe(play);
+    const flat = (ms: number) => patch<Part, Pose>(ms, () => ({ x: 1 }), { writes: ['x'] });
+    const starts = (p: typeof play, show: Show, slow?: number) => {
+      const m = mix<Part, Pose>(kit<Pose>({ x: sum() }), { history: { ms: 5000 } });
+      m.sync(0);
+      const h = p(m, show, {
+        one: (_params, { length }) => flat(length ?? 1000),
+        long: () => flat(1000),
+        two: () => [{ patch: flat(300) }, { patch: flat(300) }],
+      });
+      for (let t = 50; t <= 1500; t += 50) {
+        if (t === slow) (h.cues[0]?.[0] as { rate: number }).rate = 0.5;
+        m.sync(t);
+      }
+      return Object.fromEntries(
+        m.marks(0, 5000).flatMap((k) => (k.name ? [[`${k.name} ${k.mark}`, k.timestamp]] : [])),
+      );
+    };
+    const layered: Show = {
+      cues: [
+        { name: 'pair', kind: 'two', fade: { in: 100 } },
+        { name: 'next', kind: 'one', start: { of: 'pair', mark: 'in' }, length: 5000 },
+      ],
+    };
+    expect(starts(other.play, layered)).toMatchObject({ 'pair in': 100, 'next start': 100 });
+    expect(starts(other.play, layered)).toEqual(starts(play, layered));
+
+    const lengthed: Show = {
+      cues: [
+        { name: 'intro', kind: 'long' },
+        { name: 'tail', kind: 'long', start: { after: 'intro', by: -500 }, length: 600 },
+        { name: 'hold', kind: 'one', length: 5000 },
+      ],
+    };
+    // The tail starts at 500, before its target slows, and still ends 600 ms on.
+    const theirs = starts(other.play, lengthed, 600);
+    expect(theirs['tail start']).toBe(500);
+    expect(theirs['tail end']).toBe(1100);
+    expect(theirs).toEqual(starts(play, lengthed, 600));
   });
 
   it('know a motion by the release, so copies of different releases keep apart', () => {

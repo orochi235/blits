@@ -18,6 +18,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`play` from a second loaded copy of blits, of the same release, places its cues as the mix's own `play` does.** A named cue
+  of several layers answered its `in` as if it had no fade in, and a cue anchored with a `length` had its end move with its
+  target after it had started.
+
 - **A cue into a span still held to its anchor is fitted as if the span had yet to run.** Where the span's owner had moved on past where
   the span waited, the fit counted time the span had not played, and could start the cue late or shorten it.
 
