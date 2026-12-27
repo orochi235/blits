@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `trace` on the mix's own grid counts its two ends and the recorded calls against the million-time limit.** It counted only
+  the grid's boundaries between the ends, so a window could give more times than the limit documents.
+
 - **A ticker's first `hold` calls no `after` callback before a mix is added or `wake` is called.** Its first frame counted as woken, so
   the callback ran once with nothing to show.
 

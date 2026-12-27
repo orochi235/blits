@@ -19,9 +19,10 @@ export interface TraceOptions {
    * - On for only part of it, or on at all with a `grid` given here: the whole window is sampled at
    *   this interval, and is not exact.
    *
-   * A trace of more than a million times is refused, counting the samples this interval gives the
-   * window, or the boundaries of the mix's grid where its steps are read. A jump puts two or three
-   * points at one time, so a run can hold more points than that.
+   * A trace of more than a million times is refused, the window's two ends counted. Between them it
+   * counts the samples this interval gives, or, where the mix's steps are read, the boundaries of its
+   * grid and the times of its recorded calls. A jump puts two or three points at one time, so a run
+   * can hold more points than that.
    */
   grid?: number;
   /**

@@ -1,7 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
+import { stepsIn } from '../../../src/engine/trace/trace-steps.js';
 import { kit, last, sum, wave } from '../../../src/index.js';
 import type { Easing, TraceOptions } from '../../../src/types.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
@@ -577,6 +578,24 @@ it('reads numeric channel keys and preserves tiny jumps through the end of the w
 it('counts both endpoints against the grid limit', () => {
   const m = mix<Part, Pose>(K);
   expect(() => m.trace(0, 1_000_000, { grid: 1 })).toThrow(/at most 1000000 times/);
+});
+
+it('counts both ends and the recorded calls against the limit on the mix’s own grid', () => {
+  const m = mix<Part, Pose>(K, { grid: 5, history: { ms: 1000, tape } });
+  m.sync(0);
+  expect(() => m.trace(0, 5_000_000)).toThrow(/at most 1000000 times/);
+  // Ten times: the ends of 0 to 45, and the eight boundaries between them.
+  const steps = (to: number) => () => stepsIn(m as unknown as Mixer<Part, Pose>, 0, to, 10);
+  expect(steps(50)).toThrow(/at most 10 times/);
+  expect(steps(45)()?.at).toHaveLength(8);
+  // On a boundary, a call adds no time of its own.
+  m.sync(5);
+  m.cue({ patch: ramp });
+  expect(steps(45)()?.at).toHaveLength(8);
+  m.sync(12);
+  m.cue({ patch: ramp });
+  expect(steps(45)).toThrow(/at most 10 times/);
+  expect(steps(40)()?.at).toEqual([5, 10, 12, 15, 20, 25, 30, 35]);
 });
 
 it('reads by the grid it was made with, and counts only the times that grid gives', () => {

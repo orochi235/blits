@@ -1,5 +1,5 @@
 import type { Mixer } from '../mix/mixer.js';
-import { timeRounding } from '../trace/trace-time.js';
+import { overLimit, timeRounding } from '../trace/trace-time.js';
 import { above } from './transport/stamps.js';
 
 /**
@@ -273,7 +273,8 @@ function settingAt(line: GridLine | null, t: number): number {
 
 /**
  * The boundaries of `mix`'s grids between `from` and `to`, one being on all the way, each a mix
- * time its sampling time steps at, ascending.
+ * time its sampling time steps at, ascending. Throws as soon as they and the two ends pass `most`,
+ * before a window of too many fills memory.
  */
 export function boundariesIn<I, O>(
   mix: Mixer<I, O>,
@@ -286,8 +287,7 @@ export function boundariesIn<I, O>(
   const own = mix.grids;
   for (let b = nextBoundary(shared, own, from, 1); b < to; b = nextBoundary(shared, own, b, 1)) {
     out.push(b);
-    if (out.length > most)
-      throw new RangeError(`blits: a trace reads at most ${most} times; this grid gives more`);
+    if (out.length + 2 > most) throw overLimit(most);
   }
   return out;
 }
