@@ -239,6 +239,7 @@ function build<O>(
       throw new Error(
         `blits: keys stops give handles for ${JSON.stringify(name)}, which \`lerpBy\` interpolates; drop one of them`,
       );
+    if (handles.size > 0) checkHandled(name, stops);
     const plain =
       all.length > 0 &&
       (lerp === undefined || lerp === (lerpNumber as Lerp)) &&
@@ -276,6 +277,23 @@ function build<O>(
   if (face !== undefined && faced >= 0 && followed !== undefined)
     tracks[faced] = faceTrack(face, followed.track, followed.handles, opts.kit as never);
   return { tracks, duration };
+}
+
+/** Throws where a channel given handles has a stop its path cannot pass through. */
+function checkHandled(name: string, stops: readonly { readonly delta: object }[]): void {
+  let axes: number | undefined;
+  for (let i = 0; i < stops.length; i++) {
+    const { delta } = stops[i] as { delta: Record<string, unknown> };
+    const v = Object.hasOwn(delta, name) ? delta[name] : undefined;
+    if (v === undefined) continue;
+    if (Array.isArray(v) && v.every((x) => typeof x === 'number')) {
+      axes ??= v.length;
+      if (v.length === axes) continue;
+    }
+    throw new Error(
+      `blits: keys stops give handles for ${JSON.stringify(name)}, but stops[${i}] holds no array of ${axes === undefined ? '' : `${axes} `}numbers there`,
+    );
+  }
 }
 
 /**

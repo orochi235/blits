@@ -514,6 +514,9 @@ DevTools extension's are in their READMEs.
   `core.motion.easing.wave` D10 and D11). Options are settings, so a class's getter for `shape` counts, as `patch()` reads
   its own. `depth` and `kit` are maps whose keys name channels, so an inherited name is refused there. `wave` and a copy
   of its patch take them in through one function, so the two cannot differ.
+- **`keys` refuses handles on a track whose stops differ in length** (2026-12-27, the agent's call, scour `core.motion.patch`
+  D44), rather than curving only the segments that fit: no segment into the odd stop has a meaning, and an option that
+  cannot act is refused, as handles are under `lerpBy`. A `pace` is for every track, so it passes over such a one.
 
 ## Source layout
 

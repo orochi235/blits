@@ -483,3 +483,22 @@ it('refuses a shader helper named as one of its tables', () => {
   ).toThrow(clash);
   expect(make('const table_grid = 1.0;', 'out.v = 0.0;')).toThrow(clash);
 });
+
+it('refuses handles on a channel whose stops are not one length, naming the stop', () => {
+  type P = { p: number[] };
+  const curved = [
+    { at: 0, delta: { p: [0, 0] }, handles: { p: { out: [0, 5] } } },
+    { at: 0.5, delta: { p: [10, 10] } },
+    { at: 1, delta: { p: [1, 2, 3] } },
+  ];
+  const says = 'keys stops give handles for "p", but stops[2] holds no array of 2 numbers there';
+  expect(() => keys<Part, P>(100, curved)).toThrow(says);
+  const fits = keys<Part, P>(100, curved.slice(0, 2));
+  expect(() =>
+    mix<Part, P>(kit<P>({ p: vec([sum(), sum()]) })).cue({ patch: { ...fits, keys: curved } }),
+  ).toThrow(says);
+  expect(() => keys<Part, P>(100, curved.slice(0, 1))).not.toThrow();
+  // A pace applies only to the tracks it can.
+  const plain = curved.map(({ at, delta }) => ({ at, delta }));
+  expect(() => keys<Part, P>(100, plain, { pace: 'path' })).not.toThrow();
+});

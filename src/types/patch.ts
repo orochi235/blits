@@ -73,7 +73,8 @@ export interface Keyframe<O> {
   readonly ease?: Easing;
   /**
    * Per vector channel, the handles a path through this stop takes, so the track travels a cubic
-   * curve rather than a straight line between stops. See {@link KeyHandles}.
+   * curve rather than a straight line between stops. See {@link KeyHandles}. Every stop that keys
+   * the channel then holds an array of numbers of one length.
    */
   readonly handles?: {
     readonly [K in keyof O]?: unknown extends O[K]

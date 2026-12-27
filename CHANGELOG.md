@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Changed
 
+- **`keys` refuses `handles` on a channel whose stops are not all arrays of numbers of one length.** The odd stop made the whole
+  track play straight, and dropped the handles its other stops were given.
+
 - **A `fling` captures the pointer once it has moved 4 px along its axis, not on the press.** A link or button inside the target never
   got its click. The press still stops the subject, and a press that ends sooner lets go at rest. Of nested flings, the first to
   start its drag keeps the pointer; the outer one always took it. `PointerLike` takes an optional `buttons`, by which
