@@ -428,11 +428,12 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const armFor = ({ on, seq, viewer }: Extract<Command, { kind: 'arm' }>) => {
     const armed = page.armed();
     // Each viewer counts its own, so `seq` says nothing between two of them.
-    const other = viewer !== undefined && armedBy.viewer !== undefined && viewer !== armedBy.viewer;
-    // A panel closing takes back its own arm, not one that took over from it.
-    if (!on && armed && other) return;
+    const other = viewer !== armedBy.viewer;
+    // A panel closing takes back its own arm, not another's or one that names no viewer. An off that
+    // names none ends any.
+    if (!on && armed && other && viewer !== undefined) return;
     if (on && (!armed || other || (seq ?? 0) > (armedBy.seq ?? 0))) {
-      const taken = armed && viewer !== armedBy.viewer;
+      const taken = armed && other;
       armedBy = {
         ...(seq === undefined ? {} : { seq }),
         ...(viewer === undefined ? {} : { viewer }),

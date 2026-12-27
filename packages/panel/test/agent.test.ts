@@ -346,6 +346,15 @@ describe('the agent', () => {
     ]);
     a.send({ kind: 'arm', on: false });
     expect(heard()).toEqual([{ kind: 'arming', on: false, seq: 1, viewer: 'b' }]);
+    a.send({ kind: 'arm', on: true, seq: 6, viewer: 'a' });
+    a.send({ kind: 'arm', on: true });
+    a.send({ kind: 'arm', on: false, viewer: 'a' });
+    expect(heard()).toEqual([
+      { kind: 'arming', on: true, seq: 6, viewer: 'a' },
+      { kind: 'arming', on: true },
+    ]);
+    a.send({ kind: 'arm', on: false });
+    expect(heard()).toEqual([{ kind: 'arming', on: false }]);
   });
 
   it('picks through the app’s own function for subjects the DOM cannot see', () => {

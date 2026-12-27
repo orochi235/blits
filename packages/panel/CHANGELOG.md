@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- A panel that closes no longer turns off a pick armed by an `arm` command that names no `viewer`, and such a command
+  takes over a pick another viewer armed, as any later one does.
 - The panel shows picking armed whenever it is, though the app's `labelOf` throws or turns picking off as it is armed.
   A throw left the page taking clicks with no panel told of it, and a disarm left the button on with nothing armed.
 - The scrub bar goes back to the page's own time when a `wireSource` is refreshed with a seek still unanswered. A seek
