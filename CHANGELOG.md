@@ -142,6 +142,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A tween read at exactly its end while its clock runs back gives the speed it leaves there with.** It read 0, so a `read` at a
   backward tween's start, and a `replaces` cued then, took no velocity from it.
 
+- **A child placed on a step of its owner's `remap` starts where `marks` says it does.** Under `{ steps: 3 }` the time given for a step
+  could round to just before it, when the child's clock had yet to take it.
+
 ## 3.1.1
 
 ### Fixed

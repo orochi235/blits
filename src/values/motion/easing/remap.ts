@@ -107,28 +107,37 @@ export function childTime(r: Remapped, t: number): number {
 }
 
 /**
- * Inverts `childTime` at the edge where the owner's clock first reaches `s` in its direction.
+ * Inverts `childTime` at the edge where the owner's clock first reaches `s` in its direction: the
+ * first time that reads `s` or more, or with `backs` the last that reads `s` or less.
  */
 export function ownTime(r: Remapped, s: number, backs = false): number {
   if (Number.isNaN(s)) return s;
   if (s < r.from || (!backs && s === r.from)) return (s - r.from) / slope(r);
   if (s > r.to) return r.length + (s - r.to) / slope(r);
   const c = r.curve;
-  if (c === null) return ((s - r.from) / (r.to - r.from)) * r.length;
+  if (c === null) {
+    let t = ((s - r.from) / (r.to - r.from)) * r.length;
+    // Rounded short of `s`, or past it running back, it is taken on to the time that reads it.
+    const way = backs ? -1 : 1;
+    while ((childTime(r, t) - s) * way < 0) t += way * (t * Number.EPSILON || Number.MIN_VALUE);
+    return t;
+  }
   // A nondecreasing cubic reaches its endpoint only at the end, even when rounded samples
   // immediately before the end look equal to it.
   if (s === r.to && (backs || curveData(c)?.[0] === CURVES.bezier)) return r.length;
+  // In owner time, and by what the children read there: a share of the pass turned back into a time
+  // can round to one just short of a step.
+  const least = r.length * 2 ** -60;
   let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 60; i++) {
-    const mid = (lo + hi) / 2;
-    // In source time, as the children read it: `s` taken back to a share of the window would round
-    // off a plateau it was read from.
-    const at = sourceOf(r, mid);
+  let hi = r.length;
+  while (hi > least) {
+    const mid = lo + (hi - lo) / 2;
+    if (mid <= lo || mid >= hi) break;
+    const at = childTime(r, mid);
     if (at < s || (backs && at === s)) lo = mid;
     else hi = mid;
   }
-  return (backs ? lo : hi) * r.length;
+  return backs ? lo : hi;
 }
 
 /**

@@ -336,6 +336,41 @@ it('finds both edges of a plateau from the time its children read there', () => 
     }
 });
 
+it('takes an owner to the first time that reads each step, and running back to the last before it', () => {
+  // The double beside `t`, above it or below.
+  const beside = (t: number, way: number) => {
+    const bits = new BigInt64Array(1);
+    const at = new Float64Array(bits.buffer);
+    at[0] = t;
+    bits[0] = (bits[0] as bigint) + BigInt(way);
+    return at[0] as number;
+  };
+  let wrong = 0;
+  for (const steps of [1, 2, 3, 7, 10, 49, 300])
+    for (const length of [100, 1000, 333.3, 7])
+      for (const window of [
+        [0, 100],
+        [0.1, 0.7],
+        [-33.3, 1e6 / 7],
+      ] as const) {
+        const r = remapFor({ window, length, curve: { steps } }, 0, true);
+        const line = remapFor({ window, length }, 0, true);
+        for (let k = 1; k <= steps; k++) {
+          const s = childTime(r, ((k + 0.5) / steps) * length);
+          const before = childTime(r, ((k - 0.5) / steps) * length);
+          const on = ownTime(r, k === steps ? r.to : s);
+          if (childTime(r, on) < (k === steps ? r.to : s) || childTime(r, beside(on, -1)) !== before)
+            wrong++;
+          const back = ownTime(r, before, true);
+          if (childTime(r, back) !== before || childTime(r, beside(back, 1)) <= before) wrong++;
+          if (k === steps) continue;
+          if (childTime(line, ownTime(line, s)) < s) wrong++;
+          if (childTime(line, ownTime(line, s, true)) > s) wrong++;
+        }
+      }
+  expect(wrong).toBe(0);
+});
+
 it('gives a stepped owner no child speed at or beside a jump', () => {
   const r = remapFor({ window: [0, 1000], curve: { steps: 2 } }, 1000, false);
   for (const t of [499.95, 500, 500.05]) expect(childSpeed(r, t)).toBe(0);
