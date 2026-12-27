@@ -40,6 +40,8 @@ section here.
   replayed as one frame, so most of the steps before the time sought were dropped.
 - A step whose force or torque call throws, as a wrapped Rapier body's can, takes back the pushes it had added. They
   stayed in the world, and the next step added them again.
+- A body's `userData` is the object its description was given. It was a copy, so a `Map`, a `Date`, or an instance of
+  a class with private fields threw when used, and none was the host's own.
 
 ## 0.9.2
 
