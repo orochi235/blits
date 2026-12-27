@@ -53,6 +53,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A recorded call that throws as a sync makes it again is not made a second time by the next sync.** The next sync cued its voice twice.
+  The call now counts as made, and a seek back and forward makes it afresh. With a tape of your own that lets go of an entry
+  thrown out of `redo`, a seek that failed this way lost the call for good.
+
 - **A mix dropped to start a new branch of the tape leaves its `stagger` answers with the old one.** Back on the old branch, a subject
   met again asked `stagger` anew and could start at another delay.
 

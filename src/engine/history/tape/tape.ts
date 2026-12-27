@@ -167,7 +167,7 @@ export function record(
           }
         }
         try {
-          again(live);
+          makeAgain(again, live, call);
         } finally {
           for (const [m, phase, looked] of prior) {
             if (groupBefore !== undefined) m.looked ||= looked;
@@ -181,12 +181,7 @@ export function record(
         for (const m of before) call.reads.frame.add(m);
         for (const m of after) call.reads.late.set(m, call.at);
       }
-      // Thrown inside the tape's `redo`, it would leave the tape without the entry.
-      try {
-        again(call.stage);
-      } catch (e) {
-        call.failure ??= { error: e };
-      }
+      makeAgain(again, call.stage, call);
     },
     invert: () => undone,
   };
@@ -218,6 +213,20 @@ export function record(
     t.parked.settle(t);
   }
   return made;
+}
+
+/**
+ * Makes a recorded call again. What it throws is kept for `replay` to throw once the tape has moved
+ * past the call: thrown inside the tape's `redo`, it could leave the tape without the entry. It counts
+ * as made, since what it did before it threw stands, and a seek that fails puts the tape back.
+ */
+function makeAgain(again: (stage: Stage) => void, stage: Stage, call: ReplayCall | undefined): void {
+  if (call === undefined) return again(stage);
+  try {
+    again(stage);
+  } catch (e) {
+    call.failure ??= { error: e };
+  }
 }
 
 /** A call made in a sleep, made again as counting from the sync that ended the sleep. */
