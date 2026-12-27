@@ -143,6 +143,42 @@ describe("the agent's events", () => {
     expect(calls).toBe(0);
   });
 
+  it('end a first snapshot on what the app picked while it was collected', () => {
+    let onLabel = () => {};
+    const m = mix<unknown, { x: number }>(K, {
+      name: 'label-picks',
+      labelOf: () => {
+        onLabel();
+        return 'one';
+      },
+    });
+    disposers.push(() => m.close());
+    m.cue({ patch: still, subjects: [{}] });
+    made('label-picked', { name: 'two' });
+    const { a, idOf } = setup();
+    a.send({ kind: 'mix', id: idOf('label-picks') });
+    const opened = (picks: () => void) => {
+      const seen: Event[] = [];
+      onLabel = () => {
+        onLabel = () => {};
+        picks();
+      };
+      a.subscribe((e) => seen.push(e))();
+      const last = <T extends Event['kind']>(kind: T) =>
+        seen.findLast((e): e is Extract<Event, { kind: T }> => e.kind === kind);
+      return { seen, last };
+    };
+    const whole = opened(() => {}).last('subjects')?.subjects ?? [];
+    expect(whole.map((s) => s.label)).toEqual(['one']);
+    const subject = whole[0]?.id as number;
+    const picked = opened(() => a.send({ kind: 'subject', id: subject }));
+    expect(picked.last('picked')).toMatchObject({ mix: idOf('label-picks'), subject });
+    const other = opened(() => a.send({ kind: 'mix', id: idOf('label-picked') }));
+    expect(other.seen[0]?.kind).toBe('mixes');
+    expect(other.last('picked')?.mix).toBe(idOf('label-picked'));
+    expect(other.last('subjects')?.subjects.map((s) => s.label)).toEqual(['two']);
+  });
+
   it('stop once a subscriber disposes the agent from its first snapshot', () => {
     const { a } = setup();
     const seen: Event[] = [];

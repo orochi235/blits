@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- A panel that opens while the app's `labelOf` picks another mix or subject shows what was picked. It ended with that
+  mix selected and the subjects of the one before.
 - While the app makes no frames, the panel keeps up with a hold another panel takes or frees, a voice cued or changed,
   and a new grid, within half a second, and draws the circle of a voice cued meanwhile. Only the subject list kept up.
 - A pick on the page, and a hold taken back when its mix is made again, finish though the app's `screen` throws as the
