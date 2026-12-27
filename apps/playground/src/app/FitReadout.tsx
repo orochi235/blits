@@ -10,7 +10,8 @@ import { useSpec } from './SpecFields';
 /** How a span's children were last fitted, read afresh every frame. */
 export function FitReadout({ result: r }: { result: FitResult }) {
   const cells: [keyof FitResult, string][] = [
-    ['budget', msWide(r.budget)],
+    // Infinity is no budget here, and a time without end in the two below.
+    ['budget', Number.isFinite(r.budget) ? msWide(r.budget) : 'none'.padEnd(10)],
     ['length', msWide(r.length)],
     ['over', msWide(r.over)],
     ['skipped', String(r.skipped).padStart(3)],
