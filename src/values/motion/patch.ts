@@ -5,6 +5,7 @@ import type {
   Channel,
   Easing,
   Keyframe,
+  KeyLerps,
   Patch,
   PatchKit,
   PatchState,
@@ -135,10 +136,15 @@ export interface KeysOptions<O> {
    * How one channel interpolates, where it should differ from the channel's own `lerp`. A mix hands
    * every keyed channel its kit's `lerp` unless this names one. A channel it names travels no path:
    * `pace` leaves it alone, and a stop giving it {@link Keyframe.handles | `handles`} throws.
+   * One lerp does for channels of one type. Where they differ, look it up in a table, since
+   * TypeScript does not tell from a comparison which channel was asked about:
+   *
+   * ```ts
+   * const lerps: KeyLerps<Pose> = { x: (a, b, u) => a + (b - a) * u * u, label: (a, b) => b };
+   * keys<Part, Pose>(1000, stops, { lerpBy: (channel) => lerps[channel] });
+   * ```
    */
-  lerpBy?: (
-    channel: `${Exclude<keyof O, symbol>}`,
-  ) => ((a: never, b: never, u: number) => unknown) | undefined;
+  lerpBy?: <K extends `${Exclude<keyof O, symbol>}`>(channel: K) => KeyLerps<O>[K];
   /** The channels these stops were written against, which `cue` checks a mix's kit against. */
   kit?: PatchKit<O>;
   /**
@@ -238,7 +244,7 @@ function build<O>(
     }
     all.sort((x, y) => x.at - y.at);
     const tail = all.filter((pt) => pt.at !== 0);
-    const lerp = opts.lerpBy?.(name);
+    const lerp = opts.lerpBy?.(name) as Lerp | undefined;
     if (lerp !== undefined && handles.size > 0)
       throw new Error(
         `blits: keys stops give handles for ${JSON.stringify(name)}, which \`lerpBy\` interpolates; drop one of them`,

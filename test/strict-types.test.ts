@@ -5,6 +5,7 @@ import {
   type Channel,
   color,
   ink,
+  type KeyLerps,
   type Kit,
   keys,
   kit,
@@ -194,7 +195,7 @@ describe("a keys stop's handles", () => {
     { at: 0, delta: { p: [0, 0], q: [0, 0] }, handles: { p: { out: [1, 0] } } },
     { at: 1, delta: { p: [1, 1], q: [1, 1] } },
   ];
-  const by = (_a: never, b: never) => b;
+  const by = (_a: number[], b: number[]) => b;
 
   it('are refused on a channel lerpBy interpolates', () => {
     expect(() => keys<unknown, P>(100, stops, { lerpBy: () => by })).toThrow(
@@ -212,6 +213,45 @@ describe("a keys stop's handles", () => {
   it('leave pace free to pass over a channel lerpBy interpolates', () => {
     const plain = stops.map(({ at, delta }) => ({ at, delta }));
     expect(() => keys<unknown, P>(100, plain, { pace: 'path', lerpBy: () => by })).not.toThrow();
+  });
+});
+
+describe('a keys lerpBy', () => {
+  type P = { x: number; label: string; 0: number };
+  const stops = [
+    { at: 0, delta: { x: 0, label: 'a', 0: 0 } },
+    { at: 1, delta: { x: 10, label: 'b', 0: 10 } },
+  ];
+
+  it('gives each channel a value of its own type, from a table where they differ', () => {
+    const lerps: KeyLerps<P> = {
+      x: (a, b, u) => a + (b - a) * u * u,
+      label: (a) => a,
+      0: (_a, b) => b,
+    };
+    const p = keys<unknown, P>(100, stops, { lerpBy: (channel) => lerps[channel] });
+    expect(p.at(0.5, undefined, undefined as never)).toEqual({ x: 2.5, label: 'a', 0: 10 });
+    keys<unknown, P>(100, stops, { lerpBy: () => undefined });
+    type Same = { x: number; y: number };
+    keys<unknown, Same>(100, [], {
+      lerpBy: (c) => (c === 'x' ? (a: number, _b: number) => a : undefined),
+    });
+    keys<unknown, { any: unknown }>(100, [], { lerpBy: () => (a: number, _b: number) => a });
+  });
+
+  it('refuses a value of another type', () => {
+    // @ts-expect-error: x holds a number.
+    const text: KeyLerps<P> = { x: () => '10' };
+    // @ts-expect-error: and label a string.
+    const number: KeyLerps<P> = { label: (_a: string, _b: string) => 1 };
+    // @ts-expect-error: a numbered channel too.
+    const numbered: KeyLerps<P> = { 0: () => 'a' };
+    // @ts-expect-error: one lerp cannot do for channels of two types.
+    keys<unknown, P>(100, stops, { lerpBy: () => (a: number) => a });
+    const p = keys<unknown, P>(100, stops);
+    // @ts-expect-error: a copy's is held to the same.
+    const copy: typeof p = { ...p, lerpBy: () => () => '10' };
+    expect([text, number, numbered, copy]).toHaveLength(4);
   });
 });
 

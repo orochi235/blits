@@ -83,6 +83,7 @@ export type {
   Hit,
   Hold,
   Keyframe,
+  KeyLerps,
   Kit,
   Limited,
   LinearPoint,

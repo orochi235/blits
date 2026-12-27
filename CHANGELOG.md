@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Changed
 
+- **`KeysOptions.lerpBy` and `Patch.lerpBy` must return a value of the channel they are asked about.** One that gave a number's channel
+  a string compiled, and the string reached the pose. A lerp's `a` and `b` have the channel's type too, where they were
+  `never`. Where channels differ in type, give a table of the new `KeyLerps` type: `lerpBy: (channel) => lerps[channel]`.
+
 - **`keys` refuses a `delayBy` for the channel `face` writes that differs from the delay of the track it follows.** The angle
   turned with that track whatever the delay said.
 

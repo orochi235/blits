@@ -304,7 +304,7 @@ describe('keyed stops interpolate through the channel', () => {
           { at: 0, delta: { angle: 0 } },
           { at: 1, delta: { angle: 1 } },
         ],
-        { lerpBy: () => (_a: never, b: never) => b },
+        { lerpBy: () => (_a: number, b: number) => b },
       ),
       loop: false,
     });
@@ -771,7 +771,7 @@ it('takes a stop’s own channels, one not enumerable too, and its own handles o
     handles: { p: { out: [0, 1] } },
   }));
   const patched = keys<null, P>(100, stops as unknown as Keyframe<P>[], {
-    lerpBy: (c) => (c === 'toString' ? (_a: never, b: never) => b : undefined),
+    lerpBy: (c) => (c === 'toString' ? (_a: number[], b: number[]) => b : undefined),
   });
   expect(patched.at(0.5, null, {} as never).toString).toEqual([1, 1]);
 });

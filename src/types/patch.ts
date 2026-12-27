@@ -86,6 +86,22 @@ export interface Keyframe<O> {
 }
 
 /**
+ * How each channel interpolates between two stops, by its name: from `a` to `b`, `u` of the way,
+ * as a value of that channel. It types `KeysOptions.lerpBy` and is the type to give a table of them.
+ *
+ * @category patch
+ */
+export type KeyLerps<O> = {
+  readonly [N in `${Exclude<keyof O, symbol>}`]?: LerpOf<
+    { [K in keyof O]-?: `${Exclude<K, symbol>}` extends N ? O[K] : never }[keyof O]
+  >;
+};
+
+type LerpOf<V> = unknown extends V
+  ? (a: never, b: never, u: number) => unknown
+  : (a: NonNullable<V>, b: NonNullable<V>, u: number) => NonNullable<V>;
+
+/**
  * What a patch may read and did not compute, for one subject this frame. The mix reuses the object,
  * so it is valid only during the call it is handed to, and read-only: a write would reach whatever
  * the mix calls next.
@@ -302,9 +318,7 @@ export interface Patch<I, O, S = void, H = unknown> {
   readonly ease?: Easing;
   easeBy?(channel: `${Exclude<keyof O, symbol>}`): Easing | undefined;
   delayBy?(channel: `${Exclude<keyof O, symbol>}`): number;
-  lerpBy?(
-    channel: `${Exclude<keyof O, symbol>}`,
-  ): ((a: never, b: never, u: number) => unknown) | undefined;
+  lerpBy?<K extends `${Exclude<keyof O, symbol>}`>(channel: K): KeyLerps<O>[K];
   readonly pace?: KeyPace;
   /**
    * A copy that adds or changes it must list both its channels in {@link Patch.writes}, and have a
