@@ -515,6 +515,12 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       if (!overtaken()) {
         sendVoices();
         sendHold();
+        try {
+          page.reselected();
+        } catch (err) {
+          // The app's `outline` can throw, which is no failure of the pick.
+          throwLater(err);
+        }
       }
     }
   };

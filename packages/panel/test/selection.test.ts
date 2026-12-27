@@ -89,3 +89,27 @@ it('plots nothing of the old subject once a patch the panel reads picks another'
   m.sync(32);
   expect(last('samples')?.samples.map((s) => s.values.x)).toEqual([2]);
 });
+
+it('lets go of the outline of a row in the old mix, and keeps one the new mix lists too', () => {
+  const lefts: Record<string, number> = { shared: 10, former: 20 };
+  made('outlined', ['shared', 'former']);
+  made('outlined-next', ['shared']);
+  const { a, last, idOf, select } = setup({
+    outline: (s) => new DOMRect(lefts[s as string], 0, 5, 5),
+  });
+  const box = () => document.querySelector<HTMLElement>('[data-blits-panel="outline"]');
+  const hover = (label: string, viewer: string) =>
+    a.send({ kind: 'outline', subject: idOf(label), viewer });
+  select('outlined');
+  hover('former', 'one');
+  expect(box()?.style.left).toBe('20px');
+  select('outlined-next');
+  expect(box()).toBeNull();
+  select('outlined');
+  hover('shared', 'one');
+  hover('former', 'two');
+  expect(box()?.style.left).toBe('20px');
+  select('outlined-next');
+  expect(last('picked')?.subject).toBeNull();
+  expect(box()?.style.left).toBe('10px');
+});
