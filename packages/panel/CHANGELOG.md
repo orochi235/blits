@@ -6,6 +6,33 @@ This package follows [semver](https://semver.org) and shares the engine's versio
 everything else the patch. The release workflow refuses a `panel-v*` tag with no
 section here.
 
+## Unreleased
+
+### Added
+
+- A `renewed` event, which a `wireSource` sends its subscribers when `refresh()` asks the page for its state again,
+  ahead of that state.
+
+### Fixed
+
+- The scrub bar goes back to the page's own time when a `wireSource` is refreshed with a seek still unanswered. A seek
+  lost while the connection was down left the bar at a time the page never went to.
+- Pressing the pick button again before the page answers the first press cancels it, and the button shows at once what
+  was asked for. Over a slow connection both presses armed picking.
+- Closing or collapsing a panel turns off a pick it armed while its opening state was still arriving. The page was
+  left taking clicks.
+- The note over a held mix that has never synced no longer offers stepping while the step button is off, with an agent
+  that leaves out `canStep`.
+- Dragging the floating panel by its mix name or time no longer selects that text.
+- Voice names stay readable in a narrow window: the state and weight go below the name where they leave it too little
+  room. At phone widths the name had no room at all.
+- A pen leaving one subject's row while the mouse is over another brings back the mouse's outline, and a panel that
+  closes leaves the outline another panel shows over a connection of its own. Either cleared it. The `outline` command
+  carries an optional `viewer`, and one with no subject that names a viewer ends that viewer's outline alone.
+- The floating panel stays where it is put, and drags with the pointer, whatever its host does. A scaled host moved it
+  twice as far, and one that slid away took the panel with it. The pill and window are popovers in the top layer, so
+  the host does not scale, clip or cover them either; in a browser without popovers they stay fixed elements of it.
+
 ## 3.1.1
 
 ### Changed

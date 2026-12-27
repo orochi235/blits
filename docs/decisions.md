@@ -586,10 +586,22 @@ DevTools extension's are in their READMEs.
   stacked in the order things enter it, so they enter again when a dialog, popover or fullscreen element opens, on its
   event or its `open` attribute, not by searching the page each frame. One that opens inside a shadow root gives no
   sign outside it and covers them until they are next drawn afresh. Without popovers they stay fixed elements.
+- **The floating panel is a popover in the top layer too** (2026-12-26, scour `panel.ui.Panel~b1` ids D2, D3), rather
+  than worked back to the viewport from what its host does to it. Measuring undid a translation alone, and only when the
+  page resized or scrolled; undoing any matrix, and polling for one that moves, would cost more and still trail. The
+  overlays enter again as the panel does, since its shadow root keeps the event of it. The docked panel is no popover.
 - **The page side settles whose arm stands** (2026-12-23, scour `panel.protocol~b1` D36). Two panels on their own
   connections each count `seq` from 1, so `arm` names its `viewer`, as `seek` does. The latest arm on wins whatever its
   `seq`, and an off from a panel closing counts only for its own arm; the pick button's off names no viewer and always
   counts. A panel does not give up its arm on hearing another's: that event can be older than an arm still on its way.
+- **A second press of the pick button cancels a pick still on its way to the page** (the agent's call, 2026-12-26, scour
+  `panel.ui.Panel~b1` ids D9, D12), since it is a request to stop. The button shows what was asked for last until the page
+  answers. An `arming` off that names no viewer or `seq` ends a panel's arm only once the page was heard to take it:
+  the current agent labels the off that follows an arm, so an unlabeled one is older than it.
+- **The page side settles whose outline shows too** (2026-12-26, scour `panel.ui.Panel~b1` ids D4, D15), as it does whose
+  arm stands. `outline` names its `viewer`, and the page keeps each viewer's hover: the latest shows, and one that ends
+  falls back to the latest left whose subject the mix still has. A null with no viewer, from an older panel, clears them
+  all. Within a panel each pointer has its own hover, and the panel sends the latest.
 - **A `dispose` made from inside a subscriber returns before its own events go out** (2026-12-23, scour
   `panel.protocol~b1` D30), as any command sent there does. An event reaches every subscriber before the next one,
   so the one being heard goes to the rest first, then `arming` off, and then the subscribers are let go. Sending the

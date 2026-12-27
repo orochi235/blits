@@ -49,7 +49,11 @@ describe('the wire', () => {
     expect(hold?.kind === 'hold' && Number.isNaN(hold.hold.rate)).toBe(false);
     events.length = 0;
     source.refresh();
-    expect(events.some((e) => e.kind === 'mixes')).toBe(true);
+    expect(events.slice(0, 2).map((e) => e.kind)).toEqual(['renewed', 'mixes']);
+    // Not part of the state: a later subscriber's connection was not renewed.
+    const later: Event[] = [];
+    source.subscribe((e) => later.push(e));
+    expect(later.some((e) => e.kind === 'renewed')).toBe(false);
     stop();
     a.dispose();
     source.close();
@@ -435,7 +439,7 @@ it('answers the next refresh after one whose snapshot could not be sent', () => 
     expect(sent).toEqual(['circles']);
     heard.length = 0;
     source.refresh();
-    expect(heard).toEqual([{ kind: 'mixes', mixes: [] }]);
+    expect(heard).toEqual([{ kind: 'renewed' }, { kind: 'mixes', mixes: [] }]);
     down = true;
     expect(() => source.refresh()).toThrow('disconnected');
   } finally {
@@ -553,8 +557,11 @@ describe('a subscriber that throws from the state it is first sent', () => {
       flush();
       bad = true;
       calls = 0;
-      source.refresh();
-      const errors = messages(thrownLater(flush));
+      const refreshed = () => {
+        source.refresh();
+        flush();
+      };
+      const errors = messages(thrownLater(refreshed));
       expect(calls).toBeGreaterThan(1);
       expect(errors).toHaveLength(calls);
     } finally {

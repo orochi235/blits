@@ -21,7 +21,8 @@ export interface Scrub {
  * `viewer` is the panel's own id.
  */
 export function useScrub(hold: HoldInfo, frontier: number, source: Source, viewer: string): Scrub {
-  // Where the scrub bar was put, shown until the page answers that seek, which can take frames:
+  // Where the scrub bar was put, shown until the page answers that seek, which can take frames, or
+  // the connection it was sent on is renewed:
   // without it the bar snaps back to a reading sent before the seek arrived.
   type Pending = { to: number; seq: number; on: HoldInfo; source: Source };
   const [sought, setSought] = useState<Pending | null>(null);
@@ -60,6 +61,12 @@ export function useScrub(hold: HoldInfo, frontier: number, source: Source, viewe
   };
 }
 
+/** A mix that has never synced has no time to step or scrub from. */
+const timed = (hold: HoldInfo) => hold.state === 'held' && Number.isFinite(hold.now);
+
+/** Whether the step button is on. An agent older than `canStep` leaves it out, and then a time is enough. */
+export const steppable = (hold: HoldInfo) => timed(hold) && hold.canStep !== false;
+
 /** Hold, step, and the scrub bar: the clock of the picked mix. */
 export function Clock({
   hold,
@@ -74,8 +81,7 @@ export function Clock({
   send: (c: Command) => void;
 }) {
   const held = hold.state === 'held';
-  // A mix that has never synced has no time to step or scrub from.
-  const timed = held && Number.isFinite(hold.now);
+  const scrubs = timed(hold);
   const holds =
     hold.state === 'elsewhere'
       ? 'held elsewhere: try again'
@@ -97,7 +103,7 @@ export function Clock({
       </button>
       <button
         type="button"
-        disabled={!timed || hold.canStep === false}
+        disabled={!steppable(hold)}
         title={steps}
         aria-label={steps}
         onClick={() => send({ kind: 'step', ms: stepOf(hold) })}
@@ -108,11 +114,11 @@ export function Clock({
         type="range"
         className="bp-scrub"
         aria-label="scrub"
-        disabled={!timed || !(scrub.frontier > hold.reach)}
-        min={timed ? hold.reach : 0}
-        max={timed ? scrub.frontier : 1}
+        disabled={!scrubs || !(scrub.frontier > hold.reach)}
+        min={scrubs ? hold.reach : 0}
+        max={scrubs ? scrub.frontier : 1}
         step="any"
-        value={timed ? scrub.at : 0}
+        value={scrubs ? scrub.at : 0}
         onChange={(e) => {
           // Every `change` follows an `input` with the same value; by then React may have put the
           // reading before the seek back in the bar, and seeking to that would undo the seek.

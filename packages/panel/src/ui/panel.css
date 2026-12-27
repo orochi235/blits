@@ -11,6 +11,11 @@
 .bp-pill,
 .bp-window {
   position: fixed;
+  /* With the borders and colors, all a browser gives a popover. Its place is the element's own style. */
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
   z-index: 2147483646;
   background: var(--wzl-surface-raised);
   color: var(--wzl-fg);
@@ -57,6 +62,19 @@
   cursor: grab;
   touch-action: none;
   flex-wrap: wrap;
+}
+
+/* A drag from the mix's name or the time would select their text too. A host's own field in the bar
+   keeps its selection, which in Safari it needs to be typed in. */
+.bp-pill,
+.bp-bar {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.bp-bar :is(input, textarea, [contenteditable]:not([contenteditable="false"])) {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* A long mix name would otherwise set the select's width and push the bar's other controls out. */
@@ -190,19 +208,36 @@
 }
 
 .bp-voice {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 5ch;
-  gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
   padding: 1px 6px;
 }
 
+/* A long name wraps in the room beside the state and weight; those go below where that is too little
+   to read a name in. */
 .bp-voice > :first-child {
+  flex: 1 1 8ch;
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.bp-reading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 6px;
+  max-width: 100%;
+  margin-inline-start: auto;
 }
 
 .bp-num {
   font-variant-numeric: tabular-nums;
   text-align: end;
+}
+
+.bp-reading > .bp-num {
+  width: 5ch;
 }
 
 .bp-muted {
@@ -232,4 +267,6 @@
 
 .bp-docked .bp-bar {
   touch-action: auto;
+  -webkit-user-select: auto;
+  user-select: auto;
 }

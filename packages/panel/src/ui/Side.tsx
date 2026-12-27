@@ -1,44 +1,40 @@
-import { type PointerEvent, useEffect, useRef } from 'react';
+import { type PointerEvent, useCallback, useEffect, useRef } from 'react';
 import type { Command, Source, SubjectInfo, VoiceInfo } from '../protocol.js';
 import type { State } from './state.js';
 
-/** Active row hovers, sharing one page outline for viewers on the same source. */
-const hovers = new WeakMap<Source, Map<object, number>>();
-
-function hoverOn(source: Source, viewer: object, id: number | null): void {
-  let active = hovers.get(source);
-  if (id !== null) {
-    if (active === undefined) {
-      active = new Map();
-      hovers.set(source, active);
-    }
-    active.delete(viewer);
-    active.set(viewer, id);
-    source.send({ kind: 'outline', subject: id });
-    return;
-  }
-  if (active === undefined) return;
-  const newest = [...active.keys()].at(-1);
-  if (!active.delete(viewer)) return;
-  if (newest === viewer)
-    source.send({ kind: 'outline', subject: [...active.values()].at(-1) ?? null });
-}
-
-/** Clears the viewer's hover when its row, window, or panel is removed. */
+/**
+ * The rows of one panel that pointers hover, a mouse and a pen each their own, outlined on the page:
+ * the latest shows. The page settles between panels, by `viewer`. Answers what sets the row a pointer
+ * is over, null for none.
+ */
 export function useOutline(
   source: Source,
+  viewer: string,
   listed: readonly SubjectInfo[],
-): (id: number | null) => void {
-  const viewer = useRef({});
-  useEffect(() => {
-    const id = hovers.get(source)?.get(viewer.current);
-    if (id !== undefined && !listed.some((x) => x.id === id)) hoverOn(source, viewer.current, null);
-  });
-  useEffect(() => {
-    const token = viewer.current;
-    return () => hoverOn(source, token, null);
-  }, [source]);
-  return (id) => hoverOn(source, viewer.current, id);
+): (pointer: number, id: number | null) => void {
+  /** By pointer, the latest to enter a row last. */
+  const hovers = useRef(new Map<number, number>());
+  /** Lets go of some pointers' rows, and outlines the latest left where that was one of them. */
+  const drop = useCallback(
+    (gone: (pointer: number, id: number) => boolean) => {
+      const active = hovers.current;
+      if (active.size === 0) return;
+      const shown = [...active.keys()].at(-1);
+      for (const [pointer, id] of [...active]) if (gone(pointer, id)) active.delete(pointer);
+      if (active.has(shown as number)) return;
+      source.send({ kind: 'outline', subject: [...active.values()].at(-1) ?? null, viewer });
+    },
+    [source, viewer],
+  );
+  // A row removed from under a pointer sends no leave.
+  useEffect(() => drop((_, id) => !listed.some((x) => x.id === id)));
+  useEffect(() => () => drop(() => true), [drop]);
+  return (pointer, id) => {
+    if (id === null) return drop((p) => p === pointer);
+    hovers.current.delete(pointer);
+    hovers.current.set(pointer, id);
+    source.send({ kind: 'outline', subject: id, viewer });
+  };
 }
 
 /** A touch enters and leaves a row too, but only a mouse or pen hovers over one. */
@@ -58,22 +54,24 @@ export function Side({
   shown: readonly SubjectInfo[];
   query: string;
   setQuery: (q: string) => void;
-  /** Outlines a subject on the page, or none. */
-  hover: (id: number | null) => void;
+  /** Outlines the subject a pointer is over on the page, or none. */
+  hover: (pointer: number, id: number | null) => void;
   send: (c: Command) => void;
 }) {
   const mix = s.mixes.find((m) => m.id === s.mix);
+  /** What was asked for last until the page answers, so a second press takes back the first. */
+  const arming = s.arm.asked ?? s.arming;
   const circled = (v: VoiceInfo) => v.circled ?? v.bounded;
   return (
     <div className="bp-side">
       <div className="bp-row">
         <button
           type="button"
-          className={s.arming ? 'bp-on' : ''}
-          aria-pressed={s.arming}
-          disabled={!s.arming && mix === undefined && s.mixes.length === 0}
+          className={arming ? 'bp-on' : ''}
+          aria-pressed={arming}
+          disabled={!arming && mix === undefined && s.mixes.length === 0}
           title="pick a subject on the page"
-          onClick={() => send({ kind: 'arm', on: !s.arming })}
+          onClick={() => send({ kind: 'arm', on: !arming })}
         >
           ◎ pick
         </button>
@@ -93,8 +91,8 @@ export function Side({
               className={x.id === s.subject ? 'bp-item bp-on' : 'bp-item'}
               aria-current={x.id === s.subject}
               onClick={() => send({ kind: 'subject', id: x.id })}
-              onPointerEnter={(e) => canHover(e) && hover(x.id)}
-              onPointerLeave={(e) => canHover(e) && hover(null)}
+              onPointerEnter={(e) => canHover(e) && hover(e.pointerId, x.id)}
+              onPointerLeave={(e) => canHover(e) && hover(e.pointerId, null)}
             >
               {x.label}
             </button>
@@ -125,8 +123,10 @@ export function Side({
                 </span>
               )}
             </span>
-            <span className="bp-muted">{v.state}</span>
-            <span className="bp-num">{Number.isFinite(v.weight) ? v.weight.toFixed(2) : ''}</span>
+            <span className="bp-reading">
+              <span className="bp-muted">{v.state}</span>
+              <span className="bp-num">{Number.isFinite(v.weight) ? v.weight.toFixed(2) : ''}</span>
+            </span>
           </li>
         ))}
       </ul>

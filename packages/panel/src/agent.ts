@@ -396,6 +396,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const page = picking(opts, {
     unit: (fn) => delivery.unit(fn),
     follow,
+    lists: (subject) => {
+      const e = current();
+      return e !== null && knows(e, subject);
+    },
     owner: (subject) => {
       const e = current();
       if (e !== null && knows(e, subject)) return e.id;
@@ -495,7 +499,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         circle(c.on);
         return;
       case 'outline':
-        outline(subjectOf(c.subject));
+        outline(subjectOf(c.subject), c.viewer);
         return;
     }
   });
@@ -592,7 +596,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       () => arm(false),
       freeHold,
       stop,
-      () => outline(null),
+      () => outline(null, undefined),
       () => circles.clear(),
       follow,
       () => delivery.end(),

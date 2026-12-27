@@ -292,3 +292,40 @@ it('says picking ended, and makes the pick, where the outline of a hovered row t
     bad = false;
   }
 });
+
+it('outlines the latest hover of the panels left, whichever panel’s ends', () => {
+  const lefts = new Map<unknown, number>();
+  const subjects = [{ name: 'a' }, { name: 'b' }, { name: 'c' }];
+  subjects.forEach((s, i) => {
+    lefts.set(s, 10 * (i + 1));
+  });
+  const { a, events } = setup(subjects, {
+    outline: (s) => new DOMRect(lefts.get(s), 0, 5, 5),
+  });
+  const id = (label: string) =>
+    lastOf(events, 'subjects')?.subjects.find((s) => s.label === label)?.id as number;
+  const hover = (viewer: string | undefined, label: string | null) =>
+    a.send({
+      kind: 'outline',
+      subject: label === null ? null : id(label),
+      ...(viewer === undefined ? {} : { viewer }),
+    });
+  const left = () => box()?.style.left;
+  hover('one', 'a');
+  hover('two', 'b');
+  expect(left()).toBe('20px');
+  hover('one', null);
+  expect(left()).toBe('20px');
+  hover('one', 'c');
+  hover('one', null);
+  expect(left()).toBe('20px');
+  hover('two', null);
+  expect(box()).toBeNull();
+  // A panel too old to name itself clears whatever shows.
+  hover('one', 'a');
+  hover(undefined, 'b');
+  hover(undefined, null);
+  expect(box()).toBeNull();
+  hover('one', null);
+  expect(box()).toBeNull();
+});

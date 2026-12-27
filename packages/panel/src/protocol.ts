@@ -121,7 +121,13 @@ export type Event =
    */
   | { kind: 'arming'; on: boolean; seq?: number; viewer?: string }
   /** Whether the page draws each bounded voice's circle. */
-  | { kind: 'circles'; on: boolean };
+  | { kind: 'circles'; on: boolean }
+  /**
+   * The connection to the page was renewed, and the state as it stands follows: a command still
+   * unanswered may never have arrived. A `wireSource` sends it on `refresh`, to each subscriber that
+   * has heard anything; an agent in the panel's own page never does.
+   */
+  | { kind: 'renewed' };
 
 export type Command =
   | { kind: 'mix'; id: number | null }
@@ -140,7 +146,11 @@ export type Command =
    */
   | { kind: 'arm'; on: boolean; seq?: number; viewer?: string }
   | { kind: 'circles'; on: boolean }
-  | { kind: 'outline'; subject: number | null };
+  /**
+   * Outlines a subject on the page, or none. The latest viewer's to hover one shows. A null that names
+   * a viewer ends that one's alone; one that names none clears them all.
+   */
+  | { kind: 'outline'; subject: number | null; viewer?: string };
 
 /** One side of the seam: events come up from the page, commands go down to it. */
 export interface Source {
