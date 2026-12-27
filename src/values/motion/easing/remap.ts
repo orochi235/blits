@@ -161,7 +161,9 @@ export function childStands(r: Remapped, t: number, back: boolean): boolean {
 /**
  * The source time a voice cued with `remap` plays at `elapsed` ms on its own clock, as the mix reads
  * it: `elapsed` placed in a pass of the remap's length, run through its curve and laid along its
- * window. `duration` is the patch's, and `loop` the voice's. A host that keeps its own clock, such as
+ * window. `duration` is the patch's, and `loop` the voice's. Below 0 it gives what the voice's first
+ * frame shows, as `freeze: 'before'` does; with `loop: true`, where the passes before the first one
+ * would be, as a voice cued backward plays them. A host that keeps its own clock, such as
  * a timeline evaluated at a playhead, reads a remapped stretch of it with this.
  *
  * @category voice
@@ -173,7 +175,8 @@ export function sourceAt(
   loop: boolean | number = false,
 ): number {
   const r = remapFor(remap, duration, false);
-  return sourceOf(r, phaseOf(elapsed, r.length, passesOf(loop)));
+  const passes = passesOf(loop);
+  return sourceOf(r, phaseOf(Number.isFinite(passes) ? Math.max(0, elapsed) : elapsed, r.length, passes));
 }
 
 /**

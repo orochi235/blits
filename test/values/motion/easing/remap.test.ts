@@ -119,6 +119,24 @@ describe('a voice remap', () => {
     expect(sourceAt(remap, 150, 1000)).toBeCloseTo(100 + ease(0.5) * 800, 9);
   });
 
+  it('reads as sourceAt says before the start: frozen there, or in the pass before of an endless loop', () => {
+    const remaps = [
+      { window: [200, 600] },
+      { window: [600, 200], curve: { linear: [0.25, 1] } },
+    ] as const;
+    for (const remap of remaps) {
+      for (const loop of [false, 2] as const) {
+        const m = made();
+        m.cue({ patch: line, start: 1000, loop, freeze: 'before', remap });
+        expect(sourceAt(remap, -100, 1000, loop)).toBe(x(m, 900));
+        expect(x(m, 900)).toBe(remap.window[0] === 200 ? 200 : 500);
+      }
+      const m = made();
+      m.cue({ patch: line, start: 0, loop: true, rate: -1, remap });
+      expect(sourceAt(remap, -100, 1000, true)).toBeCloseTo(x(m, 100), 9);
+    }
+  });
+
   it('agrees with play on a seek back and a read ahead', () => {
     const remap = { window: [700, 100] as const, curve: 'ease-in' as const, length: 400 };
     const played: number[] = [];

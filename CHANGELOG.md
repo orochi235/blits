@@ -145,6 +145,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A child placed on a step of its owner's `remap` starts where `marks` says it does.** Under `{ steps: 3 }` the time given for a step
   could round to just before it, when the child's clock had yet to take it.
 
+- **`sourceAt` before the start gives the window's first frame, for one pass or a set number of them.** It gave a time near the end of the
+  window, as if the playhead had come round. With `loop: true` it still reads the pass before, as a voice cued backward does.
+
 ## 3.1.1
 
 ### Fixed
