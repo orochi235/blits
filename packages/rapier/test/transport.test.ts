@@ -98,3 +98,15 @@ it('replays a body created inside a host call with the same physics key', () => 
   expect(seen).toHaveLength(2);
   expect(seen[1]).toBe(seen[0]);
 });
+
+it('shows no world at a paused frame before the one that cued it', () => {
+  const { t, sim, body, frame } = joined(3);
+  t.rate = 0;
+  t.sync(at(3));
+  const before = sim.mix.seq;
+  for (let f = 4; f <= 8; f++) frame(f);
+  expect(sim.world()).toBeDefined();
+  t.seek({ frame: before });
+  expect(sim.world()).toBeUndefined();
+  expect(sim.mix.probe(body).position).toEqual([0, 0]);
+});

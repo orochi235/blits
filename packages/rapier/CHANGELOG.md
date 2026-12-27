@@ -20,6 +20,10 @@ section here.
 - Under a `grid`, a mix's or its transport's, a frame between two grid marks shows the world, where `world()` was
   `undefined` and every body went to its rest. A frame's drives push the steps that frame takes, and an impulse lands on
   the step after the time the grid rounds to, as a cue does.
+- `world()` answers while the mix's `gain` is 0, as when a demo settles on losing focus. It was `undefined` until the
+  gain rose, so raycasts and contact queries stopped.
+- A seek by frame number to a paused frame before the world was made shows no world, where it showed the one made later
+  in the same pause.
 
 ## 0.9.2
 

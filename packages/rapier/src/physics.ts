@@ -7,6 +7,7 @@ import {
   type MixOptions,
   mix,
   patch,
+  type Setting,
   type Signal,
   watched,
 } from '@msb235/blits';
@@ -167,28 +168,34 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   // Only once the mix is made, so a mix its transport refuses pages nothing in.
   if (store !== undefined) paging.get(store)?.add(frames);
   const log: Entry[] = [];
-  // The world as the last probe at the mix's time found it, and that time.
+  // The world as the last probe at the mix's time found it, and whether `read` is making one.
   let seen: State | undefined;
-  let seenAt = Number.NaN;
+  let reading = false;
   let live: State | undefined;
   const worlds = createWorlds(rapier);
   let closed = false;
 
+  /** Gives a world first read before it has stepped the bodies added before then. */
+  const begin = (s: State, at: number) => {
+    if (!Number.isNaN(s.t)) return;
+    applyLog(s, worlds.of(s), log, at, EPS, dims);
+    finish(s, at);
+  };
+  const see = (setting: Setting<unknown, H>) => {
+    if (setting.timestamp === time()) seen = setting.state as State;
+  };
+  // The engine asks a weight on every probe of a voice in the mix, where at gain 0 it calls no `at`.
+  const present: Signal<object, H> = (_s, setting) => {
+    see(setting);
+    return 1;
+  };
   const world = patch<object, O, State, H>(
     0,
     (_p, _s, setting) => {
-      const s = setting.state;
       // A closed physics has freed its worlds, which a debugger probing every subject would reach.
       if (closed) return {};
-      // A world first read before it has stepped holds the bodies added before then.
-      if (Number.isNaN(s.t)) {
-        applyLog(s, worlds.of(s), log, setting.timestamp, EPS, dims);
-        finish(s, setting.timestamp);
-      }
-      if (setting.timestamp === time()) {
-        seen = s;
-        seenAt = setting.timestamp;
-      }
+      begin(setting.state, setting.timestamp);
+      see(setting);
       return {};
     },
     {
@@ -199,6 +206,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
           : worlds.create(dims.vector(g)),
       step: (s, dt, _subject, setting) => {
         if (closed) return;
+        // The first probe after a seek steps a copy of the state its weight was read with.
+        if (reading) seen = s;
         const w = worlds.of(s);
         const to = setting.timestamp;
         const take = (end: number, ms: number) =>
@@ -322,8 +331,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     // With no frame after it, the seek is to the last frame, whose holds stand as they are.
     const held = frames.holdsAt(s.frame);
     if (held !== undefined) authored.adopt(held.holds, held.at);
-    else if (after !== undefined)
-      authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? at, at));
+    else if (after !== undefined) authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? at, at));
     stale = m.seq !== readSeq;
     if (stale && worldVoice !== undefined && m.voices().includes(worldVoice)) read();
   });
@@ -333,12 +341,19 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const read = () => {
     if (closed) return;
     stale = false;
-    m.probe(WORLD);
+    reading = true;
+    try {
+      m.probe(WORLD);
+    } finally {
+      reading = false;
+    }
     readSeq = m.seq;
     readPlayed = m.played;
-    // A probe at this time, this one or an earlier one it reads again, found the world; none did
-    // at a time before the world was cued.
-    live = worldVoice?.state !== 'done' && seenAt === time() ? seen : undefined;
+    // Whether there is a world is the voice's to say: at a time before its cue it is parked. A probe
+    // answered from the pose a grid holds asks no weight, and the world stands as last seen.
+    const state = worldVoice?.state;
+    live = state === undefined || state === 'pending' || state === 'done' ? undefined : seen;
+    if (live !== undefined) begin(live, time());
     // A seek plays on from a copy, so the world it played before is done with.
     worlds.keep(live);
   };
@@ -369,7 +384,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     if (closed || Number.isNaN(m.now)) return;
     if (worldVoice === undefined || worldVoice.state === 'done') {
       stepFrom = time();
-      worldVoice = m.cue({ patch: world, subjects: [WORLD] });
+      worldVoice = m.cue({ patch: world, subjects: [WORLD], weight: present });
     }
     const at = time();
     const seq = m.seq;
