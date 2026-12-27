@@ -106,6 +106,12 @@ export function nextRead(clock: Clock, now: number, elapsed: number): number {
   return elapsed < c.anchorElapsed ? backWith(c, elapsed) : timeWith(c, elapsed);
 }
 
+/** When `clock` reads `t` running forward, a time before its anchor as it ran up to it. */
+export function forwardRead(clock: Clock, t: number): number {
+  const r = clock.ramp;
+  return r !== null && r.from < 0 && r.to > 0 ? runsThrough(clock, t, 1) : timeWith(clock, t);
+}
+
 /** Whether a clock never runs back, a ramp's rates included. */
 function runsForward(c: Clock): boolean {
   return c.ramp === null ? c.rate >= 0 : c.ramp.from >= 0 && c.ramp.to >= 0;
