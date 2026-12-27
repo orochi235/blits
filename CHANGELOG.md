@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `blend` whose `stagger` or `subjects` throws names the member it threw for.** The error reached the host bare, with no `member`
+  index or `cause`, which `Mix.blend` promises for any member it refuses.
+
 - **A child whose clock is written often keeps when it first read a time that the first of two seeks of its owner in one frame
   took it past.** Once its older clocks were let go of, a subject whose `stagger` fell there was dated from later.
 

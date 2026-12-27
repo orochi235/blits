@@ -120,6 +120,7 @@ import { throwLater } from '../time/transport/ticker.js';
 import { Transport } from '../time/transport/transport.js';
 import { traceMix } from '../trace/trace.js';
 import {
+  asMember,
   checkCue,
   checkFitted,
   checkPlaced,
@@ -880,20 +881,13 @@ export class Mixer<I, O> implements Mix<I, O> {
     });
     // Every member is checked before any is cued, so a refused one leaves none playing.
     const checked: Cued<I, O>[] = [];
-    for (const [i, own] of owns.entries()) {
-      try {
+    for (const [i, own] of owns.entries())
+      asMember(i, own.name, () => {
         const spec = checkCue(this, own, true);
         checkFitted(this, spec);
         checkPlaced(this, spec, checked);
         checked.push(spec);
-      } catch (cause) {
-        const name = own.name === undefined ? '' : ` (${JSON.stringify(own.name)})`;
-        const reason = cause instanceof Error ? cause.message : String(cause);
-        throw Object.assign(new Error(`blits: blend member ${i}${name}: ${reason}`, { cause }), {
-          member: i,
-        });
-      }
-    }
+      });
     if (spec.owner !== undefined) {
       const fitting = ownerOf(this, spec.owner).fitting;
       if (fitting !== null && fitting.claim.order !== 'together')

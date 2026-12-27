@@ -1070,6 +1070,29 @@ it('preflights the axes of every blend member before cueing the first', () => {
   expect(m.voices()).toHaveLength(0);
 });
 
+it('names the member whose stagger throws, and cues none', () => {
+  const m = mix<Part, Pose>(PART);
+  const lost = new Error('no layout');
+  let asked = 0;
+  const stagger = () => {
+    if (asked++ > 0) throw lost;
+    return 0;
+  };
+  const run = () =>
+    m.blend([holds('crawl', 4), { patch: holds('crawl', 8), name: 'busy' }], level(0.5), {
+      subjects: [{ id: 'a' }],
+      stagger,
+    });
+  expect(run).toThrow(
+    expect.objectContaining({
+      message: 'blits: blend member 1 ("busy"): no layout',
+      member: 1,
+      cause: lost,
+    }),
+  );
+  expect(m.voices()).toEqual([]);
+});
+
 it('replays mute using the fade options passed when it was recorded', () => {
   const m = mix<Part, Pose>(PART, { history: { ms: 1000, tape } });
   const p = { id: 'a' };
