@@ -35,6 +35,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `face` turns the way its subject is really traveling in four cases it got wrong.** It follows a `lerpBy`, or a channel's
+  lerp, that does not run straight. At a stop it keeps the heading the easing had reached there. Where a curve stands
+  still for a moment it keeps the way it came. And two stops at one phase are a jump, which turns nothing.
+
 - **A `keys` track that travels a path keeps its `pace` and its handles when it leaves `from: 'current'`.** `pace: 'path'` was dropped
   for the whole track, and the first segment ran straight past its stop's `in` handle. The path now runs from where the
   subject is through every stop after phase 0, and `face` turns where the position does.

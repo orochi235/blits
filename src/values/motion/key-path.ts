@@ -225,7 +225,8 @@ export function alongSpan(
 
 /**
  * Which way segment `k` of `path`, from `a` to `b`, heads `eased` of the way along, as `alongSpan`
- * places it, into `out`: all zero where it stands still there.
+ * places it, into `out`: all zero where the whole of it stands still. Where only its curve stops for
+ * a moment, the way it was heading just before, with `back` and past its start, else just after.
  */
 export function tangentAt(
   path: KeyPath,
@@ -233,6 +234,7 @@ export function tangentAt(
   a: readonly number[],
   b: readonly number[],
   eased: number,
+  back: boolean,
   out: number[],
 ): number[] {
   const span = path.spans[k] as Span;
@@ -242,20 +244,28 @@ export function tangentAt(
     return out;
   }
   const t = path.pace === undefined ? eased : paramAt(span.lengths, eased * span.len);
-  const s = 1 - t;
   const c1 = span.c1;
   const c2 = span.c2;
-  for (let i = 0; i < n; i++)
-    out[i] =
-      3 * s * s * ((c1[i] as number) - (a[i] as number)) +
-      6 * s * t * ((c2[i] as number) - (c1[i] as number)) +
-      3 * t * t * ((b[i] as number) - (c2[i] as number));
-  if (!still(out)) return out;
-  // A handle on its stop leaves the curve no speed there: it leaves toward the other handle.
-  const from = t < 0.5 ? a : c1;
-  const to = t < 0.5 ? c2 : b;
-  for (let i = 0; i < n; i++) out[i] = (to[i] as number) - (from[i] as number);
-  if (still(out)) for (let i = 0; i < n; i++) out[i] = (b[i] as number) - (a[i] as number);
+  // Its derivatives in turn, less a factor each, until one is not zero.
+  for (let order = 1; order <= 3; order++) {
+    for (let i = 0; i < n; i++) {
+      const d0 = (c1[i] as number) - (a[i] as number);
+      const d1 = (c2[i] as number) - (c1[i] as number);
+      const d2 = (b[i] as number) - (c2[i] as number);
+      const s = 1 - t;
+      out[i] =
+        order === 1
+          ? s * s * d0 + 2 * s * t * d1 + t * t * d2
+          : order === 2
+            ? s * (d1 - d0) + t * (d2 - d1)
+            : d2 - 2 * d1 + d0;
+    }
+    if (still(out)) continue;
+    // Just before a stop the first derivative points against the second.
+    if (order === 2 && (back ? t > 0 : t >= 1))
+      for (let i = 0; i < n; i++) out[i] = -(out[i] as number);
+    return out;
+  }
   return out;
 }
 
@@ -304,7 +314,7 @@ export function pathStart(path: KeyPath, value: (k: number) => readonly number[]
           : 3 * ((c1[i] as number) - (a[i] as number));
     return out;
   }
-  tangentAt(path, k, a, b, 0, out);
+  tangentAt(path, k, a, b, 0, false, out);
   const norm = distance(out, new Float64Array(axes));
   for (let i = 0; i < axes; i++) out[i] = norm === 0 ? 0 : ((out[i] as number) * len) / norm;
   return out;

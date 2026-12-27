@@ -1,10 +1,18 @@
-import { numericOf } from '../../engine/fold/channels.js';
+import { type LerpInto, numericOf } from '../../engine/fold/channels.js';
 import { refuse } from '../../refuse.js';
 import type { Channel } from '../../types.js';
-import { type KeyLeaving, pathOn } from './key-bend.js';
-import { type KeyHandles, type KeyPath, pathOf, still, tangentAt } from './key-path.js';
+import { type KeyLeaving, type Lerp, pathOn } from './key-bend.js';
+import {
+  type KeyHandles,
+  type KeyPath,
+  pathOf,
+  spot,
+  spotAt,
+  still,
+  tangentAt,
+} from './key-path.js';
 import { AT, authored, NOTHING, place, seg } from './key-segment.js';
-import type { Track } from './patch.js';
+import type { Point, Track } from './patch.js';
 
 /**
  * Turns a subject to face the way it travels, as SVG's `<animateMotion rotate="auto">` and Lottie's
@@ -13,7 +21,8 @@ import type { Track } from './patch.js';
  * the kit's `channel` vouches for, as `angle()` makes it, else degrees; `offset` is in the same
  * unit, so `rotate="auto-reverse"` is half a turn. It follows the path's shape, curved by
  * {@link Keyframe.handles | handles} and paced by {@link KeysOptions.pace | pace}, not its speed:
- * an easing does not turn it. Where the path stands still, it keeps the last direction it had,
+ * an easing does not turn it. A track its lerp interpolates, by `lerpBy` or its channel's own, is
+ * followed the way that lerp takes it. Where the path stands still, it keeps the last direction it had,
  * or the first it will have before it moves. A `from: 'current'` start does not turn it: until the
  * subject reaches the first stop, it faces as the stops alone would have it.
  *
@@ -49,6 +58,9 @@ export interface Face {
   /** The followed track's index among the patch's. */
   at: number;
   path: KeyPath;
+  /** How far along each segment its easing starts and ends it, or at 0 the whole path under a `'path'` pace. */
+  starts: readonly number[];
+  ends: readonly number[];
   /** A full turn in the angle's unit. */
   turn: number;
   offset: number;
@@ -102,6 +114,12 @@ export function faceTrack<O>(
     along.path?.ease,
     true,
   ) as KeyPath;
+  const paced = path.pace === 'path';
+  const eased = (u: number) =>
+    along.all.map((pt, k) => {
+      const ease = k === 0 ? path.ease : paced ? undefined : pt.ease;
+      return ease === undefined ? u : ease(u);
+    });
   return {
     channel: face.channel,
     all: along.all,
@@ -118,6 +136,8 @@ export function faceTrack<O>(
       along,
       at,
       path,
+      starts: eased(0),
+      ends: eased(1),
       turn: (channel === undefined ? undefined : numericOf(channel)?.turn) ?? 360,
       offset: face.offset ?? 0,
     },
@@ -128,15 +148,20 @@ const way = [0, 0];
 
 /**
  * The angle a face track writes at `phase`, its own delay already applied: `base` is where the track
- * it follows leaves from, and `path` the one it travels from there.
+ * it follows leaves from, and `lerp` and `into` the mix's lerp for that track, as a read takes them.
  */
 export function faceAt(
   face: Face,
   phase: number,
   base: unknown,
   leaving: KeyLeaving | undefined,
+  lerp: Lerp | undefined,
+  into: LerpInto | undefined,
 ): number {
-  const d = directionAt(face, phase, base, pathOn(face.along, base, leaving, face.at));
+  const { along } = face;
+  const by = along.path === null ? (along.lerp ?? lerp ?? along.standaloneLerp) : undefined;
+  const path = pathOn(along, base, leaving, face.at);
+  const d = directionAt(face, phase, base, path, by, by === undefined ? undefined : into);
   const angle = still(d)
     ? 0
     : (Math.atan2(d[1] as number, d[0] as number) * face.turn) / (2 * Math.PI);
@@ -147,40 +172,140 @@ export function faceAt(
  * Which way the track a face follows heads at `phase`, on the segment its value is on there: see
  * `KeyFace` where it stands still. Leaving a base, it heads as the stops alone would have it.
  */
-function directionAt(face: Face, phase: number, base: unknown, path: KeyPath | null): number[] {
-  const found = place(face.along, path, phase, base);
-  if (found === NOTHING || seg.k === 0) return around(face, 1, false);
-  const k = seg.k + authored(face.along, base);
-  if (k < 1) return around(face, 1, false);
-  // At a stop it keeps the way it came in.
-  if (found === AT || still(spanWay(face, k, seg.eased))) return around(face, k, true);
-  return way;
+function directionAt(
+  face: Face,
+  phase: number,
+  base: unknown,
+  path: KeyPath | null,
+  by: Lerp | undefined,
+  into: LerpInto | undefined,
+): number[] {
+  const { along, starts, ends } = face;
+  const found = place(along, path, phase, base);
+  if (found === NOTHING || seg.k === 0) return firstWay(face, by, into);
+  let k = seg.k;
+  let eased = seg.eased;
+  const paced = path !== null && path.pace === 'path';
+  // Held at a stop, it keeps the way it came in, from as far along as its easing had brought it.
+  if (found === AT && paced) {
+    spotAt(path, ends[0] as number);
+    k = spot.k;
+    eased = spot.f;
+  }
+  k += authored(along, base);
+  if (k < 1) return firstWay(face, by, into);
+  if (found === AT && !paced) eased = ends[k] as number;
+  if (travels(face, k) && !still(heading(face, k, eased, true, by, into))) return way;
+  for (let j = k - 1; j >= 1; j--)
+    if (travels(face, j) && !still(heading(face, j, ends[j] as number, true, by, into))) return way;
+  return nextWay(face, k + 1, starts[k + 1] as number, by, into);
 }
 
-/** Segment `k`'s direction `eased` of the way along, into `way`. */
-function spanWay(face: Face, k: number, eased: number): number[] {
-  const all = face.along.all;
-  return tangentAt(
-    face.path,
-    k,
-    (all[k - 1] as { value: unknown }).value as number[],
-    (all[k] as { value: unknown }).value as number[],
-    eased,
-    way,
-  );
+/** The first way the track heads, before it has moved. */
+function firstWay(face: Face, by: Lerp | undefined, into: LerpInto | undefined): number[] {
+  const { path, starts } = face;
+  if (path.pace !== 'path') return nextWay(face, 1, starts[1] as number, by, into);
+  spotAt(path, starts[0] as number);
+  const { k, f } = spot;
+  // Starting on a stop, it leaves along the segment after.
+  return f >= 1 ? nextWay(face, k + 1, 0, by, into) : nextWay(face, k, f, by, into);
 }
 
-/**
- * The nearest direction to segment `k` where the path moves: the end of `k` or one before it
- * first where `back`, then the start of one after it. All zero where the path never moves.
- */
-function around(face: Face, k: number, back: boolean): number[] {
+/** The first way the track heads from `eased` of the way along segment `k` on: all zero where it never moves. */
+function nextWay(
+  face: Face,
+  k: number,
+  eased: number,
+  by: Lerp | undefined,
+  into: LerpInto | undefined,
+): number[] {
   const last = face.along.all.length - 1;
-  if (back)
-    for (let j = Math.min(k, last); j >= 1; j--) if (!still(spanWay(face, j, 1))) return way;
-  for (let j = back ? k + 1 : Math.max(k, 1); j <= last; j++)
-    if (!still(spanWay(face, j, 0))) return way;
+  for (let j = k; j <= last; j++) {
+    const from = j === k ? eased : (face.starts[j] as number);
+    if (travels(face, j) && !still(heading(face, j, from, false, by, into))) return way;
+  }
   way[0] = 0;
   way[1] = 0;
   return way;
+}
+
+/** Whether the subject travels segment `k`, and does not jump it, as it does two stops at one phase. */
+function travels(face: Face, k: number): boolean {
+  const all = face.along.all;
+  return face.path.pace === 'path' || (all[k] as Point).at > (all[k - 1] as Point).at;
+}
+
+/** Segment `k`'s heading `eased` of the way along, into `way`: arriving there with `back`, else leaving. */
+function heading(
+  face: Face,
+  k: number,
+  eased: number,
+  back: boolean,
+  by: Lerp | undefined,
+  into: LerpInto | undefined,
+): number[] {
+  const all = face.along.all;
+  const a = (all[k - 1] as Point).value as number[];
+  const b = (all[k] as Point).value as number[];
+  return by === undefined
+    ? tangentAt(face.path, k, a, b, eased, back, way)
+    : lerpWay(a, b, eased, back, by, into);
+}
+
+// Three samples this far apart, on the side asked about and inside the lerp's 0..1.
+const STEP = 1e-4;
+/** What a difference of samples may come to by rounding alone, as a share of what they hold. */
+const ROUNDING = 1e-13;
+const samples = [
+  [0, 0],
+  [0, 0],
+  [0, 0],
+];
+
+/** The heading of a segment its lerp interpolates from `a` to `b`, `u` of the way along, into `way`. */
+function lerpWay(
+  a: number[],
+  b: number[],
+  u: number,
+  back: boolean,
+  by: Lerp,
+  into: LerpInto | undefined,
+): number[] {
+  const behind = back ? u >= 2 * STEP : u + 2 * STEP > 1;
+  const step = behind ? -STEP : STEP;
+  const p = sample(0, a, b, u, by, into);
+  const q = sample(1, a, b, u + step, by, into);
+  const r = sample(2, a, b, u + 2 * step, by, into);
+  for (let i = 0; i < 2; i++) way[i] = change(p, q, r, i, 4) / step;
+  // Standing still there, it heads the way it moves on that side.
+  if (still(way)) for (let i = 0; i < 2; i++) way[i] = change(p, q, r, i, 0) / step;
+  return way;
+}
+
+/** The segment's value at `u`, in the `i`th of `samples` where its lerp can write there. */
+function sample(
+  i: number,
+  a: number[],
+  b: number[],
+  u: number,
+  by: Lerp,
+  into: LerpInto | undefined,
+): readonly number[] {
+  const value = into === undefined ? by(a as never, b as never, u) : into(samples[i], a, b, u);
+  return value as readonly number[];
+}
+
+/** Axis `i`'s change over three samples, the middle one's share taken `weight` times, or 0 where it is only rounding. */
+function change(
+  p: readonly number[],
+  q: readonly number[],
+  r: readonly number[],
+  i: number,
+  weight: number,
+): number {
+  const x = p[i] as number;
+  const y = q[i] as number;
+  const z = r[i] as number;
+  const d = weight === 0 ? z - x : weight * (y - x) - (z - x);
+  return Math.abs(d) <= ROUNDING * Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) ? 0 : d;
 }

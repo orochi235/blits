@@ -461,7 +461,7 @@ export function readKeys(
     const at = shifted(track, phase, duration);
     const value =
       face !== undefined
-        ? faceAt(face, at, base?.[face.along.channel], leaving)
+        ? faceAt(face, at, base?.[face.along.channel], leaving, lerps?.[face.at], intos?.[face.at])
         : read(
             track,
             at,

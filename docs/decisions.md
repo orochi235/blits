@@ -526,6 +526,9 @@ DevTools extension's are in their READMEs.
   the subject's speed spans what the easing spans, which under `pace: 'path'` is the whole path. A value and its `face` are placed
   by one function, and until the subject reaches the first stop the face heads as the stops alone would have it. A base that
   is no point of the path leaves by the channel's lerp, and the stops' own segments follow.
+- **A `face` over a track its lerp interpolates follows that lerp** (2026-12-27, the agent's call, scour `core.motion.patch` D26),
+  rather than being refused as handles are. A handle cannot act there, but the lerp can say which way the track goes, by
+  three samples of it a read. An easing's speed or overshoot still turns nothing.
 
 ## Source layout
 
