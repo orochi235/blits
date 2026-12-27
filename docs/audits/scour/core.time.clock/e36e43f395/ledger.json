@@ -3,8 +3,8 @@
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
   "src/engine/time/clock.ts",
-  "src/engine/time/origin.ts",
-  "src/engine/time/owner.ts"
+  "src/engine/time/history-range.ts",
+  "src/engine/time/old-clocks.ts"
  ],
  "occasions": [
   {
@@ -93,6 +93,78 @@
    "at": "2026-12-08T23:24:13.728Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.35623499999999997,
+   "minutes": 2.6281,
+   "at": "2026-12-27T13:49:51.140Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3055036,
+   "minutes": 2.1626333333333334,
+   "at": "2026-12-27T13:52:08.285Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.42445560000000004,
+   "minutes": 3.100033333333333,
+   "at": "2026-12-27T13:55:21.243Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5221568,
+   "minutes": 3.3895833333333334,
+   "at": "2026-12-27T13:58:47.911Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4508392,
+   "minutes": 2.9571333333333336,
+   "at": "2026-12-27T14:01:47.469Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.42385170000000005,
+   "minutes": 3.072016666666667,
+   "at": "2026-12-27T14:04:53.207Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -295,16 +367,17 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
      1,
-     3,
-     4
+     3
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D9",
@@ -798,10 +871,263 @@
     "area": "core.time.origin",
     "id": "D42"
    }
+  },
+  {
+   "id": "D27",
+   "claim": "The motion history horizon misses older child clocks an owner revisits between syncs",
+   "where": "src/engine/time/history-range.ts:10 (elapsedRange)",
+   "severity": "medium",
+   "scenario": "With history enabled, run a motion child at rate 10 from owner time 0, then set its rate to 1 at owner time 100. Afterward ramp the owner from a negative rate to a positive rate so it dips to 90 between two syncs above 100, with the child write still inside the history window when the dip occurs. As the window advances to cover the dip and starts after the write, historical clock lookup selects the child's older stint at the dip and reads 900. The range calculation extends the newer clock down to owner time 90 and reports 990. Once a motion change made at child time 950 is older than the window in mix time, pruning can discard the stretch needed at the dip.",
+   "size": "design",
+   "cause": "control snapshots used in place of owner-dependent stint selection",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     14
+    ]
+   },
+   "fix": [
+    "src/engine/time/history-range.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Old-store control restore throws before the first retained stint",
+   "where": "src/engine/time/old-clocks.ts:57 (stintsGiven)",
+   "severity": "medium",
+   "scenario": "Page in a legacy voice whose compacted clock list starts at a positive clock index, then restore an earlier control record with a positive past count smaller than that index. stintsAt returns null, and stintCount receives the substituted empty array and reads n from undefined. The controls contain the clock needed to restore that frame.",
+   "size": "function",
+   "cause": "empty stint list passed to a counter that accepts null or a nonempty list",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A later backdated fade can read a fade-in stall that was already discarded",
+   "where": "src/engine/time/clock.ts:122 (stalled)",
+   "severity": "medium",
+   "scenario": "Start a linear 500 ms fade-in at mix time 0, fade out at 100 and rise at 200, then fade out at 750 and rise at 800. The second rise discards the 100–200 stall because the fade-in would be complete by 800 even after that stall. Now call fade({ at: 400, over: 1000 }) at 800. The new fade-out holds the fade-in at its value at 400. With the stall gone it holds 0.8, although the fade-in had climbed for only 300 ms by then and should hold 0.6.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "design",
+   "cause": "stall retention assumes future fade reads cannot move backward",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    14
+   ],
+   "sources": {
+    "codex": [
+     9,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Restored legacy rate changes are treated as seek barriers",
+   "where": "src/engine/time/old-clocks.ts:121 (stintsLeft)",
+   "severity": "medium",
+   "scenario": "Page out an unowned voice on 2.0.0 after an ordinary rate change with no seek, then restore it. The migrated current stint records the rate change time as `soughtBy` even though `sought` is false. Mark-course lookup treats any finite `soughtBy` as a seek and uses zero instead of the normal course bound. The same sequence on a freshly cued voice retains negative infinity across the rate change. The intermediate and fallback stint constructors also assign a fresh seek boundary on ordinary changes.",
+   "size": "function",
+   "cause": "migration sets seek provenance from every stint boundary",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A turning ramp can miss a mark exactly at its reachable peak",
+   "where": "src/engine/time/clock.ts:351 (timeWith)",
+   "severity": "medium",
+   "scenario": "Ramp a clock from rate 3 to -2 over 100 ms from elapsed 0. At the turn, 60 ms in, `elapsedWith` reads exactly 90. An upward mark or boundary at 90 goes through `crossingWith` to `timeWith`, which computes its top as 89.99999999999999 and returns infinity. The crossing should be at 60 ms.",
+   "size": "function",
+   "cause": "forward integration and inverse use different arithmetic for the turning point",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "src/engine/time/clock.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Legacy clock migration loses the elapsed cutoff of a trimmed keep-state seek",
+   "where": "src/engine/time/old-clocks.ts:115 (stintsLeft)",
+   "severity": "low",
+   "scenario": "On 2.0.0, make enough rate changes for the voice to trim its past clocks, including a keep-state seek back to elapsed 100 after a retained clock had read 150. The old store can record `cut: 100` on that retained clock. Its rebuilt origin lookup ignored that clock for 150 and could still use it for 80. On restore the migration consumes only the presence of `cut` and puts a seek flag on the following stint. The retained clock can still supply the obsolete crossing at 150 because neither the cutoff nor a landing at 100 survives.",
+   "fix": [
+    "src/engine/time/stints.ts",
+    "src/engine/time/map.ts"
+   ],
+   "size": "design",
+   "cause": "an elapsed cutoff is reduced to a flag at the next retained boundary",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A second fade-out can raise the voice's weight",
+   "where": "src/engine/time/clock.ts:167 (envelope)",
+   "severity": "medium",
+   "scenario": "With linear easing and no fade-in, fade a live voice at 0 ms over 100 ms, reverse the fade at 80 ms over 100 ms, then fade again at 90 ms over 100 ms. Its weight is 0.30 when the second fade starts and rises to 0.36 at 100 ms because the first rise continues under the new fade. The new fade should take the voice out from its current weight.",
+   "fix": [
+    "src/engine/time/clock.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "the envelope advances a rise during the fade that interrupts it",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Legacy clock conversion overwrites the saved time of a rebuild",
+   "where": "src/engine/time/old-clocks.ts:80 (stintsGiven)",
+   "severity": "medium",
+   "scenario": "Load legacy controls for an owned voice whose owner ran it back onto an earlier clock after a state-rebuilding seek. When the stored controls contain an earlier or later clock, conversion returns negative infinity even when the controls record rebuiltAt. Voice.take overwrites the saved time, so searches that must start at the rebuild can consider crossings from before it.",
+   "fix": [
+    "src/engine/time/old-clocks.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "line",
+   "cause": "inferred rebuild time takes precedence over the recorded time",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The motion history range can put its lower bound past an arc child's held position",
+   "where": "src/engine/time/history-range.ts:22 (elapsedRange)",
+   "severity": "medium",
+   "scenario": "Keep a rate-1 motion child held at an arc stop of 100 while its owner's clock advances through 150 to 200. Over that window the child reads the position at owner time 100 throughout. elapsedRange evaluates the child at owner times 150 and 200, so its lower bound is already 50 ms past the held position. The pruning horizon should still protect the held position.",
+   "size": "function",
+   "cause": "owner time bypasses the child's stopsAt cap",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A ramp can report no forward crossing at the very time its clock reaches the target",
+   "where": "src/engine/time/clock.ts:397 (crossingWith)",
+   "severity": "low",
+   "scenario": "At clock time 0 with elapsed 100 and rate 7, ramp to -43 over 50 ms. The clock reaches elapsed 124.5 at its turn at 7 ms. The inverse computes the turn as `(7 / 50) * 50`, which rounds above 7, while the crossing check uses `(50 * 7) / 50`, exactly 7. The strict bound rejects the forward crossing and returns Infinity, so a forward crossing query can treat the reachable target as unreachable.",
+   "size": "function",
+   "cause": "the inverse and its crossing bound evaluate the same turning point in different arithmetic orders",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Legacy owned clock conversion makes later rate writes visible to earlier history reads",
+   "where": "src/engine/time/old-clocks.ts:74 (stintsGiven)",
+   "severity": "low",
+   "scenario": "In a 2.0.0 session, let an owner run past local time 150, run it back, and while it runs forward on its second pass write its child's rate at owner time 100. Page the voice with that clock and its earlier clock. After loading it, a historical clock lookup at owner time 150 on the first pass can select the second pass's rate, because both converted stints are considered written at negative infinity. The write should apply only from its mix time on, which the old controls log records.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "conversion sets all owned stint write times to negative infinity",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "lines": 770,
- "reviewAt": "a34ad86629f98f7152f04d8036b62b756bb02854",
+ "reviewAt": "617912446d94bc6c414ac545c3b88958cbf891a7",
  "fixMoves": [
   {
    "run": 114,
@@ -809,6 +1135,43 @@
    "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
    "to": "a34ad86629f98f7152f04d8036b62b756bb02854",
    "changed": true
+  },
+  {
+   "run": 280,
+   "after": 8,
+   "from": "a34ad86629f98f7152f04d8036b62b756bb02854",
+   "to": "fc7db0ff2799b467d76d3feeed84ef4649039209",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "fc7db0ff2799b467d76d3feeed84ef4649039209",
+   "to": "59a42284cf4cdeb251650d76f76ddbffa08704fc",
+   "changed": false
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "59a42284cf4cdeb251650d76f76ddbffa08704fc",
+   "to": "59a42284cf4cdeb251650d76f76ddbffa08704fc",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "59a42284cf4cdeb251650d76f76ddbffa08704fc",
+   "to": "617912446d94bc6c414ac545c3b88958cbf891a7",
+   "kept": 0.723,
+   "gained": 2,
+   "lost": 2
   }
  ]
 }

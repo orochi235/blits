@@ -2,8 +2,8 @@
  "area": "core.time.spans",
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
-  "src/engine/time/fit.ts",
   "src/engine/time/span-plan.ts",
+  "src/engine/time/span-staggers.ts",
   "src/engine/time/spans.ts"
  ],
  "occasions": [
@@ -126,6 +126,66 @@
    "at": "2026-12-23T01:18:57.087Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4612451000000001,
+   "minutes": 3.092433333333333,
+   "at": "2026-12-27T08:34:50.509Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3941755,
+   "minutes": 2.43425,
+   "at": "2026-12-27T08:37:18.324Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.43912070000000003,
+   "minutes": 2.8375166666666667,
+   "at": "2026-12-27T08:40:10.980Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.37318979999999996,
+   "minutes": 2.4674666666666667,
+   "at": "2026-12-27T08:42:41.074Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4468401,
+   "minutes": 2.6797833333333334,
+   "at": "2026-12-27T08:45:23.782Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -153,7 +213,11 @@
    },
    "late": [
     5
-   ]
+   ],
+   "movedTo": {
+    "area": "core.time.grid",
+    "id": "D22"
+   }
   },
   {
    "id": "D2",
@@ -182,7 +246,11 @@
    ],
    "late": [
     4
-   ]
+   ],
+   "movedTo": {
+    "area": "core.time.grid",
+    "id": "D23"
+   }
   },
   {
    "id": "D3",
@@ -205,6 +273,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.time.grid",
+    "id": "D24"
    }
   },
   {
@@ -393,6 +465,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.time.grid",
+    "id": "D25"
    }
   },
   {
@@ -434,6 +510,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.time.grid",
+    "id": "D26"
    }
   },
   {
@@ -583,6 +663,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.time.grid",
+    "id": "D27"
    }
   },
   {
@@ -605,6 +689,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.time.grid",
+    "id": "D28"
    }
   },
   {
@@ -726,6 +814,10 @@
      10,
      11
     ]
+   },
+   "movedTo": {
+    "area": "core.time.grid",
+    "id": "D29"
    }
   },
   {
@@ -842,7 +934,11 @@
    "fix": [
     "src/engine/time/span-plan.ts",
     "src/engine/time/spans.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.time.grid",
+    "id": "D30"
+   }
   },
   {
    "id": "D31",
@@ -882,6 +978,10 @@
     "codex": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "core.time.grid",
+    "id": "D31"
    }
   },
   {
@@ -901,11 +1001,373 @@
     "codex": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "core.time.grid",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Replaying several fits in one cue frame gives early fits later stagger bounds",
+   "where": "src/engine/time/span-staggers.ts:25 (staggersOf)",
+   "severity": "medium",
+   "scenario": "Extend the same-frame probe and replay case in test/span.test.ts. Cue a 300 ms child, probe its 150 ms delay, then cue a second child. Probe another subject with a 250 ms delay and cue a third child, all before the next sync. The live fit for the second cue uses 150 ms, and the third uses 250 ms. Replay and read ahead use the final 250 ms snapshot for both. A custom fit can observe a different claim at the second cue and make a different decision, even if the third cue later places the children at the same times.",
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/history/census.ts",
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "design",
+   "cause": "one replay snapshot per child instead of one per fit",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A refit discards an explicit seek on a skipped waiting child",
+   "where": "src/engine/time/span-plan.ts:61 (initialElapsed)",
+   "severity": "medium",
+   "scenario": "Use the 500 ms span from the test that turns a skipped ballast child back. Queue a required 480 ms child and a 50 ms ballast child, so the latter is skipped while it waits. Write its rate to -1, seek it to 20 ms, then cue a 10 ms child. The handle records the pending seek at 20 ms, but the next fit restores the skipped child to 50 ms and places the third child at 530 ms instead of 500 ms.",
+   "fix": [
+    "src/engine/voice/handle.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "skipped-child reset overlooks the pending handle seek",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Cue rehearsal can miss a throwing fit after a same-frame stagger probe",
+   "where": "src/engine/time/span-staggers.ts:32 (cuedAgain)",
+   "severity": "medium",
+   "scenario": "Give a together span a custom fit and a pending child waiting on a missing anchored earliest. In the same frame, cue another child with a 300 ms patch, probe a subject with a 150 ms delay, then cue one more child. Let the custom fit throw on the new cue when it sees the 450 ms claim. The rehearsal copy is marked projecting, so it reads fitStaggers, which has not captured the probe yet, and passes with 300 ms. The live fit reads 450 ms and throws after the cue has already joined, instead of refusing it whole.",
+   "size": "function",
+   "cause": "cue rehearsal uses historical stagger bounds for a current-frame fit",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     16
+    ]
+   },
+   "fix": [
+    "src/engine/time/span-plan.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "A replacement can retire a span child before a throwing fit is tried",
+   "where": "src/engine/time/spans.ts:274 (floorsMayMove)",
+   "severity": "medium",
+   "scenario": "Cue two overlapping children into a span with a custom fit, one tagged and named on a single subject. While both play, cue a top-level spring naming that subject and replacing the tag. Have the fit throw when only the other child remains. The cue has no anchor or span of its own, so it goes straight to live replacement. Retiring the donor calls the span's fit after marking the donor done. The failing cue should leave the donor playing.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "function",
+   "cause": "cue preflight only accounts for changes to anchored floors and the incoming voice's owner",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Running children revert to cue order after starting in rank order",
+   "where": "src/engine/time/span-plan.ts:121 (lineUp)",
+   "severity": "medium",
+   "scenario": "In a stagger span with share 0.5, cue a 1000 ms lead. Cue a 600 ms child A with rank 1 and earliest 800, then a 600 ms child B with rank 0 in the same frame. They start at 800 and 500 respectively. At 850, cue C. The refit orders the running claims lead, A, B and puts C at 975, halfway through B's remaining 250 ms. The documented order of started children is lead, B, A, which places C at 1125 from A's remaining 550 ms.",
+   "size": "function",
+   "cause": "started claims follow the holding list instead of their established layout",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An over-budget span can retire while reversing toward a quiet child",
+   "where": "src/engine/time/spans.ts:330 (lapses)",
+   "severity": "medium",
+   "scenario": "With history keeping completed children quiet, use a 100 ms span with a 50 ms child and a required second child waiting at earliest 500. Advance to 200, then turn the span backward and sync at 210. The second child cannot start on that clock, so plays returns false, and lapse releases the span and its children. The first child should return when the span clock crosses 50 on the way back, as keeps already recognizes for owner teardown.",
+   "size": "line",
+   "cause": "the budget lapse check ignores quiet children that will play again",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The budget cuts short an explicit fade on an empty span",
+   "where": "src/engine/time/spans.ts:321 (lapse)",
+   "severity": "medium",
+   "scenario": "After syncing to 0, cue an empty 100 ms span and call its handle's fade with over: 200. Sync to 110. The span is still fading and has no playing children, so the budget sweep releases it with done time 100. The nested timing path already checks for no active fade before treating the budget as a release event.",
+   "size": "line",
+   "cause": "budget sweep accepts an active fade",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "src/engine/time/spans.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "A nested span's trial can miss a throw caused by its parent placing it in the past",
+   "where": "src/engine/time/span-plan.ts:294 (trialOwn)",
+   "severity": "medium",
+   "scenario": "Advance a queue span with no children to local time 200, then cue a nested span with duration 500 and numeric earliest 100. Its custom fit accepts left 500 and throws for left below 500. The detached trial sees the pending child's clock at 0 and passes. The parent places the child at 100, so the nested span now reads 100 and its real first fit sees left 400. The fit throws after the nested span has already joined the mix, violating whole-cue refusal.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "first fit rehearsed before the parent places the span",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "An earliest anchor can start a child before its mark while the span is paused",
+   "where": "src/engine/time/span-plan.ts:131 (lineUp)",
+   "severity": "medium",
+   "scenario": "Sync at 0, open a span with rate 0, and announce a scored mark at mix time 500. Before advancing the mix, cue a child with earliest set to that mark. Both mix time 0 and 500 map to span time 0. The fit uses only that local time and starts the child immediately, although the anchor supplies a mix-time floor of 500 for this stationary clock. A queue behind the child can also be placed from the premature start.",
+   "fix": [
+    "src/engine/time/resolve.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "earliest fitting discards the anchor's mix-time floor",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An expired span can retire at Infinity after a seek and a ramp from rest",
+   "where": "src/engine/time/spans.ts:322 (lapse)",
+   "severity": "low",
+   "scenario": "Sync at 0 and open an empty span with duration 500 and rate 0. Seek its handle to 600, ramp its rate to 1 over 200 ms, then sync at 16. The span is already past budget and has no children, so it lapses. Its current ramp never reads 500, so timeAt returns Infinity and retirement records that as its done time even though the span has already left. The expiry needs a finite timestamp at or before the sync.",
+   "size": "function",
+   "cause": "next clock crossing used to date a budget already passed",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A child sought out of its frozen end is omitted from the next fit",
+   "where": "src/engine/time/span-plan.ts:117 (lineUp)",
+   "severity": "medium",
+   "scenario": "In a queue span with a 1000 ms budget, cue a 200 ms child with freeze set to after. Sync at 250 so it is frozen, seek its handle to 50, then cue a sibling before the next sync. The seek changes the clock immediately, but the frozen state is cleared by the next visit. The fit filters the child out and starts the sibling at 250. The first child has 150 ms left to play, so the queue should schedule the sibling at 400.",
+   "fix": [
+    "src/engine/voice/handle.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "fit trusts the frozen state after the clock changes",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A parent queue starts its next child while a nested span still waits on an anchor",
+   "where": "src/engine/time/span-plan.ts:83 (remaining)",
+   "severity": "medium",
+   "scenario": "In an unbudgeted queue, put a nested span with a 100 ms budget before a patch voice. Inside the nested span cue a child whose earliest anchor awaits a score mark that has not been cued. The nested span stays alive past 100 ms by the unresolved-anchor rule, but the next child in the parent starts at 100 ms. The parent queue should wait for the nested span to end.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "a nested span's nominal budget is used as its end even while it must wait",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Removing a waiting child can report a child end at the current time",
+   "where": "src/engine/time/spans.ts:187 (fit)",
+   "severity": "low",
+   "scenario": "In a 1,000 ms span let a 100 ms child end, leaving a second child with earliest 800 ms pending. At 300 ms fade the pending child out immediately. The span's result now says its children end at 300 ms, even though the only child that played ended at 100 ms and the removed child never started.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "function",
+   "cause": "empty remaining layout is treated as ending at the refit time",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A queue starts the next child at the old end after discovering a later stagger",
+   "where": "src/engine/time/spans.ts:116 (fit)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch with an unnamed subject stagger of 50 ms, then cue its successor in the default queue. After the initial fit, probe the first subject at 25 ms. The predecessor's end moves to 150 ms, but the successor is still scheduled at 100 ms. At sync 100 the predecessor is not ending, so the turn loop starts the successor and both play. A queue should place the successor after the predecessor's updated end.",
+   "fix": [
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "design",
+   "cause": "newly discovered stagger updates the voice's end without invalidating its span layout",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A child's known early end is ignored when deciding whether it fits the span budget",
+   "where": "src/engine/time/span-plan.ts:83 (remaining)",
+   "severity": "medium",
+   "scenario": "At time 0, cue a 500 ms span and give it a 700 ms patch with anchor.end set to 400 and no fade out. The child could play from 0 to 400 within the budget. The fit prices all 700 ms, invokes instant spill, and jumps the child to its last frame immediately.",
+   "fix": [
+    "src/engine/time/spans.ts",
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "claims use the natural pass end regardless of the authored end",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
    }
   }
  ],
  "lines": 753,
- "reviewAt": "bbc0d39996bdce20bc63235bb8e9338cafe725ed",
+ "reviewAt": "43a1f131e5c073d20e2897f39e95de2a1e6dacdd",
  "fixMoves": [
   {
    "run": 101,
@@ -920,6 +1382,13 @@
    "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "to": "a2d49b966bf48b21740dfd4841cc44debcf79611",
    "changed": true
+  },
+  {
+   "run": 456,
+   "after": 11,
+   "from": "bbc0d39996bdce20bc63235bb8e9338cafe725ed",
+   "to": "eb7758e9d89b2be67a87e2d309fe2ab841a560a7",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -931,6 +1400,15 @@
    "from": "dcd2af881a88a844da89bb0c1e3ca2e4325d8a99",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": true
+  },
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "eb7758e9d89b2be67a87e2d309fe2ab841a560a7",
+   "to": "eb7758e9d89b2be67a87e2d309fe2ab841a560a7",
+   "changed": false
   }
  ],
  "drifts": [
@@ -940,6 +1418,13 @@
    "to": "bbc0d39996bdce20bc63235bb8e9338cafe725ed",
    "kept": 0.591,
    "gained": 1
+  },
+  {
+   "after": 11,
+   "from": "eb7758e9d89b2be67a87e2d309fe2ab841a560a7",
+   "to": "43a1f131e5c073d20e2897f39e95de2a1e6dacdd",
+   "kept": 0.888,
+   "lost": 1
   }
  ]
 }
