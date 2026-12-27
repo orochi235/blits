@@ -105,7 +105,7 @@ function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by
 }
 
 /**
- * A span's children still to fit, in the order it lays them out: those playing first, as cued, then
+ * A span's children still to fit, in the order it lays them out: those playing first, as they started, then
  * those still to start by rank. Each pending one's floor is where its `earliest` answers, span ms
  * from `local`, and before `local` only in the frame it was cued. One whose anchor has no answer yet waits unplaced, and under `queue` or `stagger`
  * so does every child after it, since each is laid out from the one before. `seen` is what each
@@ -128,7 +128,8 @@ export function lineUp<I, O>(
       (remaining(mix, c, local, by) > 0 || (c.state === 'pending' && !begun(c, by))),
   );
   const ranked = (a: Voice<I, O>, b: Voice<I, O>) => (a.spec.rank ?? 0) - (b.spec.rank ?? 0);
-  const kids = live.filter((c) => begun(c, by));
+  // In the order they started, which their ranks or floors can have set apart from their cues'.
+  const kids = live.filter((c) => begun(c, by)).sort((a, b) => a.start - b.start || ranked(a, b));
   const floors: (number | undefined)[] = kids.map(() => undefined);
   const waiting: Voice<I, O>[] = [];
   const seen: [Voice<I, O>, number][] = [];

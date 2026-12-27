@@ -36,6 +36,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A span lays the next child out after the last one to start.** Children `rank` or `earliest` had started in another order than they were
+  cued in went back to cue order once playing, so a staggered child could start too early.
+
 - **A sibling cued just after a `seek` puts a finished child back in its passes waits for that child.** A child frozen at its end, or kept
   quiet past it under history, still counted as done until the next frame, so the sibling started alongside it.
 
