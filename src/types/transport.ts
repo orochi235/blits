@@ -85,8 +85,11 @@ export interface Transport {
   seek(to: number | { readonly frame: number }): void;
   /**
    * Loads from the history {@link HistoryOptions.store | `store`} what a seek or projection to `time` will need. That is, what
-   * `seek(time)` and `project(time)` need where it reaches past memory. Without a store, or while the requested time or frame remains
-   * in memory, it loads nothing. An older numbered frame held at the same time may already be paged. What it loads is kept until a seek or read takes it, or until
+   * `seek(time)` and `project(time)` need where it reaches past memory. Without a store it loads nothing.
+   * With one, `{ frame }` loads nothing while that frame is in memory. A bare time loads nothing while
+   * it is in memory, unless an earlier frame at that same time has been paged out, as a paused clock
+   * can leave one: the time may mean that frame, so it goes to the store, and can wait or fail as any
+   * load does. Pass `{ frame }` where only the frame in memory is wanted. What it loads is kept until a seek or read takes it, or until
    * more than `history.ms` of mix time or of host time has passed since the load, whichever comes
    * first. So it can expire while the clock is paused, and the time then needs `prepare` again. Use
    * `{ frame }` to prepare a numbered frame when its time is unknown.
