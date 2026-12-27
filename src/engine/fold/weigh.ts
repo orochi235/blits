@@ -9,7 +9,7 @@ import { reading } from '../mix/signals/reading.js';
 import { heard, inputChangedSince } from '../mix/signals/signals.js';
 import type { Subject } from '../subject/subject.js';
 import { voiceEnvelope, weighed } from '../time/clock.js';
-import { elapsedRange } from '../time/history-range.js';
+import { leastRead } from '../time/history-range.js';
 import { nowFor } from '../time/now.js';
 import { ownersWeight, ownWeight } from '../time/owner.js';
 import { heldBack } from '../voice/records/held.js';
@@ -145,7 +145,7 @@ export function horizonFor<I, O>(
   const history = this.opts.history;
   return history === undefined
     ? Number.POSITIVE_INFINITY
-    : elapsedRange(voice, now - history.ms, now)[0] - delay;
+    : leastRead(voice, now - history.ms, now, this.frame) - delay;
 }
 
 /** The ramp a voice's own fade envelope applies this frame, 0..1. */

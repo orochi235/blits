@@ -36,6 +36,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **History keeps the motion a child is read back by where its owner dips onto an older clock, or an arc holds it.** The bound on what is
+  let go ran each logged clock over the owner's times, so a dip between two syncs, or an enter an arc held, could lose what a read back
+  asks for. It now follows the clock the voice ran on.
+
 - **A fade out backdated past an earlier fade and rise holds the fade in where it stood then.** `fade({ at })` on a voice whose fade in had
   since finished forgot the time an earlier fade had held it, and read too high a weight.
 
