@@ -905,3 +905,7 @@ it('does not close the remaining branch of an any-join in the score story', () =
     linked,
   );
 });
+
+it('takes no property its marks object inherits for a named mark', () => {
+  expect(linkTime(clip({ marks: { in: 200 } }), 'start', 'constructor', 4000)).toBeUndefined();
+});

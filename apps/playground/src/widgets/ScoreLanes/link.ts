@@ -17,7 +17,8 @@ export function markAt(
   lane: { inner?: readonly ScoreMark[]; marks?: BuiltIn },
   name: string,
 ): number | undefined {
-  return lane.inner?.find((m) => m.label === name)?.at ?? lane.marks?.[name as keyof BuiltIn];
+  const inner = lane.inner?.find((m) => m.label === name)?.at;
+  return inner ?? (isBuiltIn(name) ? lane.marks?.[name] : undefined);
 }
 
 /** Whether `name` is one of blits' own marks, which a lane leaves out until it knows its time. */
