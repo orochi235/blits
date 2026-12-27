@@ -229,7 +229,10 @@ function makeAgain(
   stage: Stage,
   call: ReplayCall | undefined,
 ): void {
-  if (call === undefined) return again(stage);
+  if (call === undefined) {
+    again(stage);
+    return;
+  }
   try {
     again(stage);
   } catch (e) {
