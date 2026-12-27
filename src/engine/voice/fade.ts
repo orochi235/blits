@@ -34,7 +34,7 @@ import {
   starts,
   turnedBack,
 } from '../time/owner.js';
-import { lingers, refit } from '../time/spans.js';
+import { leftAt, lingers, refit } from '../time/spans.js';
 import { stalled } from '../time/stalls.js';
 import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
@@ -614,7 +614,10 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
       span.state !== 'done' &&
       !voice.skipped &&
       heading(span, now, true) >= 0
-    )
-      refit(mix, span, voice.doneAt, voice.out?.authored === true);
+    ) {
+      const historical = voice.out?.authored === true;
+      leftAt(span, voice, voice.doneAt, historical);
+      refit(mix, span, voice.doneAt, historical);
+    }
   }
 }

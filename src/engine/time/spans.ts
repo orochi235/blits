@@ -11,7 +11,7 @@ import { anchoredEarliest, type Voice } from '../voice/voice.js';
 import type { Cued } from './anchor.js';
 import { passesOf, retime, spanOf } from './clock.js';
 import { type Claim, defaultFit, type Fit, layout, plannedLength, type SpanClaim } from './fit.js';
-import { descendants, ownerReading, plays, starts } from './owner.js';
+import { descendants, type Holding, ownerReading, plays, starts } from './owner.js';
 import { resolve } from './resolve.js';
 import { clockOf } from './span-clock.js';
 import {
@@ -38,6 +38,8 @@ export class Fitting {
   /** Where its children end or its budget does, whichever is later, ms on its own clock. */
   end: number;
   report: FitResult;
+  /** The latest a child that played has left by, ms on its own clock; -Infinity for none. */
+  left = Number.NEGATIVE_INFINITY;
 
   constructor(spec: SpanSpec<unknown>) {
     const budget = spec.duration ?? Number.POSITIVE_INFINITY;
@@ -184,7 +186,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
   for (const c of kids) noteFloor(mix, c);
   for (const c of waiting) noteFloor(mix, c);
   if (kids.length > 0) mix.lanes?.refill();
-  const reach = local + length;
+  const reach = kids.length > 0 ? local + length : reached(span, local, mix.sampled);
   const over = Number.isFinite(fitting.budget) ? Math.max(0, reach - fitting.budget) : 0;
   const within = over < 1e-6;
   const end = endOf(fitting.budget, reach);
@@ -209,6 +211,34 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     report.fell !== was.fell
   )
     noted(mix, span);
+}
+
+/**
+ * Where the children a span played have ended, or will where one is still fading, with none left to
+ * lay out: at the span's start where it played none, and no later than `local` but for such a fade.
+ */
+function reached<I, O>(span: Voice<I, O>, local: number, now: number): number {
+  let last = (span.fitting as Fitting).left;
+  for (const c of (span.holding as Holding<Voice<I, O>>).children) {
+    if (c.begunSeq === Number.POSITIVE_INFINITY || c.state === 'pending') continue;
+    const { out } = c;
+    if (out?.rest === true) return local;
+    const at = out === null ? Math.min(c.endsAt(), now) : out.at + out.over;
+    last = Math.max(last, clockOf(span, at, true));
+  }
+  return Math.max(0, last);
+}
+
+/** Notes where a child that played leaves its span, at mix time `at`. */
+export function leftAt<I, O>(
+  span: Voice<I, O>,
+  child: Voice<I, O>,
+  at: number,
+  historical = false,
+): void {
+  const fitting = span.fitting as Fitting;
+  if (child.begunSeq === Number.POSITIVE_INFINITY) return;
+  fitting.left = Math.max(fitting.left, clockOf(span, at, historical));
 }
 
 /**

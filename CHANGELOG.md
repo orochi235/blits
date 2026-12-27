@@ -36,6 +36,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`result.length` says where the children a span played ended, once a child that never started is taken out.** It said the time the fit
+  was made, though nothing had played since the last child ended.
+
 - **A span lays the next child out after the last one to start.** Children `rank` or `earliest` had started in another order than they were
   cued in went back to cue order once playing, so a staggered child could start too early.
 

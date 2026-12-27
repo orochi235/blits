@@ -110,7 +110,8 @@ export interface Controls extends Clock {
   earlier?: Earlier | null;
   later?: Earlier | null;
   /** A span's end and how its fit came out; absent for any other voice. */
-  fitted?: { end: number; report: FitResult } | null;
+  /** Its `left` is absent from a store written before a span kept it. */
+  fitted?: { end: number; report: FitResult; left?: number } | null;
   /** A join's last answer by its path in the authored spec. Older snapshots omit it. */
   answers?: ReadonlyMap<string, number> | null;
   /** Shows in its own frame: made by a sync, or before anything read the mix that frame. */
@@ -721,6 +722,7 @@ export class Voice<I, O> {
     if (fitted && this.fitting !== null) {
       this.fitting.end = fitted.end;
       this.fitting.report = fitted.report;
+      this.fitting.left = fitted.left ?? Number.NEGATIVE_INFINITY;
     }
   }
 
@@ -1127,7 +1129,10 @@ export class Voice<I, O> {
       given: stintCount(this.stints),
       stint: this.stint,
       ...(ran === undefined ? {} : { ran }),
-      fitted: this.fitting === null ? null : { end: this.fitting.end, report: this.fitting.report },
+      fitted:
+        this.fitting === null
+          ? null
+          : { end: this.fitting.end, report: this.fitting.report, left: this.fitting.left },
     });
   }
 
