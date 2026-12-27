@@ -106,7 +106,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   let until = Number.NEGATIVE_INFINITY;
   let timer: unknown = null;
   // Something woke the loop since the last frame, so the next one syncs and tells `after`.
-  let woken = true;
+  let woken = false;
   const unsleep = () => {
     if (timer !== null) g.clearTimeout(timer);
     timer = null;

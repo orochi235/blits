@@ -264,6 +264,17 @@ describe('a hold', () => {
     t.close();
   });
 
+  it('taken on a fresh ticker draws nothing', () => {
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    const drawn: number[] = [];
+    t.after((at) => drawn.push(at));
+    t.hold();
+    for (const at of [0, 16]) for (const cb of queued.splice(0)) cb(at);
+    expect(drawn).toEqual([]);
+    expect(queued).toHaveLength(1);
+  });
+
   it('taken inside an after callback does not have the next frame drawn', () => {
     vi.useFakeTimers();
     const { t, a, drawn, step } = held();

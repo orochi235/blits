@@ -18,6 +18,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `hold` taken on a fresh ticker no longer runs its `after` callbacks.** Its first frame ran them with nothing added or woken.
+
 - **A child whose clock is written often keeps when it first read a time that the first of two seeks of its owner in one frame
   took it past.** Once its older clocks were let go of, a subject whose `stagger` fell there was dated from later.
 
