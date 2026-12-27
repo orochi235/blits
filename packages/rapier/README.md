@@ -64,7 +64,9 @@ const { position, rotation } = sim.mix.probe(box);
   them back. A host that makes a call again after the mix has played past it again has made it
   twice, as with a `cue`.
 - **`sim.world()`** is the Rapier world as the last `sync` left it, for reading: raycasts, contact
-  queries, debugging draws. A change made to it directly is lost at the next seek.
+  queries, debugging draws. A change made to it directly is not recorded, so a seek that replays from
+  a copy of the world made before it loses it, and one from a copy made after it keeps it. Make a
+  change that must replay through `impulse`, `drive`, `cue`, or `drop`.
 - **`sim.close()`** closes the mix and frees the Rapier worlds it holds, which live outside
   JavaScript's memory and are never collected. Call it in place of `sim.mix.close()` when done
   with the physics; the engine tells a driver nothing when its mix closes, so closing the mix

@@ -13,6 +13,8 @@ section here.
   real step could take the empty controls of one of them in place of a drive's force.
 - A `body` call that throws, as when the mix's `reduce` does, no longer leaves a body in the world that nothing can
   drop.
+- The docs for `world()` say when a seek keeps a change made to the world directly. They said every seek loses it,
+  where one that replays from a copy made after the change keeps it.
 
 ## 0.9.2
 

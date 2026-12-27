@@ -80,7 +80,11 @@ export interface Physics<O, H> {
    * frame after the transport's `sync`. Before the first sync it does nothing.
    */
   step(): void;
-  /** The world as it stands after the last `sync`, for reading. A change made to it is lost at the next seek. */
+  /**
+   * The world as it stands after the last `sync`, for reading. A change made to it directly is not
+   * recorded: a seek that replays from a copy of the world made before it loses it, and one from a
+   * copy made after keeps it. Make a change that must replay through `impulse`, `drive`, `cue`, or `drop`.
+   */
   world(): RapierWorld | undefined;
   /**
    * Closes the mix and frees every Rapier world it holds, which JavaScript's collector cannot.
