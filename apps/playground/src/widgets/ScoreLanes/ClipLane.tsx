@@ -3,7 +3,7 @@ import { Glyph } from '@pg/widgets/Glyph';
 import { MenuButton, type MenuButtonItem } from '@weasel-js/ui';
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, useId } from 'react';
 import { ClipHandles } from './ClipHandles';
-import { type Handle, hatchOf } from './drag';
+import { canGroup, type Handle, hatchOf } from './drag';
 import {
   bodyStart,
   clipPolygon,
@@ -43,9 +43,7 @@ function menuItems(c: Clip, clips: readonly Clip[]): MenuButtonItem[] {
     disabled: h === null && c.inheritedHatch,
   }));
   for (const o of clips) {
-    if (o.id === c.id || o.lane === c.lane || (c.group !== undefined && o.group === c.group))
-      continue;
-    items.push({ value: `group:${o.id}`, label: `Group with ${o.label}` });
+    if (canGroup(c, o)) items.push({ value: `group:${o.id}`, label: `Group with ${o.label}` });
   }
   items.push({ value: 'leave', label: 'Leave group', disabled: c.group === undefined });
   return items;
