@@ -127,8 +127,10 @@ export function Side({
                 </span>
               )}
             </span>
-            <span className="bp-muted">{v.state}</span>
-            <span className="bp-num">{Number.isFinite(v.weight) ? v.weight.toFixed(2) : ''}</span>
+            <span className="bp-reading">
+              <span className="bp-muted">{v.state}</span>
+              <span className="bp-num">{Number.isFinite(v.weight) ? v.weight.toFixed(2) : ''}</span>
+            </span>
           </li>
         ))}
       </ul>
