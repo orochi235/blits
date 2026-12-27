@@ -48,3 +48,9 @@ it('ends on a mapping that jumps', () => {
   const drawn = strokes(100, (x, y) => (x > 13 ? { x: x + 5000, y } : { x, y }));
   expect(drawn.flat().length).toBeLessThan(500);
 });
+
+it('draws the same through a screen that writes one point each time', () => {
+  const point = { x: 0, y: 0 };
+  const reused: Screen = (x, y) => Object.assign(point, { x, y });
+  expect(strokes(100, reused)).toEqual(strokes(100, (x, y) => ({ x, y })));
+});

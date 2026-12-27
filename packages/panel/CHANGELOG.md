@@ -15,6 +15,7 @@ section here.
 
 ### Fixed
 
+- A voice's circle is drawn whole where the app's `screen` returns the same point object each time, written anew.
 - A panel that opens while the app's `labelOf` picks another mix or subject shows what was picked. It ended with that
   mix selected and the subjects of the one before.
 - While the app makes no frames, the panel keeps up with a hold another panel takes or frees, a voice cued or changed,

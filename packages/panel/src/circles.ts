@@ -46,7 +46,9 @@ const drawn = (p: Point) => Number.isFinite(p.x) && Number.isFinite(p.y);
 function outlineOf(ring: Ring, screen: Screen): string {
   const at = (turn: number): Point => {
     const a = turn * 2 * Math.PI;
-    return screen(ring.x + ring.r * Math.cos(a), ring.y + ring.r * Math.sin(a));
+    // Copied: the app may answer with one point it writes each time.
+    const { x, y } = screen(ring.x + ring.r * Math.cos(a), ring.y + ring.r * Math.sin(a));
+    return { x, y };
   };
   let d = '';
   let pen = false;
