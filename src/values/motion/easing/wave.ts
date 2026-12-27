@@ -89,29 +89,46 @@ function checkNames(depth: object): void {
     throw new TypeError(`blits: wave depth.${String(inherited)} must be an own property`);
 }
 
-function planOf<O>(opts: Taken<O>): WavePlan {
-  // Checked here rather than in `wave`, since a copy of a patch brings options of its own.
-  const { cycles = 1, phase = 0 } = opts;
-  if (!Number.isFinite(cycles)) refuse('wave', 'cycles', 'finite', cycles);
-  if (!(phase >= 0 && phase <= 1)) refuse('wave', 'phase', 'from 0 to 1', phase);
-  const depth: Record<string, number | undefined> = opts.depth;
-  checkNames(depth);
-  const entries = Object.entries(ownNamed(depth)).filter(
+/**
+ * A wave's options as `wave` was given them or a copy of a patch carries them, each read by name
+ * once, checked, and copied, and the plan they make.
+ */
+function taken<O>(given: Taken<O> | WaveOptions<O>): { opts: Taken<O>; plan: WavePlan } {
+  const { shape, cycles, phase, depth: depths, kit: channelsGiven } = given;
+  const start = phase ?? 0;
+  if (cycles !== undefined && !Number.isFinite(cycles)) refuse('wave', 'cycles', 'finite', cycles);
+  if (!(start >= 0 && start <= 1)) refuse('wave', 'phase', 'from 0 to 1', phase);
+  checkNames(depths);
+  const depth = Object.freeze(ownNamed(depths));
+  const entries = Object.entries(depth as Record<string, number | undefined>).filter(
     (entry): entry is [string, number] => entry[1] !== undefined,
   );
   for (const [channel, d] of entries)
     if (!Number.isFinite(d)) refuse('wave', `depth.${channel}`, 'finite', d);
   const writes = entries.map(([channel]) => channel);
-  const kit = opts.kit as Partial<Record<string, Channel<unknown>>> | undefined;
-  const channels = writes.map((c) => kit?.[c]);
+  const kit = keptKit(channelsGiven as PatchKit<O> | undefined);
+  const channels = writes.map((c) =>
+    kit !== undefined && Object.hasOwn(kit, c)
+      ? (kit as Record<string, Channel<unknown>>)[c]
+      : undefined,
+  );
   return {
-    shape: opts.shape ?? 'sine',
-    cycles,
-    start: phase,
-    writes,
-    depths: entries.map(([, depth]) => depth),
-    rests: channels.map((c) => (typeof c?.rest === 'number' ? c.rest : 0)),
-    channels,
+    opts: Object.freeze({
+      ...(shape !== undefined && { shape }),
+      ...(cycles !== undefined && { cycles }),
+      ...(phase !== undefined && { phase }),
+      depth,
+      ...(kit !== undefined && { kit }),
+    }),
+    plan: {
+      shape: shape ?? 'sine',
+      cycles: cycles ?? 1,
+      start,
+      writes,
+      depths: entries.map(([, d]) => d),
+      rests: channels.map((c) => (typeof c?.rest === 'number' ? c.rest : 0)),
+      channels,
+    },
   };
 }
 
@@ -122,7 +139,7 @@ export function wavePlanOf(patch: object): WavePlan | undefined {
   const opts = (patch as { wave?: Taken<unknown> }).wave;
   if (opts == null) return undefined;
   const holder = holderOf(patch);
-  const plan = plans.get(holder) ?? planOf(opts);
+  const plan = plans.get(holder) ?? taken(opts).plan;
   plans.set(holder, plan);
   plans.set(patch, plan);
   return plan;
@@ -146,16 +163,8 @@ function holderOf(patch: object): object {
  */
 export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, O, void> {
   checkDuration('wave', duration);
-  // Before the copy below, which drops what the map inherits.
-  checkNames(options.depth);
-  const kit = keptKit(options.kit);
   // Frozen, so what the patch says of itself stays what it plays.
-  const opts = Object.freeze({
-    ...options,
-    depth: Object.freeze(ownNamed(options.depth)),
-    ...(kit && { kit }),
-  });
-  const own = planOf<O>(opts as Taken<O>);
+  const { opts, plan: own } = taken(options);
   const made = patch<I, O, void>(
     duration,
     // A copy of the patch carries this `at` with a `wave` of its own, which it is read by.
@@ -173,7 +182,7 @@ export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, 
     },
     { writes: own.writes as Patch<I, O>['writes'][number][] },
   );
-  const p: Patch<I, O, void> = { ...made, kit, wave: opts };
+  const p: Patch<I, O, void> = { ...made, kit: opts.kit, wave: opts };
   plans.set(p, own);
   return p;
 }

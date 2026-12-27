@@ -18,6 +18,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`wave` reads its options by name, so ones a class gives through getters count,** as they did for a copy of the patch. It
+  spread the object, which dropped an inherited `shape`, `cycles`, or `phase`. A copy whose `wave.kit` only inherits a
+  channel is now refused, as `wave` refuses it.
+
 - **Two copies of a `wave` that share one options object each play what it held when they were first cued or called.** An
   object edited between two cues played its older depths for the second as well.
 

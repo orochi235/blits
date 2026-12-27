@@ -510,6 +510,10 @@ DevTools extension's are in their READMEs.
   D43, D44): what a voice leaves `from: 'current'` is what the host was shown, and a host shown one column was
   shown nothing of the others, so those come from this frame's fold. `Probes` keeps when each was pulled, apart
   from the rows a probe writes, so a probe costs what it did.
+- **A `wave`'s options are read by name, and its `depth` and `kit` by their own names** (2026-12-27, the agent's call, scour
+  `core.motion.easing.wave` D10 and D11). Options are settings, so a class's getter for `shape` counts, as `patch()` reads
+  its own. `depth` and `kit` are maps whose keys name channels, so an inherited name is refused there. `wave` and a copy
+  of its patch take them in through one function, so the two cannot differ.
 
 ## Source layout
 
