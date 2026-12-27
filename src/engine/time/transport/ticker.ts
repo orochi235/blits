@@ -105,8 +105,9 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   // toward it, which only `settle` sets.
   let until = Number.NEGATIVE_INFINITY;
   let timer: unknown = null;
-  // Something woke the loop since the last frame, so the next one syncs and tells `after`.
-  let woken = true;
+  // Something woke the loop since the last frame, so the next one syncs and tells `after`. Not so
+  // until an `add` or a `wake`: a `hold` alone asks for frames that show nothing.
+  let woken = false;
   const unsleep = () => {
     if (timer !== null) g.clearTimeout(timer);
     timer = null;

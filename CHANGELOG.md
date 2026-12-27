@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A ticker's first `hold` calls no `after` callback before a mix is added or `wake` is called.** Its first frame counted as woken, so
+  the callback ran once with nothing to show.
+
 - **A cue placed by an `all` or `any` that lists no anchors throws.** `{ all: names.map(…) }` over an empty list was taken, and the voice
   waited forever without a word. Leave the anchor out where there is nothing to wait for.
 
