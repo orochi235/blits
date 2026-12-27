@@ -423,3 +423,66 @@ for (const owned of [false, true])
       expect(run(false)).toEqual(want);
       expect(run(true)).toEqual(want);
     });
+
+describe('a motion change made asleep, sought to before its wake', () => {
+  type M = ReturnType<typeof rig>['m'];
+  const moves = {
+    set: (p: ReturnType<typeof rested>) => p.set(part, 20),
+    to: (p: ReturnType<typeof rested>) => p.to(part, 20),
+    push: (p: ReturnType<typeof rested>) => p.push(part, 200),
+  };
+  const rested = () => spring<Part, Pose>('x', { from: 0, to: 0 });
+  /** Asleep at 100, changed there, awake at 200 and then on. */
+  const played = (change: keyof typeof moves, rate: number) => {
+    const { m, at } = rig(true);
+    const p = rested();
+    const h = m.cue({ patch: p, subjects: [part] });
+    at(50);
+    if (rate === 0) h.rate = 0;
+    at(100);
+    expect(m.inert).toBe(true);
+    const asleep = (m as unknown as Mixer<Part, Pose>).transport.seq;
+    moves[change](p);
+    const want = new Map([200, 250, 300].map((t) => [t, at(t)]));
+    return { m, at, want, asleep };
+  };
+  const look = (m: M) => m.probe(part).x;
+  for (const change of ['set', 'to', 'push'] as const)
+    for (const rate of [0, 1]) {
+      it(`stands still till then, as history reads it: ${change} at rate ${rate}`, () => {
+        const { m, want, asleep } = played(change, rate);
+        for (const to of [{ frame: asleep }, 150] as const) {
+          expect(m.project(to).probe(part).x).toBe(0);
+          m.seek(to);
+          expect(look(m)).toBe(0);
+          expect(m.project(150).probe(part).x).toBe(0);
+          for (const [t, x] of want) {
+            expect(m.project(t).probe(part).x, `${t} ahead`).toBeCloseTo(x, 9);
+            m.seek(t);
+            expect(look(m), `${t}`).toBeCloseTo(x, 9);
+          }
+        }
+        // From before it was made, the tape makes it again.
+        m.seek(60);
+        expect(m.project(150).probe(part).x).toBe(0);
+        m.seek(150);
+        expect(look(m)).toBe(0);
+        m.seek(60);
+        for (const [t, x] of want) {
+          m.seek(t);
+          expect(look(m), `${t}`).toBeCloseTo(x, 9);
+        }
+        m.seek(150);
+        expect(look(m)).toBe(0);
+      });
+
+      it(`wakes at a sync the host makes instead: ${change} at rate ${rate}`, () => {
+        const { m, want, asleep } = played(change, rate);
+        m.seek({ frame: asleep });
+        m.sync(600);
+        const waking = look(m);
+        m.sync(650);
+        expect([waking, look(m)]).toEqual([want.get(200), want.get(250)]);
+      });
+    }
+});

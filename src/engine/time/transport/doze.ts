@@ -168,15 +168,31 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
   const list = mix.dozed;
   if (list === null) return;
   mix.dozed = null;
+  const { seq } = mix.transport;
   for (const d of list) {
-    d.change.wokeSeq = mix.transport.seq;
-    if (d.change.taped !== undefined) d.change.taped.wokeSeq = d.change.wokeSeq;
-    const v = cuedById(mix, d.id);
-    const at = v === undefined ? undefined : motionWakeAt(d, v, mix.sampled);
-    if (at === undefined) {
-      d.change.dozing = false;
+    const c = d.change;
+    // A seek goes over what was played, so the wake is where it was; a sync is a wake of its own.
+    const again = mix.syncing ? undefined : c.slept;
+    if (again !== undefined && mix.sampled < again.woke) {
+      mix.dozed ??= [];
+      mix.dozed.push(d);
+      mix.waking = true;
       continue;
     }
-    d.motion.retime(d.subject, d.change, at);
+    const v = cuedById(mix, d.id);
+    const at = again?.lands ?? (v === undefined ? undefined : motionWakeAt(d, v, mix.sampled));
+    const { taped } = c;
+    c.wokeSeq = seq;
+    if (again === undefined) {
+      if (at !== undefined)
+        c.slept = { id: d.id, elapsed: d.elapsed, at: c.at, woke: mix.sampled, lands: at };
+      // The tape's copy keeps the numbers of the frames it was made in.
+      if (taped !== undefined) {
+        taped.wokeSeq = (taped.seq ?? seq) + (seq - (c.seq ?? seq));
+        if (c.slept !== undefined) taped.slept = c.slept;
+      }
+    }
+    if (at === undefined) c.dozing = false;
+    else d.motion.retime(d.subject, c, at);
   }
 }

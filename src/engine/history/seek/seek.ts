@@ -1,4 +1,5 @@
 import type { Sought } from '../../../types/mix.js';
+import type { Slept } from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { recount } from '../../fold/roles/roster.js';
 import { cutBatches } from '../../fold/step-batches.js';
@@ -18,7 +19,7 @@ import { sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
 import { place } from '../../time/place.js';
 import { unfixAhead } from '../../time/transport/announce.js';
-import { changedAsleep } from '../../time/transport/doze.js';
+import { changedAsleep, type Dozed } from '../../time/transport/doze.js';
 import { HELD } from '../../time/transport/stamps.js';
 import type { Frame, Transport } from '../../time/transport/transport.js';
 import { refile, schedule } from '../../voice/due.js';
@@ -627,12 +628,19 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   for (const motion of mix.strayAll) if (!mix.playing.has(motion)) clearStrays(mix, motion);
   for (const motion of mix.straySubjects.keys())
     if (!mix.playing.has(motion)) clearStrays(mix, motion);
+  // Woken after the frame sought, a change is asleep again there, till the wake it had.
+  const woken: Dozed<I>[] = [];
   for (const motion of motions) {
     if (oldLanes !== null) motion.unwatchLanes(oldLanes);
-    motion.rewind(seq);
+    for (const { subject, change } of motion.rewind(seq)) {
+      const { id, elapsed } = change.slept as Slept;
+      woken.push({ id, motion, subject, change, elapsed });
+    }
   }
   // A change made in a sleep and taken back here is the tape's to make again, not the wake's.
   const dozed = mix.dozed?.filter((d) => d.change.seq === undefined || d.change.seq <= seq) ?? [];
+  dozed.push(...woken);
+  if (woken.length > 0) mix.waking = true;
   mix.dozed = dozed.length > 0 ? dozed : null;
 
   // What history kept after `t` is let go; the tape holds the calls that made it.

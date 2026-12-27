@@ -171,6 +171,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A retarget, set or push the tape makes again keeps the `ms` and `bounds` it was given in play.** Both callbacks were asked again on
   a seek back and forward, and by `project`, so a tween whose length had since changed showed another pose at the same time.
 
+- **A seek back to before a mix woke puts a retarget, set or push made in that sleep back to waiting for the wake.** On a voice whose
+  clock stood still the set showed at once, where `project` of the same frame showed none. A seek on from there lands it where play
+  did, and a new sync wakes it then.
+
 ## 3.1.1
 
 ### Fixed

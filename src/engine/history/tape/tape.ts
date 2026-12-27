@@ -189,6 +189,8 @@ export function record(
     },
     invert: () => undone,
   };
+  // On a branch of its own now, a change a seek put back to sleep has no wake ahead of it.
+  for (const m of mixes) for (const d of m.dozed ?? []) delete d.change.slept;
   const prev = madeTo(tape);
   const depth = tape.undoDepth();
   const first = depth > 0 ? tape.timestampAt(0) : undefined;

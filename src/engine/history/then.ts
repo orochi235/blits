@@ -4,8 +4,8 @@ import type { Loan, Motions } from '../../values/motion/motions.js';
 import { reading } from '../mix/signals/reading.js';
 import { type Cut, within } from './seek/cut.js';
 
-/** Whether `c` was made by frame `cut`; one made with no mix playing its patch was. */
-const madeBy = (c: Change, cut: Cut): boolean =>
+/** Whether `c` counted by frame `cut`, one made in a sleep from its wake; one made with no mix playing its patch did. */
+export const madeBy = (c: Change, cut: Cut): boolean =>
   c.wokeSeq !== undefined
     ? within(cut, c.wokeSeq, true)
     : c.seq === undefined || Number.isNaN(c.seq) || within(cut, c.seq, c.early === true);
