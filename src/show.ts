@@ -215,6 +215,7 @@ function playKind<I, O, H>(
   where: string,
   inheritedFreeze: OwnerSpec<I, H>['freeze'],
   cueNames: ReadonlySet<string>,
+  score: string | undefined,
 ): Handle<I>[] {
   const start = cue.start ?? 0;
   const length = lengthOf(cue, show);
@@ -236,6 +237,7 @@ function playKind<I, O, H>(
         ? { start }
         : anchor;
     const spec: VoiceSpec<I, O, H> & CueLayer = { ...v, owner, anchor: placement };
+    if (score !== undefined) spec.score = score;
     if (namedLayers) {
       const token = Symbol();
       const query: Query & CueLayer = { [cueLayer]: token };
@@ -255,6 +257,7 @@ function playKind<I, O, H>(
     // The named boundary follows the real layers, which keep their own placement and clocks.
     mix.cue({
       name: cue.name,
+      ...(score !== undefined && { score }),
       owner,
       patch: patch<I, O, void, H>(Infinity, () => ({}), { writes: [] }),
       anchor: { start, end: { all: layers } },
@@ -272,6 +275,7 @@ function playArc<I, O, H>(
   kinds: Kinds<I, O, H>,
   where: string,
   cueNames: ReadonlySet<string>,
+  score: string | undefined,
 ): ArcHandle<I> {
   // An empty part is no part, so the piece before it holds rather than ending at it.
   const part = (name: 'enter' | 'active' | 'exit') => {
@@ -279,13 +283,17 @@ function playArc<I, O, H>(
     if (!pieces?.length) return undefined;
     return pieces.flatMap((piece, i) =>
       voicesOf(kinds, piece, piece.length, `${where}'s ${name} ${i}`, cueNames, true).map(
-        (v): ArcVoice<I, O, H> =>
-          piece.length === undefined ? v : { ...v, duration: piece.length },
+        (v): ArcVoice<I, O, H> => ({
+          ...v,
+          ...(piece.length !== undefined && { duration: piece.length }),
+          ...(score !== undefined && { score }),
+        }),
       ),
     );
   };
   return mix.arc({
     owner,
+    ...(score !== undefined && { score }),
     anchor: { start: cue.start ?? 0 },
     ...(cue.name !== undefined && { name: cue.name }),
     ...(cue.fade !== undefined && { fade: cue.fade }),
@@ -301,7 +309,8 @@ function playArc<I, O, H>(
 /**
  * Cues `show` on `mix` under one owner, made from `spec` and named for the show unless `spec`
  * names it. Each kind cue is its kind's voices, placed, faded and frozen as the cue says; each arc
- * cue is a `mix.arc`. A bare name in a cue's anchor means another cue of the show. Every cue is
+ * cue is a `mix.arc`. All of them are on `spec`'s `score`, where it gives one. A bare name in a cue's
+ * anchor means another cue of the show. Every cue is
  * checked before any is cued, kinds are called once per cue in show order, and a kind that throws
  * drops what was cued before it. The handle stops the show with `fade()`, over the longest
  * `fade.out` among its cues unless `spec.fade.out` says, or drops it at once with
@@ -339,8 +348,8 @@ export function play<I, O, H = unknown>(
       show.cues.forEach((cue, i) => {
         cues.push(
           isKindCue(cue)
-            ? playKind(mix, owner, cue, show, kinds, label(cue, i), freeze, cueNames)
-            : [playArc(mix, owner, cue, kinds, label(cue, i), cueNames)],
+            ? playKind(mix, owner, cue, show, kinds, label(cue, i), freeze, cueNames, spec.score)
+            : [playArc(mix, owner, cue, kinds, label(cue, i), cueNames, spec.score)],
         );
       });
       if (cues.length === 0) owner.fade({ over: 0 });

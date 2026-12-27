@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A show played on a `score` puts every cue on it.** Only the show's owner was, so an anchor or a `book` naming the score
+  missed the show's cues and their hits.
+
 - **An arc piece in a show that a kind names after one of the show's cues no longer answers to that name.** Only a kind cue's
   voices had it taken off, so an anchor to the cue could find the piece.
 

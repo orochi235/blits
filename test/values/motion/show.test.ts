@@ -526,6 +526,58 @@ describe('a show', () => {
     expect(made.title.name).toBe('title');
   });
 
+  it('puts every cue on the score the show is played on', () => {
+    const played = (score?: string) => {
+      const m = make();
+      const heard: string[] = [];
+      m.book({
+        clock: () => m.now,
+        ahead: 1000,
+        late: 0,
+        ...(score !== undefined && { score }),
+        take: (i) => {
+          if ('hit' in i) heard.push(i.event as string);
+          return undefined;
+        },
+      });
+      const one = (ch: keyof Pose) => patch<Row, Pose>(100, () => ({ [ch]: 1 }), { writes: [ch] });
+      play(
+        m,
+        {
+          cues: [
+            { name: 'plain', kind: 'hits', start: 100 },
+            { name: 'pair', kind: 'pair', start: { after: 'plain' } },
+            { name: 'arc', active: { kind: 'one', length: 100 }, start: { after: 'pair' } },
+            { name: 'last', kind: 'one', start: { after: 'arc' } },
+          ],
+        },
+        {
+          one: () => one('a'),
+          hits: () => ({ patch: one('a'), hits: [{ at: 50, event: 'tick' }] }),
+          pair: () => [{ patch: one('a') }, { patch: one('b') }],
+        },
+        score === undefined ? {} : { score },
+      );
+      const starts = ['plain', 'pair', 'arc', 'last'].map((name) => {
+        const h = m.cue({
+          patch: one('c'),
+          anchor: { start: { with: score === undefined ? name : { score, name } } },
+        });
+        return () => m.marks(0, 1000).find((k) => k.voice === h.id && k.mark === 'start')?.timestamp;
+      });
+      m.sync(10);
+      return { starts: starts.map((s) => s()), heard, scores: m.describe().voices.map((v) => v.score) };
+    };
+    const main = played('main');
+    expect(main.starts).toEqual([100, 200, 300, 400]);
+    expect(main.heard).toEqual(['tick']);
+    // The show's own voices, and not the four that follow it.
+    expect(main.scores.filter((s) => s === 'main')).toHaveLength(main.scores.length - 4);
+    const bare = played();
+    expect(bare.heard).toEqual(['tick']);
+    expect(bare.scores.every((s) => s === undefined)).toBe(true);
+  });
+
   it('anchors after the longest layer of a named kind cue', () => {
     const m = make();
     play(
