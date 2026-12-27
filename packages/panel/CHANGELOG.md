@@ -6,6 +6,18 @@ This package follows [semver](https://semver.org) and shares the engine's versio
 everything else the patch. The release workflow refuses a `panel-v*` tag with no
 section here.
 
+## Unreleased
+
+### Added
+
+- A `renewed` event, which a `wireSource` sends its subscribers when `refresh()` asks the page for its state again,
+  ahead of that state.
+
+### Fixed
+
+- The scrub bar goes back to the page's own time when a `wireSource` is refreshed with a seek still unanswered. A seek
+  lost while the connection was down left the bar at a time the page never went to.
+
 ## 3.1.1
 
 ### Changed

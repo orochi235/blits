@@ -121,7 +121,13 @@ export type Event =
    */
   | { kind: 'arming'; on: boolean; seq?: number; viewer?: string }
   /** Whether the page draws each bounded voice's circle. */
-  | { kind: 'circles'; on: boolean };
+  | { kind: 'circles'; on: boolean }
+  /**
+   * The connection to the page was renewed, and the state as it stands follows: a command still
+   * unanswered may never have arrived. A `wireSource` sends it on `refresh`, to each subscriber that
+   * has heard anything; an agent in the panel's own page never does.
+   */
+  | { kind: 'renewed' };
 
 export type Command =
   | { kind: 'mix'; id: number | null }

@@ -58,9 +58,14 @@ export class Delivery {
     this.pending.push(state ? { event, to, failed: refuseOpening } : { event, to });
   }
 
-  /** The state is about to be sent again: to a subscriber that has heard any, it is not its first. */
-  renew(): void {
-    for (const sub of this.subscribers) if (sub.heard) sub.opening = false;
+  /**
+   * The state is about to be sent again. To a subscriber that has heard any, it is not its first, and
+   * `event` goes ahead of it.
+   */
+  renew(event: Event): void {
+    const to = this.subscribers.filter((sub) => sub.heard);
+    for (const sub of to) sub.opening = false;
+    if (!this.ended && to.length > 0) this.pending.push({ event, to });
   }
 
   /** Wraps `fn` as a unit, which throws only what `fn` threw. */

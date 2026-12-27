@@ -21,7 +21,8 @@ export interface Scrub {
  * `viewer` is the panel's own id.
  */
 export function useScrub(hold: HoldInfo, frontier: number, source: Source, viewer: string): Scrub {
-  // Where the scrub bar was put, shown until the page answers that seek, which can take frames:
+  // Where the scrub bar was put, shown until the page answers that seek, which can take frames, or
+  // the connection it was sent on is renewed:
   // without it the bar snaps back to a reading sent before the seek arrived.
   type Pending = { to: number; seq: number; on: HoldInfo; source: Source };
   const [sought, setSought] = useState<Pending | null>(null);

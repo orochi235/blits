@@ -126,6 +126,9 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         // Acknowledgments and releases cannot wait behind the ordinary sample batch.
         if (observe(hold)) dispatch({ kind: 'hold', hold, frontier });
         later();
+      } else if (e.kind === 'renewed') {
+        // A seek still unanswered may have been lost with the connection.
+        observe(initial.hold);
       } else {
         if (e.kind === 'arming' && !e.on) {
           // One from an earlier arm, or another viewer's, says nothing of the arm still on its way.

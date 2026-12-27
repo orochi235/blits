@@ -76,6 +76,8 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
   };
   /** Takes `event` into what an additional subscriber is sent. */
   const keep = (event: Event) => {
+    // From a source that is a wire's own: it happened, and is no part of the state.
+    if (event.kind === 'renewed') return;
     if (event.kind === 'samples') {
       sampled = true;
       if (event.reset) plotted.reset();
@@ -109,17 +111,17 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
     if (closed || m === null || !('e' in m) || !record(m.e)) return;
     hear(m);
   });
-  const refresh = () => {
+  const refresh = delivery.unit(() => {
     if (closed) return;
     forget();
-    delivery.renew();
+    delivery.renew({ kind: 'renewed' });
     asking = true;
     try {
       wire.send(encode({ hello: true }));
     } finally {
       asking = false;
     }
-  };
+  });
   return {
     subscribe(fn) {
       if (closed) return () => {};
@@ -133,7 +135,10 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
       if (closed) return;
       wire.send(encode({ c: command }));
     },
-    /** Asks the other end for its state again, as after it was replaced by a reload. */
+    /**
+     * Asks the other end for its state again, as after it was replaced by a reload. Subscribers hear
+     * `renewed` first.
+     */
     refresh,
     close() {
       if (closed) return;

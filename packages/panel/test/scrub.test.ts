@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Command, Event, Source } from '../src/protocol.js';
 import { Panel } from '../src/ui/Panel.js';
+import { decode, encode, wireSource } from '../src/wire.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -336,6 +337,56 @@ it('acknowledges only the requesting viewer, even when responses share a frame',
       await frame();
     });
     expect([a.value, b.value]).toEqual(['160', '160']);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it('shows the page’s own time once the connection a seek was lost on is renewed', async () => {
+  let reach: (text: string) => void = () => {};
+  let down = false;
+  const seeks: Command[] = [];
+  const say = (e: Event) => reach(encode({ e }));
+  // A page that stays held at 900, and says so on every hello.
+  const source = wireSource({
+    send: (text) => {
+      const m = decode<{ hello?: true; c?: Command }>(text);
+      if (m.c?.kind === 'seek') seeks.push(m.c);
+      if (down || m.hello !== true) return;
+      say({
+        kind: 'mixes',
+        mixes: [{ id: 1, name: 'show', release: '', channels: [], history: null }],
+      });
+      say({ kind: 'picked', mix: 1, subject: null });
+      say({
+        kind: 'hold',
+        hold: { state: 'held', rate: 0, now: 900, reach: 0, frontier: 900, seek: 0, seekAck: null },
+      });
+    },
+    listen: (fn) => {
+      reach = fn;
+      return () => {};
+    },
+  });
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  await act(async () => {
+    root.render(createElement(Panel, { source, docked: true }));
+    await frame();
+  });
+  try {
+    const scrub = host.querySelector('.bp-scrub') as HTMLInputElement;
+    expect(scrub.value).toBe('900');
+    down = true;
+    await act(async () => slide(scrub, '300', ['input']));
+    expect(seeks).toHaveLength(1);
+    expect(scrub.value).toBe('300');
+    down = false;
+    await act(async () => {
+      source.refresh();
+      await frame();
+    });
+    expect(scrub.value).toBe('900');
   } finally {
     await act(async () => root.unmount());
   }
