@@ -53,6 +53,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A retarget refused because `stagger` threw changes nothing.** The subject it was to bring back from a `fade` came back anyway, and after a
+  seek back the branch still picked lost its `stagger` answers, so a subject could start at another delay.
+
 - **A `stagger` answer given before several branches of the tape part serves each of them, whatever order they are made and picked in.** A third
   branch could take it from the first, which then asked again and started the subject at another delay. It also holds
   once the call before the branches has aged out of `history`.

@@ -857,3 +857,52 @@ it('shares an answer given before branches part once the tape has let go of the 
   m.probe(a);
   expect(v.subjects.get(a)?.delay).toBe(20);
 });
+
+describe('a host call that ends unrecorded after a seek back', () => {
+  function ahead() {
+    const says = { delay: 20, fails: false };
+    const m = mix<Part, Pose>(K, kept());
+    const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+    m.sync(0);
+    const h = m.cue({
+      patch: motion,
+      stagger: () => {
+        if (says.fails) throw new Error('stagger');
+        return says.delay;
+      },
+    });
+    const v = voiceOf(h);
+    m.sync(20);
+    m.probe(a);
+    h.fade({ subject: a, over: 0 });
+    m.sync(40);
+    m.sync(60);
+    m.probe(b);
+    m.sync(100);
+    m.call('later', () => {});
+    m.seek(40);
+    says.delay = 80;
+    return { m, motion, h, v, says };
+  }
+
+  it('leaves the picked branch its answers and the subject faded out, when a retarget throws', () => {
+    const { m, motion, v, says } = ahead();
+    says.fails = true;
+    expect(() => motion.to(a, 30)).toThrow('stagger');
+    says.fails = false;
+    expect(v.parted?.has(a)).toBe(true);
+    expect(m.probe(a).x).toBe(0);
+    m.probe(b);
+    expect(v.subjects.get(b)?.delay).toBe(20);
+    m.seek(30);
+    m.seek(40);
+    motion.to(a, 30);
+    expect(v.parted?.has(a) ?? false).toBe(false);
+    m.sync(m.timestamp + 90);
+    m.probe(a);
+    m.probe(b);
+    // `a` as the retarget asked, and `b` as it was met above, before the branch began.
+    expect([a, b].map((s) => v.subjects.get(s)?.delay)).toEqual([80, 20]);
+    expect(m.probe(a).x).toBeGreaterThan(0);
+  });
+});

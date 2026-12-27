@@ -6,7 +6,7 @@ import { seek } from '../../history/seek/entry.js';
 import { listen } from '../../history/tape/onseek.js';
 import type { Outstanding } from '../../history/tape/outstanding.js';
 import { projectAll } from '../../history/tape/project.js';
-import type { BranchAhead } from '../../history/tape/stagger-branches.js';
+import { type BranchAhead, forkEnded } from '../../history/tape/stagger-branches.js';
 import {
   calling,
   deferHeldCall,
@@ -298,7 +298,19 @@ export class Transport implements TransportApi {
     }
     // While the mix is still here, so the branch the drop leaves keeps the answers its voices gave.
     forkStaggers(this);
-    takeOff(this, m, this.replaying ? this.u + this.offset - this.lag : this.last);
+    try {
+      this.dropAt(m, this.replaying ? this.u + this.offset - this.lag : this.last);
+    } finally {
+      forkEnded(this);
+    }
+    // Cancellation can call the transport, so the dropped state and its tape entry come first.
+    this.unbook(m);
+    if (this.members.length === 0 && (this.rate !== 0 || this.ramping !== null)) this.woke();
+  }
+
+  /** Takes `m` off, and records its drop where history can put it back. */
+  private dropAt(m: Member, timestamp: number): void {
+    takeOff(this, m, timestamp);
     if (this.history !== undefined) {
       const before = replayBefore(this) ?? madeTo(this.tape);
       this.dropped.push({ mix: m, at: this.now, seq: this.seq, before });
@@ -308,16 +320,13 @@ export class Transport implements TransportApi {
         const to = stage.mix(m);
         const on = stage.transport(this);
         if (to !== undefined && on.members.includes(to as Member))
-          on.drop(to as unknown as Mix<I, O, H>);
+          on.drop(to as unknown as Mix<unknown, unknown, unknown>);
       });
     } else {
       this.settle();
       // Nothing puts it back, and it keeps its own copy.
       this.announced = this.announced.filter((a) => a.slot !== m.slot);
     }
-    // Cancellation can call the transport, so the dropped state and its tape entry come first.
-    this.unbook(m);
-    if (this.members.length === 0 && (this.rate !== 0 || this.ramping !== null)) this.woke();
   }
 
   /**
@@ -464,6 +473,7 @@ export class Transport implements TransportApi {
   /** Ends a call `hushed` counted, telling the listeners of each mix it stirred. */
   unhush(): void {
     if (--this.hushed > 0) return;
+    forkEnded(this);
     for (const m of [...this.members])
       if (m.unwoken && !m.dropped) {
         m.unwoken = false;

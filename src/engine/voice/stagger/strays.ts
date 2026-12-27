@@ -4,6 +4,7 @@ import type { Motions } from '../../../values/motion/motions.js';
 import { releasing } from '../../history/history.js';
 import { pageOut } from '../../history/paging.js';
 import { beforeRead } from '../../history/seek/cut.js';
+import { forkEnded } from '../../history/tape/stagger-branches.js';
 import { forkStaggers, record, taping, unplayable } from '../../history/tape/tape.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { refuseInRead } from '../../mix/refuse.js';
@@ -171,9 +172,17 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
         stray(m, v.motion, subject as I);
       if (v.parted?.has(subject as I) !== true) return Number.NaN;
       forkStaggers(m);
+      let delay: number;
+      try {
+        // Its record is gone until it is next read, so its stagger is asked here as it will be there,
+        // and before it is back: a change the ask throws out of leaves it faded out.
+        delay = delayAhead(m, v, subject as I, true);
+      } catch (e) {
+        forkEnded(m.transport);
+        throw e;
+      }
       unpart(m, v, subject as I);
-      // Its record is gone until it is next read, so its stagger is asked here as it will be there.
-      return timeIn(m, v, delayAhead(m, v, subject as I, true));
+      return timeIn(m, v, delay);
     },
   };
 }

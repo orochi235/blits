@@ -203,6 +203,14 @@ export function forkBranch(t: Transport, tape: Tape, next: Stamp): void {
   starting.set(t, next);
 }
 
+/**
+ * A host call is over. One that forked and was not recorded, since it threw or found nothing to do, left
+ * the tape on its branch, so the next answer asked for puts that branch's back.
+ */
+export function forkEnded(t: Transport): void {
+  if (t.hushed === 0) starting.delete(t);
+}
+
 /** The call that starts a branch is on the tape, so the live journals stand for it. */
 export function branchStarted(t: Transport): void {
   starting.delete(t);
