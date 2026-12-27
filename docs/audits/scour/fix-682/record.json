@@ -1,0 +1,370 @@
+{
+ "run": 682,
+ "areas": [
+  {
+   "area": "core.types.mix",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cd6ece31b50cbe2f11c3cf44515299c368326a3e",
+     "defects": [
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts",
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/types/arc.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/types/arc.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "src/types/arc.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts",
+        "src/engine/voice/cue.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "- [D75] A fade in the first half of the exit blend moves `out`, which the docs leave out (scour): fixed 054e2aa9c, corrected by 601d0c052. The ruling said `coast` stays at the hold's end in this case, but the engine gives no `coast`, and `arc-leaving.test.ts` pins that. The docs state what the engine does.",
+       "sha": "054e2aa9c"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "- [D70] `Mix.arc` says a fade always skips the exit (scour): fixed 054e2aa9c, corrected by 601d0c052",
+       "sha": "054e2aa9c"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "- [D71] The `ArcSpec.hold` docs leave out `loop: false` (scour): fixed a54babae5",
+       "sha": "a54babae5"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "- [D78] The `ArcHandle.release` docs leave out a reversing arc (scour): fixed 07f655980",
+       "sha": "07f655980"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "- [D76] The `stepMs` docs leave out reduced motion (scour): fixed 165f1f68f",
+       "sha": "165f1f68f"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "- [D73] The `MixOptions.name` docs leave out that a history store requires a name (scour): fixed 03993cca5",
+       "sha": "03993cca5"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "- [D74] The `assess` docs leave out voices waiting on an unanswered anchor (scour): fixed 3d116fbc4",
+       "sha": "3d116fbc4"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "- [D86] `Columns` takes nullable channels that `pull` cannot write (scour): fixed d8a6bc2f4. This is a breaking type change, listed under Breaking in the changelog.",
+       "sha": "d8a6bc2f4"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "- [D80] The `Mix.grid` docs promise a held write survives where the recorded transport grid wins (scour): fixed 97175f8a1, wording tidied in 45ed2c473",
+       "sha": "97175f8a1"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "- [D72] The `Mix.seek` docs leave out that a `grid` write keeps the recorded calls (scour): fixed 97175f8a1. The docs now list `gain` as well, and `Mix.rate` points to that list.",
+       "sha": "97175f8a1"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "- [D77] The `next` docs leave out that a dropped mix returns Infinity (scour): fixed 01e4ebc83",
+       "sha": "01e4ebc83"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "- [D85] The `Mix.trace` docs leave out the steps of a gridded mix (scour): fixed 43dd0af5e, wording tidied in 45ed2c473",
+       "sha": "43dd0af5e"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- [D79] The `Mix.prepare` docs say it always throws (scour): fixed 9d20f6bbb",
+       "sha": "9d20f6bbb"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "- [D84] A blend loses the member index when a named subject's `stagger` throws (scour): fixed c48d772c4. An error from iterating `subjects` is covered too.",
+       "sha": "c48d772c4"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour682-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 483,
+       "total": 483
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.0625025217391304,
+     "minutes": 14.665111594202902
+    }
+   ]
+  },
+  {
+   "area": "core.types.place",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cd6ece31b50cbe2f11c3cf44515299c368326a3e",
+     "defects": [
+      {
+       "id": "D116",
+       "recurrent": false,
+       "files": [
+        "src/show.ts"
+       ]
+      },
+      {
+       "id": "D121",
+       "recurrent": false,
+       "files": [
+        "src/show.ts"
+       ]
+      },
+      {
+       "id": "D118",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D124",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D119",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/describe.ts"
+       ]
+      },
+      {
+       "id": "D122",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/anchor.ts"
+       ]
+      },
+      {
+       "id": "D117",
+       "recurrent": false,
+       "files": [
+        "src/types/ticker.ts"
+       ]
+      },
+      {
+       "id": "D120",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D123",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace-steps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D116",
+       "verdict": "not a defect",
+       "line": "- [D116] A show's arc pieces keep names reserved for cues (scour): not a defect (no longer applies). f79777fad already takes a cue's name off arc pieces, with a test in `show.test.ts`.",
+       "sha": null
+      },
+      {
+       "id": "D121",
+       "verdict": "not a defect",
+       "line": "- [D121] Cues on a named show owner play on the unnamed score (scour): not a defect (no longer applies). 4d84a7cb4 already puts every kind voice, layered-cue boundary, arc and arc piece on the show's score, with a test in `show.test.ts`.",
+       "sha": null
+      },
+      {
+       "id": "D118",
+       "verdict": "fixed",
+       "line": "- [D118] `TransportProjection.of` does not say which mixes it takes (scour): fixed 9d5c14a52. The error message now speaks of the time read; its changelog line is in 45ed2c473.",
+       "sha": "9d5c14a52"
+      },
+      {
+       "id": "D124",
+       "verdict": "fixed",
+       "line": "- [D124] Preparing by a time still in memory can load from the store (scour): fixed 2bd2c5dfb, docs only as ruled",
+       "sha": "2bd2c5dfb"
+      },
+      {
+       "id": "D119",
+       "verdict": "fixed",
+       "line": "- [D119] The outline can merge a voice's role with an unrelated blend (scour): fixed e4c640882. This is a breaking change, listed under Breaking: `OutlineVoice.blend` is new, and `role` is undefined for a blend's members.",
+       "sha": "e4c640882"
+      },
+      {
+       "id": "D122",
+       "verdict": "fixed",
+       "line": "- [D122] An empty `all` or `any` anchor strands a voice (scour): fixed 00858a987",
+       "sha": "00858a987"
+      },
+      {
+       "id": "D117",
+       "verdict": "fixed",
+       "line": "- [D117] The `raf` docs leave out that a given `now` replaces its timestamps (scour): fixed 1a63fa314",
+       "sha": "1a63fa314"
+      },
+      {
+       "id": "D120",
+       "verdict": "fixed",
+       "line": "- [D120] The first hold on an empty ticker calls `after` without a wake (scour): fixed 79d590bdb",
+       "sha": "79d590bdb"
+      },
+      {
+       "id": "D123",
+       "verdict": "fixed",
+       "line": "- [D123] The trace time limit leaves out the window's ends on the mix-grid path (scour): fixed b09ad660c. Recorded calls now count too.",
+       "sha": "b09ad660c"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour682-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 483,
+       "total": 483
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.3258944782608693,
+     "minutes": 9.427571739130434
+    }
+   ]
+  }
+ ],
+ "commit": "cd6ece31b50cbe2f11c3cf44515299c368326a3e",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-27T15:23:33.961Z"
+}

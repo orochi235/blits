@@ -2,8 +2,8 @@
  "area": "core.types.mix",
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
-  "src/types/mix.ts",
-  "src/types/transport.ts"
+  "src/types/arc.ts",
+  "src/types/mix.ts"
  ],
  "occasions": [
   {
@@ -191,6 +191,78 @@
    "at": "2026-12-23T01:27:16.686Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.38026020000000005,
+   "minutes": 1.9896,
+   "at": "2026-12-27T05:19:57.043Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.46890629999999994,
+   "minutes": 2.6187833333333335,
+   "at": "2026-12-27T05:22:38.206Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.34217299999999995,
+   "minutes": 2.0033,
+   "at": "2026-12-27T05:24:44.230Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.33792099999999997,
+   "minutes": 1.9803833333333334,
+   "at": "2026-12-27T05:26:47.992Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.4176527,
+   "minutes": 2.018,
+   "at": "2026-12-27T05:28:52.109Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.35941829999999997,
+   "minutes": 1.59515,
+   "at": "2026-12-27T05:30:33.268Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1751,7 +1823,8 @@
     14,
     15,
     16,
-    17
+    17,
+    18
    ],
    "sources": {
     "codex": [
@@ -1759,7 +1832,8 @@
      14,
      15,
      16,
-     17
+     17,
+     18
     ]
    }
   },
@@ -1901,10 +1975,378 @@
      17
     ]
    }
+  },
+  {
+   "id": "D70",
+   "claim": "Mix.arc documentation says a fade skips the exit even when the exit has already started",
+   "where": "src/types/mix.ts:312 (Mix.arc)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms hold and 100 ms exit, sync to 150 ms, then fade over 100 ms. The exit supplies the fading pose until the arc ends at 200 ms. The Mix.arc reference says the fade takes the arc out with no exit, while ArcSpec.exit and the fade behavior decision describe the exit continuing.",
+   "size": "function",
+   "cause": "unconditional description of skipping the exit",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     22,
+     23
+    ]
+   },
+   "fix": [
+    "src/types/arc.ts"
+   ]
+  },
+  {
+   "id": "D71",
+   "claim": "ArcSpec.hold documentation does not say that loop false prevents the hold from repeating",
+   "where": "src/types/arc.ts:77 (ArcSpec.hold)",
+   "severity": "low",
+   "scenario": "Set hold to 1000 and use a 100 ms active patch with loop: false. The patch plays one pass and holds its last frame. The reference says a numbered hold loops active unless loop says how many passes, obscuring that the boolean false is an explicit single pass and that only an omitted loop is overridden.",
+   "size": "line",
+   "cause": "omitted distinction between a default and explicit false",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Mix.seek documentation says every host call except rate and ramp branches the tape, but grid also preserves the recorded future",
+   "where": "src/types/mix.ts:508 (Mix.seek)",
+   "severity": "medium",
+   "scenario": "With a tape, cue another voice at 300 ms, seek back to 100 ms, then write grid = 20. The recorded cue still plays as the clock crosses it. The seek documentation predicts a new branch, while Mix.grid and the behavior decision explicitly preserve the recorded future.",
+   "size": "line",
+   "cause": "grid write missing from the branch exceptions",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "MixOptions.name documentation omits that mixes sharing a history store must be named",
+   "where": "src/types/mix.ts:140 (MixOptions.name)",
+   "severity": "low",
+   "scenario": "Create a transport with a history store, then construct a mix with { transport } or reuse the name of a dropped mix that can still be restored. Construction throws. The options describe name as a label for marks and errors, leaving out that the store requires it and that retained mix names remain reserved.",
+   "size": "line",
+   "cause": "missing documentation for the store's mix key",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Projection assessment can report uncertainty from a voice that has yet to contribute",
+   "where": "src/types/mix.ts:171 (Projection.assess)",
+   "severity": "low",
+   "scenario": "Project a mix with an exact numeric rest and a voice waiting for an unannounced reply mark. The probe still returns the rest, but doubts marks the channel held because it checks the pending anchor before considering contributions. A caller using the documented least-sure-contributor rule has no way to anticipate this result.",
+   "size": "line",
+   "cause": "assessment documentation omits unresolved placement",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Fading during the first half of the exit blend moves the out mark, which the ArcSpec.exit documentation does not account for",
+   "where": "src/types/arc.ts:71 (ArcSpec.exit)",
+   "severity": "medium",
+   "scenario": "Give an arc a 200 ms active hold, a 40 ms blend and a 100 ms exit. Fade over 50 ms at 190 ms. The exit is already contributing and supplies the fading pose, but arcMark returns out at 190 ms and keeps coast at 200 ms. The documented exit contract says the fading exit keeps its out boundary, and Mix.arc says coast and out coincide.",
+   "fix": [
+    "src/engine/marks/arcs.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "function",
+   "cause": "early cut clamps out even when the exit is already visible",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "The fixed-step option documentation omits the reduced-motion override",
+   "where": "src/types/mix.ts:60 (MixOptions.stepMs)",
+   "severity": "low",
+   "scenario": "Configure reduce: true and stepMs: 10 on a mix with a stateful patch. After an initial probe, sync and probe again 30 ms later. stepOf disables the interval and the patch runs once with reduced-motion dt, instead of running the three intervals the option's documentation promises. A callback using the documented fixed dt to count steps gets a frame-dependent count.",
+   "size": "line",
+   "cause": "stepMs contract omits reduced-motion frame stepping",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A dropped ungridded mix returns Infinity from next",
+   "where": "src/types/mix.ts:385 (Mix.next)",
+   "severity": "low",
+   "scenario": "Create an ungridded mix on a transport, sync and drop it, then call mix.next(100). The public contract says an ungridded mix returns 100, but nextFrameAt returns Infinity before checking the grid. A host scheduling a wake by next needs the stopped-mix exception documented there.",
+   "size": "line",
+   "cause": "next documentation omits dropped mixes",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "ArcHandle.release documentation omits what a release does on a reversing arc",
+   "where": "src/types/arc.ts:97 (ArcHandle.release)",
+   "severity": "low",
+   "scenario": "Release an open arc with an exit after reversing the handle during the hold. The engine keeps playing toward the start and never plays the exit, as tested in test/engine/marks/arc-leaving.test.ts. The method promises an exit after half the blend and gives exceptions that do not cover this call.",
+   "size": "line",
+   "cause": "release description only covers forward playback",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Mix.prepare documentation wrongly says the method throws on a standalone mix",
+   "where": "src/types/mix.ts:527 (Mix.prepare)",
+   "severity": "low",
+   "scenario": "A host with a standalone mix and paged history calls await mix.prepare(50) before seeking to the older time. The method loads its history, as exercised in test/engine/history/unpage-voice.test.ts. The unqualified sentence saying a call on the mix throws contradicts the standalone instruction. The restriction applies to mixes on a shared transport.",
+   "size": "line",
+   "cause": "throw condition loses its shared-transport qualifier",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Mix.grid promises a held write survives replay even when the recorded transport grid wins",
+   "where": "src/types/mix.ts:376 (Mix.grid)",
+   "severity": "medium",
+   "scenario": "Record a shared transport grid of 40 ms, seek back to before it was set, and write a 20 ms grid on the mix. The mix reads 20 during replay but returns to 40 when the recorded future ends, as test/engine/time/grid.test.ts verifies. The property documentation promises the 20 ms write becomes the mix's own and is taped. src/types/mix.ts:508 also describes host calls after a seek back as branching without identifying grid writes as an exception.",
+   "size": "function",
+   "cause": "replay documentation omits the grid conflict rule and the grid write exception to branching",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "An arc part accepts a paging descriptor that cannot page the part",
+   "where": "src/types/arc.ts:32 (ArcFields)",
+   "severity": "low",
+   "scenario": "Reuse a voice spec with a history descriptor such as `as: { kind: 'ramp', data: null }` from test/engine/history/paging.test.ts as an arc's enter part. The arc type accepts the descriptor and cue validates it, but the part is owned and pageable in src/engine/voice/gone/revive.ts excludes every owned voice, so the descriptor can never serve its purpose. The arc part type should exclude the field, as BlendSpec already does for another always-resident voice.",
+   "size": "design",
+   "cause": "arc part inherits a standalone voice's paging option",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23
+    ]
+   },
+   "fix": [
+    "src/engine/marks/arc-cue.ts"
+   ]
+  },
+  {
+   "id": "D82",
+   "claim": "MixOptions permits two mutually exclusive history sources in the same typed configuration",
+   "where": "src/types/mix.ts:95 (MixOptions.history)",
+   "severity": "low",
+   "scenario": "A host adds `transport: t` to its standalone mix configuration and leaves `history: { ms: 10000 }` in place. The object satisfies MixOptions and the public mix signature, but construction always throws. Model standalone and transport-backed options as alternatives so migration catches the incompatible source in the configuration.",
+   "size": "design",
+   "cause": "history and transport are independently optional",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Arc parts accept narrow patches paired with unrelated subjects",
+   "where": "src/types/arc.ts:23 (ArcVoice)",
+   "severity": "medium",
+   "scenario": "In the documented mixed-subject arc use, take a mix of cards and buttons, and a card-only patch whose `at` reads `card.title.length`. A part `{ patch: cardPatch, subjects: [button] }` typechecks via the `Limited` branch, since its patch uses bivariant methods and the subject list is typed independently. `cueArc` forwards the list and probing the button can throw. The part needs to require subjects compatible with its patch, as a narrowed `cue` does.",
+   "fix": [
+    "src/types/voice.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "independent types for a narrowed patch and its subject list",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Blend cue loses member error details when a named subject's stagger throws",
+   "where": "src/types/mix.ts:251 (Mix.blend)",
+   "severity": "low",
+   "scenario": "Cue a two-member blend with a named subject and a `stagger` callback that throws when the subject’s layout is unavailable. Both members pass the initial checks. `cueBlend` then calls `namedOf` outside the per-member catch, so the host gets the original error with no `member` index or `cause` wrapper, even though the public method promises both for a rejected member.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "function",
+   "cause": "named-subject preparation runs outside the member error wrapper",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Mix.trace documentation describes interval sampling for traces that emit grid steps",
+   "where": "src/types/mix.ts:470 (Mix.trace)",
+   "severity": "low",
+   "scenario": "With a mix grid of 100 ms, trace a changing numeric channel from 0 to 250 without a trace grid. The declaration describes patch breakpoints or sampling at `TraceOptions.grid`, but `traceMix` takes the fully gridded branch and emits jumps at mix-cell boundaries. A host following the method description gets a different set of times and must handle repeated timestamps at jumps.",
+   "size": "line",
+   "cause": "sampling summary omits the fully gridded trace branch",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Columns advertises nullable channels that pull cannot write",
+   "where": "src/types/mix.ts:203 (Columns)",
+   "severity": "medium",
+   "scenario": "Declare a pose field x?: number | null, use last<number | null>(), and let a patch return { x: null } to explicitly clear the value. probe returns null. Columns accepts { x: new Float64Array(1) } because NonNullable removes null. pull then throws in writeValue on the same pose. Undefined is the missing-channel value that pull encodes as NaN. The type should preserve the distinction and exclude channels whose present values can be null.",
+   "size": "design",
+   "cause": "NonNullable erases a present channel value",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
   }
  ],
  "lines": 907,
- "reviewAt": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
+ "reviewAt": "06cf411592c3db745443b83f7ba71983dc13a1e7",
  "fixMoves": [
   {
    "run": 57,
@@ -1932,6 +2374,13 @@
    "after": 12,
    "from": "ecc9c2e46c05a68e94c8ebac770707f023e2d612",
    "to": "69c6f2725c69c91d1ed9ca96896774e57324a28c",
+   "changed": true
+  },
+  {
+   "run": 457,
+   "after": 17,
+   "from": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
+   "to": "21e597415ba41c02b0f8271e634eddcff0a47058",
    "changed": true
   }
  ],
@@ -1989,6 +2438,12 @@
    "to": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
    "kept": 0.893,
    "lost": 2
+  },
+  {
+   "after": 17,
+   "from": "21e597415ba41c02b0f8271e634eddcff0a47058",
+   "to": "06cf411592c3db745443b83f7ba71983dc13a1e7",
+   "kept": 0.994
   }
  ]
 }
