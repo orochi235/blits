@@ -119,6 +119,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   >();
   const circles = new Circles();
   let circling = false;
+  /** Whether circles are on and the picked mix has one to draw, as of the last draw. */
+  let ringed = false;
 
   // Every way in here is a `delivery.unit`: what it emits waits for the change to be whole.
   const emit = (event: Event) => delivery.emit(event);
@@ -240,25 +242,36 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     voicesAt = Date.now();
     lastVoices = list;
     emit({ kind: 'voices', voices: list });
+    // With no circle drawn nothing follows them, and a voice listed here can be the first with one.
+    if (circling && !ringed) drawCircles();
     sendMarks();
   };
 
-  /** The app's `screen` can throw, which is no failure of what drew them: it clears them, and is thrown later. */
-  const drawCircles = () => {
+  const ringsNow = (): Ring[] => {
+    const rings: Ring[] = [];
     const e = current();
-    if (!circling || e === null) return circles.clear();
+    if (!circling || e === null) return rings;
+    const { axes } = e;
+    for (const h of e.mix.voices()) {
+      const c = ringOf(named.get(h.id)?.within, axes);
+      if (c !== undefined) rings.push({ voice: h.id, ...c });
+    }
+    return rings;
+  };
+  /**
+   * Draws the picked mix's circles, and follows them while it has any. The app's `screen` can throw,
+   * which is no failure of what drew them: it clears them, and is thrown later.
+   */
+  const drawCircles = () => {
+    const rings = ringsNow();
+    ringed = rings.length > 0;
     try {
-      const rings: Ring[] = [];
-      const { axes } = e;
-      for (const h of e.mix.voices()) {
-        const c = ringOf(named.get(h.id)?.within, axes);
-        if (c !== undefined) rings.push({ voice: h.id, ...c });
-      }
       circles.draw(rings, opts.screen ?? offered().screen);
     } catch (err) {
       circles.clear();
       throwLater(err);
     }
+    follow();
   };
 
   /**
@@ -267,7 +280,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
    */
   let following: number | undefined;
   const follow = () => {
-    const wants = !disposed && ((circling && curId !== null) || page.following());
+    const wants = !disposed && (ringed || page.following());
     if (!wants && following !== undefined) {
       cancelAnimationFrame(following);
       following = undefined;
@@ -280,16 +293,17 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     try {
       page.refresh();
     } finally {
-      if (circling) drawCircles();
+      if (ringed) drawCircles();
       follow();
     }
   };
   const circle = (on: boolean) => {
     circling = on;
-    follow();
+    ringed = false;
+    // Draws them; turned off, they are cleared after.
     sendVoices();
     emit({ kind: 'circles', on });
-    drawCircles();
+    if (!on) drawCircles();
   };
 
   const sendMarks = () => {
@@ -482,8 +496,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     curId = e?.id ?? null;
     curName = e?.name ?? null;
     if (wanted?.state === 'acquiring' && !closed) wanted.chosen.push(e?.mix ?? null);
-    follow();
     picked = null;
+    // The circles on screen are the old mix's, until the new one's voices are sent.
+    ringed = false;
     lastList = '';
     lastMarks = '';
     named = new Map();
@@ -500,7 +515,6 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       if (!overtaken()) {
         sendVoices();
         sendHold();
-        drawCircles();
       }
     }
   };

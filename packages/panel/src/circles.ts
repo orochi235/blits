@@ -134,8 +134,12 @@ export class Circles {
   private readonly overlay = new Overlay('circles', 0);
   private svg: SVGSVGElement | null = null;
 
-  /** Lets out what `screen` throws, with the circles before it drawn. */
+  /** With no rings, takes the overlay down. Lets out what `screen` throws, with the circles before it drawn. */
   draw(rings: readonly Ring[], screen: Screen = same): void {
+    if (rings.length === 0) {
+      this.clear();
+      return;
+    }
     if (this.svg === null) {
       this.svg = document.createElementNS(SVG, 'svg');
       Object.assign(this.svg.style, {

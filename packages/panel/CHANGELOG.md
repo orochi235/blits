@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- With circles on and no circle to draw, as after a switch to a mix with no bounded voice, the panel puts nothing over the page
+  and runs no frame loop. Both come back once a bounded voice is listed, within half a second where the app makes no frames.
 - A `labelOf` that picks another mix as the subject list is refreshed leaves that mix's subjects listed, and a patch or
   weight that picks another subject as the panel reads the old one leaves nothing of the old one in its plot, voices or marks.
 - Disposing the panel, turning its hold off, or switching mixes from inside a patch, easing or signal of the held mix

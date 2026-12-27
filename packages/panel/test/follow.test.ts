@@ -408,6 +408,36 @@ describe('with no frame made', () => {
     expect(circles()?.querySelectorAll('path').length).toBe(2);
   });
 
+  it('follows circles only while the picked mix has one, and again once one is cued', () => {
+    const { a, m, events } = setup([]);
+    const plain = mix<unknown, { x: number }>(K, { name: 'follow-unbounded' });
+    disposers.push(() => plain.close());
+    plain.plot([{}], new Float64Array([0, 0]));
+    plain.cue({ patch: still });
+    plain.sync(0);
+    a.send({ kind: 'circles', on: true });
+    expect(circles()).not.toBeNull();
+    const idOf = (name: string) =>
+      lastOf(events, 'mixes')?.mixes.find((x) => x.name === name)?.id as number;
+    a.send({ kind: 'mix', id: idOf('follow-unbounded') });
+    expect(circles()).toBeNull();
+    expect(queued.size).toBe(0);
+    const v = plain.cue({ patch: still, weight: () => 1, within: { x: 0, y: 0, r: 5 } });
+    vi.advanceTimersByTime(500);
+    expect(circles()?.querySelectorAll('path').length).toBe(1);
+    expect(queued.size).toBe(1);
+    v.fade({ over: 0 });
+    plain.sync(16);
+    vi.advanceTimersByTime(500);
+    frame();
+    expect(circles()).toBeNull();
+    expect(queued.size).toBe(0);
+    a.send({ kind: 'mix', id: idOf('follow') });
+    expect(circles()?.querySelectorAll('path').length).toBe(1);
+    m.close();
+    expect(circles()).toBeNull();
+  });
+
   it('sends the voices and the hold though the labels throw', () => {
     let bad = false;
     const { a, m, events } = setup([{}], {}, () => {

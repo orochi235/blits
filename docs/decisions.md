@@ -583,9 +583,12 @@ DevTools extension's are in their READMEs.
   acts on the new mix. Nothing tells of a drop, so the agent checks at each command, frame, and timer tick, and not at the
   drop: a mix dropped and then closed passes its hold to one left on the clock, as a rebuild does.
 - **What the panel draws over the page is followed by one frame loop** (2026-12-23, scour `panel.agent~b1` D53), which runs
-  while a subject is outlined, circles are on, or picking is armed with the pointer in the document, over the panel too:
+  while a subject is outlined, circles are on and the picked mix has one to draw, or picking is armed with the pointer in
+  the document, over the panel too:
   the panel can close or move away under a still pointer. Scroll and resize events and mix frames miss a page that lays
   out or animates with the mix paused. While picking, the app's `pick` runs each frame the panel is not under the pointer.
+  With no circle to draw, the loop stops and the overlay goes, and the frame or timer that lists a bounded voice starts
+  both again (2026-12-27, scour `panel.agent~b2` D68).
 - **Picking asks the page what is under the pointer's coordinates, for a move, a frame, and a click alike**
   (2026-12-23, scour `panel.protocol~b1` ids D27, D31). An event's own path is the capturing element while a pointer is
   captured. It still decides that a click belongs to the panel, and what a click with no pointer behind it picks.
