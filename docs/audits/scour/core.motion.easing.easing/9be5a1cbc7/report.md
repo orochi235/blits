@@ -1,11 +1,11 @@
 # core.motion.easing.easing: saturation
 
-Repeated blind reviews of the area `core.motion.easing.easing` (6 files, 828 lines) at the frozen commit
+Repeated blind reviews of the area `core.motion.easing.easing` (5 files, 828 lines) at the frozen commit
 `9be5a1cbc7`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D32 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.19. `skulkr scour report core.motion.easing.easing` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
+Stopped: D45 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr ledger report core.motion.easing.easing` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        8 |   2 |       41 |  16 |  13 |       49.8 |    8.8 |    17.0% | $0.32 |    $0.07 |     2.2 |
 |  10 | codex  |        7 |   2 |       43 |  17 |  11 |       54.8 |   11.8 |    17.5% | $0.32 |    $0.08 |     2.0 |
 |  11 | codex  |        7 |   1 |       44 |  15 |  14 |       51.3 |    7.3 |    13.6% | $0.32 |    $0.08 |     2.0 |
+|  12 | codex  |        6 |   6 |       50 |  21 |  14 |       64.4 |   14.4 |    18.9% | $0.38 |    $0.08 |     2.7 |
+|  13 | codex  |        7 |   2 |       52 |  18 |  19 |       59.9 |    7.9 |    14.4% | $0.39 |    $0.08 |     2.7 |
+|  14 | codex  |        8 |   3 |       55 |  21 |  14 |       69.6 |   14.6 |    16.7% | $0.42 |    $0.09 |     2.9 |
+|  15 | codex  |        6 |   2 |       57 |  23 |  14 |       74.6 |   17.6 |    17.6% | $0.30 |    $0.09 |     1.9 |
+|  16 | codex  |        7 |   1 |       58 |  22 |  16 |       72.2 |   14.2 |    15.8% | $0.35 |    $0.09 |     2.2 |
 
 ## Estimates
 
@@ -34,56 +39,70 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       16 |       18.0 |    2.0 |     8.8% |       – |
-| all sources | Chao2     |        11 |       44 |       11.0 |    7.3 |    13.6% |       – |
+| codex       | Chao2     |         5 |       14 |       23.8 |    9.8 |    18.0% |       – |
+| all sources | Chao2     |        16 |       58 |       16.0 |   14.2 |    15.8% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                  | where                                                   | first | codex | severity |
-|-----|-----------------------------------------------------------------------------------------|---------------------------------------------------------|------:|------:|----------|
-| D1  | Inherited object properties pass easing-name validation                                 | src/values/motion/easing/easing.ts:228 (curve)          |     1 |     3 | low      |
-| D2  | A small CSS linear start jump is interpreted as a finite slope                          | src/values/motion/easing/easing.ts:117 (startSlope)     |     1 |     1 | low      |
-| D3  | Inverting an owner remap misses the start of a final plateau                            | src/values/motion/easing/remap.ts:93 (ownTime)          |     1 |     3 | medium   |
-| D4  | An owner remap can pass validation while reversing its children's clock                 | src/values/motion/easing/remap.ts:43 (forward)          |     1 |     3 | medium   |
-| D5  | Bézier inversion can accept a point far from the requested output                       | src/values/motion/easing/easing.ts:58 (bezier)          |     1 |     2 | medium   |
-| D6  | A tween can report that it landed while its easing still has motion ahead               | src/values/motion/easing/tweened.ts:65 (eased)          |     1 |     3 | medium   |
-| D7  | Retrying a failed easing evaluation returns a stale sample                              | src/values/motion/easing/tweened.ts:27 (left)           |     1 |     3 | low      |
-| D8  | A frozen-before function patch cannot be read at negative voice time                    | src/values/motion/easing/velocity.ts:79 (fnRead)        |     1 |     2 | medium   |
-| D9  | A function patch's velocity method loses its receiver                                   | src/values/motion/easing/velocity.ts:112 (fnRead)       |     1 |     2 | low      |
-| D10 | A remapped function patch can report zero velocity while its elapsed time moves         | src/values/motion/easing/velocity.ts:91 (fnRead)        |     1 |     3 | medium   |
-| D11 | Copying a wave with a different depth channel leaves its declared writes stale          | src/values/motion/easing/wave.ts:102 (wave)             |     1 |     3 | medium   |
-| D12 | A stepped remap lends a velocity spike just before its jump                             | src/values/motion/easing/velocity.ts:126 (remapSlope)   |     1 |     1 | medium   |
-| D13 | An undefined optional wave depth produces NaN                                           | src/values/motion/easing/wave.ts:73 (planOf)            |     1 |     3 | medium   |
-| D14 | A CSS linear easing extrapolates a doubled first stop from the wrong side               | src/values/motion/easing/easing.ts:207 (linearCurve)    |     2 |     2 | medium   |
-| D15 | A steep continuous linear easing is treated as a jump during retargeting                | src/values/motion/easing/easing.ts:123 (startSlope)     |     2 |     1 | low      |
-| D16 | A function patch reports motion on the first frame of an end freeze                     | src/values/motion/easing/velocity.ts:89 (fnRead)        |     2 |     1 | medium   |
-| D17 | Latest-frame reads miss function patches running backward without a first pass          | src/values/motion/easing/velocity.ts:78 (fnRead)        |     3 |     1 | medium   |
-| D18 | A function-patch read loses shared keep state during initialization                     | src/values/motion/easing/velocity.ts:103 (fnRead)       |     3 |     1 | medium   |
-| D19 | Tween velocity spikes before a step that has yet to happen                              | src/values/motion/easing/tweened.ts:57 (eased)          |     3 |     1 | medium   |
-| D20 | A nested motion read turns off velocity for the outer tween                             | src/values/motion/easing/tweened.ts:14 (sloped)         |     4 |     2 | low      |
-| D21 | An explicit function-patch read throws before the voice meets its subject               | src/values/motion/easing/velocity.ts:103 (fnRead)       |     4 |     3 | medium   |
-| D22 | A function patch loses handle and tagged velocity reads while sharing subject records   | src/values/motion/easing/velocity.ts:79 (fnRead)        |     4 |     2 | medium   |
-| D23 | A stepped owner remap reports a running child clock on the approach to a jump           | src/values/motion/easing/remap.ts:119 (childSpeed)      |     5 |     2 | low      |
-| D24 | A second wave built from edited options keeps the first wave's depth                    | src/values/motion/easing/wave.ts:63 (planOf)            |     5 |     2 | low      |
-| D25 | An easing object can silently pick a different easing than its steps describe           | src/values/motion/easing/easing.ts:246 (curve)          |     5 |     2 | low      |
-| D26 | A velocity query reports motion before the subject's first frame                        | src/values/motion/easing/velocity.ts:36 (readOf)        |     5 |     1 | low      |
-| D27 | Named CSS easings skip the exact starting slope that identical Bézier objects use       | src/values/motion/easing/easing.ts:87 (named)           |     5 |     1 | low      |
-| D28 | Reading a function patch's velocity can change the kept state of the live subject       | src/values/motion/easing/velocity.ts:107 (fnRead)       |     6 |     1 | medium   |
-| D29 | A 22-step easing takes its fifteenth jump late                                          | src/values/motion/easing/easing.ts:175 (stepsCurve)     |     7 |     2 | medium   |
-| D30 | An owner rejects linear curves that only reverse outside its pass                       | src/values/motion/easing/monotone.ts:9 (forwardCurve)   |     7 |     3 | low      |
-| D31 | Owner clock speed reports movement on a flat segment near a corner                      | src/values/motion/easing/remap.ts:138 (childSpeed)      |     7 |     4 | medium   |
-| D32 | Tween velocity spikes before a jump in a linear easing                                  | src/values/motion/easing/tweened.ts:54 (eased)          |     7 |     5 | medium   |
-| D33 | Function patch velocity spikes before a jump in its remap                               | src/values/motion/easing/remap.ts:81 (remapSlope)       |     7 |     4 | medium   |
-| D34 | A remapped subject lends velocity after its own final pass                              | src/values/motion/easing/velocity.ts:130 (fnRead)       |     7 |     1 | medium   |
-| D35 | Explicit function reads before the first probe report a zero weight for a named subject | src/values/motion/easing/velocity.ts:146 (fnRead)       |     7 |     1 | low      |
-| D36 | A wave's accepted symbol depth silently produces no output                              | src/values/motion/easing/wave.ts:26 (WaveOptions.depth) |     7 |     3 | low      |
-| D37 | A wave's exposed options can disagree with the CPU plan and with a copy                 | src/values/motion/easing/wave.ts:114 (wave at)          |     7 |     2 | low      |
-| D38 | A backward remap inverse can return the entrance of a step plateau                      | src/values/motion/easing/remap.ts:109 (ownTime)         |     8 |     1 | medium   |
-| D39 | A velocity callback can overwrite the sampled vector value                              | src/values/motion/easing/velocity.ts:149 (fnRead)       |     8 |     4 | medium   |
-| D40 | Same-moment replacements lose a function patch's starting velocity                      | src/values/motion/easing/velocity.ts:65 (readOf)        |     9 |     2 | medium   |
-| D41 | A custom easing's steep finite start is treated as a jump                               | src/values/motion/easing/easing.ts:155 (startSlope)     |     9 |     2 | low      |
-| D42 | Owner validation rejects forward linear curves that contain an invisible duplicate stop | src/values/motion/easing/monotone.ts:10 (forwardCurve)  |    10 |     1 | low      |
-| D43 | A wave advertises a __proto__ write that its standalone callback omits                  | src/values/motion/easing/wave.ts:117 (wave)             |    10 |     2 | low      |
-| D44 | A stepped owner reports average clock speed exactly when its initial plateau starts     | src/values/motion/easing/remap.ts:131 (childSpeed)      |    11 |     1 | medium   |
+| id  | defect                                                                                   | where                                                   | first | codex | severity |
+|-----|------------------------------------------------------------------------------------------|---------------------------------------------------------|------:|------:|----------|
+| D1  | Inherited object properties pass easing-name validation                                  | src/values/motion/easing/easing.ts:228 (curve)          |     1 |     3 | low      |
+| D2  | A small CSS linear start jump is interpreted as a finite slope                           | src/values/motion/easing/easing.ts:117 (startSlope)     |     1 |     1 | low      |
+| D3  | Inverting an owner remap misses the start of a final plateau                             | src/values/motion/easing/remap.ts:93 (ownTime)          |     1 |     3 | medium   |
+| D4  | An owner remap can pass validation while reversing its children's clock                  | src/values/motion/easing/remap.ts:43 (forward)          |     1 |     3 | medium   |
+| D5  | Bézier inversion can accept a point far from the requested output                        | src/values/motion/easing/easing.ts:58 (bezier)          |     1 |     2 | medium   |
+| D6  | A tween can report that it landed while its easing still has motion ahead                | src/values/motion/easing/tweened.ts:65 (eased)          |     1 |     3 | medium   |
+| D7  | Retrying a failed easing evaluation returns a stale sample                               | src/values/motion/easing/tweened.ts:27 (left)           |     1 |     3 | low      |
+| D8  | A frozen-before function patch cannot be read at negative voice time                     | src/values/motion/easing/velocity.ts:79 (fnRead)        |     1 |     2 | medium   |
+| D9  | A function patch's velocity method loses its receiver                                    | src/values/motion/easing/velocity.ts:112 (fnRead)       |     1 |     2 | low      |
+| D10 | A remapped function patch can report zero velocity while its elapsed time moves          | src/values/motion/easing/velocity.ts:91 (fnRead)        |     1 |     3 | medium   |
+| D11 | Copying a wave with a different depth channel leaves its declared writes stale           | src/values/motion/easing/wave.ts:102 (wave)             |     1 |     3 | medium   |
+| D12 | A stepped remap lends a velocity spike just before its jump                              | src/values/motion/easing/velocity.ts:126 (remapSlope)   |     1 |     1 | medium   |
+| D13 | An undefined optional wave depth produces NaN                                            | src/values/motion/easing/wave.ts:73 (planOf)            |     1 |     3 | medium   |
+| D14 | A CSS linear easing extrapolates a doubled first stop from the wrong side                | src/values/motion/easing/easing.ts:207 (linearCurve)    |     2 |     2 | medium   |
+| D15 | A steep continuous linear easing is treated as a jump during retargeting                 | src/values/motion/easing/easing.ts:123 (startSlope)     |     2 |     1 | low      |
+| D16 | A function patch reports motion on the first frame of an end freeze                      | src/values/motion/easing/velocity.ts:89 (fnRead)        |     2 |     1 | medium   |
+| D17 | Latest-frame reads miss function patches running backward without a first pass           | src/values/motion/easing/velocity.ts:78 (fnRead)        |     3 |     1 | medium   |
+| D18 | A function-patch read loses shared keep state during initialization                      | src/values/motion/easing/velocity.ts:103 (fnRead)       |     3 |     1 | medium   |
+| D19 | Tween velocity spikes before a step that has yet to happen                               | src/values/motion/easing/tweened.ts:57 (eased)          |     3 |     1 | medium   |
+| D20 | A nested motion read turns off velocity for the outer tween                              | src/values/motion/easing/tweened.ts:14 (sloped)         |     4 |     2 | low      |
+| D21 | An explicit function-patch read throws before the voice meets its subject                | src/values/motion/easing/velocity.ts:103 (fnRead)       |     4 |     3 | medium   |
+| D22 | A function patch loses handle and tagged velocity reads while sharing subject records    | src/values/motion/easing/velocity.ts:79 (fnRead)        |     4 |     2 | medium   |
+| D23 | A stepped owner remap reports a running child clock on the approach to a jump            | src/values/motion/easing/remap.ts:119 (childSpeed)      |     5 |     2 | low      |
+| D24 | A second wave built from edited options keeps the first wave's depth                     | src/values/motion/easing/wave.ts:63 (planOf)            |     5 |     2 | low      |
+| D25 | An easing object can silently pick a different easing than its steps describe            | src/values/motion/easing/easing.ts:246 (curve)          |     5 |     2 | low      |
+| D26 | A velocity query reports motion before the subject's first frame                         | src/values/motion/easing/velocity.ts:36 (readOf)        |     5 |     1 | low      |
+| D27 | Named CSS easings skip the exact starting slope that identical Bézier objects use        | src/values/motion/easing/easing.ts:87 (named)           |     5 |     1 | low      |
+| D28 | Reading a function patch's velocity can change the kept state of the live subject        | src/values/motion/easing/velocity.ts:107 (fnRead)       |     6 |     1 | medium   |
+| D29 | A 22-step easing takes its fifteenth jump late                                           | src/values/motion/easing/easing.ts:175 (stepsCurve)     |     7 |     2 | medium   |
+| D30 | An owner rejects linear curves that only reverse outside its pass                        | src/values/motion/easing/monotone.ts:9 (forwardCurve)   |     7 |     3 | low      |
+| D31 | Owner clock speed reports movement on a flat segment near a corner                       | src/values/motion/easing/remap.ts:138 (childSpeed)      |     7 |     4 | medium   |
+| D32 | Tween velocity spikes before a jump in a linear easing                                   | src/values/motion/easing/tweened.ts:54 (eased)          |     7 |     5 | medium   |
+| D33 | Function patch velocity spikes before a jump in its remap                                | src/values/motion/easing/remap.ts:81 (remapSlope)       |     7 |     4 | medium   |
+| D34 | A remapped subject lends velocity after its own final pass                               | src/values/motion/easing/velocity.ts:130 (fnRead)       |     7 |     1 | medium   |
+| D35 | Explicit function reads before the first probe report a zero weight for a named subject  | src/values/motion/easing/velocity.ts:146 (fnRead)       |     7 |     1 | low      |
+| D36 | A wave's accepted symbol depth silently produces no output                               | src/values/motion/easing/wave.ts:26 (WaveOptions.depth) |     7 |     3 | low      |
+| D37 | A wave's exposed options can disagree with the CPU plan and with a copy                  | src/values/motion/easing/wave.ts:114 (wave at)          |     7 |     2 | low      |
+| D38 | A backward remap inverse can return the entrance of a step plateau                       | src/values/motion/easing/remap.ts:109 (ownTime)         |     8 |     1 | medium   |
+| D39 | A velocity callback can overwrite the sampled vector value                               | src/values/motion/easing/velocity.ts:149 (fnRead)       |     8 |     4 | medium   |
+| D40 | Same-moment replacements lose a function patch's starting velocity                       | src/values/motion/easing/velocity.ts:65 (readOf)        |     9 |     2 | medium   |
+| D41 | A custom easing's steep finite start is treated as a jump                                | src/values/motion/easing/easing.ts:155 (startSlope)     |     9 |     2 | low      |
+| D42 | Owner validation rejects forward linear curves that contain an invisible duplicate stop  | src/values/motion/easing/monotone.ts:10 (forwardCurve)  |    10 |     1 | low      |
+| D43 | A wave advertises a __proto__ write that its standalone callback omits                   | src/values/motion/easing/wave.ts:117 (wave)             |    10 |     2 | low      |
+| D44 | A stepped owner reports average clock speed exactly when its initial plateau starts      | src/values/motion/easing/remap.ts:131 (childSpeed)      |    11 |     1 | medium   |
+| D45 | A backward remapped voice reports zero velocity as it leaves its final endpoint          | src/values/motion/easing/velocity.ts:134 (fnRead)       |    12 |     5 | medium   |
+| D46 | Same-frame replacements miss a linear tween's starting velocity                          | src/values/motion/easing/velocity.ts:69 (readOf)        |    12 |     3 | medium   |
+| D47 | A tween read backward at its endpoint loses the incoming slope                           | src/values/motion/easing/tweened.ts:50 (eased)          |    12 |     5 | medium   |
+| D48 | Function easings ignore travel direction when measuring the slope at a corner            | src/values/motion/easing/easing.ts:176 (slopeAt)        |    12 |     5 | medium   |
+| D49 | A zero-length remap with a nonempty window holds its start indefinitely                  | src/values/motion/easing/remap.ts:34 (remapFor)         |    12 |     1 | medium   |
+| D50 | At a backward loop seam, a remapped velocity read mixes two passes                       | src/values/motion/easing/velocity.ts:158 (fnRead)       |    12 |     5 | medium   |
+| D51 | A jump in a custom remap reports a large velocity on a stationary plateau                | src/values/motion/easing/easing.ts:178 (slopeAt)        |    13 |     1 | medium   |
+| D52 | A pending tagged voice can make an otherwise unambiguous velocity query throw            | src/values/motion/easing/velocity.ts:268 (channelUnder) |    13 |     2 | medium   |
+| D53 | A one-pass source lookup wraps a playhead before the start into the end of the pass      | src/values/motion/easing/remap.ts:162 (sourceAt)        |    14 |     2 | medium   |
+| D54 | A stepped owner treats an immediate backward jump as a hold                              | src/values/motion/easing/remap.ts:142 (childStands)     |    14 |     1 | medium   |
+| D55 | A vertical custom easing can force a large wrong-way bend into a retarget                | src/values/motion/easing/easing.ts:147 (startSlope)     |    14 |     1 | medium   |
+| D56 | An owner can report that it reaches a step before its clock takes that step              | src/values/motion/easing/remap.ts:123 (ownTime)         |    15 |     1 | medium   |
+| D57 | A projected replacement motion read misses retargets already applied to its visible pose | src/values/motion/easing/velocity.ts:53 (readOf)        |    15 |     1 | medium   |
+| D58 | A velocity read gives callbacks the live patch state                                     | src/values/motion/easing/velocity.ts:147 (fnRead)       |    16 |     1 | medium   |

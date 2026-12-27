@@ -4,6 +4,8 @@
  "files": [
   "src/values/motion/laws/chain.ts",
   "src/values/motion/laws/changes.ts",
+  "src/values/motion/laws/laws.ts",
+  "src/values/motion/laws/solve.ts",
   "src/values/motion/laws/stretch.ts"
  ],
  "occasions": [
@@ -83,6 +85,30 @@
    "at": "2026-12-09T03:38:24.798Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5370062999999999,
+   "minutes": 3.6894,
+   "at": "2026-12-27T09:07:34.036Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3614322,
+   "minutes": 2.1538833333333334,
+   "at": "2026-12-27T09:09:45.759Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -451,13 +477,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     8,
+     9
     ]
    }
   },
@@ -785,6 +815,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.motion.laws.closed",
+    "id": "D42"
    }
   },
   {
@@ -809,6 +843,286 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.motion.laws.closed",
+    "id": "D43"
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Standalone drifts keep slow axes that cued drifts stop at release",
+   "where": "src/values/motion/laws/solve.ts:56 (solveSpring)",
+   "severity": "medium",
+   "scenario": "With stiffness and damping both zero, from and to [0, 0], velocity [0.05, 1] and settle 0.1, a cued spring zeros the first axis at release, but at 1000 ms the standalone run reports [0.05, 1].",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "function",
+   "cause": "standalone release bypasses drift velocity filtering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.closed",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "core.motion.laws.closed",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A solved spring can start moving after reporting that it landed",
+   "where": "src/values/motion/laws/solve.ts:65 (solveSpring)",
+   "severity": "medium",
+   "scenario": "With the default law, from [0.00009], to [0], and zero velocity, at(0) returns true and writes the target. At 50 ms the speed is about 0.00040, so at(50) returns false and writes a displaced value. A run documented as landed once at returns true can resume moving on the next keyframe.",
+   "fix": [
+    "src/values/motion/laws/closed.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "instantaneous settle test has no persistent landing time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.closed",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "core.motion.laws.closed",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D2",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A strongly overdamped spring can get a zero decay rate",
+   "where": "src/values/motion/laws/laws.ts:47 (springLaw)",
+   "severity": "low",
+   "scenario": "With stiffness 1, mass 1, damping 1e9, from [1] and to [0], zeta and sqrt(zeta squared minus one) both round to 5e8. The slow root becomes zero, so the displacement stays at 1 even at 1e12 ms, when it should have fallen to about exp(-1).",
+   "size": "function",
+   "cause": "cancellation in the slow overdamped root",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.closed",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D5",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.motion.laws",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "core.motion.laws.closed",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D6",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Computing the damping ratio can turn a critically damped spring into an undamped one",
+   "where": "src/values/motion/laws/laws.ts:40 (springLaw)",
+   "severity": "low",
+   "scenario": "With stiffness and mass both 1e200 and damping 2e200, the equation normalized by mass has stiffness 1 and damping 2 and is critically damped. k times m overflows, making zeta zero and producing an undamped cosine. With from [1] and to [0], at 1000 ms it gives cos(1) instead of 2/e.",
+   "size": "function",
+   "cause": "overflow in the unnormalized damping ratio",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.closed",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D6",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "core.motion.laws",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "core.motion.laws.closed",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D7",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A rounded sample can put the reported coast landing bound after the actual landing.",
+   "where": "src/values/motion/laws/solve.ts:73 (landsIn)",
+   "severity": "low",
+   "scenario": "Solve a coast from [1e16] with velocity [2], stiffness 0, mass 2, damping 1 and settle 1.5. At 500 ms its internal remaining distance is about 3.115, but reconstructing it from the rounded sample yields 4. landsIn reports about 1962 ms remaining even though at lands after about 1462 ms more.",
+   "fix": [
+    "src/values/motion/laws/closed.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "function",
+   "cause": "landing bound reconstructed from rounded world coordinates",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.closed",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.motion.laws.closed",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D13",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The pure spring sampler can skip the first settling window of a damped spring",
+   "where": "src/values/motion/laws/solve.ts:190 (landing)",
+   "severity": "medium",
+   "scenario": "Use `solveSpring({ from: [0], to: [0], velocity: [70], stiffness: 4900, damping: 0.14, settle: 1 })`. At 22.44 ms its displacement is about 0.9984 and its speed is below 0.1, so both are within settle. At the solver's 22 and 23 ms samples the speed magnitude is above 2. The energy bound has already fallen to zero and the 1 ms minimum step skips the window. Sampling at 22.44 ms reports a moving spring even though the first settling time has passed.",
+   "size": "design",
+   "cause": "fixed time steps across a non-monotone settle predicate",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "src/values/motion/laws/landing-bound.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "A duration callback can make a live change discard a stretch still needed by history",
+   "where": "src/values/motion/laws/changes.ts:363 (commit)",
+   "severity": "medium",
+   "scenario": "Probe a tween at its initial value 0 on a mix with history. Queue a set to 20 at voice time 100. When the tween releases that set, have its duration callback probe a second mix that has a moving patch and no history, on a subject not yet read in its current frame. The nested fold sets the shared horizon to Infinity. The outer commit then takes the fast path in insert and overwrites the initial stretch. Reading the outer tween at voice time 50 now returns 20 instead of the retained value 0.",
+   "fix": [
+    "src/engine/mix/probe.ts",
+    "src/engine/mix/aside.ts"
+   ],
+   "size": "function",
+   "cause": "nested reads overwrite the outer retention horizon",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Seeking back before a sleeping write woke can leave its set visible",
+   "where": "src/values/motion/laws/changes.ts:229 (cut)",
+   "severity": "medium",
+   "scenario": "On a mix with history and tape, hold a settled tween's voice at rate 0 while the mix clock advances. At mix time 100, read inert as true and call `p.set(a, 20)` on a subject whose value is 0. Sync to 200 and probe so the set lands at the same voice time the voice held at 100. A historical projection of 100 excludes the set using its wake frame, but seeking to 100 keeps the landed stretch because cut only checks the authoring frame. The next live probe can show 20 at the pre-wake position.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "design",
+   "cause": "rewind treats the authoring frame as the release frame",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Replaying a retarget can lose the tween duration used on the original frame",
+   "where": "src/values/motion/laws/changes.ts:326 (released)",
+   "severity": "medium",
+   "scenario": "On a taped mix, use a linear tween with a duration callback backed by a host setting. Retarget from 0 to 100 while that setting is 100 ms, commit the change, and probe 50 ms into it to get 50. Set the host setting to 200 ms, seek back before the retarget, and replay it. The original release stores 100 on the live change, but the tape records a separate change without that answer. When the tape recreates the release, it can use 200 ms and show 25 at the same position.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "function",
+   "cause": "recorded motion change misses the resolved duration",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
    }
   }
  ],
@@ -819,7 +1133,7 @@
   "after": 0
  },
  "lines": 610,
- "reviewAt": "98696809d569ec8614b6a763c5ff7551b1a55662",
+ "reviewAt": "775435c6dc98c57b1b3a37aaa248b887abd9f8e3",
  "fixMoves": [
   {
    "run": 131,
@@ -834,6 +1148,33 @@
    "from": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
    "to": "98696809d569ec8614b6a763c5ff7551b1a55662",
    "changed": true
+  },
+  {
+   "run": 375,
+   "after": 7,
+   "from": "98696809d569ec8614b6a763c5ff7551b1a55662",
+   "to": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
+   "to": "2ab79df43dca8199fbd532a6a12dc98d2ddcf7b6",
+   "kept": 0.972,
+   "gained": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "2ab79df43dca8199fbd532a6a12dc98d2ddcf7b6",
+   "to": "775435c6dc98c57b1b3a37aaa248b887abd9f8e3",
+   "changed": false
   }
  ]
 }

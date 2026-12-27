@@ -6,8 +6,7 @@
   "src/values/motion/easing/monotone.ts",
   "src/values/motion/easing/remap.ts",
   "src/values/motion/easing/tweened.ts",
-  "src/values/motion/easing/velocity.ts",
-  "src/values/motion/easing/wave.ts"
+  "src/values/motion/easing/velocity.ts"
  ],
  "occasions": [
   {
@@ -127,6 +126,66 @@
    "costUsd": 0.31925079999999995,
    "minutes": 2.001516666666667,
    "at": "2026-12-23T01:31:40.899Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3834068,
+   "minutes": 2.7087999999999997,
+   "at": "2026-12-27T09:25:19.100Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.38852699999999996,
+   "minutes": 2.6832333333333334,
+   "at": "2026-12-27T09:28:02.184Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4169262,
+   "minutes": 2.9286666666666665,
+   "at": "2026-12-27T09:31:02.914Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.2969754,
+   "minutes": 1.8863333333333332,
+   "at": "2026-12-27T09:32:58.911Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.34758890000000003,
+   "minutes": 2.239183333333333,
+   "at": "2026-12-27T09:35:17.261Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
   }
@@ -1149,10 +1208,322 @@
      11
     ]
    }
+  },
+  {
+   "id": "D45",
+   "claim": "A backward remapped voice reports zero velocity as it leaves its final endpoint",
+   "where": "src/values/motion/easing/velocity.ts:134 (fnRead)",
+   "severity": "medium",
+   "scenario": "Cue a 1000 ms function patch with a linear position and constant velocity callback, a remap with window [0, 1000], and a negative rate. At its initial endpoint (voice time 1000 ms) the position immediately proceeds into the pass, but the handle reports zero velocity and a same-frame replacement inherits no motion.",
+   "size": "function",
+   "cause": "the end hold test is inclusive regardless of travel direction",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Same-frame replacements miss a linear tween's starting velocity",
+   "where": "src/values/motion/easing/velocity.ts:69 (readOf)",
+   "severity": "medium",
+   "scenario": "Cue a tagged 1000 ms linear tween from 0 to 100, then cue a glide that replaces the tag before the first probe. The unframed path lends the first segment's stored v0, which is zero for a tween. Probing first and then replacing at the same clock time lends 100 units/s because the read evaluates the easing slope.",
+   "size": "function",
+   "cause": "the unframed motion path returns stored initial conditions instead of sampling the law",
+   "confidence": "sure",
+   "recurs": "D40",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A tween read backward at its endpoint loses the incoming slope",
+   "where": "src/values/motion/easing/tweened.ts:50 (eased)",
+   "severity": "medium",
+   "scenario": "Run a 1000 ms linear tween from 0 to 100 through its endpoint and set its handle rate to -1. At voice time 1000 ms the read gives velocity 0, even though it is departing into the segment whose read at 999 ms gives 100 units/s of voice time. The handle already selects the backward side at interior corners.",
+   "size": "line",
+   "cause": "the final slope gate ignores the direction of travel",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Function easings ignore travel direction when measuring the slope at a corner",
+   "where": "src/values/motion/easing/easing.ts:176 (slopeAt)",
+   "severity": "medium",
+   "scenario": "Use a 1000 ms tween from 0 to 100 with easing u => Math.max(0, 2 * u - 1). At 500 ms the handle reports 100 units/s in either direction because the difference straddles the corner. The departing slope gives 200 units/s forward and 0 backward, as it does for the equivalent linear-point easing. With the same function on an owner's remap, reversing at 500 ms also makes childStands report motion as the child clock enters the hold.",
+   "size": "function",
+   "cause": "the numerical derivative samples both sides regardless of direction",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A zero-length remap with a nonempty window holds its start indefinitely",
+   "where": "src/values/motion/easing/remap.ts:34 (remapFor)",
+   "severity": "medium",
+   "scenario": "Cue a finite function patch with remap window [200, 600] and length 0 to traverse that window immediately. The remap accepts the two different source endpoints, but the engine treats its zero duration as endless and phaseOf always returns 0. The voice keeps reading 200 ms and never completes its pass. The configuration should either take the voice to 600 ms immediately or be refused if zero length is reserved for stationary windows.",
+   "size": "function",
+   "cause": "a moving remap accepts the duration sentinel for an unbounded, unphased patch",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "At a backward loop seam, a remapped velocity read mixes two passes",
+   "where": "src/values/motion/easing/velocity.ts:158 (fnRead)",
+   "severity": "medium",
+   "scenario": "Loop a 1000 ms function patch with x = 100 × phase² and velocity x = 200 × phase under a straight remap of [0, 1000]. Read at 1000 ms while running backward. fnRead selects the preceding pass's end for the remap's slope, but calls the patch's velocity at phase 0 in the next pass. It reports zero instead of the 200 units/s of voice time on the side playback enters, after excluding the seam's position jump.",
+   "fix": [
+    "src/engine/voice/sample-setting.ts"
+   ],
+   "size": "function",
+   "cause": "the departure-side phase is applied to the remap derivative only",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A jump in a custom remap reports a large velocity on a stationary plateau",
+   "where": "src/values/motion/easing/easing.ts:178 (slopeAt)",
+   "severity": "medium",
+   "scenario": "Use `u => u === 1 ? 1 : u >= 0.5 ? 0.5 : 0` as a remap on a 1000 ms linear function patch. At elapsed 500 it has jumped to the middle of the window and stands there. The centered difference includes the half-window jump, so the velocity read is 2500 times the source velocity instead of zero. The equivalent `{ steps: 2 }` reports zero.",
+   "size": "function",
+   "cause": "finite difference counts a discontinuity as movement",
+   "confidence": "sure",
+   "recurs": "D33",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A pending tagged voice can make an otherwise unambiguous velocity query throw",
+   "where": "src/values/motion/easing/velocity.ts:268 (channelUnder)",
+   "severity": "medium",
+   "scenario": "Play a tagged spring on x and cue a second spring on y with the same tag and a start one second ahead. After probing the first spring, ask `mix.velocity(subject, { tag })` before the second starts. The y voice cannot lend yet, but inference sees both declarations and throws. An explicit x query returns the only velocity available.",
+   "size": "function",
+   "cause": "channel inference uses declared writes before checking whether the subject is playing",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A one-pass source lookup wraps a playhead before the start into the end of the pass",
+   "where": "src/values/motion/easing/remap.ts:162 (sourceAt)",
+   "severity": "medium",
+   "scenario": "A timeline scrubbing a one-pass cue calls `sourceAt({ window: [200, 600] }, -100, 1000)`. It gets 500, although a negative elapsed time is before the cue. The equivalent voice with `freeze: 'before'` holds source time 200. Negative wrapping belongs to a backward loop with no first pass.",
+   "size": "design",
+   "cause": "unconditionally uses phase calculation for time before the first pass",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A stepped owner treats an immediate backward jump as a hold",
+   "where": "src/values/motion/easing/remap.ts:142 (childStands)",
+   "severity": "medium",
+   "scenario": "Give an owner a 0–1000 ms window with `steps: 2`, seek it to 1000 ms, turn it backward, and cue a child at source time 1000. The owner reads 1000 at that instant and 500 immediately after. The step's zero slope makes the owner appear stationary to the start check, so the child can start on a boundary the owner is already leaving. A child at the boundary of the equivalent continuous clock stays pending.",
+   "size": "function",
+   "cause": "zero local slope is treated as a hold even at a jump in the direction of travel",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A vertical custom easing can force a large wrong-way bend into a retarget",
+   "where": "src/values/motion/easing/easing.ts:147 (startSlope)",
+   "severity": "medium",
+   "scenario": "Retarget a stationary value from 0 to 100 with a `from: 'current'` keyframe easing `u => 0.01 * Math.sqrt(u) + 0.99 * u`. The easing rises throughout and has a vertical start. Its first sample is below the threshold for checking a vertical start, so blits estimates a finite slope of about 317. The retarget bend then pushes the value thousands of units below 0 in the first half instead of leaving the rising easing unbent.",
+   "size": "function",
+   "cause": "absolute sample threshold hides vertical starts with a small coefficient",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "An owner can report that it reaches a step before its clock takes that step",
+   "where": "src/values/motion/easing/remap.ts:123 (ownTime)",
+   "severity": "medium",
+   "scenario": "Give an owner a 100 ms window from 0 to 100 and `curve: { steps: 3 }`. Put a child start at source time `(1 / 3) * 100`. The forward inverse finds phase `1 / 3` and converts it to 33.33333333333333 ms. At that owner time, dividing by 100 gives 0.33333333333333326, below the step, so the child's clock still reads zero. The reported forward crossing should land at the first owner time that actually reaches the step.",
+   "size": "function",
+   "cause": "inverse brackets phase before rounding back to owner time",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A projected replacement motion read misses retargets already applied to its visible pose",
+   "where": "src/values/motion/easing/velocity.ts:53 (readOf)",
+   "severity": "medium",
+   "scenario": "Project ahead across a scheduled spring replacement that takes a velocity from the outgoing voice, and across a later recorded timed retarget of that spring. A callback in the projection that reads the replacement handle gets the spring's initial stretch and its old goal. Sampling that same replacement for the mix goes through `sampleThen`, which applies the due changes from `reading.ahead` before evaluating it.",
+   "size": "function",
+   "cause": "projected read evaluates a freshly constructed initial segment",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A velocity read gives callbacks the live patch state",
+   "where": "src/values/motion/easing/velocity.ts:147 (fnRead)",
+   "severity": "medium",
+   "scenario": "Give a patch plain per-subject state with a scratch array it fills and returns from `at`. After probing at 100 ms, explicitly read the handle at 300 ms. The other-time sample writes its pose into the live state's scratch array. Copying the returned value before calling `velocity` protects the read result, but the state and any live delta sharing that array have already changed. A read at another time should use a copy of the subject state, including when the patch supplies its own `clone`.",
+   "size": "function",
+   "cause": "read settings alias the held subject state",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "lines": 828,
- "reviewAt": "6c60aee26638b99936e402d15494b3aaa4acdd37",
+ "reviewAt": "419fb5dbb7ed697714cfbce69333b86fcc6c90a5",
  "fixMoves": [
   {
    "run": 52,
@@ -1167,6 +1538,13 @@
    "from": "5ca99c034f97115d76443cc7b212f8fcc83f2892",
    "to": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
    "changed": true
+  },
+  {
+   "run": 508,
+   "after": 11,
+   "from": "6c60aee26638b99936e402d15494b3aaa4acdd37",
+   "to": "f1e44fd999f3912de114d08e28df871d87290862",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1176,6 +1554,23 @@
    "to": "6c60aee26638b99936e402d15494b3aaa4acdd37",
    "kept": 0.886,
    "gained": 1
+  },
+  {
+   "after": 11,
+   "from": "f1e44fd999f3912de114d08e28df871d87290862",
+   "to": "419fb5dbb7ed697714cfbce69333b86fcc6c90a5",
+   "kept": 0.973
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D32",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "f1e44fd999f3912de114d08e28df871d87290862",
+   "to": "f1e44fd999f3912de114d08e28df871d87290862",
+   "changed": false
   }
  ]
 }

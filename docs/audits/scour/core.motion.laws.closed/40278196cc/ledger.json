@@ -6,8 +6,7 @@
   "src/values/motion/laws/coast.ts",
   "src/values/motion/laws/forms.ts",
   "src/values/motion/laws/landing-bound.ts",
-  "src/values/motion/laws/laws.ts",
-  "src/values/motion/laws/solve.ts"
+  "src/values/motion/laws/spaces.ts"
  ],
  "occasions": [
   {
@@ -174,6 +173,54 @@
    "at": "2026-12-23T04:36:00.633Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.31893360000000004,
+   "minutes": 2.4809666666666668,
+   "at": "2026-12-27T05:28:31.027Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3771154,
+   "minutes": 2.826566666666667,
+   "at": "2026-12-27T05:31:25.470Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3042202,
+   "minutes": 2.263,
+   "at": "2026-12-27T05:33:46.550Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.2762365,
+   "minutes": 1.94295,
+   "at": "2026-12-27T05:35:47.117Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -206,6 +253,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.motion.laws.changes",
+    "id": "D29"
    }
   },
   {
@@ -238,6 +289,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.motion.laws.changes",
+    "id": "D30"
    }
   },
   {
@@ -344,7 +399,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.motion.laws.changes",
+    "id": "D31"
+   }
   },
   {
    "id": "D6",
@@ -379,7 +438,11 @@
      ]
     }
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.motion.laws.changes",
+    "id": "D32"
+   }
   },
   {
    "id": "D7",
@@ -578,6 +641,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.motion.laws.changes",
+    "id": "D33"
    }
   },
   {
@@ -1276,6 +1343,184 @@
      14
     ]
    }
+  },
+  {
+   "id": "D42",
+   "claim": "An ink member disables motion spaces for its entire vector",
+   "where": "src/values/motion/laws/spaces.ts:111 (spaceOf)",
+   "severity": "medium",
+   "scenario": "Put ink() and quat() in vec([ink(), quat()]) and cue a spring from one valid nine-number pose to another. The ink member has five stored axes but resolves to four-axis HUE, so spaceOfMembers returns undefined for the whole vector. The spring then interpolates the quaternion components on straight axes. Halfway between [0, 0, 0, 1] and [0, 0, 1, 0] that can produce [0, 0, 0.5, 0.5], which is not a unit rotation, and the ink member also loses hue interpolation.",
+   "fix": [
+    "src/values/color/lch.ts",
+    "src/engine/fold/vec/memberspace.ts"
+   ],
+   "size": "design",
+   "cause": "standalone ink patch arity reused as packed member arity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.changes",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.closed",
+     "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+     "id": "D4",
+     "sightings": [
+      1
+     ],
+     "from": {
+      "area": "core.motion.laws",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D4",
+      "sightings": [],
+      "from": {
+       "area": "core.motion.laws.closed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D4",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A cached nested vector space can drop its contribution to length settling when the space is copied",
+   "where": "src/values/motion/laws/spaces.ts:132 (spaceOf)",
+   "severity": "low",
+   "scenario": "With two installed copies of blits, use copy A to cue a motion on an inner `vec(quat(), sum())`, populating the shared space cache. Then use copy B to cue a length-settled spring on `vec(inner, sum())` with the quaternion unchanged, each scalar 0.8 from its goal, zero initial velocity and settle 1. Copy B reads A's cached inner space but its own member-space table cannot flatten that space. The nested solver ignores the parent's residual accumulator and settles independently. The parent sees only its outer scalar's residual and snaps at release, although the joint distance is about 1.13 and exceeds settle. Constructing both spaces in one copy includes both residuals.",
+   "fix": [
+    "src/engine/fold/vec/memberspace.ts"
+   ],
+   "size": "design",
+   "cause": "shared space cache paired with copy-local decomposition metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.changes",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.closed",
+     "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+     "id": "D38",
+     "sightings": [
+      8,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A reflected glide can report its incoming velocity at a wall it has already reached",
+   "where": "src/values/motion/laws/closed.ts:327 (reflected)",
+   "severity": "low",
+   "scenario": "Give a glide `from: 0.3125`, `velocity: 1`, `ms: 1000`, `bounds: [0, 0.3125]`, `edge: { reflect: 0.625 }`, and `settle: 0`. It bounces at the upper edge at release. Read at `1000 * Math.log(2)` ms. The post-bounce coast has traveled exactly the width in the solver's arithmetic, but the logarithmic crossing count is 0.9999999999999999 and floors to zero. The result is at the lower edge with velocity -0.3125. It should have turned and have velocity +0.1953125, consistent with the first-impact and perfect-reflection branches at equality. A push that takes this velocity can continue in the wrong direction.",
+   "fix": [
+    "src/values/motion/laws/closed.ts"
+   ],
+   "size": "function",
+   "cause": "flooring a rounded logarithmic impact count without checking the reconstructed crossing",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The undamped axis solver rejects a reachable settling phase at the threshold",
+   "where": "src/values/motion/laws/landing-bound.ts:89 (stillPhase)",
+   "severity": "low",
+   "scenario": "Call `solveSpring({ from: [-8], to: [0], velocity: [-0.5], stiffness: 0.0625, damping: 0, settle: 2 })`. Its axis can reach position -2 and velocity +2 together near 6283.185307179587 ms. At that time the closed form in doubles gives position about -1.9999999999999987 and speed 2, so both pass settle. The analytic solver reports `landsIn(0) === Infinity` and never lands because its independently rounded `acos` and `asin` endpoints differ by one ulp in the wrong order. This is a rejection by the analytic phase calculation, independent of the earlier ruling about a millisecond sampler skipping a window.",
+   "fix": [
+    "src/values/motion/laws/landing-bound.ts"
+   ],
+   "size": "function",
+   "cause": "independently rounded endpoints invert a coincident phase window",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Length settling can reject an undamped spring that reaches both thresholds",
+   "where": "src/values/motion/laws/landing-bound.ts:159 (stillLengthPhase)",
+   "severity": "low",
+   "scenario": "Call `solveSpring({ from: [-15], to: [0], velocity: [-15], stiffness: 9, damping: 0, settle: 15, settleBy: 'length' })`. Around 214.50036959776142 ms its closed-form position is -15 and speed is about 14.999999999999995, so both lengths satisfy settle. The analytic length solver instead returns Infinity because its scaled squared-speed lower bound rounds to 0.4444444444444445 and its squared-position upper bound rounds to 0.4444444444444444. This rejects a phase that the closed form accepts before any time sampling is involved.",
+   "fix": [
+    "src/values/motion/laws/landing-bound.ts"
+   ],
+   "size": "function",
+   "cause": "rounding in the scaled energy comparison inverts coincident limits",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Two copies of blits disagree on the motion space of the same ink channel",
+   "where": "src/values/motion/laws/spaces.ts:132 (spaceOf)",
+   "severity": "medium",
+   "scenario": "Use one `ink()` channel in the kits of two same-release module graphs, as supported by the copy interoperability tests. Cue the same ink spring on both mixes for disjoint subjects while the first voice is playing. Both graphs recognize the channel's hue lerp through the shared registry, but `spaceOf` returns each graph's own unregistered `HUE` object. The second cue fails the space compatibility check even though the channel and its arithmetic are identical. Equivalent packed ink members built by different copies have the same problem with `PACKED_INK` identity.",
+   "fix": [
+    "src/values/motion/laws/spaces.ts"
+   ],
+   "size": "design",
+   "cause": "hue solvers have module-local identities in cross-copy compatibility checks",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
   }
  ],
  "carried": {
@@ -1285,7 +1530,7 @@
   "after": 0
  },
  "lines": 825,
- "reviewAt": "3c7b9d26e7dd05f240b85f48af2afa90cb3f092a",
+ "reviewAt": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
  "fixMoves": [
   {
    "run": 84,
@@ -1306,6 +1551,13 @@
    "after": 11,
    "from": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
    "to": "e14e45776024952f38ad8a515f7965a45ba42c04",
+   "changed": true
+  },
+  {
+   "run": 529,
+   "after": 15,
+   "from": "3c7b9d26e7dd05f240b85f48af2afa90cb3f092a",
+   "to": "20d4ffd2664a4b7541cd0bc3c73727b46b816792",
    "changed": true
   }
  ],
@@ -1355,6 +1607,12 @@
    "kept": 0.989,
    "gained": 3,
    "lost": 1
+  },
+  {
+   "after": 15,
+   "from": "20d4ffd2664a4b7541cd0bc3c73727b46b816792",
+   "to": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+   "kept": 1
   }
  ]
 }

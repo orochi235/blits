@@ -1,11 +1,11 @@
 # core.motion.laws.changes: saturation
 
-Repeated blind reviews of the area `core.motion.laws.changes` (3 files, 610 lines) at the frozen commit
+Repeated blind reviews of the area `core.motion.laws.changes` (5 files, 610 lines) at the frozen commit
 `40278196cc`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.90. `skulkr scour report core.motion.laws.changes` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.32. `skulkr ledger report core.motion.laws.changes` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -22,6 +22,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   5 | codex  |        6 |   4 |       14 |   7 |   4 |       18.9 |    4.9 |    22.7% | $0.65 |    $0.13 |     3.4 |
 |   6 | codex  |        4 |   1 |       15 |   8 |   2 |       28.3 |   13.3 |    26.0% | $0.41 |    $0.15 |     2.0 |
 |   7 | codex  |        5 |   0 |       15 |   4 |   6 |       16.1 |    1.1 |     8.1% | $0.50 |    $0.18 |     3.2 |
+|   8 | codex  |        4 |   3 |       18 |   7 |   6 |       21.6 |    3.6 |    15.2% | $0.54 |    $0.18 |     3.7 |
+|   9 | codex  |        3 |   1 |       19 |   7 |   7 |       22.1 |    3.1 |    14.0% | $0.36 |    $0.19 |     2.2 |
 
 ## Estimates
 
@@ -30,7 +32,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         7 |       15 |        7.0 |    1.1 |     8.1% |       – |
+| codex       | Chao2     |         2 |        5 |        6.1 |    1.1 |    18.4% |       – |
+| all sources | Chao2     |         9 |       19 |        9.0 |    3.1 |    14.0% |       – |
 
 ## Defects
 
@@ -51,7 +54,7 @@ Each source's column counts the occasions that found the defect.
 | D11 | Inserting a change late leaves later stretches based on the superseded motion.                              | src/values/motion/laws/changes.ts:290 (insert)        |     – |     0 | medium   |
 | D12 | A failed backdated release leaves a partially rebuilt run                                                   | src/values/motion/laws/changes.ts:325 (commit)        |     1 |     3 | medium   |
 | D13 | A change before voice time zero is replaced by the original stretch at zero                                 | src/values/motion/laws/changes.ts:355 (insert)        |     1 |     2 | medium   |
-| D14 | A sleeping change and an explicit change at its wake run in opposite orders in preview and live             | src/values/motion/laws/chain.ts:51 (dueBy)            |     1 |     3 | medium   |
+| D14 | A sleeping change and an explicit change at its wake run in opposite orders in preview and live             | src/values/motion/laws/chain.ts:51 (dueBy)            |     1 |     5 | medium   |
 | D15 | A first-read change compares the mix clock with the subject's voice clock                                   | src/values/motion/laws/chain.ts:48 (dueBy)            |     1 |     2 | medium   |
 | D16 | A release callback can cause commit to discard a different queued change                                    | src/values/motion/laws/changes.ts:325 (commit)        |     1 |     4 | medium   |
 | D17 | A backdated change can permanently alter a stretch that must survive a rewind.                              | src/values/motion/laws/changes.ts:358 (insert)        |     2 |     1 | medium   |
@@ -66,3 +69,12 @@ Each source's column counts the occasions that found the defect.
 | D26 | An explicit motion read makes a first-read change due before the point where the live run would release it  | src/values/motion/laws/chain.ts:63 (dueBy)            |     6 |     1 | medium   |
 | D27 | An ink member disables motion spaces for its entire vector                                                  | src/values/motion/laws/spaces.ts:111 (spaceOf)        |     – |     0 | medium   |
 | D28 | A cached nested vector space can drop its contribution to length settling when the space is copied          | src/values/motion/laws/spaces.ts:132 (spaceOf)        |     – |     0 | low      |
+| D29 | Standalone drifts keep slow axes that cued drifts stop at release                                           | src/values/motion/laws/solve.ts:56 (solveSpring)      |     – |     0 | medium   |
+| D30 | A solved spring can start moving after reporting that it landed                                             | src/values/motion/laws/solve.ts:65 (solveSpring)      |     – |     0 | medium   |
+| D31 | A strongly overdamped spring can get a zero decay rate                                                      | src/values/motion/laws/laws.ts:47 (springLaw)         |     – |     0 | low      |
+| D32 | Computing the damping ratio can turn a critically damped spring into an undamped one                        | src/values/motion/laws/laws.ts:40 (springLaw)         |     – |     0 | low      |
+| D33 | A rounded sample can put the reported coast landing bound after the actual landing.                         | src/values/motion/laws/solve.ts:73 (landsIn)          |     – |     0 | low      |
+| D34 | The pure spring sampler can skip the first settling window of a damped spring                               | src/values/motion/laws/solve.ts:190 (landing)         |     8 |     2 | medium   |
+| D35 | A duration callback can make a live change discard a stretch still needed by history                        | src/values/motion/laws/changes.ts:363 (commit)        |     8 |     1 | medium   |
+| D36 | Seeking back before a sleeping write woke can leave its set visible                                         | src/values/motion/laws/changes.ts:229 (cut)           |     8 |     1 | medium   |
+| D37 | Replaying a retarget can lose the tween duration used on the original frame                                 | src/values/motion/laws/changes.ts:326 (released)      |     9 |     1 | medium   |
