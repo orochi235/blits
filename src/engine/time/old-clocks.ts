@@ -79,11 +79,11 @@ export function stintsGiven(
   const after: Earlier[] = [];
   for (let e = c.later ?? null; e !== null; e = e.prev) after.push(e);
   if (before.length + after.length === 0) return null;
-  const written = log === null ? NONE : datesOf(log);
+  const written = log === null ? null : datesOf(log);
   let since = Number.NEGATIVE_INFINITY;
   const stints = [...before, c, ...after].map((e, n): Stint => {
     // One no controls date goes by the order alone, with the one before it.
-    since = Math.max(since, written.get(keyOf(e)) ?? Number.NEGATIVE_INFINITY);
+    since = Math.max(since, written?.get(keyOf(e)) ?? Number.NEGATIVE_INFINITY);
     return {
       ...standingOf({ ...e, rebuilds: e.rebuilds ?? c.rebuilds }),
       from: n === 0 ? Number.NEGATIVE_INFINITY : clockBoundary(e),
@@ -100,8 +100,6 @@ export function stintsGiven(
 function keyOf({ anchorNow, clockSince, anchorElapsed, rate, ramp }: Clock): string {
   return [anchorNow, clockSince, anchorElapsed, rate, ramp?.from, ramp?.to, ramp?.over].join();
 }
-
-const NONE: ReadonlyMap<string, number> = new Map();
 
 /**
  * Kept for each log, as every read back takes controls from one. An old store's all come first in it,

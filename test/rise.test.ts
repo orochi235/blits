@@ -232,7 +232,12 @@ describe.each([{ lanes: false }, { lanes: true }])(
 
     it('reads the same from a store, the voice still playing or gone', async () => {
       const store = memoryStore();
-      const spec = { as: { kind: 'flat', data: null }, patch: flat, loop: true, fade: { in: 500, out: 200 } };
+      const spec = {
+        as: { kind: 'flat', data: null },
+        patch: flat,
+        loop: true,
+        fade: { in: 500, out: 200 },
+      };
       const m = mix<number, Pose>(K, {
         lanes,
         history: { ms: 100, tape, store, revive: () => spec },
