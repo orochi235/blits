@@ -129,6 +129,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   velocity there.** The later cue wrote over what the earlier had taken, so a voice started without the speed of the one it replaced.
   Two parts of one arc did this as two cues did. Give each a patch of its own.
 
+- **A retarget under a function easing that leaves 0 vertically by a little stays unbent.** One such as `0.01 * Math.sqrt(u) + 0.99 * u` was
+  taken to start at a slope of a few hundred, and the bend to match it threw the value thousands of units the wrong way.
+
 ## 3.1.1
 
 ### Fixed

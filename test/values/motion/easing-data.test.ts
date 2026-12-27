@@ -127,6 +127,12 @@ it('tells a function’s steep start from a jump or a vertical one', () => {
   expect(startSlope((u) => (u > 0 ? -0.5 : 0))).toBe(-Infinity);
   expect(startSlope(Math.sqrt)).toBe(Infinity);
   expect(startSlope((u) => -Math.sqrt(u))).toBe(-Infinity);
+  for (const k of [0.01, 1e-4, -0.01])
+    expect(startSlope((u) => k * Math.sqrt(u) + (1 - k) * u), `${k}`).toBe(k * Infinity);
+  for (const k of [0, 0.001, 1, 999, 1001, 50_000])
+    expect(startSlope((u) => k * u), `${k}`).toBeCloseTo(k, 6);
+  // Only rounding at 0.
+  expect(startSlope((u) => u * u + 2e-16)).toBeCloseTo(0, 6);
 });
 
 it('solves a Bézier near its vertical endpoint rather than accepting small input error', () => {

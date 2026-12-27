@@ -140,19 +140,25 @@ function bezierStart(x1: number, y1: number, x2: number, y2: number): number {
   return 1;
 }
 
+/** What an easing's own arithmetic may leave where it means 0. */
+const NOISE = 8 * Number.EPSILON;
+
 /**
  * How fast a curve leaves 0, for bending a retarget to the speed the subject had: an infinity, of
- * the jump's sign, where the curve jumps or leaves vertically, so no finite bend can match it.
+ * the jump's sign, where the curve jumps or leaves vertically, so no finite bend can match it. A
+ * plain function's is worked out once, since a retarget asks every frame.
  */
 export function startSlope(c: Curve): number {
   const known = starts.get(c);
   if (known !== undefined) return known;
   const v = c(1e-9);
-  // One reading cannot tell a steep start from a jump, so past a slope of 1000 a second is taken
-  // nearer 0. A slope's shrinks with the distance; a jump's stays put, and a vertical start's
-  // shrinks more slowly.
-  if (Math.abs(v) > 1e-6 && c(1e-12) / v > 1.2e-3) return Math.sign(v) * Number.POSITIVE_INFINITY;
-  return v / 1e-9;
+  // One reading cannot tell a steep start from a jump, so a second is taken nearer 0. A slope's
+  // shrinks with the distance; a jump's stays put, and a vertical start's shrinks more slowly.
+  const near = c(1e-12) * Math.sign(v);
+  const slope =
+    near > 1.2e-3 * Math.abs(v) + NOISE ? Math.sign(v) * Number.POSITIVE_INFINITY : v / 1e-9;
+  starts.set(c, slope);
+  return slope;
 }
 
 /** How far a curve known only as a function, or a bezier, is read either side of a point for its slope there. */
