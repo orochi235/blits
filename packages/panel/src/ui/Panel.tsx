@@ -143,7 +143,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
 
   if (!open)
     return (
-      <div ref={ref} className="bp-pill" style={style} onPointerDown={drag}>
+      <div ref={ref} popover="manual" className="bp-pill" style={style} onPointerDown={drag}>
         <span className="bp-name" title={mix?.name}>
           {mix?.name ?? 'blits'}
         </span>
@@ -164,6 +164,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   return (
     <div
       ref={docked ? undefined : ref}
+      popover={docked ? undefined : 'manual'}
       className={docked ? 'bp-window bp-docked' : 'bp-window'}
       style={docked ? undefined : style}
     >

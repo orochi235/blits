@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { enterTopLayer, raiseOverlays } from '../overlay.js';
 
 const PLACE = 'blits-panel:place';
 
@@ -75,8 +76,9 @@ export function onScreen(x: number, y: number, size: Size, view: View): Point {
 }
 
 /**
- * Where the block that `el`'s `left` and `top` count from sits in the viewport: its corner, unless
- * an ancestor's transform, filter or containment makes that ancestor the block.
+ * Where the block that `el`'s `left` and `top` count from sits in the viewport, in a browser without
+ * popovers: its corner, unless an ancestor's transform, filter or containment makes that ancestor the
+ * block. A scale is not undone.
  */
 function originOf(el: HTMLElement, r: DOMRect): Point {
   const applied = (v: string) => Number.parseFloat(v) || 0;
@@ -87,7 +89,9 @@ function originOf(el: HTMLElement, r: DOMRect): Point {
  * Where the floating panel sits and whether it is open, kept across reloads: `move` puts it
  * somewhere, `drag` is the pointer-down handler of the surface that moves it, and `ref` and
  * `style` go on the pill or window, whose size keeps all of it on screen as it and the viewport
- * change. `place` is in viewport coordinates, and `style` in those of the block it is fixed to.
+ * change. The element with `ref` is a manual popover, shown here: in the top layer the viewport places
+ * it, whatever its host does. `place` is in viewport coordinates, and `style` in those of the block it
+ * is fixed to, which without popovers can be an ancestor.
  */
 export function usePlace() {
   const [kept, setKept] = useState(placed);
@@ -99,12 +103,15 @@ export function usePlace() {
   const [width, setWidth] = useState(viewportWidth);
   const [origin, setOrigin] = useState<Point>({ x: 0, y: 0 });
 
+  /** Whether it is in the top layer. */
+  const top = useRef(false);
+
   /** Reads where the panel is, and answers its size. */
   const measure = useCallback((el: HTMLElement): Size => {
     const r = el.getBoundingClientRect();
     const now = { w: r.width, h: r.height };
     setSize((s) => (s.w === now.w && s.h === now.h ? s : now));
-    const o = originOf(el, r);
+    const o = top.current ? { x: 0, y: 0 } : originOf(el, r);
     // A box's rounding to device pixels is no move.
     setOrigin((was) => (Math.abs(was.x - o.x) < 0.5 && Math.abs(was.y - o.y) < 0.5 ? was : o));
     return now;
@@ -113,6 +120,11 @@ export function usePlace() {
   useLayoutEffect(() => {
     if (el === null) return;
     const again = () => {
+      // Each time, since a page that takes its host out and puts it back closes it.
+      const entered = enterTopLayer(el);
+      top.current = entered !== undefined;
+      // Its own event of this stays in a shadow root, where the overlays do not hear it.
+      if (entered) raiseOverlays();
       measure(el);
     };
     again();

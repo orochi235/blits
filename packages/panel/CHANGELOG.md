@@ -29,6 +29,9 @@ section here.
 - A pen leaving one subject's row while the mouse is over another brings back the mouse's outline, and a panel that
   closes leaves the outline another panel shows over a connection of its own. Either cleared it. The `outline` command
   carries an optional `viewer`, and one with no subject that names a viewer ends that viewer's outline alone.
+- The floating panel stays where it is put, and drags with the pointer, whatever its host does. A scaled host moved it
+  twice as far, and one that slid away took the panel with it. The pill and window are popovers in the top layer, so
+  the host does not scale, clip or cover them either; in a browser without popovers they stay fixed elements of it.
 
 ## 3.1.1
 

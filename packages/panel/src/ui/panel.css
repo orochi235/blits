@@ -11,6 +11,11 @@
 .bp-pill,
 .bp-window {
   position: fixed;
+  /* With the borders and colors, all a browser gives a popover. Its place is the element's own style. */
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
   z-index: 2147483646;
   background: var(--wzl-surface-raised);
   color: var(--wzl-fg);

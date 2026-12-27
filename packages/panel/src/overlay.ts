@@ -1,5 +1,22 @@
 /** The page's overlays shown now, those drawn first underneath. */
 let shown: readonly Overlay[] = [];
+
+/**
+ * Puts a `popover` element in the top layer, where nothing around it moves, scales or covers it.
+ * Answers whether it had to, and undefined in a browser without popovers or for an element off the page.
+ */
+export function enterTopLayer(el: HTMLElement): boolean | undefined {
+  if (typeof el.showPopover !== 'function' || !el.isConnected) return undefined;
+  if (el.matches(':popover-open')) return false;
+  el.showPopover();
+  return true;
+}
+
+/** Puts the overlays shown back over everything else in the top layer. */
+export function raiseOverlays(): void {
+  for (const overlay of shown) overlay.raise();
+}
+
 let stopWatching: (() => void) | null = null;
 
 /**
@@ -64,14 +81,11 @@ export class Overlay {
  * root, so what opens inside one covers an overlay until that is next raised.
  */
 function watch(): () => void {
-  const raise = () => {
-    for (const overlay of shown) overlay.raise();
-  };
   const onToggle = (ev: Event) => {
     const { target } = ev;
     // Raising an overlay sends one too, another copy of the panel's among them.
     if (target instanceof Element && target.hasAttribute('data-blits-panel')) return;
-    if ((ev as ToggleEvent).newState === 'open') raise();
+    if ((ev as ToggleEvent).newState === 'open') raiseOverlays();
   };
   const dialogs = new MutationObserver((records) => {
     if (
@@ -79,14 +93,14 @@ function watch(): () => void {
         ({ target }) => target.nodeName === 'DIALOG' && (target as Element).hasAttribute('open'),
       )
     )
-      raise();
+      raiseOverlays();
   });
   document.addEventListener('toggle', onToggle, true);
-  document.addEventListener('fullscreenchange', raise);
+  document.addEventListener('fullscreenchange', raiseOverlays);
   dialogs.observe(document, { subtree: true, attributes: true, attributeFilter: ['open'] });
   return () => {
     document.removeEventListener('toggle', onToggle, true);
-    document.removeEventListener('fullscreenchange', raise);
+    document.removeEventListener('fullscreenchange', raiseOverlays);
     dialogs.disconnect();
   };
 }

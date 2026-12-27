@@ -119,6 +119,45 @@ describe('where the floating panel sits', () => {
     await act(async () => root.unmount());
   });
 
+  it('is placed by the viewport, not its host, where the browser has a top layer', async () => {
+    viewport(1200, 800);
+    const top = new Set<Element>();
+    const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+    const matches = Element.prototype.matches;
+    proto.showPopover = function (this: HTMLElement) {
+      if (this.getAttribute('popover') !== 'manual' || top.has(this)) throw new Error('not shown');
+      top.add(this);
+    };
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      return selector === ':popover-open' ? top.has(this) : matches.call(this, selector);
+    });
+    // As a host scaled or moving would leave it, were it asked.
+    origin = { x: 800, y: 100 };
+    localStorage.setItem('blits-panel:place', JSON.stringify({ x: 300, y: 16, open: false }));
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    const render = (docked: boolean) =>
+      act(async () => root.render(createElement(Panel, { source: quiet, docked })));
+    try {
+      await render(false);
+      const pill = host.querySelector('.bp-pill') as HTMLElement;
+      expect(top.has(pill)).toBe(true);
+      expect([pill.style.left, pill.style.top]).toEqual(['300px', '16px']);
+      // The page took its host out and put it back, which closes a popover.
+      top.clear();
+      await act(async () => viewport(1200, 800));
+      expect(top.has(pill)).toBe(true);
+      await render(true);
+      expect(host.querySelector('.bp-docked')?.hasAttribute('popover')).toBe(false);
+    } finally {
+      await act(async () => root.unmount());
+      delete proto.showPopover;
+    }
+  });
+
   it('follows only the pointer that started the drag, inside a focusable host', async () => {
     viewport(1200, 800);
     const host = document.createElement('div');
