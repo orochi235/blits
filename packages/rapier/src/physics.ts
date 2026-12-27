@@ -192,7 +192,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   let seen: State | undefined;
   let reading = false;
   let live: State | undefined;
-  const worlds = createWorlds(rapier);
+  const userData = new Map<number, unknown>();
+  const worlds = createWorlds(rapier, userData);
   let closed = false;
 
   /** Gives a world first read before it has stepped the bodies added before then. */
@@ -598,6 +599,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       bySimulated.set(body.simulated.id, body);
       if (!open) return body;
       // After the cue, which can throw, so a body nobody was given is not in the world.
+      const given = (desc as { userData?: unknown }).userData;
+      if (given !== undefined) userData.set(body.key, given);
       call('add body', add);
       bodies.set(body.key, body);
       return body;
@@ -627,6 +630,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       unseek();
       unobserve?.();
       bodies.clear();
+      userData.clear();
       if (m.tape === undefined) bySimulated.clear();
       authored.clear();
       if (store !== undefined) paging.get(store)?.delete(frames);

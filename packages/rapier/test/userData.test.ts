@@ -38,3 +38,14 @@ it("gives a body in the world the host's own userData, whatever it is", () => {
     sim.close();
   }
 });
+
+it("keeps a body's userData through a seek back and the frames played after it", () => {
+  const given = new Tag();
+  const { sim, live } = holding(given);
+  for (let f = 0; f <= 40; f++) sim.sync(at(f));
+  sim.mix.seek(at(30));
+  expect(live().userData).toBe(given);
+  sim.sync(at(41));
+  expect(live().userData).toBe(given);
+  sim.close();
+});

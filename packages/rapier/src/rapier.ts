@@ -8,6 +8,8 @@ export interface RapierVector {
 /** What blits-rapier uses of a Rapier rigid body, in either build. */
 export interface RapierBody {
   readonly handle: number;
+  /** The host's own, from the body's description. Rapier's snapshot of a world leaves it out. */
+  userData?: unknown;
   translation(): RapierVector;
   /** Local center of mass. Custom wrapper bodies may omit it when the origin is the center. */
   localCom?(): RapierVector;

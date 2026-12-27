@@ -42,6 +42,7 @@ section here.
   stayed in the world, and the next step added them again.
 - A body's `userData` is the object its description was given. It was a copy, so a `Map`, a `Date`, or an instance of
   a class with private fields threw when used, and none was the host's own.
+- A seek keeps each body's `userData`. Rapier's snapshot leaves it out, so a world rebuilt from one had none.
 
 ## 0.9.2
 

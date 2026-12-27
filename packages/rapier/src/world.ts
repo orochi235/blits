@@ -43,8 +43,14 @@ export interface Worlds {
   free(): void;
 }
 
-/** Makes a `Worlds` from Rapier's module. */
-export function createWorlds(rapier: RapierModule): Worlds {
+/**
+ * Makes a `Worlds` from Rapier's module. `userData` is what each body's description gave, by the
+ * body's key: a snapshot leaves it out, so a world rebuilt from one is given it again.
+ */
+export function createWorlds(
+  rapier: RapierModule,
+  userData: ReadonlyMap<number, unknown> = new Map(),
+): Worlds {
   const holding = new Set<State>();
   let current: State | undefined;
   const shelve = (s: State) => {
@@ -68,6 +74,9 @@ export function createWorlds(rapier: RapierModule): Worlds {
         state.world = rapier.World.restoreSnapshot(state.bytes as Uint8Array);
         state.bytes = null;
         holding.add(state);
+        if (userData.size > 0)
+          for (const [key, handle] of state.handles)
+            if (userData.has(key)) state.world.getRigidBody(handle).userData = userData.get(key);
       }
       return state.world;
     },
