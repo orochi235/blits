@@ -409,8 +409,13 @@ export function insert<I>(this: Motions<I>, s: number, seg: Segment): void {
   const list = this.older?.[s];
   const after = seg.at >= (this.runs[this.base(s) + RunField.AT] as number);
   // With nothing older kept and no horizon, `advance`'s prune would let the stretch this replaces
-  // go straight after.
-  if (after && list === undefined && reading.horizon === Number.POSITIVE_INFINITY) {
+  // go straight after. A release that calls the host may have queued a change landing on that one.
+  if (
+    after &&
+    list === undefined &&
+    !this.shape.calls &&
+    reading.horizon === Number.POSITIVE_INFINITY
+  ) {
     this.write(s, seg);
     return;
   }

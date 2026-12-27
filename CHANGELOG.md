@@ -39,6 +39,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A motion change made by a release's own callback, on a patch sampled on no mix, lands on the stretch playing at its time.** The
+  stretch before the release was let go of first, so a `set` made in `ms` for an earlier time headed for the later target.
+
 - **`of` on a transport's projection says a mix is not there at the time read.** It said the mix was not on the transport, though a
   dropped one can be read at an earlier time.
 

@@ -160,3 +160,24 @@ describe('a callback that reads elsewhere while a change lands', () => {
     }
   });
 });
+
+// Sampled by the host itself, on no mix, so nothing before the latest stretch is kept for history.
+it('lands a change a release callback made earlier than a change already landed in the same read', () => {
+  let releases = 0;
+  const p = tween<Part, Pose>('x', {
+    from: 0,
+    to: 100,
+    ease: 'linear',
+    ms: () => {
+      if (++releases === 3) p.set(a, 0, 100);
+      return 1000;
+    },
+  });
+  const at = (elapsed: number) => p.at(0, a, { elapsed } as never);
+  at(0);
+  p.to(a, 200, 200);
+  p.to(a, 300, 220);
+  at(250);
+  // Set to 0 at 100 on the way to 100, then heading for 200 from 10 at 200, and for 300 at 220.
+  expect(p.read(a, 220)?.value).toBeCloseTo(10 + 190 * 0.02, 9);
+});
