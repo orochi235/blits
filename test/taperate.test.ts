@@ -1,5 +1,5 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { nextStamp, pruneTape } from '../src/engine/history/tape/tape.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
@@ -127,7 +127,7 @@ it('drops stamp metadata when a paused bounded tape evicts entries', () => {
   expect(made.size).toBe(10);
 });
 
-it.each([false, true])(
+it.each([false, 'undefined', true] as const)(
   'keeps first-call stamps on branches at the same host time, ids %s',
   (ids) => {
     const maker: TapeMaker = (adapter, opts) => {
@@ -137,7 +137,7 @@ it.each([false, true])(
         ...recorded,
         idAt(i) {
           const { undo, redo } = recorded.entries();
-          return (i < undo.length ? undo[i] : redo[i - undo.length])?.id;
+          return ids === true ? (i < undo.length ? undo[i] : redo[i - undo.length])?.id : undefined;
         },
       };
     };
@@ -160,7 +160,7 @@ it.each([false, true])(
     const oldId = recorded.idAt?.(0);
     m.seek({ frame: fork });
     m.cue({ patch: flat });
-    if (ids) expect(recorded.timestampAt(0)).toBe(k);
+    if (ids === true) expect(recorded.timestampAt(0)).toBe(k);
     else expect(recorded.timestampAt(0)).toBeGreaterThan(k);
     recorded.goto(0);
     const branch = recorded
@@ -248,3 +248,95 @@ it('releases evicted future stamps while the selected tape floor stays put', () 
   expect(m.transport.stamps.evictions).toBe(68);
   expect(made.size).toBe(2);
 });
+
+/** The bundled tape with an id for each call `has` gives one, or, with none, no `idAt` at all. */
+function identified(has: ((id: number) => boolean) | undefined): TapeMaker {
+  return (adapter, opts) => {
+    const recorded = tape(adapter, opts);
+    if (has === undefined) return recorded;
+    return {
+      ...recorded,
+      idAt(i) {
+        const { undo, redo } = recorded.entries();
+        const id = (i < undo.length ? undo[i] : redo[i - undo.length])?.id;
+        return id !== undefined && has(id) ? id : undefined;
+      },
+    };
+  };
+}
+
+describe.each([
+  ['no idAt', undefined],
+  ['no id for any call', () => false],
+  ['an id for every other call', (id: number) => id % 2 === 0],
+  ['an id for every call', () => true],
+] as const)(
+  'two branches whose calls fall at the same host times, on a tape with %s',
+  (_n, has) => {
+    it('keep where each of their calls was made', () => {
+      const m = mix<{ id: string }, Pose>(K, {
+        history: { ms: 5000, tape: identified(has) },
+      }) as Mixer<{ id: string }, Pose>;
+      const t = m.transport;
+      m.sync(0);
+      m.sync(50);
+      const fork = m.seq;
+      const taped = m.tape as NonNullable<typeof m.tape>;
+      /** Calls at host times `first`, 200 and 300, the first setting `rate`; answers where each was made. */
+      const branch = (rate: number, first: number) => {
+        const made: { at: number; seq: number }[] = [];
+        const from = m.timestamp - 50;
+        for (const h of [first, 200, 300]) {
+          m.sync(from + h);
+          m.call(`${rate}`, () => {
+            if (h === first) m.rate = rate;
+          });
+          made.push({ at: m.now, seq: m.seq });
+        }
+        m.sync(from + 350);
+        m.seek({ frame: fork });
+        return made;
+      };
+      const one = branch(1, 100);
+      const two = branch(2, 90);
+      expect(two.map(({ at }) => at)).toEqual([90, 310, 510]);
+      const pick = (rate: number) =>
+        taped.switchBranch(taped.branches().find((b) => b.label === `${rate}`)?.id as number);
+      for (const [rate, made] of [
+        [1, one],
+        [2, two],
+        [1, one],
+      ] as const) {
+        pick(rate);
+        for (const [i, { at, seq }] of made.entries()) {
+          expect(nextStamp(t)).toMatchObject({ at, seq });
+          m.seek(at);
+          expect([rate, i, taped.undoDepth()]).toEqual([rate, i, i + 1]);
+        }
+        m.seek({ frame: fork });
+      }
+    });
+
+    it('keep whose cue is on the branch picked', () => {
+      const m = mix<{ id: string }, Pose>(K, { history: { ms: 5000, tape: identified(has) } });
+      m.sync(0);
+      m.sync(50);
+      const fork = m.seq;
+      const taped = m.tape as NonNullable<typeof m.tape>;
+      const cued = [1, 2].map((n) => {
+        const from = m.timestamp - 50;
+        m.sync(from + 100 - 10 * n);
+        m.call(`${n}`, () => {});
+        m.sync(from + 200);
+        m.call('between', () => {});
+        m.sync(from + 300);
+        const h = m.cue({ patch: flat });
+        m.seek({ frame: fork });
+        return h;
+      });
+      taped.switchBranch(taped.branches().find((b) => b.label === '1')?.id as number);
+      m.seek(350);
+      expect(cued.map((h) => h.state)).toEqual(['live', 'done']);
+    });
+  },
+);

@@ -53,6 +53,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Two branches of the tape whose calls fall at the same host times each keep where their own were made.** With a tape that has no `idAt`, or
+  one that leaves some calls without an id, the later branch's calls took the place of the earlier's. Back on the
+  earlier branch, a seek could stop short of a call it should have made, and a handle could answer for the other branch's cue.
+
 - **A recorded call that throws as a sync makes it again is not made a second time by the next sync.** The next sync cued its voice twice.
   The call now counts as made, and a seek back and forward makes it afresh. With a tape of your own that lets go of an entry
   thrown out of `redo`, a seek that failed this way lost the call for good.
