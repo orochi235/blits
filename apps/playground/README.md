@@ -312,8 +312,8 @@ start, one pass long, to move but not to loop.
 The dotted links come from `timingOf`, so the score and the Timing tab agree on which voices an
 anchor could wait on. A link is `all` only when every step from the anchor to that voice is an
 `all`; a query inside an `all` still picks one voice, so its links are `any`. A group at the far end of
-a join draws its link as a voice does; a mark draws none. A link drag starts and lands only on
-clips: a group's anchor is set in the group panel.
+a join draws its link as a voice does; a mark draws none. A link drag starts and lands on
+clips and group headers alike.
 
 ## The flow
 

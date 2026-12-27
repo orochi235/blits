@@ -81,7 +81,8 @@ export function useGesture(o: GestureOptions) {
     capture(e);
     const p = local(e);
     const t = scale.t(p.x);
-    const edge: Edge = Number.isFinite(header.end) && bar.end - t < t - bar.start ? 'end' : 'start';
+    // An open group's too: the link is what gives it an end.
+    const edge: Edge = bar.end - t < t - bar.start ? 'end' : 'start';
     setDrag({ pointerId: e.pointerId, link: { clip: header.id, edge }, x: p.x, y: p.y });
   };
   const beginScrub = (e: PointerEvent) => {

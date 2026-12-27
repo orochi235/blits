@@ -467,6 +467,24 @@ describe('links and the bars they are dragged between', () => {
     expect(onEdit.mock.calls[0]?.[0]?.link.from).toEqual({ clip: 'h', edge: 'start' });
   });
 
+  it.each([
+    [1200, 'start'],
+    [3900, 'end'],
+  ])('drags a link from the nearer edge of an open header, at %s ms', (ms, edge) => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const svg = mount({
+      labelWidth: 0,
+      onEdit,
+      clips: [clip({ pass: 1000, passes: 1 })],
+      headers: [header({ end: Infinity })],
+    });
+    const bar = svg.querySelector('polygon[aria-label^="h,"]') as Element;
+    pointer(bar, 'pointerdown', at(ms), { altKey: true });
+    pointer(svg, 'pointerup', 10);
+    expect(onEdit.mock.calls[0]?.[0]?.link.from).toEqual({ clip: 'h', edge });
+  });
+
   it('draws no link to a header waiting for its placement', () => {
     const link = { from: { clip: 'h', edge: 'start' }, to: { clip: 'a', edge: 'end' } } as const;
     const svg = mount({ clips: [clip({})], links: [link], headers: [header({})] });
