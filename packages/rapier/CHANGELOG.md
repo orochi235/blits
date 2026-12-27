@@ -36,6 +36,8 @@ section here.
   it began again with every body at its starting pose, or without them once history had let their calls go.
 - A seek forward past the last frame played pushes the steps from there by what the controls read where it lands, as a
   long frame does. It went on with the last frame's force, so a drive that had ended by then kept pushing.
+- A seek under reduced motion with `maxDt` replays each frame's steps as it was played. It capped the whole stretch it
+  replayed as one frame, so most of the steps before the time sought were dropped.
 
 ## 0.9.2
 

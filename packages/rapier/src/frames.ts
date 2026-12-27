@@ -171,6 +171,17 @@ export class FrameLog implements Pages {
     return lo;
   }
 
+  /** The times of the frames logged after `from` and before `to`, earliest first. */
+  between(from: number, to: number): number[] {
+    const times: number[] = [];
+    for (let n = this.lowerBound((frame) => frame.at <= from); n < this.list.length; n++) {
+      const { at } = this.list[n] as Frame;
+      if (at >= to) break;
+      times.push(at);
+    }
+    return times;
+  }
+
   /** Whether a frame is logged within `eps` of `t`. */
   has(t: number, eps: number): boolean {
     return this.near(t, eps) !== undefined;

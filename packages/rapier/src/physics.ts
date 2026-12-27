@@ -209,6 +209,24 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     see(setting);
     return 1;
   };
+  /** Takes the step ending at `end`, on what the frame that reached it read. */
+  const take = (s: State, w: RapierWorld, end: number, ms: number, start: number) =>
+    stepWorld(s, w, log, frames.atStep(stepAt(end, start)), end, ms, EPS, dims);
+  /** Takes the steps a world owes up to `to`, each logged frame's stretch of them capped by `maxDt`. */
+  const catchUp = (s: State, w: RapierWorld, to: number, start: number) => {
+    const base = s.t;
+    const due = (t: number) => Math.floor((t - base + EPS) / stepMs);
+    const most = rest.maxDt === undefined ? due(to) : Math.floor(rest.maxDt / stepMs);
+    let taken = 0;
+    const reach = (end: number) => {
+      for (let n = Math.max(taken + 1, end - most + 1); n <= end; n++)
+        take(s, w, base + n * stepMs, stepMs, start);
+      taken = Math.max(taken, end);
+    };
+    // A seek replays many frames in one gap, where play capped each by itself.
+    if (most < due(to)) for (const at of frames.between(base, to)) reach(due(at));
+    reach(due(to));
+  };
   /** The patch of a world whose steps count from `start`, begun empty or as `after` stood. */
   const stepping = (start: number, after?: State) =>
     patch<object, O, State, H>(
@@ -234,19 +252,12 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
           if (reading) seen = s;
           const w = worlds.of(s);
           const to = setting.timestamp;
-          const take = (end: number, ms: number) =>
-            stepWorld(s, w, log, frames.atStep(stepAt(end, start)), end, ms, EPS, dims);
           if (Number.isFinite(dt)) {
-            if (to > s.t + EPS || Number.isNaN(s.t)) take(to, dt);
+            if (to > s.t + EPS || Number.isNaN(s.t)) take(s, w, to, dt, start);
           }
           // Reduced motion steps once a frame by Infinity, so animation snaps to its end. A world has
           // no end, so it takes the steps it owes, as it would have.
-          else {
-            const base = s.t;
-            const due = Math.floor((to - base + EPS) / stepMs);
-            const cap = rest.maxDt === undefined ? due : Math.floor(rest.maxDt / stepMs);
-            for (let n = Math.max(1, due - cap + 1); n <= due; n++) take(base + n * stepMs, stepMs);
-          }
+          else catchUp(s, w, to, start);
         },
         clone: copy,
         pack,

@@ -457,3 +457,34 @@ it("shows a transport's own listener a seek past the last frame pushed as it wil
   expect(heard[1]).toBeCloseTo(1.5, 5);
   sim.close();
 });
+
+it.each(['on', 'then off', 'then on'] as const)(
+  'restores each recorded frame’s capped steps with reduced motion %s',
+  (how) => {
+    let reduce = how !== 'then on';
+    const sim = physics<Pose2>(kit<Pose2>(channels2), {
+      rapier: R2,
+      stepMs: 16,
+      maxDt: 48,
+      reduce: () => reduce,
+      history: { ms: 10_000, every: 250, tape },
+    });
+    const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+    const poses = new Map<number, number[]>();
+    const play = (t: number) => {
+      sim.sync(t);
+      poses.set(t, [...sim.mix.probe(ball).position]);
+    };
+    for (let t = 0; t <= 80; t += 16) play(t);
+    if (how !== 'on') reduce = !reduce;
+    // One frame long enough for the cap to drop some of its steps.
+    for (let t = 176; t <= 320; t += 16) play(t);
+    // Forward again too, but at full motion, where the engine and not the driver caps the steps.
+    for (const t of [240, 224, 176, 160, 80, ...(how === 'then off' ? [] : [224])]) {
+      sim.mix.seek(t);
+      const want = poses.get(t);
+      if (want !== undefined) expect([t, ...sim.mix.probe(ball).position]).toEqual([t, ...want]);
+    }
+    sim.close();
+  },
+);
