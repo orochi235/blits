@@ -265,8 +265,9 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     weightOf: (voice) => roleWeights.get(voice.id) ?? 0,
   });
   let next = 0;
-  // A nested body cue reuses its voice ID when the enclosing host call plays again.
-  const bodyKeys = new Map<number, number>();
+  // Each body by its simulated voice's id, which its cue takes again when the tape makes a host call
+  // around it again. Kept through `close`, since a transport still plays the closed mix's tape.
+  const bySimulated = new Map<number, Body<O, H>>();
   let startAt = Number.NaN;
   // Where the mix stood before the coming frame, whose pushes stand for the stretch from there.
   let from = Number.NEGATIVE_INFINITY;
@@ -365,17 +366,55 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const adding =
     (key: number, desc: unknown, colliders: unknown[]) =>
     (at: number, seq: number): Entry => ({ at, seq, key, kind: 'add', desc, colliders });
+  /**
+   * Whether a call may change the world and what the driver keeps beside it. Every method of a body
+   * and `body` asks here. Once `close` has freed the worlds none may: a host's call that `needs` one
+   * throws, and one the tape of a transport the closed mix stays on makes again never does.
+   */
+  const admits = (needs: boolean): boolean => {
+    if (!closed) return true;
+    if (needs && !replaying())
+      throw new Error('blits-rapier: this physics is closed, so it has no world to change');
+    return false;
+  };
+  const replaying = () => (m as { readonly replaying?: boolean }).replaying === true;
   /** Logs a call on the mix's tape, so the mix makes it again wherever it makes the host's again. */
   const call = (label: string, entry: (at: number, seq: number) => Entry) =>
     m.call(label, () => {
-      // Made again by the tape of a transport the closed mix stays on, it has no world to reach.
-      if (!closed) insert(log, entry(now(), m.seq));
+      if (admits(false)) insert(log, entry(now(), m.seq));
     });
 
-  /** Throws for a call that needs a world, once `close` has freed them. */
-  const open = () => {
-    if (closed)
-      throw new Error('blits-rapier: this physics is closed, so it has no world to change');
+  const newBody = (): Body<O, H> => {
+    const key = next++;
+    const controls = {};
+    keys.set(controls, `controls ${key}`);
+    const body: Body<O, H> = {
+      key,
+      controls,
+      simulated: undefined as unknown as Handle<object>,
+      cue: (spec) => {
+        const h = self.cue(spec as unknown as BoundSpec<object, O, H>);
+        if (roleIn(spec) === ROLE && admits(false)) authored.track(body, h);
+        return h;
+      },
+      drive: (spec) => {
+        admits(true);
+        return steer.cue(spec);
+      },
+      impulse: (v) => {
+        if (!admits(true)) return;
+        const copied = [...v];
+        call('impulse', (at, seq) => ({ at, seq, key, kind: 'impulse', v: copied }));
+      },
+      // Asked before `m.call`, which would tape the call and cut off the transport's future.
+      drop: () => {
+        if (admits(false)) call('drop body', (at, seq) => ({ at, seq, key, kind: 'drop' }));
+      },
+    };
+    const self = bind(m, body as object);
+    const steer = bind(m, controls);
+    keys.set(body, `body ${key}`);
+    return body;
   };
 
   const step = () => {
@@ -449,50 +488,26 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     mix: m,
     role: ROLE,
     body(desc, ...colliders) {
-      open();
+      const open = admits(true);
       const cueId = (m as { readonly nextId?: number }).nextId;
-      const key = (cueId === undefined ? undefined : bodyKeys.get(cueId)) ?? next++;
+      const again = replaying() && cueId !== undefined ? bySimulated.get(cueId) : undefined;
+      const body = again ?? newBody();
       const add = adding(
-        key,
+        body.key,
         snapshot(desc),
         colliders.map((collider) => snapshot(collider)),
       );
-      const controls = {};
-      keys.set(controls, `controls ${key}`);
-      const body: Body<O, H> = {
-        key,
-        controls,
-        simulated: undefined as unknown as Handle<object>,
-        cue: (spec) => {
-          const h = self.cue(spec as unknown as BoundSpec<object, O, H>);
-          if (roleIn(spec) === ROLE) authored.track(body, h);
-          return h;
-        },
-        drive: (spec) => {
-          open();
-          return steer.cue(spec);
-        },
-        impulse: (v) => {
-          open();
-          const copied = [...v];
-          call('impulse', (at, seq) => ({ at, seq, key, kind: 'impulse', v: copied }));
-        },
-        drop: () => call('drop body', (at, seq) => ({ at, seq, key, kind: 'drop' })),
-      };
-
-      const self = bind(m, body as object);
-      const steer = bind(m, controls);
-      keys.set(body, `body ${key}`);
       (body as { simulated: Handle<object> }).simulated = m.cue({
         patch: simulated,
         subjects: [body],
         role: ROLE,
         ...(weight === undefined ? {} : { weight }),
       });
+      bySimulated.set(body.simulated.id, body);
+      if (!open) return body;
       // After the cue, which can throw, so a body nobody was given is not in the world.
       call('add body', add);
-      bodies.set(key, body);
-      bodyKeys.set(body.simulated.id, key);
+      bodies.set(body.key, body);
       return body;
     },
     sync(t) {
@@ -520,7 +535,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       unseek();
       unobserve?.();
       bodies.clear();
-      bodyKeys.clear();
+      if (m.tape === undefined) bySimulated.clear();
       authored.clear();
       if (store !== undefined) paging.get(store)?.delete(frames);
     },

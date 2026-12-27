@@ -2,7 +2,7 @@ import R2 from '@dimforge/rapier2d-compat';
 import { kit, mix, patch, sum, transport } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
-import { channels2, type Pose2, physics } from '../src/index.js';
+import { type Body, channels2, type Pose2, physics } from '../src/index.js';
 import { at } from './scenes.js';
 
 await R2.init();
@@ -81,14 +81,14 @@ it('recreates the world after a branch taken before its first cue', () => {
   expect(sim.mix.probe(body).position[1]).toBeLessThan(2);
 });
 
-it('replays a body created inside a host call with the same physics key', () => {
+it('replays a body created inside a host call as the same body', () => {
   const { t, sim, frame } = joined(0);
   frame(0);
   frame(1);
-  const seen: number[] = [];
+  const seen: Body<Pose2, Record<string, never>>[] = [];
   sim.mix.call('spawn from host', () => {
     const body = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
-    seen.push(body.key);
+    seen.push(body);
   });
   frame(2);
   frame(3);

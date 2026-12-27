@@ -24,6 +24,12 @@ section here.
   gain rose, so raycasts and contact queries stopped.
 - A seek by frame number to a paused frame before the world was made shows no world, where it showed the one made later
   in the same pause.
+- Once a physics on a shared transport is closed, the transport's tape can make its calls again: a `body`, `impulse`, or
+  `drive` inside a replayed `mix.call` no longer reports that the physics is closed. The replayed `body` gives the body it
+  gave the first time, closed or not.
+- Dropping a body once its physics is closed no longer records a call on the shared transport's tape, which cut off the
+  calls ahead of a seek back.
+- A closed physics no longer keeps the handle of each voice a body's `cue` plays in the simulation's role.
 
 ## 0.9.2
 
