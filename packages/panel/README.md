@@ -43,7 +43,7 @@ gives back any clock it holds.
     canceled before it began has its ticks and no bar.
   - **◯ circles**, beside the voices: draws each bounded voice's circle (its `within`, or its
     `around` weight's) on the page, in the voice's hue. A voice whose circle the panel can draw is marked
-    ◯ in the list; one bounded by a finder is not.
+    ◯ in the list; one bounded by a finder, or over positions of one or three axes, is not.
 
 Holding a mix holds every mix on the same transport. Nothing the panel does while holding goes on
 the mix's tape, and freeing the hold lets the mix carry on from where the panel left it.

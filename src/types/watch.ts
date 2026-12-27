@@ -69,6 +69,12 @@ export interface Watched<I = unknown, O = unknown> {
    */
   readonly kinds: readonly (string | undefined)[];
   /**
+   * How many numbers each position has, 1, 2 or 3, as {@link Mix.plot | `plot`} was last given them. A
+   * bound is over that many axes: one its ball leaves out is 0, and one past them is not read.
+   * Undefined before the mix has positions. A copy of blits older than this one leaves it out.
+   */
+  readonly axes?: number | undefined;
+  /**
    * What a voice was cued with that its handle does not carry. Undefined for a handle not on this
    * mix.
    */

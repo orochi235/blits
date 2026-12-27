@@ -425,3 +425,23 @@ describe('with no frame made', () => {
     expect(lastOf(events, 'mixes')?.mixes[0]?.grid).toBe(20);
   });
 });
+
+it('draws the circle of a ball over two axes, by the axes the mix has now', () => {
+  const { a, m, events } = setup([]);
+  m.cue({ patch: still, weight: () => 1, within: { x: 10, r: 5 } });
+  m.cue({ patch: still, weight: () => 1, within: { x: 10, y: 0, z: 3, r: 5 } });
+  a.send({ kind: 'circles', on: true });
+  const plotted = (axes: 1 | 2 | 3) => {
+    m.plot([{}], new Float64Array(axes), { axes });
+    frame();
+    a.send({ kind: 'circles', on: true });
+    const listed = lastOf(events, 'voices')?.voices.filter((v) => v.circled).length;
+    const drawn = [...document.querySelectorAll('[data-blits-panel="circles"] path')];
+    expect(drawn.length).toBe(listed);
+    return drawn.map((p) => p.getAttribute('d')?.split('L')[0]);
+  };
+  expect(plotted(2)).toEqual(['M5 0', 'M15 0', 'M15 0']);
+  expect(plotted(1)).toEqual([]);
+  expect(plotted(3)).toEqual([]);
+  expect(plotted(2)).toEqual(['M5 0', 'M15 0', 'M15 0']);
+});

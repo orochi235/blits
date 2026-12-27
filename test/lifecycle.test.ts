@@ -674,6 +674,7 @@ describe('what a host ended itself', () => {
         reach: (e) => e.reach,
         sampled: (e) => e.sampled,
         sampledAt: (e) => [30, 50, 90].map((at) => e.sampledAt(at)),
+        axes: (e) => String(e.axes),
         channels: (e) => e.channels,
         kinds: (e) => e.kinds.length,
         voice: (e) => e.voice(e.mix.voices()[0]).name,

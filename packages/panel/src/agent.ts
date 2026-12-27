@@ -38,12 +38,15 @@ export interface AgentOptions {
 
 type Bound = { readonly x: number; readonly y?: number; readonly z?: number; readonly r: number };
 
+/** The circle `within` is over `axes` numbers a position, read as the engine does; undefined where it is none. */
 function ringOf(
   within: Bound | Finder | undefined,
+  axes: number | undefined,
 ): { x: number; y: number; r: number } | undefined {
-  if (within === undefined || 'find' in within || within.y === undefined || within.z !== undefined)
-    return undefined;
-  return { x: within.x, y: within.y, r: within.r };
+  if (within === undefined || 'find' in within) return undefined;
+  // A mix from a release before `Watched.axes`: the fields its ball has are all there is to go by.
+  const flat = axes === undefined ? within.y !== undefined && within.z === undefined : axes === 2;
+  return flat ? { x: within.x, y: within.y ?? 0, r: within.r } : undefined;
 }
 
 /**
@@ -178,6 +181,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const voices = (): VoiceInfo[] => {
     const e = current();
     if (e === null) return [];
+    const { axes } = e;
     const handles = e.mix.voices();
     const live = new Set(handles.map((h) => h.id));
     for (const id of named.keys()) if (!live.has(id)) named.delete(id);
@@ -209,7 +213,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         state: h.state,
         weight,
         bounded: v.within !== undefined,
-        circled: ringOf(v.within) !== undefined,
+        circled: ringOf(v.within, axes) !== undefined,
       };
     });
   };
@@ -226,8 +230,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (!circling || e === null) return circles.clear();
     try {
       const rings: Ring[] = [];
+      const { axes } = e;
       for (const h of e.mix.voices()) {
-        const c = ringOf(named.get(h.id)?.within);
+        const c = ringOf(named.get(h.id)?.within, axes);
         if (c !== undefined) rings.push({ voice: h.id, ...c });
       }
       circles.draw(rings, opts.screen ?? offered().screen);

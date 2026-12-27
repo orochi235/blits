@@ -32,7 +32,7 @@ export interface VoiceInfo {
   /** Whether it is bounded, by `within` or an `around` weight. */
   bounded: boolean;
   /**
-   * Whether its bound is a circle the page can draw: a ball, not a finder. Left out by an agent
+   * Whether its bound is a circle the page can draw: a ball over two axes, not a finder. Left out by an agent
    * older than this field, for which `bounded` stands in.
    */
   circled?: boolean;
