@@ -888,6 +888,14 @@ it('starts the tail hatch at time zero when the whole clip precedes the score', 
   expect(numberAttr(svg.querySelector('rect[mask]'), 'x')).toBe(140);
 });
 
+it('hatches a clip none of whose passes show, unless it takes no subject to hold', () => {
+  const held = clip({ start: 1000, passes: 0, empty: true, freezeBefore: true, freezeAfter: true });
+  const svg = mount({ clips: [held] });
+  expect(svg.querySelectorAll('rect[mask]')).toHaveLength(2);
+  act(() => updateScore({ clips: [{ ...held, unmatched: true }] }));
+  expect(svg.querySelectorAll('rect[mask]')).toHaveLength(0);
+});
+
 it('keeps a skipped outline selectable without exposing its edit controls', () => {
   const onSelect = vi.fn();
   const onEdit = vi.fn();

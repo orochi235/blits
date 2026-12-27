@@ -113,6 +113,7 @@ export function ClipLane(p: ClipLaneProps) {
     ? `${c.label}, waiting for placement`
     : `${c.label}${factor && ` at ${factor}`}, starts ${seconds(c.start)}${c.skipped ? ', skipped' : c.locked ? ', anchored' : ''}`;
   const drawable = !c.skipped && !c.pending;
+  const hatched = drawable && !c.unmatched;
   const hatchEnd = Math.min(c.cut?.at ?? duration, duration);
   const classes = [s.clip, p.selected && s.selected, c.locked && s.locked, tracked && s.tracked];
   const click = (e: MouseEvent) => p.onClick(e, () => p.onSelect(c.id));
@@ -162,7 +163,7 @@ export function ClipLane(p: ClipLaneProps) {
         ahead={p.ahead}
         duration={duration}
       />
-      {drawable && c.freezeBefore && bodyStart(c) > 0 && (
+      {hatched && c.freezeBefore && bodyStart(c) > 0 && (
         <rect
           className={s.hatch}
           x={labelW}
@@ -215,7 +216,7 @@ export function ClipLane(p: ClipLaneProps) {
           fill={fill}
         />
       )}
-      {drawable && c.freezeAfter && !open && !cut && end < hatchEnd && (
+      {hatched && c.freezeAfter && !open && !cut && end < hatchEnd && (
         <rect
           className={s.hatch}
           x={Math.max(labelW, scale.x(end))}
