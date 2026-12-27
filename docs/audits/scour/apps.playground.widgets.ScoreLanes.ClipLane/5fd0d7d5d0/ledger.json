@@ -5,7 +5,9 @@
   "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx",
   "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
   "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx",
+  "apps/playground/src/widgets/ScoreLanes/gesture.ts",
   "apps/playground/src/widgets/ScoreLanes/keys.ts",
+  "apps/playground/src/widgets/ScoreLanes/link.ts",
   "apps/playground/src/widgets/ScoreLanes/story-edits.ts"
  ],
  "occasions": [
@@ -107,6 +109,78 @@
    "at": "2026-12-11T19:57:59.542Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3001813,
+   "minutes": 1.59925,
+   "at": "2026-12-27T10:09:21.846Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.349933,
+   "minutes": 2.3039,
+   "at": "2026-12-27T10:11:43.202Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3262387,
+   "minutes": 1.9485333333333332,
+   "at": "2026-12-27T10:13:43.437Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2832443,
+   "minutes": 1.5565666666666667,
+   "at": "2026-12-27T10:15:18.875Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3852639,
+   "minutes": 2.18005,
+   "at": "2026-12-27T10:17:35.404Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3469859,
+   "minutes": 2.09395,
+   "at": "2026-12-27T10:19:43.927Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -661,20 +735,19 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2,
-    6,
-    7,
-    9
+    2
    ],
    "sources": {
     "codex": [
      1,
-     2,
-     6,
-     7,
-     9
+     2
     ]
-   }
+   },
+   "late": [
+    6,
+    7,
+    9
+   ]
   },
   {
    "id": "D20",
@@ -1070,17 +1143,17 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    4,
-    5
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     4,
-     5
+     3
     ]
-   }
+   },
+   "late": [
+    4,
+    5
+   ]
   },
   {
    "id": "D39",
@@ -1423,6 +1496,426 @@
      9
     ]
    }
+  },
+  {
+   "id": "D55",
+   "claim": "Link drops can choose a clip end that is outside the viewport",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:129 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "In Arrangement, Alt-drag from wave's body to the right half of pulse's open-ended bar. The drop emits an end dependency because the viewport boundary is treated as the target's end. Pulse has no finite end, so its start is the only available edge. The same mismatch occurs for an open header, whose source gesture explicitly excludes its infinite end.",
+   "size": "function",
+   "cause": "clipped hit bounds used to choose the dependency edge",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "An empty clip exposes fade and pass controls without a visible pass",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:223 (ClipLane)",
+   "severity": "medium",
+   "scenario": "Select a placed clip flagged empty because none of its subjects has a visible pass. The label is correctly the body selection target, but ClipHandles still mounts numeric editing controls if the start is in view and has no positive lead. In particular, shownEnd equals start for an empty clip, which passes ClipHandles' visibility check and exposes a fade-in control for a nonexistent bar.",
+   "size": "line",
+   "cause": "empty flag omitted from handle visibility",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Dragging an open-loop arrow can leave several passes instead of one",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:150 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "In Arrangement at its default six-second duration, drag pulse's arrow left by about 300 ms on the ruler. The viewport is 8⅓ passes past its start, so the edit snaps to eight passes. The playground README promises that dragging the arrow, like pressing Enter, ends the loop at one pass. A stationary click and Enter already take that path.",
+   "size": "function",
+   "cause": "the loop arrow's motion uses viewport-relative pass editing",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     15
+    ]
+   },
+   "fix": [
+    "apps/playground/README.md"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "End dependencies can land at a different time from the placed end mark",
+   "where": "apps/playground/src/widgets/ScoreLanes/link.ts:34 (linkTime)",
+   "severity": "medium",
+   "scenario": "Anchor another voice after a staggered voice whose last subject plays past the voice's placed end. clipOf preserves both the placed mark and the longer drawn bar, and linksOf represents an after dependency as an unmarked end edge. linkTime ignores marks.end on that path and attaches the line at shownEnd, after the time the dependent voice actually waits for.",
+   "size": "line",
+   "cause": "unmarked end edges bypass the placed mark lookup",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "The fallback fade-in link adds the delay before the first visible pass",
+   "where": "apps/playground/src/widgets/ScoreLanes/link.ts:41 (linkTime)",
+   "severity": "medium",
+   "scenario": "For a delayed-entry clip with an in link and no placed in mark yet, a cue at 100 ms with a 200 ms lead and a 250 ms fade puts the fallback link at 550 ms. The drawn fade starts at the cue and reaches its top at 350 ms, so the link misses its boundary by the lead. The clip builder supplies lead for delayed subjects and ClipHandles uses fadeStart for the same boundary.",
+   "size": "line",
+   "cause": "fade fallback measured from first visible pass",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/link.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "Named links can use an inherited object property as their time",
+   "where": "apps/playground/src/widgets/ScoreLanes/link.ts:20 (markAt)",
+   "severity": "low",
+   "scenario": "A display link names the custom mark `constructor` before that mark has a placed time on a lane with a regular `marks` object. With no matching inner mark, the lookup returns the Object constructor, and the link path gets a NaN x coordinate. An unresolved custom mark should leave the link absent.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/link.ts"
+   ],
+   "size": "line",
+   "cause": "unchecked lookup on the built-in marks object",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "The fallback time for a cut clip's out link can miss the drawn fade",
+   "where": "apps/playground/src/widgets/ScoreLanes/link.ts:44 (linkTime)",
+   "severity": "low",
+   "scenario": "A fixture clip's own out is 1900 ms and its fade would end at 2400 ms. Its group cuts it at 2200 ms with a 100 ms cut fade. The visible slope starts falling at 1900 ms, but an explicit `out` link without a placed mark points to 2100 ms. The fallback should use the same fade boundary as the polygon.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/link.ts",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "function",
+   "cause": "link uses only the cut fade when the clip's own fade starts earlier",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A link to an unresolved coast is drawn at the lane end",
+   "where": "apps/playground/src/widgets/ScoreLanes/link.ts:47 (linkTime)",
+   "severity": "medium",
+   "scenario": "A display link with `to.edge: 'end'` and `to.mark: 'coast'` names an open loop with no placed coast. The renderer draws the link to the right edge of the viewport. The viewport edge moves when duration changes, while the coast still has no score time. The link should wait for a resolved coast.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/link.ts"
+   ],
+   "size": "line",
+   "cause": "unresolved coast falls through to the generic end fallback",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Alt-dragging from an open group's right edge writes its start anchor",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:84 (beginHeaderLink)",
+   "severity": "medium",
+   "scenario": "In the playground, Alt-drag from the right side of a group bar that extends to the viewport edge because the group is still open. Even when the press is right against that edge, the gesture emits `from.edge: 'start'`. Dropping on another bar can reposition the group when the documented nearer-edge gesture calls for ending it there. A drop onto the same right side of an open bar already selects its end.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ],
+   "size": "line",
+   "cause": "the source-side nearer-edge rule excludes an open header's end",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "An unmatched clip draws a hatch indicating that subjects hold its pose",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:212 (ClipLane)",
+   "severity": "low",
+   "scenario": "Give a finite keys voice a target expression that selects no subjects and choose an after hatch. The score producer marks it empty, as with the unmatched target in `apps/playground/test/score-placed.test.ts`. The body disappears, but the lane still draws a tail hatch from the cue to the end of the score. With no subjects selected, nothing can hold the voice's ending pose there.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+   ],
+   "size": "line",
+   "cause": "hatch rendering checks pending and skipped but ignores empty",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Releasing an open-loop arrow far above or below its lane can count as a click",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:147 (onUp)",
+   "severity": "low",
+   "scenario": "Press pulse's loop arrow, move vertically onto another lane and release with the same x coordinate. The score captures the pointer, the horizontal-only movement test classifies this as a press without a drag, and pulse becomes finite even though the arrow was released outside its hit area.",
+   "size": "function",
+   "cause": "click detection ignores vertical pointer travel",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A mouse drag stays active after its initiating button is released during a chord",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:106 (onMove)",
+   "severity": "low",
+   "scenario": "Start moving wave with the left mouse button, press and hold the right button, release the left button, and move again with only the right button held. Pointer Events report button changes during a chord as pointermove, and send pointerup only for the last button. The widget keeps previewing and commits when the right button is released, at a different position from where the left button was released.",
+   "size": "function",
+   "cause": "movement and commit track pointer ID without tracking the initiating button",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Dropping a group link can target an open group header's fabricated right edge, an end the group does not have",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:131 (useGesture)",
+   "severity": "medium",
+   "scenario": "Drag a link from another lane and release in the right half of a group header with end Infinity. barOf clips the open bar to the viewport, and onUp emits a link to the group's end based on that artificial boundary. Starting an Alt-drag in the same half correctly chooses the start because the header has no finite end. Target picking should likewise use the start for an open header.",
+   "size": "line",
+   "cause": "drop picking treats the viewport boundary as a finite end",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "The Arrangement story offers hatch edits for its motion clip",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:74 (CLIPS)",
+   "severity": "low",
+   "scenario": "Select drift · motion in Arrangement and choose Hatch before. The menu offers the action and the fixture draws the hatch because the drift fixture omits canHatch. Motion clips in the playground cannot freeze outside their passes and the real clip builder sets canHatch to false, so this widget fixture exposes an edit users cannot make on the clip type it depicts.",
+   "size": "line",
+   "cause": "fixture omits the motion clip's hatch capability flag",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Dropping a link on the right half of an open loop anchors to an end that never occurs",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:131 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "In Arrangement, Alt-drag wave's body onto the right half of pulse's bar. The hit test uses the visible score boundary as pulse's end and emits a link waiting on pulse.end. Pulse loops forever. The equivalent header gesture already excludes an open end when picking the source edge.",
+   "size": "function",
+   "cause": "clipped bar boundary treated as an available end mark",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ]
+  },
+  {
+   "id": "D70",
+   "claim": "Skipped clips can still be edited by grouping another clip with them",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:44 (menuItems)",
+   "severity": "low",
+   "scenario": "In Groups, select settle and choose \"Group with flash\", or drag settle's lane label onto flash's. Both paths accept the skipped clip and the story gives flash a group and bracket. The README lists no editing action for the skipped outline, and flash itself has no menu with which to leave that group.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/drag.ts"
+   ],
+   "size": "function",
+   "cause": "group target selection does not check skipped state",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A clip with no pass control cannot start an end link from its right edge",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:79 (ClipHandles)",
+   "severity": "medium",
+   "scenario": "In Arrangement, Alt-drag from drift's right edge onto the left half of wave's body to replace the existing end join. Drift has pass 0, so the continuation arrow is passive and the press goes through to the body. The story writes a new start link and leaves the end join intact. The README assigns an Alt-drag from the right edge to the end anchor.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ],
+   "size": "design",
+   "cause": "availability of end linking is coupled to whether passes can be edited",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "The score's SVG buttons ignore click-only activation",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:134 (ClipLane), apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:183 (ClipLane), apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:95 (ClipHandles)",
+   "severity": "low",
+   "scenario": "Activate the focused Wave selection button or Pulse's end-loop button from assistive technology that dispatches a click without a pointer press or key event. Neither action fires. The role and accessible name expose buttons, but selection and loop termination only listen for pointer-down or explicit keys.",
+   "size": "function",
+   "cause": "button actions have no click handler",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A locked score clip captures a touch it cannot use",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:64 (useGesture)",
+   "severity": "low",
+   "scenario": "On a touch device, start scrolling on spin's locked body in Arrangement. The CSS deliberately leaves scrolling enabled on locked bodies, but the press starts a captured body drag until the browser cancels it. During that interval, another touch on the ruler is ignored as an existing drag, even though the first press could only select spin. Locked body presses should leave the gesture available for actual edits and scrubs.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ],
+   "size": "line",
+   "cause": "start guard covers skipped clips but leaves ordinary locked body drags enabled",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "carried": {
@@ -1487,7 +1980,7 @@
   "after": 5
  },
  "lines": 703,
- "reviewAt": "184efebb35466723555190d4ab3ca203b8943fa2",
+ "reviewAt": "cc50d992ff61ccee2d1784daa46fd415a43baae5",
  "fixMoves": [
   {
    "run": 117,
@@ -1508,6 +2001,13 @@
    "after": 9,
    "from": "39c1bcc37d7bfbed2bf41e182b24ba9850db8bb9",
    "to": "184efebb35466723555190d4ab3ca203b8943fa2",
+   "changed": true
+  },
+  {
+   "run": 387,
+   "after": 9,
+   "from": "184efebb35466723555190d4ab3ca203b8943fa2",
+   "to": "cba71f936db4bba7fba030e3409967e77bc13e35",
    "changed": true
   }
  ],
@@ -1547,6 +2047,15 @@
    "from": "39c1bcc37d7bfbed2bf41e182b24ba9850db8bb9",
    "to": "39c1bcc37d7bfbed2bf41e182b24ba9850db8bb9",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "cba71f936db4bba7fba030e3409967e77bc13e35",
+   "to": "cc50d992ff61ccee2d1784daa46fd415a43baae5",
+   "kept": 0.972,
+   "gained": 2
   }
  ]
 }

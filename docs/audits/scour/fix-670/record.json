@@ -1,0 +1,309 @@
+{
+ "run": 670,
+ "areas": [
+  {
+   "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+   "ledgerCommit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2adb51625bcfdf7bf09faf10979ed36641730d20",
+     "defects": [
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/link.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/link.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/link.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/link.ts",
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/link.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "- [D71] An Alt-drag from the right edge of a clip with no passes can't link its end (scour): fixed 81eba5b70. A plain press there now acts as the body. Recorded in `docs/decisions.md`.",
+       "sha": "81eba5b70"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "- [D73] A locked clip captures a touch it can't use (scour): fixed 04cf96346",
+       "sha": "04cf96346"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "- [D63] An Alt-drag from an open group's right edge writes its start anchor (scour): fixed f8ff310a8. Recorded in `docs/decisions.md`. I also corrected a README line that said link drags work only on clips.",
+       "sha": "f8ff310a8"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "- [D66] A drag stays active after its button is released during a chord (scour): fixed 1dc4fe829. `Strips.tsx` had the same defect and is fixed in this commit.",
+       "sha": "1dc4fe829"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] A link drop picks an open clip's or header's end at the view's edge (scour): fixed bf9fa8872",
+       "sha": "bf9fa8872"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "- [D67] A drop on an open group header picks an end it doesn't have (scour): fixed bf9fa8872",
+       "sha": "bf9fa8872"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "- [D69] A drop on the right half of an open loop picks an end that never occurs (scour): fixed bf9fa8872",
+       "sha": "bf9fa8872"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "- [D65] An open-loop arrow released on another lane counts as a click (scour): fixed 194e39359. A clip drag released at the x where it began now makes no edit. Counting vertical travel alone would have made a vertical drag of a body or fade emit one.",
+       "sha": "194e39359"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "- [D60] A named link can read an inherited object property as its time (scour): fixed b39d67e1e",
+       "sha": "b39d67e1e"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- [D58] An end link lands away from the placed end mark (scour): fixed a92532c35",
+       "sha": "a92532c35"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- [D59] The fallback fade-in link adds the lead (scour): fixed a92532c35",
+       "sha": "a92532c35"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "- [D61] The fallback `out` link of a cut clip misses the drawn fade (scour): fixed a92532c35",
+       "sha": "a92532c35"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "- [D62] A link to an unresolved coast is drawn at the lane's end (scour): fixed a92532c35. A group header has no passes to work a coast out from, so its unplaced coast now draws no link either.",
+       "sha": "a92532c35"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "- [D72] The score's SVG buttons ignore a click with no pointer (scour): fixed 25cef155d. Header bars and labels are covered too.",
+       "sha": "25cef155d"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "- [D64] An unmatched clip draws a freeze hatch (scour): fixed 612b3fc66. The clip has a new `unmatched` flag. I checked that expired voices still list their subjects, so an empty list on a placed voice does mean no match.",
+       "sha": "612b3fc66"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] An empty clip shows fade and pass controls (scour): fixed cab7b203e",
+       "sha": "cab7b203e"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour670-apps.playground.widgets.ScoreLanes.ClipLane-b1",
+     "verify": {
+      "ok": true,
+      "files": 18,
+      "testFiles": {
+       "failed": 0,
+       "passed": 61,
+       "total": 61
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.5360112,
+     "minutes": 37.024033333333335
+    },
+    {
+     "n": 2,
+     "on": "85db0a23ee520ed7197317ce69eed7b37927008b",
+     "defects": [
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/drag.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "apps/playground/README.md"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "- [D70] A skipped clip can be grouped into from another clip's menu or label drag (scour): fixed f087590ab. The menu and the label drop (with its highlight) now share one `canGroup` check in `drag.ts`, which refuses a skipped clip on either side. Other members of its group stay valid targets. A test in `drag.test.ts` covers the drop.",
+       "sha": "f087590ab"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] README says dragging an open loop's arrow gives `loop: 1` (scour): fixed 0d11ff1f0. This changes the README only, as ruled. A drag snaps to the nearest whole pass or stop, and a click or Enter gives `loop: 1`. For pulse at the 6 s view, a throwaway test gave 8 passes for 300 ms left, 9 for 300 ms right and 11 for 1300 ms right.",
+       "sha": "0d11ff1f0"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "- [D68] The Arrangement story offers hatch edits on its motion clip (scour): fixed 849cb32fb. The recurrence match with D44 is only partly right: the widget already honours `canHatch: false`, and the fixture just never set it. A throwaway test rendering the story showed drift's menu with no hatch items. No permanent test, since this is story data.",
+       "sha": "849cb32fb"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour670-apps.playground.widgets.ScoreLanes.ClipLane-b2",
+     "verify": {
+      "ok": true,
+      "files": 18,
+      "testFiles": {
+       "failed": 0,
+       "passed": 61,
+       "total": 61
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.9827465999999999,
+     "minutes": 9.764766666666667
+    }
+   ]
+  }
+ ],
+ "commit": "2adb51625bcfdf7bf09faf10979ed36641730d20",
+ "on": "main",
+ "started": "2026-12-27T14:13:24.516Z"
+}
