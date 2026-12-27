@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import { markAt, Pace } from '../../../../src/engine/time/transport/pace.js';
+import { markAt, Pace, pacedAt } from '../../../../src/engine/time/transport/pace.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 
@@ -36,6 +36,44 @@ describe('Pace', () => {
     t.ramp(1, 20);
     expect(t.when(90)).toBe(160);
   });
+  it('answers when a clock running back read the time it stands at', () => {
+    const t = transport();
+    t.sync(100);
+    t.rate = -1;
+    t.sync(110);
+    expect(t.now).toBe(90);
+    expect(t.when(90)).toBe(110);
+    expect(t.time(100)).toBe(100);
+  });
+
+  it('inverts a log that runs back, turns and runs forward, at the first time it reads each', () => {
+    const p = new Pace(true);
+    p.sync(0);
+    p.change(100, -1, 0, -1000, 1);
+    p.change(120, 1, 40, -1000, 2);
+    p.change(200, 2, 0, -1000, 3);
+    // It runs 0 to 100, back to 80, on a ramp down to 70 at 140, and up from there.
+    expect(p.timeOf(75)).toBe(75);
+    const back = new Pace(true, (p as unknown as { log: [] }).log.slice(1));
+    let first = Number.POSITIVE_INFINITY;
+    for (let u = 100; u <= 260; u++) {
+      const t = back.reading(u);
+      const at = back.timeOf(t);
+      expect(back.reading(at)).toBeCloseTo(t, 9);
+      expect(at).toBeLessThanOrEqual(u + 1e-9);
+      if (u <= 140) expect(at).toBeCloseTo(u, 5);
+      first = Math.min(first, t);
+    }
+    expect(first).toBe(70);
+    expect(back.timeOf(60)).toBe(Infinity);
+  });
+
+  it('takes the rate of a ramp that turned as the mix ran forward on it', () => {
+    const ramp = { from: -1, to: 1, over: 40 };
+    const clock = { anchorNow: 100, anchorElapsed: 100, rate: 1, ramp };
+    expect(pacedAt(clock, 95).rate).toBeCloseTo(Math.SQRT1_2, 9);
+  });
+
   it('reads a kept hold as standing still through it', () => {
     const p = new Pace(true);
     p.sync(0);

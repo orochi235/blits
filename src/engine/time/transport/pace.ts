@@ -9,6 +9,7 @@ import {
   rebaseWith,
   restsBefore,
   retime,
+  timeWith,
 } from '../clock.js';
 import { firstOn, firstReadOn, leavesAt, nextRead, runsThrough } from '../map.js';
 import type { Marked } from './announce.js';
@@ -34,12 +35,21 @@ export function paceUpTo(pace: Pace | null, t: number): Clock {
   return pace === null ? HOST : pace.upTo(t);
 }
 
-/** The rate a mix clock ran at as it read `t`, and whether a ramp was bending it there. */
+/**
+ * The rate a mix clock ran at as it read `t`, and whether a ramp was bending it there. A mix only runs
+ * forward, so on a ramp that turned before it joined, `t` is read past the turn.
+ */
 export function pacedAt(clock: Clock, t: number): { rate: number; bent: boolean } {
   // One never anchored, set before the first sync, has yet to start its ramp.
-  const u = Number.isNaN(clock.anchorNow) ? Number.NaN : firstReadOn([clock], t);
+  const u = Number.isNaN(clock.anchorNow) ? Number.NaN : forwardRead(clock, t);
   if (Number.isNaN(u)) return { rate: clock.ramp?.from ?? clock.rate, bent: clock.ramp !== null };
   return { rate: rateWith(clock, u), bent: rampOf(clock, u) !== null };
+}
+
+/** When `clock` reads `t` running forward, a time before its anchor as it ran up to it. */
+function forwardRead(clock: Clock, t: number): number {
+  const r = clock.ramp;
+  return r !== null && r.from < 0 && r.to > 0 ? runsThrough(clock, t, 1) : timeWith(clock, t);
 }
 
 /** A clock in a pace's log, with the frame that set it, which a history store's cut goes by. */

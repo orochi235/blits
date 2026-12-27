@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`when` on a transport running back answers the host time its clock read a time at, the present one included.** With no mix on it
+  and a rate below 0, `when` of the time it stood at gave the host time the rate was set.
+
 - **A transport with no `history` lets go of a mix's announced marks when it drops the mix.** Those ahead of a paused clock stayed
   in memory for as long as the clock did.
 
