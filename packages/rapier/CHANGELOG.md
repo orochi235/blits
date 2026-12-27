@@ -43,6 +43,8 @@ section here.
 - A body's `userData` is the object its description was given. It was a copy, so a `Map`, a `Date`, or an instance of
   a class with private fields threw when used, and none was the host's own.
 - A seek keeps each body's `userData`. Rapier's snapshot leaves it out, so a world rebuilt from one had none.
+- A 3D body handed back to the simulation after an authored half turn in one frame spins on the way it was turning. At
+  an exact half turn it could spin the other way.
 
 ## 0.9.2
 
