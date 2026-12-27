@@ -670,7 +670,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   `apps.playground.app.drafting` D54), as opening one does: a group in the composition that comes back may share an id
   with one folded in the other. Undo within one composition keeps its folds. Opening the composition already showing is
   no undo step, but starts its folds over. The Voice tab's panels start over at the same times, dropping a selected key
-  and what a live control holds (2026-12-25, scour `apps.playground.app.RulesPanel` D19).
+  and what a live control holds (2026-12-25, scour `apps.playground.app.RulesPanel` D19). The diagrams do too, dropping
+  Flow's channel fold and folded cards, while each opening keeps the places its nodes were dragged to (2026-12-27,
+  scour `apps.playground.app.DiagramTabs` D12, D14).
 - **The latest thing asked to open wins** (2026-12-23, scour `apps.playground.app.EventsPanel` D23): a file asks as it is
   chosen, not once it is read, so a preset, link or file opened during a slow read stays, and the read that lost
   neither opens nor reports a fault. An edit made during the read is no such request: the file opens over it, and undo

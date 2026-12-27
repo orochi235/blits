@@ -381,12 +381,13 @@ whole rule, and the score's Alt-drag between clip edges writes its anchor throug
 `waitOn` in `src/blits/anchor.ts`. A signal inside a `stagger` or `target` may be dragged too, since
 its source is a signal; a `stagger` or `target` expression as a whole may not.
 
-While editing, nodes drag, and an edit keeps every node where it stood, laying out only what is
-new. Where a node was dragged to is kept for as long as the page is open, across tabs and edits,
-but not in the composition, its undo history or a shared link, and it holds off edit too; **lay
-out** forgets it. Off edit, every node not dragged is laid out afresh after each edit, as Flow and
-Timing do. The editable view passes `enableKeybindings={false}` to weasel's `DiagramView`, which
-otherwise listens for keys page-wide and would take Space from the transport.
+While editing, nodes drag, and an edit keeps every node where it stood, laying out only what is new.
+Where a node was dragged to is kept for as long as the page is open, across tabs and edits, for each
+composition opened on its own, but not in the composition, its undo history or a shared link, and it
+holds off edit too; **lay out** forgets it. Off edit, every node not dragged is laid out afresh
+after each edit, as Flow and Timing do. The editable view passes `enableKeybindings={false}` to
+weasel's `DiagramView`, which otherwise listens for keys page-wide and would take Space from the
+transport.
 
 ## The desk
 

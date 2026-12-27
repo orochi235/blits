@@ -10,6 +10,8 @@ import { useSize } from './useSize';
 
 export interface TimingPanelProps {
   comp: Composition;
+  /** Which opening `comp` came from: the diagram's folded cards start over with it. */
+  opened: number;
   /** Ids of voices and groups that failed to compile. */
   faulted: ReadonlySet<string>;
   player: Player;
@@ -18,7 +20,14 @@ export interface TimingPanelProps {
   onVoice: (id: string | null) => void;
 }
 
-export function TimingPanel({ comp, faulted, player, selected, onVoice }: TimingPanelProps) {
+export function TimingPanel({
+  comp,
+  opened,
+  faulted,
+  player,
+  selected,
+  onVoice,
+}: TimingPanelProps) {
   const timing = useMemo(() => timingOf(comp, faulted), [comp, faulted]);
   const now = lit(timing, liveOf(player.built, player.built.transport.timestamp, timing));
   const kept = useRef({ key: flowKey(now), flow: now });
@@ -39,6 +48,7 @@ export function TimingPanel({ comp, faulted, player, selected, onVoice }: Timing
       <div ref={ref} className={s.canvas}>
         {size && (
           <FlowDiagram
+            key={opened}
             flow={flow}
             width={size.width}
             height={size.height}

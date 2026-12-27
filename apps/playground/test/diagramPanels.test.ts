@@ -48,6 +48,9 @@ test.each([
   const root = createRoot(document.createElement('div'));
   const props = {
     comp: composition,
+    opened: 0,
+    positions: new Map(),
+    onPlace: vi.fn(),
     player,
     faulted: new Set<string>(),
     selected: '',
