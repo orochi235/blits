@@ -16,10 +16,14 @@ export function throwLater(err: unknown): void {
   });
 }
 
-/** A mix's `next`, where one that throws counts as needing every frame. */
-function nextOf(mix: Ticked, t: number): number {
+/**
+ * The host time a mix next shows something new, seen from `t`: Infinity while inert, and `t` where it
+ * has no `next`. One that throws counts as needing every frame.
+ */
+function dueOf(mix: Ticked, t: number): number {
   try {
-    return (mix.next as (timestamp: number) => number)(t);
+    if (mix.inert) return Number.POSITIVE_INFINITY;
+    return mix.next === undefined ? t : mix.next(t);
   } catch (err) {
     throwLater(err);
     return t;
@@ -195,11 +199,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     let at = Number.POSITIVE_INFINITY;
     for (const [mix, reg] of held) {
       if (unwakes.get(mix) !== reg) continue;
-      const due = mix.inert
-        ? Number.POSITIVE_INFINITY
-        : mix.next === undefined
-          ? t
-          : nextOf(mix, t);
+      const due = dueOf(mix, t);
       // Its `next` may have taken it off.
       if (unwakes.get(mix) !== reg) continue;
       dues.set(mix, due);
