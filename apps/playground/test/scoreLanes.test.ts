@@ -71,6 +71,7 @@ const pointer = (el: Element, type: string, clientX: number, init: PointerEventI
         pointerId: 1,
         clientX,
         clientY: 40,
+        buttons: type === 'pointerup' ? 0 : 1,
         ...init,
       }),
     );
@@ -164,6 +165,30 @@ describe('ScoreLanes', () => {
     pointer(strips, 'pointerup', 700, { pointerId: 2 });
     pointer(strips, 'pointermove', 300);
     expect(onScrub).toHaveBeenCalledTimes(2);
+  });
+
+  it('ends a drag where the button that began it is released, with another still held', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const clips = [clip({ pass: 1000, passes: 1 })];
+    const svg = mount({ clips, onEdit, labelWidth: 0 });
+    pointer(svg.querySelector('polygon[aria-label^="a,"]') as Element, 'pointerdown', 100);
+    pointer(svg, 'pointermove', 150, { buttons: 3 });
+    pointer(svg, 'pointermove', 200, { button: 0, buttons: 2 });
+    pointer(svg, 'pointermove', 400, { buttons: 2 });
+    pointer(svg, 'pointerup', 400, { button: 2 });
+    expect(onEdit.mock.calls).toEqual([[{ clip: 'a', kind: 'move', start: 400 }]]);
+
+    act(() => root?.unmount());
+    const onScrub = vi.fn();
+    const onScrubbing = vi.fn();
+    const strips = mount({ onScrub, onScrubbing, open: false, labelWidth: 0 });
+    pointer(strips, 'pointerdown', 100);
+    pointer(strips, 'pointermove', 200, { button: 0, buttons: 2 });
+    pointer(strips, 'pointermove', 400, { buttons: 2 });
+    pointer(strips, 'pointerup', 400, { button: 2 });
+    expect(onScrub.mock.calls).toEqual([[400], [800]]);
+    expect(onScrubbing.mock.calls).toEqual([[true], [false]]);
   });
 
   it('keeps the selection from a second pointer while a drag is held', () => {

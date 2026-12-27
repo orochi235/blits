@@ -1,4 +1,4 @@
-import { type PointerEvent, type RefObject, useState } from 'react';
+import { type PointerEvent, type RefObject, useRef, useState } from 'react';
 import { dragEdit, endLoop, groupDrop, type Handle } from './drag';
 import { barOf, RULER, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
 import type { Clip, ClipEdit, Edge, Header } from './index';
@@ -30,11 +30,16 @@ export interface GestureOptions {
 /** A press that can start a gesture: a touch, a pen, or the main mouse button. */
 export const primary = (e: PointerEvent): boolean => e.button === 0;
 
+/** Whether the button `primary` begins with is still down. Let go with another held, it sends a move, not an up. */
+export const holding = (e: PointerEvent): boolean => (e.buttons & 1) !== 0;
+
 /** The open score's pointer gestures: clip edits, links, group drops, and scrubbing. */
 export function useGesture(o: GestureOptions) {
   const { clips, scale, duration, labelW, laneH } = o;
   const [drag, setDrag] = useState<Drag | null>(null);
   const [preview, setPreview] = useState<ClipEdit | null>(null);
+  /** The drag that has ended, which stays in `drag` until the next render. */
+  const over = useRef<Drag | null>(null);
 
   const local = (e: PointerEvent) => {
     const box = o.svg.current?.getBoundingClientRect();
@@ -102,10 +107,12 @@ export function useGesture(o: GestureOptions) {
     const p = local(e);
     setDrag({ pointerId: e.pointerId, group: clip.id, label: clip.label, x: p.x, y: p.y });
   };
-  /** Whether `e` comes from a pointer other than the one holding the gesture. */
-  const stray = (e: PointerEvent) => drag !== null && e.pointerId !== drag.pointerId;
+  /** Whether `e` is no part of the gesture held: from another pointer, or after it ended. */
+  const stray = (e: PointerEvent) =>
+    drag !== null && (e.pointerId !== drag.pointerId || drag === over.current);
   const onMove = (e: PointerEvent) => {
     if (!drag || stray(e)) return;
+    if (!holding(e)) return onUp(e);
     const p = local(e);
     if ('scrub' in drag) scrubTo(p.x);
     else if ('link' in drag) setDrag({ ...drag, x: p.x, y: p.y });
@@ -161,6 +168,7 @@ export function useGesture(o: GestureOptions) {
   const reset = (e?: PointerEvent) => {
     if (e && stray(e)) return;
     if (drag && 'scrub' in drag) o.onScrubbing?.(false);
+    over.current = drag;
     setDrag(null);
     setPreview(null);
   };
