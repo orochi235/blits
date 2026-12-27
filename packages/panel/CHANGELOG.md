@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- A `labelOf` that picks another mix as the subject list is refreshed leaves that mix's subjects listed, and a patch or
+  weight that picks another subject as the panel reads the old one leaves nothing of the old one in its plot, voices or marks.
 - Disposing the panel, turning its hold off, or switching mixes from inside a patch, easing or signal of the held mix
   frees the clock once that read is done. The clock stayed held, with nothing left to free it by.
 - The panel keeps a hold only while its clock has the selected mix. One dropped from its transport left the step button

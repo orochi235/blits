@@ -75,6 +75,7 @@ const VOICES_MS = 250;
  */
 export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const delivery = new Delivery();
+  let disposed = false;
   const ids = new Ids();
   const registry = watched();
   // The picked mix by id, looked up each time: holding its entry would keep it alive.
@@ -82,6 +83,15 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   // The picked mix's name, which outlives it, for a hold waiting on a rebuild.
   let curName: string | null = null;
   let picked: { subject: unknown } | null = null;
+  /** Counts the mixes picked, and the picks of either a mix or a subject. */
+  let mixPicks = 0;
+  let picks = 0;
+  /**
+   * Whether the selection still stands that something was read for when `picks` was `at`. A read runs
+   * the app's code, a label, patch or weight, which can pick again or dispose. What it read is then
+   * dropped, not sent: the pick has sent its own.
+   */
+  const stands = (at: number) => !disposed && at === picks;
   let unwatch: (() => void) | null = null;
   let wanted: Wanted | null = null;
   let holdFrontier = -Infinity;
@@ -98,7 +108,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let lastVoices: VoiceInfo[] | null = null;
   let owners = new Map<unknown, number>();
   /** What each voice was cued with, by handle id; a voice's name, tags and track never change. */
-  const named = new Map<
+  let named = new Map<
     number,
     {
       name: string | null;
@@ -109,7 +119,6 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   >();
   const circles = new Circles();
   let circling = false;
-  let disposed = false;
 
   // Every way in here is a `delivery.unit`: what it emits waits for the change to be whole.
   const emit = (event: Event) => delivery.emit(event);
@@ -182,15 +191,19 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     emit({ kind: 'hold', hold });
   };
 
-  const voices = (): VoiceInfo[] => {
+  /** The picked mix's voices; null where a weight, which is the app's, picked again meanwhile. */
+  const voices = (): VoiceInfo[] | null => {
     const e = current();
     if (e === null) return [];
+    const at = picks;
+    // Its own, as a pick of another mix starts a new one.
+    const cues = named;
     const { axes } = e;
     const handles = e.mix.voices();
     const live = new Set(handles.map((h) => h.id));
-    for (const id of named.keys()) if (!live.has(id)) named.delete(id);
-    return handles.map((h) => {
-      let v = named.get(h.id);
+    for (const id of cues.keys()) if (!live.has(id)) cues.delete(id);
+    const list = handles.map((h) => {
+      let v = cues.get(h.id);
       if (v === undefined) {
         const cued = e.voice(h);
         v = {
@@ -199,7 +212,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
           track: cued?.track ?? null,
           within: cued?.within,
         };
-        named.set(h.id, v);
+        cues.set(h.id, v);
       } else if (v.within === undefined) {
         // An `around` voice cued before `plot` is bounded once the mix has indices.
         v.within = e.voice(h)?.within;
@@ -220,8 +233,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         circled: ringOf(v.within, axes) !== undefined,
       };
     });
+    return stands(at) ? list : null;
   };
   const sendVoices = (list = voices()) => {
+    if (list === null) return;
     voicesAt = Date.now();
     lastVoices = list;
     emit({ kind: 'voices', voices: list });
@@ -279,7 +294,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   const sendMarks = () => {
     const e = current();
+    const at = picks;
     const list = e === null ? [] : marksOf(e, BACKFILL_MS);
+    if (!stands(at)) return;
     const text = JSON.stringify(list);
     if (text === lastMarks) return;
     lastMarks = text;
@@ -292,6 +309,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   /** Sends the subject list where it changed, and notes which mix lists each subject. */
   const sendSubjects = (prepared?: SubjectInfo[]) => {
     if (disposed) return;
+    const at = mixPicks;
     const next = new Map<unknown, number>();
     const e = current();
     for (const x of entries()) for (const s of x.subjects()) if (!next.has(s)) next.set(s, x.id);
@@ -300,8 +318,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     ids.prune((s) => next.has(s) || (picked !== null && sameSubject(s, picked.subject)));
     // With no mix picked, an empty list, as a new subscriber is sent.
     const list = e === null ? [] : (prepared ?? subjectList(e));
-    // The app's `labelOf` can dispose.
-    if (disposed) return;
+    // By the mix alone: a `labelOf` that picks a subject leaves the list as it is.
+    if (disposed || at !== mixPicks) return;
     const text = JSON.stringify(list);
     if (text === lastList) return;
     lastList = text;
@@ -313,8 +331,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     const e = current();
     if (e === null) return;
     if (picked !== null) {
+      const at = picks;
       const s = sampleOf(e, frame, picked.subject);
-      if (s !== null) emit({ kind: 'samples', samples: [s], reset: false });
+      if (disposed) return;
+      if (s !== null && stands(at)) emit({ kind: 'samples', samples: [s], reset: false });
     }
     if (Date.now() - voicesAt >= VOICES_MS) sendVoices();
     sendHold();
@@ -332,6 +352,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         () => sendSubjects(),
         () => {
           const list = voices();
+          if (list === null) return;
           if (same(list, lastVoices)) sendMarks();
           else sendVoices(list);
         },
@@ -441,13 +462,11 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     return held() === handle ? handle : null;
   };
 
-  /** Counts the mixes picked, so a pick the app's code interrupts with another can tell. */
-  let picks = 0;
   /** `closed`: the selected mix closed, which is no choice to leave its clock. */
   const pickMix = (id: number | null, closed = false) => {
-    let pick = picks;
+    let pick = mixPicks;
     // `labelOf` and `onWake` are the app's: either can dispose, pick another mix or close this one.
-    const overtaken = () => disposed || pick !== picks;
+    const overtaken = () => disposed || pick !== mixPicks;
     const e = id === null ? undefined : byId(id);
     // First, so a `labelOf` that throws leaves the selection as it was.
     const labeled = e === undefined ? undefined : subjectList(e);
@@ -456,7 +475,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       pickMix(null);
       return;
     }
-    pick = ++picks;
+    pick = ++mixPicks;
+    picks++;
     unwatch?.();
     unwatch = null;
     curId = e?.id ?? null;
@@ -466,7 +486,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     picked = null;
     lastList = '';
     lastMarks = '';
-    named.clear();
+    named = new Map();
     if (e !== undefined) unwatch = e.watch(onFrame);
     emit({ kind: 'picked', mix: curId, subject: null });
     emit({ kind: 'samples', samples: [], reset: true });
@@ -496,12 +516,11 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const pickSubject = (id: number | null) => {
     const e = current();
     picked = subjectOf(id);
+    const at = ++picks;
     emit({ kind: 'picked', mix: e?.id ?? null, subject: picked === null ? null : id });
-    emit({
-      kind: 'samples',
-      samples: e !== null && picked !== null ? backfill(e, picked.subject) : [],
-      reset: true,
-    });
+    const samples = e !== null && picked !== null ? backfill(e, picked.subject) : [];
+    if (!stands(at)) return;
+    emit({ kind: 'samples', samples, reset: true });
     sendVoices();
   };
 
@@ -761,7 +780,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
           reset: true,
         });
         first({ kind: 'subjects', subjects: e === null ? [] : subjectList(e) });
-        first({ kind: 'voices', voices: voices() });
+        first({ kind: 'voices', voices: voices() ?? [] });
         first({ kind: 'marks', marks: e === null ? [] : marksOf(e, BACKFILL_MS) });
       });
     },
