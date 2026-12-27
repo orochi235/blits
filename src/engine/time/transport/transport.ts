@@ -131,7 +131,8 @@ export class Transport implements TransportApi {
   /** Numbers the mixes as they join, for their order and for whose unnamed score a mark is on. */
   slots = 0;
   holders: ScoreHolders = new Map();
-  private wakeFns: (() => void)[] = [];
+  /** Who `onWake` tells. */
+  wakeFns: (() => void)[] = [];
   /** Whether it has woken since the last sync, so it wakes once. */
   woken = false;
   /** The mix clock at the last sync or seek. */
@@ -429,15 +430,18 @@ export class Transport implements TransportApi {
     return listen(this.seekFns, fn);
   }
 
-  /** A mix on it was changed outside a sync: wakes whoever sleeps on the transport, once. */
-  woke(): void {
+  /**
+   * A mix on it was changed outside a sync: wakes whoever sleeps on the transport, once. `fns` are
+   * those who listened as the change was told, where the mix told its own first.
+   */
+  woke(fns?: readonly (() => void)[]): void {
     if (this.woken || this.syncing) return;
     if (this.hushed > 0) {
       this.wakePending = true;
       return;
     }
     this.woken = true;
-    for (const fn of [...this.wakeFns])
+    for (const fn of fns ?? [...this.wakeFns])
       try {
         fn();
       } catch (err) {

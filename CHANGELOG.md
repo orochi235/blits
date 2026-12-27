@@ -53,6 +53,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A listener added to a mix while a seek or a wake is being told waits for the next one, whichever mix or transport it is on.** One that a
+  transport's listener added to a mix on it, or that one mix's added to another, heard the event that added it.
+
 - **`of` on a transport's projection says a mix is not there at the time read.** It said the mix was not on the transport, though a
   dropped one can be read at an earlier time.
 

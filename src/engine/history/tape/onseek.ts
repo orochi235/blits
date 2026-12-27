@@ -40,18 +40,10 @@ export function onSeek<I, O>(this: Mixer<I, O>, fn: (s: Sought) => void): () => 
  */
 export function told(transport: Transport, s: Sought): void {
   const n = transport.seeks;
-  // Taken first: a mix a transport listener joins took no part in the seek.
-  const members = [...transport.members];
-  if (!tell(transport.seekFns, s, transport, n)) return;
-  for (const m of members) {
-    const fns = m.seekFns;
-    if (fns !== null && !tell(fns, s, transport, n)) return;
-  }
-}
-
-/** Calls each of `fns` with `s` until a listener seeks again, and answers whether it did. */
-function tell(fns: ((s: Sought) => void)[], s: Sought, transport: Transport, n: number): boolean {
-  for (const fn of [...fns]) {
+  // Every list is taken first: a listener added on the way, to any mix, waits for the next seek.
+  const fns = [...transport.seekFns];
+  for (const m of transport.members) if (m.seekFns !== null) fns.push(...m.seekFns);
+  for (const fn of fns) {
     const was = transport.hosting;
     transport.hosting = true;
     try {
@@ -61,9 +53,8 @@ function tell(fns: ((s: Sought) => void)[], s: Sought, transport: Transport, n: 
     } finally {
       transport.hosting = was;
     }
-    if (transport.seeks !== n) return false;
+    if (transport.seeks !== n) return;
   }
-  return true;
 }
 
 /** As `Mix.call`. */

@@ -105,6 +105,28 @@ describe('onSeek', () => {
   });
 
   for (const lanes of [true, false]) {
+    it(`tells a listener added during a dispatch, on any mix, of the next event only${lanes ? '' : ', without lanes'}`, () => {
+      const t = transport({ history });
+      const a = mix<object, { x: number }>(K, { transport: t, name: 'a', lanes });
+      const b = mix<object, { x: number }>(K, { transport: t, name: 'b', lanes });
+      for (let at = 0; at <= 500; at += 100) t.sync(at);
+      const heard: string[] = [];
+      const offs = [
+        t.onSeek(() => b.onSeek((s) => heard.push(`from t ${s.at}`))),
+        a.onSeek(() => b.onSeek((s) => heard.push(`from a ${s.at}`))),
+        a.onWake(() => t.onWake(() => heard.push('woken'))),
+      ];
+      t.seek(200);
+      t.sync(600);
+      expect(heard).toEqual([]);
+      for (const off of offs) off();
+      a.touch({});
+      t.seek(100);
+      expect(heard).toContain('from t 100');
+      expect(heard).toContain('from a 100');
+      expect(heard).toContain('woken');
+    });
+
     it(`stops telling a seek once a listener seeks again, so the last heard is where it stands${lanes ? '' : ', without lanes'}`, () => {
       const m = mix<object, { x: number }>(K, { history, name: 'm', lanes });
       m.cue({ patch: ramp, subjects: [{}] });
