@@ -36,6 +36,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A fade out backdated past an earlier fade and rise holds the fade in where it stood then.** `fade({ at })` on a voice whose fade in had
+  since finished forgot the time an earlier fade had held it, and read too high a weight.
+
 - **A voice faded out while it still climbs back from an earlier fade only falls.** The climb ran on under the new fade, so the weight could
   rise first, and one turned around again could jump. A subject faded out of such a voice falls the same way.
 

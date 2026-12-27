@@ -5,7 +5,6 @@ import {
   clampWeight,
   crossingWith,
   elapsedWith,
-  fadeInAt,
   passAt,
   passesOf,
   phaseAt,
@@ -14,7 +13,6 @@ import {
   rateWith,
   rebaseWith,
   retime,
-  stalled,
   timeWith,
 } from '../../../src/engine/time/clock.js';
 
@@ -96,11 +94,6 @@ describe('clock', () => {
     expect(c.ramp).toBeNull();
     expect(rateWith(c, short + 1)).toBe(2.3);
   });
-});
-
-it('keeps the fade-in still across a backdated rise that overlaps earlier stalls', () => {
-  const stalls = stalled([100, 200, 220, 250], 50, 300, 1000, 300);
-  expect(fadeInAt(1000, null, undefined, 300, 0, stalls)).toBe(0.05);
 });
 
 it('inverts the first crossing of a ramp that turns forward', () => {

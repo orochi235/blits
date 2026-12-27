@@ -1,5 +1,6 @@
 import type { Curve } from '../../values/motion/easing/easing.js';
 import { timeRounding } from '../trace/trace-time.js';
+import { type Stalls, stoodIn } from './stalls.js';
 
 /** Refuses a ramp's length that is not a finite time of 0 or more, which would poison the clock. */
 export function rampTime(over: number): void {
@@ -80,7 +81,7 @@ export function heldBy(out: { at: number; rest: boolean } | null, now: number): 
 
 /**
  * A fade in from `since` over `fadeIn` at mix time `now`, 0..1. It stands still where a fade out
- * began, as `heldBy` has it, from `stop` on, and through `stalls`, pairs of mix times.
+ * began, as `heldBy` has it, from `stop` on, and through `stalls`.
  */
 export function fadeInAt(
   fadeIn: number,
@@ -88,52 +89,15 @@ export function fadeInAt(
   ease: Curve | undefined,
   now: number,
   since: number,
-  stalls: readonly number[] | null,
+  stalls: Stalls | null,
   stop = Number.POSITIVE_INFINITY,
 ): number {
   let end = heldBy(out, now);
   if (stop < end) end = stop;
   let climbed = end - since;
-  if (stalls !== null)
-    for (let i = 0; i < stalls.length; i += 2) {
-      const a = Math.max(stalls[i] as number, since);
-      const b = Math.min(stalls[i + 1] as number, end);
-      if (b > a) climbed -= b - a;
-    }
+  if (stalls !== null) climbed -= stoodIn(stalls, since, end);
   const u = clampWeight(climbed / fadeIn);
   return u === 1 ? 1 : ease ? ease(u) : u;
-}
-
-/**
- * `stalls` with the pair `a`..`b` added, joined to a last pair it meets, less the leading pairs
- * that `fadeIn` or more of climbing before mix time `by` follows: no fade in `fadeInAt` reads from
- * then on still stands in them. A new array, as a logged control keeps the one it had.
- */
-export function stalled(
-  stalls: readonly number[] | null,
-  a: number,
-  b: number,
-  fadeIn: number,
-  by: number,
-): number[] {
-  const s = stalls ?? [];
-  let n = s.length;
-  while (n > 0 && a <= (s[n - 1] as number)) {
-    a = Math.min(a, s[n - 2] as number);
-    b = Math.max(b, s[n - 1] as number);
-    n -= 2;
-  }
-  let stood = Math.max(0, Math.min(b, by) - a);
-  let keep = n;
-  for (let i = n - 2; i >= 0; i -= 2) {
-    const end = s[i + 1] as number;
-    if (by - end - stood >= fadeIn) break;
-    keep = i;
-    stood += Math.max(0, Math.min(end, by) - (s[i] as number));
-  }
-  const kept = s.slice(keep, n);
-  kept.push(a, b);
-  return kept;
 }
 
 /** When a climb back from a fade out reaches full weight, mix time. */
@@ -169,7 +133,7 @@ export function envelope(
   now: number,
   since: number,
   back: { from: number; at: number; over: number; gain?: number } | null = null,
-  stalls: readonly number[] | null = null,
+  stalls: Stalls | null = null,
 ): number {
   let w = 1;
   if (fadeIn > 0 && !reduced) w *= fadeInAt(fadeIn, out, ease, now, since, stalls);
@@ -189,7 +153,7 @@ export function voiceEnvelope(
     readonly out: { at: number; over: number; rest: boolean } | null;
     readonly ease: Curve | undefined;
     readonly back: { from: number; at: number; over: number } | null;
-    readonly stalls: readonly number[] | null;
+    readonly stalls: Stalls | null;
   },
   reduced: boolean,
   now: number,

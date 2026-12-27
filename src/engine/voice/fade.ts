@@ -21,7 +21,6 @@ import {
   heldBy,
   rampTime,
   riseWeight,
-  stalled,
 } from '../time/clock.js';
 import { boundsCue } from '../time/cue-layer.js';
 import { mixTime } from '../time/map.js';
@@ -36,6 +35,7 @@ import {
   turnedBack,
 } from '../time/owner.js';
 import { lingers, refit } from '../time/spans.js';
+import { stalled } from '../time/stalls.js';
 import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { paceUpTo } from '../time/transport/pace.js';
@@ -473,12 +473,7 @@ export function beginRise<I, O>(
   }
   // Its fade in stood still from where the fade out began, and climbs on from where it stood.
   const fadeIn = voice.fade.in ?? 0;
-  if (fadeIn > 0 && !out.rest && out.at < at) {
-    // A subject ramping out reads its fade in as of its ramp's start.
-    let by = at;
-    if (voice.parts !== null) for (const r of voice.parts.values()) if (r.at < by) by = r.at;
-    voice.stalls = stalled(voice.stalls, out.at, at, fadeIn, by);
-  }
+  if (fadeIn > 0 && !out.rest) voice.stalls = stalled(voice.stalls, out.at, at);
   if (waiting) changed(mix, voice);
   // One faded before its start and raised after it begins now, as it would have unfaded.
   else if (voice.begunSeq === Number.POSITIVE_INFINITY) begin(mix, voice, mix.sampled);

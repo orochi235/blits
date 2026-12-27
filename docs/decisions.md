@@ -538,6 +538,11 @@ DevTools extension's are in their READMEs.
   has replaced them. The recorded time stays on the ramp that waited, since replaying from the next sync would move a fade
   the host had already been shown.
 
+- **A voice with a fade in keeps every stretch its fade in stood still through** (2026-12-27): three numbers for each fade out turned
+  around, for the voice's life. A fade out can be backdated to any time since the voice started, and it holds the fade in at what it had
+  climbed to by then, which counts the stretches before it. They were let go of once the climb was over, and such a fade read too high.
+  A weight is read by a search of the list, not a walk, and a voice with no fade in keeps none.
+
 ## Source layout
 
 - **`src/` has two levels** (Mike, 2026-12-06): `engine/` and `values/`, split into topical folders

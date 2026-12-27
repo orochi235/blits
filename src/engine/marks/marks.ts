@@ -7,6 +7,7 @@ import { crossing, nextForward, openedAt, originOf } from '../time/map.js';
 import { clockAt } from '../time/origin.js';
 import { ownerReading, turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
+import { climbedBy } from '../time/stalls.js';
 import type { Stint } from '../time/stints.js';
 import { inPass, type Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
@@ -281,15 +282,7 @@ export function freezesAtExit<I, O>(voice: Voice<I, O>): boolean {
 
 /** When the fade in finishes, counting the time its climb stood still. */
 export function fullIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): number {
-  let t = start + fadeMsFor(mix, voice.fade.in ?? 0);
-  const stalls = voice.stalls;
-  if (t > start && stalls !== null)
-    for (let i = 0; i < stalls.length; i += 2) {
-      const a = Math.max(start, stalls[i] as number);
-      if (a >= t) break;
-      t += Math.max(0, (stalls[i + 1] as number) - a);
-    }
-  return t;
+  return climbedBy(voice.stalls, start, fadeMsFor(mix, voice.fade.in ?? 0));
 }
 
 /** When a voice's fade in is over, mix time; none where it leaves or begins to fade out first. */

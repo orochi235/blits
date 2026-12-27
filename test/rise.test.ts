@@ -195,10 +195,41 @@ describe.each([{ lanes: false }, { lanes: true }])(
   'fade and rise over and over, lanes $lanes',
   ({ lanes }) => {
     const stallsOf = (m: unknown) =>
-      (m as { cued: { stalls: readonly number[] | null }[] }).cued[0]?.stalls ?? null;
+      (m as { cued: { stalls: object | null }[] }).cued[0]?.stalls ?? null;
     const flat = patch<number, Pose>(100, () => ({ crawl: 10 }), { writes: ['crawl'] });
 
-    it('keeps only the stalls a fade in still climbing through needs', () => {
+    it('holds a fade begun in the past at what its fade in had climbed to by then', () => {
+      const m = mix<number, Pose>(K, { lanes, history: { ms: 5000, tape } });
+      m.sync(0);
+      const h = m.cue({ patch: flat, loop: true, fade: { in: 500, out: 200 } });
+      const at = (t: number) => {
+        m.sync(t);
+        m.probe(0);
+        // Met late, it climbs from where it was first shown.
+        if (t >= 150) m.probe(1);
+      };
+      at(0);
+      at(100);
+      h.fade();
+      at(200);
+      h.rise({ over: 0 });
+      at(750);
+      h.fade();
+      at(800);
+      h.rise({ over: 0 });
+      h.fade({ at: 400, over: 1000 });
+      const held = 0.6 * 10 * 0.6;
+      expect(m.probe(0).crawl).toBeCloseTo(held, 9);
+      const late = m.probe(1).crawl;
+      m.sync(900);
+      expect(m.probe(0).crawl).toBeCloseTo(0.6 * 10 * 0.5, 9);
+      m.seek(800);
+      expect(m.probe(0).crawl).toBeCloseTo(held, 9);
+      expect(m.probe(1).crawl).toBeCloseTo(late, 9);
+      expect(m.project(900).probe(0).crawl).toBeCloseTo(0.6 * 10 * 0.5, 9);
+    });
+
+    it('is whole again after thousands of fades turned around', () => {
       const m = mix<number, Pose>(K, { lanes });
       m.sync(0);
       const h = m.cue({ patch: flat, loop: true, fade: { in: 100, out: 200 } });
@@ -210,7 +241,6 @@ describe.each([{ lanes: false }, { lanes: true }])(
         else h.rise();
         m.probe(i % 7);
       }
-      expect(stallsOf(m)?.length ?? 0).toBeLessThan(40);
       m.sync(t + 1000);
       expect(m.probe(3).crawl).toBe(10);
     });

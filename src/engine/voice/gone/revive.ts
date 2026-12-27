@@ -23,6 +23,7 @@ import type { Parted, Parting } from '../../subject/subject.js';
 import { readSpec } from '../../time/anchor.js';
 import { type Past, stintsLeft } from '../../time/old-clocks.js';
 import type { Bounds } from '../../time/span-staggers.js';
+import { pairsOf, type Stalls, stallsOf } from '../../time/stalls.js';
 import { type Stint, stintCount } from '../../time/stints.js';
 import { motionChannel, namedOf, playable, roleOf } from '../cue.js';
 import { takesOf, VoiceHandle } from '../handle.js';
@@ -33,6 +34,25 @@ import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
 import { motionOwner } from '../stagger/strays.js';
 import { type Controls, type Ramp, type Release, type Rise, Voice } from '../voice.js';
 import { pageVoiceReleases, subjectsOf } from './lives.js';
+
+/**
+ * A voice's controls as plain data. Its stalls are how many of the voice's own it had by then, or its
+ * own pairs where a seek back put the voice on others, as every one is in an older store.
+ */
+type PackedControls = Omit<Controls, 'stalls'> & { stalls?: readonly number[] | number | null };
+
+function packControls(c: Controls, stalls: Stalls | null): PackedControls {
+  if (c.stalls == null) return c as PackedControls;
+  const shared = c.stalls.list === stalls?.list && c.stalls.n <= stalls.n;
+  return { ...c, stalls: shared ? c.stalls.n : pairsOf(c.stalls) };
+}
+
+function unpackControls(c: PackedControls, stalls: Stalls | null): Controls {
+  if (c.stalls == null) return c as Controls;
+  const own =
+    typeof c.stalls === 'number' ? { list: stalls?.list ?? [], n: c.stalls } : stallsOf(c.stalls);
+  return { ...c, stalls: own };
+}
 
 /** A voice that has left, as plain data: the descriptor it was cued with, its controls and its records. */
 interface PackedVoice {
@@ -101,8 +121,8 @@ interface PackedVoice {
   cueStaggers?: Bounds;
   fitStaggers?: Bounds;
   keeping: boolean;
-  first: Controls | null;
-  log: Controls[] | null;
+  first: PackedControls | null;
+  log: PackedControls[] | null;
   played: boolean | undefined;
   playedAt: number;
   playedSeq: number;
@@ -311,7 +331,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     weight: voice.weight,
     out: voice.out,
     back: voice.back,
-    stalls: voice.stalls,
+    stalls: pairsOf(voice.stalls),
     outAt: voice.outAt,
     outOver: voice.outOver,
     outSet: voice.outSet,
@@ -342,8 +362,8 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     ...(voice.cueStaggers !== null && { cueStaggers: { ...voice.cueStaggers } }),
     ...(voice.fitStaggers !== null && { fitStaggers: voice.fitStaggers }),
     keeping: voice.keeping,
-    first: voice.first,
-    log: voice.log,
+    first: voice.first && packControls(voice.first, voice.stalls),
+    log: voice.log?.map((c) => packControls(c, voice.stalls)) ?? null,
     played: settled.played,
     playedAt: settled.at,
     playedSeq: settled.seq,
@@ -415,7 +435,8 @@ export function reviveVoice<I, O>(
   );
   confine(mix, voice);
   voice.stints = d.given === undefined ? stintsLeft(d) : (d.stints ?? null);
-  voice.take(d);
+  const stalls = stallsOf(d.stalls);
+  voice.take({ ...d, stalls });
   voice.laneDecision = d.laneDecision;
   voice.cuedAt = d.cuedAt;
   voice.cueOwnerTime = d.cueOwnerTime;
@@ -437,8 +458,8 @@ export function reviveVoice<I, O>(
   voice.cueStaggers = d.cueStaggers === undefined ? null : { ...d.cueStaggers };
   voice.fitStaggers = d.fitStaggers ?? null;
   voice.keeping = d.keeping;
-  voice.first = d.first;
-  voice.log = d.log?.slice() ?? null;
+  voice.first = d.first && unpackControls(d.first, stalls);
+  voice.log = d.log?.map((c) => unpackControls(c, stalls)) ?? null;
   end(voice);
   if (d.played !== undefined) voice.play(d.played, d.playedAt, d.playedSeq);
   voice.resolve();
