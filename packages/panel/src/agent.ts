@@ -1,5 +1,6 @@
 import { type Finder, type Hold, type Watched, type WatchedFrame, watched } from '@msb235/blits';
 import { Circles, type Ring, type Screen } from './circles.js';
+import { throwLater } from './deliver.js';
 import { Delivery } from './delivery.js';
 import { Ids, sameSubject } from './ids.js';
 import { marksOf } from './marks.js';
@@ -211,15 +212,21 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     sendMarks();
   };
 
+  /** The app's `screen` can throw, which is no failure of what drew them: it clears them, and is thrown later. */
   const drawCircles = () => {
     const e = current();
     if (!circling || e === null) return circles.clear();
-    const rings: Ring[] = [];
-    for (const h of e.mix.voices()) {
-      const c = ringOf(named.get(h.id)?.within);
-      if (c !== undefined) rings.push({ voice: h.id, ...c });
+    try {
+      const rings: Ring[] = [];
+      for (const h of e.mix.voices()) {
+        const c = ringOf(named.get(h.id)?.within);
+        if (c !== undefined) rings.push({ voice: h.id, ...c });
+      }
+      circles.draw(rings, opts.screen ?? offered().screen);
+    } catch (err) {
+      circles.clear();
+      throwLater(err);
     }
-    circles.draw(rings, opts.screen ?? offered().screen);
   };
 
   /**
@@ -235,17 +242,14 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     } else if (wants && following === undefined && typeof requestAnimationFrame === 'function')
       following = requestAnimationFrame(refresh);
   };
-  // One that throws, as the app's `screen` can, stops neither the other nor the loop.
+  // An outline that throws, as the app's can, stops neither the circles nor the loop.
   const refresh = () => {
     following = undefined;
     try {
       page.refresh();
     } finally {
-      try {
-        if (circling) drawCircles();
-      } finally {
-        follow();
-      }
+      if (circling) drawCircles();
+      follow();
     }
   };
   const circle = (on: boolean) => {
@@ -253,7 +257,6 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     follow();
     sendVoices();
     emit({ kind: 'circles', on });
-    // Last, as in every caller: the app's `screen` can throw.
     drawCircles();
   };
 

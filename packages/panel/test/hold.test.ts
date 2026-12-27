@@ -2,6 +2,7 @@
 
 import { kit, mix, patch, sum, transport, watched } from '@msb235/blits';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { messages, thrownLater } from '../../../test/later.js';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
 
@@ -26,8 +27,8 @@ function made(name: string) {
   return m;
 }
 
-function setup() {
-  const a = agent();
+function setup(opts: Parameters<typeof agent>[0] = {}) {
+  const a = agent(opts);
   disposers.push(() => a.dispose());
   const events: Event[] = [];
   a.subscribe((e) => events.push(e));
@@ -57,6 +58,41 @@ it('takes a hold back at its rate when its mix is made again before the next fra
   made('again');
   await settle();
   expect(last('picked')?.mix).toBe(idOf('again'));
+  expect(last('hold')?.hold).toMatchObject({ state: 'held', rate: 0.5 });
+});
+
+it('takes a hold back though the circles of the mix made again cannot be drawn', () => {
+  const ringed = () => {
+    const m = made('ringed');
+    m.plot([{}], new Float64Array([0, 0]));
+    m.cue({
+      patch: patch<unknown, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+      weight: () => 1,
+      within: { x: 0, y: 0, r: 5 },
+    });
+    return m;
+  };
+  const old = ringed();
+  let bad = false;
+  const { a, last, idOf, holdOn } = setup({
+    screen: (x, y) => {
+      if (bad) throw new Error('screen');
+      return { x, y };
+    },
+  });
+  holdOn('ringed');
+  a.send({ kind: 'rate', rate: 0.5 });
+  a.send({ kind: 'circles', on: true });
+  const adopting: (() => void)[] = [];
+  vi.stubGlobal('queueMicrotask', (fn: () => void) => adopting.push(fn));
+  old.close();
+  ringed();
+  bad = true;
+  const errors = thrownLater(() => {
+    for (const fn of adopting) fn();
+  });
+  expect(messages(errors)).toEqual(['screen']);
+  expect(last('picked')?.mix).toBe(idOf('ringed'));
   expect(last('hold')?.hold).toMatchObject({ state: 'held', rate: 0.5 });
 });
 

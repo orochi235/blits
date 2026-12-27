@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- A pick on the page, and a hold taken back when its mix is made again, finish though the app's `screen` throws as the
+  circles are drawn. The pick changed mixes and selected nothing, and the hold was lost. The error still reaches the page.
 - A panel that closes no longer turns off a pick armed by an `arm` command that names no `viewer`, and such a command
   takes over a pick another viewer armed, as any later one does.
 - The panel shows picking armed whenever it is, though the app's `labelOf` throws or turns picking off as it is armed.

@@ -2,6 +2,7 @@
 
 import { kit, mix, patch, sum } from '@msb235/blits';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { messages, thrownLater } from '../../../test/later.js';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
 
@@ -10,18 +11,20 @@ const still = patch<unknown, { x: number }>(100_000, () => ({ x: 1 }), { writes:
 
 const queued = new Map<number, () => void>();
 let next = 0;
-/** Runs one animation frame, returning what its callbacks threw. */
+/** Runs one animation frame, returning what its callbacks threw, then or later. */
 const frame = () => {
   const run = [...queued.values()];
   queued.clear();
   const thrown: unknown[] = [];
-  for (const fn of run)
-    try {
-      fn();
-    } catch (err) {
-      thrown.push(err);
-    }
-  return thrown;
+  const later = thrownLater(() => {
+    for (const fn of run)
+      try {
+        fn();
+      } catch (err) {
+        thrown.push(err);
+      }
+  });
+  return [...thrown, ...later];
 };
 const disposers: (() => void)[] = [];
 beforeEach(() => {
@@ -328,4 +331,33 @@ it('outlines the latest hover of the panels left, whichever panel’s ends', () 
   expect(box()).toBeNull();
   hover('one', null);
   expect(box()).toBeNull();
+});
+
+it('selects the subject of a page pick in another mix though the circles there cannot be drawn', () => {
+  const el = document.body.appendChild(document.createElement('i'));
+  let bad = false;
+  const { a, events } = setup([el], {
+    screen: (x, y) => {
+      if (bad) throw new Error('screen');
+      return { x, y };
+    },
+  });
+  const other = mix<unknown, { x: number }>(K, { name: 'follow-other' });
+  disposers.push(() => other.close());
+  const idOf = (name: string) =>
+    lastOf(events, 'mixes')?.mixes.find((m) => m.name === name)?.id as number;
+  a.send({ kind: 'mix', id: idOf('follow-other') });
+  a.send({ kind: 'circles', on: true });
+  a.send({ kind: 'arm', on: true });
+  under(() => el);
+  bad = true;
+  const errors = thrownLater(() =>
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })),
+  );
+  expect(messages(errors)).toEqual(['screen']);
+  expect(lastOf(events, 'picked')).toMatchObject({
+    mix: idOf('follow'),
+    subject: expect.any(Number),
+  });
+  expect(circles()).toBeNull();
 });
