@@ -303,3 +303,58 @@ it('holds the new mix when the app asks for a hold as a mix switch frees the old
   a.send({ kind: 'step', ms: 50 });
   expect([old.now, next.now]).toEqual([0, 50]);
 });
+
+it.each(['dispose', 'hold off', 'mix switch'] as const)(
+  'frees the clock once the read is done when a patch the panel reads asks for a %s',
+  async (how) => {
+    let ask: (() => void) | null = null;
+    const m = mix<unknown, { x: number }>(K, { name: 'asks-in-read' });
+    disposers.push(() => m.close());
+    m.cue({
+      patch: patch<unknown, { x: number }>(
+        100_000,
+        () => {
+          const now = ask;
+          ask = null;
+          now?.();
+          return { x: 1 };
+        },
+        { writes: ['x'] },
+      ),
+      subjects: ['s'],
+    });
+    m.sync(0);
+    made('asked-in-read');
+    const { a, last, idOf, holdOn } = setup();
+    holdOn('asks-in-read');
+    a.send({ kind: 'subject', id: last('subjects')?.subjects[0]?.id as number });
+    let threw: unknown;
+    const wrong: string[] = [];
+    ask = () => {
+      try {
+        if (how === 'dispose') a.dispose();
+        else if (how === 'hold off') a.send({ kind: 'hold', on: false });
+        else a.send({ kind: 'mix', id: idOf('asked-in-read') });
+      } catch (err) {
+        threw = err;
+      }
+    };
+    const id = idOf('asks-in-read');
+    a.subscribe((e) => {
+      if (how === 'hold off' && e.kind === 'hold' && e.hold.state === 'free' && heldOn(id))
+        wrong.push('told free while held');
+    });
+    // The host reads another subject, so the panel reads the picked one for itself.
+    m.probe('other');
+    m.sync(16);
+    expect(ask).toBeNull();
+    expect(threw).toBeUndefined();
+    await settle();
+    expect(heldOn(id)).toBe(false);
+    expect(wrong).toEqual([]);
+    if (how !== 'dispose') expect(last('hold')?.hold.state).toBe('free');
+    m.sync(32);
+    m.sync(48);
+    expect(m.now).toBe(16);
+  },
+);

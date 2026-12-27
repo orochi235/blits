@@ -347,14 +347,36 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     );
   };
 
+  /**
+   * Frees `handle`, which every release goes through. The engine refuses inside a read of a mix on its
+   * clock, as when the app's patch calls the agent, and the clock stays held: it is freed as soon as
+   * the read is done, disposed or not. A hold whose free throws for any other reason is freed.
+   */
+  const release = (handle: Hold) => {
+    try {
+      handle.free();
+    } catch (err) {
+      const { mixes } = handle;
+      if (!entries().some((e) => e.held && mixes.includes(e.mix))) throw err;
+      queueMicrotask(
+        delivery.unit(() => {
+          try {
+            handle.free();
+          } finally {
+            if (!disposed) sendHold();
+          }
+        }),
+      );
+    }
+  };
   /** Lets go of the hold wanted, whether it is held, being taken or waiting on a rebuild. */
   const freeHold = () => {
-    // Let go of it first: a hold whose free throws is freed all the same.
+    // Let go of it first: the app's `onWake` runs as it is freed, and can ask for another.
     const was = wanted;
     wanted = null;
     holdFrontier = -Infinity;
     if (was?.state === 'pending') was.cancel();
-    else if (was?.state === 'held') was.handle.free();
+    else if (was?.state === 'held') release(was.handle);
   };
   /** The user chose a mix, so a hold waiting on a rebuild must not take the panel back to it. */
   const forgetPending = () => {
@@ -395,7 +417,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       // Released or disposed by the app's `onWake`.
       if (wanted === asked) wanted = null;
       else if (handle !== null) {
-        handle.free();
+        release(handle);
         handle = null;
       }
     }
@@ -636,7 +658,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     };
     wanted = pending;
     holdFrontier = -Infinity;
-    handle.free();
+    release(handle);
   };
 
   const offRegistry = registry.on(

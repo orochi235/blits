@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- Disposing the panel, turning its hold off, or switching mixes from inside a patch, easing or signal of the held mix
+  frees the clock once that read is done. The clock stayed held, with nothing left to free it by.
 - The panel keeps a hold only while its clock has the selected mix. One dropped from its transport left the step button
   moving the others there, and a switch whose `onWake` asked for a hold left the old mix held as if it were the new.
   A hold also passes to a mix left on the clock when its own closes as it is taken, and is let go when the app
