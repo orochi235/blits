@@ -3,6 +3,7 @@
  "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
  "files": [
   "src/engine/history/tape/onseek.ts",
+  "src/engine/history/tape/stagger-branches.ts",
   "src/engine/history/tape/tape.ts"
  ],
  "occasions": [
@@ -126,6 +127,78 @@
    "at": "2026-12-23T05:12:50.756Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4235892,
+   "minutes": 3.1075166666666667,
+   "at": "2026-12-27T07:20:23.648Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3880407,
+   "minutes": 2.5803166666666666,
+   "at": "2026-12-27T07:23:01.087Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3667207,
+   "minutes": 2.6952833333333333,
+   "at": "2026-12-27T07:25:45.463Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3411299,
+   "minutes": 2.4223333333333334,
+   "at": "2026-12-27T07:28:14.668Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5285395,
+   "minutes": 3.9241,
+   "at": "2026-12-27T07:32:13.243Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3377434,
+   "minutes": 2.36325,
+   "at": "2026-12-27T07:34:38.260Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1197,15 +1270,358 @@
      10
     ]
    }
+  },
+  {
+   "id": "D42",
+   "claim": "A seek listener added to a later mix during a seek dispatch can hear the same dispatch that registered it",
+   "where": "src/engine/history/tape/onseek.ts:47 (told)",
+   "severity": "medium",
+   "scenario": "On a transport with mixes A and B, register a transport onSeek listener that subscribes to B.onSeek during its first notification. B already belonged to the transport when the seek landed. The new B listener hears that same seek because B's listeners are copied after the transport listener returns. The Behavior decision on listener dispatch says a listener added during dispatch waits for the next event. An A listener subscribing to B has the same problem.",
+   "size": "function",
+   "cause": "listeners snapshotted per mix after dispatch starts",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An earlier third branch can take a shared stagger answer away from the first branch",
+   "where": "src/engine/history/tape/stagger-branches.ts:88 (forkBranch)",
+   "severity": "medium",
+   "scenario": "Use the stateful stagger setup from test/engine/voice/stagger-seek.test.ts. After a common cue, first meet a subject at mix time 45 with delay 20 and make branch A's first host call at 100. Seek to 30, run to 60 without meeting the subject, and start branch B with an unrelated cue. A's detached future omits the answer at 45 because it is shared with B and stays in the journal. Seek to 30 again and start branch C at 40. The second fork takes the answer out of the journal and saves it only under B. Seek to 30, switch to A, seek to 100, then meet the subject afresh with the stagger callback now returning 80. A restores its detached entries and no longer has the answer at 45, so it asks again instead of giving 20.",
+   "size": "design",
+   "cause": "shared entries have no durable owner across forks at different times",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Descendant calls on two branches can overwrite each other's timing on tapes without idAt",
+   "where": "src/engine/history/tape/tape.ts:196 (record)",
+   "severity": "medium",
+   "scenario": "Use the tape without idAt exercised in test/taperate.test.ts. On A, make calls at host times 100, 200 and 300 at rate 1. Seek to the fork before 100. On B, make a Mix.call at host time 100 that sets rate 2, then make calls at the same internal host times 200 and 300. Only the sibling stamp at 100 is made distinct. Both 300 entries are stored under the fallback key for predecessor 200 and timestamp 300, so B's later mix time replaces A's. Switch back to A and seek to a mix time just past A's last call but before B's last call. Replay treats A's last call as still ahead, using B's stamp metadata.",
+   "fix": [
+    "src/engine/time/transport/stamps.ts"
+   ],
+   "size": "design",
+   "cause": "adjacent timestamps identify siblings but can repeat across descendants",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A new branch reuses stagger answers from later paused frames",
+   "where": "src/engine/history/tape/stagger-branches.ts:88 (forkBranch)",
+   "severity": "medium",
+   "scenario": "Pause a taped mix with a stateful staggered voice using rate 0. Save the frame number, sync to another host frame at the same mix time, and first probe a subject there with delay 20 before recording another host call. Seek to the saved frame by number, change the callback's delay to 40, and make a new branch with an unrelated cue before probing the subject. The seek moves the later answer ahead, but the fork leaves it in the live journal because both frames have the same mix time and preceding tape stamp. The new branch's first probe reuses 20 from a frame that lies after its branch point.",
+   "fix": [
+    "src/engine/voice/stagger/staggers.ts"
+   ],
+   "size": "design",
+   "cause": "branch positions collapse distinct paused frames",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Replaying a Mix.call that joins a mix leaves duplicate transport members",
+   "where": "src/engine/history/tape/onseek.ts:126 (recordCall)",
+   "severity": "medium",
+   "scenario": "On a taped transport, use an existing mix's Mix.call to construct and cue another mix with the same transport, using ordinary mix construction as in test/engine/time/transport/has.test.ts. Seek back before that call and forward through it twice. Seek back keeps the original mix in transport.members and hides its membership at earlier frames. Replay calls the constructor again, and noteJoin skips recording the join while replaying. The original mix counts as present again beyond the join, and the new ones have no historical join boundary, so members accumulate and the new mixes still count as present when seeking back before the call.",
+   "fix": [
+    "src/engine/time/transport/joined.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "grouped replay recreates joins without restoring membership identity",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Dropping a mix to start a branch misfiles its stagger answers",
+   "where": "src/engine/history/tape/stagger-branches.ts:50 (detach)",
+   "severity": "medium",
+   "scenario": "Give a member of a taped transport a stateful staggered voice. After a saved frame, make an unrelated taped call and first meet a subject with delay 20. Seek back to the saved frame and start a branch with transport.drop(member). Transport.drop removes the member before record forks its stagger journals, so the old branch is filed without that member's answer and the answer stays in its live journal. Seek back before that drop to reattach the member, switch to the original branch, and seek forward. Branch selection now finds the member and files the answer under the new drop branch, then restores the incomplete original branch. Probing the subject asks for a new delay instead of reusing 20.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "the branch forks after the dropped member leaves the traversal",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A failed forward seek can consume stagger answers on an unforked tape",
+   "where": "src/engine/history/tape/stagger-branches.ts:159 (guardBranches)",
+   "severity": "medium",
+   "scenario": "First probe a subject on a stateful staggered voice at 60, drop it at 100, and make another taped call at 150. Seek back to 40 and forward past the drop, with a reduce callback that throws while beginning the 150 frame. Replaying the drop consumes the queued first-meeting answer and the queued leaving. The seek returns to 40, but guardBranches skipped saving the journal because no branch had ever been detached. A subsequent seek to 60 and probe asks stagger again in place of the original recorded answer.",
+   "size": "function",
+   "cause": "journal rollback is conditional on a prior branch",
+   "confidence": "sure",
+   "recurs": "D37",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A grouped cue starts too early on replay when its callback puts the mix to sleep",
+   "where": "src/engine/history/tape/onseek.ts:84 (call)",
+   "severity": "medium",
+   "scenario": "On a synced idle mix, run `m.call('start', () => { void m.inert; m.cue(spec); })` with an unanchored spec and no explicit start. The inert read marks the mix asleep, so the cue waits for the next sync. After a seek back and replay, the group has no sleep timestamp because the mix was awake on entry, and `dozing` is false during tape replay even after the inert read. The cue starts at the call's frame, aging the voice by the entire gap to the next sync.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "design",
+   "cause": "sleep captured before the callback runs",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A failed forward seek leaves newly tracked stagger journals in the mix",
+   "where": "src/engine/history/tape/stagger-branches.ts:173 (guardBranches)",
+   "severity": "low",
+   "scenario": "With a saved branch, seek forward through a grouped driver call that cues a staggered voice and probes a subject, then hit a later frame whose reduce callback throws. The cue and probe create and track a new journal during the attempt. Rollback clears it but leaves it in the mix's strong set. Each retry re-executes the group with a fresh voice and journal, and pruning deferred by the failed seeks never commits, so the set can grow with every retry at the same playhead.",
+   "size": "line",
+   "cause": "rollback clears journal contents without restoring ledger membership",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Timestamp fallback collides when a tape supplies IDs for only some entries",
+   "where": "src/engine/history/tape/tape.ts:196 (record)",
+   "severity": "low",
+   "scenario": "Use a TapeMaker whose optional `idAt` supplies stable IDs where available and returns undefined for entries without IDs. With two ID-less sibling calls from the same predecessor and host timestamp, as in the same-timestamp fork in `test/taperate.test.ts`, both stamps get the same fallback key. Selecting the earlier branch then uses the later call's frame and read-phase metadata. A tape that omits `idAt` entirely already disambiguates these siblings.",
+   "fix": [
+    "src/engine/history/tape/stagger-branches.ts"
+   ],
+   "size": "design",
+   "cause": "feature detection replaces per-entry ID availability",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A failed retarget leaves the selected branch's stagger answers unavailable to live reads",
+   "where": "src/engine/history/tape/stagger-branches.ts:119 (settleBranch)",
+   "severity": "medium",
+   "scenario": "Record a future in which a staggered voice first meets subject B, then seek back to before that meeting while subject A is faded out of a motion voice. Retarget A with a stagger callback that throws on A. The motion revival forks the stagger journals before asking for A's delay, then the exception exits before the motion change is recorded. The same tape entry remains selected, but `starting` still blocks restoring its answers. A probe of B at that playhead asks stagger again and can return a different delay from the one on the selected branch.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts",
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "function",
+   "cause": "branch preparation lacks an abort path",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A patch can register seek listeners during a read",
+   "where": "src/engine/history/tape/onseek.ts:32 (onSeek)",
+   "severity": "low",
+   "scenario": "A patch's sample callback lazily subscribes its own mix to onSeek on its first probe. The subscription succeeds and receives later seeks, including after seeking back past the read that installed it. The callback decision and Mix.call documentation allow a patch callback to read its mix and require mutations to be refused.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "listener registration omits the read guard used by mix mutations",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A live replay error can remove the failed cue from the tape",
+   "where": "src/engine/history/tape/tape.ts:169 (record)",
+   "severity": "medium",
+   "scenario": "Cue a child under a span with a custom fit callback, seek back before the child was cued, then seek forward to replay it. Use a fit callback that throws once on the replay, like the transient fit fault in test/seek-regressions.test.ts. The live replay lets the exception escape from the operation inside redo. The tape can lose the redo entry before the seek rolls back, so the retry skips the child. The projected replay already catches failures inside the operation and rethrows after redo has completed.",
+   "size": "function",
+   "cause": "the operation protects the redo cursor only during projected replay",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "carried": {
   "area": "core.history.tape",
   "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
-  "occasions": []
+  "passesOf": {
+   "area": "core.history.tape.tape",
+   "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2"
+  },
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.294348,
+    "minutes": 2.0713333333333335,
+    "at": "2026-12-07T03:06:48.378Z",
+    "findings": 7
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3932936,
+    "minutes": 2.9108500000000004,
+    "at": "2026-12-07T03:09:44.463Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.489472,
+    "minutes": 3.7509,
+    "at": "2026-12-07T03:13:30.302Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   }
+  ],
+  "after": 3
  },
  "lines": 403,
- "reviewAt": "959aa8c2363ab846550de4299557c535cc7710d3",
+ "reviewAt": "9f4b72eebbfa5898a67a5d548dbe0c397c8e06dd",
  "fixMoves": [
   {
    "run": 111,
@@ -1227,6 +1643,13 @@
    "from": "4509179589510e9f276c2db63a7c53afb3563523",
    "to": "15b7b66219e7aaa49fd852a757db24e7a8b89544",
    "changed": true
+  },
+  {
+   "run": 511,
+   "after": 11,
+   "from": "959aa8c2363ab846550de4299557c535cc7710d3",
+   "to": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1235,6 +1658,12 @@
    "from": "15b7b66219e7aaa49fd852a757db24e7a8b89544",
    "to": "959aa8c2363ab846550de4299557c535cc7710d3",
    "kept": 0.951
+  },
+  {
+   "after": 11,
+   "from": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "to": "9f4b72eebbfa5898a67a5d548dbe0c397c8e06dd",
+   "kept": 1
   }
  ]
 }
