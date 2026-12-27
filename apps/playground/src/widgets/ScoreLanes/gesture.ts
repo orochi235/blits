@@ -66,6 +66,8 @@ export function useGesture(o: GestureOptions) {
     if (!primary(e) || drag) return;
     o.onSelect(clip.id);
     if (clip.skipped) return;
+    // A locked body only selects, so its press leaves the page to scroll and the score to others.
+    if (clip.locked && handle === 'body' && !e.altKey) return;
     capture(e);
     const p = local(e);
     if (e.altKey && (handle === 'body' || handle === 'end'))

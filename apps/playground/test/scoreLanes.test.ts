@@ -207,6 +207,18 @@ describe('ScoreLanes', () => {
     expect(onSelect.mock.calls).toEqual([['a'], ['h'], [null]]);
   });
 
+  it('leaves the score free to scrub under a press on a locked body, which only selects', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onSelect = vi.fn();
+    const onScrub = vi.fn();
+    const svg = mount({ clips: [clip({ locked: true })], onSelect, onScrub, labelWidth: 0 });
+    pointer(svg.querySelector('polygon[aria-label^="a,"]') as Element, 'pointerdown', 100);
+    expect(onSelect.mock.calls).toEqual([['a']]);
+    const ruler = svg.querySelector('[aria-label="playhead"]') as Element;
+    pointer(ruler, 'pointerdown', 500, { pointerId: 2 });
+    expect(onScrub.mock.calls).toEqual([[2000]]);
+  });
+
   it('scrubs to where the pointer is let go', () => {
     vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
     const onScrub = vi.fn();
