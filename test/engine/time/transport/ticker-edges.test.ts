@@ -248,6 +248,19 @@ describe('a mix callback that calls the ticker back', () => {
     expect(b.synced).toEqual([0, 16]);
   });
 
+  it('sleeps once the only mix that needed a frame is taken off in the next of another', () => {
+    const { t, queued, run, due } = byHand();
+    const off = t.add(busy());
+    t.add(
+      due(() => {
+        off();
+        return Infinity;
+      }),
+    );
+    run(0);
+    expect(queued).toHaveLength(0);
+  });
+
   it('keeps going past a mix whose inert throws, and throws it later', () => {
     const { t, run } = byHand();
     let throws = true;

@@ -196,14 +196,11 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       }
     // Each awake mix's next frame; one with no grid, or no `next`, needs every frame. All are asked,
     // even past one that decides it: once that one is removed, the rest are judged by their answers.
-    let at = Number.POSITIVE_INFINITY;
     for (const [mix, reg] of held) {
       if (unwakes.get(mix) !== reg) continue;
       const due = dueOf(mix, t);
       // Its `next` may have taken it off.
-      if (unwakes.get(mix) !== reg) continue;
-      dues.set(mix, due);
-      if (due < at) at = due;
+      if (unwakes.get(mix) === reg) dues.set(mix, due);
     }
     // One asked for meanwhile, by a wake or a hold, is not to be skipped as short of a boundary.
     if (pending === null && holds === 0 && at > t) until = at;
@@ -223,6 +220,8 @@ export function ticker(opts: TickerOptions = {}): Ticker {
 
   return {
     add(mix) {
+    // Once all have answered, since one's `next` may take off another.
+    const at = soonest();
       open('add');
       let held = unwakes.get(mix);
       if (held === undefined) {
@@ -249,8 +248,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         dues.delete(mix);
         // Waiting on a boundary, which may have been this mix's; else the next frame settles it.
         if (until > Number.NEGATIVE_INFINITY) {
-          until = Number.POSITIVE_INFINITY;
-          for (const due of dues.values()) if (due < until) until = due;
+          until = soonest();
           settle();
         }
         // Last, so one that throws leaves the mix off.

@@ -18,6 +18,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A ticker sleeps when the `next` of one mix takes off the only other mix that needed a frame.** It ran one more sync.
+
 - **A mix whose `inert` throws no longer stops its ticker.** The error is thrown again on a microtask, as one from `sync` is, and the mix counts as needing the next frame.
 
 - **A mix whose `onWake` closes the ticker adding it is let go of.** Its listener stayed attached, and the mix on the closed ticker.
