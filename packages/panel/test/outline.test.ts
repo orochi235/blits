@@ -67,6 +67,7 @@ async function open(docked: boolean, window = true) {
   return { host, root, sent, emit, source };
 }
 
+const lastArm = (sent: Command[]) => sent.filter((c) => c.kind === 'arm').at(-1);
 const lastOutline = (sent: Command[]) => sent.filter((c) => c.kind === 'outline').at(-1);
 
 describe("a hovered subject's outline", () => {
@@ -220,16 +221,99 @@ it('still disarms on collapse after a late report that an earlier pick was cance
   const { host, root, sent, emit } = await open(false);
   const press = (title: string) =>
     act(async () => host.querySelector<HTMLButtonElement>(`button[title="${title}"]`)?.click());
-  await press('pick a subject on the page');
-  await press('pick a subject on the page');
+  // Armed, canceled, and armed again, all before the page answers.
+  for (let i = 0; i < 3; i++) await press('pick a subject on the page');
+  const arms = sent.filter((c) => c.kind === 'arm');
+  const viewer = arms[0]?.viewer as string;
+  expect(arms).toEqual([
+    { kind: 'arm', on: true, seq: 1, viewer },
+    { kind: 'arm', on: false },
+    { kind: 'arm', on: true, seq: 2, viewer },
+  ]);
   await act(async () => {
-    emit({ kind: 'arming', on: true, seq: 1 });
-    emit({ kind: 'arming', on: false, seq: 1 });
-    emit({ kind: 'arming', on: true, seq: 2 });
+    emit({ kind: 'arming', on: true, seq: 1, viewer });
+    emit({ kind: 'arming', on: false, seq: 1, viewer });
   });
   await press('collapse');
-  expect(sent).toContainEqual({ kind: 'arm', on: false, viewer: expect.any(String) });
+  expect(lastArm(sent)).toEqual({ kind: 'arm', on: false, viewer });
   await act(async () => root.unmount());
+});
+
+describe('a pick the page has not answered yet', () => {
+  async function armed() {
+    const panel = await open(false);
+    const pick = panel.host.querySelector<HTMLButtonElement>(
+      'button[title="pick a subject on the page"]',
+    ) as HTMLButtonElement;
+    await act(async () => pick.click());
+    const arm = panel.sent.at(-1);
+    const viewer = (arm?.kind === 'arm' && arm.viewer) as string;
+    return {
+      ...panel,
+      viewer,
+      press: () => act(async () => pick.click()),
+      shows: () => pick.getAttribute('aria-pressed'),
+      hear: (...events: Event[]) =>
+        act(async () => {
+          for (const e of events) panel.emit(e);
+        }),
+    };
+  }
+
+  it('is canceled by a second press, whatever older news arrives', async () => {
+    const { root, sent, viewer, press, shows, hear } = await armed();
+    expect(shows()).toBe('true');
+    await press();
+    expect(sent.at(-1)).toEqual({ kind: 'arm', on: false });
+    expect(shows()).toBe('false');
+    await hear({ kind: 'arming', on: false });
+    await hear({ kind: 'arming', on: true, seq: 1, viewer });
+    expect(shows()).toBe('false');
+    await hear({ kind: 'arming', on: false, seq: 1, viewer });
+    // The page's word stands again.
+    await hear({ kind: 'arming', on: true, seq: 1, viewer: 'other' });
+    expect(shows()).toBe('true');
+    await act(async () => root.unmount());
+  });
+
+  it('is still ended as the panel closes, after an opening state older than it', async () => {
+    const { root, sent, viewer, shows, hear } = await armed();
+    await hear({ kind: 'arming', on: false });
+    expect(shows()).toBe('true');
+    await hear({ kind: 'arming', on: true, seq: 1, viewer });
+    await act(async () => root.unmount());
+    expect(lastArm(sent)).toEqual({ kind: 'arm', on: false, viewer });
+  });
+
+  it('gives way to the page’s word once the connection is renewed', async () => {
+    const { host, root, sent, viewer, press, shows, hear } = await armed();
+    await hear({ kind: 'renewed' });
+    expect(shows()).toBe('false');
+    // It did arrive, and the cancel sent after it did not.
+    await hear({ kind: 'arming', on: true, seq: 1, viewer });
+    await press();
+    await hear({ kind: 'renewed' }, { kind: 'arming', on: true, seq: 1, viewer });
+    expect(shows()).toBe('true');
+    const collapse = host.querySelector<HTMLButtonElement>('button[title="collapse"]');
+    await act(async () => collapse?.click());
+    expect(lastArm(sent)).toEqual({ kind: 'arm', on: false, viewer });
+    // Nor did that one.
+    sent.length = 0;
+    await hear({ kind: 'renewed' }, { kind: 'arming', on: true, seq: 1, viewer });
+    expect(sent).toEqual([{ kind: 'arm', on: false, viewer }]);
+    await act(async () => root.unmount());
+  });
+
+  it('follows an agent too old to say whose arm it answers', async () => {
+    const { root, sent, shows, hear } = await armed();
+    await hear({ kind: 'arming', on: true });
+    expect(shows()).toBe('true');
+    await hear({ kind: 'arming', on: false });
+    expect(shows()).toBe('false');
+    sent.length = 0;
+    await act(async () => root.unmount());
+    expect(sent.filter((c) => c.kind === 'arm')).toEqual([]);
+  });
 });
 
 it('disarms picking when a docked panel turns into the closed pill', async () => {

@@ -17,6 +17,10 @@ section here.
 
 - The scrub bar goes back to the page's own time when a `wireSource` is refreshed with a seek still unanswered. A seek
   lost while the connection was down left the bar at a time the page never went to.
+- Pressing the pick button again before the page answers the first press cancels it, and the button shows at once what
+  was asked for. Over a slow connection both presses armed picking.
+- Closing or collapsing a panel turns off a pick it armed while its opening state was still arriving. The page was
+  left taking clicks.
 
 ## 3.1.1
 

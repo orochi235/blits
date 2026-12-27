@@ -63,17 +63,19 @@ export function Side({
   send: (c: Command) => void;
 }) {
   const mix = s.mixes.find((m) => m.id === s.mix);
+  /** What was asked for last until the page answers, so a second press takes back the first. */
+  const arming = s.arm.asked ?? s.arming;
   const circled = (v: VoiceInfo) => v.circled ?? v.bounded;
   return (
     <div className="bp-side">
       <div className="bp-row">
         <button
           type="button"
-          className={s.arming ? 'bp-on' : ''}
-          aria-pressed={s.arming}
-          disabled={!s.arming && mix === undefined && s.mixes.length === 0}
+          className={arming ? 'bp-on' : ''}
+          aria-pressed={arming}
+          disabled={!arming && mix === undefined && s.mixes.length === 0}
           title="pick a subject on the page"
-          onClick={() => send({ kind: 'arm', on: !s.arming })}
+          onClick={() => send({ kind: 'arm', on: !arming })}
         >
           ◎ pick
         </button>

@@ -1,4 +1,5 @@
 import type { Event, HoldInfo, MarkInfo, MixInfo, SubjectInfo, VoiceInfo } from '../protocol.js';
+import { type Arm, unarmed } from './arm.js';
 
 /** What the panel knows of the page, from its source's events. */
 export interface State {
@@ -11,7 +12,10 @@ export interface State {
   hold: HoldInfo;
   /** The latest time the held clock has reached, which a seek forward can return to. */
   frontier: number;
+  /** Whether picking is armed, by the page's word. */
   arming: boolean;
+  /** What the panels of this source asked of picking, which can be ahead of `arming`. */
+  arm: Arm;
   circles: boolean;
   /** Bumped as samples arrive, so the plots draw again. */
   drawn: number;
@@ -27,6 +31,7 @@ export const initial: State = {
   hold: { state: 'free', rate: 1, now: Number.NaN, reach: Number.NaN },
   frontier: Number.NEGATIVE_INFINITY,
   arming: false,
+  arm: unarmed,
   circles: false,
   drawn: 0,
 };
@@ -35,6 +40,7 @@ export const initial: State = {
 export type Action =
   | Exclude<Event, { kind: 'hold' }>
   | { kind: 'hold'; hold: HoldInfo; frontier: number }
+  | { kind: 'arm'; arm: Arm }
   | { kind: 'drawn' }
   | { kind: 'forget' };
 
@@ -72,6 +78,8 @@ export function reduce(s: State, a: Action): State {
       return { ...s, hold: a.hold, frontier: a.frontier };
     case 'arming':
       return { ...s, arming: a.on };
+    case 'arm':
+      return { ...s, arm: a.arm };
     case 'circles':
       return { ...s, circles: a.on };
     case 'drawn':

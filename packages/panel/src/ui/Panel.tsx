@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { Command, HoldInfo, MixInfo, Source } from '../protocol.js';
 import { Samples } from '../store.js';
+import { ask, disarm, follow, heard, leave } from './arm.js';
 import { Clock, GridSelect, RateSelect, useScrub } from './Clock.js';
 import { Plots } from './Plots.js';
 import { usePlace } from './place.js';
@@ -24,20 +25,6 @@ const caseFold = (text: string) =>
 
 /** What the subject filter compares: labels case folded, with İ, which folds to a dotted i, as i. */
 const folded = (label: string) => caseFold(label).replaceAll('i\u0307', 'i');
-
-/** By source: the viewer whose arm stands, null once it is disarmed, and the last arm's `seq`. */
-const arms = new WeakMap<Source, { owner: string | null; seq: number }>();
-
-/**
- * Turns picking off where `viewer` is the panel that armed it. One on another connection may have
- * armed it since, which is only known for sure on the page, so the command names whose arm it ends.
- */
-function disarm(source: Source, viewer: string): void {
-  const last = arms.get(source);
-  if (last?.owner !== viewer) return;
-  last.owner = null;
-  source.send({ kind: 'arm', on: false, viewer });
-}
 
 export interface PanelProps {
   source: Source;
@@ -67,9 +54,11 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   };
   /** Whether the sidebar shows, and with it the pick button. */
   const open = docked || place.open;
+  /** Again where the page is heard to have taken an arm after all: the off for it was lost. */
+  const armed = s.arm.owned && s.arm.viewer === viewer;
   useLayoutEffect(() => {
-    if (!open) disarm(source, viewer);
-  }, [open, source, viewer]);
+    if (!open && armed) disarm(source, viewer);
+  }, [open, armed, source, viewer]);
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
   const hover = useOutline(source, open ? shown : []);
@@ -99,6 +88,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     observe(initial.hold);
     let mix: number | null = null;
     let subject: number | null = null;
+    const unfollow = follow(source, (arm) => dispatch({ kind: 'arm', arm }));
     const off = source.subscribe((e) => {
       if (e.kind === 'picked') {
         // The samples of another pick are not this one's, whether or not a reset follows.
@@ -129,39 +119,24 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       } else if (e.kind === 'renewed') {
         // A seek still unanswered may have been lost with the connection.
         observe(initial.hold);
+        heard(source, e);
       } else {
-        if (e.kind === 'arming' && !e.on) {
-          // One from an earlier arm, or another viewer's, says nothing of the arm still on its way.
-          const last = arms.get(source);
-          if (
-            last !== undefined &&
-            (e.viewer === undefined || e.viewer === last.owner) &&
-            (e.seq === undefined || e.seq >= last.seq)
-          )
-            last.owner = null;
-        }
+        if (e.kind === 'arming') heard(source, e);
         dispatch(e);
       }
     });
     return () => {
       off();
+      unfollow();
       if (queued !== 0) cancelAnimationFrame(queued);
       // Last: another subscriber can throw from it.
-      disarm(source, viewer);
+      leave(source, viewer);
     };
   }, [source, observe, viewer]);
 
   const send = (command: Command) => {
-    if (command.kind !== 'arm') return source.send(command);
-    const last = arms.get(source);
-    if (command.on) {
-      const seq = (last?.seq ?? 0) + 1;
-      arms.set(source, { owner: viewer, seq });
-      source.send({ ...command, seq, viewer });
-    } else {
-      if (last !== undefined) last.owner = null;
-      source.send(command);
-    }
+    if (command.kind === 'arm') ask(source, viewer, command.on);
+    else source.send(command);
   };
   const mix = s.mixes.find((m) => m.id === s.mix);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
