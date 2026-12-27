@@ -348,8 +348,8 @@ export interface Mix<I, O, H = unknown> {
    * whole mix. Below 0 the mix replays backward what it showed: each sync seeks back to where the
    * clock now reads, so everything history keeps comes back exactly. That needs `history` with a
    * tape, and throws without it or before the first sync. Running back stops at the earliest moment
-   * history reaches, where the rate reads 0. A host call made meanwhile branches the tape there, as
-   * after any seek back; turning forward again plays the tape on rather than cutting it, and once
+   * history reaches, where the rate reads 0. A host call made meanwhile branches the tape there, but
+   * for those {@link Mix.seek | `seek`} says keep it, as after any seek back; turning forward again plays the tape on rather than cutting it, and once
    * no recorded call is left ahead the mix is live and the rate is its own again. `onSeek` hears
    * each sync running back as a seek.
    * Setting it changes speed at once; `ramp` eases into a new one. It scales mix time, which
@@ -391,6 +391,8 @@ export interface Mix<I, O, H = unknown> {
    * keeps, so a seek back restores the grid in force then. Made after a seek back, while recorded
    * calls lie ahead, it keeps them as a `rate` write does: it stands over the recorded grids until a
    * seek, and once the mix plays past the last recorded call it is the mix's own and taped. On a
+   * shared transport it is dropped there instead where the recorded calls left the transport on a
+   * grid that differs, and the transport's applies. On a
    * shared transport with a grid, the
    * mix reads the transport's, and writing a different one throws, while an equal one is kept for
    * when the transport's is turned off; on one without, the write is this mix's own. Throws for a grid that is not 0 or a finite number above 0.
@@ -524,8 +526,9 @@ export interface Mix<I, O, H = unknown> {
    * Forward, through a sync or a later seek, the mix plays the recorded calls again in the frames
    * they were made in: cues, handle writes, fades, retargets and pushes, its rate, marks, `mute`
    * and `drop`. A call the host makes while there are recorded calls ahead starts a new branch,
-   * and the tape keeps the old future beside it. Writing `rate` or calling `ramp` while calls are
-   * ahead instead steers playback through the recorded future. `tape.switchBranch` picks a saved
+   * and the tape keeps the old future beside it. Four calls keep the recorded future ahead instead:
+   * a `rate` write or a `ramp` steers playback through it, a {@link Mix.grid | `grid`} write stands
+   * over its grids, and a {@link Mix.gain | `gain`} write is never recorded. `tape.switchBranch` picks a saved
    * future back. Playing past a
    * time again sends its events and books its marks and hits again.
    *
