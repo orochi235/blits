@@ -79,6 +79,8 @@ export interface Made {
 export class Stamps {
   /** Keyed by the tape's id for the call where it gives one, otherwise by adjacent timestamps. */
   private made = new Map<string | number, Made>();
+  /** The stamp of the last call let go of from the front, which the first the tape holds came after. */
+  floor = Number.NEGATIVE_INFINITY;
   /** Whether any call has been kept by its timestamps. */
   private paired = false;
   private byOperation = new WeakMap<object, Made>();
@@ -171,6 +173,7 @@ export class Stamps {
   /** Re-keys every surviving head from the old predecessor to the tape's new floor. */
   prune(from: number, first: Made | undefined, reported: boolean): void {
     const predecessor = first?.prev;
+    if (predecessor !== undefined && predecessor > this.floor) this.floor = predecessor;
     for (const [key, m] of this.made) {
       if (m.prev === predecessor && m.prev !== Number.NEGATIVE_INFINITY) {
         this.made.delete(key);

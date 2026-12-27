@@ -3,7 +3,7 @@ import { placeOn, settleBranch } from '../../history/tape/stagger-branches.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { askIn } from '../../mix/refuse.js';
 import type { Voice } from '../voice.js';
-import { trackStaggers } from './ledger.js';
+import { trackStaggers, writesStaggers } from './ledger.js';
 import { Staggers } from './staggers.js';
 
 const reserved = new WeakMap<object, Store<unknown, number>>();
@@ -57,8 +57,8 @@ export function staggerMet<I, O>(
     clearReserved(voice, subject);
     return;
   }
-  kept.take(subject);
-  kept.give(
+  writesStaggers(mix, kept);
+  kept.meet(
     subject,
     mix.sampled,
     mix.transport.seq,
@@ -87,12 +87,16 @@ export function delayAhead<I, O>(
   if (kept?.wentBack) settleBranch(mix.transport);
   const next = kept?.next(subject) ?? reservedDelay(voice, subject);
   if (next !== undefined) {
-    if (hold === true) kept?.retainReservation(subject);
+    if (hold === true && kept !== null) {
+      writesStaggers(mix, kept);
+      kept.retainReservation(subject);
+    }
     return next;
   }
   const delay = asked(mix, voice, subject);
   const into = hold ? staggersOf(mix, voice) : null;
-  if (into !== null)
+  if (into !== null) {
+    writesStaggers(mix, into);
     into.hold(
       subject,
       mix.sampled,
@@ -104,7 +108,7 @@ export function delayAhead<I, O>(
       swept,
       placeOn(mix.transport),
     );
-  else if (hold && !mix.projecting && voice.spec.stagger !== undefined) {
+  } else if (hold && !mix.projecting && voice.spec.stagger !== undefined) {
     let waits = reserved.get(voice);
     if (waits === undefined) {
       waits = new Store();

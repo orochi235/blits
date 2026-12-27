@@ -345,11 +345,14 @@ export function pruneTape(transport: Transport, tape: Tape, from: number): void 
     i = tape.depthAt(-above(-from));
   }
   const first = stampEntry(transport, tape, i);
+  const last = tape.timestampAt(i - 1);
   const evictions = transport.stamps.evictions;
   tape.prune(from);
   const oldest = tape.timestampAt(0);
   if (oldest === undefined || oldest >= from)
     transport.stamps.prune(from, first, transport.stamps.evictions > evictions);
+  // With none left, no call holds what came before it.
+  if (oldest === undefined && last !== undefined) transport.stamps.floor = last;
 }
 
 /** The stamp of the last call the tape has made, so a frame knows where on the tape it began. */

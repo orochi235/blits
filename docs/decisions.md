@@ -48,7 +48,10 @@ DevTools extension's are in their READMEs.
   and threw only at the first cue that wrote it, so the type now says what that throw did, and `kit()` and `mix()` throw. `multiply()`, `screen()`, `add()`, `lighten()`, and `darken()` do fold numbers, so they stay channels.
 - **A `stagger` answer kept for replay belongs to a branch of the tape** (2026-12-23, the agent's call, scour
   `core.history.tape.tape` D34, D35, D37): each is kept with its place on the tape, and of the branches at one entry
-  exactly one has its answers in the live journals. What was answered before two branches parted serves both, and a
+  exactly one has its answers in the live journals. What was answered before two branches parted serves both, so those
+  given after the entry and before a branch's first call belong to the entry, for every branch that starts later
+  (2026-12-27, `core.history.tape.tape` D43). An answer's place counts its host time and frame, since a pause
+  holds many frames at one mix time (D45), and one a replay gives again later keeps the place it had. A
   drop on a new branch ends the stay the answers ahead by then were for, so the next meeting asks.
 - **An unsubscribed listener is not called again, the dispatch under way included** (2026-12-23, the agent's call,
   scour `core.history.tape.tape` D36): `onSeek` and `onWake` return a function that takes the listener off, and a host

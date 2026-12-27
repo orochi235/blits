@@ -30,6 +30,7 @@ import { park as parkVoice } from '../../voice/phase.js';
 import { heldAt } from '../../voice/records/chain.js';
 import { listEarly, origin, rememberKey } from '../../voice/records/held.js';
 import { isRested } from '../../voice/records/record.js';
+import { writesStaggers } from '../../voice/stagger/ledger.js';
 import { clearStrays } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import {
@@ -43,7 +44,6 @@ import {
 } from '../history.js';
 import { watchLeavings } from '../leave-expiry.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
-import { guardBranches } from '../tape/stagger-branches.js';
 import { hostAhead, hostAt, madeTo, nextStamp, record, replay } from '../tape/tape.js';
 import { cover, coverFrame, cut, seekable } from '../unpage.js';
 import { SeekEffects } from './effects.js';
@@ -369,7 +369,6 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     const end = before.end;
     const effects = new SeekEffects();
     transport.seekEffects = effects;
-    guardBranches(transport, effects);
     let u: number;
     let last = Number.NaN;
     let succeeded = false;
@@ -558,7 +557,10 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   const motions = new Set<Motions<I>>();
   for (const voice of all) if (voice.motion !== undefined) motions.add(voice.motion);
   for (const voice of all) {
-    voice.staggers?.back(seq);
+    if (voice.staggers !== null) {
+      writesStaggers(mix, voice.staggers);
+      voice.staggers.back(seq);
+    }
     if (voice.cuedSeq > seq) park(mix, voice);
     else if (voice.doneSeq <= seq) gone.push(voice);
     else kept.push(voice);

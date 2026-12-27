@@ -53,6 +53,16 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A `stagger` answer given before several branches of the tape part serves each of them, whatever order they are made and picked in.** A third
+  branch could take it from the first, which then asked again and started the subject at another delay. It also holds
+  once the call before the branches has aged out of `history`.
+
+- **A branch begun from a paused frame takes no `stagger` answer from a later frame of the same pause.** At `rate` 0 every frame shares one
+  mix time, so the later answer counted as given before the branch began.
+
+- **A seek ahead that throws puts every `stagger` answer it used back.** With no other branch on the tape they were lost, and the next
+  meeting asked again. Each retry also left another voice's answers in memory.
+
 - **Two branches of the tape whose calls fall at the same host times each keep where their own were made.** With a tape that has no `idAt`, or
   one that leaves some calls without an id, the later branch's calls took the place of the earlier's. Back on the
   earlier branch, a seek could stop short of a call it should have made, and a handle could answer for the other branch's cue.
