@@ -7,7 +7,7 @@ import { byId } from '../history/sorted.js';
 import { retireArc, settleArcs } from '../marks/arcs.js';
 import { outrunsFade } from '../marks/marks.js';
 import { scoredLeft, scoredRemove } from '../marks/scored.js';
-import { elapsedWith, riseEnd } from '../time/clock.js';
+import { elapsedWith, rampTurn, riseEnd } from '../time/clock.js';
 import { sampleOf } from '../time/grid.js';
 import { localAt } from '../time/origin.js';
 import {
@@ -551,7 +551,7 @@ function wake<I, O>(mix: Mixer<I, O>, now: number): void {
  */
 function turn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   const r = voice.ramp as NonNullable<Voice<I, O>['ramp']>;
-  const at = voice.anchorNow + (r.over * r.from) / (r.from - r.to);
+  const at = rampTurn(voice, r);
   if (localAt(voice, now) < at) return;
   const was = standing(voice);
   if (voice.owner !== null) voice.clockSince = at;

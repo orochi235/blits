@@ -1,7 +1,7 @@
 import type { Hit, Marked } from '../../../types.js';
 import { childSpeed } from '../../../values/motion/easing/remap.js';
 import type { Voice } from '../../voice/voice.js';
-import { type Clock, rateWith } from '../clock.js';
+import { type Clock, rampTurn, rateWith, turnsAround } from '../clock.js';
 import { lastTook, mixTime, nextTook, shortOf } from '../map.js';
 import { clockAt, elapsedAt, ownerReadingAt } from '../origin.js';
 import { turnedBack } from '../owner.js';
@@ -121,8 +121,8 @@ export function runsOn<I, O>(voice: Voice<I, O>): boolean {
 /** The local time a clock's ramp takes its rate through 0, either way; NaN where none does. */
 function turnOf(clock: Clock): number {
   const r = clock.ramp;
-  if (r === null || !(r.from * r.to < 0)) return Number.NaN;
-  return clock.anchorNow + (r.over * r.from) / (r.from - r.to);
+  if (r === null || !turnsAround(r)) return Number.NaN;
+  return rampTurn(clock, r);
 }
 
 /**

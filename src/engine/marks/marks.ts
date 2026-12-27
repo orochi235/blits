@@ -1,6 +1,6 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { type Clock, elapsedWith, fadeMsFor } from '../time/clock.js';
+import { type Clock, elapsedWith, fadeMsFor, rampTurn } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
 import { crossing, nextForward, openedAt, originOf } from '../time/map.js';
 
@@ -385,7 +385,7 @@ function lowestBeforeForward<I, O>(voice: Voice<I, O>): number {
     low = Math.min(low, clock.anchorElapsed, elapsedWith(clock, until));
     const r = clock.ramp;
     if (r !== null && r.from < 0 && r.to > 0) {
-      const turn = clock.anchorNow + (r.over * -r.from) / (r.to - r.from);
+      const turn = rampTurn(clock, r);
       if (turn < until) low = Math.min(low, elapsedWith(clock, turn));
     }
   };

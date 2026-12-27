@@ -1,6 +1,6 @@
 import { markElapsed, markStart } from '../marks/marks.js';
 import type { Voice } from '../voice/voice.js';
-import { type Clock, elapsedWith } from './clock.js';
+import { type Clock, elapsedWith, rampTurn, turnsAround } from './clock.js';
 import { LIMIT, MOST } from './limits.js';
 import {
   type Change,
@@ -341,8 +341,8 @@ function rangeOf(c: Clock, a: number, b: number): Pick<Leg, 'first' | 'last' | '
   let low = Math.min(first, last);
   let peak = Math.max(first, last);
   const r = c.ramp;
-  if (r !== null && r.from * r.to < 0) {
-    const turn = c.anchorNow + (r.over * r.from) / (r.from - r.to);
+  if (r !== null && turnsAround(r)) {
+    const turn = rampTurn(c, r);
     if (turn > Math.min(a, b) && turn < Math.max(a, b)) {
       const e = elapsedWith(c, turn);
       low = Math.min(low, e);

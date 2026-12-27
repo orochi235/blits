@@ -36,6 +36,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A mark at the furthest point a ramp through 0 reaches is found.** A clock ramped from 3 to -2 over 100 ms reads 90 as it turns, and a
+  mark there could come out as never reached, by the rounding of two ways of working out the same turn.
+
 - **`of` on a transport's projection says a mix is not there at the time read.** It said the mix was not on the transport, though a
   dropped one can be read at an earlier time.
 

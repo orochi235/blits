@@ -275,6 +275,19 @@ function rampEnd(elapsed: number, r: NonNullable<Clock['ramp']>): number {
   return elapsed + r.from * r.over + ((r.to - r.from) * r.over) / 2;
 }
 
+/**
+ * When a ramp through 0 turns a clock around, which reads its furthest there. Every reader takes the
+ * turn from here: worked out in another order it can round to either side, and miss the turn itself.
+ */
+export function rampTurn(c: Clock, r: NonNullable<Clock['ramp']>): number {
+  return c.anchorNow + (r.over * r.from) / (r.from - r.to);
+}
+
+/** Whether a ramp takes a clock's rate through 0. */
+export function turnsAround(r: NonNullable<Clock['ramp']>): boolean {
+  return r.from * r.to < 0;
+}
+
 /** How far `rate` carries a clock over `dt`; a clock at rest goes nowhere, however long the gap. */
 function run(rate: number, dt: number): number {
   return rate === 0 ? 0 : rate * dt;
@@ -337,26 +350,27 @@ export function timeWith(c: Clock, elapsed: number): number {
     if (c.rate > 0) return c.anchorNow + (elapsed - e0) / c.rate;
     return elapsed <= e0 ? c.anchorNow : Number.POSITIVE_INFINITY;
   }
-  const change = r.to - r.from;
-  const turn = r.from * r.to < 0 ? -r.from / change : 1;
+  // Where its first leg ends: at its turn, or with the ramp.
+  const turn = turnsAround(r) ? rampTurn(c, r) : c.anchorNow + r.over;
   if (elapsed <= e0) {
     if (elapsed === e0) return c.anchorNow;
     if (r.from > 0) return c.anchorNow + (elapsed - e0) / r.from;
     if (!(r.from < 0 && r.to > 0)) return c.anchorNow;
-    const bottom = e0 + (r.from * turn * r.over) / 2;
+    const bottom = elapsedWith(c, turn);
     if (elapsed < bottom) return Number.POSITIVE_INFINITY;
-    if (elapsed === bottom) return c.anchorNow + turn * r.over;
-    return c.anchorNow + rampTimeTo(r, elapsed - e0, -1);
+    if (elapsed === bottom) return turn;
+    return Math.min(turn, c.anchorNow + rampTimeTo(r, elapsed - e0, -1));
   }
   const atEnd = rampEnd(e0, r);
-  const top = r.from > 0 && r.to < 0 ? e0 + (r.from * turn * r.over) / 2 : atEnd;
+  const peaks = r.from > 0 && r.to < 0;
+  const top = peaks ? elapsedWith(c, turn) : atEnd;
   if (elapsed <= top) {
-    if (elapsed === top) return c.anchorNow + (r.from > 0 && r.to < 0 ? turn * r.over : r.over);
+    if (elapsed === top) return peaks ? turn : c.anchorNow + r.over;
     if (r.from < 0) {
-      const at = (-r.from + rootRate(r, elapsed - e0)) / change;
+      const at = (-r.from + rootRate(r, elapsed - e0)) / (r.to - r.from);
       return c.anchorNow + at * r.over;
     }
-    return c.anchorNow + rampTimeTo(r, elapsed - e0, 1);
+    return Math.min(turn, c.anchorNow + rampTimeTo(r, elapsed - e0, 1));
   }
   if (r.to <= 0) return Number.POSITIVE_INFINITY;
   return c.anchorNow + r.over + (elapsed - atEnd) / r.to;
@@ -396,8 +410,8 @@ export function backWith(c: Clock, elapsed: number): number {
 /** The first crossing on a leg going in `direction` after the clock was anchored. */
 export function crossingWith(c: Clock, elapsed: number, direction: number): number {
   const r = c.ramp;
-  if (r !== null && r.from * r.to < 0) {
-    const turn = c.anchorNow + (r.over * r.from) / (r.from - r.to);
+  if (r !== null && turnsAround(r)) {
+    const turn = rampTurn(c, r);
     if (r.from * direction > 0) {
       const at = direction > 0 ? timeWith(c, elapsed) : backWith(c, elapsed);
       return at >= c.anchorNow && at <= turn ? at : Infinity;
