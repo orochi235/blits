@@ -53,6 +53,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A change made in a `Mix.call` that first read the mix as `inert` counts from the next sync on replay too.** Live it waited for that sync,
+  but a seek back and forward started it at the call's own time, older by all the time slept.
+
 - **A retarget refused because `stagger` threw changes nothing.** The subject it was to bring back from a `fade` came back anyway, and after a
   seek back the branch still picked lost its `stagger` answers, so a subject could start at another delay.
 

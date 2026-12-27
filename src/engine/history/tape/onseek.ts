@@ -82,6 +82,9 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
       fn();
     } finally {
       if (!was) calling.delete(transport);
+      // One can fall asleep in `fn` too, where it reads the mix as inert, and only before it changes it.
+      if (transport.tape !== undefined && !was)
+        for (const m of transport.members) if (dozing(m) && !sleeping.includes(m)) sleeping.push(m);
       // What `fn` made before it threw is kept, so it is made again too.
       recordCall(this, label, fn, from, transport.nextId, sleeping, before, by);
     }

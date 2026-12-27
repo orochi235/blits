@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
-import type { Handle, Sought } from '../../../../src/types.js';
+import type { Handle, Mix, Sought } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 import { messages, thrownLater } from '../../../later.js';
 
@@ -512,6 +512,55 @@ describe('call', () => {
     t.seek(50);
     t.seek(300);
     expect(m.voices()).toHaveLength(1);
+  });
+
+  describe.each(['the mix', 'the transport'] as const)('that reads %s as inert', (asked) => {
+    const acts = {
+      cue: (m: Mix<object, { x: number }>) => void m.cue({ patch: ramp }),
+      fade: (_: unknown, h: Handle<object>) => h.fade({ over: 200 }),
+      rate: (m: Mix<object, { x: number }>) => {
+        for (const v of m.voices()) v.rate = 3;
+      },
+    };
+    for (const act of ['cue', 'fade', 'rate'] as const)
+      for (const other of [false, true])
+        it(`counts a ${act} from the sync after its sleep on replay${other ? ', on another mix' : ''}`, () => {
+          const t = transport({ history });
+          const a = mix<object, { x: number }>(K, { transport: t, name: 'a' });
+          const b = mix<object, { x: number }>(K, { transport: t, name: 'b' });
+          const m = other ? b : a;
+          const dot = {};
+          t.sync(0);
+          const h = m.cue({
+            patch: patch<object, { x: number }>(100, () => ({ x: 5 }), { writes: ['x'] }),
+            freeze: 'after',
+          });
+          for (let at = 100; at <= 300; at += 100) t.sync(at);
+          a.probe(dot);
+          b.probe(dot);
+          const inert: boolean[] = [];
+          a.call('wake', () => {
+            inert.push(asked === 'the mix' ? m.inert : t.inert);
+            acts[act](m, h);
+          });
+          expect(inert).toEqual([true]);
+          const times = [700, 750, 800, 850];
+          const read = () => m.probe(dot).x;
+          const live = times.map((at) => {
+            t.sync(at);
+            return read();
+          });
+          for (const by of ['seek', 'sync'] as const) {
+            t.seek(200);
+            const from = t.timestamp - 200;
+            const again = times.map((at) => {
+              if (by === 'seek') t.seek(at);
+              else t.sync(from + at);
+              return read();
+            });
+            expect(again, by).toEqual(live);
+          }
+        });
   });
 
   it('replays a callback cue from the wake sync on either of two sleeping mixes', () => {
