@@ -15,6 +15,8 @@ import { useSize } from './useSize';
 
 export interface BothPanelProps {
   comp: Composition;
+  /** Which opening `comp` came from: where the diagram's nodes stood, and its folded cards, start over with it. */
+  opened: number;
   /** Ids of voices and groups that failed to compile. */
   faulted: ReadonlySet<string>;
   player: Player;
@@ -23,13 +25,25 @@ export interface BothPanelProps {
   onVoice: (id: string | null) => void;
   /** An edit made by joining two ports. */
   onComp: (c: Composition) => void;
+  /** Where nodes were dragged, kept by the caller so a tab switch does not lose them. */
+  positions: Positions;
+  onPlace: (moved: (was: Positions) => Positions) => void;
 }
 
-type At = { x: number; y: number };
-// Where nodes were dragged, kept while the page is open so a tab switch does not lose them.
-let dragged: ReadonlyMap<string, At> = new Map();
+/** Where nodes were dragged to, by id. */
+export type Positions = ReadonlyMap<string, { x: number; y: number }>;
 
-export function BothPanel({ comp, faulted, player, selected, onVoice, onComp }: BothPanelProps) {
+export function BothPanel({
+  comp,
+  opened,
+  faulted,
+  player,
+  selected,
+  onVoice,
+  onComp,
+  positions,
+  onPlace,
+}: BothPanelProps) {
   const flow = useMemo(() => flowOf(comp, faulted), [comp, faulted]);
   const timing = useMemo(() => timingOf(comp, faulted), [comp, faulted]);
   const now = bothOf(
@@ -51,11 +65,6 @@ export function BothPanel({ comp, faulted, player, selected, onVoice, onComp }: 
     (node: string, port: string) => toneOf(flow.code, node, port),
     [flow.code],
   );
-  const [positions, setPositions] = useState(dragged);
-  const place = (next: ReadonlyMap<string, At>) => {
-    dragged = next;
-    setPositions(next);
-  };
   const nodeOf = (id: string) =>
     comp.groups?.some((g) => g.id === id) ? `group:${id}` : `voice:${id}`;
   const pick = (id: string | null) => {
@@ -93,7 +102,7 @@ export function BothPanel({ comp, faulted, player, selected, onVoice, onComp }: 
           />
         )}
         {positions.size > 0 && (
-          <Button size="sm" onClick={() => place(new Map())}>
+          <Button size="sm" onClick={() => onPlace(() => new Map())}>
             lay out
           </Button>
         )}
@@ -106,6 +115,7 @@ export function BothPanel({ comp, faulted, player, selected, onVoice, onComp }: 
       <div ref={ref} className={s.canvas}>
         {size && (
           <FlowDiagram
+            key={opened}
             flow={shown}
             width={size.width}
             height={size.height}
@@ -115,11 +125,12 @@ export function BothPanel({ comp, faulted, player, selected, onVoice, onComp }: 
             hold={editing}
             {...(editing
               ? {
-                  onMove: (moves) => {
-                    const next = new Map(dragged);
-                    for (const m of moves) next.set(m.id, { x: m.x, y: m.y });
-                    place(next);
-                  },
+                  onMove: (moves) =>
+                    onPlace((was) => {
+                      const next = new Map(was);
+                      for (const m of moves) next.set(m.id, { x: m.x, y: m.y });
+                      return next;
+                    }),
                   onConnect: (a, b) => {
                     const next = join(a, b);
                     if (next) onComp(next);

@@ -11,18 +11,18 @@
 }
 
 /* The sizes are the seams' as dragged; the grid gives way below them, the diagrams and the top row
-   keeping room of their own. */
+   keeping room of their own. Layout.tsx sets each size here, and holds the seams' handles to the same room. */
 .panes {
   height: 100%;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, var(--stage-width)) auto minmax(240px, 1fr);
-  grid-template-rows: minmax(200px, 1fr) auto minmax(0, var(--score-height));
+  grid-template-columns: minmax(0, var(--stage-width)) var(--seam) minmax(var(--diagrams-min), 1fr);
+  grid-template-rows: minmax(var(--top-min), 1fr) var(--seam) minmax(0, var(--score-height));
   grid-template-areas:
     "stage stage-seam diagrams"
     "score-seam score-seam score-seam"
     "score score score";
-  gap: var(--wzl-space-xs);
+  gap: var(--pane-gap);
   padding: var(--wzl-space-sm);
 }
 

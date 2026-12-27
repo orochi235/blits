@@ -719,7 +719,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   `apps.playground.app.drafting` D54), as opening one does: a group in the composition that comes back may share an id
   with one folded in the other. Undo within one composition keeps its folds. Opening the composition already showing is
   no undo step, but starts its folds over. The Voice tab's panels start over at the same times, dropping a selected key
-  and what a live control holds (2026-12-25, scour `apps.playground.app.RulesPanel` D19).
+  and what a live control holds (2026-12-25, scour `apps.playground.app.RulesPanel` D19). The diagrams do too, dropping
+  Flow's channel fold and folded cards, while each opening keeps the places its nodes were dragged to (2026-12-27,
+  scour `apps.playground.app.DiagramTabs` D12, D14).
 - **The latest thing asked to open wins** (2026-12-23, scour `apps.playground.app.EventsPanel` D23): a file asks as it is
   chosen, not once it is read, so a preset, link or file opened during a slow read stays, and the read that lost
   neither opens nor reports a fault. An edit made during the read is no such request: the file opens over it, and undo
@@ -731,6 +733,16 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   spaces, so always trimming makes one tag unreachable and never trimming misses the other when pasted with a space.
   Whether it takes only one tag is a control of its own (scour `apps.playground.app.EventsPanel` D22), so an empty tag
   field means the empty tag, which an imported voice may carry, and never every voice.
+- **The start field takes a time before 0** (2026-12-27, the agent's call, scour `apps.playground.app.SpecFields` D30), as
+  blits and `load` do: the clip is already part way through as the mix begins. Clamping it rewrote what was typed. A
+  drag on the score still stops at 0, since a clip dragged off the left edge could not be dragged back.
+- **A panel asks the edit why it is refused** (2026-12-27, the agent's call, scour `apps.playground.app.SpecFields` D24,
+  D25, D31, D36), over a check of its own in each control. `tryVoice`, `tryGroup` and `tryBlend` give the composition or
+  the reason, from the checks that refuse it, so a control is off exactly where its edit would do nothing: an anchor
+  preset, a span's order, the unblend button. Text that is refused stays in its field with the reason under it.
+- **A voice an anchor waits on cannot be deleted** (2026-12-27, the agent's call, scour `apps.playground.app.SpecFields`
+  D38), as a group cannot: what waited on it would wait for good, with nothing to say so. One whose anchor finds another
+  voice after the deletion does not hold it back.
 
 ## GPU stagger clock edges
 

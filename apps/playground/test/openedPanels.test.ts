@@ -26,6 +26,7 @@ it('drops the selected key on an open, and on undo and redo across one, and keep
       }),
     ]);
   const start = made(2);
+  const placed = compile(start, subjects, { listed: false });
   const player = new Player(() => compile(start, subjects, { listed: false }), subjects, {
     levels: [],
     length: start.length,
@@ -42,6 +43,7 @@ it('drops the selected key on an open, and on undo and redo across one, and keep
       voice: at.comp.voices[0],
       group: undefined,
       player,
+      placed,
       live: true,
       shared: null,
       linkRef: { current: null },

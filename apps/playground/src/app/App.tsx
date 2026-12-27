@@ -1,9 +1,9 @@
-import { syncBlend, withVoice } from '@pg/blits/blend';
+import { withVoice } from '@pg/blits/blend';
 import { compile } from '@pg/blits/compile';
 import { type Composition, type Group, MAX_VOICES, type Voice } from '@pg/blits/composition';
 import { withLevelMoves } from '@pg/blits/edit';
 import { FRAME } from '@pg/blits/frame';
-import { addGroup, deleteGroup, setGroup } from '@pg/blits/groupEdits';
+import { addGroup, deleteGroup, deleteVoice, setGroup } from '@pg/blits/groupEdits';
 import { placedAnnouncements } from '@pg/blits/placed';
 import { Player, type SeekBy } from '@pg/blits/player';
 import { DEFAULT, PRESETS } from '@pg/blits/presets';
@@ -129,11 +129,6 @@ export function App() {
     set({ ...compRef.current, voices: [...compRef.current.voices, v] });
     pickVoice(v.id);
   };
-  const deleteVoice = (id: string) => {
-    const voices = compRef.current.voices.filter((v) => v.id !== id);
-    set(syncBlend({ ...compRef.current, voices }, id));
-    setSelected(null);
-  };
   const addGroupOf = (kind: Group['kind']) => {
     const was = compRef.current;
     const next = addGroup(was, kind);
@@ -141,9 +136,9 @@ export function App() {
     set(next);
     pickVoice(next.groups?.at(-1)?.id ?? null);
   };
-  const removeGroup = (id: string) => {
+  const remove = (from: typeof deleteVoice) => (id: string) => {
     const was = compRef.current;
-    const next = deleteGroup(was, id);
+    const next = from(was, id);
     if (next === was) return;
     set(next);
     setSelected(null);
@@ -206,16 +201,17 @@ export function App() {
           voice={voice}
           group={group}
           player={player}
+          placed={built}
           subject={shown !== null ? subjects[shown] : undefined}
           live={live}
           shared={shared}
           linkRef={linkRef}
           onAddVoice={addVoice}
           onAddGroup={addGroupOf}
-          onDeleteVoice={deleteVoice}
+          onDeleteVoice={remove(deleteVoice)}
           onVoice={setVoice}
           onGroup={(g) => set(setGroup(compRef.current, g))}
-          onDeleteGroup={removeGroup}
+          onDeleteGroup={remove(deleteGroup)}
           onShare={copyLink}
           onCloseShare={() => {
             shareRequest.current++;
@@ -271,6 +267,7 @@ export function App() {
           diagrams={
             <DiagramTabs
               comp={comp}
+              opened={opened}
               accent={accent}
               faulted={faulted}
               player={player}

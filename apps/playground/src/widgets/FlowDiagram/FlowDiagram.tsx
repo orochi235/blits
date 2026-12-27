@@ -49,7 +49,8 @@ export interface FlowDiagramProps {
   portTone?: (node: string, port: string) => FlowPortTone | null;
   /** The name drawn beside each port of a node, by its compass name; null draws none. Default: none. */
   portLabel?: (node: string, port: string) => string | null;
-  /** Keep every node where it last stood when `flow` changes, laying out only new ones. */
+  /** Keep every node where it last stood when `flow` changes, laying out only new ones. Folding or
+   *  opening a card lays them all out again, less those in `positions`. */
   hold?: boolean;
 }
 
@@ -102,6 +103,7 @@ function DrawnFlowDiagram({
     direction: LayoutDirection;
     pins: ReadonlyMap<string, { x: number; y: number }> | undefined;
     at: ReadonlyMap<string, { x: number; y: number }>;
+    collapsed: ReadonlySet<string>;
   } | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   useLayoutEffect(() => {
@@ -127,7 +129,11 @@ function DrawnFlowDiagram({
     const last = stood.current;
     const released =
       last?.pins !== undefined && [...last.pins.keys()].some((id) => !positions?.has(id));
-    const previous = last?.direction === direction && !released ? last.at : undefined;
+    // A node that left and came back is new, so only one drawn both times can have been folded.
+    const refolded =
+      last !== null &&
+      flow.nodes.some((n) => last.at.has(n.id) && last.collapsed.has(n.id) !== collapsed.has(n.id));
+    const previous = last?.direction === direction && !released && !refolded ? last.at : undefined;
     const edges = edgesOf(
       flow.edges,
       direction,
@@ -174,8 +180,8 @@ function DrawnFlowDiagram({
     return { specs: portLabel ? withBoxPortLabels(built, portLabel) : built, at };
   }, [flow, direction, positions, hold, portLabel, collapsed]);
   useLayoutEffect(() => {
-    stood.current = { direction, pins: positions, at: layout.at };
-  }, [direction, positions, layout]);
+    stood.current = { direction, pins: positions, at: layout.at, collapsed };
+  }, [direction, positions, layout, collapsed]);
   const latest = useRef(canConnect);
   useLayoutEffect(() => {
     latest.current = canConnect;

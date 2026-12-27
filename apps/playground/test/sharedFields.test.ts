@@ -1,7 +1,7 @@
 import { sharedConfig, writtenShared } from '@pg/app/SpecFields';
 import type { Voice } from '@pg/blits/composition';
 import { describe, expect, it } from 'vitest';
-import { group, voice } from './helpers';
+import { comp, editOf, group, scoreOf, subjects, voice } from './helpers';
 
 const patch: Voice['patch'] = { kind: 'keys', period: 1000, stops: [] };
 
@@ -13,6 +13,15 @@ describe("the shared rows' start", () => {
       sharedConfig(voice({ id: 'a', patch, anchor: { start: { after: 'b' } } })).anchored,
     ).toBe(true);
     expect(sharedConfig(group({ id: 'g', anchor: { in: 400 } })).anchored).toBe(true);
+  });
+
+  it('takes a time before the mix began, which the score draws and leaves alone where it is not moved', () => {
+    const v = writtenShared(voice({ id: 'a', patch }), 'start', -500);
+    expect(v?.start).toBe(-500);
+    expect(writtenShared(group({ id: 'g' }), 'start', -500)?.start).toBe(-500);
+    const c = comp([v as Voice]);
+    expect(scoreOf(c, subjects).clips[0]?.start).toBe(-500);
+    expect(editOf(c, { clip: 'a', kind: 'move', start: -500 })).toBe(c);
   });
 });
 

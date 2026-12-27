@@ -1,5 +1,5 @@
 import type { Anchor, Mark, Placement, Query } from '@msb235/blits';
-import type { Composition, Group, Voice } from './composition';
+import { blendBy, type Composition, type Group, type Voice } from './composition';
 import { orderedItems } from './groups';
 import { writesOf } from './writes';
 
@@ -118,8 +118,12 @@ const announced = (c: Composition, asker: Item, q: Query): boolean =>
       (q.tag === undefined || (mark.tags ?? []).includes(q.tag)),
   );
 
-/** Whether an unchanged anchor loses its available targets in the edited composition. */
-export function losesAnchor(c: Composition, next: Composition): boolean {
+/** Whether `y` gives the mark `mark`: one of the five every voice and group has, or one placed inside it. */
+const hasMark = (y: Pick<Item, 'marks'>, mark: string): boolean =>
+  MARKS.includes(mark) || Object.hasOwn(y.marks ?? {}, mark);
+
+/** The first voice or group whose unchanged anchor loses its available targets in the edited composition. */
+function anchorLoser(c: Composition, next: Composition): Item | undefined {
   const before = orderedItems(c);
   const after = orderedItems(next);
   const oldById = new Map(before.map((x) => [x.id, x]));
@@ -130,17 +134,16 @@ export function losesAnchor(c: Composition, next: Composition): boolean {
       return a.any.some((member) => finds(composition, items, asker, member));
     const { query, mark } = queried(a);
     const met = items.filter((y) => matches(asker, y, query));
-    const hasMark = (y: Item) => MARKS.includes(mark) || Object.hasOwn(y.marks ?? {}, mark);
     const heard = announced(composition, asker, query);
     const resolver = query.resolver ?? 'last';
     if (resolver === 'first' && heard) return true;
     if (resolver === 'first' || resolver === 'last') {
       const picked = resolver === 'first' ? met[0] : met.at(-1);
-      return picked === undefined ? heard : hasMark(picked);
+      return picked === undefined ? heard : hasMark(picked, mark);
     }
-    return heard || met.some(hasMark);
+    return heard || met.some((y) => hasMark(y, mark));
   };
-  return after.some((x) => {
+  return after.find((x) => {
     const old = oldById.get(x.id);
     return (
       old !== undefined &&
@@ -228,15 +231,15 @@ export function waitsOnSelf(
 
 const plainOwner = (x: Item): boolean => 'kind' in x && x.kind === 'owner';
 
-/** Whether an edit introduces a wait on the asker's own marks. */
-export function waitsOnSelfIn(
+/** The first voice or group an edit makes wait on its own marks. */
+function selfWaiter(
   c: Composition,
   next: Composition,
   cued: (id: string) => boolean = () => true,
-): boolean {
+): Item | undefined {
   const all = (k: Composition) => [...k.voices, ...(k.groups ?? [])];
   const before = new Map(all(c).map((x) => [x.id, x]));
-  return all(next).some((x) => {
+  return all(next).find((x) => {
     if (!cued(x.id) || x.anchor === undefined || !waitsOnSelf(next, x, x.anchor, cued))
       return false;
     const old = before.get(x.id);
@@ -248,12 +251,40 @@ export function waitsOnSelfIn(
   });
 }
 
+/** Whether an edit introduces a wait on the asker's own marks. */
+export const waitsOnSelfIn = (
+  c: Composition,
+  next: Composition,
+  cued?: (id: string) => boolean,
+): boolean => selfWaiter(c, next, cued) !== undefined;
+
+/** Why the edit of `c` to `next` breaks an anchor, by a wait on its own marks or a lost target; null when it breaks none. */
+export function anchorsFault(
+  c: Composition,
+  next: Composition,
+  cued?: (id: string) => boolean,
+): string | null {
+  const waiter = selfWaiter(c, next, cued);
+  if (waiter) return `“${waiter.name}” would wait on its own mark`;
+  const loser = anchorLoser(c, next);
+  return loser ? `“${loser.name}” would lose what its anchor waits on` : null;
+}
+
 /**
- * The first voice `x` can wait on by a plain name: a sibling on its score, the only voices blits
- * looks among for a name. Undefined when there is none.
+ * The first voice `x` can wait on by a plain name: a cued sibling on its score, the only voices
+ * blits looks among for a name, whose name finds no other. Never one of `x`'s own blend, which takes
+ * the anchor too and would wait on itself. Undefined when there is none.
  */
-export const waitableOf = (c: Composition, x: Item): Voice | undefined =>
-  c.voices.find((v) => v.id !== x.id && answers(x, v));
+export const waitableOf = (
+  c: Composition,
+  x: Item,
+  cued: (id: string) => boolean = () => true,
+): Voice | undefined => {
+  const role = 'patch' in x && blendBy(c, x.role) !== undefined ? x.role : undefined;
+  return c.voices.find(
+    (v) => v.id !== x.id && (role === undefined || v.role !== role) && findsOnly(c, x, v, cued),
+  );
+};
 
 /** A voice's own five marks, which a mark placed inside it cannot be named. */
 export const MARKS: readonly string[] = ['start', 'in', 'coast', 'out', 'end'] satisfies Mark[];
@@ -366,6 +397,8 @@ export interface Preset {
   withoutVoice?: true;
   /** It waits on the mark "beat" the host announces with no score. */
   beat?: true;
+  /** The mark it waits on that the suggested voice must place inside itself. */
+  mark?: string;
 }
 
 /** Placements to start from, by what each does. */
@@ -379,6 +412,7 @@ export const PLACEMENTS: Record<string, Preset> = {
   },
   'start at the mark "peak" it places inside itself': {
     make: (name) => ({ start: { of: name, mark: 'peak' } }),
+    mark: 'peak',
   },
   'fade out when it starts': { make: (name) => ({ out: { with: name } }) },
   'start at 1 s, be gone by 3 s': {
@@ -408,18 +442,21 @@ export const PLACEMENTS: Record<string, Preset> = {
   },
 };
 
-/** Why `x` cannot use `preset`, or null when it can: one waiting on an unscored "beat" needs an
- *  asker that hears it, and one under a span, which places it, takes no start anchor. */
-export const presetFault = (
+/** Why `x` cannot use `preset` on `it`, the voice suggested, or null when it can: one waiting on an
+ *  unscored "beat" needs an asker that hears it, one under a span, which places it, takes no start
+ *  anchor, and one waiting on a mark placed inside `it` needs that mark there. */
+export function presetFault(
   x: { score?: string; owner?: string },
   preset: Preset,
+  it: Pick<Voice, 'name' | 'marks'> | undefined,
   spanned = false,
-  hasVoice = true,
-): string | null =>
-  spanned && placesStart(preset.make('it'))
-    ? SPAN_PLACES_START
-    : preset.beat && markQueryFor(x, 'beat', undefined) !== 'beat'
-      ? 'in a group or on a score, an unscored "beat" is never heard'
-      : !hasVoice && !preset.withoutVoice
-        ? 'no voice to wait on'
-        : null;
+): string | null {
+  if (spanned && placesStart(preset.make('it'))) return SPAN_PLACES_START;
+  if (preset.beat && markQueryFor(x, 'beat', undefined) !== 'beat')
+    return 'in a group or on a score, an unscored "beat" is never heard';
+  if (preset.withoutVoice) return null;
+  if (it === undefined) return 'no voice to wait on';
+  if (preset.mark !== undefined && !hasMark(it, preset.mark))
+    return `${it.name} places no mark "${preset.mark}"`;
+  return null;
+}

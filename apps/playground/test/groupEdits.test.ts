@@ -1,6 +1,13 @@
 import type { Composition, Group, Voice } from '@pg/blits/composition';
 import { groupsFull } from '@pg/blits/edit';
-import { addGroup, deleteGroup, joinGroup, setGroup } from '@pg/blits/groupEdits';
+import {
+  addGroup,
+  deleteGroup,
+  deleteVoice,
+  joinGroup,
+  setGroup,
+  tryDeleteVoice,
+} from '@pg/blits/groupEdits';
 import { without } from '@pg/blits/keyed';
 import { load } from '@pg/blits/load';
 import { describe, expect, it } from 'vitest';
@@ -184,6 +191,35 @@ describe('deleteGroup', () => {
   it('a deleted span’s members lose their hints', () => {
     const c = comp([vv('a', { owner: 's', hints: { ballast: true } })], [span('s')]);
     expect(vo(deleteGroup(c, 's'), 'a')).not.toHaveProperty('hints');
+  });
+});
+
+describe('deleteVoice', () => {
+  const after = (name: string) => ({ anchor: { start: { after: name } } });
+
+  it('keeps the only voice an anchor waits on', () => {
+    const c = comp([vv('a'), vv('b', after('a'))]);
+    expect(deleteVoice(c, 'a')).toBe(c);
+    expect(tryDeleteVoice(c, 'a').refused).toBe('“b” would lose what its anchor waits on');
+    expect(deleteVoice(c, 'b').voices.map((v) => v.id)).toEqual(['a']);
+    expect(deleteVoice(c, 'nobody')).toBe(c);
+  });
+
+  it('removes one whose name another voice answers to', () => {
+    const c = comp([vv('a'), vv('twin', { name: 'a' }), vv('b', after('a'))]);
+    expect(deleteVoice(c, 'a').voices.map((v) => v.id)).toEqual(['twin', 'b']);
+  });
+
+  it('removes a blend member no anchor names, and the blend with the last of them', () => {
+    const blended = {
+      ...comp([vv('a', { role: 'tone' }), vv('b', { role: 'tone' }), vv('c', after('b'))]),
+      blends: { tone: { code: '(s) => s.x' } },
+    };
+    expect(deleteVoice(blended, 'b')).toBe(blended);
+    const one = deleteVoice(blended, 'a');
+    expect(one.voices.map((v) => v.id)).toEqual(['b', 'c']);
+    expect(one.blends).toEqual(blended.blends);
+    expect(deleteVoice(deleteVoice(one, 'c'), 'b').blends).toBeUndefined();
   });
 });
 

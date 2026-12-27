@@ -1,0 +1,262 @@
+// @vitest-environment happy-dom
+import { VoiceColumn, type VoiceColumnProps } from '@pg/app/VoiceColumn';
+import { withVoice } from '@pg/blits/blend';
+import { compile } from '@pg/blits/compile';
+import type { Composition, Group, Voice } from '@pg/blits/composition';
+import { setGroup } from '@pg/blits/groupEdits';
+import { Player } from '@pg/blits/player';
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, expect, it } from 'vitest';
+import { comp, group, subjects, voice } from './helpers';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const patch: Voice['patch'] = {
+  kind: 'keys',
+  period: 1000,
+  stops: [
+    { at: 0, delta: { scale: 1 } },
+    { at: 1, delta: { scale: 2 } },
+  ],
+};
+const v = (id: string, over: Partial<Voice> = {}) => voice({ id, patch, loop: 1, ...over });
+
+let done: () => void = () => {};
+afterEach(() => done());
+
+/** The Voice tab over `start` with voice or group `id` selected, as `App` wires it. */
+function column(start: Composition, id: string) {
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  let now = start;
+  const show = (c: Composition) => {
+    now = c;
+    const placed = compile(c, subjects, { listed: false });
+    const player = new Player(() => compile(c, subjects, { listed: false }), subjects, {
+      levels: [],
+      length: c.length,
+      listed: false,
+    });
+    act(() =>
+      root.render(
+        createElement(VoiceColumn, {
+          comp: c,
+          opened: 0,
+          onComp: show,
+          onVoice: (next: Voice) => show(withVoice(now, next)),
+          onGroup: (next: Group) => show(setGroup(now, next)),
+          voice: c.voices.find((x) => x.id === id),
+          group: c.groups?.find((x) => x.id === id),
+          player,
+          placed,
+          live: false,
+          shared: null,
+          linkRef: { current: null },
+        } as unknown as VoiceColumnProps),
+      ),
+    );
+  };
+  show(start);
+  done = () => {
+    act(() => root.unmount());
+    host.remove();
+  };
+  return { host, show, now: () => now };
+}
+
+it('says which freeze a voice or group with none of its own takes from its groups', () => {
+  const c = comp(
+    [v('a', { owner: 'in' }), v('own', { owner: 'in', freeze: 'after' }), v('free')],
+    [group({ id: 'out', freeze: 'both' }), group({ id: 'in', owner: 'out' })],
+  );
+  const text = (id: string) => {
+    const { host } = column(c, id);
+    const shown = host.textContent ?? '';
+    done();
+    return shown;
+  };
+  expect(text('a')).toContain('inherited from its group (both)');
+  expect(text('in')).toContain('inherited from its group (both)');
+  expect(text('free')).not.toContain('inherited');
+  done = () => {};
+});
+
+/** The code field named `label`. */
+function field(host: HTMLElement, label: string) {
+  const el = () => {
+    const found = host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${label}"]`);
+    if (!found) throw new Error(`no ${label} field`);
+    return found;
+  };
+  const key = (key: string) =>
+    act(() => el().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })));
+  return {
+    text: () => el().value,
+    placeholder: () => el().placeholder,
+    /** Types `text` over what it holds, and commits it with Enter. */
+    enter(text: string) {
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(
+          el(),
+          text,
+        );
+        el().dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      key('Enter');
+    },
+    key,
+    invalid: () => el().getAttribute('aria-invalid') === 'true',
+  };
+}
+
+it('shows why an anchor is refused only for as long as the refused text is there', () => {
+  const at = (start: number) => comp([v('a', { anchor: { start } }), v('b')]);
+  const { host, show, now } = column(at(1000), 'a');
+  const anchor = field(host, 'anchor');
+  anchor.enter('{"start":2000}');
+  const edited = now();
+  expect(edited.voices[0]?.anchor).toEqual({ start: 2000 });
+
+  // Undo, then redo, each over a refused draft.
+  for (const [c, text] of [
+    [at(1000), '{"start":1000}'],
+    [edited, '{"start":2000}'],
+  ] as const) {
+    anchor.enter('{"start":');
+    expect(anchor.invalid()).toBe(true);
+    expect(now().voices[0]?.anchor).not.toEqual(c.voices[0]?.anchor);
+    show(c);
+    expect(anchor.text()).toBe(text);
+    expect(anchor.invalid()).toBe(false);
+  }
+
+  anchor.enter('{"start":');
+  anchor.key('Escape');
+  expect(anchor.text()).toBe('{"start":2000}');
+  expect(anchor.invalid()).toBe(false);
+});
+
+it('takes an anchor a span refused once the voice has left the span', () => {
+  const held = comp([v('a', { owner: 's' }), v('b')], [group({ id: 's', kind: 'span', span: {} })]);
+  const { host, show, now } = column(held, 'a');
+  const anchor = field(host, 'anchor');
+  anchor.enter('{"start":500}');
+  expect(host.textContent).toContain('a span places it, so it takes no start anchor');
+  show({ ...held, voices: [v('a'), v('b')] });
+  expect(anchor.text()).toBe('{"start":500}');
+  expect(anchor.invalid()).toBe(false);
+  anchor.key('Enter');
+  expect(now().voices[0]?.anchor).toEqual({ start: 500 });
+});
+
+/** The anchor menu's items by label: its markup, which says why where it is not offered, and whether it is. */
+function inserts(host: HTMLElement) {
+  act(() => host.querySelector<HTMLElement>('[aria-label="insert an anchor"]')?.click());
+  const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  return (label: string) => {
+    const item = items.find((i) => i.textContent?.startsWith(label));
+    if (!item) throw new Error(`no ${label}`);
+    return {
+      html: item.outerHTML,
+      offered: item.getAttribute('aria-disabled') !== 'true',
+      pick: () => act(() => item.click()),
+    };
+  };
+}
+
+const byX = { tone: { code: '(s) => s.x' } };
+const tone = (id: string, over: Partial<Voice> = {}) => v(id, { role: 'tone', ...over });
+
+it('suggests no member of its own blend to wait on, and says why such an anchor is refused', () => {
+  const pair = { ...comp([tone('a'), tone('b')]), blends: byX };
+  const { host, now } = column(pair, 'a');
+  expect(host.textContent).toContain('no voice to wait on');
+  field(host, 'anchor').enter('{"start":{"after":"b"}}');
+  expect(now()).toBe(pair);
+  expect(host.textContent).toContain('“b” would wait on its own mark');
+  done();
+
+  const { host: third } = column({ ...pair, voices: [...pair.voices, v('c')] }, 'a');
+  expect(third.textContent).toContain('“it” is c');
+});
+
+it('says why a blend cannot end, by its button and by clearing its signal', () => {
+  const c = {
+    ...comp([
+      tone('a', { marks: { peak: 200 } }),
+      v('c', { tags: ['lead'] }),
+      tone('b', { marks: { peak: 200 }, tags: ['lead'] }),
+      v('d', { anchor: { start: { of: { tag: 'lead', resolver: 'first' }, mark: 'peak' } } }),
+    ]),
+    blends: byX,
+  };
+  const { host, now } = column(c, 'a');
+  const why = '“d” would lose what its anchor waits on';
+  const button = [...host.querySelectorAll('button')].find((b) => b.textContent === 'unblend');
+  expect(button?.disabled).toBe(true);
+  expect(host.textContent).toContain(why);
+  const signal = field(host, 'blend');
+  signal.enter('');
+  expect(now()).toBe(c);
+  expect(signal.invalid()).toBe(true);
+  signal.enter('() => 0.5');
+  expect(now().blends).toEqual({ tone: { code: '() => 0.5' } });
+  done();
+
+  const free = column({ ...c, voices: c.voices.slice(0, 3) }, 'a');
+  field(free.host, 'blend').enter('');
+  expect(free.now().blends).toBeUndefined();
+});
+
+it('says why a span that holds a blend keeps its order', () => {
+  const span = group({ id: 's', kind: 'span', span: { order: 'together' } });
+  const c = comp([tone('a', { owner: 's' }), tone('b', { owner: 's' })], [span]);
+  const why = 'a span must play its children together to hold a blend';
+  expect(column({ ...c, blends: byX }, 's').host.textContent).toContain(why);
+  done();
+  expect(column(c, 's').host.textContent).not.toContain(why);
+});
+
+it.each([
+  ['voice', comp([v('a'), v('b', { anchor: { start: { with: 'a' } } })])],
+  ['group', comp([v('b', { anchor: { start: { with: 'a' } } })], [group({ id: 'a' })])],
+] as const)('offers a %s only the anchors that would not make it wait on itself', (_kind, c) => {
+  const { host, now } = column(c, 'a');
+  const item = inserts(host);
+  expect(item('start with it').offered).toBe(false);
+  expect(item('start with it').html).toContain('would wait on its own mark');
+  expect(item('fade out when it starts').offered).toBe(true);
+  item('fade out when it starts').pick();
+  expect([...now().voices, ...(now().groups ?? [])].find((x) => x.id === 'a')?.anchor).toEqual({
+    out: { with: 'b' },
+  });
+});
+
+it('offers a blended voice only the anchors its blend can take', () => {
+  // `c` waits on the blend, whose members share one anchor.
+  const c = comp([tone('a'), tone('b'), v('c', { anchor: { start: { with: 'b' } } })]);
+  const { host } = column({ ...c, blends: byX }, 'a');
+  const item = inserts(host);
+  expect(item('start after it ends').offered).toBe(false);
+  expect(item('start at 1 s, be gone by 3 s').offered).toBe(true);
+});
+
+it.each([
+  ['under a span', { owner: 's' }, '{"out":{"with":"b"}}'],
+  ['under none', {}, '{"start":{"after":"b"}}'],
+] as const)('shows an example anchor the field takes %s', (_where, over, example) => {
+  const c = comp([v('a', over), v('b', over)], [group({ id: 's', kind: 'span', span: {} })]);
+  const { host, now } = column(c, 'a');
+  const anchor = field(host, 'anchor');
+  expect(anchor.placeholder()).toBe(example);
+  anchor.enter(example);
+  expect(now().voices[0]?.anchor).toEqual(JSON.parse(example));
+});
+
+it('says why a voice an anchor waits on cannot be deleted', () => {
+  const { host } = column(comp([v('a'), v('b', { anchor: { start: { after: 'a' } } })]), 'a');
+  const button = [...host.querySelectorAll('button')].find((b) => b.textContent === 'delete voice');
+  expect(button?.disabled).toBe(true);
+  expect(button?.parentElement?.textContent).toContain('“b” would lose what its anchor waits on');
+});

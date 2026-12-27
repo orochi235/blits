@@ -113,6 +113,8 @@ it('books the tag typed exactly where something carries it, or else the trimmed 
 });
 
 describe('a placement typed as JSON', () => {
+  /** A voice a preset suggests, with every mark one names. */
+  const suggested = { name: 'a', marks: { peak: 100 } };
   it('takes every anchor blits has', () => {
     for (const { make } of Object.values(PLACEMENTS)) expect(placementFault(make('a'))).toBeNull();
     expect(parsePlacement('')).toEqual({});
@@ -129,10 +131,10 @@ describe('a placement typed as JSON', () => {
     const beat = PLACEMENTS['start with the mark "beat"'];
     const after = PLACEMENTS['start after it ends'];
     if (!beat || !after) throw new Error('presets renamed');
-    expect(presetFault({}, beat)).toBeNull();
-    expect(presetFault({ owner: 'g' }, beat)).not.toBeNull();
-    expect(presetFault({ score: 'song' }, beat)).not.toBeNull();
-    expect(presetFault({ owner: 'g' }, after)).toBeNull();
+    expect(presetFault({}, beat, suggested)).toBeNull();
+    expect(presetFault({ owner: 'g' }, beat, suggested)).not.toBeNull();
+    expect(presetFault({ score: 'song' }, beat, suggested)).not.toBeNull();
+    expect(presetFault({ owner: 'g' }, after, suggested)).toBeNull();
   });
 
   it('keeps independent presets available without a voice to wait on', () => {
@@ -140,9 +142,16 @@ describe('a placement typed as JSON', () => {
     const fixed = PLACEMENTS['start at 1 s, be gone by 3 s'];
     const withIt = PLACEMENTS['start with it'];
     if (!beat || !fixed || !withIt) throw new Error('presets renamed');
-    expect(presetFault({}, beat, false, false)).toBeNull();
-    expect(presetFault({}, fixed, false, false)).toBeNull();
-    expect(presetFault({}, withIt, false, false)).toBe('no voice to wait on');
+    expect(presetFault({}, beat, undefined)).toBeNull();
+    expect(presetFault({}, fixed, undefined)).toBeNull();
+    expect(presetFault({}, withIt, undefined)).toBe('no voice to wait on');
+  });
+
+  it('offers a wait on a mark placed inside the voice only where the voice places it', () => {
+    const peak = PLACEMENTS['start at the mark "peak" it places inside itself'];
+    if (!peak) throw new Error('presets renamed');
+    expect(presetFault({}, peak, { name: 'intro' })).toBe('intro places no mark "peak"');
+    expect(presetFault({}, peak, suggested)).toBeNull();
   });
 
   it('replaces one edge while preserving the placement on the other', () => {
@@ -154,12 +163,12 @@ describe('a placement typed as JSON', () => {
 
   it('offers what a span holds only the presets that leave its start to the span', () => {
     for (const [name, preset] of Object.entries(PLACEMENTS)) {
-      const fault = presetFault({ owner: 's' }, preset, true);
+      const fault = presetFault({ owner: 's' }, preset, suggested, true);
       expect(fault === SPAN_PLACES_START, name).toBe(placesStart(preset.make('a')));
     }
     const out = PLACEMENTS['fade out when it starts'];
     if (!out) throw new Error('presets renamed');
-    expect(presetFault({ owner: 's' }, out, true)).toBeNull();
+    expect(presetFault({ owner: 's' }, out, suggested, true)).toBeNull();
   });
 
   it.each([

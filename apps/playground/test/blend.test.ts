@@ -1,5 +1,12 @@
 import { keys, mix } from '@msb235/blits';
-import { blendActivationFault, setBlend, stopOf, syncBlend, withVoice } from '@pg/blits/blend';
+import {
+  blendActivationFault,
+  setBlend,
+  stopOf,
+  stopText,
+  syncBlend,
+  withVoice,
+} from '@pg/blits/blend';
 import { close, compile } from '@pg/blits/compile';
 import type { Composition, PatchSource, Voice } from '@pg/blits/composition';
 import { flowOf } from '@pg/blits/flow';
@@ -89,6 +96,13 @@ describe('a blend', () => {
 
   it('spaces its stops evenly from 0 to 1', () => {
     expect([0, 1, 2].map((i) => stopOf(i, 3))).toEqual([0, 0.5, 1]);
+    const stops = (n: number) =>
+      Array.from({ length: n }, (_, i) => stopText(i, n).replace(/.*full at /, ''));
+    expect(stops(1)).toEqual(['the only voice: always full']);
+    expect(stops(2)).toEqual(['0', '1']);
+    expect(stops(3)).toEqual(['0', '0.5', '1']);
+    expect(stops(4)).toEqual(['0', '1/3', '2/3', '1']);
+    expect(stops(5)).toEqual(['0', '0.25', '0.5', '0.75', '1']);
   });
 
   it('cues each member under its own name, tags, and hits', () => {

@@ -1,5 +1,7 @@
-import { losesAnchor, waitsOnSelfIn } from './anchor';
+import { anchorsFault } from './anchor';
 import {
+  type Attempt,
+  blendBy,
   type Composition,
   type Expr,
   inPass,
@@ -40,12 +42,6 @@ export interface Blend {
   members: Voice[];
 }
 
-/** The signal role `role` is blended by, if it is blended; never one `Object` lends every object. */
-export const blendBy = (c: Composition, role: string | undefined): Expr | undefined =>
-  role !== undefined && c.blends !== undefined && Object.hasOwn(c.blends, role)
-    ? c.blends[role]
-    : undefined;
-
 /** The blend voice `v` is a member of, if its role is one. */
 export function blendOf(c: Composition, v: Pick<Voice, 'role'>): Blend | undefined {
   const by = blendBy(c, v.role);
@@ -55,6 +51,20 @@ export function blendOf(c: Composition, v: Pick<Voice, 'role'>): Blend | undefin
 
 /** Where member `i` of `n` is the whole blend: its signal's value there. */
 export const stopOf = (i: number, n: number) => (n > 1 ? i / (n - 1) : 0);
+
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+/**
+ * Where member `i` of `n` is the whole blend, in words. The stop is exact, a fraction where two
+ * decimals would round it, so it can be typed into the signal as it reads.
+ */
+export function stopText(i: number, n: number): string {
+  if (n === 1) return 'the only voice: always full';
+  const at = stopOf(i, n);
+  const by = gcd(i, n - 1);
+  const exact = Number(at.toFixed(2)) === at ? `${at}` : `${i / by}/${(n - 1) / by}`;
+  return `stop ${i + 1} of ${n}: full at ${exact}`;
+}
 
 /** The first shared field `v` holds differently from `lead`, or null when it matches. */
 export function strayOf(lead: Voice, v: Voice): (typeof SHARED)[number] | null {
@@ -139,30 +149,35 @@ export function blendActivationFault(c: Composition, role: string | undefined): 
     const fault = check(next, role);
     if (fault !== null) return fault;
   }
-  if (waitsOnSelfIn(c, next)) return 'a voice would wait on its own mark';
-  return losesAnchor(c, next) ? 'a voice would lose an anchor target' : null;
+  return anchorsFault(c, next);
 }
 
-/** Whether a blend edit introduces a shared option that one of its patches cannot play. */
-export function introducesBlendFault(
+/** The shared option an edit introduces that one of the blend's patches cannot play, or null for none. */
+export function newBlendFault(
   before: Composition,
   next: Composition,
   role: string | undefined,
-): boolean {
-  if (blendBy(next, role) === undefined) return false;
+): string | null {
+  if (blendBy(next, role) === undefined) return null;
   const hadBlend = blendBy(before, role) !== undefined;
-  return blendFaults.some(
-    (fault) => fault(next, role) !== null && (!hadBlend || fault(before, role) === null),
-  );
+  for (const check of blendFaults) {
+    const fault = check(next, role);
+    if (fault !== null && (!hadBlend || check(before, role) === null)) return fault;
+  }
+  return null;
 }
 
 /** Role `role` blended by `by`, its voices taking the first one's shared fields; undefined unblends it. */
-export function setBlend(c: Composition, role: string, by: Expr | undefined): Composition {
-  if (by !== undefined && blendBy(c, role) === undefined && blendActivationFault(c, role) !== null)
-    return c;
+export function tryBlend(c: Composition, role: string, by: Expr | undefined): Attempt {
+  const starts = by !== undefined && blendBy(c, role) === undefined;
   const synced = withBlendSignal(c, role, by);
-  return losesAnchor(c, synced) || waitsOnSelfIn(c, synced) ? c : synced;
+  const refused = starts ? blendActivationFault(c, role) : anchorsFault(c, synced);
+  return refused === null ? { comp: synced, refused } : { comp: c, refused };
 }
+
+/** The composition `tryBlend` comes to: `c` itself where it refuses. */
+export const setBlend = (c: Composition, role: string, by: Expr | undefined): Composition =>
+  tryBlend(c, role, by).comp;
 
 function withBlendSignal(c: Composition, role: string, by: Expr | undefined): Composition {
   // Built from entries, so a role such as `__proto__` is a key of its own, not the prototype.
@@ -178,21 +193,21 @@ function withBlendSignal(c: Composition, role: string, by: Expr | undefined): Co
  * `c` with voice `next` in place of the one it edits. A blend it is in follows the edit; one it
  * has just joined gives it the fields its voices already share.
  */
-export function withVoice(
-  c: Composition,
-  next: Voice,
-  cued?: (id: string) => boolean,
-): Composition {
+export function tryVoice(c: Composition, next: Voice, cued?: (id: string) => boolean): Attempt {
   const was = c.voices.find((v) => v.id === next.id);
   const placed = { ...c, voices: c.voices.map((v) => (v.id === next.id ? next : v)) };
   const joined = was?.role !== next.role;
   const lead = joined ? placed.voices.find((v) => v.role === next.role && v.id !== next.id) : next;
   const synced = syncBlend(placed, (lead ?? next).id);
-  if (introducesBlendFault(c, synced, next.role)) return c;
-  if (
-    (blendBy(synced, next.role) !== undefined || blendBy(c, was?.role) !== undefined) &&
-    (losesAnchor(c, synced) || waitsOnSelfIn(c, synced, cued))
-  )
-    return c;
-  return synced;
+  const blended = blendBy(synced, next.role) !== undefined || blendBy(c, was?.role) !== undefined;
+  const refused =
+    newBlendFault(c, synced, next.role) ?? (blended ? anchorsFault(c, synced, cued) : null);
+  return refused === null ? { comp: synced, refused } : { comp: c, refused };
 }
+
+/** The composition `tryVoice` comes to: `c` itself where it refuses. */
+export const withVoice = (
+  c: Composition,
+  next: Voice,
+  cued?: (id: string) => boolean,
+): Composition => tryVoice(c, next, cued).comp;

@@ -1,5 +1,6 @@
 import type { SpanHandle } from '@msb235/blits';
 import { setBlend } from '@pg/blits/blend';
+import type { Built } from '@pg/blits/compile';
 import type { Composition, Group, Voice } from '@pg/blits/composition';
 import { MAX_GROUPS, MAX_VOICES } from '@pg/blits/composition';
 import { groupsFull } from '@pg/blits/edit';
@@ -41,6 +42,8 @@ export interface VoiceColumnProps {
   /** The selected group, shown in place of a voice. */
   group: Group | undefined;
   player: Player;
+  /** The build of `comp` that places the score. */
+  placed: Built;
   /** The subject picked on the stage, if any. */
   subject: Subject | undefined;
   live: boolean;
@@ -103,6 +106,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
           voice={voice}
           comp={p.comp}
           spanned={underSpan(p.comp, voice.id)}
+          placed={p.placed}
           onJoin={(to) => p.onComp(joinGroup(p.comp, voice.id, to))}
           onBlend={(by) => voice.role !== undefined && p.onComp(setBlend(p.comp, voice.role, by))}
           errors={p.player.built.errors}
@@ -119,6 +123,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
           group={group}
           comp={p.comp}
           spanned={underSpan(p.comp, group.id)}
+          placed={p.placed}
           errors={p.player.built.errors}
           faultsOf={(key) => p.player.built.faults.get(key)}
           fitFaults={p.player.built.fitFaults.get(group.id)}

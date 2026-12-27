@@ -1,32 +1,45 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
-/** A field's text being edited, committed when it differs from `value`, and only once: a draft
- *  the parent turned down, leaving `value` as it was, is not sent again until it changes. */
-export function useDraft(value: string, onCommit: (next: string) => void, context?: unknown) {
+/** Why a draft cannot be committed, or null when it can. */
+export type Refuse = (text: string) => string | null;
+
+/**
+ * A field's text being edited, committed when it differs from `value`, and only once. A draft
+ * `refuse` turns down stays, with `refused` saying why until it changes, is reverted, or `value`
+ * does; `refuse` is asked again as it changes, so the reason goes once it no longer holds.
+ */
+export function useDraft(value: string, onCommit: (next: string) => void, refuse?: Refuse) {
   const [draft, setText] = useState(value);
   const current = useRef(value);
-  const sent = useRef<{ text: string; context: unknown } | null>(null);
-  useEffect(() => {
-    current.current = value;
-    setText(value);
+  const sent = useRef<string | null>(null);
+  /** The draft last turned down. */
+  const [tried, setTried] = useState<string | null>(null);
+  const start = (text: string) => {
+    current.current = text;
+    setText(text);
     sent.current = null;
-  }, [value]);
+    setTried(null);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `start` only sets state and refs.
+  useEffect(() => start(value), [value]);
   const setDraft = (next: string) => {
-    if (next !== current.current) sent.current = null;
-    current.current = next;
-    setText(next);
+    if (next !== current.current) start(next);
   };
   const commit = () => {
     const text = current.current;
-    if (text === value || (text === sent.current?.text && Object.is(context, sent.current.context)))
+    if (text === value || text === sent.current) return;
+    if (refuse && refuse(text) !== null) {
+      setTried(text);
       return;
-    sent.current = { text, context };
+    }
+    sent.current = text;
+    setTried(null);
     onCommit(text);
   };
-  const revert = () => {
-    current.current = value;
-    setText(value);
-    sent.current = null;
-  };
-  return { draft, setDraft, commit, revert };
+  const revert = () => start(value);
+  const refused = useMemo(
+    () => (tried === null || tried !== draft ? null : (refuse?.(tried) ?? null)),
+    [tried, draft, refuse],
+  );
+  return { draft, setDraft, commit, revert, refused };
 }

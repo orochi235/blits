@@ -1,10 +1,12 @@
 import type { FitResult } from '@msb235/blits';
 import { placesStart } from '@pg/blits/anchor';
+import type { Built } from '@pg/blits/compile';
 import type { Composition, Group, Voice } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
-import { deleteGroup } from '@pg/blits/groupEdits';
+import { tryDeleteGroup, tryDeleteVoice } from '@pg/blits/groupEdits';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
+import type { Refuse } from '@pg/widgets/draft';
 import { ExprInput } from '@pg/widgets/ExprInput';
 import { type ConfigShape, f, type LeafRenderer, resolveConfigSchema } from '@weasel-js/labkit';
 import {
@@ -15,7 +17,7 @@ import {
   prefFieldProps,
   RowScope,
 } from '@weasel-js/ui';
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import { useBurst } from './drafting';
 import { EaseField } from './EaseField';
 import g from './Group.module.css';
@@ -29,6 +31,10 @@ export interface Spec {
   comp: Composition;
   /** Under a span, which places it. */
   spanned: boolean;
+  /** The build that places the score, asked what blits makes of `comp` as authored. */
+  placed: Built;
+  /** Why writing `value` to the row at `path` is refused, asked of the edit itself; null where it is taken. Not for `owner`. */
+  refusal(path: string, value: unknown): string | null;
   /** Every compile error of the composition. */
   errors: FieldError[];
   /** Faults by voice or group id. */
@@ -160,6 +166,34 @@ function StartRow({ row }: { row: LeafContext }) {
   return <NotedRow row={row} off={spanned ? 'a span places it' : 'its anchor places it'} />;
 }
 
+/** The freeze row, whose unset choice says what the voice or group takes from its groups instead. */
+const freezeRow: LeafRenderer = (row) => <FreezeRow row={row} />;
+
+function FreezeRow({ row }: { row: LeafContext }) {
+  const { x, placed } = useSpec();
+  const ownersFreeze = useMemo(() => {
+    const cued = placed.handles.get(x.id) ?? placed.groupHandles.get(x.id);
+    return cued && placed.mix.timing(cued).ownersFreeze;
+  }, [placed, x.id]);
+  return (
+    <Row row={row}>
+      <PropertyControl
+        kind="enum"
+        name={row.pref.name}
+        value={row.value as string}
+        options={['none', 'before', 'after', 'both'].map((value) => ({
+          value,
+          label:
+            value === 'none' && ownersFreeze !== undefined
+              ? `inherited from its group (${ownersFreeze})`
+              : value,
+        }))}
+        onChange={(freeze) => row.setValue(freeze)}
+      />
+    </Row>
+  );
+}
+
 export interface OptionalNumber {
   placeholder: string | ((spec: Spec) => string);
   hint?: string | ((spec: Spec) => string);
@@ -215,16 +249,15 @@ export function ExprRow({
   error,
   value = typeof row.value === 'string' ? row.value : '',
   onCommit = (code) => row.setValue(code),
-  onRevert,
-  commitContext,
+  refuse,
 }: {
   row: LeafContext;
   placeholder?: string;
   error: string | null;
   value?: string;
   onCommit?(code: string): void;
-  onRevert?(): void;
-  commitContext?: unknown;
+  /** Turns down a commit, saying why under the field. */
+  refuse?: Refuse;
 }) {
   return (
     <ExprInput
@@ -234,8 +267,7 @@ export function ExprRow({
       value={value}
       error={error}
       onCommit={onCommit}
-      onRevert={onRevert}
-      commitContext={commitContext}
+      refuse={refuse}
       settleOnIdle={false}
     />
   );
@@ -271,14 +303,17 @@ export const deleteRow =
   () => <DeleteButton label={label} />;
 
 function DeleteButton({ label }: { label: string }) {
-  const spec = useSpec();
-  const blocked = !('patch' in spec.x) && deleteGroup(spec.comp, spec.x.id) === spec.comp;
+  const { x, comp, onDelete } = useSpec();
+  const refused = useMemo(
+    () => ('patch' in x ? tryDeleteVoice(comp, x.id) : tryDeleteGroup(comp, x.id)).refused,
+    [comp, x],
+  );
   return (
     <PropertyRow group span layout="inline" label="">
-      <Button size="sm" onClick={spec.onDelete} disabled={blocked}>
+      <Button size="sm" onClick={onDelete} disabled={refused !== null}>
         {label}
       </Button>
-      {blocked && <span>Another clip depends on this group’s timing.</span>}
+      {refused !== null && <span>{refused}</span>}
     </PropertyRow>
   );
 }
@@ -305,7 +340,7 @@ function LooseErrors({ fields, label }: { fields: ReadonlySet<string>; label: st
   );
 }
 
-/** How many calls of `x`'s expressions threw, and the first message; nothing while none have. */
+/** How many calls of `x`'s expressions failed, and the first message; nothing while none have. */
 export const faultsRow: LeafRenderer = () => <XFaults />;
 
 function XFaults() {
@@ -318,12 +353,12 @@ function XFaults() {
   ) : null;
 }
 
-/** How many calls of an expression threw, and the first message; nothing while none have. */
+/** How many calls of an expression failed, by throwing or by giving what blits cannot use, and the first message. */
 export function FaultLine({ faults }: { faults: Faults | undefined }) {
   if (!faults || faults.count === 0) return null;
   return (
     <p className={g.error} role="status">
-      {faults.count} calls threw; first: {faults.first}
+      {faults.count} {faults.count === 1 ? 'call' : 'calls'} failed; first: {faults.first}
     </p>
   );
 }
@@ -358,7 +393,10 @@ export function sharedNodes(doc: (member: string) => string | undefined) {
       .label('fade ease')
       .render(fadeEaseRow)
       .describe(d('fade')),
-    freeze: f.enum('none', ['none', 'before', 'after', 'both']).describe(d('freeze')),
+    freeze: f
+      .enum('none', ['none', 'before', 'after', 'both'])
+      .describe(d('freeze'))
+      .render(freezeRow),
   };
 }
 
@@ -383,7 +421,7 @@ export function writtenShared<T extends Timed>(x: T, path: string, value: unknow
     case 'name':
       return { ...x, name: (value as string) || '' };
     case 'start':
-      return n === undefined ? x : { ...x, start: Math.max(0, n) };
+      return n === undefined ? x : { ...x, start: n };
     case 'rate':
       return n === undefined ? x : { ...x, rate: n };
     case 'seek':

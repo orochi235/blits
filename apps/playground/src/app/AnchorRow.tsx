@@ -1,3 +1,4 @@
+import type { Placement } from '@msb235/blits';
 import {
   mergePlacement,
   PLACEMENTS,
@@ -6,10 +7,11 @@ import {
   presetFault,
   SPAN_PLACES_START,
   waitableOf,
+  waitsOnSelf,
 } from '@pg/blits/anchor';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext, MenuButton } from '@weasel-js/ui';
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import g from './Group.module.css';
 import { ExprRow, Row, useSpec } from './SpecFields';
 
@@ -20,25 +22,45 @@ import { ExprRow, Row, useSpec } from './SpecFields';
 export const anchorRow: LeafRenderer = (row) => <AnchorRow row={row} />;
 
 function AnchorRow({ row }: { row: LeafContext }) {
-  const { x, comp, spanned } = useSpec();
-  const [error, setError] = useState<string | null>(null);
+  const { x, comp, spanned, placed, refusal } = useSpec();
   const [replacement, setReplacement] = useState(0);
-  const it = waitableOf(comp, x)?.name;
-  const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
-    const fault = presetFault(x, preset, spanned, it !== undefined);
-    return fault === null
-      ? { value: k, label: k }
-      : { value: k, label: k, disabled: true, disabledReason: fault };
-  });
+  const { it, inserts, made } = useMemo(() => {
+    const cued = (id: string) => placed.handles.has(id) || placed.groupHandles.has(id);
+    const target = waitableOf(comp, x, cued);
+    /** The placement each preset offered writes. */
+    const made = new Map<string, Placement>();
+    const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
+      const placement = mergePlacement(x.anchor, preset.make(target?.name ?? ''));
+      const fault =
+        presetFault(x, preset, target, spanned) ??
+        refusal('anchor', placement) ??
+        (waitsOnSelf(comp, x, placement, cued) ? `“${x.name}” would wait on its own mark` : null);
+      if (fault !== null) return { value: k, label: k, disabled: true, disabledReason: fault };
+      made.set(k, placement);
+      return { value: k, label: k };
+    });
+    return { it: target?.name, inserts, made };
+  }, [comp, x, spanned, placed, refusal]);
+  // One the field takes: the first the menu offers, else one that names no voice there is.
+  const example =
+    made.values().next().value ??
+    (spanned ? { out: { with: 'intro' } } : { start: { after: 'intro' } });
+  const refuse = useCallback(
+    (text: string) => {
+      const r = parsePlacement(text);
+      if ('error' in r) return r.error;
+      if (spanned && placesStart(r.placement)) return SPAN_PLACES_START;
+      return refusal('anchor', r.placement);
+    },
+    [spanned, refusal],
+  );
   const commit = (text: string) => {
     const r = parsePlacement(text);
-    const error =
-      'error' in r ? r.error : spanned && placesStart(r.placement) ? SPAN_PLACES_START : null;
-    setError(error);
-    if (error === null && !('error' in r)) row.setValue(r.placement);
+    if (!('error' in r)) row.setValue(r.placement);
   };
-  const replace = (text: string) => {
-    commit(text);
+  /** Sets the anchor from a button, over whatever the field still holds. */
+  const replace = (placement: Placement | undefined) => {
+    row.setValue(placement);
     setReplacement((n) => n + 1);
   };
   return (
@@ -50,12 +72,11 @@ function AnchorRow({ row }: { row: LeafContext }) {
       <ExprRow
         key={replacement}
         row={row}
-        placeholder={JSON.stringify({ start: { after: it ?? 'intro' } })}
+        placeholder={JSON.stringify(example)}
         value={x.anchor ? JSON.stringify(x.anchor) : ''}
-        error={error}
+        error={null}
         onCommit={commit}
-        commitContext={spanned}
-        onRevert={() => setError(null)}
+        refuse={refuse}
       />
       <div className={g.actions}>
         <MenuButton
@@ -64,13 +85,12 @@ function AnchorRow({ row }: { row: LeafContext }) {
           items={inserts}
           disabled={inserts.every((item) => item.disabled)}
           onAction={(k) => {
-            const preset = PLACEMENTS[k];
-            if (!preset || presetFault(x, preset, spanned, it !== undefined) !== null) return;
-            replace(JSON.stringify(mergePlacement(x.anchor, preset.make(it ?? ''))));
+            const placement = made.get(k);
+            if (placement) replace(placement);
           }}
         />
         {x.anchor && (
-          <Button size="sm" variant="ghost" onClick={() => replace('')}>
+          <Button size="sm" variant="ghost" onClick={() => replace(undefined)}>
             clear
           </Button>
         )}
