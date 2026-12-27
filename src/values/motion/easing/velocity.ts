@@ -227,7 +227,7 @@ const isValue = (v: unknown): v is Value =>
  * mix time by how fast its clock runs through its rate and its owners', unscaled by its weight or
  * fade; a voice done, held by an owner, aiming elsewhere, writing another channel,
  * playing a patch with no velocity, not yet reaching the subject, or `gone` from it lends nothing.
- * `scalar` says whether every reading was a number.
+ * `scalar` says whether every reading was a number. `made` holds the readings `channelUnder` took.
  */
 export function velocityUnder<I, O>(
   mix: Mixer<I, O>,
@@ -236,6 +236,7 @@ export function velocityUnder<I, O>(
   channel: keyof O,
   below = Number.POSITIVE_INFINITY,
   gone?: (voice: Voice<I, O>, subject: I) => boolean,
+  made?: ReadonlyMap<Voice<I, O>, Motion<Value>>,
 ): Under | undefined {
   let sum: number[] | undefined;
   let first: number[] | undefined;
@@ -243,10 +244,11 @@ export function velocityUnder<I, O>(
   const rotations = rotationsOf(mix.kit[channel] as Channel<unknown>);
   for (const v of mix.cued) {
     if (v.id >= below) break;
-    if (gone?.(v, subject) || !lends(mix, v, subject, tag)) continue;
-    const fade = v.parts?.get(subject);
-    if (fade !== undefined && fade.at + fade.over <= nowFor(mix, v)) continue;
-    const read = readOf(mix, v, subject, channel, undefined, Number.isFinite(below));
+    if (gone?.(v, subject)) continue;
+    const read =
+      made === undefined
+        ? lentBy(mix, v, subject, tag, channel, Number.isFinite(below))
+        : made.get(v);
     if (read === undefined) continue;
     const vel = axes(read.velocity);
     scalar &&= typeof read.velocity === 'number';
@@ -265,6 +267,21 @@ export function velocityUnder<I, O>(
     }
   }
   return sum === undefined ? undefined : { sum, scalar, rotations, first };
+}
+
+/** What `voice` lends `subject` on `channel` at the latest frame; undefined where it lends nothing. */
+function lentBy<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  tag: string,
+  channel: keyof O,
+  handoff: boolean,
+): Motion<Value> | undefined {
+  if (!lends(mix, voice, subject, tag)) return undefined;
+  const fade = voice.parts?.get(subject);
+  if (fade !== undefined && fade.at + fade.over <= nowFor(mix, voice)) return undefined;
+  return readOf(mix, voice, subject, channel, undefined, handoff);
 }
 
 /** What `velocityUnder` sums. */
@@ -301,27 +318,30 @@ export function lends<I, O>(
 }
 
 /**
- * The one channel the voices `tag` gathers on `subject` could lend velocity on: a motion's, or a
- * function patch's with a `velocity`. Undefined where none could; a throw where they could on two.
+ * The one channel the voices `tag` gathers on `subject` lend velocity on at the latest frame, a motion's
+ * or a function patch's with a `velocity`, with what each reads there. Undefined where none does; a throw
+ * where they do on two.
  */
-export function channelUnder<I, O>(mix: Mixer<I, O>, subject: I, tag: string): keyof O | undefined {
+export function channelUnder<I, O>(
+  mix: Mixer<I, O>,
+  subject: I,
+  tag: string,
+): { channel: keyof O; made: Map<Voice<I, O>, Motion<Value>> } | undefined {
   let channel: keyof O | undefined;
+  const made = new Map<Voice<I, O>, Motion<Value>>();
   for (const v of mix.cued) {
-    if (!lends(mix, v, subject, tag)) continue;
-    const patch = v.patch;
-    const could =
-      motionOf(patch) !== undefined
-        ? patch.writes.slice(0, 1)
-        : patch.velocity !== undefined
-          ? patch.writes
-          : [];
-    for (const c of could) {
+    const { patch } = v;
+    if (patch.velocity === undefined && motionOf(patch) === undefined) continue;
+    for (const c of patch.writes) {
+      const read = lentBy(mix, v, subject, tag, c as keyof O, false);
+      if (read === undefined) continue;
       if (channel !== undefined && !sameChannel(c, channel))
         throw new Error(
           `blits: the voices tagged ${tag} move ${String(channel)} and ${String(c)}; name the channel to read`,
         );
       channel = c as keyof O;
+      made.set(v, read);
     }
   }
-  return channel;
+  return channel === undefined ? undefined : { channel, made };
 }

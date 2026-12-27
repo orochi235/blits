@@ -165,6 +165,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   the pose of the time read into the pose on screen. The copy is the patch's own `clone` where it has one, and is made only if a
   callback asks for `state`.
 
+- **`mix.velocity` with no `channel` goes by the voices that lend at this frame.** A voice of the tag still waiting to start on another
+  channel, inside its stagger, or faded out of the subject made it throw for a channel, though only one voice had a velocity to give.
+
 ## 3.1.1
 
 ### Fixed

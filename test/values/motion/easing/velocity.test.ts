@@ -95,6 +95,47 @@ describe('mix.velocity', () => {
     expect(m.velocity(a, { tag: 'k', channel: 'p' })).toBeUndefined();
   });
 
+  it('goes by the voices that lend at this frame to find the channel', () => {
+    const a = { id: 'a' };
+    const others: Record<string, (m: Mix<Part, Pose>) => unknown> = {
+      'waiting to start': (m) => m.cue({ patch: flung(9, 'y'), tags: ['k'], start: 1000 }),
+      'inside its stagger': (m) =>
+        m.cue({ patch: flung(9, 'y'), subjects: [a], tags: ['k'], stagger: () => 1000 }),
+      'faded out of': (m) => {
+        const h = m.cue({ patch: flung(9, 'y'), subjects: [a, { id: 'b' }], tags: ['k'] });
+        h.fade({ over: 0, subject: a });
+      },
+    };
+    for (const [name, other] of Object.entries(others)) {
+      const m = mix<Part, Pose>(K);
+      m.sync(0);
+      const h = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+      other(m);
+      frame(m, 0, a);
+      frame(m, 50, a);
+      expect(m.velocity(a, { tag: 'k' }), name).toBe(h.read(a)?.velocity);
+      expect(m.velocity(a, { tag: 'k', channel: 'y' }), name).toBeUndefined();
+      // Cued and not yet read, it lends none either.
+      m.cue({ patch: flung(9, 'y'), subjects: [a], tags: ['k'] });
+      expect(m.velocity(a, { tag: 'k' }), name).toBe(h.read(a)?.velocity);
+      m.probe(a);
+      expect(() => m.velocity(a, { tag: 'k' }), name).toThrow('name the channel to read');
+    }
+  });
+
+  it('asks a function patch for its speed once to find its channel and sum it', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    let asked = 0;
+    const p = patch<Part, Pose>(100, (u) => ({ x: u }), {
+      writes: ['x'],
+      velocity: () => ({ x: ++asked }),
+    });
+    m.cue({ patch: p, subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    expect(m.velocity(a, { tag: 'k' })).toBe(1);
+  });
+
   it('answers a vec channel axis by axis', () => {
     const m = mix<Part, Pose>(K);
     const a = { id: 'a' };

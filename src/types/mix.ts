@@ -611,7 +611,7 @@ export interface Mix<I, O, H = unknown> {
    * channel every lending voice reads as one, else one per axis. A rotation (a `quat`, or a
    * `vec`'s quaternion member) sums as angular velocity, given back as a rate at the first lending
    * voice's rotation. Undefined where no voice lends.
-   * Without `query.channel`, the one channel those voices can lend on, and a throw where they can
+   * Without `query.channel`, the one channel those voices lend on at that frame, and a throw where they lend
    * on two.
    */
   velocity(subject: I, query: VelocityQuery<O>): Value | undefined;
