@@ -43,6 +43,8 @@ export interface Stamp {
   earlySlots?: readonly number[];
   /** The slots of those that had been. */
   lateSlots?: readonly number[];
+  /** The mixes read by the end of this frame, on its last recorded call. */
+  readSlots?: readonly number[];
 }
 
 /** The host time before a recorded jump made its held step. */
@@ -64,6 +66,10 @@ export interface Made {
   prev: number;
   s: Stamp;
   key?: string | number;
+  /** The preceding applied entry, while the tape still holds it. */
+  previous?: WeakRef<Made>;
+  /** Recorded wakes in the stretch immediately after this entry. */
+  wakes?: Set<object>;
   /** Set once the tape has let the call go for good, off every branch. */
   evicted?: true;
 }
@@ -78,12 +84,19 @@ export interface Made {
  */
 export class Stamps {
   /** Keyed by the tape's id for the call where it gives one, otherwise by adjacent timestamps. */
-  private made = new Map<string | number, Made>();
+  private made = new Map<string | number, Made | WeakRef<Made>>();
+  private disposed = new FinalizationRegistry<{ key: string | number; ref: WeakRef<Made> }>(
+    ({ key, ref }) => {
+      if (this.made.get(key) === ref) this.made.delete(key);
+    },
+  );
   /** The stamp of the last call let go of from the front, which the first the tape holds came after. */
   floor = Number.NEGATIVE_INFINITY;
   /** Whether any call has been kept by its timestamps. */
   private paired = false;
   private byOperation = new WeakMap<object, Made>();
+  /** The last call minted by the live frame, until that frame ends. */
+  frameCall: Stamp | undefined;
   /** Counts eviction notices so a caller can distinguish tapes that report what they discarded. */
   evictions = 0;
 
@@ -97,6 +110,15 @@ export class Stamps {
   private step = 0;
   private rebaseGap: number | undefined;
   private beforeJump: number | undefined;
+
+  /** Records which mixes completed a read after the last call of this frame. */
+  finishFrame(seq: number, mixes: readonly { slot: number; looked: boolean }[]): void {
+    const call = this.frameCall;
+    if (call?.seq !== seq) return;
+    const read: number[] = [];
+    for (const mix of mixes) if (mix.looked) read.push(mix.slot);
+    if (read.length > 0) call.readSlots = read;
+  }
 
   /** Notes that a rebase held the clock a step for frame `seq`. */
   hold(seq: number, step: number, rebaseGap?: number, beforeJump?: number): void {
@@ -130,13 +152,24 @@ export class Stamps {
     if (m.evicted) return;
     m.key = id ?? `${m.prev} ${m.k}`;
     if (id === undefined) this.paired = true;
-    this.made.set(m.key, m);
+    if (this.evictions > 0) {
+      this.made.set(m.key, m);
+    } else {
+      const ref = new WeakRef(m);
+      this.made.set(m.key, ref);
+      this.disposed.register(m, { key: m.key, ref });
+    }
   }
 
   /** As `of`; a call the tape gave no id for is kept by its timestamps, whatever `id` its branch has. */
   entry(prev: number, k: number, id?: number): Made | undefined {
-    const m = id === undefined ? undefined : this.made.get(id);
-    return m ?? this.made.get(`${prev} ${k}`);
+    const m = id === undefined ? undefined : this.get(id);
+    return m ?? this.get(`${prev} ${k}`);
+  }
+
+  private get(key: string | number): Made | undefined {
+    const found = this.made.get(key);
+    return found instanceof WeakRef ? found.deref() : found;
   }
 
   /** Where the call stamped `k`, after one stamped `prev`, was made. */
@@ -157,16 +190,19 @@ export class Stamps {
       const m = this.byOperation.get(op);
       if (m === undefined) continue;
       m.evicted = true;
-      if (m.key !== undefined && this.made.get(m.key) === m) this.made.delete(m.key);
+      delete m.wakes;
+      if (m.key !== undefined && this.get(m.key) === m) this.made.delete(m.key);
     }
     this.discard(id);
   }
 
   /** Lets go of the call kept under `key`, which the tape no longer holds. */
   private discard(key: string | number): void {
-    const m = this.made.get(key);
-    if (m === undefined) return;
-    m.evicted = true;
+    const m = this.get(key);
+    if (m !== undefined) {
+      m.evicted = true;
+      delete m.wakes;
+    }
     this.made.delete(key);
   }
 
@@ -174,10 +210,16 @@ export class Stamps {
   prune(from: number, first: Made | undefined, reported: boolean): void {
     const predecessor = first?.prev;
     if (predecessor !== undefined && predecessor > this.floor) this.floor = predecessor;
-    for (const [key, m] of this.made) {
+    for (const [key, stored] of this.made) {
+      const m = stored instanceof WeakRef ? stored.deref() : stored;
+      if (m === undefined) {
+        this.made.delete(key);
+        continue;
+      }
       if (m.prev === predecessor && m.prev !== Number.NEGATIVE_INFINITY) {
         this.made.delete(key);
         m.prev = Number.NEGATIVE_INFINITY;
+        delete m.previous;
         this.put(m, typeof key === 'number' ? key : undefined);
       } else if (
         !reported &&

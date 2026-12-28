@@ -1,7 +1,6 @@
-import type { Sought } from '../../../types/mix.js';
 import { refuseInAnyRead } from '../../mix/refuse.js';
 import type { Transport } from '../../time/transport/transport.js';
-import { told } from '../tape/onseek.js';
+import { seekListeners } from '../tape/onseek.js';
 import { calling, deferHeldCall } from '../tape/tape.js';
 import { seekable, seekableFrame } from '../unpage.js';
 import { checkSeek, seekTo } from './seek.js';
@@ -123,20 +122,20 @@ export function seekUntold(
   to: number | { readonly frame: number },
 ): () => void {
   transport.hushed++;
-  let sought: Sought;
-  let n = Number.NaN;
   try {
     transport.unheld();
-    sought = seekTo(transport, to);
+    const frameCall = transport.stamps.frameCall;
+    transport.stamps.finishFrame(transport.seq, transport.members);
+    const sought = seekTo(transport, to);
+    if (transport.stamps.frameCall === frameCall && frameCall?.seq !== sought.frame)
+      transport.stamps.frameCall = undefined;
     transport.replayRebaseGap = 0;
-    n = ++transport.seeks;
+    transport.replayRebaseSeq = Number.NaN;
+    transport.seeks++;
+    return seekListeners(transport, sought);
   } finally {
     transport.unhush();
   }
-  // An onWake listener that sought again ends the telling: its own seek was told instead.
-  return () => {
-    if (transport.seeks === n) told(transport, sought);
-  };
 }
 
 /** Refuses a clock move before a caller changes state or delivers a watched frame. */

@@ -9,6 +9,7 @@ import type { Subject } from '../../subject/subject.js';
 import { rewire } from '../../time/owner.js';
 import { pin } from '../../time/place.js';
 import { copyStart } from '../../time/started.js';
+import { carryProjectedWakes } from '../../time/transport/doze.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { slotOf } from '../../voice/records/chain.js';
 import type { Share } from '../../voice/records/everyone.js';
@@ -68,10 +69,11 @@ export function copyAhead<I, O>(
   pins = true,
   current = false,
 ): void {
+  const cued = mix.cued.filter((v) => v.state !== 'done');
   copyVoices(
     mix,
     c,
-    mix.cued.filter((v) => v.state !== 'done'),
+    cued,
     (v) => {
       const link = linkOf(mix, v, c);
       const store = new Along<I, Subject<unknown>>(
@@ -96,8 +98,23 @@ export function copyAhead<I, O>(
   );
   c.lastPoses = new Masked(mix.lastPoses);
   c.waking = mix.waking;
+  if (mix.projecting) carryProjectedWakes(mix, c);
   c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;
   recount(c);
+  if (mix.gone.length > 0 || mix.departed.all.size > 0 || cued.length !== mix.cued.length)
+    takeLeft(mix, c);
+}
+
+/** Gives a copy the voices that have left its mix, which an anchor can still name, held by its copies of their owners. */
+function takeLeft<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
+  const byId = new Map(c.cued.map((v) => [v.id, v]));
+  for (const list of [mix.gone, mix.cued])
+    for (const v of list) {
+      if (v.state !== 'done') continue;
+      const owner = v.owner === null ? undefined : byId.get(v.owner.id);
+      c.gone.push(owner === undefined ? v : Object.create(v, { owner: { value: owner } }));
+    }
+  c.departed.copyFrom(mix.departed, (id) => byId.get(id) as Voice<unknown, unknown> | undefined);
 }
 
 /**
@@ -250,7 +267,9 @@ class Link implements Asked<unknown> {
             subject,
             h?.reaches === true,
             this.copy.sampled,
-            branch === undefined ? undefined : queuedOn(live.staggers, subject, branch),
+            branch === undefined
+              ? undefined
+              : queuedOn(live.staggers, subject, branch, this.mix.slot, live.id),
           );
     if (next !== undefined) return next;
     if (h?.reaches) return h.delay;
@@ -346,7 +365,7 @@ function carry<I, O>(
   )
     return undefined;
   const probed = readTime(mix, live, subject);
-  const h = handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
+  const h = !current && handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
   if (isRested(h)) {
     if (copy.restEpoch !== link.restEpoch) {
       h.restedAt = Number.NaN;
@@ -358,7 +377,13 @@ function carry<I, O>(
     }
   }
   if (voice.sharing) h.probed = probed;
-  if (current && probed === live.probed && probed === mix.sampled && live.delta !== null) {
+  if (
+    current &&
+    probed === live.probed &&
+    probed === mix.sampled &&
+    probed === c.sampled &&
+    live.delta !== null
+  ) {
     h.probed = probed;
     // A keys voice's delta holds its scratch, which another subject's read may have written over
     // since: read again then, from the stops.

@@ -249,6 +249,12 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   const c = controlsAt(log, cut);
   log.length = log.indexOf(c) + 1;
   voice.take(c);
+  if (voice.sleep !== undefined && voice.begunSeq > seq) {
+    voice.start = Number.POSITIVE_INFINITY;
+    voice.anchorNow = voice.start;
+    voice.waking = true;
+    mix.waking = true;
+  }
   if (voice.reopen(seq) && voice.owner?.holding) voice.owner.holding.played--;
   voice.doneAt = Number.POSITIVE_INFINITY;
   voice.doneSeq = Number.POSITIVE_INFINITY;
@@ -524,7 +530,7 @@ function hostBack(transport: Transport, t: number, frame: Frame): number {
 
 /** Puts every mix back; answers those it let go of, as `dropRemade` does. */
 function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, unknown>[] {
-  const remade = dropRemade(transport);
+  const remade = dropRemade(transport, frame.seq);
   // On the frame itself, its own host time: rate 0 may have held the clock there for several.
   const u = hostBack(transport, t, frame);
   const seq = frame.seq;
@@ -568,10 +574,16 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean, askin
   // Every motion patch takes back the changes made after `t`, which the tape makes again.
   const motions = new Set<Motions<I>>();
   for (const voice of all) if (voice.motion !== undefined) motions.add(voice.motion);
+  for (const journal of mix.staggerJournals.values()) {
+    writesStaggers(mix, journal);
+    journal.back(seq);
+  }
   for (const voice of all) {
-    if (voice.staggers !== null) {
-      writesStaggers(mix, voice.staggers);
-      voice.staggers.back(seq);
+    // An empty journal loses its registry entry, but a later branch can fill the voice's journal.
+    const journal = voice.staggers;
+    if (journal !== null && mix.staggerJournals.get(voice.id) !== journal) {
+      writesStaggers(mix, journal);
+      journal.back(seq);
     }
     if (voice.cuedSeq > seq) park(mix, voice);
     else if (voice.doneSeq <= seq) gone.push(voice);

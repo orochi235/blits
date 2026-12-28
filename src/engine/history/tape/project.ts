@@ -17,7 +17,7 @@ import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
 import { unfixAhead } from '../../time/transport/announce.js';
-import { motionWakeAt } from '../../time/transport/doze.js';
+import { motionWake, motionWakeAt } from '../../time/transport/doze.js';
 import { type Frame, Transport } from '../../time/transport/transport.js';
 import { fadesThen } from '../../voice/fade.js';
 import { heldAt } from '../../voice/records/chain.js';
@@ -42,9 +42,10 @@ import { playAhead, type Stages } from './ahead.js';
 import { copyAhead, copyMix, copyVoices, recordOf } from './copy.js';
 import { assessHostChanges, doubts, noteSavedSample } from './doubt.js';
 import { outstand, type Settling } from './outstanding.js';
-import { branchAhead } from './stagger-branches.js';
+import { projectionBranch } from './stagger-branches.js';
 import { copyStanding, stands } from './standing.js';
-import { hostAt, nextStamp } from './tape.js';
+import { hostAt } from './tape.js';
+import { copyWakeClock } from './wakes.js';
 
 /** Reads a detached mix where its voices stopped, without asking its former transport to seek. */
 export function projectStopped<I, O>(mix: Mixer<I, O>, options?: ProbeOptions): Projection<I, O> {
@@ -136,6 +137,7 @@ export function projectAll(
     if (frame.at === t) u = frame.u;
   } else if (!ahead) stands(transport, t);
   const c = new Transport(undefined, true);
+  if (transport.tape !== undefined) copyWakeClock(transport, c);
   c.offset = transport.offset;
   // A dropped mix's stopped clock hears the mixes that were on with it, which are not copied.
   c.heard = transport.heard;
@@ -145,7 +147,7 @@ export function projectAll(
   // Numbered on from the live frames, so a frame the copies play is none a copied voice was cued in.
   c.seq = ahead ? transport.seq : cut.seq;
   c.now = ahead ? transport.now : t;
-  if (ahead) c.branch = branchAhead(transport, nextStamp(transport), undefined);
+  if (ahead) c.branch = projectionBranch(transport);
   c.grids = transport.grids?.copy() ?? null;
   c.past = transport.past ?? transport.frames;
   c.pace =
@@ -170,8 +172,11 @@ export function projectAll(
     copies.set(mix, copy);
     // Read back, the copy stands where the mix sampled at `t`, which a grid rounds.
     const sampled = sampleOf(copy, t);
-    if (ahead) copyAhead(mix, copy, stopped === undefined, t === transport.now);
-    else if (kept) copyBack(mix, copy, sampled, cut);
+    if (ahead) {
+      // A grid can keep sampling this frame even while the transport moves to another time.
+      const current = t === transport.now || copy.grids !== null || c.grids !== null;
+      copyAhead(mix, copy, stopped === undefined, current);
+    } else if (kept) copyBack(mix, copy, sampled, cut);
     else copyStanding(mix, copy, sampled, cut);
   };
   // Copying a record runs its patch's `clone`, a read of the live mixes like any other of its callbacks.
@@ -202,7 +207,7 @@ export function projectAll(
     for (const mix of transport.members)
       for (const d of mix.dozed ?? []) {
         const v = cuedById(copies.get(mix) ?? mix, d.id) ?? cuedById(mix, d.id);
-        const { slept } = d.change;
+        const slept = motionWake(mix, d.change);
         // Still asleep at `t` where the mix, played on to there, had yet to wake.
         if (slept !== undefined && t < slept.woke) continue;
         const at = slept?.lands ?? (v === undefined ? undefined : motionWakeAt(d, v, t));
@@ -314,7 +319,11 @@ export function projectAll(
               // Counted as each stop is read, so a read that throws leaves the rest for a retry.
               const at = stages.at;
               for (let i = stages.met.get(subject) ?? 0; i < at.length; i++) {
-                const stage = at[i] as Mixer<unknown, unknown>;
+                const stage = at[i];
+                if (stage === undefined || stages.skipped?.has(stage)) {
+                  stages.met.set(subject, i + 1);
+                  continue;
+                }
                 const pose = fold(stage, subject);
                 // A replayed cue can still take its base from probes on the recorded run.
                 if (playedThrough === undefined || stage.now > playedThrough)

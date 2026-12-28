@@ -83,12 +83,12 @@ export function startAt<I, O>(
  * Fixes every anchored voice's start and out from what its anchors answer now. A start is fixed
  * while the voice waits and an out until its fade begins; one whose target has no time now waits
  * again, and a target that has left keeps the time it last gave. Repeated so a chain of anchors
- * settles in one sync. `ahead` as `refloor` takes it.
+ * settles in one sync.
  */
-export function place<I, O>(mix: Mixer<I, O>, ahead = false): boolean {
+export function place<I, O>(mix: Mixer<I, O>): boolean {
   let moved = settle(mix);
   // A span child newly placed by a refit is followed in this same sync.
-  for (let round = 0; round < mix.cued.length && refloor(mix, ahead); round++) {
+  for (let round = 0; round < mix.cued.length && refloor(mix); round++) {
     settle(mix);
     moved = true;
   }
@@ -96,7 +96,7 @@ export function place<I, O>(mix: Mixer<I, O>, ahead = false): boolean {
 }
 
 /** Settle pins before anchors, then follow chains across members before any voice starts. */
-export function placeTogether<I, O>(mixes: readonly Mixer<I, O>[], ahead = false): void {
+export function placeTogether<I, O>(mixes: readonly Mixer<I, O>[]): void {
   let anchored = 0;
   let voices = 0;
   for (const mix of mixes) {
@@ -109,7 +109,7 @@ export function placeTogether<I, O>(mixes: readonly Mixer<I, O>[], ahead = false
   if (anchored === 0) return;
   for (let round = 0; round <= voices; round++) {
     let moved = false;
-    for (const mix of mixes) if (mix.anchored > 0 && place(mix, ahead)) moved = true;
+    for (const mix of mixes) if (mix.anchored > 0 && place(mix)) moved = true;
     if (!moved || anchored === 1) break;
   }
 }

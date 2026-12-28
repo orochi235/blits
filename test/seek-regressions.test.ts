@@ -255,13 +255,13 @@ describe.each([
   /** A span whose fit throws once armed, with two children cued at 100 and 150, sought back to 50. */
   function spanned() {
     const m = mix<string, Pose>(K, { history: { ms: 2000, tape: maker } });
-    const state = { fails: 0 };
+    const state = { fails: 0, left: 1 };
     m.sync(0);
     const span = m.span({
       duration: 1000,
       fit: (_span, kids, plan) => {
-        if (state.fails > 0 && kids.length === state.fails) {
-          state.fails = 0;
+        if (state.fails > 0 && state.left > 0 && kids.length === state.fails) {
+          state.left--;
           throw new Error('fit fault');
         }
         return plan;
@@ -307,10 +307,26 @@ describe.each([
       expect(m.now).toBe(200);
       // The span and its two children, none of them cued twice.
       expect((m as Mixer<string, Pose>).cued).toHaveLength(3);
+      expect(m.probe('a').x).toBe(shown);
       m.seek(50);
       expect(stamps()).toEqual(before);
       m.seek(200);
       expect(m.probe('a').x).toBe(shown);
     });
   }
+  it('finishes the cue after several consecutive fit failures', () => {
+    const { m, state, stamps, shown } = spanned();
+    const before = stamps();
+    state.fails = 1;
+    state.left = 3;
+    const at = m.timestamp + 150;
+    for (let i = 0; i < 3; i++) {
+      expect(() => m.sync(at)).toThrow('fit fault');
+      expect(stamps().depth).toBe(before.depth + 1);
+    }
+    m.sync(at);
+    expect(m.probe('a').x).toBe(shown);
+    m.seek(125);
+    expect(m.voices()).toHaveLength(2);
+  });
 });

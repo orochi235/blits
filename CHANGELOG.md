@@ -178,6 +178,43 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A child cued with a past earliest time keeps that start time when `conclude` or instant spill jumps it to its last frame.
 
 - Children in a `together` span start independently of the other children’s earliest times.
+- Sleeping cues, fades and motion retargets use the wake recorded on the selected tape branch. A new call on any mix can replace the future wake for the whole transport.
+
+- Stagger journals follow their voice across grouped replay and paging, so returning to a saved branch reuses its answers.
+
+- Projection stages keep anchors to departed voices, including voices that leave during the projection.
+
+- Read-ahead uses recorded reads when deciding whether a resting fade finished in a paused frame.
+
+- The next sync fits a span child whose replayed cue joined the span before its fit threw.
+
+- Tape stamps follow entries discarded by custom tapes without eviction notices, and the surviving head retains its frame when several entries are removed.
+
+- A fade ending before the selected branch’s first call keeps other branches’ stagger answers intact.
+
+- An unread projection keeps its chosen branch’s stagger answers when the host switches branches or starts a new one.
+
+- Grouped calls replay each mix’s read phase and wake time by slot, including mixes remade during replay. Late standalone controls stay out of the recorded frame’s first read.
+
+- A projection keeps each mix’s sample and sleeping cues until that mix advances on its grid.
+
+- Replay waits out a grouped rebase’s recorded pause before making the resume frame’s calls.
+
+- Debugger reads from prepared pages restore motion stretches for every voice sharing the motion.
+
+- A projected `from: current` cue can take its starting pose at the stop where it starts.
+
+- Timing reports anchors that the next sync will place while a reverse drive is held.
+
+- Projections use the current clock rate when choosing stops for host-pinned starts.
+
+- Projections refit waiting span children when an announcement resolves their `earliest` anchor.
+
+- Disposed seek and wake subscriptions release their callbacks even when the unsubscribe function is retained.
+
+- Seek notifications go to listeners registered when the seek lands and skip mixes dropped before their turn.
+
+- A mix dropped from its transport refuses new `onSeek` and `onWake` subscriptions.
 
 - A rate ramp that reaches a completion edge before reversing publishes the resulting out and end marks immediately.
 

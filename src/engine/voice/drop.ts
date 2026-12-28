@@ -1,5 +1,6 @@
 import type { Motions } from '../../values/motion/motions.js';
 import { noteControls, releasing } from '../history/history.js';
+import { beforeRead } from '../history/seek/cut.js';
 import { Masked } from '../history/seek/masked.js';
 import { settleOutstanding } from '../history/tape/outstanding.js';
 import { forkStaggers, record, taping, unplayable } from '../history/tape/tape.js';
@@ -52,7 +53,7 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
           places.drop(subject, {
             seq: transport.seq,
             t: transport.now,
-            early: this.moving || !this.looked,
+            early: beforeRead(this),
           });
         }
       }

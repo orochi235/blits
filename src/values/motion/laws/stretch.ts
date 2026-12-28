@@ -56,6 +56,8 @@ export interface Change {
    * would a change ahead, and only once timed is it committed, in time order with the rest.
    */
   dozing?: boolean;
+  /** The wait itself, shared by the live change and the tape entry that made it. */
+  sleep?: MotionSleep;
   wokeSeq?: number;
   /** For one made in a sleep that has ended, how it waited and where its wake put it. */
   slept?: Slept;
@@ -81,12 +83,15 @@ export function sameClock(change: Change, copy: Change): Change {
 }
 
 /** A change's wait in a sleep, kept past its wake for a seek back to between the two. */
-export interface Slept {
+export interface MotionSleep {
   /** The voice that slept, and its elapsed then. */
   id: number;
   elapsed: number;
   /** Its time before the wake, as `Change.at` was. */
   at: number | undefined;
+}
+
+export interface Slept extends MotionSleep {
   /** The mix time of the wake, and the voice ms it counts from since. */
   woke: number;
   lands: number;

@@ -1,10 +1,9 @@
 import { Store } from '../../history/seek/store.js';
-import { placeOn, settleBranch } from '../../history/tape/stagger-branches.js';
+import { placeOn } from '../../history/tape/stagger-branches.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { askIn } from '../../mix/refuse.js';
 import type { Voice } from '../voice.js';
-import { trackStaggers, writesStaggers } from './ledger.js';
-import { Staggers } from './staggers.js';
+import { journalOf } from './ledger.js';
 
 const reserved = new WeakMap<object, Store<unknown, number>>();
 
@@ -34,9 +33,8 @@ export function staggerKept<I, O>(
   subject: I,
 ): number | undefined {
   if (voice.spec.stagger === undefined) return undefined;
-  const kept = staggersOf(mix, voice);
+  const kept = journalOf(mix, voice);
   if (kept === null) return reservedDelay(voice, subject);
-  if (kept.wentBack) settleBranch(mix.transport);
   return kept.next(subject);
 }
 
@@ -52,12 +50,11 @@ export function staggerMet<I, O>(
   delay: number,
 ): void {
   if (voice.spec.stagger === undefined || voice.named !== null) return;
-  const kept = staggersOf(mix, voice);
+  const kept = journalOf(mix, voice, 'create');
   if (kept === null) {
     clearReserved(voice, subject);
     return;
   }
-  writesStaggers(mix, kept);
   kept.meet(
     subject,
     mix.sampled,
@@ -83,20 +80,15 @@ export function delayAhead<I, O>(
 ): number {
   const known = voice.named?.delayOf(subject);
   if (known !== undefined) return known;
-  const kept = voice.staggers;
-  if (kept?.wentBack) settleBranch(mix.transport);
+  const kept = journalOf(mix, voice);
   const next = kept?.next(subject) ?? reservedDelay(voice, subject);
   if (next !== undefined) {
-    if (hold === true && kept !== null) {
-      writesStaggers(mix, kept);
-      kept.retainReservation(subject);
-    }
+    if (hold === true && kept !== null) journalOf(mix, voice, 'write')?.retainReservation(subject);
     return next;
   }
   const delay = asked(mix, voice, subject);
-  const into = hold ? staggersOf(mix, voice) : null;
+  const into = hold ? journalOf(mix, voice, 'create') : null;
   if (into !== null) {
-    writesStaggers(mix, into);
     into.hold(
       subject,
       mix.sampled,
@@ -127,18 +119,4 @@ function asked<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
     if (d !== undefined) return d;
   }
   return voice.spec.stagger ? askIn(mix, voice.spec.stagger, subject) : 0;
-}
-
-/** The voice's kept answers, made on first need under history; null where a seek can never come. */
-function staggersOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): Staggers<I> | null {
-  const kept = voice.staggers;
-  if (kept !== null) {
-    trackStaggers(mix, kept);
-    return kept;
-  }
-  if (mix.projecting || mix.opts.history === undefined || voice.spec.stagger === undefined)
-    return null;
-  voice.staggers = new Staggers();
-  trackStaggers(mix, voice.staggers);
-  return voice.staggers;
 }

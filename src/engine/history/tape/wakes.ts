@@ -1,0 +1,83 @@
+import type { Made } from '../../time/transport/stamps.js';
+import type { Transport } from '../../time/transport/transport.js';
+import { type Place, placedBefore } from '../../voice/stagger/staggers.js';
+import { stampEntry } from './tape.js';
+
+interface Wake<T> {
+  readonly after: Made;
+  readonly place: Place;
+  readonly value: T;
+}
+
+/** A copy reads wakes on the tape path it plays. It does not record wakes of its own. */
+const clocks = new WeakMap<Transport, Transport>();
+
+export function copyWakeClock(from: Transport, to: Transport): void {
+  const source = from.tape === undefined ? clocks.get(from) : from;
+  if (source !== undefined) clocks.set(to, source);
+}
+
+/** Wakes of one sleep. Each belongs to the stretch between two calls that contained it. */
+export class WakeHistory<T> {
+  private readonly wakes: WeakRef<Wake<T>>[] = [];
+
+  keep(t: Transport, value: T): void {
+    const tape = t.tape;
+    if (tape === undefined || t.projecting) return;
+    const after = stampEntry(t, tape, tape.undoDepth() - 1);
+    if (after === undefined) return;
+    const place = { k: after.k, t: t.now, u: t.u, seq: t.seq };
+    const file = () => {
+      for (let i = this.wakes.length - 1; i >= 0; i--) {
+        const wake = this.wakes[i]?.deref();
+        const entry = wake?.after;
+        if (entry === undefined || entry.evicted) this.wakes.splice(i, 1);
+        else if (
+          wake !== undefined &&
+          (entry === after
+            ? placedBefore(wake.place, place, true) && placedBefore(place, wake.place, true)
+            : entry.k > after.k && stampEntry(t, tape, tape.depthAt(entry.k) - 1) === entry)
+        ) {
+          // Played over by this one, as every path through that call goes through this stretch first.
+          entry.wakes?.delete(wake);
+          this.wakes.splice(i, 1);
+        }
+      }
+      if (after.evicted) return;
+      const wake = { after, place, value };
+      after.wakes ??= new Set();
+      after.wakes.add(wake);
+      this.wakes.push(new WeakRef(wake));
+    };
+    if (t.seekEffects === null) file();
+    else t.seekEffects.defer(file);
+  }
+
+  on(clock: Transport): T | undefined {
+    const t = clocks.get(clock) ?? clock;
+    const tape = t.tape;
+    if (tape === undefined) return undefined;
+    let picked: Wake<T> | undefined;
+    for (const ref of this.wakes) {
+      const wake = ref.deref();
+      if (wake === undefined || wake.after.evicted) continue;
+      const parent = wake.after;
+      const depth = tape.depthAt(parent.k);
+      if (stampEntry(t, tape, depth - 1) !== parent) continue;
+      const next = stampEntry(t, tape, depth)?.s;
+      if (
+        next !== undefined &&
+        !placedBefore(wake.place, { k: parent.k, t: next.at, u: next.u, seq: next.seq }, true)
+      )
+        continue;
+      // Of two in one stretch, the later kept is the one last played there.
+      if (
+        picked === undefined ||
+        picked.after === parent ||
+        placedBefore(picked.place, wake.place, true)
+      )
+        picked = wake;
+    }
+    return picked?.value;
+  }
+}

@@ -475,6 +475,8 @@ export class Voice<I, O> {
   offset = 0;
   /** Cued with no start while its mix slept, so the next sync sets its start. */
   waking = false;
+  /** The recorded sleep a cue without an explicit start waits for. */
+  sleep: Woke | undefined;
   /** Changed while its mix slept, in what is marked `waking` or its anchor. */
   dozed = false;
   /** The frame a sleeping arc was released in, pending its wake. */

@@ -109,7 +109,7 @@ export function driven(transport: Transport, timestamp: number): void {
     // so a seek back finds the frame before it as it showed, and so does a start host time reached.
     // Ticking every sync would grow the frame records without end while it stays held.
     const host = heldHost(drive);
-    if (transport.members.some((m) => m.stirred || pinReached(m, host))) land(transport, t);
+    if (heldNeedsFrame(transport, host)) land(transport, t);
     for (const m of transport.members) {
       m.frame = nextFrame();
       m.lanes?.refill();
@@ -139,6 +139,11 @@ export function driven(transport: Transport, timestamp: number): void {
 function land(transport: Transport, t: number): void {
   transport.tick(t);
   moveEach(transport.members, t, waits);
+}
+
+/** Whether a sync at a held time has something to land. */
+export function heldNeedsFrame(transport: Transport, host: number): boolean {
+  return transport.members.some((m) => m.stirred || pinReached(m, host));
 }
 
 /** Whether a pending voice of `mix` waits on a host time `host` has reached. */

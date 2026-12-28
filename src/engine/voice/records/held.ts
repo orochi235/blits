@@ -1,7 +1,7 @@
 import { catchUpOf } from '../../fold/catch-up.js';
 import { isObjectSubject, type Key } from '../../history/page-records.js';
 import { pageOut } from '../../history/paging.js';
-import { noteBegun } from '../../history/seek/cut.js';
+import { beforeRead, noteBegun } from '../../history/seek/cut.js';
 import { scoreTouched } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
@@ -440,7 +440,7 @@ export function begin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): 
   voice.state = 'live';
   voice.begunSeq = mix.transport.seq;
   // As `noteControls` has it: a host's seek of its owner after the frame's read starts it late.
-  const early = mix.moving || !mix.looked;
+  const early = beforeRead(mix);
   if (mix.opts.history !== undefined) noteBegun(voice, early);
   if (voice.anchorElapsed !== 0) {
     voice.seeks++;

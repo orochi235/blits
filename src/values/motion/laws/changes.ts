@@ -105,6 +105,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   if (timeless && owner?.doze(id, this, subject, c)) {
     c.taped = made;
     c.dozing = true;
+    made.sleep = c.sleep;
   }
   owner?.changed(id, this, subject, made);
 }

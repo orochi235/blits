@@ -673,6 +673,9 @@ runs at the precision of its runtime.
   `core.time.transport.pace` D66). It wakes when it did while the recorded calls play on, and at the next sync once a new call
   has replaced them. The recorded time stays on the ramp that waited, since replaying from the next sync would move a fade
   the host had already been shown.
+- **A recorded wake belongs to the branch where it happened**. Its place between tape calls decides
+  whether the selected path contains it. A new future can wake the same sleeping cue, fade or motion
+  change at a different time. The sibling future still plays with its original wake.
 - **A `wave`'s options are read by name, and its `depth` and `kit` by their own names** (2026-12-27, the agent's call, scour
   `core.motion.easing.wave` D10 and D11). Options are settings, so a class's getter for `shape` counts, as `patch()` reads
   its own. `depth` and `kit` are maps whose keys name channels, so an inherited name is refused there. `wave` and a copy

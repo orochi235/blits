@@ -92,6 +92,7 @@ import {
 } from '../fold/weigh.js';
 import type { HostLogged, HostTouchFrame } from '../history/host-touches.js';
 import { Keys } from '../history/paging.js';
+import { replayWake } from '../history/seek/cut.js';
 import { seek } from '../history/seek/entry.js';
 import type { Places } from '../history/seek/places.js';
 import { Store } from '../history/seek/store.js';
@@ -116,7 +117,7 @@ import { joinGrid, nextFrameAt } from '../time/grid-set.js';
 import { Fitting } from '../time/spans.js';
 import { type Announced, announce } from '../time/transport/announce.js';
 import type { Book } from '../time/transport/book.js';
-import type { Dozed, Woke } from '../time/transport/doze.js';
+import { type Dozed, type Woke, wakeAt } from '../time/transport/doze.js';
 import type { Pace } from '../time/transport/pace.js';
 import { throwLater } from '../time/transport/ticker.js';
 import { Transport } from '../time/transport/transport.js';
@@ -382,9 +383,14 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** Told when the sleep this mix is in ends, for the calls the tape keeps. */
   woke: Woke | null = null;
   /** While the tape plays a call made in a sleep again: the mix time that sleep ended at. */
-  wokeTo = Number.NaN;
+  get wokeTo(): number {
+    const woke = replayWake(this);
+    return woke === undefined ? Number.NaN : wakeAt(this, woke);
+  }
   /** That sleep, for a fade the call begins to wait on; null otherwise. */
-  wokeBy: Woke | null = null;
+  get wokeBy(): Woke | null {
+    return replayWake(this) ?? null;
+  }
   /** Counts the changes `stir` records, which a frame's record of a probe is current only before. */
   stirs = 0;
 
@@ -442,6 +448,7 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   onWake(fn: () => void): () => void {
     refuseInRead(this, 'listen for a wake');
+    this.attached();
     this.stirFns ??= [];
     return listen(this.stirFns, fn);
   }
@@ -491,7 +498,7 @@ export class Mixer<I, O> implements Mix<I, O> {
    * left while another plays on. How many live voices play each motion patch says which.
    */
   readonly strays = new Store<I, Motions<I>[]>();
-  readonly staggerJournals = new Set<Staggers<I>>();
+  staggerJournals = new Map<number, Staggers<I>>();
   readonly straySubjects = new Map<Motions<I>, StraySubjects<I>>();
   readonly strayAll = new Set<Motions<I>>();
   readonly playing = new Map<Motions<I>, number>();

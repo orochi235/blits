@@ -19,7 +19,7 @@ import { checkedCatchUp } from '../fold/catch-up.js';
 import { compatibleKind } from '../fold/channels.js';
 import { enlist } from '../fold/roles/roster.js';
 import { axisWeights, turnsOf } from '../fold/vec/axes.js';
-import { beforeRead, noteBegun, noteCue } from '../history/seek/cut.js';
+import { beforeRead, noteBegun, noteCue, replayWake } from '../history/seek/cut.js';
 import { insertById } from '../history/sorted.js';
 import { copyParked } from '../history/tape/copy.js';
 import { standingCopies } from '../history/tape/placed.js';
@@ -45,7 +45,7 @@ import { dropTrial, rehearsing, takeTrial, trialFit, trialOwn } from '../time/sp
 import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from '../time/spans.js';
 import { startedAt } from '../time/started.js';
 import { checkHits } from '../time/transport/book-items.js';
-import { dozing } from '../time/transport/doze.js';
+import { dozes, sleepOf } from '../time/transport/doze.js';
 import { schedule } from './due.js';
 import { regain } from './gone/release.js';
 import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
@@ -284,10 +284,7 @@ function rehearse<I, O>(
   taking: ReadonlyMap<Voice<I, O>, Replacing<I, O>> | undefined,
   own: ReturnType<typeof trialOwn> | null,
 ): void {
-  const { on, copies } = standingCopies(mix.transport);
-  const { drive } = mix.transport;
-  // Where a drive holds host time, an anchor given in it answers by where it holds.
-  if (drive !== null) on.drive = { ...drive };
+  const { copies } = standingCopies(mix.transport);
   const to = copies.get(mix as unknown as Mixer<unknown, unknown>) as unknown as Mixer<I, O>;
   const made = new Map<Voice<I, O>, Voice<I, O>>();
   const copied = (voice: Voice<I, O>): Voice<I, O> => {
@@ -364,13 +361,11 @@ export function cueStart<I, O>(
       ? (spec.start ?? (local > 0 ? local : 0))
       : spec.start !== undefined
         ? mixAt(mix, spec.start - mix.offset)
-        : !Number.isNaN(mix.wokeTo)
-          ? mix.wokeTo
-          : Number.isNaN(mix.sampled)
-            ? 0
-            : dozing(mix)
-              ? Number.POSITIVE_INFINITY
-              : mix.sampled;
+        : Number.isNaN(mix.sampled)
+          ? 0
+          : dozes(mix)
+            ? Number.POSITIVE_INFINITY
+            : mix.sampled;
 }
 
 /**
@@ -613,6 +608,13 @@ function recue<I, O>(
   loans?: readonly (Map<I, number[]> | undefined)[],
 ): void {
   const owner = voices[0]?.owner ?? null;
+  const sleep = replayWake(mix);
+  if (sleep !== undefined && owner === null)
+    for (const voice of voices)
+      if (voice.spec.start === undefined && !anchorsStart(voice.spec.anchor)) {
+        voice.start = Number.POSITIVE_INFINITY;
+        voice.anchorNow = voice.start;
+      }
   const taking = replacing(mix, parts.length === 0 ? voices : [...voices, ...parts], loans);
   if (!owner?.fitting)
     for (const voice of voices)
@@ -680,15 +682,26 @@ function enter<I, O>(
   taking: ReadonlyMap<Voice<I, O>, Replacing<I, O>> | undefined,
 ): void {
   for (const voice of voices) join(mix, voice, taking?.get(voice));
-  if (owner?.fitting) refit(mix, owner);
-  for (const voice of voices) {
-    // After placing, so the controls it starts with are where its anchors put it at the cue.
-    if (mix.opts.history) {
-      voice.log = [];
-      voice.note(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
-      voice.first ??= voice.log[0] as Controls;
+  try {
+    if (owner?.fitting) refit(mix, owner);
+  } catch (error) {
+    // A sync's tape cursor keeps the cue. The next sync finishes its fit before advancing.
+    if (owner !== null && mix.syncing && mix.transport.seekEffects === null && !mix.projecting) {
+      mix.transport.finishBeforeSync(() => {
+        if (!mix.dropped && voices.some((voice) => mix.cued.includes(voice))) refit(mix, owner);
+      });
     }
-    schedule(mix, voice);
+    throw error;
+  } finally {
+    for (const voice of voices) {
+      // A joined voice needs its first controls and a due entry even when its fit is still owed.
+      if (mix.opts.history) {
+        voice.log = [];
+        voice.note(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
+        voice.first ??= voice.log[0] as Controls;
+      }
+      schedule(mix, voice);
+    }
   }
 }
 
@@ -699,6 +712,8 @@ function join<I, O>(
   taking: Replacing<I, O> | undefined,
 ): void {
   const spec = voice.spec;
+  if (spec.stagger !== undefined && mix.replaying && voice.staggers === null)
+    voice.staggers = mix.staggerJournals.get(voice.id) ?? null;
   const owner = voice.owner;
   const anchor = spec.anchor;
   const anchored = anchorsStart(anchor);
@@ -718,6 +733,7 @@ function join<I, O>(
     Number.isNaN(voice.pinned)
   ) {
     voice.waking = true;
+    voice.sleep = replayWake(mix) ?? (mix.tape === undefined ? undefined : sleepOf(mix));
     mix.waking = true;
   }
   if (!Number.isNaN(mix.sampled)) {

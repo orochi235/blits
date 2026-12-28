@@ -53,3 +53,17 @@ it('retains the phase of each same-frame call and resumes that frame after its r
   expect(at.every((seq) => seq === at[0])).toBe(true);
   expect(copy.ticked).toBe(stoppedAt);
 });
+
+it('keeps the final reads of a recorded frame closed by a seek', () => {
+  const source = new Transport({ ms: 1000, tape }, true);
+  const m = mix<object, { x: number }>(kit({ x: sum() }), { transport: source }) as Mixer<
+    object,
+    { x: number }
+  >;
+  source.sync(0);
+  source.sync(100);
+  record(m, 'early', () => {});
+  m.probe({});
+  source.seek(0);
+  expect(nextStamp(source)?.readSlots).toEqual([m.slot]);
+});

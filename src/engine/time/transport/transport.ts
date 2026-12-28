@@ -20,6 +20,7 @@ import {
   record,
   replay,
   replayBefore,
+  replayingTape,
   tapeOf,
 } from '../../history/tape/tape.js';
 import type { AheadRuns } from '../../history/then.js';
@@ -171,6 +172,8 @@ export class Transport implements TransportApi {
   rebasing = false;
   private groupedRebase = false;
   replayRebaseGap = 0;
+  /** The recorded resume frame whose gap has been charged on this run. */
+  replayRebaseSeq = Number.NaN;
   /** The reach the tape was last pruned to. */
   taped = Number.NEGATIVE_INFINITY;
   /** Its grid settings, which every mix on it samples by; null until it has one. */
@@ -682,6 +685,16 @@ export class Transport implements TransportApi {
     if (d !== null) this.setRamp(d.rate, d.over, false);
   }
 
+  /** Finishes a failed sync's work before the next sync moves. A retry that throws stays pending. */
+  finishBeforeSync(finish: () => void): void {
+    const sync = this.syncAt;
+    this.syncAt = (timestamp) => {
+      finish();
+      this.syncAt = sync;
+      sync.call(this, timestamp);
+    };
+  }
+
   private syncAt(timestamp: number): void {
     // A host clock that went back counts no time, as a rebase does, and reads on from there.
     if (timestamp < this.last) this.rebasing = true;
@@ -941,7 +954,8 @@ export class Transport implements TransportApi {
       if (next.at > this.now && !Number.isFinite(pace.timeAhead(this.u, next.at)))
         return Number.POSITIVE_INFINITY;
     }
-    return Math.max(this.last, jumpFrom(next) + this.offset + this.replayRebaseGap);
+    const gap = next.seq === this.replayRebaseSeq ? this.replayRebaseGap : (next.rebaseGap ?? 0);
+    return Math.max(this.last, jumpFrom(next) + this.offset + gap);
   }
 
   /** A seek the host made while a drive runs: the drive runs on from where it landed. */
@@ -960,6 +974,10 @@ export class Transport implements TransportApi {
 
   /** Begins a frame at mix time `at` and the host time the transport stands at. */
   tick(at: number): void {
+    if (this.stamps.frameCall !== undefined && this.seekEffects === null && !replayingTape(this)) {
+      this.stamps.finishFrame(this.seq, this.members);
+      this.stamps.frameCall = undefined;
+    }
     const seq = ++this.seq;
     const history = this.history;
     if (history !== undefined)
@@ -987,8 +1005,8 @@ export class Transport implements TransportApi {
   /** The frame of the tape's a read ahead stopped partway through, and the stops it has left to make there. */
   pausedReplay: { readonly seq: number; readonly stops: readonly ReadStop[] } | null = null;
   /**
-   * On a read ahead's own transport, the `stagger` answers of the branch it plays, where the live
-   * journals stand for another.
+   * On a read ahead's own transport, where the mix has a tape: the `stagger` answers of the branch
+   * it plays, kept for it once the live journals stand for another.
    */
   branch: BranchAhead | undefined = undefined;
   /** The stamps on its tape, and where each call was made. */

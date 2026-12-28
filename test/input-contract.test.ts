@@ -30,6 +30,7 @@ import {
   spring,
   sum,
   ticker,
+  transport,
   tween,
   vec,
   wave,
@@ -624,4 +625,16 @@ it('refuses a replacement whole when removing its span child makes fit throw', (
   expect(m.voices().length).toBe(before);
   expect(motionOf<Part>(replacement)?.loanFor(subject)).toBeUndefined();
   m.close();
+});
+
+it('refuses new subscriptions on a dropped mix', () => {
+  const t = transport();
+  const m = mix(kit<{ x: number }>({ x: sum() }), { transport: t });
+  const offSeek = m.onSeek(() => {});
+  const offWake = m.onWake(() => {});
+  t.drop(m);
+  expect(() => m.onSeek(() => {})).toThrow(/dropped from its transport/);
+  expect(() => m.onWake(() => {})).toThrow(/dropped from its transport/);
+  expect(offSeek).not.toThrow();
+  expect(offWake).not.toThrow();
 });

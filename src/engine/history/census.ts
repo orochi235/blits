@@ -183,6 +183,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   offset: { back: 'fixed', copy: 'share' },
   // A sleep ends once: the cue made in it starts where the sleep ended, as `first` says.
   waking: { back: 'host', copy: 'share' },
+  sleep: { back: 'host', copy: 'share' },
   dozed: { back: 'logged', copy: 'share' },
   releaseOnWake: { back: 'logged', copy: 'share' },
   dozedAt: { back: 'logged', copy: 'share' },
@@ -247,7 +248,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   opts: { back: 'fixed', copy: 'own' },
   lanesOf: { back: 'fixed', copy: 'blank' },
   cued: { back: 'logged', copy: 'own' },
-  gone: { back: 'logged', copy: 'blank' },
+  gone: { back: 'logged', copy: { ahead: 'own', back: 'blank' } },
   goneIx: { back: 'derived', copy: 'blank' },
   markIx: { back: 'derived', copy: 'blank' },
   scored: { back: 'derived', copy: 'blank' },
@@ -327,8 +328,6 @@ export const mixFields: Readonly<Record<string, Field>> = {
   // A change woken since the frame sought keeps the time its wake gave it.
   dozed: { back: 'logged', copy: 'blank' },
   woke: { back: 'host', copy: 'blank' },
-  wokeTo: { back: 'scratch', copy: 'blank' },
-  wokeBy: { back: 'scratch', copy: 'blank' },
   stirs: { back: 'count', copy: 'blank' },
   syncing: { back: 'scratch', copy: 'blank' },
   unshown: { back: 'derived', copy: 'blank' },
@@ -353,7 +352,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   steps: { back: 'derived', copy: 'own' },
   named: { back: 'derived', copy: 'own' },
   parters: { back: 'derived', copy: 'blank' },
-  departed: { back: 'logged', copy: 'blank' },
+  departed: { back: 'logged', copy: { ahead: 'own', back: 'blank' } },
   // With `straySubjects` and `strayAll`, only ever says a patch may hold state, so a name too many
   // costs a lookup.
   strays: { back: 'host', copy: 'blank' },
@@ -481,6 +480,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   rebasing: { back: 'host', copy: 'blank' },
   groupedRebase: { back: 'host', copy: 'blank' },
   replayRebaseGap: { back: 'clock', copy: 'blank' },
+  replayRebaseSeq: { back: 'clock', copy: 'blank' },
   taped: { back: 'host', copy: 'blank' },
   grids: { back: 'logged', copy: 'own' },
   gridsHeld: { back: 'clock', copy: 'blank' },
@@ -527,8 +527,8 @@ export const transportFields: Readonly<Record<string, Field>> = {
   lag: { back: 'clock', copy: 'blank' },
   ticked: { back: 'clock', copy: 'blank' },
   pausedReplay: { back: 'scratch', copy: 'blank' },
-  // On a read ahead's own transport.
-  branch: { back: 'fixed', copy: 'blank' },
+  // Set on a read ahead's own transport alone, where the mix has a tape.
+  branch: { back: 'fixed', copy: { ahead: 'own', back: 'blank' } },
   // Of every call on the tape, those ahead included.
   stamps: { back: 'host', copy: 'blank' },
 };

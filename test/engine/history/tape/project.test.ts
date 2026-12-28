@@ -1060,6 +1060,39 @@ describe('reads a resting fade on each of two mixes before its own late call in 
       [0, 1],
     ]);
   });
+
+  it.each([false, true])(
+    'does not retire a resting fade in an unread frame (sibling late call %s)',
+    (late) => {
+      const t = transport({ history: { ms: 1000, tape } });
+      const a = mix<Part, Pose>(K, { transport: t, name: 'a' });
+      const b = mix<Part, Pose>(K, { transport: t, name: 'b' });
+      t.sync(0);
+      t.sync(100);
+      t.rate = 0;
+      t.sync(200);
+      a.probe(active);
+      b.probe(active);
+      const left = a.cue({ patch: paused });
+      const right = b.cue({ patch: paused });
+      left.fade({ at: 'rest', deadline: 900 });
+      right.fade({ at: 'rest', deadline: 900 });
+      t.sync(300);
+      b.cue({ patch: patch(10, () => ({ x: 0 }), { writes: ['x'] }), subjects: [active] });
+      if (late) {
+        expect(a.probe(resting).x).toBe(0);
+        left.seek(100);
+      }
+      t.sync(400);
+      right.seek(100);
+      t.rate = 1;
+      t.sync(450);
+      const shown = b.probe(resting).x;
+      expect(shown).toBeGreaterThan(0);
+      t.seek(0);
+      expect(t.project(150).of(b).probe(resting).x).toBe(shown);
+    },
+  );
 });
 
 it('reads ahead inside the callback for a taped frame', () => {
@@ -1810,3 +1843,35 @@ for (const lanes of [false, true]) {
     expect(h.weightOf(b)).toBe(0);
   });
 }
+
+it.each(['recorded', 'scheduled'])('places a span child after a %s announcement', (mode) => {
+  const subject = { id: 'span child' };
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const child = patch<Part, Pose>(300, (p) => ({ x: p }), { writes: ['x'] });
+  m.sync(0);
+  const owner = m.span({ duration: 1000, score: 's' });
+  m.cue({ patch: patch(100, () => ({ x: 0 }), { writes: ['x'] }), owner });
+  m.cue({
+    patch: child,
+    owner,
+    earliest: { after: { name: 'bell', score: 's' }, by: 30 },
+  });
+  m.sync(100);
+  if (mode === 'scheduled') m.announce('bell', { score: 's', at: 200 });
+  let ahead = mode === 'scheduled' ? m.project(260).probe(subject).x : undefined;
+  m.sync(200);
+  if (mode === 'recorded') {
+    m.probe(subject);
+    m.announce('bell', { score: 's' });
+  }
+  m.sync(220);
+  m.sync(260);
+  const live = m.probe(subject).x;
+  expect(live).toBeGreaterThan(0);
+  if (mode === 'recorded') {
+    expect(m.project(100).probe(subject).x).toBe(0);
+    m.seek(100);
+    ahead = m.project(260).probe(subject).x;
+  }
+  expect(ahead).toBe(live);
+});

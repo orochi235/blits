@@ -397,6 +397,12 @@ export class Staggers<I> {
     else queue.push(e);
   }
 
+  /** The queued answers a retained projection can read after the journal changes branches. */
+  future(): Future<I> | undefined {
+    const entries = this.list.slice(this.head).filter((e): e is Entry<I> => e?.state === AHEAD);
+    return entries.length === 0 ? undefined : new Future(entries);
+  }
+
   /**
    * Takes the future the journal stands for off it from where its branch and another part;
    * undefined where it has none.

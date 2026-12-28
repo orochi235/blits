@@ -29,7 +29,7 @@ import { motionChannel, namedOf, playable, roleOf } from '../cue.js';
 import { takesOf, VoiceHandle } from '../handle.js';
 import { end } from '../phase.js';
 import { freshOf, rememberKey } from '../records/held.js';
-import { trackStaggers } from '../stagger/ledger.js';
+import { restoreStaggers } from '../stagger/ledger.js';
 import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
 import { motionOwner } from '../stagger/strays.js';
 import { type Ramp, type Release, type Rise, Voice } from '../voice.js';
@@ -525,7 +525,7 @@ export function reviveVoice<I, O>(
         for (const [key, loan] of loans)
           motion.lend(new Map([[subjectOf(key), loan.velocity]]), loan.rotations);
       }
-      if (voice.staggers !== null && voice.staggers.size > 0) trackStaggers(mix, voice.staggers);
+      restoreStaggers(mix, voice);
       watchLeavings(mix, voice);
       const h = mix.outs?.take(id) as VoiceHandle<I, O> | undefined;
       if (h === undefined) voice.handle = handle(mix, voice);

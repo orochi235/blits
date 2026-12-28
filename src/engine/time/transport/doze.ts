@@ -1,6 +1,8 @@
 import { childTimeFor } from '../../../values/motion/easing/remap.js';
-import type { Change } from '../../../values/motion/laws/stretch.js';
+import type { Change, MotionSleep, Slept } from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
+import { replayWake } from '../../history/seek/cut.js';
+import { WakeHistory } from '../../history/tape/wakes.js';
 import { release } from '../../marks/arcs.js';
 import { scoreTouched } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -21,6 +23,7 @@ export interface Woke {
   readonly from: number;
   /** The frame it slept in, which rate 0 can leave at the mix time it woke at. */
   readonly seq: number;
+  history?: WakeHistory<number>;
 }
 
 /**
@@ -33,8 +36,6 @@ export interface Waking {
   waking?: boolean;
   /** The sleep it was begun in, once that has ended; the calls the tape kept in it hold the same one. */
   woke?: Woke;
-  /** A new call has replaced what was played from here, so its recorded wake no longer holds. */
-  cut?: boolean;
 }
 
 /** The ramps of a voice waiting for a wake. */
@@ -43,15 +44,21 @@ function waitingOf<I, O>(voice: Voice<I, O>): Waking[] {
   return all.filter((r): r is Waking => r?.waking === true);
 }
 
-/** Before a new call is recorded: the wakes a seek back put ahead of it are not to come as they did. */
-export function cutWakes<I, O>(mix: Mixer<I, O>): void {
-  for (const voice of mix.cued) {
-    if (!voice.dozed) continue;
-    for (const r of waitingOf(voice))
-      if (r.woke !== undefined) {
-        r.cut = true;
-        r.woke.at = mix.sampled;
-      }
+export function sleepOf<I, O>(mix: Mixer<I, O>): Woke {
+  mix.woke ??= { at: Number.NaN, from: mix.sampled, seq: mix.transport.seq };
+  return mix.woke;
+}
+
+export function wakeAt<I, O>(mix: Mixer<I, O>, woke: Woke): number {
+  if (woke.history === undefined) return woke.at;
+  return woke.history.on(mix.transport) ?? Number.NaN;
+}
+
+export function noteWake<I, O>(mix: Mixer<I, O>, woke: Woke, at: number): void {
+  if (mix.tape === undefined) woke.at = at;
+  else {
+    woke.history ??= new WakeHistory();
+    woke.history.keep(mix.transport, at);
   }
 }
 
@@ -84,15 +91,16 @@ export function dozing<I, O>(mix: Mixer<I, O>): boolean {
  * it counted from then.
  */
 export function doze<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
-  if (!Number.isNaN(mix.wokeTo)) {
-    const { wokeTo, wokeBy } = mix;
-    for (const r of waitingOf(voice))
-      if (r.woke === undefined && wokeBy !== null) {
-        r.at = wokeTo;
-        r.woke = wokeBy;
-      }
-    wakeVoice(mix, voice, wokeTo, mix.sampled);
-  } else if (dozing(mix)) {
+  const recorded = replayWake(mix);
+  if (recorded !== undefined) {
+    for (const r of waitingOf(voice)) r.woke ??= recorded;
+    const at = wakeAt(mix, recorded);
+    if (!Number.isNaN(at)) {
+      wakeVoice(mix, voice, at, mix.sampled);
+      return;
+    }
+  }
+  if (recorded !== undefined || dozing(mix)) {
     voice.dozed = true;
     mix.waking = true;
   }
@@ -100,7 +108,7 @@ export function doze<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 
 /** Whether a change made now is to be stamped `waking`. */
 export function dozes<I, O>(mix: Mixer<I, O>): boolean {
-  return dozing(mix) || !Number.isNaN(mix.wokeTo);
+  return dozing(mix) || replayWake(mix) !== undefined;
 }
 
 /** Whether a voice holds a change made in a sleep, which `wakeVoice` is still to count. */
@@ -140,24 +148,30 @@ export function wakeVoice<I, O>(
   let woken = false;
   // The ramp that waited is left as it was, since the controls saved before the wake hold it.
   const moved = <R extends Waking>(r: R): R => {
-    const recorded = r.woke !== undefined && r.cut !== true;
+    const wake = r.woke;
+    const recorded = wake === undefined ? Number.NaN : wakeAt(mix, wake);
     const { seq } = mix.transport;
-    if (recorded && (stands < r.at || (stands === r.at && seq <= (r.woke as Woke).seq))) {
+    if (
+      !Number.isNaN(recorded) &&
+      (stands < recorded || (stands === recorded && wake !== undefined && seq <= wake.seq))
+    ) {
       voice.dozed = true;
       mix.waking = true;
+      // It runs from the wake this path has, so a frame on the way there does not find it over.
+      if (r.at === recorded) return r;
+      if (mix.projecting) return { ...r, at: recorded };
+      r.at = recorded;
       return r;
     }
     woken = true;
-    const at = recorded ? r.at : now;
-    if (!mix.projecting) {
-      r.at = at;
+    const at = Number.isNaN(recorded) ? now : recorded;
+    if (!mix.projecting && Number.isNaN(recorded)) {
+      if (r.woke === undefined) r.at = at;
       r.woke ??= mix.woke ?? { at, from: at, seq: seq - 1 };
-      r.woke.at = at;
-      r.cut = false;
+      noteWake(mix, r.woke, at);
     }
     const to = { ...r, at, waking: false };
     delete to.woke;
-    delete to.cut;
     return to;
   };
   if (voice.out?.waking) voice.out = moved(voice.out);
@@ -255,7 +269,7 @@ export function wakeVoice<I, O>(
 
 /** The subject time a sleeping change takes when the voice wakes. */
 export function motionWakeAt<I, O>(
-  d: Dozed<I>,
+  d: Pick<Dozed<I>, 'change' | 'elapsed'>,
   voice: Voice<I, O>,
   now: number,
 ): number | undefined {
@@ -266,12 +280,49 @@ export function motionWakeAt<I, O>(
   return d.change.firstAt === undefined ? undefined : d.change.firstAt + shift;
 }
 
+const motionWakes = new WeakMap<MotionSleep, WakeHistory<Slept>>();
+
+/** Where this tape path woke a motion change, including one loaded from an older archive. */
+export function motionWake<I, O>(mix: Mixer<I, O>, change: Change): Slept | undefined {
+  const wakes = change.sleep === undefined ? undefined : motionWakes.get(change.sleep);
+  return wakes === undefined ? change.slept : wakes.on(mix.transport);
+}
+
+type ProjectedWakes<I, O> = ((mix: Mixer<I, O>, at: number) => void)[];
+const projectedWakes = new WeakMap<object, unknown>();
+
+/** Makes an unrecorded wake on the first frame the projection moves this mix through. */
+export function awaitProjectedWake<I, O>(
+  mix: Mixer<I, O>,
+  land: (mix: Mixer<I, O>, at: number) => void,
+): void {
+  const waiting = projectedWakes.get(mix) as ProjectedWakes<I, O> | undefined;
+  if (waiting === undefined) projectedWakes.set(mix, [land]);
+  else waiting.push(land);
+  mix.waking = true;
+}
+
+export function carryProjectedWakes<I, O>(from: Mixer<I, O>, to: Mixer<I, O>): void {
+  const waiting = projectedWakes.get(from);
+  if (waiting !== undefined) {
+    projectedWakes.set(to, waiting);
+    projectedWakes.delete(from);
+  }
+}
+
+export function wakeProjectedMotions<I, O>(mix: Mixer<I, O>, at: number): void {
+  const waiting = projectedWakes.get(mix) as ProjectedWakes<I, O> | undefined;
+  if (waiting === undefined) return;
+  projectedWakes.delete(mix);
+  for (const land of waiting) land(mix, at);
+}
+
 /** Counts the motion changes made in a sleep from the mix's time now, and tells the tape's calls. */
 export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
   const woke = mix.woke;
   if (woke !== null) {
     // A seek back can end the sleep before what was changed in it, which then counts from where it was.
-    woke.at = Math.max(woke.from, mix.sampled);
+    noteWake(mix, woke, Math.max(woke.from, mix.sampled));
     mix.woke = null;
   }
   const list = mix.dozed;
@@ -281,7 +332,7 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
   for (const d of list) {
     const c = d.change;
     // A seek goes over what was played, so the wake is where it was; a sync is a wake of its own.
-    const again = mix.syncing ? undefined : c.slept;
+    const again = mix.syncing ? undefined : motionWake(mix, c);
     if (again !== undefined && mix.sampled < again.woke) {
       mix.dozed ??= [];
       mix.dozed.push(d);
@@ -292,13 +343,22 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
     const at = again?.lands ?? (v === undefined ? undefined : motionWakeAt(d, v, mix.sampled));
     const { taped } = c;
     c.wokeSeq = seq;
-    if (again === undefined) {
-      if (at !== undefined)
-        c.slept = { id: d.id, elapsed: d.elapsed, at: c.at, woke: mix.sampled, lands: at };
-      // The tape's copy keeps the numbers of the frames it was made in.
-      if (taped !== undefined) {
+    if (at !== undefined) {
+      const sleep = c.sleep ?? { id: d.id, elapsed: d.elapsed, at: c.at };
+      const slept = again ?? { ...sleep, woke: mix.sampled, lands: at };
+      c.slept = slept;
+      if (again === undefined && mix.tape !== undefined) {
+        let wakes = motionWakes.get(sleep);
+        if (wakes === undefined) {
+          wakes = new WakeHistory();
+          motionWakes.set(sleep, wakes);
+        }
+        wakes.keep(mix.transport, slept);
+      }
+      // The tape's fallback is the first run's answer. The branch journal owns later answers.
+      if (taped !== undefined && taped.slept === undefined) {
         taped.wokeSeq = (taped.seq ?? seq) + (seq - (c.seq ?? seq));
-        if (c.slept !== undefined) taped.slept = c.slept;
+        taped.slept = slept;
       }
     }
     if (at === undefined) c.dozing = false;

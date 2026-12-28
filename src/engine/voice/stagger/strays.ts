@@ -11,7 +11,7 @@ import { refuseInRead } from '../../mix/refuse.js';
 import { absent } from '../../subject/numbers.js';
 import type { Subject } from '../../subject/subject.js';
 import { nowFor } from '../../time/now.js';
-import { dozing } from '../../time/transport/doze.js';
+import { awaitProjectedWake, dozing, motionWake, motionWakeAt } from '../../time/transport/doze.js';
 import { unpart } from '../fade.js';
 import { archiveRuns } from '../gone/revive.js';
 import { slotOf } from '../records/chain.js';
@@ -157,12 +157,13 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const v = m === undefined || !dozing(m) ? undefined : cuedById(m, id);
       if (m === undefined || v === undefined) return false;
       m.dozed ??= [];
+      const sleep = { id, elapsed: v.elapsedAt(m.sampled), at: change.at };
+      change.sleep = sleep;
       m.dozed.push({
-        id,
+        ...sleep,
         motion: motion as unknown as Motions<I>,
         subject: subject as unknown as I,
         change,
-        elapsed: v.elapsedAt(m.sampled),
       });
       m.waking = true;
       return true;
@@ -277,22 +278,22 @@ function recordChange<I, O, S>(
     if (to === undefined) return;
     if (to !== m) return changeAhead(to, id, motion, subject, change);
     const v = cuedById(m, id) ?? m.gone.find((g) => g.id === id);
-    const { slept } = change;
+    const sleep = change.sleep ?? change.slept;
     const again: Change =
-      change.at === undefined || slept !== undefined ? { ...change, taped: change } : { ...change };
+      change.at === undefined || sleep !== undefined ? { ...change, taped: change } : { ...change };
     const own = (v?.motion as typeof motion | undefined) ?? motion;
-    if (slept === undefined || m.syncing) {
+    if (sleep === undefined) {
       again.wokeSeq = wakeFrame(change, m.seq);
       own.change(subject, again);
       return;
     }
     // A seek may land short of its wake, where it is asleep yet.
-    again.at = slept.at;
+    again.at = sleep.at;
     again.dozing = true;
     delete again.wokeSeq;
     own.change(subject, again);
     m.dozed ??= [];
-    m.dozed.push({ ...slept, motion: own as never, subject: subject as never, change: again });
+    m.dozed.push({ ...sleep, motion: own as never, subject: subject as never, change: again });
     m.waking = true;
   });
 }
@@ -315,7 +316,21 @@ function changeAhead<I, O>(
 ): void {
   const subject = given as I;
   const v = cuedById(to, id);
-  let at = change.at;
+  const slept = motionWake(to, change);
+  const sleep = change.sleep;
+  if (slept === undefined && sleep !== undefined) {
+    awaitProjectedWake(to, (mix, now) => {
+      const voice = cuedById(mix, id);
+      const pending = { ...change, sleep: undefined, slept: undefined, at: sleep.at };
+      const at =
+        voice === undefined
+          ? pending.at
+          : motionWakeAt({ change: pending, elapsed: sleep.elapsed }, voice, now);
+      changeAhead(mix, id, motion, subject, { ...pending, at });
+    });
+    return;
+  }
+  let at = slept?.lands ?? change.sleep?.at ?? change.at;
   let revived = false;
   if (v !== undefined) {
     // As the patch asks its mix live: a subject faded out of the voice is back, and a change with
@@ -354,7 +369,7 @@ function changeAhead<I, O>(
     seq: to.seq,
     ord: change.ord,
     wokeSeq: wakeFrame(change, to.seq),
-    slept: change.slept,
+    slept,
     asked: change.asked,
   };
   const transport = to.transport;
