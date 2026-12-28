@@ -25,6 +25,11 @@ export function lettersIn(text: string, limit = Infinity): string[] {
   return out;
 }
 
+// Bidi controls participate in ordering but do not draw a cell.
+const draws = (char: string) => !/^\p{Bidi_Control}$/u.test(char);
+
+export const drawnLetterCount = (text: string): number => lettersIn(text).filter(draws).length;
+
 const bidi = bidiFactory();
 
 /**
@@ -47,6 +52,7 @@ function columnsOf(chars: readonly string[]): { col: number; rtl: boolean }[] {
   const out = starts.map((start) => ({ col: 0, rtl: ((levels.levels[start] ?? 0) & 1) === 1 }));
   starts
     .map((start, i) => ({ i, to: across[start] as number }))
+    .filter(({ i }) => draws(chars[i] as string))
     .sort((a, b) => a.to - b.to)
     .forEach(({ i }, col) => {
       (out[i] as { col: number }).col = col;
@@ -59,15 +65,22 @@ const unit = (i: number, n: number) => (n > 1 ? i / (n - 1) : 0);
 export function subjectsOf(stage: StageSpec): Subject[] {
   if (stage.kind === 'letters') {
     const chars = lettersIn(stage.text);
-    return columnsOf(chars).map(({ col, rtl }, i) => ({
-      index: i,
-      row: 0,
-      col,
-      x: unit(col, chars.length),
-      y: 0,
-      char: chars[i] as string,
-      ...(rtl ? { rtl } : {}),
-    }));
+    const n = chars.filter(draws).length;
+    const out: Subject[] = [];
+    columnsOf(chars).forEach(({ col, rtl }, i) => {
+      const char = chars[i] as string;
+      if (!draws(char)) return;
+      out.push({
+        index: out.length,
+        row: 0,
+        col,
+        x: unit(col, n),
+        y: 0,
+        char,
+        ...(rtl ? { rtl } : {}),
+      });
+    });
+    return out;
   }
   const out: Subject[] = [];
   for (let row = 0; row < stage.rows; row++)
