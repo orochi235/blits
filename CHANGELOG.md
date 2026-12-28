@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Long-lived voices let collected object subjects go after their subject fades finish.
+
 - Canceling a fade before a voice has shown a frame lets it start with its ordinary envelope.
 
 - A stagger reservation from an unprobed motion revival no longer keeps an expired voice’s journal registered.

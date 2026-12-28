@@ -40,6 +40,7 @@ import { doze, dozes } from '../time/transport/doze.js';
 import { paceUpTo } from '../time/transport/pace.js';
 import { refile, schedule } from './due.js';
 import type { Fade } from './fade-options.js';
+import { PartedSubjects } from './parted.js';
 import { end } from './phase.js';
 import { changed, headOf, slotOf, unlink } from './records/chain.js';
 import { begin, unkey, unmeet } from './records/held.js';
@@ -140,7 +141,7 @@ export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at:
   const ramp = voice.parts?.get(subject);
   voice.parts?.delete(subject);
   if (voice.parts?.size === 0) voice.parts = null;
-  voice.parted ??= new Map();
+  voice.parted ??= new PartedSubjects();
   voice.parted.set(subject, { at, seq: mix.transport.seq, early: beforeRead(mix), ramp });
   mix.parters.add(voice);
   letGo(mix, voice, subject);

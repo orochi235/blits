@@ -17,7 +17,7 @@ import type { Blend } from '../mix/signals/blend.js';
 import type { Bound } from '../mix/signals/bound.js';
 import { turnExitAt } from '../mix/turn-exit.js';
 import type { Named } from '../subject/named.js';
-import type { Parted, Parting, Snap, Subject } from '../subject/subject.js';
+import type { Parting, Snap, Subject } from '../subject/subject.js';
 import type { Cued } from '../time/anchor.js';
 import {
   backsWith,
@@ -51,6 +51,7 @@ import { forgetStart } from '../time/started.js';
 import { type Ran, ranOn, type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
 import type { Woke } from '../time/transport/doze.js';
 import type { Group } from './gone/filed.js';
+import { PartedSubjects } from './parted.js';
 import type { Early } from './records/early.js';
 import { Ref } from './ref.js';
 import { VoiceSetting } from './setting.js';
@@ -337,7 +338,7 @@ export class Voice<I, O> {
    * Subjects faded out of this voice, by the mix time and frame each left at, and the ramp that
    * took it out, which a seek or a read back into it puts back; null while none have.
    */
-  parted: Map<I, Parted> | null = null;
+  parted: PartedSubjects<I> | null = null;
   /**
    * Under history, the records of subjects that left this voice, by the mix time and frame each
    * left at, while a seek or a read back may reach them; null while none have.
@@ -1197,7 +1198,7 @@ export class Voice<I, O> {
       v.parts = new Map(v.parts);
       for (const [subject, ramp] of v.parts) if (ramp.waking) v.parts.set(subject, { ...ramp });
     }
-    if (v.parted !== null) v.parted = new Map(v.parted);
+    if (v.parted !== null) v.parted = new PartedSubjects(v.parted);
     v.holder = null;
     v.laned = false;
     v.seat = null;

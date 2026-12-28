@@ -27,6 +27,7 @@ import { pairsOf, stallsOf } from '../../time/stalls.js';
 import { restoredOrders, type Stint, stintCount } from '../../time/stints.js';
 import { motionChannel, namedOf, playable, roleOf } from '../cue.js';
 import { takesOf, VoiceHandle } from '../handle.js';
+import { PartedSubjects } from '../parted.js';
 import { end } from '../phase.js';
 import { freshOf, rememberKey } from '../records/held.js';
 import { trackStaggers } from '../stagger/ledger.js';
@@ -497,7 +498,7 @@ export function reviveVoice<I, O>(
       ]),
     );
   if (d.parted.length > 0)
-    voice.parted = new Map(
+    voice.parted = new PartedSubjects(
       entries(d.parted).map(([key, at, seq, ramp, early]) => [
         subjectOf(key),
         { at, seq, ramp: ramp ?? undefined, early: early ?? undefined },
