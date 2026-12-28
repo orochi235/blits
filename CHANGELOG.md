@@ -442,6 +442,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A voice eased by a Bézier that stands still partway, such as `bezier: [1, 0, 0, 1]`, stays on the CPU, with a reason
   saying so. Rounding its progress to f32 moved it as far as 0.002 near its middle on the GPU.
 
+- A `linear` easing with a plateau whose ends round to one f32 folds on the GPU. It was kept on the CPU as a changed
+  curve, though its outputs agree.
+
 ## 3.1.1
 
 ### Fixed

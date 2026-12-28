@@ -50,9 +50,29 @@ function bezierStrays(exact: Curve, points: readonly [number, number, number, nu
 }
 
 /**
+ * Whether the segment from point `i`, whose ends pack to one input, gives other outputs than its line
+ * from `from` to `to`. The kernel gives the first output packed there below that input, and the
+ * last at it and above.
+ */
+function mergedStrays(points: readonly number[], i: number, from: number, to: number): boolean {
+  const [a, ya, b, yb] = points.slice(i, i + 4) as [number, number, number, number];
+  const at = Math.fround(a);
+  let first = i;
+  let last = i + 2;
+  while (first > 0 && Math.fround(points[first - 2] as number) === at) first -= 2;
+  while (last + 2 < points.length && Math.fround(points[last + 2] as number) === at) last += 2;
+  const below = Math.fround(points[first + 1] as number);
+  const above = Math.fround(points[last + 1] as number);
+  return [from, a, b, to].some((u) =>
+    differs(Math.fround(u) < at ? below : above, ya + (yb - ya) * ((u - a) / (b - a))),
+  );
+}
+
+/**
  * Whether a `linear` easing's `points`, input then output, give a segment another line in f32. Two
  * lines are furthest apart at an end, and the first and last segments run on to 0 and 1. A doubled
- * input is a jump, which stays one, so it is no segment.
+ * input is a jump, which stays one, so it is no segment. One whose ends round together is held to
+ * what the kernel gives there, so a plateau stays and a steep ramp made a jump does not.
  */
 function pointsStray(points: readonly number[]): boolean {
   const last = points.length - 4;
@@ -60,9 +80,12 @@ function pointsStray(points: readonly number[]): boolean {
     const [a, ya, b, yb] = points.slice(i, i + 4) as [number, number, number, number];
     if (a === b) continue;
     const [pa, pya, pb, pyb] = [a, ya, b, yb].map(Math.fround) as [number, number, number, number];
-    if (pa === pb) return true;
     const from = i === 0 ? Math.min(a, 0) : a;
     const to = i === last ? Math.max(b, 1) : b;
+    if (pa === pb) {
+      if (mergedStrays(points, i, from, to)) return true;
+      continue;
+    }
     for (const u of [from, to]) {
       const exact = ya + (yb - ya) * ((u - a) / (b - a));
       if (differs(pya + (pyb - pya) * ((u - pa) / (pb - pa)), exact)) return true;

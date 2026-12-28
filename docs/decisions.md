@@ -331,6 +331,8 @@ DevTools extension's are in their READMEs.
     progress moves it 2e-3. A jump in a `linear` or `steps` easing is not held to this, as it moves by a step at most.
     A `linear` easing goes by the same rule, a segment at a time (2026-12-22, `core.gpu.wgsl.authored` D54), so a doubled
     input is still a jump the GPU takes.
+    Two inputs that round together go by it as well (2026-12-28, scour `core.gpu.timings` D47): a plateau between them stays
+    on the GPU, and a steep ramp, which packing makes a jump, does not.
   - **A mix forgets the primitive subjects read before its first sync once it first samples** (`core.mix.probe` D36):
     the set grew for the mix's whole life, and from the first sample the debugger's `knows` reads the chains.
 - **The kernel's `Subject` and `Out` structs name their members as the author did** (2026-12-22, the agent's call, scour
