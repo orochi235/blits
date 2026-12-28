@@ -481,6 +481,10 @@ DevTools extension's are in their READMEs.
   agent's call, scour `core.marks.listed` D24). Each sync under a rate below 0 is a seek back, which moves the host
   offset on, so by that offset the mark would lie ahead, and a booker would take it again. Marks at or behind
   the clock go by the moved offset, as `when` does, so there a voice's end can be listed before its start.
+  A drive keeps the mix's pace as it stood and every clock it runs itself, so the date is read from what was
+  played (2026-12-28, the agent's call, scour `core.marks.listed` D36, D38, D39): the seeks under it wind the live pace back, and
+  its own forward stretch was in neither. The log has one clock for each rate written while the drive lasts.
+  A dropped mix keeps the floor its drive had, rather than none.
 - **A ticker given `raf` and no `now` never sleeps on a timer** (2026-12-23, the agent's call, scour `core.types.place`
   D96). The frames' own stamps are the only reading of that clock, and `performance.now()` is another clock, so a wait
   worked out from both could sleep past a frame already due. It asks for the next frame, and syncs nothing short of the

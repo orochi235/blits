@@ -3,9 +3,11 @@ import { preparedFloor } from '../../history/unpage.js';
 import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { nextFrame, waits } from '../../mix/move.js';
+import { timeRounding } from '../../trace/trace-time.js';
 import { type Clock, clampTime, elapsedWith, ended, rateWith, rebased, retime } from '../clock.js';
 import { nextRead, runsThrough } from '../map.js';
 import { heldHost } from './drive-host.js';
+import type { Pace } from './pace.js';
 import type { Transport } from './transport.js';
 
 /** The drive a transport runs under while the host runs it by a rate below 0: see `Transport.drive`. */
@@ -14,6 +16,39 @@ export interface Drive {
   wall: number;
   /** Host time `u` when the drive began, where `wall` read 0. */
   u: number;
+  /** The mix's own pace as the drive began: seeks under the drive cut the live one back. */
+  readonly pace: Pace | null;
+  /** The clocks it ran before `clock`, oldest first, each until the `wall` the next is anchored at. */
+  readonly ran: Clock[];
+  /** On a dropped mix's stopped copy, the earliest time it would have run back to: see `driveFloor`. */
+  readonly floor?: number;
+}
+
+/** A drive beginning now, on `clock`, whose `wall` starts at 0. */
+export function driveOn(transport: Transport, clock: Clock): Drive {
+  const pace = transport.pace?.until(Number.POSITIVE_INFINITY) ?? null;
+  return { clock, wall: 0, u: transport.u, pace, ran: [] };
+}
+
+/** Logs the clock `drive` ran until now, which is about to change or be replaced. */
+export function logRun(drive: Drive): void {
+  if (drive.clock.anchorNow < drive.wall) drive.ran.push({ ...drive.clock });
+}
+
+/** The `wall` at which `drive` first read mix time `time` or later; Infinity where it has yet to. */
+export function firstDriven(drive: Drive, time: number): number {
+  const { ran, clock, wall } = drive;
+  for (let i = 0; i <= ran.length; i++) {
+    const c = ran[i] ?? clock;
+    // A seek the host made can jump over it.
+    if (time <= c.anchorElapsed) return c.anchorNow;
+    const until = i === ran.length ? wall : (ran[i + 1] ?? clock).anchorNow;
+    const at = runsThrough(c, time, 1);
+    // Infinite where this clock never reads it, which rounding would let through.
+    if (at <= until || (Number.isFinite(at) && at <= until + timeRounding(at, until)))
+      return Math.min(at, until);
+  }
+  return Number.POSITIVE_INFINITY;
 }
 
 /**
@@ -31,11 +66,15 @@ export function driven(transport: Transport, timestamp: number): void {
   transport.woken = false;
   const clock = drive.clock;
   let t = clampTime(elapsedWith(clock, drive.wall));
-  const floor = driveFloor(transport);
+  const floor = historyFloor(transport);
   // A reverse crossing can stop the drive before an upswing returns above the floor.
-  if (t < floor || floorCrossing(clock, from, floor) <= drive.wall) {
+  const stop = floorCrossing(clock, from, floor);
+  if (t < floor || stop <= drive.wall) {
     t = floor;
-    drive.clock = { anchorNow: drive.wall, anchorElapsed: floor, rate: 0, ramp: null };
+    logRun(drive);
+    // From where it got there, so the log has none of an upswing it never made.
+    const anchorNow = Math.min(stop, drive.wall);
+    drive.clock = { anchorNow, anchorElapsed: floor, rate: 0, ramp: null };
   }
   if (t !== transport.now) {
     let tell: () => void;
@@ -105,9 +144,10 @@ export function steer(transport: Transport, rate: number, over: number): void {
       rate: transport.pacedRate,
       ramp: null,
     };
-    drive = { clock, wall: 0, u: transport.u };
+    drive = driveOn(transport, clock);
     transport.drive = drive;
   }
+  logRun(drive);
   retime(drive.clock, drive.wall, rate, over);
   for (const m of [...transport.members]) if (!m.dropped) m.stir();
   transport.woke();
@@ -123,8 +163,15 @@ export function steerable(transport: Transport, rate: number): void {
     throw new Error('blits: a mix that has never synced has nothing to run back through');
 }
 
-/** The earliest mix time a drive runs back to: where history reaches, held there. */
+/**
+ * The earliest mix time a drive runs back to: where history reaches, held there. A dropped mix's
+ * stopped clock, which keeps no history, has it as it was at the drop.
+ */
 export function driveFloor(transport: Transport): number {
+  return transport.drive?.floor ?? historyFloor(transport);
+}
+
+function historyFloor(transport: Transport): number {
   const first =
     transport.pager === null ? (transport.frames.first?.at ?? transport.born) : transport.born;
   return Math.max(transport.born, Math.min(transport.floor, preparedFloor(transport)), first);

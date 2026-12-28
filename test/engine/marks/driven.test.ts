@@ -1,5 +1,5 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { watched } from '../../../src/engine/mix/debug/watch.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
@@ -113,4 +113,85 @@ it('books nothing a clock running back does not come to, and nothing it played a
     expect.arrayContaining(['played.coast 410', 'played.out 410', 'played.end 410']),
   );
   expect(took.filter((t) => t.startsWith('played'))).toHaveLength(3);
+});
+
+/** A mix with a voice ending at each mix time, and the host timestamp each end is listed at. */
+function ending(...ends: number[]) {
+  const clock = transport({ history: { ms: 20_000, tape } });
+  const m = mix<string, Pose>(K, { transport: clock });
+  clock.sync(0);
+  for (const end of ends) m.cue({ patch: line(end), name: `at ${end}` });
+  const at = (end: number) =>
+    m.marks(-1e5, 1e5).find((k) => k.name === `at ${end}` && k.mark === 'end')?.timestamp;
+  return { clock, m, at };
+}
+
+describe('a mark a drive played and ran back from', () => {
+  it('keeps the time a reversing ramp played it at, before its turn', () => {
+    const { clock, m, at } = ending(225, 260);
+    for (const t of [100, 200]) clock.sync(t);
+    clock.ramp(-1, 200);
+    const played = 200 + 100 * (1 - Math.sqrt(1 - 25 / 50));
+    clock.sync(300);
+    expect(clock.now).toBe(250);
+    clock.sync(400);
+    expect(clock.now).toBe(200);
+    expect(at(225)).toBeCloseTo(played, 6);
+    expect(at(260)).toBeUndefined();
+    clock.drop(m);
+    expect(at(225)).toBeCloseTo(played, 6);
+  });
+
+  it('keeps it through more rates written as the drive runs, and a rebase', () => {
+    const { clock, at } = ending(225, 235);
+    for (const t of [100, 200]) clock.sync(t);
+    clock.ramp(-1, 200);
+    clock.sync(300);
+    clock.rate = -1;
+    clock.sync(400);
+    expect(clock.now).toBe(150);
+    // Up again, not steadily, so the drive goes on.
+    clock.ramp(1, 100);
+    clock.sync(480);
+    clock.rate = -0.5;
+    clock.sync(500);
+    const played = 200 + 100 * (1 - Math.sqrt(1 - 25 / 50));
+    expect(at(225)).toBeCloseTo(played, 6);
+    clock.rebase();
+    clock.sync(1500);
+    expect(at(225)).toBeCloseTo(played + 1000, 6);
+  });
+
+  it('goes by the rate it was played at, once rewound past the change to it', () => {
+    const { clock, at } = ending(80, 150);
+    clock.sync(100);
+    clock.rate = 2;
+    clock.sync(150);
+    expect(at(150)).toBe(125);
+    clock.rate = -1;
+    clock.sync(300);
+    expect(clock.now).toBe(50);
+    expect(at(150)).toBe(125);
+    expect(at(80)).toBe(80);
+  });
+
+  it('is none that lies on an upswing the floor of history stops the drive short of', () => {
+    const { clock, m, at } = ending(150);
+    clock.sync(100);
+    clock.rate = -1;
+    clock.ramp(1, 800);
+    expect(at(150)).toBeUndefined();
+    clock.drop(m);
+    expect(at(150)).toBeUndefined();
+    const other = ending(150);
+    other.clock.sync(100);
+    other.clock.rate = -1;
+    other.clock.ramp(1, 800);
+    // Past where it stopped at 0, and where the ramp alone would have gone by 150.
+    for (const t of [900, 1500]) {
+      other.clock.sync(t);
+      expect(other.clock.now).toBe(0);
+      expect(other.at(150)).toBeUndefined();
+    }
+  });
 });

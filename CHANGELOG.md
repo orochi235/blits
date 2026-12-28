@@ -81,6 +81,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `marks`, `Watched.marks` and a booker date a mark a mix played and ran back from by what it played: one on
+  the forward half of a ramp that reverses stays listed once the clock is back below it, one played at an
+  earlier rate keeps its time however far back the clock runs, and a dropped mix lists no mark on an upswing
+  the end of its history would have stopped it short of.
+
 - A motion on a color channel contributes nothing while its coverage is 0 or below, as keys do. An ease or a spring that undershot on
   `ink()` took other voices' colors away, and one that landed on a coverage of exactly -1 on `ink(last())` or `color(last())` was drawn as
   a multiply layer. `read` and a retarget still see the signed numbers.
