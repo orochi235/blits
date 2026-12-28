@@ -45,7 +45,7 @@ export const bare = new WeakSet<object>();
 type LevelSignal = Signal<Subject> & { set(v: number): void };
 
 /** A scope reading the composition's levels; a name it lacks reads 0. */
-export function scopeOf(list: readonly Level[]): Scope & { levels: Map<string, LevelSignal> } {
+export function scopeOf(list: readonly Level[]): Omit<Scope, 'levels'> & { levels: Map<string, LevelSignal> } {
   const levels = new Map(list.map((l) => [l.name, level<Subject>(l.value)]));
   return { levels, level: (name) => levels.get(name) ?? level<Subject>(0) };
 }
