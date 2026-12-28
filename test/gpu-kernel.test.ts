@@ -245,6 +245,24 @@ describe('kernel', () => {
     expect(new Set(code.match(/var<private> blits_shader_\d+_n\b/g)).size).toBe(2);
     expect(new Set(code.match(/blits_shader_\d+_count\(\)/g)).size).toBe(2);
   });
+  it('resets private variables at each run using their module bindings', () => {
+    const patch = shaderPatch<unknown, O>(1, {
+      helpers: `
+        const initial = 2.0;
+        var<private> counter = initial;
+        var<private> samples: array<f32, 2>;
+        var<workgroup> shared: f32;
+      `,
+      wgsl: 'let initial = 5.0; out.y = counter + samples[0] + initial;',
+      at: () => ({ y: 7 }),
+      writes: ['y'],
+    });
+    const code = kernel([runnerOf(patch)], channels).code;
+    expect(code).toMatch(/(blits_shader_\d+_)counter = \1initial;/);
+    expect(code).toMatch(/blits_shader_\d+_samples = array<f32, 2>\(\);/);
+    expect(code).not.toMatch(/blits_shader_\d+_shared =/);
+    expect(code).toMatch(/blits_shader_\d+_reset\(\);.*let initial = 5.0/);
+  });
   it('includes a shared helper once', () => {
     const declarations = k.code.match(/fn blits_shader_\d+_twice\(/g);
     expect(declarations).toHaveLength(1);

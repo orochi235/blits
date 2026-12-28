@@ -4,6 +4,11 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## Private variables in shader helpers
+
+A helper's private state lasts one voice's run for one subject. A generated function
+resets the variables in module scope before the runner evaluates each voice.
+
 ## Shader table coordinates
 
 Table helpers convert both coordinates to f32 before flooring and checking the bounds.

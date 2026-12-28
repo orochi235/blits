@@ -313,6 +313,30 @@ function scopedHelpers(
   return edited(src, edits);
 }
 
+/** Assigns each invocation-private variable its declared initial value in module scope. */
+function privateResets(src: string): string[] {
+  const tokens = wgslTokens(src);
+  const words = tokens.map(([word]) => word);
+  const resets: string[] = [];
+  let depth = 0;
+  for (const [i, word] of words.entries()) {
+    if (word === '{') depth++;
+    else if (word === '}') depth--;
+    if (depth !== 0 || word !== 'var' || words[i + 2] !== 'private') continue;
+    const nameAt = declaredAt(words, i);
+    if (nameAt === undefined) continue;
+    const end = words.indexOf(';', nameAt + 1);
+    if (end < 0) continue;
+    const equals = words.indexOf('=', nameAt + 1);
+    const explicit = equals >= 0 && equals < end;
+    if (!explicit && words[nameAt + 1] !== ':') continue;
+    const from = explicit ? equals + 1 : nameAt + 2;
+    const value = src.slice(tokens[from]?.index, tokens[end]?.index).trim();
+    resets.push(`${words[nameAt]} = ${value}${explicit ? '' : '()'};`);
+  }
+  return resets;
+}
+
 /** A shader an author wrote, read once and bound to the kernel under whatever scope it gives. */
 export interface Authored {
   readonly directives: readonly (string | Diagnostic)[];
@@ -363,11 +387,20 @@ export function authored(
     (name, i) => `let ${bindings.params}${name} = values[blits_base + ${i}u];`,
   );
   if (placed.length > 0) bound.push(`let ${bindings.base} = blits_base;`);
-  const scoped = (scope: string) => ({
-    helpers: scopedHelpers(declarations, module, scope, params, tables),
-    // In a block of its own, where a local may take the name of anything the kernel declares.
-    body: [...bound, `{ ${boundBody(body, module, scope, bindings)} }`].join(' '),
-  });
+  const scoped = (scope: string) => {
+    const helpers = scopedHelpers(declarations, module, scope, params, tables);
+    const resets = privateResets(helpers);
+    const reset = unused(`${scope}reset`, [helpers, body]);
+    return {
+      helpers: resets.length === 0 ? helpers : `${helpers}\nfn ${reset}() { ${resets.join(' ')} }`,
+      // In a block of its own, where a local may take the name of anything the kernel declares.
+      body: [
+        ...(resets.length === 0 ? [] : [`${reset}();`]),
+        ...bound,
+        `{ ${boundBody(body, module, scope, bindings)} }`,
+      ].join(' '),
+    };
+  };
   // Refuses a shader where it is made rather than at the first frame.
   scoped('');
   return {
