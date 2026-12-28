@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A tween read before its release stands at its start.** Under an easing that jumps at 0, as `jump: 'start'` does, it read as already
+  past the jump. The GPU's copy does the same.
+
 - **A motion patch's own `read` gives the velocity on the side its clock runs on to.** At an easing's corner on a voice running back, it
   gave the slope of the segment just left, where the handle's `read` gave the one ahead.
 

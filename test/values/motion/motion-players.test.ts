@@ -295,3 +295,23 @@ describe('the side of an easing’s corner a motion patch reads', () => {
     expect(p.read(a, 50)?.velocity).toBe(1500);
   });
 });
+
+it('holds a tween at its start until its release, under an easing that jumps there', () => {
+  const p = tween<Part, Pose>('x', {
+    from: 0,
+    to: 100,
+    ms: 100,
+    ease: { steps: 4, jump: 'start' },
+  });
+  for (const lanes of [true, false]) {
+    const m = made({ lanes });
+    m.sync(0);
+    m.cue({ patch: p });
+    expect(m.probe(a).x).toBe(25);
+    expect(p.read(a, -1)).toEqual({ value: 0, velocity: 0 });
+    expect(p.read(a, 0)?.value).toBe(25);
+  }
+  // Nor does a stretch booked ahead play before the one it follows.
+  p.set(a, 50, 300);
+  expect(p.read(a, -1)?.value).toBe(0);
+});
