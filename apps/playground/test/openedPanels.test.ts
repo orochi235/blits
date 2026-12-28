@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
+import { App } from '@pg/app/App';
 import { useComposition } from '@pg/app/useComposition';
 import { VoiceColumn, type VoiceColumnProps } from '@pg/app/VoiceColumn';
 import { compile } from '@pg/blits/compile';
 import { Player } from '@pg/blits/player';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { comp, subjects, voice } from './helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -117,5 +118,32 @@ it('forgets the mix values a toggle turned off when another composition opens', 
   } finally {
     act(() => root.unmount());
     host.remove();
+  }
+});
+
+it('remembers score track visibility across playground remounts', () => {
+  const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+  const host = document.body.appendChild(document.createElement('div'));
+  localStorage.clear();
+  let root = createRoot(host);
+  const toggle = () =>
+    [...host.querySelectorAll('button')].find((button) =>
+      /^(Hide|Show) tracks$/.test(button.textContent ?? ''),
+    );
+  try {
+    act(() => root.render(createElement(App)));
+    expect(toggle()?.textContent).toBe('Hide tracks');
+    act(() => toggle()?.click());
+    expect(toggle()?.textContent).toBe('Show tracks');
+    expect(Object.keys(localStorage).some((key) => key.includes('blits-playground'))).toBe(true);
+    act(() => root.unmount());
+    root = createRoot(host);
+    act(() => root.render(createElement(App)));
+    expect(toggle()?.textContent).toBe('Show tracks');
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    localStorage.clear();
+    focused.mockRestore();
   }
 });
