@@ -313,7 +313,16 @@ export class Player {
   liveRate(id: string, to: number, over = 0): void {
     this.live(id, (handle, _, _heard, full) => {
       const from = handle.rate;
-      const start = handle.owner?.elapsed ?? this.built.transport.now;
+      const { mix, transport } = this.built;
+      const start =
+        handle.state === 'pending'
+          ? () => {
+              const mark = mix
+                .marks(-Infinity, Infinity)
+                .find((m) => m.voice === handle.id && m.mark === 'start');
+              return mark === undefined ? Number.NaN : transport.time(mark.timestamp);
+            }
+          : (handle.owner?.elapsed ?? transport.now);
       handle.ramp(to, over);
       if (full) noteClock(handle, start, from, to, over);
     });
