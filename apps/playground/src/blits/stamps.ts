@@ -106,7 +106,7 @@ export function stampDelays(
   const nodes = flow.nodes.map((n): FlowNode => {
     const v = voices.get(n.id);
     const code = v?.stagger?.code;
-    if (!voices.has(n.id)) return n;
+    if (!n.id.startsWith('step:voice:') || !n.id.endsWith(':stagger')) return n;
     const grid =
       code === undefined
         ? null
