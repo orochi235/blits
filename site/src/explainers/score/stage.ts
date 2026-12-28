@@ -1,3 +1,4 @@
+import type { VoiceSpec } from '@msb235/blits';
 import type { Ink } from '../kit/ink';
 import type { Frame } from '../kit/scene';
 import {
@@ -31,17 +32,23 @@ function layout(ctx: CanvasRenderingContext2D, l: Line, x0: number, text: (s: Sy
 
 /**
  * The part's line to show: the one sounding, else the next one waiting, else the last one done. The
- * handle's state says which; the voices keep the time.
+ * handle's state says which; the voices keep the time. `sung` is what its voice sings of it, which a
+ * cut leaves short.
  */
-function lineOf(part: Part, frame: Frame<Syllable, Pose>): Line | null {
+function lineOf(
+  part: Part,
+  frame: Frame<Syllable, Pose>,
+): { line: Line; sung: VoiceSpec<Syllable, Pose>['subjects'] } | null {
   const mine = frame.voices.flatMap((v, i) => {
     const line = LINES.find((o) => o.name === v.name);
-    return line?.part === part ? [{ line, state: frame.handles[i]?.state }] : [];
+    return line?.part === part
+      ? [{ line, sung: v.spec.subjects, state: frame.handles[i]?.state }]
+      : [];
   });
   const now = mine.find((m) => m.state === 'live' || m.state === 'fading' || m.state === 'frozen');
   const next = mine.find((m) => m.state === 'pending');
   const done = mine.filter((m) => m.state === 'done').at(-1);
-  return (now ?? next ?? done)?.line ?? null;
+  return now ?? next ?? done ?? null;
 }
 
 /** The stage: each part's line, lit as it is sung, with a ball bouncing over the sung ones. */
@@ -69,8 +76,9 @@ export function stage(
     ctx.fillStyle = color;
     ctx.textAlign = 'left';
     ctx.fillText(part, box.x + 14, y);
-    const shown = lineOf(part, frame);
-    if (!shown) continue;
+    const found = lineOf(part, frame);
+    if (!found) continue;
+    const { line: shown, sung } = found;
     ctx.font = typeAt(22);
     const text = (s: Syllable) => (part === 'chords' ? chordName(s.step, c) : s.text);
     const left = box.x + 84;
@@ -91,8 +99,9 @@ export function stage(
       ctx.globalAlpha = Math.min(1, lit);
       ctx.fillStyle = color;
       ctx.fillText(text(s), x, y);
-      const next = set[i + 1] ?? set[i];
-      // The last syllable lit is the one the ball is leaving.
+      // The last syllable lit is the one the ball is leaving, and it stays on the last one sung.
+      const after = set[i + 1];
+      const next = after && Array.isArray(sung) && sung.includes(after.s) ? after : undefined;
       const hop = (pose.get(s)?.hop ?? 0) / lit;
       ball = {
         from: x + w / 2,

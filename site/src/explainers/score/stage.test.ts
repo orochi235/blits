@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import type { Ink } from '../kit/ink';
 import { Player } from '../kit/player';
+import { cutEvents } from './cut';
 import { K, LINES, type Pose, type SongConfig, SUBJECTS, type Syllable, voices } from './song';
 import { stage } from './stage';
 
@@ -61,6 +62,22 @@ it('reads the voice’s curved lift without crossing the lead baseline', () => {
     stage(ctx, box, ink, frame, c);
     const chorus = balls.at(-1);
     expect(chorus && chorus.y - chorus.radius).toBeGreaterThanOrEqual(box.y + box.h * 0.34);
+  } finally {
+    p.close();
+  }
+});
+
+it('keeps the ball on the last syllable a cut line sings', () => {
+  const cut = { ...c, cut: 8650 };
+  const p = new Player({ kit: K, subjects: () => SUBJECTS, voices, events: cutEvents }, cut, {
+    name: 'score cut ball',
+    duration: 30000,
+  });
+  try {
+    const { ctx, texts, balls } = drawing();
+    stage(ctx, { x: 12, y: 8, w: 696, h: 240 }, ink, p.at(8750), cut);
+    const word = texts.find(({ text }) => text === 'Or');
+    expect(balls[0]?.x).toBeCloseTo((word?.x ?? 0) + (word?.width ?? 0) / 2);
   } finally {
     p.close();
   }
