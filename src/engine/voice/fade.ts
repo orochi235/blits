@@ -4,7 +4,7 @@ import { leave, noteControls, noted, releasing } from '../history/history.js';
 import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
 import { forkStaggers } from '../history/tape/tape.js';
 import { arcFadePart, cutMoved, retireArc } from '../marks/arcs.js';
-import { markOf } from '../marks/marks.js';
+import { markOf, ownerEnd } from '../marks/marks.js';
 import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import {
@@ -26,6 +26,7 @@ import {
 import { boundsCue } from '../time/cue-layer.js';
 import { mixTime } from '../time/map.js';
 import { nowFor, nowSoFar } from '../time/now.js';
+import { startOf } from '../time/place.js';
 import {
   type Holding,
   heading,
@@ -579,6 +580,9 @@ function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
 export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number): void {
   if (voice.holding === null) mix.lanes?.touch(voice);
   const motion = voice.motion;
+  const out = voice.out;
+  if (voice.holding !== null && voice.fitting === null && voice.arc === null && out !== null && !out.ran)
+    voice.out = { ...out, ownerEnd: ownerEnd(mix, voice, startOf(voice, true), true) ?? Infinity };
   if (voice.state !== 'done') mix.due.retired(voice);
   end(voice);
   if (motion !== undefined && mix.owner !== null) {

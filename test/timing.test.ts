@@ -1315,3 +1315,18 @@ it('omits a planned start when the voice will leave first', () => {
     expect(starts()).toEqual([]);
   }
 });
+
+it('reports an owner’s natural passes separately from its scheduled fade', () => {
+  const m = made();
+  const owner = m.owns({});
+  m.cue({ owner, patch: on() });
+  m.sync(0);
+  owner.fade({ at: 100, over: 50 });
+  for (const now of [0, 125, 150]) {
+    m.sync(now);
+    expect(m.timing(owner)).toMatchObject({
+      plays: { from: 0, to: 400 },
+      shows: { from: 0, to: 150 },
+    });
+  }
+});

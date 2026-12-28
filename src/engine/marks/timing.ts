@@ -32,7 +32,7 @@ import {
   stageAt,
   straight,
 } from './course.js';
-import { hostOf, markOf } from './marks.js';
+import { hostOf, markOf, ownerEnd } from './marks.js';
 import { reachOf, stampOf } from './stamp.js';
 
 /** `mix.timing`: see `Mix.timing`. */
@@ -246,7 +246,7 @@ function work<I, O>(
 
   const subjects: SubjectTiming<I>[] = [];
   if (owns) {
-    visit(least, markOf(mix, voice, 'end', true) ?? Number.POSITIVE_INFINITY);
+    visit(least, ownerEnd(mix, voice, begun, true) ?? Number.POSITIVE_INFINITY);
     count();
     first = from;
     last = to;

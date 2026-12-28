@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Owner timing reports its natural playing stretch separately from its fade-limited shown stretch.
+
 - Timing accounts for a scheduled arc fade that releases the enter before it stops.
 
 - A fade scheduled after a reversing arc leaves no longer moves its parts’ handoff marks.

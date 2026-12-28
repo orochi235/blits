@@ -147,16 +147,9 @@ export function markOf<I, O>(
   const set = Number.isFinite(voice.outAt) && !outrunsFade(mix, voice);
   if (out !== null) outAt = out.at;
   else if (set && (voice.state !== 'done' || voice.outAt <= voice.doneAt)) outAt = voice.outAt;
-  else if (voice.fitting !== null) {
-    const t = voice.timeAt(voice.fitting.end);
-    if (Number.isFinite(t)) outAt = Math.max(start, t);
+  else if (voice.holding !== null) {
+    outAt = ownerEnd(mix, voice, start, uncut);
     leaves = true;
-  } else if (voice.holding !== null) {
-    const t = lastChild(mix, voice.holding.children, 'end', uncut);
-    if (t !== undefined) {
-      outAt = Math.max(start, t);
-      leaves = true;
-    }
   } else if (!freezesAtExit(voice)) {
     const t = voice.endsAt(mix.sampled);
     if (Number.isFinite(t)) outAt = Math.max(start, t);
@@ -432,6 +425,22 @@ function coastOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): num
   const cut =
     voice.out !== null ? voice.out.at : voice.state === 'done' ? voice.doneAt : voice.outAt;
   return cut < t || limitOf(mix, voice) < t ? undefined : t;
+}
+
+/** Where an owner's own clock would finish what it holds, before an owner fade cuts it. */
+export function ownerEnd<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  start: number,
+  uncut: Uncut<I, O>,
+): number | undefined {
+  if (voice.arc !== null) return finite(leavesAt(mix, voice, voice.hold));
+  if (uncut === true && voice.out?.ownerEnd !== undefined) return finite(voice.out.ownerEnd);
+  const end =
+    voice.fitting !== null
+      ? finite(voice.timeAt(voice.fitting.end))
+      : lastChild(mix, voice.holding?.children ?? [], 'end', uncut);
+  return end === undefined ? undefined : Math.max(start, end);
 }
 
 /** The latest of the children's `mark`; undefined for none, or while one has not fixed it. */
