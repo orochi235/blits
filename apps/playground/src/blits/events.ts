@@ -48,9 +48,13 @@ export class EventLog {
    * booker's own where the composition sets one: `book.clock.rate` times the host's, plus its jumps.
    */
   attach(built: Built, host: () => number): void {
+    this.sent = [];
+    this.subscribe(built, host);
+  }
+
+  private subscribe(built: Built, host: () => number): void {
     this.booker?.cancel();
     this.booked = [];
-    this.sent = [];
     const rate = built.bookRate;
     this.booker = built.mix.book({
       clock: rate === null ? host : () => host() + this.jumped / rate,
@@ -75,7 +79,8 @@ export class EventLog {
     if (tag !== undefined) this.chosen = tag;
     if (this.tag === tag) return;
     this.tag = tag;
-    this.attach(built, clock);
+    if (tag !== undefined) this.sent = this.sent.filter((event) => event.tags.includes(tag));
+    this.subscribe(built, clock);
   }
 
   /** Moves the booker's own clock `ms` ahead, as a suspended audio context comes back later. */
