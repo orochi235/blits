@@ -688,3 +688,40 @@ describe('a donor cued in the same moment under an owner', () => {
     expect(speed(next, a, 0)).toBe(0);
   });
 });
+
+it('reads both replacement velocities before replaying an arc takeover', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  m.sync(0);
+  m.cue({
+    patch: patch<Part, Pose>(500, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: [a],
+    tags: ['first'],
+  });
+  m.cue({
+    patch: patch<Part, Pose>(500, () => ({ x: 1 }), {
+      writes: ['x'],
+      velocity: () => ({ x: 100 * m.probe(a).x }),
+    }),
+    subjects: [b],
+    tags: ['second'],
+  });
+  frame(m, 50, a, b);
+  const first = spring<Part, Pose>('x', { from: 0, to: 0 });
+  const second = spring<Part, Pose>('x', { from: 0, to: 0 });
+  m.arc({
+    enter: [
+      { patch: first, replaces: 'first', subjects: [a], duration: 100 },
+      { patch: second, replaces: 'second', subjects: [b], duration: 100 },
+    ],
+  });
+  frame(m, 70, b);
+  const want = m.probe(b).x;
+  expect(want).toBeGreaterThan(0);
+  m.seek(0);
+  expect(m.project(70).probe(b).x).toBeCloseTo(want, 9);
+  m.sync(140);
+  expect(m.probe(b).x).toBeCloseTo(want, 9);
+  m.close();
+});

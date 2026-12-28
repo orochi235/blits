@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Tape replay fits an entire blend together and keeps an arc’s replacement velocities consistent with its original cue.
+
 - Tape replay places an anchored child before starting it, so it respects the current anchor’s mix-time floor.
 
 - A replacement cue leaves its donor and motion unchanged if refitting the donor’s span fails.

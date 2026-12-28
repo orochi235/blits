@@ -240,12 +240,18 @@ function take<I, O>(
     if (rehearsed) rehearse(mix, voices, parts, taking, own);
     enter(mix, owner, voices, taking);
     const handles = voices.map((voice) => taken(mix, voice, own));
-    for (const part of parts) {
-      const arc = part.owner as Voice<I, O>;
-      // Its arc's own cue may have placed the arc, by an anchor or a span's fit, since it was made.
-      part.state = startsAtCue(mix, part, ownerReading(arc, mix.sampled)) ? 'live' : 'pending';
-      enter(mix, arc, [part], taking);
-      taken(mix, part, null);
+    const partHandles = parts.map((part) => {
+      enterPart(mix, part, taking);
+      return taken(mix, part, null);
+    });
+    if (taping(mix)) {
+      // A host velocity callback may explicitly probe its live mix. A read ahead of an arc uses
+      // the answers the original batch took before changing either of its donors.
+      const loans =
+        parts.length === 0 || taking === undefined
+          ? undefined
+          : all.map((voice) => taking.get(voice)?.lent);
+      recordCue(mix, handles, partHandles, loans);
     }
     return handles;
   } finally {
@@ -313,12 +319,7 @@ function rehearse<I, O>(
         takeTrial(own);
         refit(to, there[0] as Voice<I, O>);
       }
-      for (const part of parts) {
-        const copy = copied(part);
-        const arc = copy.owner as Voice<I, O>;
-        copy.state = startsAtCue(to, copy, ownerReading(arc, to.sampled)) ? 'live' : 'pending';
-        enter(to, arc, [copy], takingThere());
-      }
+      for (const part of parts) enterPart(to, copied(part), takingThere());
     });
   } finally {
     to.freeReduced(reduced);
@@ -342,7 +343,6 @@ function taken<I, O>(
   // An arc's owner has its handle already, which its parts' specs name.
   const h = (voice.handle ?? handle(mix, voice)) as VoiceHandle<I, O>;
   voice.handle = h;
-  if (taping(mix)) recordCue(mix, h);
   return h;
 }
 
@@ -396,21 +396,41 @@ export function checkCue<I, O>(
 const noFade: FadeSpec = Object.freeze({});
 
 // Apart from `cue`, whose body would otherwise make this closure's context on every call.
-function recordCue<I, O>(mix: Mixer<I, O>, h: VoiceHandle<I, O>): void {
-  // By its handle, so a voice a history store paged out and a seek revived is the one cued again.
+function recordCue<I, O>(
+  mix: Mixer<I, O>,
+  handles: readonly VoiceHandle<I, O>[],
+  parts: readonly VoiceHandle<I, O>[],
+  loans: readonly (Map<I, number[]> | undefined)[] | undefined,
+): void {
+  // By handle, so paging can replace the parked instances before the entire cue replays.
+  const parked = (h: VoiceHandle<I, O>): Voice<I, O> => VoiceHandle.voiceOf(h) ?? lost(h);
   record(
     mix,
     'cue',
     (stage) => {
-      const parked = VoiceHandle.voiceOf(h) ?? lost(h);
       const to = stage.mix(mix);
-      if (to === mix) recue(mix, parked);
-      else if (to !== undefined) recue(to, aheadOf(mix, to, parked));
+      if (to === undefined) return;
+      const first = handles.map(parked);
+      const rest = parts.map(parked);
+      if (to === mix) recue(to, first, rest);
+      else {
+        const copies = first.map((voice) => aheadOf(mix, to, voice));
+        const arc = copies[0];
+        recue(
+          to,
+          copies,
+          rest.map((voice) => aheadOf(mix, to, voice, arc)),
+          loans,
+        );
+      }
     },
     false,
     undefined,
     undefined,
-    (ahead) => VoiceHandle.recorded(h, ahead),
+    (ahead) => {
+      for (const h of handles) VoiceHandle.recorded(h, ahead);
+      for (const h of parts) VoiceHandle.recorded(h, ahead);
+    },
   );
 }
 
@@ -586,27 +606,46 @@ export function startsNow<I, O>(
  * A voice parked by a seek, cued again as the mix plays past its cue, on the handle it had. A span's
  * child waits for the fit its cue makes again, as it did when first cued: its start is the last fit's.
  */
-function recue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
-  const owner = voice.owner;
-  const voices = [voice];
-  const taking = replacing(mix, voices);
-  if (
-    !owner?.fitting &&
-    !anchorsStart(voice.spec.anchor) &&
-    startsAtCue(mix, voice, localNow(mix, voice))
-  )
-    voice.state = 'live';
+function recue<I, O>(
+  mix: Mixer<I, O>,
+  voices: Voice<I, O>[],
+  parts: Voice<I, O>[],
+  loans?: readonly (Map<I, number[]> | undefined)[],
+): void {
+  const owner = voices[0]?.owner ?? null;
+  const taking = replacing(mix, parts.length === 0 ? voices : [...voices, ...parts], loans);
+  if (!owner?.fitting)
+    for (const voice of voices)
+      if (!anchorsStart(voice.spec.anchor) && startsAtCue(mix, voice, localNow(mix, voice)))
+        voice.state = 'live';
   enter(mix, owner, voices, taking);
+  for (const part of parts) enterPart(mix, part, taking);
+}
+
+/** Enters a part after its arc has been placed by its own cue. */
+function enterPart<I, O>(
+  mix: Mixer<I, O>,
+  part: Voice<I, O>,
+  taking: ReadonlyMap<Voice<I, O>, Replacing<I, O>> | undefined,
+): void {
+  const arc = part.owner as Voice<I, O>;
+  part.state = startsAtCue(mix, part, ownerReading(arc, mix.sampled)) ? 'live' : 'pending';
+  enter(mix, arc, [part], taking);
 }
 
 /** Each read ahead's own blends, by the live blend its copies' members were cued in. */
 const blends = new WeakMap<object, Map<Blend<unknown, unknown>, Blend<unknown, unknown>>>();
 
 /** A read ahead's copy of a voice a seek parked, as its cue left it, for the copy `to` to cue. */
-function aheadOf<I, O>(mix: Mixer<I, O>, to: Mixer<I, O>, parked: Voice<I, O>): Voice<I, O> {
+function aheadOf<I, O>(
+  mix: Mixer<I, O>,
+  to: Mixer<I, O>,
+  parked: Voice<I, O>,
+  ownerCopy?: Voice<I, O>,
+): Voice<I, O> {
   const copy = copyParked(mix, to, parked);
   if (parked.owner !== null) {
-    const owner = cuedById(to, parked.owner.id);
+    const owner = ownerCopy ?? cuedById(to, parked.owner.id);
     if (owner === undefined || owner.holding === null)
       unplayable('a cue under an owner that has left');
     copy.owner = owner;
