@@ -97,7 +97,7 @@ describe('watching', () => {
       m.pull([b], { x: new Float64Array(1) });
       m.sync(20);
 
-      expect(frames[0]?.probed).toEqual([{ subject: a, pose: { x: 10 }, order: 0 }]);
+      expect(frames[0]?.probed).toEqual([{ subject: a, pose: { x: 10 }, order: 0, sampled: 10 }]);
       expect(frames[0]?.probed[0]?.subject).toBe(a);
       expect(frames[0]?.pulled).toEqual([
         {
@@ -106,6 +106,7 @@ describe('watching', () => {
           axes: { x: 1 },
           arrays: { x: false },
           order: 1,
+          sampled: 10,
         },
       ]);
       expect(frames[0]?.pulled[0]?.subjects[0]).toBe(b);
