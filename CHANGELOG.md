@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A registry listener stopped during a notification no longer receives that notification.
+
 - **`checkDriver` checks a scene whose rate goes below 0.** Running back discards the frames it passes, and the checks sought those by
   their numbers, so a correct driver was reported for a seek that threw or for output from another part of the scene. They seek and
   compare within the longest

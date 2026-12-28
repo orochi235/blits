@@ -96,12 +96,14 @@ function tell(shared: Shared, change: Change): void {
   dispatch.telling = true;
   try {
     for (let next = dispatch.backlog.shift(); next !== undefined; next = dispatch.backlog.shift())
-      for (const fn of [...shared.fns])
+      for (const fn of [...shared.fns]) {
+        if (!shared.fns.has(fn)) continue;
         try {
           fn(next);
         } catch (err) {
           throwLater(err);
         }
+      }
   } finally {
     dispatch.telling = false;
   }

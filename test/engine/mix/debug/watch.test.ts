@@ -1033,3 +1033,18 @@ it('keeps a dropped mix’s reach where it stopped while its empty transport run
   expect(e.reach).toBe(100);
   m.close();
 });
+
+it('skips a registry subscription stopped during the same dispatch', () => {
+  const registry = watched();
+  const first = registry.on(() => second());
+  const heard: unknown[] = [];
+  const second = registry.on((change) => heard.push(change));
+  const m = mix<Part, Pose>(K);
+  try {
+    expect(heard).toEqual([]);
+  } finally {
+    first();
+    second();
+    m.close();
+  }
+});
