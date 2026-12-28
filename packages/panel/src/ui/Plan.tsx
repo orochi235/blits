@@ -30,6 +30,7 @@ export interface PlanProps {
   voices: readonly VoiceInfo[];
   range: readonly [number, number];
   playhead: number;
+  backward?: true | undefined;
   width?: number;
 }
 
@@ -38,7 +39,7 @@ export interface PlanProps {
  * its end, an arrow where no end is known, a tick at each mark, and what the host announced across
  * them all. A voice with no track has a lane of its own.
  */
-export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps) {
+export function Plan({ marks, voices, range, playhead, backward, width = 320 }: PlanProps) {
   const [xMin, xMax] = range;
   const { lanes: all, announced: told } = lanesOf(marks, voices);
   const lanes = lanesIn(all, range);
@@ -63,17 +64,31 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
   const empty = shown.length === 0 && announced.length === 0;
   const height = Math.max(LANE, bottom + (announced.length > 0 ? LANE : 0));
   const head = Number.isFinite(playhead) ? x(playhead) : null;
-  const ahead = Number.isFinite(playhead) ? xMax - playhead : 0;
+  const time = Math.min(xMax, Math.max(xMin, playhead));
+  const ahead =
+    head === null
+      ? null
+      : {
+          from: backward ? 0 : head,
+          to: backward ? head : width,
+          duration: backward ? time - xMin : xMax - time,
+        };
   return (
     <figure className="bp-plan" aria-label="plan">
       <style>{CSS}</style>
       <figcaption className="bp-plot-label">
-        plan{ahead > 0 ? `, ${clockText(ahead)} ahead` : ''}
+        plan{ahead !== null && ahead.duration > 0 ? `, ${clockText(ahead.duration)} ahead` : ''}
         {lanes.length > shown.length && ` · ${lanes.length - shown.length} more lanes`}
       </figcaption>
       <svg width={width} height={height} role="img" aria-label="plan" direction="ltr">
-        {head !== null && (
-          <rect className="bp-plan-ahead" x={head} y={0} width={width - head} height={height} />
+        {ahead !== null && (
+          <rect
+            className="bp-plan-ahead"
+            x={ahead.from}
+            y={0}
+            width={ahead.to - ahead.from}
+            height={height}
+          />
         )}
         {empty && (
           <text className="bp-plan-text" x={4} y={LANE / 2 + 3}>

@@ -78,6 +78,8 @@ export interface MarkInfo {
 }
 
 export interface HoldInfo {
+  /** The mix clock runs backward. Older agents omit this. */
+  backward?: true;
   /** `elsewhere`: something other than this panel holds the clock. */
   state: 'free' | 'held' | 'elsewhere';
   rate: number;

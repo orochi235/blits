@@ -114,3 +114,4 @@ it('keeps only the spans in the visible time window on a shared track', () => {
     lanesIn(lanes, [100, 300]).map((lane) => [lane.from, lane.spans.map((s) => s.voice)]),
   ).toEqual([[100, [2]]]);
 });
+

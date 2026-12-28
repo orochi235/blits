@@ -250,6 +250,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
           voices={s.voices}
           marks={s.marks}
           playhead={s.hold.shown ?? s.hold.now}
+          backward={s.hold.backward}
           picked={s.subject !== null}
           mix={mix !== undefined}
         />

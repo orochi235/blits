@@ -162,11 +162,14 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     const hold = held();
     const entry = current();
     const grid = entry === null ? 0 : gridOf(entry);
+    const mix = entry?.mix;
+    const backward =
+      mix !== undefined && (mix.rate < 0 || (mix.rate === 0 && (mix.ramping?.to ?? 0) < 0));
+    const direction = backward ? { backward: true as const } : {};
     const canPlay = entry?.canPlay;
     const plays = canPlay === undefined ? {} : { canPlay };
     const canSetGrid = entry !== null && gridSets(entry, hold);
     if (hold !== null) {
-      const mix = entry?.mix;
       const now = hold.now;
       if (now > holdFrontier) holdFrontier = now;
       return {
@@ -185,6 +188,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
               mix.rate !== 0 ||
               mix.ramping != null ||
               entry?.history?.tape === true)),
+        ...direction,
         ...plays,
         reach: hold.reach,
         seek: sought,
@@ -199,6 +203,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       grid,
       canSetGrid,
       shown: entry?.sampled ?? now,
+      ...direction,
       ...plays,
       reach: now,
       seek: sought,

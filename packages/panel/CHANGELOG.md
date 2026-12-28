@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- The plan shades and labels the time ahead on the left when a mix runs backward, including under a debugger hold.
+
 - Plan labels keep accented letters and joined emoji intact when truncated.
 
 - The plan keeps visible cancellation marks and reserves bar rows only for voices with visible bars.

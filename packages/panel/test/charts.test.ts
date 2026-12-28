@@ -369,3 +369,26 @@ it('truncates lane names at whole graphemes', () => {
     ).toBe(prefix + '…');
   }
 });
+
+it('shades and labels the side the mix is running toward', () => {
+  for (const [backward, left, width, label] of [
+    [undefined, '250', '70', '1.4 s'],
+    [true, '0', '250', '5 s'],
+  ] as const) {
+    const host = parse(
+      renderToStaticMarkup(
+        createElement(Plan, {
+          marks: [],
+          voices: [],
+          range: [0, 6400],
+          playhead: 5000,
+          backward,
+        }),
+      ),
+    );
+    const shade = host.querySelector('.bp-plan-ahead');
+    expect(shade?.getAttribute('x')).toBe(left);
+    expect(shade?.getAttribute('width')).toBe(width);
+    expect(host.querySelector('figcaption')?.textContent).toContain(label);
+  }
+});
