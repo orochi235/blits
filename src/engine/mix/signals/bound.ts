@@ -178,7 +178,8 @@ function snap<I, O>(b: Bound<I, O>, mix: Mixer<I, O>): void {
     b.r2 = a.r * a.r;
     if (b.checks && b.frames % checkEvery === 0) {
       const places = mix.places as Places<I>;
-      check(b, places.found, places.ring(b.x, b.y, b.z, b.r));
+      const count = places.ring(b.x, b.y, b.z, b.r);
+      check(b, places.found, count);
     }
   }
 }
