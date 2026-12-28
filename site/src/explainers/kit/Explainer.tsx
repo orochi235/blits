@@ -1,9 +1,17 @@
 import { ControlPanel, interstellarTheme, resolveConfigSchema } from '@weasel-js/labkit';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import '@weasel-js/labkit/styles.css';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { toggleOnClick } from './click';
-import { tracksOf } from './courses';
+import { coursesOver, tracksOf } from './courses';
 import { createFrameStore, type FrameStore, useFrame } from './frameStore';
 import {
   useDark,
@@ -22,6 +30,7 @@ import type { Frame, Scene } from './scene';
 import { settled, useSettle } from './settle';
 import { onSpace } from './space';
 import { Timeline } from './Timeline';
+import { onIn } from './voice-switches';
 
 type Schema<C> = { defaults(): C } & Parameters<typeof resolveConfigSchema>[0];
 
@@ -67,7 +76,8 @@ export interface ExplainerProps<I, O, C> {
 export interface Toggle<C> {
   name: string;
   color: string;
-  key: keyof C & string;
+  /** The boolean setting that says whether the voice starts on. */
+  key: { [K in keyof C]-?: C[K] extends boolean ? K : never }[keyof C] & string;
 }
 
 export interface Size {
@@ -137,7 +147,6 @@ function ExplainerBody<I, O, C>({
     const controls = schemaFor?.(config) ?? schema;
     return controls ? resolveConfigSchema(controls) : null;
   }, [schemaFor, config, schema]);
-  const [switches, setSwitches] = useState<Record<string, boolean>>({});
   const built = useMemo(() => scene(config), [scene, config]);
   const duration = typeof length === 'function' ? length(config) : length;
   const page = document.title.replace(/^blits: /, '');
@@ -152,13 +161,29 @@ function ExplainerBody<I, O, C>({
     duration,
     { main: name, twin: `${page}: ${names?.twin ?? 'twin'}` },
     twin,
+    toggles,
   );
-  const tracks = useMemo(() => {
-    const muted = new Set(
-      toggles?.filter((g) => !(switches[g.key] ?? Boolean(config[g.key]))).map((g) => g.name),
-    );
-    return tracksOf(built, config, duration, `${name}: tracks`, muted);
-  }, [built, config, duration, name, switches, toggles]);
+  // The frame shown, with the players that made it, so it is drawn with their scene and config.
+  // Kept out of React state, so a frame renders only what shows it.
+  const [store] = useState(() => createFrameStore<Shown<I, O, C>>());
+  const isOn = (g: Toggle<C>, frame: Frame<I, O> | undefined) =>
+    (frame && onIn(frame, g.name)) ?? Boolean(config[g.key]);
+  // The names of the voices off in the frame shown, as one string, so a frame that switches none
+  // renders nothing.
+  const off = useSyncExternalStore(store.subscribe, () => {
+    const frame = store.get()?.f;
+    let names = '';
+    for (const g of toggles ?? []) if (!isOn(g, frame)) names += `${g.name}\n`;
+    return names;
+  });
+  const courses = useMemo(
+    () => coursesOver(built, config, duration, `${name}: tracks`),
+    [built, config, duration, name],
+  );
+  const tracks = useMemo(
+    () => tracksOf(built, config, duration, courses, new Set(off.split('\n'))),
+    [built, config, duration, courses, off],
+  );
 
   const [open, setOpen] = usePref(TRACKS_KEY, openOf, keptOpen);
   const toggle = () => setOpen(!open);
@@ -174,9 +199,6 @@ function ExplainerBody<I, O, C>({
   }, [reduced]);
   // The time last shown, which a new config's players start from.
   const at = useRef(0);
-  // The frame shown, with the players that made it, so it is drawn with their scene and config.
-  // Kept out of React state, so a frame renders only what shows it.
-  const [store] = useState(() => createFrameStore<Shown<I, O, C>>());
   const canvas = useRef<HTMLCanvasElement>(null);
   const size = useWidth(canvas, aspect, minHeight);
   const visible = useVisible(canvas);
@@ -396,9 +418,8 @@ function ExplainerBody<I, O, C>({
                 toggles={toggles?.map((g) => ({
                   name: g.name,
                   color: g.color,
-                  on: switches[g.key] ?? Boolean(config[g.key]),
+                  on: isOn(g, frame.f),
                   set: (on: boolean) => {
-                    setSwitches((current) => ({ ...current, [g.key]: on }));
                     if (players) show(players, players.main.setVoiceEnabled(g.name, on));
                   },
                 }))}

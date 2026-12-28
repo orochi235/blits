@@ -746,7 +746,10 @@ it('switches a live voice and its ledger mix without replacing the other handles
     expect(muted.handles[0]?.rate).toBe(0.5);
     expect(muted.alone[1]?.x).toBe(0);
     expect(muted.now).toBe(initial.now);
-    expect(p.at(100).alone[1]?.x).toBe(0);
+    expect(muted.on).toEqual([true, false]);
+    // The switch is on the tape: gone before it was made, and made again past it.
+    expect(p.at(100)).toMatchObject({ on: [true, true], alone: [{}, { x: 2 }] });
+    expect(p.at(250)).toMatchObject({ on: [true, false], alone: [{}, { x: 0 }] });
     const unmuted = p.setVoiceEnabled('constant', true);
     expect(unmuted.handles[1]).toBe(initial.handles[1]);
     expect(unmuted.alone[1]?.x).toBe(2);
@@ -842,7 +845,8 @@ it('keeps same-name voices separate and combines only explicitly named tracks', 
     },
     ledger: { subject: (s) => s[0] as string, channels: ['x'] },
   };
-  const tracks = tracksOf(withLedger, {}, 500, 'shared-track-course');
+  const courses = coursesOver(withLedger, {}, 500, 'shared-track-course');
+  const tracks = tracksOf(withLedger, {}, 500, courses);
   expect(tracks.map((track) => track.name)).toEqual(['Accent', 'Accent', 'Accent']);
   expect(new Set(tracks.map((track) => track.key)).size).toBe(3);
 });
@@ -914,7 +918,8 @@ it('uses a scrub placeholder without building a player for an empty scene', () =
       throw new Error('the placeholder needs no subjects');
     },
   };
-  expect(tracksOf(empty, {}, 1000, 'empty-course')).toEqual([
+  const courses = coursesOver(empty, {}, 1000, 'empty-course');
+  expect(tracksOf(empty, {}, 1000, courses)).toEqual([
     { name: '', color: '', at: [0, 1000], weights: [1, 1] },
   ]);
 });
@@ -950,6 +955,311 @@ it('keeps the exact time of a paused debugger seek between sample slots', () => 
     p.at(600);
     mixOf(p).seek(origin + 505);
     expect(p.moved()?.t).toBeCloseTo(505);
+  } finally {
+    p.close();
+  }
+});
+
+const ledgered = (s: Scene<string, Pose, object>): Scene<string, Pose, object> => ({
+  ...s,
+  ledger: { subject: (all) => all[0] as string, channels: ['x'] },
+});
+
+/** A tab hidden from 200 to 600 ms, whose scene rebases as it comes back where `rebased`. */
+const hidingFor = (rebased: boolean, ran?: () => void): Scene<string, Pose, object> => ({
+  ...scene,
+  syncing: (t) => t < 200 || t >= 600,
+  events: () =>
+    rebased
+      ? [
+          {
+            at: 600,
+            replays: true,
+            run: (m) => {
+              m.rebase();
+              ran?.();
+            },
+          },
+        ]
+      : [],
+});
+
+describe('a forward scrub', () => {
+  describe.each([
+    ['one mix', (s: Scene<string, Pose, object>) => s],
+    ['a ledger', ledgered],
+  ])('of %s', (kind, wrap) => {
+    it.each([2, 0.5, 0, -1])('lands where asked at rate %s, and leaves the rate', (rate) => {
+      let runs = 0;
+      const p = new Player(
+        wrap({
+          ...scene,
+          events: () => [{ at: 300, run: (_m, _h, solo) => solo === undefined && runs++ }],
+        }),
+        {},
+        { name: `scrub ${kind} ${rate}`, duration: 1000 },
+      );
+      try {
+        p.at(200);
+        const { clock } = p as unknown as { clock: { rate: number } };
+        clock.rate = rate;
+        const { frame, t } = p.seek(500);
+        expect(t).toBeCloseTo(500);
+        expect(frame.now - p.at(0).now).toBeCloseTo(500);
+        expect(runs).toBe(1);
+        p.seek(200);
+        clock.rate = rate;
+        p.seek(500);
+        expect(p.rate).toBe(rate);
+      } finally {
+        p.close();
+      }
+    });
+
+    it.each([2, 0.5, 0, -1])('crosses a hidden stretch at rate %s', (rate) => {
+      // A mix on a transport cannot rebase it, so no scene with a ledger does.
+      for (const rebased of kind === 'a ledger' ? [false] : [false, true]) {
+        const p = new Player(
+          wrap(hidingFor(rebased)),
+          {},
+          { name: `scrub hidden ${kind} ${rate} ${rebased}`, duration: 1000 },
+        );
+        try {
+          const from = p.at(11 * FRAME).now;
+          const { clock } = p as unknown as { clock: { rate: number } };
+          clock.rate = rate;
+          expect(p.seek(400).frame.hidden).toBe(true);
+          const { frame, t } = p.seek(800);
+          expect(t).toBeCloseTo(800);
+          expect(frame.now - from).toBeCloseTo(rebased ? 200 : 800 - 11 * FRAME);
+          expect(p.rate).toBe(rate);
+        } finally {
+          p.close();
+        }
+      }
+    });
+  });
+
+  it('runs a rebase at the end of a hidden stretch once, and goes on past it', () => {
+    let runs = 0;
+    const p = new Player(
+      hidingFor(true, () => runs++),
+      {},
+      { name: 'scrub past rebase', duration: 1000 },
+    );
+    try {
+      p.at(0);
+      expect(p.at(38 * FRAME).t).toBeCloseTo(38 * FRAME);
+      expect(runs).toBe(1);
+    } finally {
+      p.close();
+    }
+  });
+
+  it('stays at a hold taken before a hidden stretch until it is let go', () => {
+    const p = new Player(hidingFor(false), {}, { name: 'scrub held', duration: 1000 });
+    try {
+      p.at(11 * FRAME);
+      const h = watched()
+        .entries()
+        .find((e) => e.name === 'scrub held')
+        ?.hold();
+      const f = p.at(400);
+      expect(f.t).toBeCloseTo(11 * FRAME);
+      expect(f.hidden).toBe(false);
+      h?.free();
+      expect(p.at(400)).toMatchObject({ hidden: true, t: 24 * FRAME });
+    } finally {
+      p.close();
+    }
+  });
+});
+
+it.each([2, 0.5])('announces the end where the mix reaches it at rate %s', (rate) => {
+  for (const live of [false, true]) {
+    const p = new Player(
+      { ...scene, events: () => [{ at: 300, run: () => {} }] },
+      {},
+      { name: `end at rate ${rate} ${live}`, duration: 1000 },
+    );
+    try {
+      const m = mixOf(p);
+      const from = p.at(0).now;
+      m.rate = rate;
+      if (live) for (let now = 0; m.now - from < 320; now += FRAME) p.sync(now);
+      else p.at(320);
+      const marks = m.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY);
+      const end = marks.filter((k) => k.voice === undefined && k.name === 'end');
+      expect(end).toHaveLength(1);
+      expect(m.time(end[0]?.timestamp ?? Number.NaN) - from).toBeCloseTo(1000);
+    } finally {
+      p.close();
+    }
+  }
+});
+
+it('plays on from a point scrubbed to in a hidden stretch, not counting the pause', () => {
+  for (const played of [false, true]) {
+    const p = new Player(hidingFor(false), {}, { name: `resume hidden ${played}`, duration: 1000 });
+    try {
+      if (played) {
+        p.sync(50_000);
+        p.sync(50_100);
+        p.halt();
+      }
+      expect(p.at(400).hidden).toBe(true);
+      expect(p.sync(90_000).t).toBeCloseTo(400);
+      expect(p.sync(90_100).t).toBeCloseTo(500);
+      const back = p.sync(90_250);
+      expect(back.frame.hidden).toBe(false);
+      expect(back.t).toBeCloseTo(650);
+    } finally {
+      p.close();
+    }
+  }
+});
+
+it('reads the time of the frame it plays back to in a hidden stretch', () => {
+  for (const rebased of [false, true]) {
+    const p = new Player(hidingFor(rebased), {}, { name: `reverse ${rebased}`, duration: 1000 });
+    try {
+      p.sync(5000);
+      let now = 5000;
+      for (; now < 5900; now += FRAME) p.sync(now);
+      p.turn(-1);
+      let last = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < 50; i++) {
+        now += FRAME;
+        const { frame, t } = p.reverse(now);
+        expect(t).toBeGreaterThanOrEqual(frame.t - 1e-3);
+        expect(t).toBeLessThan(frame.t + FRAME + 1e-3);
+        expect(t).toBeLessThanOrEqual(last);
+        last = t;
+      }
+      expect(last).toBeLessThan(200);
+    } finally {
+      p.close();
+    }
+  }
+});
+
+describe('an event the player ran, once the mix goes back before it', () => {
+  const run = (wrap: (s: Scene<string, Pose, object>) => Scene<string, Pose, object>) => {
+    let runs = 0;
+    const p = new Player(
+      wrap({
+        ...scene,
+        voices: () =>
+          scene.voices({}).map((v) => ({ ...v, spec: { ...v.spec, loop: true, weight: 1 } })),
+        events: () => [
+          {
+            at: 300,
+            afterSync: true,
+            run: (_m, handles, solo) => {
+              if (solo === undefined) runs++;
+              const h = handles[0];
+              if (h) h.weight = 0.25;
+            },
+          },
+        ],
+      }),
+      {},
+      { name: 'event branch', duration: 1000 },
+    );
+    p.at(500);
+    expect(runs).toBe(1);
+    return { p, runs: () => runs };
+  };
+  const back = {
+    'the player': (p: Player<string, Pose, object>) => void p.at(100),
+    'a debugger': (p: Player<string, Pose, object>) => {
+      const { clock } = p as unknown as { clock: Mix<string, Pose> };
+      clock.seek(mixOf(p).now - 400);
+      expect(p.moved()?.t).toBeCloseTo(100);
+    },
+  };
+  describe.each([
+    ['one mix', (s: Scene<string, Pose, object>) => s],
+    ['a ledger', ledgered],
+  ])('on %s', (_kind, wrap) => {
+    it.each(Object.entries(back))('is left to the tape where %s sought back', (_by, seek) => {
+      const { p, runs } = run(wrap);
+      try {
+        seek(p);
+        expect(p.at(200).handles[0]?.weight).toBe(1);
+        expect(p.at(500).handles[0]?.weight).toBe(0.25);
+        expect(runs()).toBe(1);
+        expect(ends(p)).toHaveLength(1);
+      } finally {
+        p.close();
+      }
+    });
+
+    it.each(Object.entries(back))('runs again once a call cuts it off: %s', (_by, seek) => {
+      for (const cut of ['write', 'toggle']) {
+        const { p, runs } = run(wrap);
+        try {
+          seek(p);
+          const h = p.at(100).handles[0];
+          if (cut === 'toggle') p.setVoiceEnabled('rise', false);
+          else if (h) h.weight = 0.5;
+          expect(p.at(500).handles[0]?.weight).toBe(0.25);
+          expect(runs()).toBe(2);
+          expect(ends(p)).toHaveLength(1);
+        } finally {
+          p.close();
+        }
+      }
+    });
+  });
+
+  it('is left to the tape by frames that fall between those it was made in', () => {
+    const { p, runs } = run((s) => s);
+    try {
+      p.at(100);
+      p.sync(7000);
+      for (let now = 7000; now <= 7400; now += 7) p.sync(now);
+      expect(runs()).toBe(1);
+      expect(ends(p)).toHaveLength(1);
+    } finally {
+      p.close();
+    }
+  });
+});
+
+it('traces a voice switched off while paused as the frame shows it', () => {
+  const p = new Player(
+    ledgered({ ...scene, record: ({ poses }) => [poses[0]?.x ?? 0] }),
+    {},
+    { name: 'toggle trace', duration: 1000 },
+  );
+  try {
+    const before = p.at(200).history;
+    const f = p.setVoiceEnabled('rise', false);
+    expect(f.poses[0]?.x).toBe(0);
+    expect(f.history).toHaveLength(before.length);
+    expect(f.history.at(-1)).toMatchObject({ t: 200, values: [0] });
+  } finally {
+    p.close();
+  }
+});
+
+it('starts a voice switched off at no weight, and switches it on to the weight it was cued with', () => {
+  const p = new Player(
+    ledgered({
+      ...scene,
+      voices: () => scene.voices({}).map((v) => ({ ...v, spec: { ...v.spec, weight: 0.5 } })),
+    }),
+    {},
+    { name: 'off at first', duration: 1000, off: new Set(['rise']) },
+  );
+  try {
+    expect(p.at(0).on).toEqual([false]);
+    expect(p.at(250)).toMatchObject({ on: [false], poses: [{ x: 0 }], alone: [{ x: 0 }] });
+    const on = p.setVoiceEnabled('rise', true);
+    expect(on.handles[0]?.weight).toBe(0.5);
+    expect(on.poses[0]?.x).toBeCloseTo(0.25, 1);
+    expect(p.at(0)).toMatchObject({ on: [false], poses: [{ x: 0 }] });
   } finally {
     p.close();
   }

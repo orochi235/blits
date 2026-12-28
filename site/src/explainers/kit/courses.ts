@@ -26,7 +26,6 @@ export function coursesOver<I, O, C>(
   config: C,
   duration: number,
   name: string,
-  muted?: ReadonlySet<string>,
 ): Course[] {
   const voices = scene.voices(config);
   if (voices.length === 0) return [];
@@ -68,7 +67,6 @@ export function coursesOver<I, O, C>(
     player.close();
   }
   return voices.map((voice, i) => {
-    if (muted?.has(voice.name)) return { at, weights: at.map(() => 0) };
     let best: { channel: string; values: number[]; range: number } | undefined;
     channels.forEach((c, j) => {
       const row = held(values[i]?.[j], at);
@@ -100,23 +98,23 @@ export function coursesOver<I, O, C>(
 }
 
 /**
- * The timeline's tracks for a run: one per voice, where voices sharing a `track` show as one. `name`
- * names the mixes it samples on.
+ * The timeline's tracks for a run: one per voice, from its course over the run, where voices sharing
+ * a `track` show as one. The voices named in `muted` show at no weight.
  */
 export function tracksOf<I, O, C>(
   scene: Scene<I, O, C>,
   config: C,
   duration: number,
-  name: string,
+  courses: readonly Course[],
   muted?: ReadonlySet<string>,
 ): Track[] {
   const voices = scene.voices(config);
   // A scene that cues its voices from events still needs something to scrub along.
   if (voices.length === 0) return [{ name: '', color: '', at: [0, duration], weights: [1, 1] }];
-  const courses = coursesOver(scene, config, duration, name, muted);
   const byTrack = new Map<string | number, Track>();
   voices.forEach((v, i) => {
-    const course = courses[i] ?? { at: [], weights: [] };
+    const own = courses[i] ?? { at: [], weights: [] };
+    const course = muted?.has(v.name) ? { at: own.at, weights: own.at.map(() => 0) } : own;
     const key = v.spec.track ?? i;
     const id = v.spec.track === undefined ? `voice ${i}` : `track ${v.spec.track}`;
     const held = byTrack.get(key);

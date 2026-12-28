@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { Player } from './kit/player';
+import { FRAME } from './kit/scene';
 import { catchUpScene, hideDuration, hideScene } from './Time';
 
 it('advances only the plain sweep when the tab is hidden right after the first frame', () => {
@@ -48,4 +49,16 @@ it('ticks the catch-up dials once a grid cell when a grid is set', () => {
   };
   expect(read(0)).toBeCloseTo(1.25, 1);
   expect(read(500)).toBeCloseTo(1, 5);
+});
+
+it('scrubs past the return from hiding with one rebase', () => {
+  const config = { hideAt: 2000, hideFor: 2500 };
+  const player = new Player(hideScene(true)(config), config, { duration: 8000, name: 'past hide' });
+  try {
+    player.at(0);
+    expect(player.at(4600).t).toBeCloseTo(4600);
+    expect(player.at(4600).poses[0]?.sweep).toBeCloseTo((2000 - FRAME + 100) / 4000, 1);
+  } finally {
+    player.close();
+  }
 });

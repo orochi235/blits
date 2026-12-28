@@ -270,6 +270,71 @@ describe('where an explainer run stands', () => {
     p.close();
   });
 
+  describe('with a voice switched off partway', () => {
+    const switchable: Scene<string, Pose, object> = {
+      ...sceneWith(),
+      voices: () => [
+        {
+          name: 'steady',
+          color: 'v1',
+          spec: {
+            patch: patch<string, Pose>(500, () => ({ x: 2 }), { writes: ['x'] }),
+            loop: true,
+          },
+        },
+      ],
+      ledger: { subject: (s) => s[0] as string, channels: ['x'] },
+    };
+    /** Plays to 300 of 600 ms, where it switches the voice off. */
+    const switched = (repeat: 'boomerang' | 'loop') => {
+      const p = new Player(switchable, {}, { name: 'playhead-switch', duration: 600 });
+      const head = new Playhead(p, 600);
+      let now = 0;
+      const to = (until: number) => {
+        let f = head.sync(now, repeat).frame;
+        while (now < until) {
+          now += FRAME;
+          f = head.sync(now, repeat).frame;
+          const on = f.on[0];
+          expect([f.poses[0]?.x, f.alone[0]?.x]).toEqual(on ? [2, 2] : [0, 0]);
+        }
+        return f.on[0];
+      };
+      expect(to(300)).toBe(true);
+      expect(p.setVoiceEnabled('steady', false).on).toEqual([false]);
+      return { p, head, to };
+    };
+
+    it.each(['boomerang', 'loop'] as const)(
+      'has it on again before that point on a %s, and off past it',
+      (repeat) => {
+        const { p, to } = switched(repeat);
+        try {
+          expect(to(500)).toBe(false);
+          expect(to(repeat === 'loop' ? 750 : 1050)).toBe(true);
+          expect(to(repeat === 'loop' ? 1100 : 1650)).toBe(false);
+        } finally {
+          p.close();
+        }
+      },
+    );
+
+    it('has a scrub and a debugger go by the tape', () => {
+      const { p, head } = switched('loop');
+      try {
+        expect(head.seek(100)).toMatchObject({ on: [true], poses: [{ x: 2 }] });
+        expect(head.seek(400)).toMatchObject({ on: [false], poses: [{ x: 0 }] });
+        const { clock } = p as unknown as { clock: Mix<string, Pose> };
+        clock.seek(mixOf(p).now - 300);
+        expect(head.moved()).toMatchObject({ on: [true], poses: [{ x: 2 }] });
+        clock.seek(mixOf(p).now + 300);
+        expect(head.moved()).toMatchObject({ on: [false], poses: [{ x: 0 }] });
+      } finally {
+        p.close();
+      }
+    });
+  });
+
   it('hushes the scene when it pauses', () => {
     const heard: boolean[] = [];
     const p = new Player(
