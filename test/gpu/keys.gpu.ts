@@ -328,3 +328,29 @@ test('GPU keys leave narrow or late continuous segments to the CPU', async (devi
     }
   }
 });
+
+test('GPU keys stay below a jump when the eased fraction rounds up', async (device) => {
+  const subject = {};
+  const m = mix<object, { x: number }>(kit({ x: sum() }), { engine: gpu({ device }) });
+  try {
+    m.sync(0);
+    m.cue({
+      patch: keys(1024, [
+        { at: 0.01, delta: { x: 0 } },
+        { at: 0.14, delta: { x: 100 }, ease: { steps: 2 } },
+      ]),
+    });
+    const side = gpuOf(m);
+    side.subjects([subject], () => ({}));
+    side.channel('x');
+    await side.ready;
+    // One f32 below the jump, where the packed segment's quotient is already 0.5.
+    m.sync((Math.fround(0.075) - 2 ** -27) * 1024);
+    const channel = side.channel('x');
+    if (channel === null) throw new Error('expected the GPU step channel');
+    const result = await readBack(device, channel.buffer, channel.offset, 4);
+    close(result[0] as number, m.probe(subject).x, 'phase below the jump');
+  } finally {
+    m.close();
+  }
+});
