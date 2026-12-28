@@ -1,4 +1,5 @@
 declare const scrubber: HTMLInputElement;
+declare function draw(): void;
 
 // ---
 import { kit, mix, sum } from '@msb235/blits';
@@ -43,6 +44,8 @@ function frame(now: number) {
     scrubber.value = String(m.now);
     scrubber.disabled = m.horizon >= latest;
   }
+  // Every frame draws, synced or not, so a seek while the slider is held shows on the next one.
+  draw();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -64,7 +67,6 @@ scrubber.addEventListener('input', () => {
   keyboardScrub = pointer === null;
   paused = true;
   m.seek(Math.max(m.horizon, Number(scrubber.value)));
-  // Draw the new pose here if the animation loop is paused.
 });
 function resume() {
   pointer = null;

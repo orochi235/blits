@@ -78,3 +78,19 @@ it('holds from a seek key that moves nothing until focus leaves, and not on anot
     finish();
   }
 });
+
+it('draws on every frame, held or not, and never from the handler', async () => {
+  const { slider, draw, grab, seek, finish } = await played(1000);
+  try {
+    expect(draw).toHaveBeenCalled();
+    grab();
+    vi.advanceTimersByTime(32);
+    draw.mockClear();
+    seek(Number(slider.max) - 500);
+    expect(draw).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(16);
+    expect(draw).toHaveBeenCalledTimes(1);
+  } finally {
+    finish();
+  }
+});
