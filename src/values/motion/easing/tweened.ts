@@ -16,6 +16,22 @@ export function progress(t: number, at: number, ms: number): number {
   return t < at ? -1 : (t - at) / ms;
 }
 
+/** Whether a tween is at its goal and stays there as its clock advances. */
+export function arrived(
+  u: number,
+  end: number,
+  n: number,
+  x0: ArrayLike<number>,
+  x: number,
+  to: ArrayLike<number>,
+  g: number,
+): boolean {
+  if (u < 0) return false;
+  if (u >= end) return true;
+  for (let i = 0; i < n; i++) if (x0[x + i] !== to[g + i]) return false;
+  return true;
+}
+
 /** The share of a tween's way left to go at `u`: 0 once it has arrived, all of it before it starts. */
 export function left(ease: Curve, u: number): number {
   // Subjects released together share `u`, so a frame reads a bezier once, not once each.

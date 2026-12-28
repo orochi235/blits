@@ -1,5 +1,6 @@
 import { absent } from '../../engine/subject/numbers.js';
 import { lastStepOf } from './easing/easing.js';
+import { arrived, progress } from './easing/tweened.js';
 import { EASED, landsAfter } from './laws/closed.js';
 import { RunFlag, type Segment } from './laws/stretch.js';
 import { type Motions, RunField } from './motions.js';
@@ -14,7 +15,8 @@ export function motionLanded<I>(
   reaches: (subject: I) => boolean,
 ): boolean {
   const { numbers, runs, lawBuf, xs, vs } = motion;
-  const steppedEnd = lawBuf[0] === EASED ? lastStepOf(motion.ease) : 1;
+  const tween = lawBuf[0] === EASED;
+  const end = tween ? lastStepOf(motion.ease) : 1;
   for (let s = 0; s < numbers.size; s++) {
     const subject = numbers.subject(s);
     if (subject === absent) continue;
@@ -31,13 +33,12 @@ export function motionLanded<I>(
       const earlier = motion.playing(s, t);
       if (
         t < earlier.at ||
-        (steppedEnd < 1
-          ? t < earlier.at + earlier.ms * steppedEnd
-          : !motion.evaluateSegment(earlier, t, xs, vs))
-      )
-        return false;
-    } else if (steppedEnd < 1) {
-      if (t < since + (runs[b + RunField.MS] as number) * steppedEnd) return false;
+        !(tween ? tweenArrived(motion, earlier, t, end) : motion.evaluateSegment(earlier, t, xs, vs))
+      ) return false;
+    } else if (tween) {
+      const x = b + RunField.X0;
+      const u = progress(t, since, runs[b + RunField.MS] as number);
+      if (!arrived(u, end, motion.n, runs, x, runs, x + 2 * motion.n)) return false;
     } else if (t < since || !motion.evaluateLatest(s, t, xs, vs)) return false;
   }
   return true;
@@ -50,8 +51,7 @@ export function motionLanded<I>(
 export function freshLanded<I>(motion: Motions<I>, subject: I, t: number): boolean {
   const seg = motion.ahead(subject, t);
   if (seg === undefined || t < seg.at) return false;
-  const steppedEnd = motion.lawBuf[0] === EASED ? lastStepOf(motion.ease) : 1;
-  if (steppedEnd < 1) return t >= seg.at + seg.ms * steppedEnd;
+  if (motion.lawBuf[0] === EASED) return tweenArrived(motion, seg, t, lastStepOf(motion.ease));
   return motion.evaluateSegment(seg, t, motion.xs, motion.vs);
 }
 
@@ -91,11 +91,21 @@ export function freshLandsIn<I>(motion: Motions<I>, subject: I, t: number): numb
   return Number.isNaN(left) ? 0 : left;
 }
 
+function tweenArrived<I>(motion: Motions<I>, seg: Segment, t: number, end: number): boolean {
+  return arrived(progress(t, seg.at, seg.ms), end, motion.n, seg.x0, 0, seg.to, 0);
+}
+
 /** The ms a stretch needs from `t` to land: 0 once it has, NaN where it cannot be told. */
 function segmentLandsIn<I>(motion: Motions<I>, seg: Segment, t: number): number {
   const { lawBuf: law, space, xs, vs, n } = motion;
   if (t < seg.at) return Number.NaN;
-  if (law[0] === EASED) return Math.max(0, seg.at + seg.ms * lastStepOf(motion.ease) - t);
+  if (law[0] === EASED) {
+    const end = lastStepOf(motion.ease);
+    const u = progress(t, seg.at, seg.ms);
+    if (arrived(u, end, n, seg.x0, 0, seg.to, 0)) return 0;
+    const left = seg.at + seg.ms * end - t;
+    return left > 0 ? left : (end - u) * seg.ms;
+  }
   if (space !== null && space.landsAfter === undefined) return Number.NaN;
   if (motion.evaluateSegment(seg, t, xs, vs)) return 0;
   if (space?.landsAfter !== undefined) return space.landsAfter(law, xs, 0, vs, 0, seg.to, 0);
