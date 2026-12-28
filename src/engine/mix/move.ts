@@ -337,21 +337,25 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
         ? nextBackward(voice, startEdge, from, now)
         : Infinity;
       exit = Math.min(forward, backward);
-      if (exit < voice.outAt && voice.out === null && voice.state === 'live') {
-        const back = backward < forward;
+      if (exit < voice.outAt && voice.out === null) {
         voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
-        if (!(back ? voice.freezesBefore : voice.freezesAfter))
+        const forwardFade = voice.freezesAfter ? Infinity : forward;
+        const backwardFade = voice.freezesBefore ? Infinity : backward;
+        const fade = Math.min(forwardFade, backwardFade);
+        if (fade < voice.outAt) {
+          const back = backwardFade < forwardFade;
           beginFade(
             mix,
             voice,
             {
               back,
               ran: true,
-              opening: !back && owner !== null && heading(owner, exit, true) < 0,
+              opening: !back && owner !== null && heading(owner, fade, true) < 0,
               stays: owner !== null && mix.holdsQuiet,
             },
-            exit,
+            fade,
           );
+        }
       }
     }
   }
@@ -365,7 +369,11 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     beginFade(
       mix,
       voice,
-      { over: Number.isNaN(voice.outOver) ? undefined : voice.outOver, authored: voice.outSet },
+      {
+        over: Number.isNaN(voice.outOver) ? undefined : voice.outOver,
+        authored: voice.outSet,
+        deferEnd: true,
+      },
       Math.max(startedAt(voice, now), voice.outAt),
     );
   if (voice.state !== 'pending' && voice.state !== 'done') {

@@ -1248,8 +1248,10 @@ describe('a voice settles the first exit crossed between frames', () => {
   for (const history of [false, true]) {
     for (const kind of [
       'freeze',
+      'freeze before authored fade',
       'authored',
       'fade end',
+      'authored fade through its pass end',
       'owner reverse',
       'owner pause',
       'owner reverse with sibling',
@@ -1267,7 +1269,7 @@ describe('a voice settles the first exit crossed between frames', () => {
             m.cue({ patch: part(1000), owner, loop: true, freeze: 'before' });
           const h = m.cue({
             patch: part(kind === 'authored' ? 1000 : kind.startsWith('owner pause') ? 15 : 100),
-            freeze: kind === 'freeze' ? 'after' : undefined,
+            freeze: kind.startsWith('freeze') ? 'after' : undefined,
             owner,
           });
           const voice = m.cued.find((voice) => voice.id === h.id);
@@ -1282,12 +1284,19 @@ describe('a voice settles the first exit crossed between frames', () => {
             m.sync(to);
           };
           if (kind === 'freeze') frame(50, 150, 290, () => h.ramp(-1, 240));
-          else if (kind === 'authored') {
+          else if (kind === 'freeze before authored fade') {
+            frame(50, 150, 450, () => {
+              h.ramp(-1, 240);
+              h.fade({ at: 400, over: 0 });
+            });
+          } else if (kind === 'authored') {
             frame(100, 200, 450, () => {
               h.ramp(-1, 100);
               h.fade({ at: 400, over: 0 });
             });
           } else if (kind === 'fade end') frame(50, 75, 120, () => h.fade({ over: 20 }));
+          else if (kind === 'authored fade through its pass end')
+            frame(50, 90, 150, () => h.fade({ at: 60, over: 60 }));
           else if (kind.startsWith('owner reverse')) {
             frame(90, 115, 210, () => {
               h.ramp(-1, 80);

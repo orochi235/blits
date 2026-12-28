@@ -293,6 +293,7 @@ export function beginFade<I, O>(
     opening?: boolean;
     stays?: boolean;
     authored?: boolean;
+    deferEnd?: boolean;
     ran?: boolean;
   },
   at?: number,
@@ -344,7 +345,11 @@ export function beginFade<I, O>(
   else mix.lanes?.refill();
   if (voice.out.waking) doze(mix, voice);
   const end = from + over;
-  if (opts.at !== 'rest' && (over === 0 || (opts.authored && mix.sampled >= end))) {
+  if (
+    !opts.deferEnd &&
+    opts.at !== 'rest' &&
+    (over === 0 || (opts.authored && mix.sampled >= end))
+  ) {
     if (opts.stays) stay(mix, voice, end);
     else if (voice.arc !== null) retireArc(mix, voice, end);
     else retire(mix, voice, end);
