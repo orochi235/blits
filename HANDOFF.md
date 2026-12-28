@@ -31,13 +31,17 @@ Branch `filed-todos`, worktree `.worktrees/filed-todos`, not merged and not push
   carried form would spin a spring sent back from a mirrored target, so it is kept only toward a target of the same hand within a
   quarter turn of the last. That is the agent's call, in `docs/decisions.md`; Mike has not seen it.
 
-**The gate was running when this was written.** It is four fleet jobs, through `/private/tmp/claude-501/s/308836548949/scratchpad/gate.sh
-<checks|suite|general|hardening>`, each logged beside it as `gate-<part>.txt`; every `STAGE` line must end in 0. If the scratchpad is
-gone, run the stages again from the branch's head with `onto do --ref`.
+**The gate has run** on this branch: lint, typecheck, bundles, the suite, and the suite without lanes pass. Hardening has four
+failures, and `97015b951`, the commit this branch starts from, fails the same four with the same output:
+
+- `callbacks.test.ts`, "history: seeds 1..60": seed 41, lanes off, is a real defect in `main`. A callback that reads the mix changes a
+  later pose (frame 7, 0.771 against 0.797). Nobody has looked into it.
+- `callbacks.test.ts` seeds 2406 and 2988, and `back.test.ts` scene 3524, are listed as open and now pass. Take them out of `OPEN` and
+  `KNOWN`, once it is known which change fixed them.
 
 **Next:**
-1. Read the four gate logs and fix what fails.
-2. Ask Mike before merging to `main`; a scour fix run lands there on its own, so rebase first. A review pass has not been done.
+1. A review pass of the branch, then ask Mike before merging to `main`; a scour fix run lands there on its own, so rebase first.
+2. Seed 41 and the three stale listings above.
 3. Once merged, rule the three `fixed` with `skulkr defect rule <area> <id> fixed --in <commit>`: they stand as `filed`.
 4. Still to build, roughly in order: the inputs under a weight (`expr` D53), an idle subject's chain (`chain` D23), `muted` on a voice (`kit`
    D102), the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking), and what each placement waits on (`timing`).
