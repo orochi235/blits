@@ -11,7 +11,7 @@ export const enum Flag {
   HIDES_PAST = 16,
   UNSTARTED = 32,
   FINITE = 64,
-  /** Its raw time is NaN: `frozenTime`'s pending voice at rate 0. */
+  /** Its raw clock is missing or its owner has yet to reach its start. */
   NO_CLOCK = 128,
   FADE = 256,
   /** Before its start it holds a frame chosen by the handle or its owner opening. */

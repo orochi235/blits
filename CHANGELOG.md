@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Staggered WebGPU loops hide when their owner takes away their clock.
+
 - WebGPU stand-ins read inherited channel values and accept folded ink poses on color blend channels.
 
 - Pass completion and fades settle in the order their edges were crossed, even when a voice or its owner turns or pauses between syncs.

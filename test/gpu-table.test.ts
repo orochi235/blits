@@ -142,11 +142,11 @@ describe('voice table', () => {
     expect((t.bits[Col.PASS_BASE] as number) | 0).toBe(0);
   });
 
-  it('marks a voice whose clock reads NaN, and sends no NaN', () => {
-    const at = staggered({ loop: true });
+  it.each([Number.NaN, Number.NEGATIVE_INFINITY])('packs a missing clock (%s) as zero', (raw) => {
+    const at = staggered({ loop: true, rate: -1 });
     const { voice } = at(500);
     // `frozenTime`'s pending voice at rate 0 reads its clock as infinity times 0.
-    voice.rawAt = () => Number.NaN;
+    voice.rawAt = () => raw;
     const t = at(600);
     expect((t.bits[Col.FLAGS] as number) & Flag.NO_CLOCK).toBe(Flag.NO_CLOCK);
     expect(t.rows[Col.CLOCK]).toBe(0);

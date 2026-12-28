@@ -154,6 +154,7 @@ function why<I, O>(
     // A clipped base also corrupts an otherwise representable pass reached by subtracting a delay.
     const anchor = delayAnchorOf(answer, voice.duration);
     const raw = voice.rawAt(now, anchor);
+    if (!Number.isFinite(raw)) return staggered(voice);
     const pass = Math.floor(raw / voice.duration);
     const first = voice.beginless ? pass : Math.max(0, pass);
     if (outsidePass(Math.min(first, Math.ceil(voice.passes) - 1))) return PASS_OUT_OF_RANGE;
