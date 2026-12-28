@@ -5,6 +5,7 @@ import {
   COLOR_RULES,
   type ColorRuleSpec,
   DEFAULT_RULES,
+  foldsAlike,
   kitOf,
   type NumberRule,
   type NumberRuleSpec,
@@ -12,7 +13,6 @@ import {
   rulesFor,
   UNBOUNDED,
 } from '@pg/blits/kit';
-import { sameJson } from '@pg/blits/same';
 import { Glyph } from '@pg/widgets/Glyph';
 import {
   type ConfigEntry,
@@ -79,18 +79,19 @@ export function RulesPanel({
   const rules = { ...DEFAULT_RULES, ...comp.rules };
   const kinds = useMemo(() => kindsOf({ ...DEFAULT_RULES, ...comp.rules }), [comp.rules]);
   const set = <K extends keyof Rules>(ch: K, spec: Rules[K]) => {
-    if (sameJson(spec, rules[ch])) return;
+    if (foldsAlike(ch, spec, rules[ch])) return;
     const next = withKey(
       comp.rules ?? {},
       ch,
-      sameJson(spec, DEFAULT_RULES[ch]) ? undefined : spec,
+      foldsAlike(ch, spec, DEFAULT_RULES[ch]) ? undefined : spec,
     );
     onChange(withKey(comp, 'rules', Object.keys(next).length > 0 ? next : undefined));
   };
   const reset = useLatest(() => onChange(withKey(comp, 'rules', undefined)));
   // biome-ignore lint/correctness/useExhaustiveDependencies: the reset is read through its ref
   const schema = useMemo(() => rulesSchema(reset), []);
-  const config: Record<string, unknown> = { changed: comp.rules !== undefined };
+  const changed = (ch: keyof Rules) => !foldsAlike(ch, rules[ch], DEFAULT_RULES[ch]);
+  const config: Record<string, unknown> = { changed: CHANNELS.some(changed) };
   for (const ch of CHANNELS) {
     if (ch === 'color') continue;
     const spec = rules[ch];
@@ -113,7 +114,7 @@ export function RulesPanel({
     />
   );
   const back = (ch: keyof Rules) => (
-    <span className={sameJson(rules[ch], DEFAULT_RULES[ch]) ? r.idle : undefined}>
+    <span className={changed(ch) ? undefined : r.idle}>
       <Button
         iconOnly
         variant="ghost"
@@ -134,7 +135,7 @@ export function RulesPanel({
       const options = rulesFor(ch);
       const kind = kinds[ch].kind ?? 'custom';
       return (
-        <RowScope changed={!sameJson(spec, DEFAULT_RULES[ch])}>
+        <RowScope changed={changed(ch)}>
           <PropertyRow
             group
             layout="inline"
@@ -210,7 +211,7 @@ export function RulesPanel({
   const colorRow: LeafRenderer = () => {
     const spec: ColorRuleSpec = rules.color;
     return (
-      <RowScope changed={!sameJson(spec, DEFAULT_RULES.color)}>
+      <RowScope changed={changed('color')}>
         <PropertyRow group layout="inline" label="color">
           <span className={r.controls}>
             {select('color rule', spec.rule, COLOR_RULES, (v) =>

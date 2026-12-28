@@ -37,6 +37,26 @@ it('does not submit a reset for a rule already at its default', () => {
   expect(onChange).not.toHaveBeenCalled();
 });
 
+it.each([
+  ['opacity', { rule: 'mul', bounds: [0, 1], type: 'numeric' }],
+  ['color', { rule: 'replace', type: 'ink', note: 'hue' }],
+])('shows a loaded %s rule that folds as the default as unchanged', (ch, rule) => {
+  const c = load({ ...comp([]), rules: { [ch]: rule } });
+  if (!c) throw new Error('missing composition');
+  const onChange = vi.fn();
+  const host = show(createElement(RulesPanel, { comp: c, onChange }));
+  const reset = host.querySelector<HTMLButtonElement>(`[aria-label="default ${ch} rule"]`);
+  // A row at its default hides its reset, as those of the channels the file leaves out do.
+  const other = host.querySelector('[aria-label="default scale rule"]');
+  expect(reset?.parentElement?.className).toBe(other?.parentElement?.className);
+  act(() => reset?.click());
+  expect(onChange).not.toHaveBeenCalled();
+  const all = [...host.querySelectorAll('button')].find((b) =>
+    b.textContent?.includes("all to blits' defaults"),
+  );
+  expect(all?.disabled).toBe(true);
+});
+
 it('renders both numeric bounds from a loaded rule carrying extra metadata', () => {
   const c = load({
     ...comp([]),
