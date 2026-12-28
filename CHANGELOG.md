@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Nested anchored fades subtract each inherited opening hold only once.
+
 - A nested ramp dates crossings in mix-time order when an owner above it reverses.
 
 - Timing queries and booked calls can reach the exact endpoint of a ramp to rest after intermediate syncs.

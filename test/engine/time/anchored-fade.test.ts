@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstUnder, nextReach } from '../../../src/engine/time/map.js';
+import { firstUnder, nextReach, ownerRead } from '../../../src/engine/time/map.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import { mixerOf } from '../../../src/gpu/engine.js';
 import { type Handle, kit, type Mix, mix, patch, sum } from '../../../src/index.js';
@@ -100,4 +100,27 @@ it.each([
     Pose
   >;
   expect(nextReach(voice, 0)).toBeCloseTo(at);
+});
+
+it.each([0, 1, 2])('subtracts an inherited anchor hold once with %s extra owners', (depth) => {
+  const m: M = mix(K);
+  m.sync(0);
+  const root = m.owns({
+    remap: {
+      window: [0, 400],
+      length: 400,
+      curve: (u) => (u < 0.25 ? u : u < 0.75 ? 0.25 : 3 * u - 2),
+    },
+  });
+  let owner = m.owns({ owner: root, start: 100, name: 'held0' });
+  const held = mixerOf(m).cued.find((v) => v.spec.name === 'held0');
+  if (held === undefined) throw new Error('missing held owner');
+  held.startFloor = 200;
+  for (let i = 0; i < depth; i++) owner = m.owns({ owner, name: `held${i + 1}` });
+  m.sync(200);
+  const voice = mixerOf(m).cued.find((v) => v.spec.name === `held${depth}`) as unknown as Voice<
+    object,
+    Pose
+  >;
+  expect(ownerRead(voice, 150)).toBeCloseTo(-50);
 });

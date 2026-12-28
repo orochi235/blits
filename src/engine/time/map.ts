@@ -805,10 +805,10 @@ function datedOn<I, O>(
 }
 
 /** The latest mix time an anchor holds a voice, or one of its owners, to; -Infinity for none. */
-function floorOf<I, O>(voice: Voice<I, O>): number {
+function floorOf<I, O>(voice: Voice<I, O>, by = Infinity): number {
   let floor = Number.NEGATIVE_INFINITY;
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner)
-    if (v.startFloor > floor) floor = v.startFloor;
+    if (v.startFloor <= by && v.startFloor > floor) floor = v.startFloor;
   return floor;
 }
 
@@ -837,17 +837,23 @@ function datedFrom<I, O>(
  * reads on as well.
  */
 export function ownerRead<I, O>(owner: Voice<I, O>, at: number): number {
+  return readBeforeOpening(owner, at, Infinity);
+}
+
+function readBeforeOpening<I, O>(owner: Voice<I, O>, at: number, by: number): number {
   const above = owner.owner;
   const opened = openedAt(owner);
   let then = at;
   if (at < opened) {
-    const floor = floorOf(owner);
+    const floor = floorOf(owner, by);
     const read = at < floor ? elapsedAt(owner, floor, true) : Number.NEGATIVE_INFINITY;
-    // A clock an anchor held it on had stood still until then.
-    if (read > Number.NEGATIVE_INFINITY)
-      then -= Math.max(0, floor - datedOn(owner, read, floor, BEFORE));
+    // Once removed, an inherited hold is past the dates that owners above may compensate for.
+    if (read > Number.NEGATIVE_INFINITY) {
+      by = datedOn(owner, read, floor, BEFORE);
+      then -= Math.max(0, floor - by);
+    }
   }
-  const t = above === null ? then : ownerRead(above, then);
+  const t = above === null ? then : readBeforeOpening(above, then, by);
   const clock =
     at < opened
       ? clockAt(owner, above === null ? opened : ownerReadingAt(above, opened, true), opened, true)
