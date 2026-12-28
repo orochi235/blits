@@ -10,6 +10,18 @@ import { coverWgsl } from '../wgsl/channels.js';
 import { lawOf, releaseLowAt } from '../wgsl/closed.js';
 import { widthOf } from './keys.js';
 
+/** Reads the split anchor and release times before evaluating a motion row. */
+export function motionClock(form: Form, axes: number): string[] {
+  return [
+    'let motion_flags = u32(persub[r + 1u]);',
+    `let second = (motion_flags & ${SECOND}u) != 0u;`,
+    `let t = select(values[k], values[k + ${SECOND_TIME}u], second);`,
+    `let t_low = select(values[k + ${TIME_LOW}u], values[k + ${SECOND_LOW}u], second);`,
+    `let from_release = blits_diff(vec2f(t, t_low), vec2f(persub[r], persub[r + ${releaseLowAt(form, axes)}u]), motion_flags);`,
+    'let elapsed = blits_diff(from_release, lag, motion_flags);',
+  ];
+}
+
 /**
  * One runner per law form, axis count and channel written, with both anchor times at fixed offsets.
  */
@@ -29,13 +41,7 @@ function motionRunner(
       wgsl: [
         'let k = blits_base;',
         'let r = blits_sub;',
-        'let motion_flags = u32(persub[r + 1u]);',
-        `let second = (motion_flags & ${SECOND}u) != 0u;`,
-        `let t = select(values[k], values[k + ${SECOND_TIME}u], second);`,
-        `let t_low = select(values[k + ${TIME_LOW}u], values[k + ${SECOND_LOW}u], second);`,
-        `let from_release = blits_diff(vec2f(t, t_low), vec2f(persub[r], persub[r + ${releaseLowAt(form, axes)}u]), motion_flags);`,
-        'let elapsed = blits_diff(from_release, lag, motion_flags);',
-
+        ...motionClock(form, axes),
         `var x: array<f32, ${axes}>;`,
         c.body,
         covers?.body ?? '',
@@ -84,6 +90,15 @@ export function motionPack(patch: object, channels: ChannelLookup): Packed | und
     if ('why' in data) return data;
     curve = data;
   }
+  return {
+    runner: motionRunner(channels, form, made.code, axes, name, code.coverage),
+    values: motionValues(law, curve),
+    perSubject: { motions },
+  };
+}
+
+/** The packed motion law, anchor clocks and any easing curve and point residuals. */
+export function motionValues(law: ArrayLike<number>, curve: readonly number[]): Float32Array {
   const pointLows: number[] = [];
   if (curve[0] === CURVES.points) {
     const points = (curve[1] as number) + (curve[3] as number) * 65536;
@@ -92,18 +107,5 @@ export function motionPack(patch: object, channels: ChannelLookup): Packed | und
       pointLows.push(x - Math.fround(x));
     }
   }
-  const values = Float32Array.from([
-    0,
-    ...Array.from(law).slice(1),
-    0,
-    0,
-    0,
-    ...curve,
-    ...pointLows,
-  ]);
-  return {
-    runner: motionRunner(channels, form, made.code, axes, name, code.coverage),
-    values,
-    perSubject: { motions },
-  };
+  return Float32Array.from([0, ...Array.from(law).slice(1), 0, 0, 0, ...curve, ...pointLows]);
 }

@@ -135,7 +135,7 @@ test('blits_clock matches before, shownTime, phaseAt, passAt and phaseBefore', a
     4,
     `let c = blits_clock(ins[b], 0.0, 0.0, bitcast<u32>(ins[b + 1u]), ins[b + 2u], ins[b + 7u], ins[b + 3u], ins[b + 8u], ins[b + 4u], ins[b + 9u], bitcast<i32>(ins[b + 5u]), bitcast<i32>(ins[b + 6u]));
   outs[o] = select(0.0, 1.0, c.shows);
-  outs[o + 1u] = c.elapsed;
+  outs[o + 1u] = c.elapsed.x;
   outs[o + 2u] = c.phase;
   outs[o + 3u] = bitcast<f32>(c.pass_index);`,
     new Float32Array(4),
