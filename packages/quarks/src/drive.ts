@@ -1,7 +1,7 @@
 import type { Kit, Mix } from '@msb235/blits';
 import { type EmissionState, Matrix4, ParticleSystem } from 'three.quarks';
 import { Authored, birthing } from './authored.js';
-import { drainers, register, unregister, wholeCount } from './bursts.js';
+import { deliver, type Routed, register, unregister, wholeCount } from './bursts.js';
 import { Carry, Sum } from './carry.js';
 import type { Emission } from './channels.js';
 import { type Emitter, type Host, type Source, wire } from './source.js';
@@ -96,6 +96,8 @@ interface Bound<O> {
   carry: Carry | Sum;
   /** Particles `burst` owes on the next write. */
   extra: number;
+  /** Bursts patches sent, owed on the next write. Apart from `extra`, as a seek back takes them back. */
+  inbox: Routed[];
 }
 
 export function drive<I, O>(
@@ -206,6 +208,7 @@ export function drive<I, O>(
         pose: {} as O,
         carry: opts.carry === 'float' ? new Sum() : new Carry(),
         extra: 0,
+        inbox: [],
       });
     },
 
@@ -261,6 +264,7 @@ export function drive<I, O>(
           pending.set(subject, { binding: b, count: b.extra });
           b.extra = 0;
         }
+        let lost: Bound<O>[] | undefined;
         for (const [subject, frame] of pending) {
           const b = frame.binding;
           if (bound.get(subject) !== b) {
@@ -275,28 +279,23 @@ export function drive<I, O>(
             frame.count += b.carry.take();
           } catch (error) {
             pending.delete(subject);
+            lost ??= [];
+            lost.push(b);
             fail(error);
           }
         }
         if (tag !== undefined) {
-          const others = drainers(mix, tag);
-          for (const sent of mix.drain<Burst | null>(tag)) {
-            const n = wholeCount(sent.event?.count);
-            if (n === 0) continue;
-            const frame = pending.get(sent.subject);
-            const current = bound.get(sent.subject);
-            if (current !== undefined) {
-              if (frame?.binding === current) frame.count += n;
-              else current.extra += n;
-            }
-            for (const other of others ?? []) {
-              if (other === bound) continue;
-              const o = other.get(sent.subject);
-              if (o !== undefined) o.extra += n;
-            }
-          }
+          const sent = mix.drain<Burst | null>(tag);
+          if (sent.length > 0) deliver(mix, tag, sent);
+          // An attachment made during this write has a frame of its own to come, so it keeps its bursts.
+          if (lost !== undefined) for (const b of lost) b.inbox = [];
         }
-        for (const [subject, { binding: b, count }] of pending) {
+        for (const [subject, { binding: b, count: owed }] of pending) {
+          let count = owed;
+          if (b.inbox.length > 0) {
+            for (const routed of b.inbox) count += routed.count;
+            b.inbox = [];
+          }
           if (count <= 0 || bound.get(subject) !== b) continue;
           const before = b.system.particleNum;
           try {
