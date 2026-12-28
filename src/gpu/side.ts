@@ -100,14 +100,14 @@ export class GpuSide<I> {
     );
     this.buffers = new Buffers(device, (list) => this.off || list !== this.list);
     this.readback = new Readback(device);
-    // Before `reads` follows a seek back, as it reads the answers made again.
-    const answering = mix.onSeek((s) => {
-      if (s.back) {
-        this.answers.detach();
-        this.answers.back(s.frame);
-      }
-    });
-    const reading = this.reads.follow(mix, () => this.answers);
+    const back = (at: number, seq: number) => {
+      this.readback.forget();
+      this.answers.detach();
+      this.answers.back(seq);
+      this.met.back(seq);
+      this.reads.back(mix, at, seq, this.answers);
+    };
+    mix.gpuBack = back;
     const delayed = (voice: Voice<I, unknown>) => {
       const named = voice.named;
       if (named?.ordered == null || !named.finite || this.list.length !== named.size) return;
@@ -127,8 +127,7 @@ export class GpuSide<I> {
     const folds = () => this.list;
     mix.folds = folds;
     this.unfollow = () => {
-      answering();
-      reading();
+      if (mix.gpuBack === back) mix.gpuBack = null;
       if (mix.delayed === delayed) mix.delayed = null;
       if (mix.unseen === unseen) mix.unseen = null;
       if (mix.folds === folds) mix.folds = null;
@@ -208,7 +207,7 @@ export class GpuSide<I> {
     this.answers.register(this.list);
     this.met.relist(was, this.list);
     this.timings.clear();
-    this.readback.forget();
+    this.readback.forget(true);
     this.why.clear();
   }
 
@@ -232,10 +231,11 @@ export class GpuSide<I> {
    * change, drop or touch starts a frame; with several folds in one, the last counts. With no new
    * frame since, the same `GpuRead` again. Only where no fold from the previous frame can be
    * copied does it wait on the current fold: after `subjects()`, after a frame that folded nothing,
-   * and at a channel's first read once this frame has folded. Only channels read since the last
-   * frame are copied. Where the GPU falls behind, a frame's copy is skipped and the read gives an
-   * older one, its `timestamp` saying which. A read waiting across `subjects()` keeps its fold's
-   * list, in `GpuRead.subjects`. Resolves `null`, never rejecting, wherever `channel(name)` is
+   * after a backward seek, or at a channel's first read once this frame has folded. Reading a
+   * channel keeps requesting copies through control changes until the next sync. Where the GPU falls behind, a frame's copy is skipped and the read gives an
+   * older one, its `timestamp` saying which. A read with no copy waits for staging, even across
+   * `subjects()`. If another fold overwrites the output first, it reads that fold's values and
+   * list, or resolves null if that fold has no output for the channel. Resolves `null`, never rejecting, wherever `channel(name)` is
    * null, and for reads still waiting at `close()` or device loss, though on a real loss a map that
    * settles with zeros first may not. When `into` fits, `values` uses its storage. An `into`
    * longer than the result returns an exact-length view on the same buffer. Keep passing the
@@ -250,7 +250,7 @@ export class GpuSide<I> {
       this.refresh();
       if (!this.outputs.has(name)) return Promise.resolve(null);
       this.readback.want(name);
-      return this.readback.read(name, this.mix.frame, this.mix.seq, into);
+      return this.readback.read(name, this.mix.frame, into);
     } catch {
       return Promise.resolve(null);
     }
@@ -302,6 +302,7 @@ export class GpuSide<I> {
       this.readback.turn(this.mix.frame, this.mix.seq);
       this.waiting = false;
       this.answers.checkCandidates();
+      this.why.begin();
       for (let rebuilds = 0; this.dispatch() === 'relist'; rebuilds++) {
         if (rebuilds === 7) throw new Error('blits: GPU subjects kept changing during the fold');
         this.frame = this.mix.frame;
@@ -309,7 +310,10 @@ export class GpuSide<I> {
         this.clearFold();
         this.why.clear();
       }
+      this.why.finish(!this.off);
     } catch (error) {
+      this.why.finish(false);
+      this.readback.discardSource();
       this.frame = Number.NaN;
       this.stale = true;
       throw error;
@@ -521,6 +525,7 @@ export class GpuSide<I> {
         timings: this.timings,
         reads: this.reads,
         hosted: this.hosted,
+        stackWarnings: this.stackWarnings,
       },
       this.outputs,
     );
@@ -539,7 +544,7 @@ export class GpuSide<I> {
     this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list });
     const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
     const met = silent.length === 0 ? folded : [...folded, ...silent];
-    this.reads.commit(met);
+    this.reads.commit(met, mix, this.answers);
     for (const voice of met) this.answers.install(voice);
     this.met.mark(met);
     this.stale = false;

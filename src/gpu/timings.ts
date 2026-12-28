@@ -18,6 +18,8 @@ export interface TimingSlot {
   readonly delayAnchor: number;
   /** Low parts of the packed delays, by the same level. */
   readonly delayError: number;
+  /** Absolute lag levels, sharing `delays` when there is no rebase. */
+  readonly lags: number;
   readonly mask: number;
   /** Its fade-in origins, less `anchor`, laid as `delays` are. */
   readonly shown: number;
@@ -48,11 +50,12 @@ export function fadeCurve<I>(
  * f32s a voice's timing block takes: a delay per level, its reach mask where some registered
  * subject is not reached, a fade-in origin per level where it `fades` in, and each subject's level.
  */
-export function sizeOf(answer: Answer, fades: boolean): number {
+export function sizeOf(answer: Answer, fades: boolean, duration: number): number {
   const { delays, reach } = answer;
   const levels = delays === null ? null : levelsOf(delays);
   const k = levels?.values.length ?? 0;
-  return 2 * k + (reach?.length ?? 0) + (fades ? k : 0) + codeWords(levels);
+  const absolute = levels !== null && delayAnchorOf(answer, duration) !== 0;
+  return (absolute ? 3 : 2) * k + (reach?.length ?? 0) + (fades ? k : 0) + codeWords(levels);
 }
 
 /** u32s a block's level codes take. */
@@ -99,6 +102,7 @@ class Block {
   /** The voice's `seeks` when this was made: a seek puts its records back, which origins follow. */
   readonly seeks: number;
   private readonly delayAnchor: number;
+  private readonly lags: number;
 
   constructor(
     mix: Mixer<unknown, unknown>,
@@ -113,13 +117,18 @@ class Block {
     this.levels = levels;
     const k = levels?.values.length ?? 0;
     const words = reach?.length ?? 0;
-    this.data = new Float32Array(2 * k + words + (fades ? k : 0));
     this.delayAnchor = levels === null ? 0 : delayAnchorOf(answer, voice.duration);
+    const end = 2 * k + words + (fades ? k : 0);
+    // Authored lag must round from the original delay. Letting WGSL reconstruct it from
+    // the rebased parts can round twice, even with compensated arithmetic.
+    this.lags = this.delayAnchor === 0 ? 0 : end;
+    this.data = new Float32Array(end + (this.lags === 0 ? 0 : k));
     if (levels !== null)
       for (let l = 0; l < k; l++) {
         const delay = (levels.values[l] as number) - this.delayAnchor;
         this.data[l] = delay;
         this.data[k + words + l] = delay - (this.data[l] as number);
+        if (this.lags !== 0) this.data[this.lags + l] = levels.values[l] as number;
       }
     if (reach !== null) new Uint32Array(this.data.buffer).set(reach, k);
     this.at = levels !== null && fades ? 2 * k + words : -1;
@@ -198,6 +207,7 @@ class Block {
       delays: levels !== null ? offset : NONE,
       delayAnchor: this.delayAnchor,
       delayError: levels === null ? NONE : offset + k + (this.answer.reach?.length ?? 0),
+      lags: levels === null ? NONE : offset + this.lags,
       mask: this.answer.reach !== null ? offset + k : NONE,
       shown: this.at >= 0 ? offset + this.at : NONE,
       codes: levels?.codes == null ? NONE : offset + data.length,
@@ -216,7 +226,7 @@ class Block {
 
   /** The origins' range in `data`, in f32s. */
   get range(): [number, number] {
-    return [this.at, this.data.length];
+    return [this.at, this.lags === 0 ? this.data.length : this.lags];
   }
 
   /**

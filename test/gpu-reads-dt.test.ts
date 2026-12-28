@@ -6,7 +6,7 @@ import { Answers } from '../src/gpu/answers.js';
 import { gpu, gpuOf, mixerOf } from '../src/gpu/engine.js';
 import { Met } from '../src/gpu/met.js';
 import { Reads } from '../src/gpu/reads.js';
-import { type MixOptions, mix, patch, type VoiceSpec } from '../src/index.js';
+import { keys, type MixOptions, mix, patch, type VoiceSpec } from '../src/index.js';
 import type { Signal } from '../src/types.js';
 import { fakeDevice } from './gpu-device.js';
 import { type C, K, type P, wave } from './gpu-fixtures.js';
@@ -34,12 +34,16 @@ function both(opts: MixOptions, spec: Partial<VoiceSpec<C, P>> = {}, at = 0) {
   answers.register(FOUR);
   const voice = mixer.cued.find((v) => v.holding === null) as Voice<C, unknown>;
   const reads = new Reads<C>();
-  new Met(
+  const met = new Met(
     mixer,
     () => answers,
     (row) => reads.drop(FOUR[row] as C, row, mixer),
   );
-  reads.follow(mixer, () => answers);
+  mixer.gpuBack = (at, seq) => {
+    answers.back(seq);
+    met.back(seq);
+    reads.back(mixer, at, seq, answers);
+  };
   let list = FOUR;
   const frame = (read = true, probe = read) => {
     seen.cpu.clear();
@@ -48,13 +52,13 @@ function both(opts: MixOptions, spec: Partial<VoiceSpec<C, P>> = {}, at = 0) {
     if (probe) for (const c of FOUR) m.probe(c);
     if (!read) {
       reads.read(mixer, [], list, answers);
-      reads.commit([]);
+      reads.commit([], mixer, answers);
       return null;
     }
     side = 'gpu';
     const voices = mixer.cued.includes(voice) ? [voice] : [];
     reads.read(mixer, voices, list, answers);
-    reads.commit(voices);
+    reads.commit(voices, mixer, answers);
     return {
       cpu: FOUR.map((c) => seen.cpu.get(c.x) ?? null),
       gpu: FOUR.map((c) => seen.gpu.get(c.x) ?? null),
@@ -352,37 +356,47 @@ it('imports the CPU clock of a subject added to an active GPU voice', () => {
   expect(frame(true, false)?.gpu.slice(0, 2)).toEqual([40, 20]);
 });
 
-it('hands later GPU weight samples back to an existing CPU record', async () => {
-  const d = fakeDevice();
-  const m = mix<C, P>(K, { engine: gpu(d), lanes: false });
-  const side = gpuOf(m);
-  const cell = FOUR[0] as C;
-  let dt = Number.NaN;
-  m.sync(0);
-  m.cue({
-    patch: wave,
-    loop: true,
-    weight: (_cell, s) => {
-      dt = s.dt;
-      return 1;
-    },
-  });
-  side.subjects([cell], () => ({}));
-  m.sync(20);
-  m.probe(cell);
-  side.channel('y');
-  await side.ready;
-  for (const t of [40, 60]) {
-    m.sync(t);
-    expect(side.channel('y')).not.toBeNull();
-  }
-  m.sync(80);
-  m.cue({ patch: patch<C, P>(1000, () => ({ y: 0 }), { writes: ['y'] }) });
-  expect(side.channel('y')).toBeNull();
-  m.probe(cell);
-  expect(dt).toBe(20);
-  m.close();
-});
+it.each(['playing', 'newer GPU step', 'newer CPU step'] as const)(
+  'keeps the latest CPU or GPU sample clock: %s',
+  async (clock) => {
+    const d = fakeDevice();
+    const m = mix<C, P>(K, { engine: gpu(d), lanes: false, history: { ms: 1000, tape } });
+    const side = gpuOf(m);
+    const cell = FOUR[0] as C;
+    let dt = Number.NaN;
+    m.sync(0);
+    m.cue({
+      patch: wave,
+      loop: true,
+      weight: (_cell, s) => {
+        dt = s.dt;
+        return 1;
+      },
+    });
+    side.subjects([cell], () => ({}));
+    m.sync(20);
+    m.probe(cell);
+    side.channel('y');
+    await side.ready;
+    for (const t of [40, 60]) {
+      m.sync(t);
+      expect(side.channel('y')).not.toBeNull();
+    }
+    if (clock === 'newer CPU step') {
+      m.sync(70);
+      m.probe(cell);
+    }
+    m.sync(80);
+    if (clock === 'newer CPU step') m.probe(cell);
+    if (clock === 'newer GPU step') expect(side.channel('y')).not.toBeNull();
+    if (clock !== 'playing') m.seek(75);
+    m.cue({ patch: patch<C, P>(1000, () => ({ y: 0 }), { writes: ['y'] }) });
+    expect(side.channel('y')).toBeNull();
+    m.probe(cell);
+    expect(dt).toBe({ playing: 20, 'newer GPU step': 15, 'newer CPU step': 5 }[clock]);
+    m.close();
+  },
+);
 
 it('releases retired weights before an equally sized replacement commits', () => {
   const { m, h, frame, reads, voice } = both({});
@@ -397,4 +411,114 @@ it('releases retired weights before an equally sized replacement commits', () =>
   reads.read(mixer, mixer.cued, FOUR, answers);
   expect(reads.sample(voice, 0)).toBeUndefined();
   m.close();
+});
+
+it.each(['seek', 'wake', 'seek again'] as const)(
+  'restores the sampled GPU clock for a %s listener',
+  async (event) => {
+    const d = fakeDevice();
+    const m = mix<C, P>(K, { engine: gpu(d), history: { ms: 1000, tape }, grid: 100 });
+    const side = gpuOf(m);
+    let dt = Number.NaN;
+    side.subjects([FOUR[0] as C], () => ({}));
+    m.sync(0);
+    m.cue({
+      patch: wave,
+      loop: true,
+      weight: (_cell, s) => {
+        dt = s.dt;
+        return 1;
+      },
+    });
+    side.channel('y');
+    await side.ready;
+    for (const t of [100, 200, 300, 400]) {
+      m.sync(t);
+      if (t >= 300) expect(side.channel('y')).not.toBeNull();
+    }
+    let soughtDt = Number.NaN;
+    const read = () => {
+      side.channel('y');
+      soughtDt = dt;
+    };
+    if (event === 'wake') m.onWake(read);
+    else
+      mixerOf(m).transport.onSeek((s) => {
+        if (!s.back) return;
+        if (event === 'seek again') m.seek(350);
+        read();
+      });
+    m.seek(250);
+    expect(soughtDt).toBe(event === 'seek again' ? 100 : 0);
+    if (event !== 'seek again') {
+      m.sync(450);
+      side.channel('y');
+      expect(dt).toBe(100);
+    }
+  },
+);
+
+it('counts from since when seeking between a drop and the next GPU read', () => {
+  const { m, frame } = both(
+    { lanes: false, history: { ms: 500, tape } },
+    {
+      stagger: (c) => c.x * 5,
+    },
+  );
+  for (const at of [20, 40]) {
+    m.sync(at);
+    frame(true, false);
+  }
+  m.sync(50);
+  m.drop(FOUR[1] as C);
+  m.sync(55);
+  for (const at of [60, 70]) {
+    m.sync(at);
+    frame(true, false);
+  }
+  m.seek(55);
+  expect(frame(true, false)?.gpu[1]).toBe(50);
+});
+
+it('resumes GPU weight from the last lane sample each subject actually read', () => {
+  const { m, frame } = both(
+    { lanes: true },
+    {
+      patch: keys<C, P>(1000, [{ at: 0, delta: { y: 1 } }]),
+    },
+  );
+  m.sync(20);
+  m.pull(FOUR, { y: new Float64Array(FOUR.length) });
+  m.sync(30);
+  m.probe(FOUR[1] as C);
+  m.sync(40);
+  expect(frame(true, false)?.gpu.slice(0, 2)).toEqual([20, 10]);
+});
+
+it('keeps the first post-drop CPU probe fresh when sought before it', () => {
+  let dt = Number.NaN;
+  const { m, frame } = both(
+    { lanes: false, history: { ms: 500, tape } },
+    {
+      stagger: (c) => c.x * 5,
+      weight: (c, s) => {
+        if (c.x === 1) dt = s.dt;
+        return 1;
+      },
+    },
+  );
+  for (const at of [20, 40]) {
+    m.sync(at);
+    frame(false, true);
+  }
+  m.sync(50);
+  m.drop(FOUR[1] as C);
+  m.sync(55);
+  for (const at of [60, 70]) {
+    m.sync(at);
+    frame(false, true);
+  }
+  m.seek(55);
+  m.probe(FOUR[1] as C);
+  expect(dt).toBe(50);
 });

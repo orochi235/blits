@@ -45,8 +45,8 @@ export enum Col {
   WEIGHTS = 20,
   /** Its timing block's level per subject, two u16s to a u32; NONE where each subject is its own. */
   CODES = 21,
-  /** Added back to a shader’s `lag` to count from delay zero. */
-  DELAY_ANCHOR = 22,
+  /** The delay levels as a shader's absolute lag. */
+  LAGS = 22,
   DELAY_ERROR = 23,
   CLOCK_ERROR = 24,
   GAIN = 25,

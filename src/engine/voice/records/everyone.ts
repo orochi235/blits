@@ -1,6 +1,7 @@
 import type { Channel } from '../../../types.js';
 import { numericOf } from '../../fold/channels.js';
 import { detour } from '../../fold/roles/roster.js';
+import { confirmedAt, readTime } from '../../fold/weigh.js';
 import { clearBit, hasBit, setBit } from '../../lanes/subjects/bits.js';
 import { grown } from '../../lanes/subjects/grow.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -136,16 +137,23 @@ const enum Stamp {
 /** A subject's CPU clock without borrowing or moving the voice's shared record. */
 export function clockOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) {
   const rec = voice.subjects.get(subject);
-  if (rec !== undefined) return rec;
+  if (rec !== undefined) {
+    if (!rec.provisional) return rec;
+    return { probed: readTime(mix, rec, subject), stepped: rec.stepped, reaches: rec.reaches };
+  }
   const stamps = voice.stamps;
   if (stamps === null) return undefined;
   const slot = slotOf(mix, subject);
   if (slot < 0 || slot * Stamp.SIZE >= stamps.length) return undefined;
   const at = slot * Stamp.SIZE;
   const probed = stamps[at + Stamp.PROBED] as number;
-  return Number.isNaN(probed)
-    ? undefined
-    : { probed, stepped: stamps[at + Stamp.STEPPED] as number, reaches: true };
+  if (Number.isNaN(probed)) return undefined;
+  const stepped = stamps[at + Stamp.STEPPED] as number;
+  return {
+    probed: stamps[at + Stamp.PROVISIONAL] === 1 ? confirmedAt(mix, slot, probed, stepped) : probed,
+    stepped,
+    reaches: true,
+  };
 }
 
 /**

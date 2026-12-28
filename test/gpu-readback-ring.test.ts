@@ -33,7 +33,7 @@ function ring() {
     d.fill(out, (a) => {
       for (let j = 0; j < a.length; j++) a[j] = base + j;
     });
-  const read = (name: string, frame: number) => r.read(name, frame, frame);
+  const read = (name: string, frame: number) => r.read(name, frame);
   return { d, r, out, fold, fill, read };
 }
 
@@ -217,19 +217,19 @@ describe('gpu readback ring', () => {
     expect(got?.timestamp).toBeLessThan(folds[3]?.timestamp as number);
   });
 
-  it('a first read with every slot busy takes a staging buffer of its own', async () => {
+  it('a first read with every slot busy waits for a staging buffer', async () => {
     const { d, r, fold, read } = ring();
     for (const frame of [1, 2, 3]) {
-      r.want('s');
+      r.want('p');
       r.fold(fold(frame));
       r.turn(frame + 1, frame + 1);
     }
     r.fold(fold(4));
     const pending = read('p', 4);
-    expect(d.made('readback')).toBe(4);
+    expect(d.made('readback')).toBe(3);
     await d.settle();
     expect(await pending).not.toBeNull();
-    expect(d.destroyed).toEqual(['readback']);
+    expect(d.destroyed).toEqual([]);
   });
 
   it('copies the latest fold when a frame refolds before a second read', async () => {
@@ -332,7 +332,7 @@ describe('gpu readback ring', () => {
     await d.settle();
     (await first)?.values.fill(99);
     const into = new Float32Array(n);
-    const next = await r.read('s', 1, 1, into);
+    const next = await r.read('s', 1, into);
     expect(next?.values).toBe(into);
     expect(Array.from(into)).toEqual([1, 2, 3, 4]);
   });
@@ -353,7 +353,7 @@ describe('gpu readback ring', () => {
     };
     r.fold(fold(1));
     const into = new Float32Array(n).fill(-1);
-    const pending = r.read('s', 1, 1, into);
+    const pending = r.read('s', 1, into);
     void mapping.pending?.then(() => r.close(true));
     await d.settle();
     expect(await pending).toBeNull();
@@ -471,4 +471,20 @@ describe('gpu readback ring', () => {
       expect(d.destroyed).toEqual([]);
     });
   }
+});
+
+it('releases old registration arrays even when a map settles after a relist', async () => {
+  const { d, r, fold, read } = ring();
+  const spare = (r as unknown as { spare: Map<string, Float32Array[]> }).spare;
+  r.fold(fold(1));
+  const first = read('s', 1);
+  await d.settle();
+  expect(await first).not.toBeNull();
+  r.fold(fold(2));
+  const second = read('s', 2);
+  r.forget(true);
+  expect(spare.size).toBe(0);
+  await d.settle();
+  expect(await second).not.toBeNull();
+  expect(spare.size).toBe(0);
 });

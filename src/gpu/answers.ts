@@ -24,6 +24,10 @@ export const MAX_DELAY_SPREAD = 2 ** 24;
 
 const windows = new WeakMap<Answer, { min: number; max: number }>();
 
+// WGSL division may err by 2.5 ULP. Below 2^22, that and the rounding of the
+// clock's high part fit within the kernel's one-pass correction.
+export const RELATIVE_PASS_LIMIT = 2 ** 22;
+
 /** The smallest and largest delay of reached subjects. */
 export function delayWindow(answer: Answer): { min: number; max: number } {
   const had = windows.get(answer);
@@ -46,7 +50,12 @@ export function delayWindow(answer: Answer): { min: number; max: number } {
 /** Keep small offsets as they are, and count large ones from a pass near the first delay. */
 export function delayAnchorOf(answer: Answer, duration: number): number {
   const { min, max } = delayWindow(answer);
-  if (min >= -MAX_DELAY_SPREAD && max <= MAX_DELAY_SPREAD) return 0;
+  const reach = Math.max(Math.abs(min), Math.abs(max));
+  if (
+    reach <= MAX_DELAY_SPREAD &&
+    (!(duration > 0 && Number.isFinite(duration)) || reach / duration < RELATIVE_PASS_LIMIT)
+  )
+    return 0;
   const pass =
     duration > 0 && Number.isFinite(duration) ? Math.floor(min / duration) * duration : min;
   return Number.isFinite(pass) && max - pass <= MAX_DELAY_SPREAD ? pass : min;

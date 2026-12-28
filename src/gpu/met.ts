@@ -47,7 +47,6 @@ export class Met<I> {
   private readonly hook: NonNullable<Mixer<I, unknown>['unheld']>;
   private readonly sample: NonNullable<Mixer<I, unknown>['gpuSample']>;
   private readonly drop: NonNullable<Mixer<I, unknown>['unmet']>;
-  private readonly unfollow: () => void;
   private readonly forgot: NonNullable<Mixer<I, unknown>['forgot']>;
 
   constructor(
@@ -97,20 +96,21 @@ export class Met<I> {
     mix.gpuSample = this.sample;
     mix.unmet = this.drop;
     mix.forgot = this.forgot;
-    this.unfollow = mix.onSeek(({ back, frame }) => {
-      if (!back) return;
-      this.epoch++;
-      for (const [subject, takes] of this.dropped) {
-        rewind(takes, frame);
-        if (takes.length === 0) this.dropped.delete(subject);
-      }
-      for (const voice of [...mix.cued, ...mix.gone]) {
-        const mark = this.marks.get(voice);
-        if (mark === undefined) continue;
-        rewind(mark.takes, frame);
-        if (mark.takes.length === 0) this.marks.delete(voice);
-      }
-    });
+  }
+
+  /** Restores meeting marks to the tape frame. */
+  back(frame: number): void {
+    this.epoch++;
+    for (const [subject, takes] of this.dropped) {
+      rewind(takes, frame);
+      if (takes.length === 0) this.dropped.delete(subject);
+    }
+    for (const voice of [...this.mix.cued, ...this.mix.gone]) {
+      const mark = this.marks.get(voice);
+      if (mark === undefined) continue;
+      rewind(mark.takes, frame);
+      if (mark.takes.length === 0) this.marks.delete(voice);
+    }
   }
 
   /** This frame's folded voices: the CPU would hold a record of each subject they reach from now. */
@@ -152,7 +152,6 @@ export class Met<I> {
   }
 
   close(): void {
-    this.unfollow();
     if (this.mix.unheld === this.hook) this.mix.unheld = null;
     if (this.mix.gpuSample === this.sample) this.mix.gpuSample = null;
     if (this.mix.unmet === this.drop) this.mix.unmet = null;

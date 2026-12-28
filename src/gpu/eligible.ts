@@ -4,7 +4,14 @@ import { reading } from '../engine/mix/signals/reading.js';
 import { envelope, passAt, weighed } from '../engine/time/clock.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { remapped } from '../values/motion/easing/remap.js';
-import { type Answers, delayAnchorOf, delayWindow, MAX_DELAY_SPREAD, varies } from './answers.js';
+import {
+  type Answers,
+  delayAnchorOf,
+  delayWindow,
+  MAX_DELAY_SPREAD,
+  RELATIVE_PASS_LIMIT,
+  varies,
+} from './answers.js';
 import { overRoom } from './bounds.js';
 import { facing, misordered } from './facing.js';
 import { IDENT } from './kernel.js';
@@ -149,11 +156,20 @@ function why<I, O>(
     return 'its stagger gives a subject a delay outside the GPU float range';
   if (max - min > MAX_DELAY_SPREAD)
     return 'its stagger delay spread exceeds 2^24 ms, where the GPU loses whole milliseconds';
+  const duration = voice.duration;
+  const anchor = delayAnchorOf(answer, duration);
+  if (
+    duration > 0 &&
+    Number.isFinite(duration) &&
+    Math.min(voice.passes, Math.max(Math.abs(min - anchor), Math.abs(max - anchor)) / duration) >=
+      RELATIVE_PASS_LIMIT
+  )
+    return 'its stagger spans too many relative passes for the GPU clock';
   if (readsPass) {
     if (outsideAt(voice, now, min) || outsideAt(voice, now, max)) return PASS_OUT_OF_RANGE;
     // A clipped base also corrupts an otherwise representable pass reached by subtracting a delay.
-    const anchor = delayAnchorOf(answer, voice.duration);
     const raw = voice.rawAt(now, anchor);
+    if (!Number.isFinite(raw)) return staggered(voice);
     const pass = Math.floor(raw / voice.duration);
     const first = voice.beginless ? pass : Math.max(0, pass);
     if (outsidePass(Math.min(first, Math.ceil(voice.passes) - 1))) return PASS_OUT_OF_RANGE;

@@ -7,12 +7,13 @@ import { type Laid, lay } from './lay.js';
 import type { ReadClock } from './reads.js';
 import { type ChannelLookup, cachedRunner, type Runner } from './runner.js';
 import { widthOf } from './runners/keys.js';
-import { numbersOf } from './runners/keys-pack.js';
+import { stopOf } from './runners/keys-pack.js';
 import { gpuDescriptor } from './shader-patch.js';
 import { elapsedOf } from './table.js';
 import { reaches } from './unread.js';
 import type { GpuBuffer, GpuDevice } from './webgpu.js';
 import type { Weighs } from './weight.js';
+import type { ChannelCode } from './wgsl/channels.js';
 
 /** Where each channel sits in a hosted voice's numbers for one subject: a flag, then its value. */
 interface Slot {
@@ -20,14 +21,14 @@ interface Slot {
   /** The flag, 1 where the voice's `at` gave the channel for the subject; its value follows. */
   readonly at: number;
   readonly width: number;
-  readonly oneAxisVector: boolean;
+  readonly code: ChannelCode;
 }
 
 /** Each of the mix's channels' place in a hosted subject's numbers, and how many those take. */
 function slotsOf(codes: ChannelLookup): { slots: Slot[]; stride: number } {
   let at = 0;
   const slots = [...codes].map(([name, code]) => {
-    const slot = { name, at, width: widthOf(code), oneAxisVector: code.oneAxisVector === true };
+    const slot = { name, at, width: widthOf(code), code };
     at += 1 + slot.width;
     return slot;
   });
@@ -179,10 +180,9 @@ export class Hosted<I> {
       if (this.refused) return null;
       if (voice.unchecked) checkWrites(voice, delta);
       for (const slot of slots) {
-        if (!Object.hasOwn(delta, slot.name)) continue;
         const given = delta[slot.name];
         if (given === undefined) continue;
-        const v = numbersOf(given, slot.width, slot.oneAxisVector);
+        const v = stopOf(given, slot.code, slot.width);
         if (v === undefined) return null;
         out[i * stride + slot.at] = 1;
         out.set(v, i * stride + slot.at + 1);

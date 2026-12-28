@@ -1,3 +1,5 @@
+import { createHistory as tape } from '@weasel-js/history';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Mixer } from '../src/engine/mix/mixer.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
@@ -546,4 +548,95 @@ it('uploads changed motion rows after an incremental write throws', async () => 
   expect(() => side.channel('y')).toThrow('mirror upload failed');
   expect(side.channel('y')).not.toBeNull();
   expect(d.written('persub')).not.toEqual(before);
+});
+
+it.each([false, true])(
+  'reads across control frames with an intervening failure: %s',
+  async (fails) => {
+    const { fake, m, side, cells } = await folding();
+    let unavailable = false;
+    side.subjects(cells, () => {
+      if (unavailable) throw new Error('fields unavailable');
+      return {};
+    });
+    const first = side.read('y');
+    await fake.settle();
+    expect((await first)?.values[0]).toBe(1);
+    m.touch();
+    unavailable = fails;
+    if (fails) expect(() => side.channel('y')).toThrow('fields unavailable');
+    else expect(side.channel('y')).not.toBeNull();
+    m.touch();
+    unavailable = false;
+    if (!fails) expect(side.channel('y')).not.toBeNull();
+    const next = side.read('y');
+    await fake.settle();
+    expect((await next)?.values[0]).toBe(2);
+  },
+);
+
+it('discards a readback source after a backward seek and branch', async () => {
+  const fake = fakeDevice();
+  fake.onDispatch((out, serial) => out.fill(serial));
+  const m = mix<C, P>(kit({ y: sum(), z: sum() }), {
+    engine: gpu(fake),
+    history: { ms: 1000, tape },
+  });
+  const cells = [{ x: 0 }];
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  const voice = m.cue({ patch: wave, loop: true, subjects: cells });
+  side.channel('y');
+  await side.ready;
+  for (let at = 10; at <= 100; at += 10) m.sync(at);
+  const old = side.read('y');
+  await fake.settle();
+  expect((await old)?.values[0]).toBe(1);
+  m.seek(20);
+  voice.weight = 0.5;
+  for (const at of [110, 120, 130]) m.sync(at);
+  const current = side.read('y');
+  await fake.settle();
+  expect((await current)?.values[0]).toBe(2);
+});
+
+it('shares bounded staging across repeated registrations with maps pending', async () => {
+  const { fake, m, side } = await folding();
+  const reads = [];
+  let list: C[] = [];
+  for (let x = 0; x < 12; x++) {
+    list = [{ x }];
+    side.subjects(list, () => ({}));
+    m.touch();
+    reads.push(side.read('y'));
+  }
+  expect(fake.made('readback')).toBe(3);
+  // Let the first maps settle, then the shared deferred copy.
+  await fake.settle();
+  await fake.settle();
+  const results = await Promise.all(reads);
+  expect(results.every((read) => read !== null)).toBe(true);
+  expect(results[3]).toBe(results[11]);
+  expect(results[11]?.subjects).toEqual(list);
+});
+
+it('keeps the last completed fold reasons if replacement fields throw', async () => {
+  const { m, side, cells } = await folding();
+  let fails = false;
+  side.subjects(cells, () => {
+    if (fails) throw new Error('fields unavailable');
+    return {};
+  });
+  m.cue({
+    patch: patch<C, P>(10, () => ({ z: 1 }), { writes: ['z'] }),
+  });
+  expect(side.channel('y')).not.toBeNull();
+  const previous = side.reasons();
+  expect(previous.some((reason) => reason.channels.includes('z'))).toBe(true);
+  fails = true;
+  m.sync(20);
+  m.touch();
+  expect(() => side.channel('y')).toThrow('fields unavailable');
+  expect(side.reasons()).toBe(previous);
 });

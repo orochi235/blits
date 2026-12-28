@@ -51,8 +51,9 @@ export function rowClock<I, O>(
     (voice.unstarted(now) ? Flag.UNSTARTED : 0) |
     (voice.readsHeldClock ? Flag.HELD_CLOCK : 0) |
     (finite ? Flag.FINITE : 0);
-  if (Number.isNaN(raw)) flags |= Flag.NO_CLOCK;
-  const clock = Number.isNaN(raw) ? 0 : raw - base;
+  const noClock = Number.isNaN(raw) || raw === Number.NEGATIVE_INFINITY;
+  if (noClock) flags |= Flag.NO_CLOCK;
+  const clock = noClock ? 0 : raw - base;
   rows[o + Col.CLOCK] = clock;
   rows[o + Col.CLOCK_ERROR] = lost(clock);
   rows[o + Col.START] = -base;
@@ -61,7 +62,6 @@ export function rowClock<I, O>(
   rows[o + Col.START_ERROR] = lost(-base);
   rows[o + Col.SPAN_ERROR] = finite ? lost(span - base) : 0;
   rows[o + Col.DURATION_ERROR] = lost(duration);
-  rows[o + Col.DELAY_ANCHOR] = timing.delayAnchor;
   bits[o + Col.PASS_BASE] = passBits(first);
   bits[o + Col.LAST_PASS] = passBits(finite ? passes - 1 : 0);
 

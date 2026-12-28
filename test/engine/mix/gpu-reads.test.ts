@@ -29,7 +29,7 @@ function made(spec: Partial<VoiceSpec<C, P>>, t: number) {
   const reads = new Reads<C>();
   const read = () => {
     const ok = reads.read(mixer, [voice], FOUR, answers);
-    if (ok) reads.commit([voice]);
+    if (ok) reads.commit([voice], mixer, answers);
     return ok;
   };
   return { m, mixer, voice, reads, read };

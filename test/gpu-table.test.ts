@@ -5,6 +5,7 @@ import type { Voice } from '../src/engine/voice/voice.js';
 import { Answers } from '../src/gpu/answers.js';
 import { mixerOf } from '../src/gpu/engine.js';
 import { Regions } from '../src/gpu/region.js';
+import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { Col, ROW, type Slot, voiceTable } from '../src/gpu/table.js';
 import { Timings } from '../src/gpu/timings.js';
 import { unreadOf } from '../src/gpu/unread.js';
@@ -132,6 +133,23 @@ describe('voice table', () => {
     );
   });
 
+  it('refuses relative passes beyond the precision of the stagger clock', () => {
+    const patch = shaderPatch<C, P>(0.5, {
+      writes: ['y'],
+      wgsl: 'out.y = phase;',
+      at: (phase) => ({ y: phase }),
+    });
+    const channels = (spread: number, loop: true | number) => {
+      const m = mix<C, P>(K);
+      m.sync(0);
+      m.cue({ patch, subjects: cells, loop, stagger: (c) => c.x * spread });
+      return elig(m).channels;
+    };
+    expect(channels(2 ** 21 - 1, true).has('y')).toBe(true);
+    expect(channels(2 ** 21, true).has('y')).toBe(false);
+    expect(channels(2 ** 21, 4).has('y')).toBe(true);
+  });
+
   it('marks a staggered voice yet to start, at pass 0', () => {
     const at = staggered({ loop: true, start: 1000 });
     const t = at(500);
@@ -142,11 +160,11 @@ describe('voice table', () => {
     expect((t.bits[Col.PASS_BASE] as number) | 0).toBe(0);
   });
 
-  it('marks a voice whose clock reads NaN, and sends no NaN', () => {
-    const at = staggered({ loop: true });
+  it.each([Number.NaN, Number.NEGATIVE_INFINITY])('packs a missing clock (%s) as zero', (raw) => {
+    const at = staggered({ loop: true, rate: -1 });
     const { voice } = at(500);
     // `frozenTime`'s pending voice at rate 0 reads its clock as infinity times 0.
-    voice.rawAt = () => Number.NaN;
+    voice.rawAt = () => raw;
     const t = at(600);
     expect((t.bits[Col.FLAGS] as number) & Flag.NO_CLOCK).toBe(Flag.NO_CLOCK);
     expect(t.rows[Col.CLOCK]).toBe(0);
@@ -395,6 +413,7 @@ describe('voice table', () => {
         delays: far,
         delayAnchor: 0,
         delayError: far + 10,
+        lags: far,
         mask: far + 2,
         shown: far + 4,
         codes: far + 8,

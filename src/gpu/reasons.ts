@@ -1,5 +1,5 @@
 import type { Voice } from '../engine/voice/voice.js';
-import { warnOnce } from '../warn.js';
+import { production, warnOnce } from '../warn.js';
 
 /**
  * Why the gpu engine's last fold left channels on the CPU: a voice's `name` (undefined where it has
@@ -13,49 +13,75 @@ export interface GpuReason {
   readonly why: string;
 }
 
+const NONE: readonly GpuReason[] = Object.freeze([]);
+
 /** Why the last fold left each voice on the CPU, each reason warned once in development. */
 export class Reasons {
   /** Each channel's reason for staying on the CPU, said once. */
   private readonly told = new Set<string>();
-  private why: readonly GpuReason[] = Object.freeze([]);
+  private why = NONE;
+  private pending: readonly GpuReason[] | null = null;
 
   /** The last fold's reasons. */
   get list(): readonly GpuReason[] {
     return this.why;
   }
 
+  begin(): void {
+    this.pending = NONE;
+  }
+
+  finish(publish: boolean): void {
+    if (publish && this.pending !== null) this.why = this.pending;
+    this.pending = null;
+  }
+
+  private record(reasons: readonly GpuReason[]): void {
+    if (this.pending === null) this.why = reasons;
+    else this.pending = reasons;
+  }
+
   /** Records a fold's reasons, warning about each the first time it is given. */
   note<I>(
     reasons: readonly { voice: Voice<I, unknown>; why: string; channels?: readonly string[] }[],
   ): void {
-    this.why = Object.freeze(
+    const entries = Object.freeze(
       reasons.map((r) =>
         entry(r.voice.spec.name, r.channels ?? (r.voice.patch.writes as readonly string[]), r.why),
       ),
     );
-    for (const r of this.why) {
-      const key = `${r.channels.join(',')}: ${r.why}`;
+    this.record(entries);
+    if (production()) return;
+    for (const r of entries) {
+      const key = JSON.stringify(['voice', [...new Set(r.channels)].sort(), r.why]);
       if (this.told.has(key)) continue;
       this.told.add(key);
-      warnOnce({}, `${key}, so the gpu engine leaves it on the CPU`, 'left on the CPU');
+      warnOnce(
+        {},
+        `${r.channels.join(',')}: ${r.why}, so the gpu engine leaves it on the CPU`,
+        'left on the CPU',
+      );
     }
   }
 
   /** Records a kernel reason for the channels that could not fold. */
   unavailable(channels: readonly string[], why: string): void {
-    this.why = Object.freeze([...this.why, entry(undefined, channels, why)]);
+    this.record(Object.freeze([...(this.pending ?? this.why), entry(undefined, channels, why)]));
   }
 
   /** Adds a reason the whole fold stayed on the CPU, keeping `channels` there, warned once. */
   all(channels: readonly string[], why: string): void {
     this.unavailable(channels, why);
-    if (this.told.has(why)) return;
-    this.told.add(why);
+    if (production()) return;
+    const key = JSON.stringify(['frame', why]);
+    if (this.told.has(key)) return;
+    this.told.add(key);
     warnOnce({}, why, 'left on the CPU');
   }
 
   clear(): void {
-    this.why = Object.freeze([]);
+    this.why = NONE;
+    if (this.pending !== null) this.pending = NONE;
   }
 }
 

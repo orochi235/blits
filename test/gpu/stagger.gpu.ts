@@ -409,6 +409,63 @@ const LAG: Kind = {
       writes: ['v'],
     }),
 };
+
+test('stagger: a shader receives exactly representable lag past 2^24', async (device) => {
+  const list = [2 ** 24 + 1, 2 ** 24 + 2];
+  const m = mix<number, { v: number }>(kit({ v: sum() }), { engine: gpu({ device }) });
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<number, { v: number }>(1, {
+      wgsl: 'out.v = lag;',
+      at: (_phase, _subject, _setting, _params, lag) => ({ v: lag }),
+      writes: ['v'],
+    }),
+    subjects: list,
+    stagger: (delay) => delay,
+    loop: true,
+  });
+  const side = gpuOf(m);
+  side.subjects(list, () => ({}));
+  side.channel('v');
+  await side.ready;
+  m.sync(2 ** 24 + 20);
+  const ch = side.channel('v');
+  if (ch === null) throw new Error('expected staggered channel on the GPU');
+  const values = await readBack(device, ch.buffer, ch.offset, 8);
+  if (values[1] !== list[1]) throw new Error(`GPU lag ${values[1]}, expected ${list[1]}`);
+  m.close();
+});
+
+test('stagger: a short loop close to the relative-pass limit agrees with the CPU', async (device) => {
+  const list = [0, 2 ** 21 - 1];
+  const patch = shaderPatch<number, { v: number }>(0.5, {
+    wgsl: 'out.v = f32(pass_index) + phase;',
+    at: (phase, _subject, setting) => ({ v: setting.pass + phase }),
+    writes: ['v'],
+  });
+  const make = (engine?: ReturnType<typeof gpu>) => {
+    const m = mix<number, { v: number }>(kit({ v: sum() }), { engine });
+    m.sync(0);
+    m.cue({ patch, subjects: list, stagger: (delay) => delay, loop: true });
+    return m;
+  };
+  const m = make(gpu({ device }));
+  const cpu = make();
+  const side = gpuOf(m);
+  side.subjects(list, () => ({}));
+  side.channel('v');
+  await side.ready;
+  const at = 2 ** 21 - 1 + 0.625;
+  m.sync(at);
+  cpu.sync(at);
+  const ch = side.channel('v');
+  if (ch === null) throw new Error('expected staggered channel on the GPU');
+  const values = await readBack(device, ch.buffer, ch.offset, 8);
+  close(values[1] as number, cpu.probe(list[1] as number).v, 'late subject pass and phase');
+  m.close();
+  cpu.close();
+});
+
 const LAGS: [string, Script][] = [
   [
     'held before its start',

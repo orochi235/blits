@@ -116,6 +116,35 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Timing extends a subject’s stretch through a fade only if the fade begins while its passes are showing.
 
 - Timing reports a zero-length playing stretch when none of the requested subjects reach the voice.
+- A stateless CPU subject sought to before its first probe of a new life counts from its own origin.
+
+- GPU weight clocks ignore CPU lane fills that the subject did not read.
+
+- Seeking into a gap after a subject drop resets its GPU clock to count from its origin.
+
+- Development WebGPU stack diagnostics keep one map pending and handle mapped-range failures.
+
+- A failed WebGPU fold preserves the fallback reasons from the last completed fold.
+
+- Replacing GPU subjects releases cached readback arrays from the previous registration.
+
+- WebGPU readback queues uncopied channels when all three staging buffers are busy.
+
+- WebGPU readback uses the preceding fold after control changes and discards stale copies across failed folds and backward seeks.
+
+- A CPU fold after a seek can resume a newer GPU weight clock from its restored step.
+
+- WebGPU rewinds its sample clocks to the mix grid before seek listeners can fold.
+
+- WebGPU fallback warnings distinguish channel names with commas and warn once across write orders.
+
+- WebGPU shaders get correctly rounded absolute lag when a long stagger needs a delay anchor.
+
+- WebGPU leaves staggered loops on the CPU when their relative passes exceed shader clock precision.
+
+- Staggered WebGPU loops hide when their owner takes away their clock.
+
+- WebGPU stand-ins read inherited channel values and accept folded ink poses on color blend channels.
 
 - Pass completion and fades settle in the order their edges were crossed, even when a voice or its owner turns or pauses between syncs.
 - A replacement plot supersedes earlier placements during a seek or projected replay, including placements recorded inside a grouped call.

@@ -93,6 +93,7 @@ interface Part {
  */
 interface Shot<I> {
   readonly name: string;
+  readonly generation: number;
   readonly meta: Omit<GpuRead<I>, 'values'>;
   values: Float32Array | null;
   /** Reads still taking the values. */
@@ -104,8 +105,7 @@ interface Shot<I> {
 
 /** The newest copy of one channel, and the fold it came from. */
 interface Held<I> {
-  readonly frame: number;
-  readonly seq: number;
+  readonly fold: Fold<I>;
   readonly shot: Shot<I>;
   /** Whether the copy mapped. */
   readonly done: Promise<boolean>;
@@ -121,14 +121,24 @@ const SPARE = 2;
 export class Readback<I> {
   private readonly wanted = new Set<string>();
   private last: Fold<I> | null = null;
+  private previous: Fold<I> | null = null;
+  private attempted = Number.NaN;
   /** The channels of `last` copied so far. */
   private copied = new Set<string>();
   private readonly held = new Map<string, Held<I>>();
   /** Arrays a channel's copies left, to copy the next into. */
+  private generation = 0;
   private readonly spare = new Map<string, Float32Array[]>();
   private readonly slots: Slot[] = [];
-  /** Staging buffers made for a single read, destroyed once it maps. */
-  private readonly loose = new Set<GpuBuffer>();
+  /** The output a waiting copy can still use, even after registration changes. */
+  private source: Fold<I> | null = null;
+  private readonly queued = new Map<
+    string,
+    {
+      promise: Promise<GpuRead<I> | null>;
+      resolve: (result: GpuRead<I> | null | Promise<GpuRead<I> | null>) => void;
+    }
+  >();
   /** How to resolve each copy still mapping. */
   private readonly waiting = new Set<() => void>();
   /** The channels a turn could not copy, and the frame that turn opened. */
@@ -146,27 +156,28 @@ export class Readback<I> {
   /** Records the side's newest fold. */
   fold(f: Fold<I>): void {
     if (this.closed) return;
+    this.attempted = f.frame;
     this.last = f;
+    this.source = f;
     this.copied = new Set();
     for (const name of this.held.keys()) if (!f.outputs.has(name)) this.unhold(name);
   }
 
-  /**
-   * At a frame's first refresh, before anything is written: copies the last fold's wanted channels,
-   * if it is another frame's, not yet copied, and at most one `seq` before `seq`, as `read` would
-   * take it. Lets go of the copies of channels not wanted that are too old for `read` to give, and
-   * clears `want`.
-   */
+  /** Copies wanted channels from the preceding attempted frame, before it is overwritten. */
   turn(frame: number, seq: number): void {
+    if (this.closed || this.attempted === frame) return;
     const f = this.last;
-    if (this.closed || f === null || f.frame >= frame) return;
+    this.previous =
+      f !== null && f.frame === this.attempted && f.seq >= seq - 1 && f.seq <= seq ? f : null;
+    this.attempted = frame;
     for (const [name, h] of this.held)
-      if (!this.wanted.has(name) && h.seq < seq - 1) this.unhold(name);
-    const names =
-      f.seq >= seq - 1
-        ? [...this.wanted].filter((n) => f.outputs.has(n) && !this.copied.has(n))
-        : [];
-    this.wanted.clear();
+      if (!this.wanted.has(name) && h.fold.seq < seq - 1) this.unhold(name);
+    if (f === null || this.previous !== f) {
+      this.wanted.clear();
+      return;
+    }
+    const names = [...this.wanted].filter((n) => f.outputs.has(n) && !this.copied.has(n));
+    if (f.seq !== seq) this.wanted.clear();
     if (names.length === 0) return;
     const parts = layout(f, names);
     const slot = this.slot(size(parts));
@@ -185,30 +196,76 @@ export class Readback<I> {
    * resolves with zeros before the loss is reported may still reach the host. Copies the values into
    * `into` where it holds them all.
    */
-  read(name: string, frame: number, seq: number, into?: Float32Array): Promise<GpuRead<I> | null> {
+  read(name: string, frame: number, into?: Float32Array): Promise<GpuRead<I> | null> {
     if (this.closed) return Promise.resolve(null);
     let h = this.held.get(name);
     const skipped = this.skippedFrame === frame && this.skipped.has(name);
     if (
       h === undefined ||
-      !(h.frame === frame
-        ? this.copied.has(name)
-        : h.frame < frame && (h.seq >= seq - 1 || skipped))
+      !((h.fold === this.last && h.fold.frame === frame) || h.fold === this.previous || skipped)
     ) {
       const f = this.last;
       if (f === null || !f.outputs.has(name)) return Promise.resolve(null);
       const parts = layout(f, [name]);
       const slot = this.slot(size(parts));
-      if (slot !== null || h === undefined) {
+      if (slot !== null) {
         this.copy(f, parts, slot);
         h = this.held.get(name) as Held<I>;
+      } else if (h === undefined) {
+        const pending = this.enqueue(name);
+        if (into === undefined) return pending;
+        return pending.then((read) => {
+          if (read === null || into.length < read.values.length) return read;
+          into.set(read.values);
+          const values =
+            into.length === read.values.length ? into : into.subarray(0, read.values.length);
+          return { ...read, values };
+        });
       }
     }
+    return this.result(h, into);
+  }
+
+  private enqueue(name: string): Promise<GpuRead<I> | null> {
+    const queued = this.queued.get(name);
+    if (queued !== undefined) return queued.promise;
+    let resolve!: (result: GpuRead<I> | null | Promise<GpuRead<I> | null>) => void;
+    const promise = new Promise<GpuRead<I> | null>((done) => {
+      resolve = done;
+    });
+    this.queued.set(name, { promise, resolve });
+    return promise;
+  }
+
+  /** Gives newly free staging to readers that have no copy to use yet. */
+  private drain(): void {
+    for (const [name, pending] of this.queued) {
+      const f = this.source;
+      try {
+        if (f === null || !f.outputs.has(name)) {
+          pending.resolve(null);
+        } else {
+          const parts = layout(f, [name]);
+          const slot = this.slot(size(parts));
+          if (slot === null) return;
+          this.copy(f, parts, slot);
+          const h = this.held.get(name) as Held<I>;
+          pending.resolve(this.result(h));
+          if (f !== this.last) this.unhold(name);
+        }
+      } catch {
+        pending.resolve(null);
+      }
+      this.queued.delete(name);
+    }
+  }
+
+  private result(h: Held<I>, into?: Float32Array): Promise<GpuRead<I> | null> {
     const shot = h.shot;
     shot.takers++;
     return h.done.then((mapped) => {
       shot.takers--;
-      if (!mapped) this.unholdFailed(shot, h.frame);
+      if (!mapped) this.unholdFailed(shot, h.fold);
       const values = shot.values;
       const read = !this.closed && mapped && values !== null ? this.take(shot, values, into) : null;
       this.release(shot);
@@ -236,16 +293,16 @@ export class Readback<I> {
     this.release(h.shot);
   }
 
-  private unholdFailed(shot: Shot<I>, frame: number): void {
+  private unholdFailed(shot: Shot<I>, fold: Fold<I>): void {
     if (this.held.get(shot.name)?.shot !== shot) return;
     this.unhold(shot.name);
-    if (this.last?.frame === frame) this.copied.delete(shot.name);
+    if (this.last === fold) this.copied.delete(shot.name);
   }
 
   /** Gives a shot's array back for the next copy, once nothing holds or takes it. */
   private release(shot: Shot<I>): void {
     if (shot.held || shot.takers > 0 || shot.values === null) return;
-    if (!this.closed) {
+    if (!this.closed && shot.generation === this.generation) {
       const spare = this.spare.get(shot.name) ?? [];
       if (spare.length < SPARE) spare.push(shot.values);
       this.spare.set(shot.name, spare);
@@ -264,13 +321,24 @@ export class Readback<I> {
   }
 
   /** Forgets the last fold and copies after a relist or a frame with no outputs. */
-  forget(): void {
+  forget(relist = false): void {
     this.last = null;
+    if (!relist) this.discardSource();
+    this.previous = null;
     this.wanted.clear();
     this.copied = new Set();
-    for (const name of [...this.held.keys()]) this.unhold(name);
+    this.generation++;
+    this.spare.clear();
+    for (const name of this.held.keys()) this.unhold(name);
     this.skipped.clear();
     this.skippedFrame = Number.NaN;
+  }
+
+  /** The output may no longer be copied, including after a failed submission. */
+  discardSource(): void {
+    this.source = null;
+    for (const pending of this.queued.values()) pending.resolve(null);
+    this.queued.clear();
   }
 
   /**
@@ -282,16 +350,14 @@ export class Readback<I> {
     this.closed = true;
     for (const resolve of this.waiting) resolve();
     this.waiting.clear();
-    if (destroy) {
-      for (const s of this.slots) s.buffer.destroy();
-      for (const b of this.loose) b.destroy();
-    }
+    this.discardSource();
+    if (destroy) for (const s of this.slots) s.buffer.destroy();
     this.slots.length = 0;
-    this.loose.clear();
     for (const name of this.held.keys()) this.unhold(name);
     this.spare.clear();
     this.wanted.clear();
     this.last = null;
+    this.previous = null;
   }
 
   /** A free slot that holds `bytes`, remaking a smaller one or adding one while there are fewer than `SLOTS`. */
@@ -315,14 +381,14 @@ export class Readback<I> {
     return staging(this.device, bytes, 'blits gpu readback');
   }
 
-  /** Copies `parts` of `f` into `slot`, or into a buffer of their own where it is null, and maps it. */
-  private copy(f: Fold<I>, parts: readonly Part[], slot: Slot | null): void {
-    const buffer = slot?.buffer ?? this.make(size(parts));
-    if (slot === null) this.loose.add(buffer);
+  /** Copies `parts` of `f` into `slot` and maps it. */
+  private copy(f: Fold<I>, parts: readonly Part[], slot: Slot): void {
+    const buffer = slot.buffer;
     const { now, timestamp, list: subjects } = f;
     const shots = parts.map(
       (p): Shot<I> => ({
         name: p.name,
+        generation: f === this.last ? this.generation : -1,
         meta: { axes: p.axes, now, timestamp, subjects },
         values: null,
         takers: 0,
@@ -347,7 +413,10 @@ export class Readback<I> {
             const shot = shots[i] as Shot<I>;
             if (!shot.held && shot.takers === 0) return;
             const from = new Float32Array(range, p.at, p.bytes / 4);
-            const values = this.array(p.name, p.bytes / 4);
+            const values =
+              shot.generation === this.generation
+                ? this.array(p.name, p.bytes / 4)
+                : new Float32Array(p.bytes / 4);
             values.set(from);
             shot.values = values;
           });
@@ -357,25 +426,28 @@ export class Readback<I> {
         errorOnce(this, `a gpu read could not copy its values out, so it resolves null: ${err}`);
       } finally {
         if (mapped) buffer.unmap();
-        if (slot !== null) slot.busy = false;
-        else {
-          this.loose.delete(buffer);
-          buffer.destroy();
-        }
-        if (!ok) for (const shot of shots) this.unholdFailed(shot, f.frame);
+        slot.busy = false;
+        if (!ok) for (const shot of shots) this.unholdFailed(shot, f);
         resolve(ok);
+        if (this.queued.size > 0) this.drain();
       }
     };
-    mapCopy(
-      this.device,
-      buffer,
-      parts.map((p) => ({ from: f.out, offset: p.offset, at: p.at, bytes: p.bytes })),
-      end,
-    );
+    try {
+      mapCopy(
+        this.device,
+        buffer,
+        parts.map((p) => ({ from: f.out, offset: p.offset, at: p.at, bytes: p.bytes })),
+        end,
+      );
+    } catch (error) {
+      this.waiting.delete(close);
+      slot.busy = false;
+      throw error;
+    }
     parts.forEach((p, i) => {
       this.copied.add(p.name);
       this.unhold(p.name);
-      this.held.set(p.name, { frame: f.frame, seq: f.seq, shot: shots[i] as Shot<I>, done });
+      this.held.set(p.name, { fold: f, shot: shots[i] as Shot<I>, done });
     });
   }
 }

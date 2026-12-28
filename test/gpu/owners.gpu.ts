@@ -310,3 +310,22 @@ async function arc(device: GpuDevice, kind: Kind) {
 
 for (const kind of KINDS.filter((k) => k.name === 'wave' || k.name === 'keys'))
   test(`owners (${kind.name}, named): an arc's enter, active and exit`, (d) => arc(d, kind));
+
+test('owners: a fading backward stagger hides without its nested owner clock', (device) =>
+  agree(
+    device,
+    KINDS[0] as Kind,
+    {
+      owners: [
+        { rate: -1, seek: 600 },
+        { owner: 0, start: 200, seek: 1000 },
+      ],
+      cues: [
+        { owner: 0, start: -5000, loop: true, weight: 0.1 },
+        { owner: 1, rate: -1, loop: true, stagger: STAGGER, fade: { out: 300 } },
+      ],
+      acts: [{ at: 350, act: (h) => h[1]?.fade() }, turns(450, 1)],
+      times: [1, 200, 350, 390, 410, 450, 525, 600],
+    },
+    true,
+  ));

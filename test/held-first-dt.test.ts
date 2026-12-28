@@ -171,7 +171,6 @@ describe.each([true, false])('a first read holding a first frame, lanes %s', (la
     answers.register(list);
     const voices = [mixer.cued[0] as Voice<C, unknown>];
     const reads = new Reads<C>();
-    reads.follow(mixer, () => answers);
     for (const t of [10, 40, 60, 260]) {
       m.sync(t);
       side = 'cpu';
@@ -180,7 +179,7 @@ describe.each([true, false])('a first read holding a first frame, lanes %s', (la
       side = 'gpu';
       seen.gpu.push([]);
       reads.read(mixer, voices, list, answers);
-      reads.commit(voices);
+      reads.commit(voices, mixer, answers);
       if (t === 60) h.rate = 1;
     }
     expect(seen.cpu[0]?.slice(2)).toEqual([2, 0]);

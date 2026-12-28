@@ -68,6 +68,7 @@ export function voiceTable<I, O>(
     bits[o + Col.SUB] = slot.sub;
     bits[o + Col.DELAYS] = timing?.delays ?? NONE;
     bits[o + Col.DELAY_ERROR] = timing?.delayError ?? NONE;
+    bits[o + Col.LAGS] = timing?.lags ?? NONE;
     bits[o + Col.MASK] = timing?.mask ?? NONE;
     bits[o + Col.SHOWN] = timing?.shown ?? NONE;
     bits[o + Col.CODES] = timing?.codes ?? NONE;

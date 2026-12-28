@@ -1,4 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
+import { sampledAt } from '../engine/time/sample-clock.js';
 import { clockOf } from '../engine/voice/records/everyone.js';
 import { heldBack } from '../engine/voice/records/held.js';
 import { SampleSetting } from '../engine/voice/sample-setting.js';
@@ -26,6 +27,8 @@ interface TimeSample {
 
 interface Drop extends TimeSample {
   seq: number;
+  /** The first accepted read of the subject after this drop. */
+  resumed: number;
 }
 
 const nextDropSweep = new WeakMap<Drop[], number>();
@@ -37,6 +40,7 @@ function sweepDrops(history: Drop[], transport: Mixer<unknown, unknown>['transpo
     const drop = history[i] as Drop;
     const prior = history[kept - 1] as Drop;
     if (transport.frames.landsBetween(prior.seq, drop.seq)) history[kept++] = drop;
+    else prior.resumed = drop.resumed;
   }
   history.length = kept;
   nextDropSweep.set(history, Math.max(64, kept * 2));
@@ -73,8 +77,8 @@ function cpuClock(
 ): TimeSample | undefined {
   if (!cpu?.reaches || Number.isNaN(cpu.stepped)) return undefined;
   if (Number.isNaN(stepped)) return cpu;
-  const latest = Number.isNaN(probed) ? stepped : probed;
-  const cpuLatest = Number.isNaN(cpu.probed) ? cpu.stepped : cpu.probed;
+  const latest = sampledAt(stepped, probed);
+  const cpuLatest = sampledAt(cpu.stepped, cpu.probed);
   return cpuLatest > latest ? cpu : undefined;
 }
 
@@ -137,20 +141,10 @@ export class Reads<I> {
   }
 
   /**
-   * Has each seek back on `mix` move what `dt` counts from as it moves a CPU record's, by the
-   * delays in `answers`.
-   */
-  follow(mix: Mixer<I, unknown>, answers: () => Answers<I>): () => void {
-    return mix.onSeek((s) => {
-      if (s.back) this.back(mix, s.at, s.frame, answers());
-    });
-  }
-
-  /**
    * As `restore` puts back a stateless record for mix time `t`: one stepped past `t` counts from
    * `t`, or, with its `since` still ahead, from that once first read.
    */
-  private back(mix: Mixer<I, unknown>, t: number, seq: number, answers: Answers<I>): void {
+  back(mix: Mixer<I, unknown>, t: number, seq: number, answers: Answers<I>): void {
     for (const [voice, held] of this.held) {
       // A voice parked before its cue meets its subjects afresh; one done by `t` is left as it is.
       if (voice.parked) {
@@ -160,11 +154,16 @@ export class Reads<I> {
       const drops = this.drops.get(voice);
       if (drops !== undefined)
         for (const [subject, history] of drops) {
-          let restored = history.at(-1);
-          if (restored === undefined || restored.seq <= seq) continue;
-          while ((history.at(-1)?.seq ?? -Infinity) > seq) restored = history.pop() as Drop;
-          for (const row of answers.rowsOf(subject)) this.time(held, row, restored);
-          if (history.length === 0) drops.delete(subject);
+          let restored: TimeSample | undefined;
+          while ((history.at(-1)?.seq ?? -Infinity) > seq) restored = history.pop();
+          const drop = history.at(-1);
+          if (drop === undefined) drops.delete(subject);
+          else if (drop.resumed > seq) {
+            drop.resumed = Infinity;
+            restored = { stepped: Number.NaN, probed: Number.NaN };
+          }
+          if (restored !== undefined)
+            for (const row of answers.rowsOf(subject)) this.time(held, row, restored);
         }
       if (voice.parked || !mix.cued.includes(voice)) continue;
       const waits = !voice.freezesBefore;
@@ -233,7 +232,7 @@ export class Reads<I> {
         }
         const seq = transport.seq;
         if (history.at(-1)?.seq !== seq) {
-          history.push({ ...sample, seq });
+          history.push({ ...sample, seq, resumed: Infinity });
           if (history.length >= (nextDropSweep.get(history) ?? 64)) sweepDrops(history, transport);
         }
       }
@@ -300,7 +299,10 @@ export class Reads<I> {
         const drops = this.drops.get(voice);
         if (drops === undefined) continue;
         for (const [subject, history] of drops) {
-          const keep = history.findIndex((entry) => entry.seq > first);
+          const last = history.at(-1);
+          const keep = history.findIndex(
+            (entry) => entry.seq > first || (entry === last && entry.resumed > first),
+          );
           if (keep < 0) drops.delete(subject);
           else if (keep > 0) history.splice(0, keep);
         }
@@ -358,10 +360,23 @@ export class Reads<I> {
   }
 
   /** Advances signal time only for the voices in the fold the device accepted. */
-  commit(voices: readonly Voice<I, unknown>[]): void {
+  commit(voices: readonly Voice<I, unknown>[], mix: Mixer<I, unknown>, answers: Answers<I>): void {
     for (const voice of voices) {
       const held = this.by.get(voice) ?? this.clocks.get(voice);
-      if (held !== undefined) this.held.set(voice, held);
+      if (held === undefined) continue;
+      this.held.set(voice, held);
+      const drops = this.drops.get(voice);
+      if (drops === undefined) continue;
+      for (const [subject, history] of drops) {
+        const drop = history.at(-1);
+        if (
+          drop?.resumed === Infinity &&
+          answers
+            .rowsOf(subject)
+            .some((row) => (held.probes === null ? held.probed : held.probes[row]) === mix.sampled)
+        )
+          drop.resumed = mix.seq;
+      }
     }
   }
 

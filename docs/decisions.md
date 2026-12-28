@@ -4,6 +4,35 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## GPU subject clocks start afresh after a drop
+
+Seeking between a subject drop and its first accepted GPU fold restores an
+unmet subject. Its next read counts from its own since, including its delay.
+
+## WebGPU readback waits for bounded staging
+
+A channel without a held copy waits for one of three staging slots. Readers
+of the same channel share the waiting copy. It uses the requested output
+across a relist until another fold replaces it, then uses the newer fold's
+values and subject list. A fold without the channel, closure, or device loss
+resolves the waiting read with null.
+
+## GPU readback follows the preceding attempted fold
+
+A failed fold leaves no source for the next frame, and a backward seek
+discards the old branch's source. Reading a channel keeps requesting copies
+through control changes at the same sync, so a channel read after those
+changes can still take the preceding fold when staging is available.
+
+## Staggered GPU clocks must fit the relative pass in f32
+
+The GPU clock corrects its division by at most one pass. WGSL permits 2.5 ULP of
+division error, so the CPU folds a stagger once the relative pass can reach
+2^22, after rebasing the delay window where needed. A finite loop's pass count
+also bounds the relative pass. A rebased timing block packs the original delay
+as the shader's absolute lag, rounded once on the CPU. Unrebased blocks use
+their existing delay levels for lag.
+
 ## Earliest times in together spans
 
 Each child in a `together` span starts according to its own floor. In a

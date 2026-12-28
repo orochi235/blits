@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Col, ROW } from '../src/gpu/columns.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { angle, kit, mix, patch, spring, sum, vec } from '../src/index.js';
+import { angle, color, kit, mix, overlay, patch, screen, spring, sum, vec } from '../src/index.js';
 import { motionOf } from '../src/values/motion/motion.js';
 import { fakeDevice } from './gpu-device.js';
 
@@ -385,8 +385,14 @@ it('supplies the capped time since a hosted subject last sampled', async () => {
   expect(gaps).toEqual([0, 0, 10, 10, Infinity, Infinity]);
 });
 
-it('hosts one-axis vectors and ignores inherited channel values', async () => {
+it('hosts one-axis vectors and reads inherited channel getters', async () => {
   type Values = { rotation: [number]; optional: number; empty: [] };
+  class Layer {
+    rotation: [number] = [45];
+    get optional(): number {
+      return 2;
+    }
+  }
   const d = fakeDevice({ compile: 'held' });
   const m = mix<C, Values>(
     kit<Values>({ rotation: vec([angle()]), optional: sum(), empty: vec(0, sum()) }),
@@ -403,10 +409,7 @@ it('hosts one-axis vectors and ignores inherited channel values', async () => {
   m.cue({
     patch: shaderPatch<C, Values>(1000, {
       wgsl: 'out.rotation = 45.0; out.optional = 2.0;',
-      at: (_, cell) =>
-        cell.x === 0
-          ? { rotation: [45], optional: 2 }
-          : Object.assign(Object.create({ optional: {} }) as Partial<Values>, { rotation: [45] }),
+      at: (_, cell) => (cell.x === 0 ? { rotation: [45], optional: 2 } : new Layer()),
       writes: ['rotation', 'optional'],
     }),
   });
@@ -414,7 +417,7 @@ it('hosts one-axis vectors and ignores inherited channel values', async () => {
   expect(side.channel('rotation')).not.toBeNull();
   expect(side.channel('optional')).not.toBeNull();
   expect(side.channel('empty')).toBeNull();
-  expect(Array.from(d.written('persub') as Float32Array)).toEqual([1, 45, 1, 2, 1, 45, 0, 0]);
+  expect(Array.from(d.written('persub') as Float32Array)).toEqual([1, 45, 1, 2, 1, 45, 1, 2]);
 });
 
 it('folds when an uninitialized motion cannot reach any registered subject', async () => {
@@ -616,5 +619,72 @@ it('restores a hosted subject clock when seeking back across a drop', async () =
   m.seek(45);
   expect(side.channel('y')).not.toBeNull();
   expect(samples).toEqual([20, 20, 60, 25]);
+  m.close();
+});
+
+it.each([overlay, screen])('hosts a folded ink pose on a color blend channel', async (rule) => {
+  type Values = { c: number[] };
+  const d = fakeDevice({ compile: 'held' });
+  const m = mix<C, Values>(kit({ c: color(rule()) }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  side.channel('c');
+  d.compiled();
+  await side.ready;
+  m.cue({
+    patch: shaderPatch<C, Values>(1000, {
+      wgsl: 'out.c = array<f32, 4>(0.5, 0.0, 0.0, 1.0);',
+      at: () => ({ c: [0.5, 0, 0, 0, 1] }),
+      writes: ['c'],
+    }),
+  });
+  m.sync(16);
+  expect(side.channel('c')).not.toBeNull();
+  expect(Array.from(d.written('persub') as Float32Array)).toEqual([
+    1, 0.5, 0, 0, 1, 1, 0.5, 0, 0, 1,
+  ]);
+  m.close();
+});
+
+it('restores hosted shader time onto the sampled grid before a seek listener folds', async () => {
+  const d = fakeDevice({ compile: 'held' });
+  const m = mix<C, P>(kit({ y: sum() }), {
+    engine: gpu(d),
+    history: { ms: 1000, tape: createHistory },
+    grid: 100,
+  });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  side.channel('y');
+  d.compiled();
+  await side.ready;
+  let dt = Number.NaN;
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 1.0;',
+      at: (_p, _c, s) => {
+        dt = s.dt;
+        return { y: 1 };
+      },
+      writes: ['y'],
+    }),
+    loop: true,
+  });
+  for (const at of [100, 200, 300, 400]) {
+    m.sync(at);
+    if (at >= 300) expect(side.channel('y')).not.toBeNull();
+  }
+  let soughtDt = Number.NaN;
+  m.onSeek(() => {
+    side.channel('y');
+    soughtDt = dt;
+  });
+  m.seek(250);
+  expect(soughtDt).toBe(0);
+  m.sync(450);
+  side.channel('y');
+  expect(dt).toBe(100);
   m.close();
 });

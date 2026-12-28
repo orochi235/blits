@@ -1,11 +1,12 @@
 import type { Buffers } from './buffers.js';
 import { layoutOf } from './compile.js';
 import type { Hosted } from './hosted.js';
-import { flagsOffsetOf, groupsFor, type Kernel, offsetOf, sizeOf } from './kernel.js';
+import { groupsFor, type Kernel, offsetOf, sizeOf } from './kernel.js';
 import { type Mirrors, writeRanges } from './mirrors.js';
 import type { Reads } from './reads.js';
 import type { Placement, Regions } from './region.js';
 import type { GpuChannel } from './side.js';
+import type { StackWarnings } from './stack-warnings.js';
 import type { Table } from './table.js';
 import type { Timings } from './timings.js';
 import { type GpuBuffer, type GpuComputePipeline, type GpuDevice, Usage } from './webgpu.js';
@@ -26,6 +27,7 @@ export interface Submission<I> {
   readonly timings: Timings;
   readonly reads: Reads<I>;
   readonly hosted: Hosted<I>;
+  readonly stackWarnings: StackWarnings;
 }
 
 /**
@@ -44,8 +46,7 @@ export function submit<I>(s: Submission<I>, outputs: Map<string, GpuChannel>): G
     sizeOf(k, n) * 4,
     Usage.STORAGE | Usage.COPY_SRC | (k.overflow === undefined ? 0 : Usage.COPY_DST),
   );
-  if (k.overflow !== undefined)
-    dev.queue.writeBuffer(out, flagsOffsetOf(k, n) * 4, new Uint32Array(k.overflow.rules.length));
+  if (k.overflow !== undefined) s.stackWarnings.before(dev, k, n, out);
   const hadSub = buf.of('persub');
   const persub = buf.sized(
     'persub',
