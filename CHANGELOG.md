@@ -91,6 +91,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Shortening `historyMs` immediately discards or pages expired frames before a late catch-up read.
+
 - Clarify that only a whole-voice fade can extend showing beyond the last pass.
 
 - `timing` accepts `loop: false` as a single-pass override.

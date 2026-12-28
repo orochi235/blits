@@ -869,47 +869,8 @@ export class Transport implements TransportApi {
         if (ms === undefined) continue;
         for (const motion of m.playing.keys()) expireReleased(motion, now - ms, this.frames);
       }
-    const reach = this.keepsFrom();
     if (!begun && this.members.length === 0) landAnnounced(this, now, now);
-    // In steps: the tape shifts every entry it keeps to let go of the oldest, and one a second
-    // behind reach is never played again: those made before the frame a seek to reach lands in.
-    // A store's reach has no end, and it keeps the tape whole.
-    if (
-      this.tape !== undefined &&
-      history !== undefined &&
-      Number.isFinite(reach) &&
-      !(reach - this.taped < TAPE_STEP_MS)
-    ) {
-      const k = this.frames.at(reach)?.k;
-      // The calls made by then are behind every seek; one ahead that shares the stamp stays.
-      const next = this.tape.timestampAt(this.tape.undoDepth());
-      const from = k === undefined || (next !== undefined && next <= k) ? k : above(k);
-      if (from !== undefined) {
-        pruneTape(this, this.tape, from);
-      }
-      this.taped = reach;
-    }
-    this.frames.shed(reach);
-    if (history !== undefined && this.dropped.length > 0) {
-      const first = this.pager === null ? (this.frames.first?.seq ?? 0) : 0;
-      const tapeFloor = this.tape?.timestampAt(0) ?? Number.POSITIVE_INFINITY;
-      const middleCut = this.dropCuts !== this.frames.cuts;
-      this.dropCuts = this.frames.cuts;
-      this.dropped = this.dropped.filter(
-        (d) =>
-          d.at >= reach &&
-          ((d.stamp ?? d.group?.made?.k ?? Number.NEGATIVE_INFINITY) >= tapeFloor ||
-            (d.seq >= first &&
-              (this.pager !== null ||
-                (!middleCut && d.stamp === undefined && d.group === undefined) ||
-                d.joined <= first ||
-                this.frames.landsBetween(d.joined, d.seq + 1)))),
-      );
-    }
-    // A rebase or jump logs a clock as a rate change does, and history lets go of it the same way.
-    if (history !== undefined) this.pace?.shed(reach);
-    this.shedGrids(history === undefined ? now : reach);
-    pageTransport(this);
+    this.shedHistory(now);
     this.woken = false;
     // It is a frame too, which asks every weight signal again, so one reading input follows it.
     if (still || (rebased && !later)) {
@@ -1148,6 +1109,51 @@ export class Transport implements TransportApi {
       this.floor = this.now - history.ms;
   }
 
+  /** Lets go of history past the reach, paging what a store keeps. */
+  private shedHistory(now: number): void {
+    const history = this.history;
+    const reach = this.keepsFrom();
+    // In steps: the tape shifts every entry it keeps to let go of the oldest, and one a second
+    // behind reach is never played again: those made before the frame a seek to reach lands in.
+    // A store's reach has no end, and it keeps the tape whole.
+    if (
+      this.tape !== undefined &&
+      history !== undefined &&
+      Number.isFinite(reach) &&
+      !(reach - this.taped < TAPE_STEP_MS)
+    ) {
+      const k = this.frames.at(reach)?.k;
+      // The calls made by then are behind every seek; one ahead that shares the stamp stays.
+      const next = this.tape.timestampAt(this.tape.undoDepth());
+      const from = k === undefined || (next !== undefined && next <= k) ? k : above(k);
+      if (from !== undefined) {
+        pruneTape(this, this.tape, from);
+      }
+      this.taped = reach;
+    }
+    this.frames.shed(reach);
+    if (history !== undefined && this.dropped.length > 0) {
+      const first = this.pager === null ? (this.frames.first?.seq ?? 0) : 0;
+      const tapeFloor = this.tape?.timestampAt(0) ?? Number.POSITIVE_INFINITY;
+      const middleCut = this.dropCuts !== this.frames.cuts;
+      this.dropCuts = this.frames.cuts;
+      this.dropped = this.dropped.filter(
+        (d) =>
+          d.at >= reach &&
+          ((d.stamp ?? d.group?.made?.k ?? Number.NEGATIVE_INFINITY) >= tapeFloor ||
+            (d.seq >= first &&
+              (this.pager !== null ||
+                (!middleCut && d.stamp === undefined && d.group === undefined) ||
+                d.joined <= first ||
+                this.frames.landsBetween(d.joined, d.seq + 1)))),
+      );
+    }
+    // A rebase or jump logs a clock as a rate change does, and history lets go of it the same way.
+    if (history !== undefined) this.pace?.shed(reach);
+    this.shedGrids(history === undefined ? now : reach);
+    pageTransport(this);
+  }
+
   get historyMs(): number {
     return this.lengthMs;
   }
@@ -1164,8 +1170,10 @@ export class Transport implements TransportApi {
       );
     checkedLength(ms);
     this.kept();
+    const shorter = ms < this.lengthMs;
     this.lengthMs = ms;
     this.kept();
+    if (shorter) this.shedHistory(this.now);
   }
 
   /** Whether history reaches back to mix time `t`, from memory. */
