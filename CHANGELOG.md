@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The `Mix.inert` documentation links directly to the `scale` signal helper.
+
 - A debugger hold coalesces consecutive deferred rebases, keeping their order around other clock calls.
 
 - Bounded voices release collected subject records while an unbounded general voice remains active.
