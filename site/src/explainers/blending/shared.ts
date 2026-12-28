@@ -35,7 +35,7 @@ export function timeline(
   const px = (t: number) => Math.round(box.x + (t / opts.duration) * box.w) + 0.5;
   ctx.lineWidth = 1;
   const bottom = box.y + box.h;
-  const captionY = (row: number) => bottom - 8 - row * 16;
+  const firstBaseline = bottom - 8;
   const rows: { left: number; right: number }[][] = [];
   const captions: { text: string; left: number; y: number; code: boolean }[] = [];
   for (const m of opts.marks ?? []) {
@@ -61,21 +61,26 @@ export function timeline(
       rows.push(row);
     }
     row.push({ left, right });
-    captions.push({ text: m.text, left, y: captionY(rows.indexOf(row)), code });
+    captions.push({ text: m.text, left, y: firstBaseline - rows.indexOf(row) * 16, code });
   }
   ctx.strokeStyle = ink.ink;
   ctx.beginPath();
   const cursor = px(opts.t);
   let from = box.y;
   for (let i = rows.length - 1; i >= 0; i--) {
-    if (!rows[i]?.some(({ left, right }) => cursor >= left - 2 && cursor <= right + 2)) continue;
-    const baseline = captionY(i);
-    const top = baseline - 14;
-    if (top > from) {
-      ctx.moveTo(cursor, from);
-      ctx.lineTo(cursor, top);
+    const row = rows[i];
+    if (row === undefined) continue;
+    for (const { left, right } of row) {
+      if (cursor < left - 2 || cursor > right + 2) continue;
+      const baseline = firstBaseline - i * 16;
+      const top = baseline - 14;
+      if (top > from) {
+        ctx.moveTo(cursor, from);
+        ctx.lineTo(cursor, top);
+      }
+      from = Math.max(from, baseline + 2);
+      break;
     }
-    from = Math.max(from, baseline + 2);
   }
   if (bottom > from) {
     ctx.moveTo(cursor, from);
