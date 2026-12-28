@@ -30,14 +30,18 @@ function column(start: Composition, id: string) {
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
   let now = start;
+  let player!: Player;
   const show = (c: Composition) => {
     now = c;
-    const placed = compile(c, subjects, { listed: false });
-    const player = new Player(() => compile(c, subjects, { listed: false }), subjects, {
+    player = new Player(() => compile(c, subjects, { listed: false }), subjects, {
       levels: [],
       length: c.length,
       listed: false,
     });
+    draw(c);
+  };
+  const draw = (c: Composition) => {
+    const placed = compile(c, subjects, { listed: false });
     act(() =>
       root.render(
         createElement(VoiceColumn, {
@@ -62,7 +66,11 @@ function column(start: Composition, id: string) {
     act(() => root.unmount());
     host.remove();
   };
-  return { host, show, now: () => now };
+  const seek = (t: number) => {
+    player.seek(t);
+    draw(now);
+  };
+  return { host, show, seek, now: () => now };
 }
 
 it('says which freeze a voice or group with none of its own takes from its groups', () => {
@@ -277,4 +285,24 @@ it('keeps a weight through signal and back to number, one below 0 too', () => {
     done();
   }
   done = () => {};
+});
+
+const still: Voice['patch'] = {
+  kind: 'keys',
+  period: 0,
+  stops: [{ at: 0, delta: { scale: 2 } }],
+};
+it.each<[string, Partial<Voice>, number[], boolean]>([
+  ['yet to start', { start: 500 }, [0], true],
+  ['playing', {}, [500], true],
+  ['frozen past its end', { freeze: 'after' }, [1800], true],
+  ['over', {}, [1800], false],
+  ['over, then sought back into', {}, [1800, 500], true],
+  ['holding one pose for good', { patch: still, loop: true }, [500], false],
+])('offers to scrub the patch of a voice only where a seek moves it: %s', (_, over, seeks, on) => {
+  const { host, seek } = column(comp([v('a', over)]), 'a');
+  for (const t of seeks) seek(t);
+  const ruler = host.querySelector('[data-testid="timeline-ruler"]');
+  expect(ruler).not.toBeNull();
+  expect(ruler?.closest('[data-scrub-disabled]') === null).toBe(on);
 });

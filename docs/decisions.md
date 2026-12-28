@@ -839,12 +839,19 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   scour `apps.playground.app.DiagramTabs` D12, D14) for as long as undo or redo can reach it (2026-12-27, scour
   `apps.playground.app.DiagramTabs` D15). So do the score's tracks, which are empty until the new ones are done, and
   the player, which plays what was opened without the changes made live before, even where it is what was already
-  showing (2026-12-27, scour `apps.playground.app.SpecFields` D39).
+  showing (2026-12-27, scour `apps.playground.app.SpecFields` D39). Opening what is already showing is kept outside the
+  history, against the opening the steps hold, so undo and redo on either side of it stay in that opening and start
+  nothing over (2026-12-28, scour `apps.playground.app.useComposition` D27). Writing it into the value showing left the
+  steps beside it with the old one.
 - **The latest thing asked to open wins** (2026-12-23, scour `apps.playground.app.EventsPanel` D23): a file asks as it is
   chosen, not once it is read, so a preset, link or file opened during a slow read stays, and the read that lost
-  neither opens nor reports a fault. An edit made during the read is no such request: the file opens over it, and undo
+  neither opens nor reports a fault. A link asks as the address changes, not as `hashchange` reports it, so a read that
+  ends between the two loses to it (2026-12-28, scour `apps.playground.app.useComposition` D33). An edit made during the read is no such request: the file opens over it, and undo
   brings the edit back. A refused link or file says so above the panel tabs, whichever tab is open, until anything else
-  is asked to open (2026-12-25, scour `apps.playground.app.RulesPanel` D16, D20); an edit leaves it up.
+  is asked to open (2026-12-25, scour `apps.playground.app.RulesPanel` D16, D20); an edit leaves it up. A refused
+  link's notice also goes once the address holds no link, as after Back: the link was left there to retry, and the notice
+  would describe something gone. A refused file has no such place, and stays (2026-12-28, scour
+  `apps.playground.app.useComposition` D36).
 - **The booker's tag is matched against the tags the composition has** (2026-12-23, scour
   `apps.playground.app.drafting` D30, D52): the text as typed where a voice, group or announced mark carries exactly
   that, else trimmed where one carries that, else as typed. The tags editor trims, but an imported tag may hold outer
@@ -920,3 +927,11 @@ frames and retains the existing warning for missing frame times.
 - **The deck's presenter makes no press while a debugger holds the mix** (2026-12-27, the agent's call): a held
   seek waits for `free`, so pressing on would land every press at once there. The script moves on by
   the frames held, and draws nothing meanwhile, so a run with no hold plays as before.
+
+## Fireworks
+
+- **A bang a stall missed sounds with the burst the late frame draws** (2026-12-28, the agent's call, scour
+  `apps.fireworks` D23), over the Tone driver's default of dropping a hit seen more than 50 ms late. The two are in
+  step on that frame, and a burst in silence is not. It sounds only while its bloom still plays: one that ended inside
+  the stall draws no burst. Crackles keep the 50 ms, so a stall does not pile the missed ones onto one instant. The
+  driver refuses an infinite `late`, so the page gives it 20 s, more than a bloom lasts at the slowest speed it sets.

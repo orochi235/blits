@@ -37,6 +37,34 @@ it('does not submit a reset for a rule already at its default', () => {
   expect(onChange).not.toHaveBeenCalled();
 });
 
+it.each([
+  ['opacity', { rule: 'mul', bounds: [0, 1], type: 'numeric' }],
+  ['color', { rule: 'replace', type: 'ink', note: 'hue' }],
+])('shows a loaded %s rule that folds as the default as unchanged', (ch, rule) => {
+  const c = load({ ...comp([]), rules: { [ch]: rule } });
+  if (!c) throw new Error('missing composition');
+  const onChange = vi.fn();
+  const host = show(createElement(RulesPanel, { comp: c, onChange }));
+  const reset = host.querySelector<HTMLButtonElement>(`[aria-label="default ${ch} rule"]`);
+  // A row at its default hides its reset, as those of the channels the file leaves out do.
+  const other = host.querySelector('[aria-label="default scale rule"]');
+  expect(reset?.parentElement?.className).toBe(other?.parentElement?.className);
+  act(() => reset?.click());
+  expect(onChange).not.toHaveBeenCalled();
+  const all = [...host.querySelectorAll('button')].find((b) =>
+    b.textContent?.includes("all to blits' defaults"),
+  );
+  expect(all?.disabled).toBe(true);
+});
+
+it("names each channel's bounds switch after its channel", () => {
+  const host = show(createElement(RulesPanel, { comp: comp([]), onChange: () => {} }));
+  const switches = [...host.querySelectorAll('button[aria-label$="bounds"]')];
+  const names = switches.map((x) => x.getAttribute('aria-label'));
+  expect(switches.every((x) => x.textContent === 'bounds')).toBe(true);
+  expect(names).toEqual(['offset', 'turn', 'scale', 'opacity', 'glow'].map((ch) => `${ch} bounds`));
+});
+
 it('renders both numeric bounds from a loaded rule carrying extra metadata', () => {
   const c = load({
     ...comp([]),
@@ -93,6 +121,22 @@ it('applies a relative edit to the held bound after an idle commit was refused',
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('takes a lower bound equal to the upper, which holds the channel at one value', () => {
+  const onChange = vi.fn();
+  const host = show(createElement(RulesPanel, { comp: comp([]), onChange }));
+  const field = host.querySelector<HTMLInputElement>('input[aria-label="opacity lower bound"]');
+  if (!field) throw new Error('missing lower bound input');
+  act(() => {
+    field.focus();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, '1');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.blur();
+  });
+  expect(onChange).toHaveBeenCalledWith(
+    expect.objectContaining({ rules: { opacity: { rule: 'mul', bounds: [1, 1] } } }),
+  );
 });
 
 /** The voice panel over a voice of `weight`, showing each edit made. */

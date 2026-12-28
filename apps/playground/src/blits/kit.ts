@@ -38,6 +38,7 @@ import {
   vec,
   vividLight,
 } from '@msb235/blits';
+import { sameJson } from './same';
 
 /** What an author writes: color as 0xrrggbb, as the color picker and the presets hold it. */
 export interface Pose {
@@ -86,6 +87,13 @@ export interface NumberRuleSpec {
   rule: NumberRule;
   bounds?: [number, number];
 }
+
+/**
+ * Whether `v` is a pair of bounds a number rule folds within, as blits takes them: finite, since a
+ * saved file holds nothing else, and not crossed. Equal ones hold the channel at one value.
+ */
+export const isBounds = (v: unknown): v is [number, number] =>
+  Array.isArray(v) && v.length === 2 && v.every((n) => Number.isFinite(n)) && v[0] <= v[1];
 
 const BLENDS = {
   multiply,
@@ -151,6 +159,16 @@ export const DEFAULT_RULES: Rules = {
   opacity: { rule: 'mul', bounds: [0, 1] },
   glow: { rule: 'max' },
 };
+
+/**
+ * Whether two rules of `ch` fold alike: they agree in what `kitOf` reads of them. A loaded rule keeps
+ * whatever else its file held, which the fold never sees.
+ */
+export function foldsAlike<K extends ChannelName>(ch: K, a: Rules[K], b: Rules[K]): boolean {
+  if (a.rule !== b.rule) return false;
+  if (ch === 'color') return (a as ColorRuleSpec).type === (b as ColorRuleSpec).type;
+  return sameJson((a as NumberRuleSpec).bounds, (b as NumberRuleSpec).bounds);
+}
 
 const RULES = { sum, mul, max, min, norm } as const;
 

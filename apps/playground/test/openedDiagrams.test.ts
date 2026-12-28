@@ -120,7 +120,7 @@ it('keeps where nodes were dragged to the composition they were dragged in, acro
   expect(placed()).toEqual({ x: 40, y: 50 });
 });
 
-it("finds an opening's layout on a redo into it, and past an opening of what was showing", () => {
+it("finds an opening's layout on a redo into it, or the one made since it was opened again", () => {
   const drag = (x: number) => act(() => props().onMove?.([{ id: 'voice:flash', x, y: 5 }]));
   tab('Both');
   act(() => host.querySelector<HTMLElement>('[role="switch"], input[type="checkbox"]')?.click());
@@ -132,13 +132,14 @@ it("finds an opening's layout on a redo into it, and past an opening of what was
   act(() => at.history.redo());
   expect(placed()).toEqual({ x: 20, y: 5 });
 
-  // No step of its own, so an undo and a redo come back to the opening before it.
+  // No step of its own, but an undo and a redo come back to it as opened last.
   act(() => at.open(second));
   expect(placed()).toBeUndefined();
+  drag(30);
   act(() => at.history.undo());
   expect(placed()).toEqual({ x: 10, y: 5 });
   act(() => at.history.redo());
-  expect(placed()).toEqual({ x: 20, y: 5 });
+  expect(placed()).toEqual({ x: 30, y: 5 });
 });
 
 it('keeps one opening object through edits, and makes one for each open', () => {

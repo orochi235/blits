@@ -34,6 +34,20 @@ const real: Chrome = {
     chrome.tabs.onUpdated.addListener(on);
     return () => chrome.tabs.onUpdated.removeListener(on);
   },
+  navigating(tab, fn) {
+    const { onBeforeNavigate, onErrorOccurred } = chrome.webNavigation;
+    const top = (dropped: boolean) => (d: { tabId: number; frameId: number }) => {
+      if (d.tabId === tab && d.frameId === 0) fn(dropped);
+    };
+    const starts = top(false);
+    const drops = top(true);
+    onBeforeNavigate.addListener(starts);
+    onErrorOccurred.addListener(drops);
+    return () => {
+      onBeforeNavigate.removeListener(starts);
+      onErrorOccurred.removeListener(drops);
+    };
+  },
 };
 
 chrome.runtime.onConnect.addListener((port) => {

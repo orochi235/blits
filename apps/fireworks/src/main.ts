@@ -4,6 +4,7 @@ import { drive as driveSparks } from '@msb235/blits-quarks';
 import { drive as driveSound } from '@msb235/blits-tone';
 import * as Tone from 'tone';
 import { createFrame } from './frame';
+import { hitsOf } from './hits';
 import { createLauncher } from './launch';
 import {
   AUTO,
@@ -51,6 +52,8 @@ const drop = () => {
 };
 window.addEventListener('pointerup', drop);
 window.addEventListener('pointercancel', drop);
+// A release in another window is never heard here.
+window.addEventListener('blur', drop);
 rate.addEventListener('input', () => {
   m.ramp(rate.valueAsNumber, RAMP_MS);
 });
@@ -79,15 +82,10 @@ start.addEventListener('click', async () => {
       void audio.resume();
     }
   });
+  // It can have been hidden while the audio context resumed, before anything listened.
+  if (document.hidden) void audio.suspend();
   const sounds = createSounds();
-  const sound = driveSound<Shell, Pose, Sound>(m, {
-    take: (item, time) => {
-      if (!('hit' in item)) return undefined;
-      // A hit is the bloom's, whose one subject is the shell.
-      const fired = item.subjects?.[0];
-      return fired === undefined ? undefined : sounds.play(item.event, fired, time);
-    },
-  });
+  const sound = driveSound<Shell, Pose, Sound>(m, hitsOf(m, sounds));
 
   const launcher = createLauncher(m, {
     sparks: {

@@ -5,7 +5,7 @@ import { toFile } from '@pg/blits/file';
 import { toHash } from '@pg/blits/load';
 import { act, createElement, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { comp } from './helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -116,6 +116,66 @@ it.each(superseded)('drops a refused %s once %s is opened, and not at an edit', 
   await open(now);
   await act(async () => {});
   expect(now().comp.title).toBe('recent');
+  expect(now().refused).toBeNull();
+});
+
+describe('a link the address holds before the page hears of it', () => {
+  /** Changes the address and runs `then` before `hashchange`, whose handler runs after. */
+  const ahead = (hash: string, then: () => Promise<void> | void) => {
+    let told = false;
+    window.addEventListener('hashchange', () => (told = true), { once: true });
+    return act(async () => {
+      const changed = new Promise((done) =>
+        window.addEventListener('hashchange', done, { once: true }),
+      );
+      location.hash = hash;
+      await then();
+      expect(told).toBe(false);
+      await changed;
+    });
+  };
+
+  it('opens in place of a file whose read ends then, leaving it out of undo', async () => {
+    const now = workspace();
+    act(() => now().set(titled('edited')));
+    const request = now().requestFile();
+    await ahead(toHash(titled('recent')), () => request.open(titled('slow')));
+    expect(now().comp.title).toBe('recent');
+    act(() => now().history.undo());
+    expect(now().comp.title).toBe('edited');
+  });
+
+  it.each(['open', 'refuse'] as const)(
+    'is refused in place of a file asked for before it that %ss then',
+    async (how) => {
+      const now = workspace();
+      const request = now().requestFile();
+      await ahead('c=bad', () =>
+        how === 'open' ? request.open(titled('slow')) : request.refuse('unread'),
+      );
+      expect(now().comp.title).toBe(start.title);
+      expect(now().refused).toMatch(/^The shared link/);
+    },
+  );
+
+  it.each<[string, (w: ReturnType<typeof useComposition>) => void]>([
+    ['preset', (w) => w.open(titled('later'))],
+    ['file', (w) => w.requestFile().open(titled('later'))],
+  ])('gives way to a %s asked for after it', async (_, open) => {
+    const now = workspace();
+    await ahead(toHash(titled('recent')), () => open(now()));
+    expect(now().comp.title).toBe('later');
+    act(() => now().history.undo());
+    expect(now().comp.title).toBe('recent');
+  });
+});
+
+it('opens a file while a refused link is still in the address', async () => {
+  const now = workspace();
+  await follow('c=bad');
+  const slow = chooseSlow();
+  await slow.read();
+  expect(now().comp.title).toBe('slow');
   expect(now().refused).toBeNull();
 });
 

@@ -40,7 +40,7 @@ blits release that has `watched()`.
 | `start.js` | every page, as it starts, in the page's world | Reads the history mark from `sessionStorage`; if set, supplies a history fallback. |
 | `page.js` | the inspected page's world, once the tab connects | Leaves a slot the worker starts and ends the panel's `agent()` through, by the token of the attach that owns it, and speaks over `window` messages. |
 | `relay.js` | the inspected page's isolated world, once the tab connects | Carries those messages to and from the worker. |
-| `worker.js` | the extension's service worker | Pairs each DevTools tab with its page, and sets and clears the history mark. |
+| `worker.js` | the extension's service worker | Pairs each DevTools tab with its page, and asks the page to set or clear the history mark and reload. |
 | `panel.html` | the DevTools tab | The panel's `Panel`, docked, talking through `wireSource`. |
 
 Nothing but `start.js` runs on a page until its DevTools tab connects.
@@ -63,6 +63,15 @@ Calls made while building, each the owner's to overturn (2026-10-19):
 - It runs alongside `mount()` rather than hiding the in-page panel.
 - History is added only when **Reload with history** is pressed, per origin, through a
   `sessionStorage` mark.
+- The history preference changes if and only if the reload it was asked for goes ahead
+  (2026-12-28). The page writes the mark before it reloads, so a full `sessionStorage` is reported
+  and nothing reloads. It puts the old mark back when that reload's `navigate` signal aborts, or
+  when `pageswap` names another navigation. Chrome aborts no signal for a reply with no document
+  (a 204 or a download), so the worker listens to `webNavigation` for that. No time limit decides
+  it: a slow reload stays pending until it goes ahead or is dropped. `pageswap` needs Chrome 124.
+- The latest attach keeps the page's agent, whichever pairing it is from (2026-12-28). Attaches are
+  numbered in one place for the whole worker, from the clock, so the numbers keep rising when
+  Chrome restarts the worker or the extension is reloaded.
 - It runs on all sites, but only `start.js` loads before a DevTools tab connects.
 - The registry key's protocol number (`watch/1`) is the contract across engine releases.
 - It is not on the Chrome Web Store; putting it there is the owner's call.

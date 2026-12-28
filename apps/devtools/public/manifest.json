@@ -1,5 +1,6 @@
 {
   "manifest_version": 3,
+  "minimum_chrome_version": "124",
   "name": "blits",
   "version": "0.0.0",
   "description": "A DevTools tab for pages running blits: every mix, its voices and subjects, channels over time, and a clock to pause, step and scrub.",
@@ -15,7 +16,8 @@
     "type": "module"
   },
   "permissions": [
-    "scripting"
+    "scripting",
+    "webNavigation"
   ],
   "host_permissions": [
     "<all_urls>"

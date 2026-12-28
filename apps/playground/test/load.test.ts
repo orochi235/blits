@@ -88,6 +88,12 @@ describe('load', () => {
     expect(load({ ...copy(), rules: blend })?.rules).toEqual(blend);
   });
 
+  it('keeps a rule bounded to one value through a shared link', () => {
+    const pinned = { ...copy(), rules: { opacity: { rule: 'mul' as const, bounds: [1, 1] } } };
+    expect(load(pinned)?.rules).toEqual(pinned.rules);
+    expect(fromHash(`#${toHash(pinned as unknown as Composition)}`)?.rules).toEqual(pinned.rules);
+  });
+
   it.each([-1, 0xffffff + 1, 16711680.5])('refuses an invalid packed key color %s', (color) => {
     const patch = { kind: 'keys', period: 100, stops: [{ at: 0, delta: { color } }] };
     expect(load(withVoice({ patch }))).toBeNull();

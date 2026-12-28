@@ -1,6 +1,6 @@
 import { decode, encode } from '@msb235/blits-panel';
-import { describe, expect, it, vi } from 'vitest';
-import { historyOf, MARK, PAGE_KEY, TAB_PORT } from '../src/names.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { historyOf, MARK, PAGE_KEY, RELOAD_KEY, TAB_PORT } from '../src/names.js';
 import { type Chrome, type Port, pair } from '../src/pair.js';
 
 class FakePort implements Port {
@@ -39,6 +39,19 @@ function fake() {
   const storage = new Map<string, string>();
   let docs = 1;
   let lifecycle = new EventTarget();
+  let navigation = new EventTarget();
+  /** What `doc` keeps of a reload, and what a script waiting in it is dropped by. */
+  const opened = () => {
+    let leave = () => {};
+    const left = new Promise<never>((_, reject) => {
+      leave = () => reject(new Error('The document was removed'));
+    });
+    left.catch(() => {});
+    return { reload: undefined as unknown, left, leave };
+  };
+  let page = opened();
+  let going: AbortController | null = null;
+  const navigating = new Set<(dropped: boolean) => void>();
   const f = {
     log,
     pages,
@@ -47,8 +60,29 @@ function fake() {
     history: null as number | null,
     reload(tab: number) {
       log.push(`reload ${tab}`);
-      f.navigate();
+      f.go('reload');
+      f.navigate('reload');
     },
+    /** Starts a navigation, which aborts the one under way as Chrome does; `commit` it with `navigate`. */
+    go(navigationType: string, sameDocument = false) {
+      f.abort();
+      going = new AbortController();
+      const { signal } = going;
+      if (!sameDocument) for (const fn of [...navigating]) fn(false);
+      const ev = { navigationType, signal, destination: { sameDocument } };
+      navigation.dispatchEvent(Object.assign(new Event('navigate'), ev));
+    },
+    /** Aborts the navigation under way, as Stop or a dismissed `beforeunload` prompt does. */
+    abort() {
+      going?.abort();
+      going = null;
+    },
+    /** Ends the navigation under way with no document, as a 204 does: only the browser says so. */
+    noDocument() {
+      for (const fn of [...navigating]) fn(true);
+    },
+    /** Whether the origin's storage takes no more. */
+    full: false,
     /** Whether the page leaves a token unanswered, as a document with no relay does. */
     silent: false,
     /** The agent running in `doc`, by the token that started it. */
@@ -57,9 +91,15 @@ function fake() {
     slot: false,
     /** Runs before each inject. */
     beforeInject: (_file: string) => {},
-    navigate() {
+    navigate(navigationType = 'push') {
+      const swap = { activation: { navigationType } };
+      lifecycle.dispatchEvent(Object.assign(new Event('pageswap'), swap));
       lifecycle.dispatchEvent(new Event('pagehide'));
       lifecycle = new EventTarget();
+      navigation = new EventTarget();
+      going = null;
+      page.leave();
+      page = opened();
       f.history = historyOf(storage.get(MARK) ?? null);
       for (const p of pages) if (!p.closed) p.drop();
       f.doc = `d${++docs}`;
@@ -104,15 +144,20 @@ function fake() {
     async run(tab, doc, fn, arg) {
       check(doc);
       const g = globalThis as Record<string | symbol, unknown>;
-      const was = [g.sessionStorage, g.location, g.addEventListener, g.removeEventListener];
+      const was = [g.sessionStorage, g.location, g.addEventListener, g.navigation];
+      const { left } = page;
       const saved = g[Symbol.for(MARK)];
       g[Symbol.for(MARK)] = f.history;
       g.addEventListener = lifecycle.addEventListener.bind(lifecycle);
-      g.removeEventListener = lifecycle.removeEventListener.bind(lifecycle);
+      g.navigation = navigation;
+      g[Symbol.for(RELOAD_KEY)] = page.reload;
       const key = Symbol.for(PAGE_KEY);
       g.sessionStorage = {
         getItem: (k: string) => storage.get(k) ?? null,
-        setItem: (k: string, v: string) => storage.set(k, v),
+        setItem: (k: string, v: string) => {
+          if (f.full) throw new Error('The quota has been exceeded.');
+          storage.set(k, v);
+        },
         removeItem: (k: string) => storage.delete(k),
       };
       g.location = { reload: () => f.reload(tab) };
@@ -127,13 +172,21 @@ function fake() {
             },
           }
         : undefined;
+      let result: unknown;
       try {
-        return fn(arg as never);
+        result = fn(arg as never);
       } finally {
-        [g.sessionStorage, g.location, g.addEventListener, g.removeEventListener] = was;
+        [g.sessionStorage, g.location, g.addEventListener, g.navigation] = was;
+        page.reload = g[Symbol.for(RELOAD_KEY)];
+        delete g[Symbol.for(RELOAD_KEY)];
         g[Symbol.for(MARK)] = saved;
         delete g[key];
       }
+      return (await Promise.race([result, left])) as never;
+    },
+    navigating(_tab, fn) {
+      navigating.add(fn);
+      return () => navigating.delete(fn);
     },
     loaded(_tab, fn) {
       loaded.add(fn);
@@ -438,21 +491,65 @@ it('detaches before starting a handshake on the replacement document', async () 
   expect(f.agent).toBeNull();
 });
 
-it('bounds a silent handshake and ends its agent', async () => {
-  vi.useFakeTimers();
-  try {
+it('ends the old attachment when the panel is gone before its port says so', async () => {
+  const f = fake();
+  const panel = new FakePort();
+  pair(f.chrome, panel, 4);
+  await settle();
+  panel.postMessage = () => {
+    throw new Error('Attempting to use a disconnected port object');
+  };
+  f.doc = 'next';
+  f.load();
+  await settle();
+  expect(f.pages[0]?.closed).toBe(true);
+  panel.drop();
+  await settle();
+  expect(f.pages.every((p) => p.closed)).toBe(true);
+  expect(f.agent).toBeNull();
+});
+
+describe('a page that has not answered in 5 s', () => {
+  const silence = { ctl: 'unreachable', why: 'the page did not answer' };
+  async function silent() {
     const f = fake();
     f.silent = true;
     const panel = new FakePort();
     pair(f.chrome, panel, 4);
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(f.pages[0]?.closed).toBe(true);
-    expect(f.agent).toBeNull();
-    expect(ctls(panel).at(-1)).toEqual({ ctl: 'unreachable', why: 'the page did not answer' });
-    panel.drop();
-  } finally {
-    vi.useRealTimers();
+    expect(ctls(panel)).toEqual([silence]);
+    return { f, panel, port: f.pages[0] as FakePort };
   }
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is attached when it answers late, as one paused in the debugger does', async () => {
+    const { f, panel, port } = await silent();
+    port.deliver(encode({ ack: f.agent?.token }));
+    expect(ctls(panel).at(-1)).toEqual({ ctl: 'attached', history: null });
+    panel.deliver(encode({ hello: true }));
+    expect(port.sent.at(-1)).toEqual(encode({ hello: true }));
+  });
+
+  it('has its agent ended when the panel closes', async () => {
+    const { f, panel, port } = await silent();
+    panel.drop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(port.closed).toBe(true);
+    expect(f.agent).toBeNull();
+  });
+
+  it('is not reported again when its port closes', async () => {
+    const { f, panel, port } = await silent();
+    port.drop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ctls(panel)).toEqual([silence]);
+    expect(f.agent).toBeNull();
+  });
 });
 
 it('closes a superseded pending port without reporting failure for the new attach', async () => {
@@ -489,26 +586,90 @@ it('unwinds the pending port when posting the handshake throws', async () => {
   panel.drop();
 });
 
-it('keeps the preference and allows a retry after a canceled reload', async () => {
-  vi.useFakeTimers();
-  try {
+describe('a history change and the reload it asked for', () => {
+  const ask = encode({ ctl: 'history', ms: 10_000 });
+  /** A panel attached to a page whose reload has started, and whose reply has yet to come. */
+  async function reloading(mark?: string) {
     const f = fake();
-    f.reload = () => {};
+    if (mark !== undefined) f.storage.set(MARK, mark);
+    f.reload = () => f.go('reload');
     const panel = new FakePort();
     pair(f.chrome, panel, 4);
-    await vi.advanceTimersByTimeAsync(0);
-    panel.deliver(encode({ ctl: 'history', ms: 10_000 }));
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(f.storage.has(MARK)).toBe(false);
-    expect(ctls(panel).at(-1)).toEqual({ ctl: 'refused', why: 'the reload was canceled' });
-    f.reload = () => f.navigate();
-    panel.deliver(encode({ ctl: 'history', ms: 10_000 }));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(f.storage.get(MARK)).toBe('10000');
-    panel.drop();
-  } finally {
-    vi.useRealTimers();
+    await settle();
+    panel.deliver(ask);
+    await settle();
+    expect(ctls(panel)).toHaveLength(1);
+    return { f, panel };
   }
+  const canceled = { ctl: 'refused', why: 'the reload was canceled' };
+
+  it.each<[string, (f: ReturnType<typeof fake>) => void]>([
+    ['is stopped', (f) => f.abort()],
+    ['brings no document', (f) => f.noDocument()],
+    [
+      'gives way to a link that brings no document',
+      (f) => {
+        f.go('push');
+        f.noDocument();
+      },
+    ],
+  ])('keeps the preference and allows a retry when the reload %s', async (_name, end) => {
+    const { f, panel } = await reloading('500');
+    end(f);
+    await settle();
+    expect(ctls(panel).at(-1)).toEqual(canceled);
+    expect(f.storage.get(MARK)).toBe('500');
+    panel.deliver(ask);
+    await settle();
+    f.navigate('reload');
+    expect(f.storage.get(MARK)).toBe('10000');
+    expect(ctls(panel).at(-1)).toEqual({ ctl: 'detached' });
+  });
+
+  it('leaves the preference alone when another page takes the place of the reload', async () => {
+    const { f, panel } = await reloading();
+    f.navigate('push');
+    await settle();
+    expect(f.storage.has(MARK)).toBe(false);
+    expect(ctls(panel).at(-1)).toEqual({ ctl: 'detached' });
+  });
+
+  it('leaves the preference alone on a navigation after a canceled reload', async () => {
+    const { f } = await reloading();
+    f.abort();
+    await settle();
+    f.go('push');
+    f.navigate('push');
+    expect(f.storage.has(MARK)).toBe(false);
+  });
+
+  it('waits for a slow reload, through a change of address in the page', async () => {
+    const { f, panel } = await reloading();
+    vi.useFakeTimers();
+    try {
+      f.go('push', true);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(ctls(panel)).toHaveLength(1);
+      f.navigate('reload');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(f.storage.get(MARK)).toBe('10000');
+      expect(ctls(panel).at(-1)).toEqual({ ctl: 'detached' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refuses without reloading when storage takes no more', async () => {
+    const f = fake();
+    f.full = true;
+    const panel = new FakePort();
+    pair(f.chrome, panel, 4);
+    await settle();
+    panel.deliver(ask);
+    await settle();
+    expect(ctls(panel).at(-1)).toEqual({ ctl: 'refused', why: 'The quota has been exceeded.' });
+    expect(f.log).not.toContain('reload 4');
+  });
 });
 
 it('ignores a late history refusal from a previously attached page', async () => {
@@ -548,4 +709,18 @@ it('reports history applied to the document even after another page changes the 
   await settle();
   expect(ctls(panel).at(-1)).toEqual({ ctl: 'attached', history: 10_000 });
   panel.drop();
+});
+
+it('numbers attaches upward across pairings', async () => {
+  const f = fake();
+  const generations: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    const panel = new FakePort();
+    pair(f.chrome, panel, 4);
+    await settle();
+    generations.push(Number(f.agent?.token.split(':')[1]));
+    panel.drop();
+  }
+  expect(generations[1]).toBeGreaterThan(generations[0] as number);
+  expect(generations[2]).toBeGreaterThan(generations[1] as number);
 });
