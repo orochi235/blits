@@ -108,12 +108,13 @@ export function numberLine(
     ctx.fillText('rest', at, top - 8);
   }
 
+  const labelRight = left - Math.min(12, left / 2);
   opts.rows.forEach((row, i) => {
     const cy = top + rowH * (i + 0.5);
     ctx.font = LABEL;
     ctx.textAlign = 'right';
     ctx.fillStyle = row.strong ? ink.ink : ink.soft;
-    ctx.fillText(row.label, left - 12, cy + 4);
+    ctx.fillText(row.label, labelRight, cy + 4, labelRight);
     if (row.value === undefined) {
       ctx.font = MONO;
       ctx.textAlign = 'left';

@@ -211,3 +211,15 @@ describe('a dashed trace', () => {
     ]);
   });
 });
+
+it('fits row names inside the axis gutter at narrow widths', () => {
+  const { ctx, calls } = recorder();
+  numberLine(ctx, { w: 170, h: 120 }, ink, {
+    from: 0,
+    to: 2,
+    rows: [{ label: 'Unprobed', color: 'red', value: 1 }],
+  });
+  const label = calls.find((c) => c.name === 'fillText' && c.args[0] === 'Unprobed');
+  expect(label?.args[3]).toBe(label?.args[1]);
+  expect(label?.args[3]).toBeGreaterThan(0);
+});
