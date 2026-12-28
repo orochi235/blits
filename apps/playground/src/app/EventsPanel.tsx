@@ -196,6 +196,10 @@ export function tagIn(c: Composition, text: string): string {
   return !carried.has(text) && carried.has(trimmed) ? trimmed : text;
 }
 
+/** `tags` in a list, each that would not read as one tag there, such as the empty one, in quotes. */
+const tagsText = (tags: readonly string[]): string =>
+  tags.map((tag) => (/^$|[,"]|^\s|\s$/.test(tag) ? JSON.stringify(tag) : tag)).join(', ');
+
 type Cells = { id: string; canceled?: boolean } & Record<
   string,
   string | number | boolean | undefined
@@ -352,7 +356,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
           mark: m.mark ?? 'announced',
           of: who(m.voice, m.name),
           score: m.score,
-          tags: m.tags.join(', '),
+          tags: tagsText(m.tags),
         }))}
       />
       <h3 className={s.heading} title={docOf('Mix.book')}>

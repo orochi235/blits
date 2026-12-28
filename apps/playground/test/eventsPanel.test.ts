@@ -58,6 +58,15 @@ it('tells announcements of one name on different scores apart, in the marks and 
   ]);
 });
 
+it('tells no tags from the empty tag, and one tag with a comma from two', () => {
+  const tagged = [[], [''], ['voice, group'], ['voice', 'group']];
+  const { rows } = shown({
+    ...comp([]),
+    announced: tagged.map((tags, i) => ({ name: 'beat', at: 100 * (4 - i), tags })),
+  });
+  expect(rows('marks').map((r) => r.tags)).toEqual(['', '""', '"voice, group"', 'voice, group']);
+});
+
 it.each(['beat ', ''])('announces the name as typed, “%s”, as an authored mark does', (typed) => {
   const { player, host } = shown(comp([]));
   const field = [...host.querySelectorAll('input')].find((i) => i.value === 'beat');
