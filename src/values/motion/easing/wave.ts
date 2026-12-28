@@ -76,14 +76,13 @@ export interface WavePlan {
 /** A wave's options as a patch carries them. */
 type Taken<O> = NonNullable<Patch<unknown, O>['wave']>;
 
-/**
- * Where in its cycle a wave is at `phase`, in cycles, for `waveAt` to wrap. Travel run backward wraps
- * before the start is added, as the GPU's does: the start less a little rounds to the wrong side of
- * a jump. Travel run forward is only added to, which rounds to where a trace places the jump.
- */
+/** The wave's cycle position, rounded to a scheduled quarter within arithmetic error. */
 export function cycleAt(plan: WavePlan, phase: number): number {
   const travel = phase * plan.cycles;
-  return (travel < 0 ? travel - Math.floor(travel) : travel) + plan.start;
+  const position = travel + plan.start;
+  const quarter = Math.round(position * 4) / 4;
+  const noise = 4 * Number.EPSILON * (Math.abs(travel) + Math.abs(plan.start));
+  return Math.abs(position - quarter) <= noise ? quarter : position;
 }
 
 /** Each patch's plan, by the patch: two that share one options object each read it for themselves. */

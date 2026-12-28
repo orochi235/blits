@@ -337,6 +337,17 @@ it('refuses a kit channel its map only inherits, for `wave` and for a copy alike
   expect(() => copy.at(0, {}, undefined as never)).toThrow(says);
 });
 
+it.each(['square', 'saw'] as const)('takes the scheduled %s jump in either direction', (shape) => {
+  for (const start of [0.1, 0.3, 0.7, 0.9]) {
+    for (const cycles of [-7, -1, 1, 7]) {
+      for (const midpoint of [-1.5, -0.5, 0.5, 1.5]) {
+        const p = wave<unknown, Bob>(1000, { shape, cycles, phase: start, depth: { x: 2 } });
+        expect(read(p, (midpoint - start) / cycles).x).toBe(-2);
+      }
+    }
+  }
+});
+
 it('turns a backward square at its midpoint, where the GPU turns it', () => {
   const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
   const patch = wave<unknown, Bob>(1000, {

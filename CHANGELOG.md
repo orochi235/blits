@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- CPU and GPU waves take their scheduled jump even when the computed cycle is rounded just short of it.
+
 - Backward velocity reads sample the entering side of a remap jump or loop seam, including the callback state and the rotation used for quaternion velocity.
 
 - Reading a motion from its retarget callback no longer recursively releases the same retarget.

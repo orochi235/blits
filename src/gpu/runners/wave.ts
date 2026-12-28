@@ -11,7 +11,13 @@ const SHAPES: Record<WaveShape, string> = {
 const NUMBERS = Object.keys(SHAPES) as WaveShape[];
 
 /** `waveAt` in `wave.ts`, with the shape as its place in `SHAPES`. */
-const HELPERS = `fn blits_wave_at(shape: f32, x: f32) -> f32 {
+const HELPERS = `fn blits_wave_cycle(travel: f32, start: f32) -> f32 {
+  let position = fract(travel) + start;
+  let quarter = round(position * 4.0) * 0.25;
+  let noise = 4.76837158203125e-7 * (abs(travel) + abs(start));
+  return select(position, quarter, abs(position - quarter) <= noise);
+}
+fn blits_wave_at(shape: f32, x: f32) -> f32 {
   let u = x - floor(x);
   switch u32(shape) {
     ${NUMBERS.map((shape, i) => `case ${i}u: { return ${SHAPES[shape]}; }`).join('\n    ')}
@@ -24,7 +30,7 @@ function runnerFor(channels: ChannelLookup, writes: readonly string[]): Runner {
   return cachedRunner(channels, `wave:${writes.join(',')}`, () => ({
     helpers: HELPERS,
     wgsl: [
-      'let unit = blits_wave_at(values[blits_base], fract(phase * values[blits_base + 1u]) + values[blits_base + 2u]);',
+      'let unit = blits_wave_at(values[blits_base], blits_wave_cycle(phase * values[blits_base + 1u], values[blits_base + 2u]));',
       ...writes.map(
         (n, k) =>
           `out.${n} = values[blits_base + ${4 + 2 * k}u] + values[blits_base + ${3 + 2 * k}u] * unit;`,
