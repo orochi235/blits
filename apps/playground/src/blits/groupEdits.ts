@@ -1,6 +1,6 @@
 import { anchorsFault } from './anchor';
-import type { Announced } from './composition';
 import { newBlendFault, syncBlend } from './blend';
+import type { Announced } from './composition';
 import {
   type Attempt,
   type Composition,

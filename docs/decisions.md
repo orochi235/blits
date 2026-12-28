@@ -920,6 +920,8 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   field, the window losing focus, or another edit makes it an undo step. It rests on a timer only while nothing is held.
   A key or the wheel used while a button is held steps in a burst of its own, and the button's next repeat starts
   another (2026-12-27, scour `apps.playground.app.EventsPanel` D63, D66).
+- **Voice and announced mark edits preserve the last target of an unchanged anchor** (2026-12-28, scour
+  `apps.playground.app.App` D35), as group edits do.
 - **Undo and redo across an opened preset, link or file unfold the score** (2026-12-23, scour
   `apps.playground.app.drafting` D54), as opening one does: a group in the composition that comes back may share an id
   with one folded in the other. Undo within one composition keeps its folds. Opening the composition already showing is
@@ -1030,5 +1032,3 @@ frames and retains the existing warning for missing frame times.
   both windows and was reported, and a leak that wrote rarely missed one and passed. Moving or adding windows trades one error for the
   other. `limit` is on the run, not the scene, so `make` can work it out from `opts.history.ms`. A `size` with no `limit` is a
   problem in itself, as falling back to the guess would keep both errors.
-
-- Voice and announced mark edits follow the same anchor rule as group edits. An unchanged anchor keeps at least one target.
