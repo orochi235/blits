@@ -1228,6 +1228,10 @@ Reads and copies made inside the callback use the prior frame’s answer until t
 
 It leaves a replacement donor playing, and a fade is carried by a part that has a playable segment (scour `core.marks.arcs` D88 and D90).
 
-## The engine keeps the same-frame cut for archived announcements
+### The engine keeps the same-frame cut for archived announcements
 
 A seek to a mix drop rewinds to before the drop. An announcement made later in that frame leaves the live clock and stays out of prepared history. The engine filters its archived row by announcement order and frame. Stores keep their frame-based cut API.
+
+### Preparing scoped host reads includes the checkpoint interval
+
+A store may return just the most recent scoped host record at the requested time. When an older subject checkpoint can seed the read, preparation also loads from the checkpoint to capture the intermediate changes. The request still covers the same target time, and stores keep the same load contract.

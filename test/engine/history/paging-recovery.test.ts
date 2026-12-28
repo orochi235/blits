@@ -875,3 +875,58 @@ it('reads a paged frame in the debugger with a child its owner was sought into a
   await m.prepare(100);
   expect(inspectPage(m as never, 'a', 100)?.pose).toEqual({ x: 40 });
 });
+
+it('prepares scoped input changes since a checkpoint with a minimal store', async () => {
+  const disk = memoryStore();
+  const minimum = {
+    ...disk,
+    async load(t: number) {
+      const rows = await disk.load(t);
+      const key = (r: Paged) => JSON.stringify([r.mix, r.stream, r.voice, r.subject]);
+      const latest = new Map<string, number>();
+      for (const r of rows)
+        if (r.at <= t) latest.set(key(r), Math.max(r.at, latest.get(key(r)) ?? -Infinity));
+      return rows.filter((r) => r.at > t || r.at === latest.get(key(r)));
+    },
+  };
+  const run = async (store: typeof minimum | undefined) => {
+    const host = { x: 0 };
+    const m = mix<string, { x: number }, typeof host>(K, {
+      host,
+      history: { ms: store === undefined ? 1000 : 50, every: 200, inputs: true, tape, store },
+    });
+    m.cue({
+      patch: patch<string, { x: number }, { total: number }, typeof host>(
+        0,
+        (_phase, _subject, st) => ({ x: st.state.total }),
+        {
+          writes: ['x'],
+          reads: ['x'],
+          state: () => ({ total: 0 }),
+          step: (state, _dt, _subject, st) => {
+            state.total += st.host.x;
+          },
+          pack: (state) => state.total,
+          unpack: (data) => ({ total: data as number }),
+        },
+      ),
+      stepMs: 10,
+    });
+    for (const t of [0, 10, 20, 30, 40]) {
+      m.sync(t);
+      m.probe('baseline');
+      if (t === 20 || t === 30) {
+        host.x = t === 20 ? 1 : 0;
+        m.touch('player');
+      }
+      m.probe('player');
+      host.x = 0;
+    }
+    m.sync(100);
+    m.sync(150);
+    if (store !== undefined) await m.prepare(40);
+    return m.project(40).assess('player').x;
+  };
+  expect(await run(undefined)).toBe('stepped');
+  expect(await run(minimum)).toBe('stepped');
+});

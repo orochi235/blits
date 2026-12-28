@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Preparing stored history fetches scoped host changes between the subject checkpoint and the requested time.
+
 - Archived announcements made after a same-frame mix drop stay withdrawn when seeking back before the drop.
 
 - Unchanged `ImageData` host inputs compare by their pixel values and image metadata.

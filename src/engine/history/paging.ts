@@ -4,6 +4,9 @@ import { nextPicks } from '../time/resolve.js';
 import type { Announced } from '../time/transport/announce.js';
 import { markAt } from '../time/transport/pace.js';
 import type { Frame, Transport } from '../time/transport/transport.js';
+import { SUBJECT_HOST } from './host-touches.js';
+import type { PackedRecord } from './pack.js';
+import { lifeData } from './page-records.js';
 import { endMarks } from './paged-marks.js';
 import { lastIndex } from './sorted.js';
 
@@ -351,10 +354,17 @@ export async function prepare(
   };
   pager.pending.add(pending);
   try {
-    const records = await pager.store.load(t);
+    let records = await pager.store.load(t);
     if (pending.canceled) throw new HistoryMiss('', 'history', t, seq);
     if (pager.loaded !== null && pager.loaded.t <= t && !loadedExpired(transport, pager.loaded))
       return;
+    const since = scopedHistoryFrom(records, t, pending.through);
+    if (since < t) {
+      records = await pager.store.load(since);
+      if (pending.canceled) throw new HistoryMiss('', 'history', t, seq);
+      if (pager.loaded !== null && pager.loaded.t <= t && !loadedExpired(transport, pager.loaded))
+        return;
+    }
     const rows = merged(
       records.filter((r) => r.seq <= pending.through && pager.keepsRow(r)),
       pending.records,
@@ -363,6 +373,41 @@ export async function prepare(
   } finally {
     pager.pending.delete(pending);
   }
+}
+
+/**
+ * A minimal store may only give the latest scoped read. Find the oldest checkpoint any of
+ * those subjects could step from, so the next load also gives changes after the checkpoint.
+ */
+function scopedHistoryFrom(records: readonly Paged[], t: number, through: number): number {
+  const key = (r: Paged) => JSON.stringify([r.mix, r.subject]);
+  const subjects = new Map<string, { host: number; snaps: Map<number | undefined, Paged> }>();
+  for (const r of records) {
+    if (r.stream !== 'host' || r.voice !== SUBJECT_HOST || r.seq > through || !(r.at <= t))
+      continue;
+    const id = key(r);
+    const subject = subjects.get(id);
+    if (subject === undefined) subjects.set(id, { host: r.at, snaps: new Map() });
+    else subject.host = Math.max(subject.host, r.at);
+  }
+  if (subjects.size === 0) return t;
+  for (const r of records) {
+    if (r.stream !== 'snap' || r.seq > through || !(r.at <= t)) continue;
+    const snaps = subjects.get(key(r))?.snaps;
+    if (snaps === undefined) continue;
+    const prev = snaps.get(r.voice);
+    if (prev === undefined || r.at > prev.at || (r.at === prev.at && r.seq > prev.seq))
+      snaps.set(r.voice, r);
+  }
+  let since = t;
+  for (const { host, snaps } of subjects.values()) {
+    if (snaps.size === 0) return -Infinity;
+    for (const snap of snaps.values()) {
+      const stepped = (lifeData(snap).data as PackedRecord).stepped;
+      if (stepped < host) since = Math.min(stepped, since);
+    }
+  }
+  return since;
 }
 
 /** A store may include writes that arrived while it loaded. Keep one record per key and frame. */
