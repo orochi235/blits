@@ -35,7 +35,9 @@ function marksSchema(count: number, add: { current: () => void }) {
     .label('add mark')
     .render(actionRow)
     .enableIf((c) => c.full !== true);
-  shape.note = f.label('a top-level voice anchored {"start": {"with": "beat"}} waits for it');
+  shape.note = f.label(
+    'a top-level voice anchored {"start": {"with": "beat"}} waits for it when both use the same score',
+  );
   return resolveConfigSchema(f.schema(shape));
 }
 
