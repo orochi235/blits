@@ -1,6 +1,7 @@
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
-import { keepsEnds, lerpNumber } from './channels.js';
+import { owned } from './blank.js';
+import { isVec, keepsEnds, lerpInto, lerpNumber } from './channels.js';
 import { take } from './take.js';
 
 /**
@@ -82,6 +83,10 @@ export function foldMean(
   const total = (weights[slot] as number) + w;
   weights[slot] = total;
   const r = channel.lerp(was, value, w / total);
-  // A lerp that hands back `value` itself would leave the patch's own array in the pose.
-  pose[key] = r === value ? take(channel, key, r) : r;
+  // A stock vec makes its own array. A custom lerp can return a buffer it reuses.
+  pose[key] =
+    r === was || (typeof r !== 'object' && typeof r !== 'function') || r === null ||
+    (r !== value && isVec(channel) && lerpInto(channel) !== undefined)
+      ? r
+      : owned(channel, r);
 }

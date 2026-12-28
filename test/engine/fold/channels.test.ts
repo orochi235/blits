@@ -10,6 +10,8 @@ import {
   sum,
   vec,
 } from '../../../src/engine/fold/channels.js';
+import { mean } from '../../../src/engine/fold/mean.js';
+import { fold } from '../../../src/engine/fold/stack.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
 import { mixHex } from '../../../src/values/color/color.js';
@@ -373,4 +375,20 @@ it('allows nullable replacement values and refuses a fold hook without a rest', 
   expect(() => mix<string, { x?: number | null }>(invalid).cue({ patch: p })).toThrow(
     /needs a rest to fold into/,
   );
+});
+
+it('keeps a mean interpolation array belonging to its own fold', () => {
+  const scratch: [number, number] = [0, 0];
+  const channel = mean<[number, number]>({
+    lerp(a, b, u) {
+      expect(a).not.toBe(scratch);
+      scratch[0] = a[0] + (b[0] - a[0]) * u;
+      scratch[1] = a[1] + (b[1] - a[1]) * u;
+      return scratch;
+    },
+  });
+  const k = kit<{ v?: [number, number] }>({ v: channel });
+  const first = fold(k, [{ v: [0, 2] }, { v: [4, 6] }, { v: [8, 10] }]);
+  expect(fold(k, [{ v: [10, 12] }, { v: [14, 16] }]).v).toEqual([12, 14]);
+  expect(first.v).toEqual([4, 6]);
 });
