@@ -1154,3 +1154,20 @@ it('keeps the page still at a slider’s bounds, and lets it scroll from a clip 
   for (const k of ['ArrowDown', 'Home']) expect(scrolls(body, k)).toBe(true);
   expect(onEdit).not.toHaveBeenCalled();
 });
+
+it('selects a group or clip that starts as the score ends by its label, having no bar to draw', () => {
+  const onSelect = vi.fn();
+  const svg = mount({
+    duration: 2000,
+    clips: [clip({ start: 2000, lane: 1 })],
+    headers: [group],
+    onSelect,
+  });
+  expect(svg.querySelector('polygon[role="button"]')).toBeNull();
+  for (const name of ['group,', 'a,']) {
+    const label = svg.querySelector(`text[role="button"][aria-label^="${name}"]`);
+    expect(label?.getAttribute('tabindex')).toBe('0');
+    key(label, 'Enter');
+  }
+  expect(onSelect.mock.calls).toEqual([['g'], ['a']]);
+});

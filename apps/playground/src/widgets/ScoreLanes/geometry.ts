@@ -157,16 +157,17 @@ export function barOf(
   } else bar = headerExtent(row, scale);
   const start = Math.max(0, bar.start);
   const end = Math.min(bar.end, duration);
-  return end >= start ? { start, end } : undefined;
+  return end >= start && start < duration ? { start, end } : undefined;
 }
 
 /** A bar over `e` with its fades as slopes, drawn from 0 to `viewEnd`: a side past either is cut
  *  there at the height the bar has reached, so an open end runs flat to it. Where the fades
- *  overlap, the bar rises only as high as the two meet. Empty when no part of `e` is in view. */
+ *  overlap, the bar rises only as high as the two meet. Empty when no part of `e` is in view, as
+ *  where it starts just as the view ends. */
 export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEnd: number): string {
   const lo = Math.max(0, e.start);
   const hi = Math.min(e.end, viewEnd);
-  if (!(hi >= lo)) return '';
+  if (!(hi >= lo) || lo >= viewEnd) return '';
   const from = e.fadeFrom ?? e.start;
   const fadeIn = Math.max(0, e.fadeIn);
   const fadeOut = Math.max(0, e.fadeOut);
