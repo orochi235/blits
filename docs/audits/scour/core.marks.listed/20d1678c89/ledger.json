@@ -2,9 +2,10 @@
  "area": "core.marks.listed",
  "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
  "files": [
+  "src/engine/marks/course.ts",
   "src/engine/marks/listed.ts",
-  "src/engine/marks/marked.ts",
   "src/engine/marks/scored.ts",
+  "src/engine/marks/stamp.ts",
   "src/engine/marks/within.ts"
  ],
  "occasions": [
@@ -51,6 +52,78 @@
    "at": "2026-12-24T01:37:26.125Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.512367,
+   "minutes": 3.614133333333333,
+   "at": "2026-12-27T15:05:52.614Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.46408600000000005,
+   "minutes": 3.3483,
+   "at": "2026-12-27T15:09:32.170Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5754942000000001,
+   "minutes": 4.0247166666666665,
+   "at": "2026-12-27T15:13:53.736Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6253277,
+   "minutes": 4.677666666666667,
+   "at": "2026-12-27T15:18:55.390Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5208940000000001,
+   "minutes": 3.5381666666666667,
+   "at": "2026-12-27T15:22:44.473Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5574797,
+   "minutes": 3.449933333333333,
+   "at": "2026-12-27T15:26:19.389Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -1076,6 +1149,326 @@
      7
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "A mark reached on the forward half of a reversing ramp disappears after the turn",
+   "where": "src/engine/marks/stamp.ts:19 (reachOf)",
+   "severity": "medium",
+   "scenario": "On a taped mix running at +1, sync to 200 with a cue using `anchor: { start: 225 }`, then ramp to -1 over 200 ms. Sync through host time 300, where the mix peaks at 250, and to host time 400, where it is back at 200. The start has played and the backward drive will not get back to it. The fallback treats 200 as the furthest the mix ever played, so the start disappears from the historical mark list instead of retaining its crossing near host time 229.",
+   "fix": [
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "design",
+   "cause": "drive reach uses the endpoints and ignores the played forward stretch",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Announced marks move to later host times during reverse playback",
+   "where": "src/engine/marks/listed.ts:46 (announcedMarks)",
+   "severity": "medium",
+   "scenario": "Sync a taped mix at 0, announce a beat for host time 50, and sync to 100. Set rate to -1 and sync at host time 125, rewinding mix time to 75. The surviving announcement still has at=50, but the seek has moved offset to 50. marks(50, 50) loses the beat and marks(100, 100) reports it alongside the wrong host time. The debugger's marksWithin likewise reports timestamp 100 for the beat at mix time 50.",
+   "fix": [
+    "src/engine/marks/within.ts",
+    "src/engine/time/transport/announce.ts"
+   ],
+   "size": "design",
+   "cause": "historical announcements use the current reverse-seek offset",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Rewinding past a rate change loses the pace needed to date marks already played",
+   "where": "src/engine/marks/stamp.ts:48 (playedStamp)",
+   "severity": "medium",
+   "scenario": "On a taped mix with a cue anchored to start at mix time 150, play at +1 through host time 100 and then at +2 through host time 150. The cue starts at host time 125. Reverse at -1 and sync at host time 300, putting mix time at 50. The seek cuts the +2 pace out of the current clock. The fallback adds back the drive's starting offset but still inverts the rewound +1 pace, dating the played start at host time 150 instead of 125.",
+   "fix": [
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "design",
+   "cause": "played timestamps invert the rewound pace",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Dropping a mix reveals a future mark its drive would never reach",
+   "where": "src/engine/marks/stamp.ts:21 (reachOf)",
+   "severity": "medium",
+   "scenario": "Sync a taped transport from 0 to 100 with a mix that has a cue anchored to start at mix time 150. Set the transport rate to -1 and ramp to +1 over 800 ms. The drive would hit the history floor at 0 before it could turn, so the live mix lists no start. Drop the mix immediately and query the same broad host window. The stopped copy substitutes -Infinity for the floor and now lists the start on the hypothetical upswing, although its read should preserve what the mix showed at the drop.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "stopped copy discards the reverse drive's floor",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Timing omits a pending child's show interval when its owner turns forward at zero",
+   "where": "src/engine/marks/course.ts:396 (firstStart)",
+   "severity": "medium",
+   "scenario": "With no history, start a group at owner time 100 and keep it open with a looping child. A second, finite child waits for owner time 200. At mix time 0 set the group rate to -1 and ramp it back to +1 over 400 ms. The owner's clock touches 0 at mix time 200, then climbs to the second child's start at mix time 500. Playback keeps the pending child because its owner turns and reaches the start. The timing walk exits on the reverse stage ending at 0, so it never sees the forward stage and omits the second child's show interval.",
+   "size": "function",
+   "cause": "reverse cancellation inferred from the stage endpoint alone",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    10
+   ],
+   "sources": {
+    "codex": [
+     5,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A finished child reports the outgoing speed at a remap boundary",
+   "where": "src/engine/marks/course.ts:458 (paceAt)",
+   "severity": "medium",
+   "scenario": "Give a forward-running owner a 500 ms ease-in remap of its children's 0–1000 ms window. Let a child finish exactly at child time 1000, then ask for its timing. The reported rate uses the average speed after the remap window, 2, although the child left at the incoming speed of the easing. The same boundary-side error affects a child leaving as a backward-running owner exits the remap window at its lower edge.",
+   "size": "function",
+   "cause": "remap slope samples the outgoing side on a historical departure",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Reverse playback can list a voice's end before its start",
+   "where": "src/engine/marks/stamp.ts:37 (stampOf)",
+   "severity": "medium",
+   "scenario": "With tape history and unit rate, play a voice from mix time 0 to 150 and sync at host 200. Set the rate to -1 and sync at host 300, leaving mix time at 100 and the clock offset at 200. The start at mix time 0 goes through hostOf and is listed at host 200. The same voice’s end at mix time 150 goes through playedStamp and is listed at host 150. Both were played on the drive’s original timeline, at host 0 and 150 respectively, so an all-window call should preserve their chronology.",
+   "size": "function",
+   "cause": "historical marks use different host offsets on either side of current mix time",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Timing suppresses pass length after an owner's easing window",
+   "where": "src/engine/marks/course.ts:457 (paceAt)",
+   "severity": "low",
+   "scenario": "Give an owner a remap with window [0, 400], length 400 and curve 'ease-in'. Cue its child at local time 500 for a single 100 ms pass, with both clocks running at rate 1. The entire child pass lies in the remap's straight extension, so `timing` correctly reports rate 1 but returns an undefined pass length instead of 100 ms.",
+   "size": "function",
+   "cause": "the presence of an easing curve is treated as a bend outside its window",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Timing reads the forward slope of an owner's remap during reverse playback",
+   "where": "src/engine/marks/course.ts:458 (paceAt)",
+   "severity": "low",
+   "scenario": "With taped history, give an owner a remap of length 100 and window [0, 100] with easing `{ linear: [0, 0.25, 1] }`. Keep a child playing through the midpoint. Sync to mix time 50 and set the transport rate to -1. `timing(child).rate` uses the slope above the corner and reports -1.5, although reverse playback goes into the slope below the corner at -0.5.",
+   "size": "function",
+   "cause": "remap slope direction ignores the transport's reverse drive",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The debugger moves an announcement after a reversing ramp has played it",
+   "where": "src/engine/marks/within.ts:48 (marksWithin)",
+   "severity": "medium",
+   "scenario": "In a taped mix at rate 1, sync to host and mix time 100, announce a mark for host time 115, and ramp to -1 over 200 ms. The debugger initially plots the mark near mix time 114. Sync at host time 200, then at 295, when the clock has turned and run back below that mark. The moved offset makes the announcement look ahead again. Because 115 is after the drive's starting host time of 100, the debugger treats the announcement as unplayed and projects it onto the descending leg instead of keeping it where the forward leg passed it.",
+   "fix": [
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "function",
+   "cause": "the announcement check treats only pre-drive host times as already played",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An announcement can disappear when queried at its own returned timestamp",
+   "where": "src/engine/marks/listed.ts:48 (announcedMarks)",
+   "severity": "low",
+   "scenario": "Sync an untaped mix at host time 0.1, announce a mark for host time 0.2, then rebase and sync at 1000. The offset is 999.9 and a broad `marks` query returns the announcement at 1000.1. Querying `marks(1000.1, 1000.1)` then omits it because subtracting the offset yields approximately 0.20000000000004547, which excludes its stored time of 0.2. The inclusive range should contain the timestamp returned by the broad query. The gap search applies the same comparison to archived marks.",
+   "size": "function",
+   "cause": "subtracting the offset to compare bounds fails to invert the rounded addition used for the returned timestamp",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Expired voices remain reachable through cached score folds",
+   "where": "src/engine/marks/scored.ts:200 (scoredCut)",
+   "severity": "medium",
+   "scenario": "On a shared transport with a short history window, let mix A finish a batch of voices on a score. In mix B, cue a long-lived voice anchored on the last end on that score while the finished voices are still in memory. The anchor's fold retains the score's gone array. When history expires the batch, scoredCut replaces or deletes the indexed array, and foldOf only drops its old array if the anchor reads it again. Once the anchor is placed and never reads again, the live voice in B can keep the whole expired batch and its patches alive for its lifetime while A remains on the transport.",
+   "fix": [
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "design",
+   "cause": "cached folds retain obsolete arrays of full voices",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A reverse drive schedules an already-played mark again on the return leg",
+   "where": "src/engine/marks/stamp.ts:38 (stampOf)",
+   "severity": "medium",
+   "scenario": "Play a mark at mix time 80, reverse from 100 to 60, then ramp back toward a positive mix rate with enough history that the ramp can turn. While the active drive is still below 80, ask marks for a host window around its projected return to 80. The finite drivenWhen answer wins and the mark is listed in that future window. The recorded behavior dates a mark the mix played and is running back from at its original host time so a booker does not take it again.",
+   "size": "line",
+   "cause": "future crossing takes precedence over a played crossing",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The debugger reports a future timestamp for an announcement it knows already played",
+   "where": "src/engine/marks/within.ts:45 (marksWithin)",
+   "severity": "low",
+   "scenario": "Announce at host 0 for host time 950, play to 1000, then reverse at rate -1 and sync at host 1300 to mix time 700. Watched.marks identifies the announcement as passed and plots it at mix time 950, but publishes timestamp 1550 because it adds the shifted offset of 600. The Watched.marks contract specifies the timestamp when the mark was passed, which is 950.",
+   "fix": [
+    "src/engine/marks/stamp.ts"
+   ],
+   "size": "function",
+   "cause": "played announcements reuse the current reverse seek offset",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "carried": {
@@ -1120,5 +1513,23 @@
   "after": 3,
   "lines": 502
  },
- "lines": 777
+ "lines": 777,
+ "reviewAt": "40d4c35bcd6475a1ed05226828aa0e31e02dab7b",
+ "fixMoves": [
+  {
+   "run": 534,
+   "after": 4,
+   "from": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "to": "5611fb5569c8e356384946696293941a792569b0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 4,
+   "from": "5611fb5569c8e356384946696293941a792569b0",
+   "to": "40d4c35bcd6475a1ed05226828aa0e31e02dab7b",
+   "kept": 1
+  }
+ ]
 }

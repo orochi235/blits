@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.deep` (1 file, 560 lines) at the frozen
 `20d1678c89`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: fewer than 1 defect per thousand lines estimated unseen (0.83). The next defect should cost about $0.13. `skulkr scour report core.deep` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.96). The next defect should cost about $0.22. `skulkr ledger report core.deep` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -19,6 +19,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   2 | codex  |        1 |   0 |        3 |   2 |   1 |        3.3 |    0.3 |    25.0% | $0.17 |    $0.12 |     0.9 |
 |   3 | codex  |        4 |   3 |        6 |   5 |   0 |       12.7 |    6.7 |    50.0% | $0.20 |    $0.10 |     1.0 |
 |   4 | codex  |        5 |   1 |        7 |   2 |   4 |        7.4 |    0.4 |     6.6% | $0.19 |    $0.11 |     1.1 |
+|   5 | codex  |        3 |   3 |       10 |   5 |   4 |       12.5 |    2.5 |    22.3% | $0.21 |    $0.10 |     1.4 |
+|   6 | codex  |        2 |   1 |       11 |   5 |   5 |       13.1 |    2.1 |    19.8% | $0.21 |    $0.11 |     1.8 |
+|   7 | codex  |        2 |   1 |       12 |   5 |   6 |       13.8 |    1.8 |    17.9% | $0.23 |    $0.12 |     1.7 |
+|   8 | codex  |        1 |   0 |       12 |   4 |   7 |       13.0 |    1.0 |    12.7% | $0.18 |    $0.13 |     1.2 |
 
 ## Estimates
 
@@ -27,8 +31,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        15 |        7 |        7.5 |    0.5 |    12.0% |       – |
-| all sources | Chao2     |        15 |        7 |        4.0 |    0.5 |    12.0% |       – |
+| codex       | Chao2     |         4 |        5 |        5.5 |    0.5 |    12.5% |       – |
+| all sources | Chao2     |        19 |       12 |        8.0 |    1.1 |    15.9% |       – |
 
 ## Defects
 
@@ -82,3 +86,8 @@ Each source's column counts the occasions that found the defect.
 | D44 | Subject mutation checks count class statics and callback methods as subject state                                             | src/testing/deep.ts:245 (snapshot), src/testing/deep.ts:389 (equal)                                   |     3 |     2 | medium   |
 | D45 | Deep equality accepts a clone that replaces a shared backing buffer with an ordinary buffer                                   | src/testing/deep.ts:299 (equal)                                                                       |     3 |     1 | medium   |
 | D46 | An independent worker write during the shared-storage check can make two separate shared buffers look aliased                 | src/testing/deep.ts:513 (sameStorage)                                                                 |     4 |     1 | low      |
+| D47 | Clone checking accepts a copy that splits shared memory which the subject reaches through distinct shared-buffer wrappers     | src/testing/deep.ts:229 (snapshot), src/testing/deep.ts:295 (equal)                                   |     5 |     2 | medium   |
+| D48 | A concurrent write and restore during the shared-storage check can hide storage that is really shared from the clone checker  | src/testing/deep.ts:589 (sameStorage)                                                                 |     5 |     2 | low      |
+| D49 | Clone checking accepts a callback clone that silently drops its constructor prototype's inheritance                           | src/testing/deep.ts:515 (untouched)                                                                   |     5 |     2 | low      |
+| D50 | Allocating an unrelated Node Buffer can be reported as a subject mutation                                                     | src/testing/deep.ts:375 (equal)                                                                       |     6 |     1 | medium   |
+| D51 | Deep equality accepts a custom clone that replaces an array with an ordinary object, so clone validation passes               | src/testing/deep.ts:392 (equal)                                                                       |     7 |     1 | medium   |
