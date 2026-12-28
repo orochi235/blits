@@ -39,6 +39,14 @@ const length = (s: SpanClaim, kids: Claim[], fit = defaultFit) =>
   layout(s, kids, fit(s, kids, plain(s, kids))).length;
 
 describe('layout', () => {
+  it('retimes large batches without passing the children as arguments', () => {
+    const kids = Array<Claim>(150_000).fill(kid(100, { faster: 2, slower: 2 }));
+    for (const budget of [50, 200]) {
+      const s = span(budget, { order: 'together' });
+      expect(rescale(s, kids, plain(s, kids)).rate[0]).toBeCloseTo(100 / budget);
+    }
+  });
+
   it('does not spill until there is a claim to place', () => {
     const s = span(-50);
     expect(settle(s, [], plain, 'instant').fell).toBe(false);

@@ -194,6 +194,15 @@ function least(lo: number, hi: number, ok: (x: number) => boolean): number {
   return hi;
 }
 
+/** The largest speed hint among children that can use it. */
+function maxHint(kids: readonly Claim[], hint: 'faster' | 'slower'): number {
+  let top = 1;
+  for (const k of kids) {
+    if (hint === 'faster' || k.natural > 0) top = Math.max(top, k[hint]);
+  }
+  return top;
+}
+
 /** Past this factor, a layout still getting shorter is taken to do so without end. */
 const ENDLESS = 1e6;
 
@@ -204,7 +213,7 @@ const ENDLESS = 1e6;
  */
 export function rescale(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): FitPlan {
   if (!fits(span, kids, plan)) {
-    let top = Math.max(1, ...kids.map((k) => k.faster));
+    let top = maxHint(kids, 'faster');
     const at = (f: number): FitPlan => ({
       ...plan,
       rate: kids.map((k, i) => Math.max(plan.rate[i] as number, Math.min(f, k.faster))),
@@ -223,12 +232,11 @@ export function rescale(span: SpanClaim, kids: readonly Claim[], plan: FitPlan):
   }
   if (!Number.isFinite(span.left)) return plan;
   // A child with no time left fills none however slow it plays, and slowing it without end is rate 0.
-  const slower = kids.map((k) => (k.natural > 0 ? k.slower : 1));
-  const top = Math.max(1, ...slower);
+  const top = maxHint(kids, 'slower');
   if (top === 1) return plan;
   const at = (f: number): FitPlan => ({
     ...plan,
-    rate: kids.map((_, i) => (plan.rate[i] as number) / Math.min(f, slower[i] as number)),
+    rate: kids.map((k, i) => (plan.rate[i] as number) / Math.min(f, k.natural > 0 ? k.slower : 1)),
   });
   // The largest factor that still fits: `least` over the factors that do not.
   const f = least(1, top, (x) => !fits(span, kids, at(x)));
