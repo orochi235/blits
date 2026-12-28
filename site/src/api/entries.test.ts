@@ -10,7 +10,43 @@ const fixture = vi.hoisted(() => {
     blockTags: [{ tag: '@category', content: [{ kind: 'text', text: word }] }],
   });
   const num = { type: 'intrinsic', name: 'number' };
+  const field = (id: number, name: string, summary?: string) => ({
+    id,
+    name,
+    kind: 1024,
+    type: num,
+    ...(summary === undefined ? {} : { comment: { summary: [{ kind: 'text', text: summary }] } }),
+  });
+  const fields = (id: number, children: ReturnType<typeof field>[]) => ({
+    type: 'reflection',
+    declaration: { id, name: '__type', kind: 65536, children },
+  });
   return [
+    {
+      id: 1100,
+      name: 'Options',
+      kind: 2097152,
+      comment: category('mix'),
+      type: {
+        type: 'union',
+        types: [
+          fields(1101, [field(1102, 'role', 'Reads a role.'), field(1103, 'excluded')]),
+          fields(1104, [field(1105, 'role', 'Reads the top role.')]),
+          fields(1106, [field(1107, 'role', 'Reads a role.')]),
+          { type: 'reference', name: 'Extra', target: 1110 },
+        ],
+      },
+    },
+    {
+      id: 1110,
+      name: 'Extra',
+      kind: 2097152,
+      comment: category('mix'),
+      type: {
+        type: 'intersection',
+        types: [fields(1111, [field(1112, 'weight', 'Reports a weight.')])],
+      },
+    },
     {
       // color(opts?) and color(channel, opts?)
       id: 1,
@@ -270,6 +306,7 @@ vi.mock('./typedoc', async () => ({
   ...(await import('./schema')),
   exports: fixture,
   exported: new Set(fixture.map((n) => n.name)),
+  exportedIds: new Set(fixture.map((n) => n.id)),
 }));
 
 const text = (ts: Tok[]) => ts.map((t) => t.text).join('');
@@ -277,6 +314,16 @@ const named = (name: string) => entries.find((e) => e.name === name);
 const brief = (r: Row) => ({ name: r.name, type: text(r.type), deprecated: r.deprecated });
 
 describe('entries', () => {
+  it('tables documented inline fields of aliases without following references', () => {
+    expect(named('Options')?.members.map((r) => [r.key, r.doc.flat()[0]?.text])).toEqual([
+      ['role', 'Reads a role.'],
+      ['role', 'Reads the top role.'],
+    ]);
+    expect(named('Extra')?.members.map((r) => r.key)).toEqual(['weight']);
+    expect(target('Options.role')?.anchor).toBe('api-Options.role');
+    expect(hrefForLink(1107, 'reference', '/')).toBe('#api-Options.role');
+  });
+
   it('keeps parameter names scoped to the signature comment', () => {
     const color = named('color');
     expect(color?.overloads?.[1]?.doc[0]?.[1]).toMatchObject({ text: '`channel`', parameter: true });

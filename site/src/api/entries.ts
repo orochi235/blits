@@ -266,6 +266,10 @@ function entry(n: Node): Entry {
       if (JSON.stringify(details) !== summary) doc.push(...details);
     }
   }
+  const members = membersOf(n)
+    .filter((c) => !inheritedSources.has(c.id))
+    .flatMap((child) => member(child));
+  const seen = new Set<string>();
   return {
     name: n.name,
     kind,
@@ -275,11 +279,25 @@ function entry(n: Node): Entry {
     deprecated: overloads === undefined && deprecated(comment),
     deprecation: overloads === undefined ? deprecation(comment, scope) : [],
     ...(overloads === undefined ? {} : { overloads }),
-    members: membersOf(n)
-      .filter((c) => !inheritedSources.has(c.id))
-      .flatMap((child) => member(child)),
+    members: kind === 'type' ? members.filter((row) => {
+      const key = JSON.stringify(row);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }) : members,
     params: params(callable(n, kind)).filter((row) => !split.has(paramName(row))),
   };
+}
+
+/** Documented fields defined in an alias's own object body or top-level arms. */
+function aliasFields(type: Node['type']): Node[] {
+  const arms = type?.type === 'union' || type?.type === 'intersection' ? type.types ?? [] : [type];
+  return arms.flatMap((arm) => arm?.type === 'reflection'
+    ? (arm.declaration?.children ?? []).filter((child) =>
+        member(child).some((row) => row.doc.length || row.deprecation.length),
+      )
+    : [],
+  );
 }
 
 export const membersOf = (n: Node): Node[] =>
@@ -287,7 +305,9 @@ export const membersOf = (n: Node): Node[] =>
     ? (n.children ?? []).filter((c) => c.kind !== CONSTRUCTOR)
     : KIND[n.kind] === 'const' && n.type?.type === 'reflection'
       ? (n.type.declaration?.children ?? [])
-      : [];
+      : KIND[n.kind] === 'type'
+        ? aliasFields(n.type)
+        : [];
 
 const exportById = new Map(exports.map((n) => [n.id, n]));
 const memberIds = new Map(exports.flatMap(membersOf).map((c) => [c.id, c]));
