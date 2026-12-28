@@ -232,7 +232,7 @@ function growsAtLimit(
     const skip = k.canSkip !== false && plan.skip[i];
     const jump = skip ? plan.jump?.[i] : undefined;
     const share = k.overlap ? Math.min(plan.share, base) : base;
-    const waits =
+    const waits: boolean =
       k.state === 'pending' &&
       jump === undefined &&
       span.order !== 'together' &&
