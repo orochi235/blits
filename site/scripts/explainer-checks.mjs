@@ -77,7 +77,20 @@ export async function explainerChecks(browser, base) {
     );
     assert.match(await style(page.locator('.timeline').first(), 'touch-action'), /pan-y/);
 
+    const glowWidths = (locator) =>
+      locator.evaluate((el) => {
+        const copy = el.cloneNode(true);
+        el.after(copy);
+        const widths = [0, 1].map((glow) => {
+          copy.style.setProperty('--glow', String(glow));
+          return getComputedStyle(copy).outlineWidth;
+        });
+        copy.remove();
+        return widths;
+      });
+
     await visit('guides/in-order/');
+    assert.notEqual(...(await glowWidths(page.locator('.in-order-badge'))));
     const report = page.locator('.in-order');
     await report.waitFor();
     const accessible = await report.ariaSnapshot();
@@ -308,6 +321,7 @@ export async function explainerChecks(browser, base) {
     const cardBounds = await hit.boundingBox();
     const cardX = cardBounds.x + cardBounds.width / 2;
     const face = hit.locator('.card');
+    assert.notEqual(...(await glowWidths(face)));
     const waitForGlow = async () =>
       page.waitForFunction(
         (el) => Number(el.style.getPropertyValue('--glow')) > 0.95,

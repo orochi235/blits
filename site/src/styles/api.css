@@ -356,6 +356,20 @@ pre.api-sig {
 
 
 @media (forced-colors: active) {
+  .api-index a {
+    border-left-color: Canvas;
+  }
+
+  .api-index a[aria-current] {
+    border-left-color: Highlight;
+  }
+
+  .api-rows tr:target,
+  .api-entry:target > h3 {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
   .api-order button[aria-pressed='true'] {
     forced-color-adjust: none;
     background: Highlight;
