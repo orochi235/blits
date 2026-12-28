@@ -30,12 +30,13 @@ export interface FadeNodesProps {
   /** Whether a subject is picked on the stage, which a fade can take out of the voice alone. */
   picked: boolean;
   one: boolean;
+  when?: When;
   onFade(): void;
   onRise(): void;
 }
 
 /** `handle.fade` with every option it takes, and `rise` to turn a fade back, as a group of live panel rows. */
-export function fadeNodes({ whole, picked, one, onFade, onRise }: FadeNodesProps) {
+export function fadeNodes({ whole, picked, one, when, onFade, onRise }: FadeNodesProps) {
   // An empty `all` holds: a whole owner has no `one` row to read.
   const many = whole ? { all: [] } : { path: 'fade.one', is: false };
   return f
@@ -43,7 +44,7 @@ export function fadeNodes({ whole, picked, one, onFade, onRise }: FadeNodesProps
       over: f
         .number(FADE.over)
         .auto()
-        .label('over')
+        .label(!whole && !one && when === 'rest' ? 'rise over' : 'over')
         .range(0, 1e6)
         .input()
         .step(50)

@@ -29,9 +29,9 @@ export function toFile(c: Composition): string {
 }
 
 /** The composition a file's text holds, or null where it holds none `load` accepts. */
-export function fromFile(text: string): Composition | null {
+export function fromFile(text: string, refuse?: (why: string) => void): Composition | null {
   try {
-    return load(JSON.parse(text));
+    return load(JSON.parse(text), refuse);
   } catch {
     return null;
   }

@@ -2,10 +2,13 @@ import type { Doubt, Handle, Mix, Patch } from '@msb235/blits';
 import { type Built, close } from './compile';
 import type { Level } from './composition';
 import { EventLog } from './events';
+import type { Scope } from './expr';
 import { movedElsewhere } from './follow';
+import { FRAME } from './frame';
 import { COLOR_AXES, type Mixed } from './kit';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
 import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
+import { namesAround } from './pointer';
 import type { Subject } from './stage';
 import { Staging } from './staging';
 import { noteClock } from './timingClock';
@@ -62,7 +65,9 @@ export class Player {
   private slid = new Map<string, number>();
   private authored: Map<string, number> | null = null;
   private readonly staging = new Staging();
-  private isLive = false;
+  private playbackGain = 1;
+  private reducedGain = 1;
+  private liveTimes: number[] = [];
   // Where the stage's pointer last was, in dots, which a rebuild's `around` circles start at.
   private at: { x: number; y: number } | null = null;
   private picked: number | null = null;
@@ -149,14 +154,41 @@ export class Player {
    * time, which leaves the score where it was.
    */
   seek(t: number): boolean {
+    const from = this.t;
     if (!Number.isFinite(t) || t < 0) return false;
     const { transport } = this.built;
     if (t === transport.now) return true;
     let ok = true;
     if (t > transport.now) ok = this.apply({ kind: 'seek', to: t });
     else if (!(this.seekBy === 'seek' && this.seekBack(t))) this.replay(this.ops, t);
+    this.noteJump(from);
     this.emit();
     return ok;
+  }
+
+  /** A frame step uses retained playback times going back and the current rate as a fallback. */
+  stepTime(direction: -1 | 1): number {
+    if (direction === -1) {
+      let crossedSeek = false;
+      for (let i = this.ops.length - 1; i >= 0; i--) {
+        const op = this.ops[i] as Op;
+        if (op.kind === 'seek') crossedSeek = true;
+        if (op.kind === 'sync' && op.now < this.t && (op.now > 0 || !crossedSeek)) return op.now;
+      }
+    }
+    return this.t + direction * FRAME * (this.rate || 1);
+  }
+
+  private readonly jumps = new Set<(from: number, to: number) => void>();
+
+  onJump(listener: (from: number, to: number) => void): () => void {
+    this.jumps.add(listener);
+    return () => this.jumps.delete(listener);
+  }
+
+  private noteJump(from: number): void {
+    if (from === this.t) return;
+    for (const listener of this.jumps) listener(from, this.t);
   }
 
   /** Corrects a final playback overshoot using retained history, without dropping live changes. */
@@ -291,14 +323,14 @@ export class Player {
     ) => void,
   ): void {
     const handle = this.handleOf(id);
-    if (!handle) return;
+    if (!handle || handle.state === 'done') return;
     const group = this.built.groupHandles.has(id);
     act(handle, this.built.patches.get(id), true, true);
     for (const [solo, cued] of this.built.soloVoices) {
       const h = cued.handles.get(id) ?? cued.groupHandles.get(id);
-      if (h) act(h, cued.patches.get(id), group || solo === id, false);
+      if (h && h.state !== 'done') act(h, cued.patches.get(id), group || solo === id, false);
     }
-    this.isLive = true;
+    this.noteLive();
     this.shown();
     this.emit();
   }
@@ -317,9 +349,25 @@ export class Player {
   liveMix(act: (mix: Mix<Subject, Mixed>) => void): void {
     act(this.built.mix);
     for (const m of this.built.solos.values()) act(m);
-    this.isLive = true;
+    this.noteLive();
     this.shown();
     this.emit();
+  }
+
+  /** Sets host gain without writing to the transport tape. */
+  setPlaybackGain(gain: number, reducedGain = gain): void {
+    this.playbackGain = gain;
+    this.reducedGain = reducedGain;
+    this.applyPlaybackGain(this.built);
+  }
+
+  private applyPlaybackGain(built: Built): void {
+    const set = (mix: Mix<Subject, Mixed>) => {
+      const gain = 'reduced' in mix && mix.reduced === true ? this.reducedGain : this.playbackGain;
+      if (mix.gain !== gain) mix.gain = gain;
+    };
+    set(built.mix);
+    for (const mix of built.solos.values()) set(mix);
   }
 
   /** Host time at the last sync. */
@@ -329,7 +377,20 @@ export class Player {
 
   /** Whether a live change is in force, which the next rebuild drops. */
   get livened(): boolean {
-    return this.isLive;
+    const first = this.liveTimes[0];
+    return first !== undefined && first <= this.built.transport.now;
+  }
+
+  /** Whether retained live changes will replay ahead of the playhead. */
+  get liveAhead(): boolean {
+    const last = this.liveTimes.at(-1);
+    return last !== undefined && last > this.built.transport.now;
+  }
+
+  private noteLive(): void {
+    const { now } = this.built.transport;
+    while ((this.liveTimes.at(-1) ?? -Infinity) > now) this.liveTimes.pop();
+    if (this.liveTimes.at(-1) !== now) this.liveTimes.push(now);
   }
 
   /**
@@ -564,6 +625,7 @@ export class Player {
     this.offSeek?.();
     if (this.built as Built | undefined) close(this.built);
     const built = this.build(this.isListed);
+    if (this.playbackGain !== 1 || this.reducedGain !== 1) this.applyPlaybackGain(built);
     for (const [name, value] of this.slid) built.levels.get(name)?.set(value);
     this.staging.reset();
     if (this.at !== null) built.pointer.move(this.at.x, this.at.y);
@@ -572,7 +634,7 @@ export class Player {
     this.lastNow = null;
     this.follows = false;
     this.rebased = false;
-    this.isLive = false;
+    this.liveTimes = [];
     this.samples = [];
     this.t = 0;
     this.events.attach(built, () => this.lastHost);
@@ -584,8 +646,10 @@ export class Player {
           if (!this.isListed || this.built !== built) return;
           const { seq, now } = built.transport;
           if (this.shownSeq === seq && this.shownNow === now) return;
+          const from = this.t;
           this.prepare(now);
           this.shown();
+          this.noteJump(from);
           this.emit();
         });
       });
@@ -596,6 +660,13 @@ export class Player {
   /** Readies the mixes to read score ms `t`, as `Staging.stage` says. */
   private prepare(t: number): void {
     this.staging.stage(this.built, this.subjects, this.slid, t);
+  }
+
+  /** Scope for a live aim, with current custom positions when the expression reads them. */
+  scopeForAim(source: string): Scope {
+    const { mix, place, scope } = this.built;
+    if (place !== null && namesAround(source)) mix.moved();
+    return scope;
   }
 
   /** Each subject's position in dots, column then row, where the composition places them. */

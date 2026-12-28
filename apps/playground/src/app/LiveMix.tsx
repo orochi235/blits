@@ -26,7 +26,7 @@ export function LiveMix({
         min={0}
         step={100}
         unit="ms"
-        placeholder="at once"
+        placeholder="rate now / default fades"
         value={over ?? null}
         onChange={(v) => onOver(Number.isFinite(v) && v >= 0 ? v : undefined)}
         onClear={() => onOver(undefined)}

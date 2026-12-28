@@ -42,7 +42,7 @@ export class Staging {
       built.levels.get(name)?.set(value);
     }
     const { place, xy, plotted } = built;
-    if (place === null || xy === null) return;
+    if (place === null) return;
     writePlaces(place, subjects, at, xy);
     if (!plotted) return;
     built.mix.moved();

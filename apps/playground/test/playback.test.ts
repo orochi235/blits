@@ -1,19 +1,21 @@
 // @vitest-environment happy-dom
 import { usePlayback } from '@pg/app/usePlayback';
-import type { Player } from '@pg/blits/player';
+import { compile } from '@pg/blits/compile';
+import { Player } from '@pg/blits/player';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
-import { comp } from './helpers';
+import { comp, subjects } from './helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-it('suspends playback on blur or scrub and rebases when restarting', () => {
+it('settles on blur, then rebases on focus or after a scrub', () => {
   const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
   const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
   const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
   const rebase = vi.fn();
-  const p = { rebase } as unknown as Player;
+  const setPlaybackGain = vi.fn();
+  const p = { rebase, setPlaybackGain, sync() {} } as unknown as Player;
   const score = { current: comp([]) };
   const tick = () => {};
   function Runs({ scrubbing }: { scrubbing: boolean }) {
@@ -27,14 +29,19 @@ it('suspends playback on blur or scrub and rebases when restarting', () => {
     show(false);
     expect(rebase).toHaveBeenCalledTimes(1);
     act(() => window.dispatchEvent(new Event('blur')));
-    expect(cancel).toHaveBeenCalledOnce();
+    expect(cancel).not.toHaveBeenCalled();
+    const start = performance.now();
+    act(() => frame.mock.calls.at(-1)?.[0](start + 200));
+    expect(setPlaybackGain.mock.lastCall?.[0]).toBeCloseTo(0.5, 1);
+    act(() => frame.mock.calls.at(-1)?.[0](start + 401));
+    expect(setPlaybackGain).toHaveBeenLastCalledWith(0, 0);
     act(() => window.dispatchEvent(new Event('focus')));
     expect(rebase).toHaveBeenCalledTimes(2);
     show(true);
-    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(cancel).toHaveBeenCalledOnce();
     show(false);
     expect(rebase).toHaveBeenCalledTimes(3);
-    expect(frame).toHaveBeenCalledTimes(3);
+    expect(frame).toHaveBeenCalledTimes(4);
   } finally {
     act(() => root.unmount());
     node.remove();
@@ -131,3 +138,45 @@ it.each([
     }
   },
 );
+
+it('keeps the settling gain through rebuild and reverses it on focus before a pause', () => {
+  let now = 0;
+  const time = vi.spyOn(performance, 'now').mockImplementation(() => now);
+  const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+  const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+  const score = { current: comp([]) };
+  const player = new Player((listed) => compile(score.current, subjects, { listed }), subjects, {
+    listed: false,
+    levels: [],
+  });
+  const opts = { loop: false, tick() {} };
+  const node = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(node);
+  function Runs() {
+    const { play } = usePlayback(player, score, opts);
+    return createElement('button', { type: 'button', onClick: () => play(false) }, 'pause');
+  }
+  const advance = (at: number) => {
+    now = at;
+    act(() => frame.mock.calls.at(-1)?.[0](now));
+  };
+  try {
+    act(() => root.render(createElement(Runs)));
+    act(() => window.dispatchEvent(new Event('blur')));
+    advance(200);
+    expect(player.built.mix.gain).toBeCloseTo(0.5);
+    player.rebuild();
+    expect(player.built.mix.gain).toBeCloseTo(0.5);
+    act(() => window.dispatchEvent(new Event('focus')));
+    advance(400);
+    expect(player.built.mix.gain).toBeCloseTo(0.75);
+    act(() => node.querySelector('button')?.click());
+    expect(player.built.mix.gain).toBe(1);
+    expect(cancel).toHaveBeenCalledOnce();
+  } finally {
+    act(() => root.unmount());
+    node.remove();
+    for (const mock of [time, focused, frame, cancel]) mock.mockRestore();
+  }
+});

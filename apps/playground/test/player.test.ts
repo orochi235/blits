@@ -180,9 +180,49 @@ describe('Player', () => {
     expect(p.built.handles.get('sp')?.weight).toBe(0);
     p.seek(20 * FRAME);
     expect(p.built.handles.get('sp')?.weight).toBe(1);
+    expect(p.livened).toBe(false);
+    expect(p.liveAhead).toBe(true);
     p.seek(40 * FRAME);
     expect(p.built.handles.get('sp')?.weight).toBe(0);
     expect(p.livened).toBe(true);
+  });
+
+  it('leaves live status alone when a completed voice cannot take a change', () => {
+    const finite = compOf([
+      voice({
+        id: 'finite',
+        loop: 1,
+        patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { glow: 1 } }] },
+      }),
+    ]);
+    const p = new Player((listed) => compile(finite, subjects, { listed }), subjects);
+    play(p, 500);
+    expect(p.handleOf('finite')?.state).toBe('done');
+    const act = vi.fn();
+    p.live('finite', act);
+    p.liveRate('finite', 0.5);
+    expect(act).not.toHaveBeenCalled();
+    expect(p.livened).toBe(false);
+    expect(p.liveAhead).toBe(false);
+  });
+
+  it('steps back to a retained frame and falls back to an interval after a jump', () => {
+    const p = player();
+    p.sync(0);
+    p.setRate(0.5);
+    p.sync(FRAME);
+    const first = p.t;
+    p.sync(2 * FRAME);
+    expect(p.stepTime(-1)).toBe(first);
+    p.seek(p.stepTime(-1));
+    expect(p.stepTime(-1)).toBeCloseTo(0);
+    expect(p.stepTime(1)).toBeCloseTo(first + FRAME / 2);
+
+    const held = player();
+    held.setRate(0);
+    held.seek(1000);
+    expect(held.stepTime(-1)).toBeCloseTo(1000 - FRAME);
+    expect(held.stepTime(1)).toBeCloseTo(1000 + FRAME);
   });
 
   it("runs at the transport's rate, which every mix shares, a seek ahead jumps at 0, and a rebuild keeps", () => {

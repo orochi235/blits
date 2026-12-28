@@ -2,6 +2,8 @@ import type { Composition } from '@pg/blits/composition';
 import type { Player } from '@pg/blits/player';
 import { type RefObject, useCallback, useEffect, useState } from 'react';
 
+const SETTLE_MS = 400;
+
 /** Whether `el` holds more than it shows and scrolls down to it, as Space does once it has focus. */
 const scrollsDown = (el: Element): boolean =>
   el.scrollHeight > el.clientHeight && /^(auto|scroll)$/.test(getComputedStyle(el).overflowY);
@@ -23,13 +25,29 @@ export function usePlayback(
   useEffect(() => {
     if (!playing || scrubbing) return;
     let id: number | null = null;
+    let gain = 1;
+    let ramp: { at: number; from: number; to: number } | null = null;
+    const turn = (to: number) => {
+      ramp = { at: performance.now(), from: gain, to };
+    };
     const step = (now: number) => {
       id = null;
+      let settled = false;
+      if (ramp !== null) {
+        const u = Math.max(0, Math.min(1, (now - ramp.at) / SETTLE_MS));
+        gain = ramp.from + (ramp.to - ramp.from) * u;
+        player.setPlaybackGain(gain, ramp.to);
+        if (u === 1) {
+          settled = ramp.to === 0;
+          ramp = null;
+        }
+      }
       player.sync(now);
       const end = comp.current.length;
       // While something else moves the mix's clock, the score follows it and never loops.
       if (player.t >= end && !player.following) {
         if (!loop) {
+          if (gain !== 1 || ramp !== null) player.setPlaybackGain(1);
           player.finishAt(end);
           tick();
           setPlaying(false);
@@ -38,7 +56,7 @@ export function usePlayback(
         player.lap(end);
       }
       tick();
-      id = requestAnimationFrame(step);
+      if (!settled) id = requestAnimationFrame(step);
     };
     const start = () => {
       if (id !== null) return;
@@ -50,13 +68,21 @@ export function usePlayback(
       cancelAnimationFrame(id);
       id = null;
     };
-    window.addEventListener('blur', stop);
-    window.addEventListener('focus', start);
+    const blur = () => {
+      if (id !== null) turn(0);
+    };
+    const focus = () => {
+      if (gain !== 1 || ramp !== null) turn(1);
+      start();
+    };
+    window.addEventListener('blur', blur);
+    window.addEventListener('focus', focus);
     if (document.hasFocus()) start();
     return () => {
       stop();
-      window.removeEventListener('blur', stop);
-      window.removeEventListener('focus', start);
+      if (gain !== 1 || ramp !== null) player.setPlaybackGain(1);
+      window.removeEventListener('blur', blur);
+      window.removeEventListener('focus', focus);
     };
   }, [playing, scrubbing, loop, player, tick, comp]);
 

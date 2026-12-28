@@ -24,9 +24,10 @@ function kept(initial: Composition): Composition {
 export function openLink(
   hash: string,
   open: (c: Composition) => void,
+  refuse?: (why: string) => void,
 ): 'none' | 'opened' | 'refused' {
   if (!new URLSearchParams(hash.replace(/^#/, '')).has('c')) return 'none';
-  const shared = fromHash(hash);
+  const shared = fromHash(hash, refuse);
   if (!shared) return 'refused';
   open(shared);
   return 'opened';
@@ -142,9 +143,14 @@ function createCompositionEdits(
   const takeLink = () => {
     if (location.hash === handled) return;
     handled = location.hash;
-    const how = openLink(handled, openNow);
+    let why: string | undefined;
+    const how = openLink(handled, openNow, (message) => {
+      why = message;
+    });
     if (how === 'refused')
-      request('link').refuse('The shared link holds no composition the playground can load.');
+      request('link').refuse(
+        why ?? 'The shared link holds no composition the playground can load.',
+      );
     // The address no longer holds the link that was refused.
     if (how === 'none') onRefusal((r) => (r?.of === 'link' ? null : r));
     if (how === 'opened') {
