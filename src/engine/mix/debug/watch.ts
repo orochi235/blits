@@ -6,7 +6,7 @@ import { reachOf } from '../../history/seek/entry.js';
 import { inspectPage } from '../../history/tape/inspect-page.js';
 import { projectAll, projectStopped } from '../../history/tape/project.js';
 import { marksWithin } from '../../marks/within.js';
-import { sampleOf } from '../../time/grid.js';
+import { projectedSample } from '../../history/tape/project.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
 import { refuseInAnyRead } from '../refuse.js';
@@ -169,7 +169,7 @@ export function register(mix: Any): void {
     get sampled() {
       return mix.sampled;
     },
-    sampledAt: (at) => sampleOf(mix, at),
+    sampledAt: (at) => projectedSample(mix, at),
     channels: mix.names as string[],
     kinds: mix.channels.map((c) => c.kind ?? (isVec(c) ? `vec(${axesOf(c)})` : undefined)),
     get axes() {

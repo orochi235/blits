@@ -65,6 +65,15 @@ export function standingAt<I, O>(mix: Mixer<I, O>, t: number): Mixer<I, O> | und
   return on as Mixer<I, O> | undefined;
 }
 
+/** The sample time a projected read uses after replaying any recorded calls ahead. */
+export function projectedSample<I, O>(mix: Mixer<I, O>, at: number): number {
+  if (Number.isFinite(at) && at > mix.now && !mix.dropped && mix.transport.callsAhead) {
+    const copy = standingAt(mix, at);
+    if (copy !== undefined) return sampleOf(copy, at);
+  }
+  return sampleOf(mix, at);
+}
+
 /**
  * Every mix on a transport read at mix time `t`, through copies of them on a transport of their
  * own, moved together so an anchor across mixes answers as it would live. Ahead, they stop at each

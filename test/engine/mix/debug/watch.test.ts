@@ -1048,3 +1048,24 @@ it('skips a registry subscription stopped during the same dispatch', () => {
     m.close();
   }
 });
+
+it.each(['mix', 'transport'])('reports the sampled grid through taped %s writes', (owner) => {
+  const t = transport(taped);
+  const m = mix<Part, Pose>(K, { transport: t });
+  const grid = owner === 'mix' ? m : t;
+  m.cue({ patch: clock, start: 0 });
+  t.sync(0);
+  t.sync(100);
+  grid.grid = 50;
+  t.sync(250);
+  grid.grid = 25;
+  t.sync(350);
+  grid.grid = 0;
+  t.sync(450);
+  t.seek(60);
+  const entry = entryOf(m);
+  for (const at of [70, 230, 290, 410]) {
+    expect(entry.sampledAt(at)).toBeCloseTo(entry.read(a, at).x);
+  }
+  expect(m.now).toBe(60);
+});
