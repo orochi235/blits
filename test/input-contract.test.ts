@@ -15,6 +15,7 @@ import {
   last,
   level,
   max,
+  mean,
   min,
   mix,
   mul,
@@ -34,7 +35,7 @@ import {
   wave,
 } from '../src/index.js';
 import { play } from '../src/show.js';
-import type { Anchor } from '../src/types.js';
+import type { Anchor, Channel, Kit } from '../src/types.js';
 import { motionOf } from '../src/values/motion/motion.js';
 
 // Numbers are refused where they are given, never each frame (docs/decisions.md, Behavior): one row
@@ -563,4 +564,31 @@ it('refuses a delay for a face channel other than the one the track it follows h
   // The same delay for every channel, or none for this one, is the one it takes.
   expect(() => faced(() => 800)).not.toThrow();
   expect(() => faced((c) => (c === 'p' ? 800 : 0))).not.toThrow();
+});
+
+it('refuses distinct kit channels after stock arithmetic changes', () => {
+  const pairs: [Channel<number>, Channel<number>][] = [
+    [Object.assign(sum(), { merge: Math.max }), sum()],
+    [Object.assign(sum(), { lerp: Math.max }), sum()],
+    [Object.assign(mean(), { lerp: Math.max }), mean()],
+  ];
+  const axis = sum();
+  const vector = vec(1, axis);
+  axis.merge = Math.max;
+  const verify = <V>(changed: Channel<V>, stock: Channel<V>) => {
+    type P = { v?: V };
+    for (const [wanted, here] of [
+      [changed, stock],
+      [stock, changed],
+    ] as const) {
+      const authored = patch<Part, P>(0, () => ({}), {
+        writes: ['v'],
+        kit: { v: wanted as Channel<Exclude<V, undefined>> },
+      });
+      const m = mix<Part, P>({ v: here } as Kit<P>);
+      expect(() => m.cue({ patch: authored })).toThrow(/written for/);
+    }
+  };
+  for (const [changed, stock] of pairs) verify(changed, stock);
+  verify(vector, vec(1, sum()));
 });

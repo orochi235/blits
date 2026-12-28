@@ -110,6 +110,7 @@ export function parting<I, O>(
   voice: Voice<I, O>,
   subject: I,
   now: number,
+  shownAhead?: number,
 ): number {
   const r = voice.parts?.get(subject);
   if (r === undefined) return 1;
@@ -123,7 +124,7 @@ export function parting<I, O>(
     if (risen > 0) w *= riseWeight(back, voice.ease, r.at) / risen;
   }
   const fadeIn = voice.fade.in ?? 0;
-  const since = voice.subjects.get(subject)?.shown;
+  const since = shownAhead ?? voice.subjects.get(subject)?.shown;
   if (!(fadeIn > 0) || reduced || since === undefined || !(r.at < now)) return w;
   const climbing = fadeInAt(fadeIn, out, voice.ease, now, since, voice.stalls);
   if (!(climbing > 0)) return w;

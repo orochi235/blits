@@ -66,7 +66,7 @@ export function prime<I, O>(
     if (held.probed < now)
       held.stepped = held.provisional ? readTime(this, held, subject) : held.probed;
     else if (held.stepped > now) countHeld(voice, held, now);
-  } else if (held.probed !== now) {
+  } else if (held.probed !== now && held.stepped !== now) {
     if (held.stepped > now) countHeld(voice, held, now);
     held.steppedFrom = held.stepped;
   }
@@ -137,7 +137,10 @@ function markSetting<I, O>(setting: VoiceSetting<I, O>, now: number, arg: Float6
 export function frameGap(held: Subject<unknown>, now: number): number {
   const from = held.steppedFrom;
   return (
-    now - (held.probed === now && from !== undefined && !Number.isNaN(from) ? from : held.stepped)
+    now -
+    ((held.probed === now || held.stepped === now) && from !== undefined && !Number.isNaN(from)
+      ? from
+      : held.stepped)
   );
 }
 
@@ -199,6 +202,24 @@ export function laneOwnerWeights<I, O>(mix: Mixer<I, O>, subject: I, slot: numbe
 const ownerInputs = new WeakMap<Subject<unknown>, number>();
 const ownerFrames = new WeakMap<Subject<unknown>, number>();
 
+/** The revision of a reusable phase, null if it needs no revision, or undefined if stale. */
+function currentOwnerInputs(
+  held: Subject<unknown>,
+  frame: number,
+  signal: object | false,
+): number | null | undefined {
+  if (held.probed !== frame) return undefined;
+  if (signal === false) return null;
+  const past = ownerInputs.get(held);
+  return past !== undefined && (past === reading.inputs || !inputChangedSince(signal, past))
+    ? past
+    : undefined;
+}
+
+function ownerSteppedHere<I, O>(mix: Mixer<I, O>, held: Subject<unknown>, now: number): boolean {
+  return ownerFrames.get(held) === mix.transport.seq && held.stepped === now;
+}
+
 /**
  * An owner's signal read for a subject, once a frame or reported input change: kept on its record, which
  * no fold links, in `phase`, with the frame it was read in `probed`.
@@ -217,12 +238,10 @@ export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: 
   const signal = owner.spec.weight;
   const reports = typeof signal === 'function' && heard(signal);
   const inputs = reading.inputs;
-  if (held.probed === this.frame) {
-    const past = ownerInputs.get(held);
-    if (!reports || (past !== undefined && (past === inputs || !inputChangedSince(signal, past)))) {
-      if (reports && past !== inputs) ownerInputs.set(held, inputs);
-      return held.phase;
-    }
+  const past = currentOwnerInputs(held, this.frame, reports && signal);
+  if (past !== undefined) {
+    if (past !== null && past !== inputs) ownerInputs.set(held, inputs);
+    return held.phase;
   }
   const kept = reading.kept;
   // An owner's record keeps a frame in `probed`, not a time, so `prime` leaves its `stepped` be.
@@ -233,7 +252,7 @@ export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: 
   primed[Primed.PASS] = 0;
   this.prime(owner, held, subject);
   const seq = this.transport.seq;
-  if (ownerFrames.get(held) === seq && held.stepped === now)
+  if (ownerSteppedHere(this, held, now))
     owner.setting.dt = this.capped(now - (held.steppedFrom ?? now));
   else held.steppedFrom = held.stepped;
   let base: number;
@@ -359,10 +378,10 @@ export function weightAhead<I, O>(
   const owned = ownersWeight(voice, now, mix.reducedNow, (o) =>
     ownerBaseAhead(mix, o, subject, now),
   );
-  const base = baseAhead(mix, voice, subject, held, setting, since) * voice.weight;
+  const base = baseAhead(mix, voice, subject, held, setting, held?.stepped ?? since) * voice.weight;
   const shown = held?.shown ?? mix.shownOf(voice, since);
   const fade = mix.envelope(voice, now, shown) * owned;
-  return weighed(base, fade, mix.parting(voice, subject, now)) * mix.gained;
+  return weighed(base, fade, mix.parting(voice, subject, now, shown)) * mix.gained;
 }
 
 function settingAhead<I, O>(
@@ -399,7 +418,7 @@ export function diagnosticWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, sub
     }
     return state;
   });
-  return baseAhead(mix, voice, subject, held, setting, held?.since ?? mix.sinceOf(voice, delay));
+  return baseAhead(mix, voice, subject, held, setting, held?.stepped ?? mix.sinceOf(voice, delay));
 }
 
 /** `ownerBase` without a record made or stepped: this frame's read where there is one. */
@@ -411,11 +430,20 @@ function ownerBaseAhead<I, O>(
 ): number {
   const held = owner.subjects.get(subject);
   const kept = held?.rebuilt === owner.rebuilds ? held : undefined;
-  if (kept?.probed === mix.frame) return kept.phase;
+  const signal = owner.spec.weight;
+  const reports = typeof signal === 'function' && heard(signal);
+  if (kept !== undefined && currentOwnerInputs(kept, mix.frame, reports && signal) !== undefined)
+    return kept.phase;
   const setting = new SampleSetting(owner.setting.host, keepAside(kept?.kept), unsent);
   setting.timestamp = now;
   setting.elapsed = owner.elapsedAt(now);
-  return baseAhead(mix, owner, subject, kept, setting, mix.sinceOf(owner, 0));
+  const from =
+    kept === undefined
+      ? mix.sinceOf(owner, 0)
+      : ownerSteppedHere(mix, kept, now)
+        ? (kept.steppedFrom ?? now)
+        : kept.stepped;
+  return baseAhead(mix, owner, subject, kept, setting, from);
 }
 
 /** `base` through a setting of its own, its clock's place already set, recording nothing. */
@@ -425,14 +453,14 @@ function baseAhead<I, O>(
   subject: I,
   held: Subject<unknown> | undefined,
   setting: SampleSetting,
-  since: number,
+  from: number,
 ): number {
   const signal = voice.spec.weight;
   if (typeof signal !== 'function') return 1;
   const now = setting.timestamp;
   const was = held?.replay && last(held.replay, now, true);
   if (was) return was.value;
-  setting.dt = mix.capped(Math.max(0, now - (held?.stepped ?? since)));
+  setting.dt = mix.capped(Math.max(0, now - from));
   return voice.blend === null
     ? signal(subject, setting as never)
     : blendedAhead(mix, voice, subject, setting);

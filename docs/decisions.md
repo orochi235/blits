@@ -59,6 +59,15 @@ runs at the precision of its runtime.
 
 ## Behavior
 
+- A channel averages while it uses a mean’s merge rule. Replacing its `lerp` changes how it
+  averages. A vector averages while its merge rule and all its member means are still in place.
+
+- A whole-array mean can declare its stored `width` in `mean({ width, lerp })`. The width lets
+  `pull` reserve columns for each subject, even when no writer contributes a value.
+
+- A read at zero weight turns off the channel’s band, including a dry read by `atRest`.
+  A dry read of an already sampled subject leaves its published weight alone.
+
 - **An ordered blend mode's rule is not a channel** (2026-12-23, the agent's call, scour
   `core.color.stacked-modes` D32): `overlay()` and the rest return an `OrderedRule`, which only `color()` and `ink()`
   take, since a number has no base to lay a layer over. As a `Channel<number>` it passed the type check in a kit

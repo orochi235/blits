@@ -88,10 +88,12 @@ it('discards subject departures when a seek parks a later cue', () => {
 });
 
 it('wraps a motion on an angle axis when the vector has no rest', () => {
-  const m = mix<string, { p: [number, number] }>(kit({ p: vec([angle(), last<number>()]) }));
+  const m = mix<string, { p?: [number, number] }>(
+    kit<{ p?: [number, number] }>({ p: vec([angle(), last<number>()]) }),
+  );
   m.sync(0);
   const h = m.cue({
-    patch: tween<string, { p: [number, number] }, [number, number]>('p', {
+    patch: tween<string, { p?: [number, number] }, [number, number]>('p', {
       from: [350, 0],
       to: [10, 1],
       ms: 100,
@@ -135,4 +137,42 @@ it('wakes an untimed cue that was parked before its first waking frame', () => {
   m.sync(80);
   expect(m.probe('a').x).toBe(1);
   m.close();
+});
+
+it('retries a failed sample with the original frame gap and one step', () => {
+  const m = mix<number, { x: number }>(kit({ x: sum() }), { lanes: false });
+  const steps: number[] = [];
+  const gaps: number[] = [];
+  let fail = false;
+  m.sync(0);
+  m.cue({
+    weight: (_subject, setting) => {
+      gaps.push(setting.dt);
+      return 1;
+    },
+    patch: patch<number, { x: number }, object>(
+      1000,
+      (_p, _subject, setting) => {
+        if (fail) {
+          fail = false;
+          throw new Error('sample');
+        }
+        return { x: setting.dt };
+      },
+      {
+        writes: ['x'],
+        state: () => ({}),
+        step: (_state, dt) => {
+          steps.push(dt);
+        },
+      },
+    ),
+  });
+  m.probe(0);
+  m.sync(16);
+  fail = true;
+  expect(() => m.probe(0)).toThrow('sample');
+  expect(m.probe(0).x).toBe(16);
+  expect(gaps.slice(-2)).toEqual([16, 16]);
+  expect(steps.filter((dt) => dt === 16)).toHaveLength(1);
 });

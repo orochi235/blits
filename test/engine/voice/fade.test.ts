@@ -420,3 +420,23 @@ it.each(['ramp', 'rest'] as const)('starts a sleeping cue already fading at wake
   m.sync(740);
   expect(h.state).toBe('done');
 });
+
+it('holds the fade-in at the start of an unprobed subject fade', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = part();
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, (_p, _a, s) => ({ x: s.weight }), {
+      writes: ['x'],
+      velocity: () => ({ x: 0 }),
+    }),
+    fade: { in: 200 },
+  });
+  m.sync(50);
+  h.fade({ subject: a, over: 200 });
+  m.sync(100);
+  const early = h.read(a, 100)?.value;
+  m.probe(a);
+  expect(early).toBeCloseTo(h.weightOf(a), 12);
+  expect(early).toBeCloseTo(0.1875, 12);
+});

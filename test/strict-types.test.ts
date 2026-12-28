@@ -13,6 +13,7 @@ import {
   kit,
   last,
   type Mix,
+  mean,
   mix,
   multiply,
   type NumberChannel,
@@ -306,4 +307,19 @@ it('pulls only a channel whose every value is a number or an array of them', () 
     label: string;
   }
   expectTypeOf<keyof Columns<Mixed>>().toEqualTypeOf<'x' | 'maybe' | 'pair' | 'list'>();
+});
+
+it('requires interpolation for nonnumeric means and optional fields for omissible channels', () => {
+  expect(mean({})).toBeDefined();
+  // @ts-expect-error A nonnumeric mean requires interpolation.
+  expectTypeOf(() => mean<string>({}));
+  // @ts-expect-error Undefined does not supply the required callback.
+  expectTypeOf(() => mean<string>({ lerp: undefined }));
+  // @ts-expect-error An unwritten mean is omitted.
+  expectTypeOf(() => kit<{ v: number }>({ v: mean() }));
+  // @ts-expect-error A vector of means is omitted too.
+  expectTypeOf(() => kit<{ v: number[] }>({ v: vec(2, mean()) }));
+  // @ts-expect-error A vector of last channels is omitted too.
+  expectTypeOf(() => kit<{ v: number[] }>({ v: vec([last<number>(), last<number>()]) }));
+  expectTypeOf(kit<{ v?: number[] }>({ v: vec([vec(1, mean()), vec(1, mean())]) }));
 });

@@ -16,6 +16,7 @@ import { motionOf } from '../../values/motion/motion.js';
 import { builtOf } from '../../values/motion/patch.js';
 import { checkFold } from '../fold/blank.js';
 import { checkedCatchUp } from '../fold/catch-up.js';
+import { compatibleKind } from '../fold/channels.js';
 import { enlist } from '../fold/roles/roster.js';
 import { axisWeights, turnsOf } from '../fold/vec/axes.js';
 import { beforeRead, noteBegun, noteCue } from '../history/seek/cut.js';
@@ -419,9 +420,12 @@ function sameKind(
   here: Channel<unknown>,
   what: string,
 ): void {
-  if (wanted && wanted !== here && (wanted.kind === undefined || wanted.kind !== here.kind))
+  if (wanted === undefined || wanted === here) return;
+  const kind = compatibleKind(wanted);
+  const current = compatibleKind(here);
+  if (kind === undefined || kind !== current)
     throw new Error(
-      `blits: channel ${String(channel)} is ${here.kind ?? 'a custom channel'} in this kit, but the ${what} was written for ${wanted.kind ?? 'a custom channel'}`,
+      `blits: channel ${String(channel)} is ${current ?? 'a custom channel'} in this kit, but the ${what} was written for ${kind ?? 'a custom channel'}`,
     );
 }
 

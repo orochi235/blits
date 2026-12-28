@@ -427,38 +427,83 @@ it('preserves a lane sample when its subject gets a record before a direct probe
   expect(bReads).toBe(0);
 });
 
-it('refreshes the outer chain when a nested probe makes a later sharer stateful', () => {
-  type Result = { x: number };
+it.each([undefined, 'r'])(
+  'refreshes the outer chain when a nested probe makes a sharer stateful (role %s)',
+  (role) => {
+    type Result = { x: number };
+    const a = { id: 1 };
+    const b = { id: 2 };
+    const custom = {
+      rest: 0,
+      merge: (a: number, b: number) => a + b,
+      scale: (a: number, w: number) => a * w,
+      lerp: (a: number, b: number, u: number) => a + (b - a) * u,
+    };
+    const m = mix<{ id: number }, Result>(kit({ x: custom }), { lanes: true });
+    m.sync(0);
+    m.cue({
+      subjects: [a],
+      ...(role === undefined ? {} : { role }),
+      patch: patch<{ id: number }, Result>(
+        1000,
+        () => {
+          expect(m.probe(b).x).toBe(2);
+          return { x: 1 };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    m.cue({
+      patch: patch<{ id: number }, Result>(
+        1000,
+        (_p, who, s) => {
+          if (who === b) s.keep(b, () => 0);
+          return { x: 2 };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    expect(m.probe(a).x).toBe(3);
+  },
+);
+
+it('keeps a role band on when a nested probe replaces the chain head', () => {
+  type Result = { x: number; tag?: number };
   const a = { id: 1 };
   const b = { id: 2 };
-  const custom = {
-    rest: 0,
-    merge: (a: number, b: number) => a + b,
-    scale: (a: number, w: number) => a * w,
-    lerp: (a: number, b: number, u: number) => a + (b - a) * u,
-  };
-  const m = mix<{ id: number }, Result>(kit({ x: custom }), { lanes: true });
+  const m = mix<Part, Result>(kit<Result>({ x: sum(), tag: last() }), {
+    lanes: true,
+    band: { on: 0.6, off: 0.4 },
+  });
+  let nested = false;
+  let weight = 0.7;
   m.sync(0);
   m.cue({
-    subjects: [a],
-    patch: patch<{ id: number }, Result>(
+    patch: patch<Part, Result>(
       1000,
-      () => {
-        expect(m.probe(b).x).toBe(2);
+      (_p, subject, setting) => {
+        if (subject === b) setting.keep(b, () => 0);
         return { x: 1 };
       },
       { writes: ['x'] },
     ),
   });
   m.cue({
-    patch: patch<{ id: number }, Result>(
+    role: 'r',
+    subjects: [a],
+    weight: () => weight,
+    patch: patch<Part, Result>(
       1000,
-      (_p, who, s) => {
-        if (who === b) s.keep(b, () => 0);
-        return { x: 2 };
+      () => {
+        if (nested) m.probe(b);
+        return { tag: 1 };
       },
-      { writes: ['x'] },
+      { writes: ['tag'] },
     ),
   });
-  expect(m.probe(a).x).toBe(3);
+  expect(m.probe(a).tag).toBe(1);
+  nested = true;
+  weight = 0.5;
+  m.sync(16);
+  expect(m.probe(a).tag).toBe(1);
 });

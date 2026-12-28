@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- Nonnumeric means require a `lerp` callback. The numeric fallback produced invalid values for objects and strings.
+- A kit or patch kit requires optional fields for means and vectors of omissible channels. A pose can omit these fields when no voice writes them.
+
 - **`checkDriver` takes a `limit` beside a run's `size`, and reports a `size` without one.** It judged whether what a driver keeps
   grows from three readings. A bounded log that was still filling was reported as a leak, and a leak that wrote every few seconds
   passed. Give the most the driver may keep, from `opts.history.ms` where history bounds it, and it is held to that on every frame.
@@ -85,6 +88,37 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 ### Fixed
 
 - The `Mix.inert` documentation links directly to the `scale` signal helper.
+- Means keep averaging through a replaced interpolation, and mixes honor merge changes just as standalone folds do.
+
+- Array means can declare their stored width for pull, including a one-number array.
+
+- Seeking restores role bands from silent frames and from frames where a channel threw after the band changed.
+
+- Cue rejects distinct stock channels whose matching kind labels no longer describe their arithmetic.
+
+- Role vectors pick each stock last member by weight, break ties by cue order, and blend custom interpolations.
+
+- Early child reads refresh changed owner inputs using the original frame gap.
+
+- Dry reads at zero weight turn off replacement bands for both keyed and function patches.
+
+- Retrying a failed patch sample keeps the frame gap without stepping again.
+
+- Wide custom channels keep their interpolation receiver alongside ordered color members.
+
+- Roles keep custom interpolations separate when multiple fields share a reusable result buffer.
+
+- Custom means keep their interpolation results stable across contributions and folds.
+
+- Roles fill short scalar vector contributions from rest, like ordinary vector folds.
+
+- Early reads hold a subject’s fade-in at the start of its fade-out, even before its first probe.
+
+- Flat vector roles preserve overlapping input buffers and use circular means for nested heading axes.
+
+- Roles include later voices that become subject-specific during a nested probe.
+
+- Layered angle mixes preserve the role mean when headings cancel over a rotated layer.
 
 - A debugger hold coalesces consecutive deferred rebases, keeping their order around other clock calls.
 - GPU-only motion reads prune obsolete versions of the current stretch as history expires.

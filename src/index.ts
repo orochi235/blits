@@ -101,6 +101,7 @@ export type {
   NarrowTo,
   NumberChannel,
   OffLane,
+  Omissible,
   Outline,
   OutlineChannel,
   OutlineLane,

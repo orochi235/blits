@@ -106,10 +106,10 @@ it.each([false, true])(
 );
 
 it.each([false, true])('returns a one-axis replacement vector as an array, lanes %s', (lanes) => {
-  type Pose = { x: number[] };
+  type Pose = { x?: number[] };
   const replacement = last<number>();
   vouch(channel(replacement), { op: 'last', axes: 1 });
-  const m = mix<object, Pose>(kit({ x: vec(1, replacement) }), { lanes });
+  const m = mix<object, Pose>(kit<Pose>({ x: vec(1, replacement) }), { lanes });
   m.sync(0);
   m.cue({
     patch: keys<object, Pose>(1000, [{ at: 1, delta: { x: [7] } }]),

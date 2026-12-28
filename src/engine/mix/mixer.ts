@@ -70,13 +70,13 @@ import {
   passes,
   shared,
 } from '../fold/fold.js';
-import { isMean } from '../fold/mean.js';
 import { type RoleTravel, roleTravelOf } from '../fold/roles/first.js';
 import { foldRole, type RoleScratch } from '../fold/roles/role.js';
 import { foldRoles } from '../fold/roles/roles.js';
 import type { StepBatches } from '../fold/step-batches.js';
 import type { SendLog } from '../fold/step-sends.js';
 import { turnOf } from '../fold/vec/axes.js';
+import { hasLastMembers, isWide, membersOf } from '../fold/vec/members.js';
 import {
   base,
   capped,
@@ -607,12 +607,12 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly bounded: number[];
   /** By slot, a stock array channel's in-place `lerp`. */
   readonly lerpsInto: (LerpInto | undefined)[];
+  /** By slot, how many numbers a wide `vec` stores, its members' axes together; undefined for any other. */
+  readonly roleStoredWidths: (number | undefined)[];
   /** By slot, how a role takes its members where the channel's `lerp` alone would not do. */
   readonly roleTravels: (RoleTravel | undefined)[];
   /** By slot, whether a fold resets the array `out` holds to rest rather than copying rest. */
   readonly reuses: boolean[];
-  /** By slot, whether the channel folds as a `mean`. */
-  readonly means: boolean[];
   /** The channels whose rest is an array, the only ones a probe writes into an array `out` holds. */
   readonly arrayNames: readonly string[];
   readonly arrayRests: ReadonlySet<unknown>;
@@ -624,6 +624,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly coverages: (Coverage | null)[];
   /** By slot, the full turn of an angle channel or a `vec` of angles, and 0 for any other. */
   readonly turns: number[];
+  /** By slot, whether a role folds the channel member by member: an angle, or a `vec` with a `last` member. */
+  readonly roleByMember: boolean[];
   /** What a fold with a role in play gathers into, one per depth of folds under way. */
   readonly roleScratch: RoleScratch<I, O>[] = [];
   roleDepth = 0;
@@ -658,9 +660,12 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.channels = this.names.map((k) => kit[k] as Channel<unknown>);
     this.bounded = this.channels.flatMap((c, i) => (c.bounds ? [i] : []));
     this.lerpsInto = this.channels.map((c) => lerpInto(c));
+    this.roleStoredWidths = this.channels.map((channel) => {
+      const last = isWide(channel) ? membersOf(channel)?.at(-1) : undefined;
+      return last === undefined ? undefined : last.at + last.axes;
+    });
     this.roleTravels = this.channels.map(roleTravelOf);
     this.reuses = this.channels.map((c) => reusesHeld(c));
-    this.means = this.channels.map(isMean);
     this.arrayRests = new Set(this.channels.map((c) => c.rest).filter(Array.isArray));
     this.arrayNames = this.names.filter((_, i) => {
       const c = this.channels[i] as Channel<unknown>;
@@ -672,6 +677,9 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.scalars = this.channels.map(cacheScalar);
     this.coverages = this.channels.map(coverageOf);
     this.turns = this.channels.map((c) => turnOf(c));
+    this.roleByMember = this.channels.map(
+      (c, slot) => (this.turns[slot] as number) > 0 || hasLastMembers(c),
+    );
     this.names.forEach((k, i) => {
       this.slotOf.set(k, i);
     });

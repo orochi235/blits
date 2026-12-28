@@ -10,6 +10,8 @@ import {
   sum,
   vec,
 } from '../../../src/engine/fold/channels.js';
+import { mean } from '../../../src/engine/fold/mean.js';
+import { fold } from '../../../src/engine/fold/stack.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
 import { mixHex } from '../../../src/values/color/color.js';
@@ -373,4 +375,47 @@ it('allows nullable replacement values and refuses a fold hook without a rest', 
   expect(() => mix<string, { x?: number | null }>(invalid).cue({ patch: p })).toThrow(
     /needs a rest to fold into/,
   );
+});
+
+it('keeps a mean interpolation array belonging to its own fold', () => {
+  const scratch: [number, number] = [0, 0];
+  const channel = mean<[number, number]>({
+    lerp(a, b, u) {
+      expect(a).not.toBe(scratch);
+      scratch[0] = a[0] + (b[0] - a[0]) * u;
+      scratch[1] = a[1] + (b[1] - a[1]) * u;
+      return scratch;
+    },
+  });
+  const k = kit<{ v?: [number, number] }>({ v: channel });
+  const first = fold(k, [{ v: [0, 2] }, { v: [4, 6] }, { v: [8, 10] }]);
+  expect(fold(k, [{ v: [10, 12] }, { v: [14, 16] }]).v).toEqual([12, 14]);
+  expect(first.v).toEqual([4, 6]);
+});
+
+it.each([false, true])('uses the current mean merge and interpolation (roles %s)', (roles) => {
+  const channel = mean();
+  const original = channel.lerp;
+  channel.lerp = (a, b, u) => original(a, b, u);
+  type P = { x?: number };
+  const k = kit<P>({ x: channel });
+  const values = [{ x: 0 }, { x: 8 }];
+  const m = mix<number, P>(k, { lanes: false });
+  m.sync(0);
+  for (const [index, delta] of values.entries())
+    m.cue({
+      patch: patch<number, P>(100, () => delta, { writes: ['x'] }),
+      weight: 0.5,
+      ...(roles ? { role: String(index) } : {}),
+    });
+  expect(m.probe(0).x).toBe(4);
+  expect(fold(k, values).x).toBe(4);
+  expect(fold(kit<P>({ x: { ...channel } }), values).x).toBe(4);
+  const v = vec(1, channel);
+  const vk = kit<{ x?: [number] }>({ x: v });
+  expect(fold(vk, [{ x: [0] }, { x: [8] }]).x).toEqual([4]);
+  channel.merge = Math.max;
+  expect(m.probe(0).x).toBe(8);
+  expect(fold(k, values).x).toBe(8);
+  expect(fold(vk, [{ x: [0] }, { x: [8] }]).x).toEqual([8]);
 });
