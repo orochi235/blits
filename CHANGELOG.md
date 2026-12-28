@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- `pull` rejects columns when every channel is excluded, including all-nullable poses, and rejects channels that can hold both a scalar and a vector.
+
 - `vec([...])` rejects widthless array replacements, which were laid out as a single number. Use `vec(n, last<number>())` as the member.
 
 - Nonnumeric means require a `lerp` callback. The numeric fallback produced invalid values for objects and strings.
