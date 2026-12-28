@@ -42,6 +42,23 @@ export class Player {
   // Score ms of the loops played before this one, so the plots run on past a lap instead of starting over.
   private lapped = 0;
   seekBy: SeekBy = 'seek';
+  private playbackGain = 1;
+
+  get gain(): number {
+    return this.playbackGain;
+  }
+
+  set gain(gain: number) {
+    this.playbackGain = gain;
+    this.built.mix.gain = gain;
+    for (const solo of this.built.solos.values()) solo.gain = gain;
+  }
+
+  /** Shows the current mix gain while playback is stopped. */
+  redraw(): void {
+    this.shown();
+    this.emit();
+  }
   /** What the full mix booked and sent since it was last built. */
   readonly events = new EventLog();
   columns: Columns;
@@ -569,6 +586,10 @@ export class Player {
     this.offSeek?.();
     if (this.built as Built | undefined) close(this.built);
     const built = this.build(this.isListed);
+    if (this.playbackGain !== 1) {
+      built.mix.gain = this.playbackGain;
+      for (const solo of built.solos.values()) solo.gain = this.playbackGain;
+    }
     if (built.colorAxes > this.capacity) {
       this.capacity = built.colorAxes;
       const n = this.subjects.length;

@@ -8,12 +8,16 @@ import { comp } from './helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-it('suspends playback on blur or scrub and rebases when restarting', () => {
+it('settles on blur and rebases after stopping', () => {
   const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
-  const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+  let step: FrameRequestCallback = () => {};
+  const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((fn) => {
+    step = fn;
+    return 1;
+  });
   const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
   const rebase = vi.fn();
-  const p = { rebase } as unknown as Player;
+  const p = { rebase, gain: 1, t: 0, sync() {}, redraw() {} } as unknown as Player;
   const score = { current: comp([]) };
   const tick = () => {};
   function Runs({ scrubbing }: { scrubbing: boolean }) {
@@ -27,11 +31,14 @@ it('suspends playback on blur or scrub and rebases when restarting', () => {
     show(false);
     expect(rebase).toHaveBeenCalledTimes(1);
     act(() => window.dispatchEvent(new Event('blur')));
-    expect(cancel).toHaveBeenCalledOnce();
+    expect(cancel).not.toHaveBeenCalled();
+    act(() => step(performance.now() + 401));
+    expect(p.gain).toBe(0);
     act(() => window.dispatchEvent(new Event('focus')));
     expect(rebase).toHaveBeenCalledTimes(2);
     show(true);
-    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(p.gain).toBe(1);
     show(false);
     expect(rebase).toHaveBeenCalledTimes(3);
     expect(frame).toHaveBeenCalledTimes(3);

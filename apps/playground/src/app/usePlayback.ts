@@ -1,3 +1,4 @@
+import { fadeToRest, type Settling } from '../../../../site/src/live/settle';
 import type { Composition } from '@pg/blits/composition';
 import type { Player } from '@pg/blits/player';
 import { type RefObject, useCallback, useEffect, useState } from 'react';
@@ -23,8 +24,14 @@ export function usePlayback(
   useEffect(() => {
     if (!playing || scrubbing) return;
     let id: number | null = null;
+    let focused = document.hasFocus();
+    let settling: Settling | undefined;
+    const mixes = [player];
+    const ramp = () => (settling ??= fadeToRest(() => mixes, performance.now()));
     const step = (now: number) => {
       id = null;
+      const settled = settling?.at(now);
+      if (settled && focused) settling = undefined;
       player.sync(now);
       const end = comp.current.length;
       // While something else moves the mix's clock, the score follows it and never loops.
@@ -38,7 +45,7 @@ export function usePlayback(
         player.lap(end);
       }
       tick();
-      id = requestAnimationFrame(step);
+      if (focused || !settled) id = requestAnimationFrame(step);
     };
     const start = () => {
       if (id !== null) return;
@@ -50,13 +57,29 @@ export function usePlayback(
       cancelAnimationFrame(id);
       id = null;
     };
-    window.addEventListener('blur', stop);
-    window.addEventListener('focus', start);
-    if (document.hasFocus()) start();
+    const blur = () => {
+      if (!focused) return;
+      focused = false;
+      ramp().fall(performance.now());
+    };
+    const focus = () => {
+      if (focused) return;
+      focused = true;
+      if (settling) settling.rise(performance.now());
+      start();
+    };
+    window.addEventListener('blur', blur);
+    window.addEventListener('focus', focus);
+    if (focused) start();
     return () => {
       stop();
-      window.removeEventListener('blur', stop);
-      window.removeEventListener('focus', start);
+      window.removeEventListener('blur', blur);
+      window.removeEventListener('focus', focus);
+      if (settling && player.gain !== 1) {
+        settling.clear();
+        player.redraw();
+        tick();
+      }
     };
   }, [playing, scrubbing, loop, player, tick, comp]);
 
