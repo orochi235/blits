@@ -218,3 +218,18 @@ describe('a replay after a hold', () => {
     }
   });
 });
+
+it('publishes a debugger step while playback is paused', async () => {
+  const p = player();
+  p.sync(100);
+  const hold = holdOf(p);
+  try {
+    hold.step(50);
+    await Promise.resolve();
+    expect(p.t).toBe(150);
+    expect(p.columns.turn[0]).toBeCloseTo(13.5);
+  } finally {
+    hold.free();
+    p.list(false);
+  }
+});

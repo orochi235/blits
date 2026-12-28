@@ -51,9 +51,7 @@ export class Player {
   // Where the transport's clock stood after the player's last sync of it; null before the first.
   private lastNow: number | null = null;
   private follows = false;
-  private shownSeq = -1;
-  private shownNow = Number.NaN;
-  private offSeek: (() => void) | undefined;
+  private offClock: (() => void) | undefined;
   // A rebase waits in the transport until the next sync, whatever ops come between.
   private rebased = false;
   private readonly scratch: Columns;
@@ -90,6 +88,7 @@ export class Player {
     this.isListed = init?.listed ?? true;
     const from = init?.from;
     if (from) {
+      from.takeOutsideMove();
       this.at = from.at;
       this.events.inherit(from.events);
       this.slid = new Map(from.slid);
@@ -114,7 +113,7 @@ export class Player {
     if (on) this.rebuild();
     else {
       this.events.detach();
-      this.offSeek?.();
+      this.offClock?.();
       close(this.built);
     }
   }
@@ -155,6 +154,7 @@ export class Player {
 
   private seekTo(t: number): boolean {
     if (!Number.isFinite(t) || t < 0) return false;
+    this.takeOutsideMove();
     const { transport } = this.built;
     if (t === transport.now) return true;
     let ok = true;
@@ -221,6 +221,7 @@ export class Player {
    * changed, so an edit takes effect.
    */
   rebuild(levels?: readonly Level[], length = Infinity): void {
+    this.takeOutsideMove();
     if (levels) this.author(levels);
     this.replay(this.ops, Math.min(this.built.transport.now, length));
     this.emit();
@@ -394,6 +395,7 @@ export class Player {
     let beforeRate: number | undefined;
     let held = false;
     if (op.kind === 'sync') {
+      this.takeOutsideMove();
       const before = transport.now;
       // A sync after a rebase carries the clock over the gap rather than moving it.
       const expect =
@@ -449,6 +451,18 @@ export class Player {
     return true;
   }
 
+  /** Records a clock move made between player frames before the next operation reads the log. */
+  private takeOutsideMove(): void {
+    const { now } = this.built.transport;
+    if (this.lastNow === null || now === this.lastNow) return;
+    this.remember({ kind: 'land', at: this.lastHost, to: now });
+    this.lastNow = now;
+    this.follows = true;
+    this.prepare(now);
+    this.shown();
+    this.emit();
+  }
+
   /** Replays an operation at its original host timestamp with the omitted gap taken out. */
   private anchorHost(at: number): void {
     const { transport } = this.built;
@@ -480,9 +494,7 @@ export class Player {
 
   /** Reads the frame the transport stands at into the columns, the events and the plots. */
   private shown(): void {
-    const { now, seq } = this.built.transport;
-    this.shownSeq = seq;
-    this.shownNow = now;
+    const { now } = this.built.transport;
     const t = Math.max(0, now);
     if (t < this.t) {
       this.events.cut(now);
@@ -571,7 +583,7 @@ export class Player {
 
   private fresh(): Built {
     // Unset only while the constructor makes the first.
-    this.offSeek?.();
+    this.offClock?.();
     if (this.built as Built | undefined) close(this.built);
     const built = this.build(this.isListed);
     const colors = this.subjects.length * Math.max(COLOR_AXES, built.colorAxes);
@@ -593,18 +605,17 @@ export class Player {
     this.t = 0;
     this.events.attach(built, () => this.lastHost);
     if (this.isListed) {
-      this.offSeek = built.transport.onSeek(() => {
-        // The player draws its own seeks before this microtask. A debugger seek may happen
-        // between frames, including while the playground's playback is paused.
+      const wake = () => {
         queueMicrotask(() => {
-          if (!this.isListed || this.built !== built) return;
-          const { seq, now } = built.transport;
-          if (this.shownSeq === seq && this.shownNow === now) return;
-          this.prepare(now);
-          this.shown();
-          this.emit();
+          if (this.isListed && this.built === built) this.takeOutsideMove();
         });
-      });
+      };
+      const offSeek = built.transport.onSeek(wake);
+      const offWake = built.transport.onWake(wake);
+      this.offClock = () => {
+        offSeek();
+        offWake();
+      };
     }
     return built;
   }
