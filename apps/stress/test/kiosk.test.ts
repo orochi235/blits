@@ -164,8 +164,8 @@ test.each([
       this: Mixer<unknown, unknown>,
       ...args
     ) {
-      pull.apply(this, args);
-      (args[1] as { gain: Float64Array }).gain[251] = 9;
+      Reflect.apply(pull, this, args);
+      (args[1] as unknown as { gain: Float64Array }).gain[251] = 9;
     } as typeof pull);
     const s = scenarios.kiosk?.make({ seed: 1, size: 1 });
     if (!s) throw new Error('kiosk');

@@ -225,8 +225,8 @@ export class Pace {
   }
 
   /** Whether the mix clock stands still from host time `u` on, short of another change. */
-  stopped(u: number): boolean {
-    const c = this.clock;
+  stopped(u: number, past = false): boolean {
+    const c = past && !this.waiting ? (this.log[this.on(u)] as Paced) : this.clock;
     const r = c.ramp;
     if (r === null) return c.rate === 0;
     return r.to === 0 && !this.waiting && ended(c, u);

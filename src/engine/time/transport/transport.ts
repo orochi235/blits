@@ -53,7 +53,7 @@ import {
   retime,
 } from '../clock.js';
 import { checkGrid, GridLine } from '../grid.js';
-import { commitGrids, nextFrameOn, setGrid } from '../grid-set.js';
+import { commitGrids, nextFrameOn, setGrid, tickerNext } from '../grid-set.js';
 import { leavesAt } from '../map.js';
 import { pin } from '../place.js';
 import { type Announced, announce, keptMarks, landAnnounced } from './announce.js';
@@ -321,6 +321,10 @@ export class Transport implements TransportApi {
       if (reverse < 0) steerable(this, reverse);
     }
     if (slot === undefined && this.history !== undefined) joinedIn.set(mix, this.seq);
+    if (slot === undefined && this.syncing && this.replaying) {
+      this.replayJoins ??= new Map();
+      this.replayJoins.set(mix, this.now);
+    }
     mix.slot = slot ?? noteJoin(this, mix) ?? this.slots++;
     const i = this.members.findIndex((m) => m.slot > mix.slot);
     if (i < 0) this.members.push(mix);
@@ -643,6 +647,7 @@ export class Transport implements TransportApi {
       this.book();
     } finally {
       this.syncing = false;
+      this.replayJoins = null;
       // A replay may have dropped some of them, or put others back.
       for (const m of members) m.syncing = false;
       for (const m of this.members) m.syncing = false;
@@ -679,9 +684,21 @@ export class Transport implements TransportApi {
 
   /** Counts what the sync played into each mix, up to its drop and capped by its maxDt. */
   played(before: number, members: readonly Member[]): void {
-    for (const m of this.members) countPlayed(m, this.now - before);
+    const joins = this.replayJoins;
+    if (joins === null) {
+      for (const m of this.members) countPlayed(m, this.now - before);
+    } else {
+      for (const m of this.members) if (!joins.has(m)) countPlayed(m, this.now - before);
+      for (const [m, joined] of joins) {
+        const dt = m.now - Math.max(before, joined);
+        if (dt > 0) countPlayed(m, dt);
+      }
+    }
     for (const m of members) if (m.dropped && m.now > before) countPlayed(m, m.now - before);
   }
+
+  /** Mixes made by calls replayed during this sync, including any since dropped. */
+  private replayJoins: Map<Member, number> | null = null;
 
   /** True while a sync runs, whose changes are its frame's and wake no one. */
   syncing = false;
@@ -869,47 +886,8 @@ export class Transport implements TransportApi {
         if (ms === undefined) continue;
         for (const motion of m.playing.keys()) expireReleased(motion, now - ms, this.frames);
       }
-    const reach = this.keepsFrom();
     if (!begun && this.members.length === 0) landAnnounced(this, now, now);
-    // In steps: the tape shifts every entry it keeps to let go of the oldest, and one a second
-    // behind reach is never played again: those made before the frame a seek to reach lands in.
-    // A store's reach has no end, and it keeps the tape whole.
-    if (
-      this.tape !== undefined &&
-      history !== undefined &&
-      Number.isFinite(reach) &&
-      !(reach - this.taped < TAPE_STEP_MS)
-    ) {
-      const k = this.frames.at(reach)?.k;
-      // The calls made by then are behind every seek; one ahead that shares the stamp stays.
-      const next = this.tape.timestampAt(this.tape.undoDepth());
-      const from = k === undefined || (next !== undefined && next <= k) ? k : above(k);
-      if (from !== undefined) {
-        pruneTape(this, this.tape, from);
-      }
-      this.taped = reach;
-    }
-    this.frames.shed(reach);
-    if (history !== undefined && this.dropped.length > 0) {
-      const first = this.pager === null ? (this.frames.first?.seq ?? 0) : 0;
-      const tapeFloor = this.tape?.timestampAt(0) ?? Number.POSITIVE_INFINITY;
-      const middleCut = this.dropCuts !== this.frames.cuts;
-      this.dropCuts = this.frames.cuts;
-      this.dropped = this.dropped.filter(
-        (d) =>
-          d.at >= reach &&
-          ((d.stamp ?? d.group?.made?.k ?? Number.NEGATIVE_INFINITY) >= tapeFloor ||
-            (d.seq >= first &&
-              (this.pager !== null ||
-                (!middleCut && d.stamp === undefined && d.group === undefined) ||
-                d.joined <= first ||
-                this.frames.landsBetween(d.joined, d.seq + 1)))),
-      );
-    }
-    // A rebase or jump logs a clock as a rate change does, and history lets go of it the same way.
-    if (history !== undefined) this.pace?.shed(reach);
-    this.shedGrids(history === undefined ? now : reach);
-    pageTransport(this);
+    this.shedHistory(now);
     this.woken = false;
     // It is a frame too, which asks every weight signal again, so one reading input follows it.
     if (still || (rebased && !later)) {
@@ -1148,6 +1126,51 @@ export class Transport implements TransportApi {
       this.floor = this.now - history.ms;
   }
 
+  /** Lets go of history past the reach, paging what a store keeps. */
+  private shedHistory(now: number): void {
+    const history = this.history;
+    const reach = this.keepsFrom();
+    // In steps: the tape shifts every entry it keeps to let go of the oldest, and one a second
+    // behind reach is never played again: those made before the frame a seek to reach lands in.
+    // A store's reach has no end, and it keeps the tape whole.
+    if (
+      this.tape !== undefined &&
+      history !== undefined &&
+      Number.isFinite(reach) &&
+      !(reach - this.taped < TAPE_STEP_MS)
+    ) {
+      const k = this.frames.at(reach)?.k;
+      // The calls made by then are behind every seek; one ahead that shares the stamp stays.
+      const next = this.tape.timestampAt(this.tape.undoDepth());
+      const from = k === undefined || (next !== undefined && next <= k) ? k : above(k);
+      if (from !== undefined) {
+        pruneTape(this, this.tape, from);
+      }
+      this.taped = reach;
+    }
+    this.frames.shed(reach);
+    if (history !== undefined && this.dropped.length > 0) {
+      const first = this.pager === null ? (this.frames.first?.seq ?? 0) : 0;
+      const tapeFloor = this.tape?.timestampAt(0) ?? Number.POSITIVE_INFINITY;
+      const middleCut = this.dropCuts !== this.frames.cuts;
+      this.dropCuts = this.frames.cuts;
+      this.dropped = this.dropped.filter(
+        (d) =>
+          d.at >= reach &&
+          ((d.stamp ?? d.group?.made?.k ?? Number.NEGATIVE_INFINITY) >= tapeFloor ||
+            (d.seq >= first &&
+              (this.pager !== null ||
+                (!middleCut && d.stamp === undefined && d.group === undefined) ||
+                d.joined <= first ||
+                this.frames.landsBetween(d.joined, d.seq + 1)))),
+      );
+    }
+    // A rebase or jump logs a clock as a rate change does, and history lets go of it the same way.
+    if (history !== undefined) this.pace?.shed(reach);
+    this.shedGrids(history === undefined ? now : reach);
+    pageTransport(this);
+  }
+
   get historyMs(): number {
     return this.lengthMs;
   }
@@ -1164,8 +1187,10 @@ export class Transport implements TransportApi {
       );
     checkedLength(ms);
     this.kept();
+    const shorter = ms < this.lengthMs;
     this.lengthMs = ms;
     this.kept();
+    if (shorter) this.shedHistory(this.now);
   }
 
   /** Whether history reaches back to mix time `t`, from memory. */
@@ -1219,6 +1244,18 @@ export class Transport implements TransportApi {
     const t = clampTime(elapsedWith(drive.clock, wall));
     const floor = driveFloor(this);
     return t < floor || floorCrossing(drive.clock, drive.wall, floor) <= wall ? floor : t;
+  }
+
+  /** Whether the clock at the given host time is stopped, including at a drive's floor. */
+  clockStopped(timestamp: number): boolean {
+    const drive = this.drive;
+    if (drive === null || timestamp < this.last)
+      return this.pace?.stopped(this.hostAt(timestamp), timestamp < this.last) ?? false;
+    const wall = drive.wall + (timestamp - this.last);
+    return (
+      floorCrossing(drive.clock, drive.wall, driveFloor(this)) <= wall ||
+      (rateWith(drive.clock, wall) === 0 && rampOf(drive.clock, wall) === null)
+    );
   }
 
   /** Whether the clock as it now runs stands still for good from before the host's `timestamp`, one ahead. */
@@ -1307,6 +1344,10 @@ export class Transport implements TransportApi {
 
   next(timestamp: number): number {
     return nextFrameOn(this, timestamp);
+  }
+
+  [tickerNext](timestamp: number): number {
+    return nextFrameOn(this, timestamp, true);
   }
 
   get rate(): number {

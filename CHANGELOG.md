@@ -41,6 +41,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 ### Breaking
 
 - A nullable keyframe channel’s `lerpBy` callback receives and may return null.
+- `pull` rejects columns when every channel is excluded, including all-nullable poses, and rejects channels that can hold both a scalar and a vector.
 
 - `vec([...])` rejects widthless array replacements, which were laid out as a single number. Use `vec(n, last<number>())` as the member.
 
@@ -144,6 +145,27 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Standalone array keyframes return the whole endpoint when their easing reaches it.
 - Function patches keep their own copy of the declared writes.
 - Explainer timelines keep following a touch scrub after it turns diagonally, and vertical swipes still scroll the page.
+- Paused mixes and transports return Infinity from `next` even without a grid. The ticker still samples a paused mix with live host inputs.
+
+- `played` counts only the time a mix created during replay spent on the transport, including mixes dropped in the same sync.
+
+- Shortening `historyMs` immediately discards or pages expired frames before a late catch-up read.
+
+- Clarify that only a whole-voice fade can extend showing beyond the last pass.
+
+- `timing` accepts `loop: false` as a single-pass override.
+
+- Clarify that a departed voice reports its rate and pass duration from when it left.
+
+- Clarify which reduced-motion settings apply to historical arc handoffs in projections.
+
+- Clarify that a patch can keep animating beyond its part boundary during an arc blend.
+
+- Clarify when an open arc reports its out and end marks after a fade.
+
+- Clarify step counts and the scope of `maxDt` when catching up through retained frames.
+
+- Document how blend members interact with role tags and role probes.
 
 - Keep the previous host mapping and history when a sync fails before committing a frame, and anchor a startup rate only on success.
 

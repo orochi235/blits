@@ -293,12 +293,13 @@ it('traces only a channel that can hold a number', () => {
   expectTypeOf<NumberChannel<Mixed>>().toEqualTypeOf<'x' | 'maybe' | 'step' | 'loose'>();
 });
 
-it('pulls only a channel whose every value is a number or an array of them', () => {
+it('pulls only channels with a single numeric layout', () => {
   interface Mixed {
     x: number;
     maybe?: number;
     pair: [number, number];
     list?: number[];
+    varies?: number | [number, number];
     clears: number | null;
     clearsList?: number[] | null;
     nothing: null;
@@ -307,6 +308,9 @@ it('pulls only a channel whose every value is a number or an array of them', () 
     label: string;
   }
   expectTypeOf<keyof Columns<Mixed>>().toEqualTypeOf<'x' | 'maybe' | 'pair' | 'list'>();
+  expectTypeOf<Columns<{ x?: number | null }>>().toEqualTypeOf<Record<PropertyKey, never>>();
+  // biome-ignore lint/suspicious/noExplicitAny: This is the explicitly untyped channel case.
+  expectTypeOf<Columns<{ loose: any }>>().toEqualTypeOf<{ loose?: Float64Array }>();
 });
 
 it('requires interpolation for nonnumeric means and optional fields for omissible channels', () => {

@@ -48,7 +48,8 @@ export interface MixOptions<H = unknown, I = any> {
   band?: Band;
   /**
    * Tags that act as roles. A voice carrying one folds with the others carrying it, as if its
-   * {@link VoiceSpec.role | `role`} named that tag.
+   * {@link VoiceSpec.role | `role`} named that tag. Blend members keep their tags and fold only within their
+   * private group, so a blend and a tagged voice can both contribute. See {@link Mix.blend}.
    */
   roles?: readonly string[];
   /**
@@ -58,7 +59,8 @@ export interface MixOptions<H = unknown, I = any> {
   maxDt?: number;
   /**
    * A fixed interval, ms, to run every {@link Patch.step | `step`} at. Without it each {@link Patch.step | `step`} runs once by the frame's
-   * gap. A fixed interval gives the same steps at any frame rate while the callback's inputs are
+   * gap. With `catchUp: 'frames'`, each retained frame is stepped separately, and
+   * `maxDt` caps each retained gap independently. A fixed interval gives the same steps at any frame rate while the callback's inputs are
    * independent of sampling frames and `maxDt` does not drop steps. Steps that catch up to one
    * sample share its frame-level inputs, including the voice's weight. Intervals count from when a subject's delay ran out and carry the fractional remainder
    * to the next sample. When capped, the oldest whole steps due are dropped for good, so sparse
@@ -199,10 +201,10 @@ export type ProbeOptions =
   | {
       /**
        * Folds only the voices in this role over the rest pose, at the weights the whole fold gives
-       * them, so a host can read one role's blend without the voices outside it: a physics hand-back
+       * them, so a host can read one role's contribution without the voices outside it: a physics hand-back
        * placing a body where its role shows it, say. A role no voice plays gives the rest pose. The
        * read is a side read: it keeps nothing for later frames (the speed `from: 'current'` reads, a
-       * rest, history), and the mix's own `probe` is unchanged by it.
+       * rest, history), and the mix's own `probe` is unchanged by it. See {@link Mix.blend} for private folding groups.
        */
       role: string;
       /** Receives the contributing weights by voice ID, emptied first. Only with a `role`. */
@@ -212,20 +214,26 @@ export type ProbeOptions =
 
 /**
  * Arrays for `pull` to write, one per channel it reads. It reads any channel whose value is a
- * number or a fixed-width array of numbers, or undefined where a subject has none. One that can be
+ * number or a fixed-width array of numbers, or undefined where a subject has none. A channel
+ * has one layout, so a channel that can hold both a number and an array has no column. One that can be
  * null is left out, since NaN says a subject has no value, and null is one. Declare the width of a rest-less array channel
  * with `vec(n, last())` or `mean({ width, lerp })`.
  *
  * @category mix
  */
 export type Columns<O> = {
-  // `never` extends everything, so a channel with nothing left once undefined is taken off is told first.
   [K in keyof O as [Exclude<O[K], undefined>] extends [never]
     ? never
-    : Exclude<O[K], undefined> extends number | readonly number[]
+    : [Exclude<O[K], undefined>] extends [number]
       ? K
-      : never]?: Float64Array;
-};
+      : [Exclude<O[K], undefined>] extends [readonly number[]]
+        ? K
+        : never]?: Float64Array;
+} extends infer Eligible
+  ? [keyof Eligible] extends [never]
+    ? Record<PropertyKey, never>
+    : Eligible
+  : never;
 
 /**
  * What `blend` cues every member with. The blend sets each member's patch, weight, and role itself,
@@ -264,7 +272,9 @@ export interface Mix<I, O, H = unknown> {
    */
   cue(spec: VoiceSpec<I, O, H>): Handle<I>;
   /**
-   * Cues N voices into one role, their weights split from one signal. They fold as alternatives.
+   * Cues N voices as alternatives in a group private to the blend, their weights split from one
+   * signal. No role string names this group, so a role filter in `probe` cannot select it.
+   * Role tags do not change which group a blend member folds in.
    * The members share one reading of the signal per subject per frame, on the mix clock: `elapsed`
    * is the mix time, `pass` is zero, and `state` is undefined. Each takes its share of it. The
    * signal is read again within the frame once an input reports a change, such as a `level` set or
@@ -331,9 +341,10 @@ export interface Mix<I, O, H = unknown> {
    * own: `start` as the enter begins, `in` once both its enter and its own fade-in finish,
    * `coast` as the hold ends and `out` as the exit begins, which are one time (a fade begun
    * before the hold ends gives `out` alone), and `end` as the exit ends, where it leaves and {@link ArcHandle.done | `done`}
-   * resolves. While the hold is open, `coast`, `out` and `end` are unknown until `release` fixes
-   * them. Each part shows its first and last frames through the blends either side of it, and a
-   * part left out leaves its time to the one before it. Its {@link ArcHandle.fade | `fade`} takes it out from what it
+   * resolves. While the hold is open, `release` fixes the natural `coast`, `out` and `end` marks.
+   * A fade can fix `out` and `end` before release, leaving `coast` unknown. A part shows its first frame before it starts during the incoming blend.
+   * During the outgoing blend it keeps sampling its patch and holds its last frame once the
+   * patch ends. A part left out leaves its time to the one before it. Its {@link ArcHandle.fade | `fade`} takes it out from what it
    * shows then; {@link ArcSpec.exit | `exit`} says when that plays the exit, and where it puts `out`. An
    * arc with a finite hold may sit in a span. Throws for a `rate` below 0, a hold below 0, and an
    * {@link ArcSpec.enter | `enter`} or {@link ArcSpec.exit | `exit`} that never ends.
@@ -484,8 +495,8 @@ export interface Mix<I, O, H = unknown> {
    * would have rested and left: {@link Projection.assess | `assess`} calls a channel such a voice
    * still writes `held`. Behind it, with {@link MixOptions.history | `history`}, it takes recorded
    * state and calls through the last frame at or before `time` and samples at `time`. It throws
-   * for a time older than the history reaches. Reduced motion is
-   * not recorded, so it reads as `reduce` answers now. On a transport it
+   * for a time older than the history reaches. Projection uses the current `reduce` answer, with recorded
+   * reduced-motion transitions governing arc handoffs at boundaries already sampled. On a transport it
    * reads every mix on it together, so anchors across them answer. A `time` that is not a finite
    * number throws.
    *
@@ -796,7 +807,8 @@ export interface Mix<I, O, H = unknown> {
    * `target` are asked as `trace` asks them. The mix may ask either again when it meets a subject, so
    * one that doesn't always answer alike can play by another answer than this gave. Nothing in the
    * mix moves. A clock the host turns or stops later makes a new answer, and so does a span fitting
-   * its children again as one starts or ends. Throws for a handle another mix returned, or for a voice that left and
+   * its children again as one starts or ends. A voice that has left keeps its `rate` and
+   * `pass` from when it left. Throws for a handle another mix returned, or for a voice that left and
    * a history store paged out.
    */
   timing(voice: Handle<I>, opts?: TimingOptions<I>): Timing<I>;

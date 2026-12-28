@@ -6,6 +6,9 @@ import type { Transport } from './transport/transport.js';
 
 type Any = Mixer<unknown, unknown>;
 
+/** The ticker also samples paused, gridless mixes with live host input. */
+export const tickerNext = Symbol();
+
 function conflict(mix: Any, grid: number, shared: number): Error {
   return new Error(
     `blits: ${mix.name ?? 'this mix'} asks for a grid of ${grid} ms on a transport whose grid is ${shared} ms; leave the mix's grid unset to take the transport's`,
@@ -150,13 +153,13 @@ function writeGrid(
  * which may set a grid or a rate, or cue or drop a voice inside a cell. `timestamp` itself with no
  * grid, and Infinity where its clock never gets there, as one standing still doesn't.
  */
-export function nextFrameAt(mix: Any, timestamp: number): number {
+export function nextFrameAt(mix: Any, timestamp: number, hostFrames = false): number {
   // No frame reaches a dropped mix.
   if (mix.dropped) return Number.POSITIVE_INFINITY;
   const t = mix.transport;
   const held = t.debug?.held;
   const line = held?.lineAt(timestamp) ?? timestamp;
-  const at = byReplay(t, nextStepAt(t, mix.grids, line), line);
+  const at = byReplay(t, nextStepAt(t, mix.grids, line, hostFrames), line);
   return held?.deadline(at, line, timestamp) ?? at;
 }
 
@@ -171,36 +174,46 @@ function byReplay(t: Transport, at: number, timestamp: number): number {
  * `nextFrameAt`, by the grid settings already made alone: `t`'s, and those of a mix on it, `own`,
  * null for one with none or for the transport by itself.
  */
-function nextStepAt(t: Transport, own: GridLine | null, timestamp: number): number {
+function nextStepAt(
+  t: Transport,
+  own: GridLine | null,
+  timestamp: number,
+  hostFrames: boolean,
+): number {
   const shared = t.grids;
-  if (own === null && shared === null) return timestamp;
   // The first sync samples a new time whenever it comes.
   if (Number.isNaN(t.now)) return timestamp;
+  if (own === null && shared === null) return hostFrames ? timestamp : gridlessStepAt(t, timestamp);
   const now = t.time(timestamp);
   const top = nextBoundary(shared, own, now, 1);
-  if (top === now) return timestamp;
+  if (top === now) return hostFrames ? timestamp : gridlessStepAt(t, timestamp);
   const at = t.leaves(timestamp, top, nextBoundary(shared, own, now, -1));
   return at < timestamp ? timestamp : at;
+}
+
+function gridlessStepAt(t: Transport, timestamp: number): number {
+  return t.clockStopped(timestamp) ? Number.POSITIVE_INFINITY : timestamp;
 }
 
 /**
  * `nextFrameAt` for every mix on a transport: the soonest any of them needs, one at rest needing
  * none while another does. With no mix, the transport's own clock on its own grid.
  */
-export function nextFrameOn(t: Transport, timestamp: number): number {
+export function nextFrameOn(t: Transport, timestamp: number, hostFrames = false): number {
   const held = t.debug?.held;
   const line = held?.lineAt(timestamp) ?? timestamp;
-  const at = nextTransportStep(t, line);
+  const at = nextTransportStep(t, line, hostFrames);
   return held?.deadline(at, line, timestamp) ?? at;
 }
 
-function nextTransportStep(t: Transport, timestamp: number): number {
-  if (t.members.length === 0) return byReplay(t, nextStepAt(t, null, timestamp), timestamp);
+function nextTransportStep(t: Transport, timestamp: number, hostFrames: boolean): number {
+  if (t.members.length === 0)
+    return byReplay(t, nextStepAt(t, null, timestamp, hostFrames), timestamp);
   let next = Number.POSITIVE_INFINITY;
   let resting = Number.POSITIVE_INFINITY;
   let awake = false;
   for (const m of t.members) {
-    const at = nextStepAt(t, m.grids, timestamp);
+    const at = nextStepAt(t, m.grids, timestamp, hostFrames);
     // Whether it rests matters only where it would be the soonest. Not `inert`, which puts it to sleep.
     if (awake && !(at < next)) continue;
     if (!m.stirred && m.restful()) resting = Math.min(resting, at);

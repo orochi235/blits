@@ -1,5 +1,6 @@
 import type { Ticked, Ticker, TickerOptions } from '../../../types.js';
 import { timeRounding } from '../../trace/trace-time.js';
+import { tickerNext } from '../grid-set.js';
 
 interface Clocks {
   requestAnimationFrame?: (callback: (timestamp: number) => void) => number;
@@ -19,12 +20,12 @@ export function throwLater(err: unknown): void {
 
 /**
  * The host time a mix next shows something new, seen from `t`: Infinity while inert, and `t` where it
- * has no `next`. One that throws counts as needing every frame.
+ * has no `next` or needs host frames with its grid off. One that throws needs every frame.
  */
-function dueOf(mix: Ticked, t: number): number {
+function dueOf(mix: Ticked & { [tickerNext]?(t: number): number }, t: number): number {
   try {
     if (mix.inert) return Number.POSITIVE_INFINITY;
-    return mix.next === undefined ? t : mix.next(t);
+    return mix[tickerNext]?.(t) ?? mix.next?.(t) ?? t;
   } catch (err) {
     throwLater(err);
     return t;

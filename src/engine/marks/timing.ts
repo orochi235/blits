@@ -43,8 +43,8 @@ export function timingOf<I, O>(
 ): Timing<I> {
   const voice = voiceIn(mix, handle);
   const loop = opts.loop;
-  if (loop !== undefined && loop !== true && !(Number.isInteger(loop) && loop >= 1))
-    refuse('timing', 'loop', 'true or a whole number of passes', loop);
+  if (loop !== undefined && typeof loop !== 'boolean' && !(Number.isInteger(loop) && loop >= 1))
+    refuse('timing', 'loop', 'a boolean or a whole number of passes', loop);
   mix.readDepth++;
   try {
     return work(asPlaced(mix, voice), opts, { mix, voice });

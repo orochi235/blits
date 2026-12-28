@@ -509,6 +509,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   outstanding: { back: 'derived', copy: 'blank', stale: true },
   traceStaggers: { back: 'scratch', copy: 'blank' },
   replaying: { back: 'scratch', copy: 'blank' },
+  replayJoins: { back: 'scratch', copy: 'blank' },
   announced: { back: 'logged', copy: 'own' },
   nextId: { back: 'count', copy: 'share' },
   idsTo: { back: 'scratch', copy: 'blank' },

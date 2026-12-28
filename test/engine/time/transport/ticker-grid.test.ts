@@ -315,3 +315,18 @@ describe('a hold', () => {
     expect(drawn).toEqual([0, 101]);
   });
 });
+
+it('keeps sampling a paused ungridded mix with a live weight', () => {
+  const queued: ((t: number) => void)[] = [];
+  const loop = ticker({ raf: (cb) => queued.push(cb) });
+  const m = mix(kit({ x: sum() }));
+  let weight = 1;
+  m.cue({ patch: patch(100, () => ({ x: 1 }), { writes: ['x'] }), weight: () => weight });
+  loop.add(m);
+  for (const cb of queued.splice(0)) cb(0);
+  m.rate = 0;
+  expect(m.next(0)).toBe(Infinity);
+  weight = 0.5;
+  for (const cb of queued.splice(0)) cb(16);
+  expect(m.probe('a').x).toBe(0.5);
+});

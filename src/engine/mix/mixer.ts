@@ -113,7 +113,7 @@ import { Recent } from '../subject/named.js';
 import type { Subject } from '../subject/subject.js';
 import type { Cued } from '../time/anchor.js';
 import { type GridLine, gridOf, gridRevision, sampleOf } from '../time/grid.js';
-import { joinGrid, nextFrameAt } from '../time/grid-set.js';
+import { joinGrid, nextFrameAt, tickerNext } from '../time/grid-set.js';
 import { Fitting } from '../time/spans.js';
 import { type Announced, announce } from '../time/transport/announce.js';
 import type { Book } from '../time/transport/book.js';
@@ -844,6 +844,10 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
   next(timestamp: number): number {
     return nextFrameAt(this as unknown as Mixer<unknown, unknown>, timestamp);
+  }
+
+  [tickerNext](timestamp: number): number {
+    return nextFrameAt(this as unknown as Mixer<unknown, unknown>, timestamp, true);
   }
   set now(v: number) {
     this.transport.now = v;

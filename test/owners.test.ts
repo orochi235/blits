@@ -315,6 +315,7 @@ const tables: Record<string, string[]> = {
     'engine/history/tape/tape.ts: frame',
     'engine/history/tape/tape.ts: late',
     'engine/history/tape/tape.ts: members',
+    'engine/time/transport/transport.ts: replayJoins',
   ],
   'nothing: it holds only weak references': [
     'engine/mix/debug/tap.ts: pending',

@@ -79,6 +79,24 @@ describe('historyMs', () => {
     expect(() => m.seek(800)).toThrow();
   });
 
+  it.each([
+    [false, false],
+    [false, true],
+    [true, false],
+    [true, true],
+  ])('sheds catch-up frames immediately (store %s, raised again %s)', (stored, raised) => {
+    const store = stored ? memoryStore() : undefined;
+    const t = transport({ history: { ms: 1000, tape, store }, catchUp: 'frames' });
+    const m = mix<Part, Pose>(K, { transport: t, name: 'm', keyOf: (p) => p.id });
+    m.cue({ patch: count });
+    t.sync(0);
+    const first = m.probe(a).x;
+    for (const at of [100, 200, 300]) t.sync(at);
+    t.historyMs = 50;
+    if (raised) t.historyMs = 1000;
+    expect(m.probe(a).x - first).toBe(2);
+  });
+
   it('stands through a seek back, as no call the tape keeps', () => {
     const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
     m.cue({ patch: drift() });

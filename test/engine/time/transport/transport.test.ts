@@ -822,6 +822,28 @@ describe('transport membership and frame boundaries', () => {
     expect(runs.played - played).toBe(100 - from);
   });
 
+  it.each([
+    [false, undefined, 100],
+    [true, undefined, 50],
+    [false, 125, 100],
+    [false, 40, 40],
+  ])('counts played from a replayed join (dropped %s, cap %s)', (drops, maxDt, played) => {
+    const t = transport({ history: { ms: 1000, tape } });
+    const host = mix(ROWS, { transport: t });
+    let made = mix(ROWS, { transport: t });
+    t.sync(0);
+    t.sync(200);
+    host.call('make a mix', () => {
+      made = mix(ROWS, { transport: t, maxDt });
+    });
+    t.sync(250);
+    if (drops) t.drop(made);
+    t.sync(300);
+    t.seek(100);
+    t.sync(500);
+    expect(made.played).toBe(played);
+  });
+
   it('restores a mix at its drop frame and replays that drop on the next advance', () => {
     const { t, runs } = stage({ ms: 1000, tape });
     t.sync(0);
