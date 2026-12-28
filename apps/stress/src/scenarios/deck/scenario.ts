@@ -28,8 +28,11 @@ interface Checkpoint {
   recent: string[];
 }
 
-const same = (a: number, b: number) =>
-  Object.is(a, b) || Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b));
+/** Whether two numbers match. One that is not finite is reported by itself, and has nothing to compare. */
+const agree = (a: number, b: number) =>
+  !Number.isFinite(a) ||
+  !Number.isFinite(b) ||
+  Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b));
 
 export const deck: Make = ({ seed, size, lanes }) => {
   if (!(size > 0 && size <= MAX_DECK_SIZE))
@@ -177,16 +180,14 @@ export const deck: Make = ({ seed, size, lanes }) => {
           what: `nonfinite pose at ${cp.label} at mix ${cp.now.toFixed(3)}: ${invalid.join(', ')}`,
         });
       }
-      // A pose is finite or not by itself; comparing it needs every replay.
+      // A pose is finite or not by itself; comparing it needs every replay. A nonfinite number is
+      // reported above, and only the comparisons it is part of are skipped.
       const [base] = runs;
       if (!base || runs.length !== STEPS.length) continue;
-      checked++;
-      if (cp.mid) checkedMid++;
-      if (invalid.length > 0) continue;
       const unstable = new Set<number>();
       for (const run of runs.slice(1)) {
         for (let k = 0; k < width; k++) {
-          if (same(base.got[k] as number, run.got[k] as number)) continue;
+          if (agree(base.got[k] as number, run.got[k] as number)) continue;
           framed ??= {
             kind: 'fail',
             at: cp.frame,
@@ -201,9 +202,13 @@ export const deck: Make = ({ seed, size, lanes }) => {
       let first = -1;
       let differ = 0;
       for (let k = 0; k < width; k++) {
-        if (unstable.has(k) || same(cp.values[k] as number, base.got[k] as number)) continue;
+        if (unstable.has(k) || agree(cp.values[k] as number, base.got[k] as number)) continue;
         differ++;
         if (first < 0) first = k;
+      }
+      if (invalid.length === 0) {
+        checked++;
+        if (cp.mid) checkedMid++;
       }
       if (first < 0) continue;
       found.push({
