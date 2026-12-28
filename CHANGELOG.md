@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A shared transport releases an orphaned debugger hold after its last listed mix is collected.
+
 - Watch subscriptions preserve frame delivery across failed syncs and advances made while unwatched.
 
 - Bound diagnostics sample weight with patch state and the engine’s reduced-motion timing.

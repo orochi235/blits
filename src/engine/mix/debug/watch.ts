@@ -134,6 +134,25 @@ export function gave(transport: object): void {
   r.gave.add(transport);
 }
 
+function orphanedHold(t: Any['transport'], r: Shared, except?: Any) {
+  const held = ctlOf(t).held;
+  return held !== null &&
+    !t.members.some((m) => m !== except && r.refs.has(r.entries_.get(m)?.id ?? -1))
+    ? held
+    : null;
+}
+
+// Keep this registry separate from the shared protocol's numeric gone notification.
+const collected = new FinalizationRegistry<WeakRef<Any['transport']>>((ref) => {
+  const t = ref.deref();
+  if (t === undefined) return;
+  try {
+    orphanedHold(t, registry())?.free();
+  } catch (error) {
+    throwLater(error);
+  }
+});
+
 /** Lists a mix the host made, under an entry this copy builds. */
 export function register(mix: Any): void {
   const r = registry();
@@ -231,6 +250,7 @@ export function register(mix: Any): void {
   r.entries_.set(mix, entry);
   r.refs.set(id, new WeakRef(mix));
   r.gone.register(mix, id, mix);
+  collected.register(mix, new WeakRef(transport), mix);
   tell(r, { kind: 'add', entry });
 }
 
@@ -240,14 +260,13 @@ export function unregister(mix: Any): void {
   const entry = r.entries_.get(mix);
   if (entry === undefined || !r.refs.has(entry.id)) return;
   const t = mix.transport;
-  const held = ctlOf(t).held;
-  const listed = (m: object) => m !== mix && r.refs.has(r.entries_.get(m)?.id ?? -1);
-  const releaseHold = held !== null && !t.members.some(listed);
-  if (releaseHold) refuseInAnyRead(t.members, 'free the hold');
+  const held = orphanedHold(t, r, mix);
+  if (held !== null) refuseInAnyRead(t.members, 'free the hold');
   r.refs.delete(entry.id);
   r.gone.unregister(mix);
+  collected.unregister(mix);
   untap(mix);
-  if (releaseHold) held.free();
+  held?.free();
   tell(r, { kind: 'gone', id: entry.id });
 }
 

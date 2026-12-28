@@ -1243,3 +1243,28 @@ it('keeps a delivered visit closed across resubscription after a failed sync', (
   m.close();
   sibling.close();
 });
+
+it('frees the hold when the last listed mix drops and is collected', async () => {
+  setFlagsFromString('--expose_gc');
+  const gc = runInNewContext('gc') as () => void;
+  const t = transport();
+  const ref = (() => {
+    const m = mix<Part, Pose>(K, { transport: t });
+    t.sync(0);
+    entryOf(m).hold();
+    t.drop(m);
+    return new WeakRef(m);
+  })();
+  const held = () => (t as Transport).debug?.held != null;
+  expect(held()).toBe(true);
+  for (let i = 0; i < 20 && held(); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    gc();
+  }
+  expect(ref.deref()).toBeUndefined();
+  expect(held()).toBe(false);
+  t.sync(100);
+  const now = t.now;
+  t.sync(116);
+  expect(t.now - now).toBe(16);
+});
