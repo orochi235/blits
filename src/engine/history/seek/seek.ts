@@ -577,7 +577,15 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean, askin
     else if (voice.doneSeq <= seq) gone.push(voice);
     else kept.push(voice);
   }
-  for (const voice of kept) restoreVoice(mix, voice, t, seq);
+  mix.owesFit = false;
+  for (const voice of kept) {
+    restoreVoice(mix, voice, t, seq);
+    const fitting = voice.fitting;
+    if (fitting?.owed !== undefined) {
+      if (fitting.owed.seq > seq) fitting.owed = undefined;
+      else mix.owesFit = true;
+    }
+  }
   // Owners hold what is back; a voice that went live again counts its place in its owner anew.
   for (const voice of kept)
     if (voice.holding !== null) {

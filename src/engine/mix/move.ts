@@ -21,7 +21,7 @@ import {
 } from '../time/owner.js';
 import { placeTogether, startAt, startOf } from '../time/place.js';
 import { unfit } from '../time/span-clock.js';
-import { type Fitting, lapse, lapses } from '../time/spans.js';
+import { type Fitting, lapse, lapses, retryFits } from '../time/spans.js';
 import { holdStart, startedAt } from '../time/started.js';
 import { restate, shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
 import { stampAnnounced } from '../time/transport/announce.js';
@@ -51,7 +51,7 @@ export function nextFrame(): number {
 
 /** Whether a sync that leaves the mix clock where it was still has something to land. */
 export function waits<I, O>(mix: Mixer<I, O>): boolean {
-  return mix.stirred || mix.anchored > 0 || (mix.pins !== null && mix.pins.size > 0);
+  return mix.stirred || mix.owesFit || mix.anchored > 0 || (mix.pins !== null && mix.pins.size > 0);
 }
 
 /** Moves the mix clock to `now`: voices start, finite loops end, and fades finish. */
@@ -69,6 +69,7 @@ export function moveTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number)
     // A throwing reduce callback leaves every mix at its previous time.
     for (const mix of mixes) mix.reducedNow = mix.askReduced();
     for (const mix of mixes) prepareMove(mix, clock);
+    for (const mix of mixes) retryFits(mix);
     placeTogether(mixes);
     for (const mix of mixes) visitMove(mix, mix.sampled);
   } finally {

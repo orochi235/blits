@@ -48,6 +48,7 @@ function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>, stopped: boolean): v
   standsFor(copy, mix);
   copy.projecting = true;
   copy.unmoved = mix.unmoved;
+  copy.owesFit = mix.owesFit;
   copy.gained = mix.gained;
   if (copy.lanes !== null) copy.lanes.gain = mix.gained;
   copy.holdsQuiet = mix.holdsQuiet;

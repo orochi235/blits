@@ -363,7 +363,7 @@ export function stay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): vo
   if (owner.state === 'done') return;
   const now = nowSoFar(mix);
   if (keeps(owner, now) || lingers(owner, at)) {
-    if (owner.fitting !== null && !voice.skipped) refit(mix, owner, at);
+    if (owner.fitting !== null && !voice.skipped) refit(mix, owner, at, false, true);
   } else release(mix, owner, at);
 }
 
@@ -614,7 +614,7 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
     ) {
       const historical = voice.out?.authored === true;
       leftAt(span, voice, voice.doneAt, historical);
-      refit(mix, span, voice.doneAt, historical);
+      refit(mix, span, voice.doneAt, historical, true);
     }
   }
 }

@@ -640,6 +640,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   unbooked: Voice<I, O>[] = [];
   /** Every owner still in the mix, null until one is cued. */
   owners: Voice<I, O>[] | null = null;
+  owesFit = false;
   /** With a history store, the key each subject is paged under; null without one. */
   keys: Keys | null = null;
   /** With a history store, the voices it paged out whose handles are still held; null without one. */
