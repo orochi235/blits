@@ -137,6 +137,10 @@ export function useSettle(name: string, rest: boolean): number {
  * through each channel's own `scale`. A channel with no `scale`, such as `last()`, drops out at
  * `off` or below, as the mix drops it: `off` is the mix's `band.off`, 0 by default. Its `played`
  * poses and `history` stay as they were.
+ *
+ * Settled factors no longer multiply to the settled product, so where the `focus` subject's solo
+ * values multiplied to its `mul` value, its settled value is the product of the settled ones, as the
+ * ledger lists them. Voices that fold another way, as in one role, settle from the value they made.
  */
 export function settled<I, O>(
   kitOf: Kit<O>,
@@ -172,11 +176,17 @@ export function settled<I, O>(
     for (const key of Object.keys(ledgerPose)) {
       const channel = channels[key];
       if (channel?.kind !== 'mul' || ledgerPose[key] === undefined) continue;
-      let value = channel.rest;
-      for (const solo of alone as Record<string, unknown>[]) {
-        if (solo[key] !== undefined) value = channel.merge(value, solo[key]);
+      const product = (solos: O[]) => {
+        let value = channel.rest;
+        for (const solo of solos as Record<string, unknown>[]) {
+          if (solo[key] !== undefined) value = channel.merge(value, solo[key]);
+        }
+        return value as number;
+      };
+      const fold = (frame.poses[focus] as Record<string, unknown>)[key] as number;
+      if (Math.abs(product(frame.alone) - fold) <= 1e-9 * Math.max(1, Math.abs(fold))) {
+        ledgerPose[key] = product(alone);
       }
-      ledgerPose[key] = value;
     }
   }
   return {
