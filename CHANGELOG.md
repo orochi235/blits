@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Development WebGPU stack diagnostics keep one map pending and handle mapped-range failures.
+
 - A failed WebGPU fold preserves the fallback reasons from the last completed fold.
 
 - Replacing GPU subjects releases cached readback arrays from the previous registration.

@@ -525,6 +525,7 @@ export class GpuSide<I> {
         timings: this.timings,
         reads: this.reads,
         hosted: this.hosted,
+        stackWarnings: this.stackWarnings,
       },
       this.outputs,
     );

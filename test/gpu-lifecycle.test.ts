@@ -784,3 +784,66 @@ it('keeps the GPU side open when a sibling read prevents releasing a hold', asyn
     m.close();
   }
 });
+
+it('bounds pending GPU stack maps and preserves an overflow from a skipped fold', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const fake = fakeDevice();
+  const m = mix<object, { c: number[] }>(kit({ c: color(overlay()) }), { engine: gpu(fake) });
+  try {
+    const side = gpuOf(m);
+    const list = [{}];
+    side.subjects(list, () => ({}));
+    m.sync(0);
+    side.channel('c');
+    await side.ready;
+    const first = side.channel('c');
+    if (first === null) throw new Error('no ordered color output');
+    fake.onDispatch((out, serial) => {
+      if (serial === 2) new Uint32Array(out.buffer)[first.stride / 4] = 1;
+    });
+    for (let i = 0; i < 11; i++) {
+      m.touch();
+      expect(side.channel('c')).not.toBeNull();
+    }
+    expect(fake.made('stack warnings')).toBe(1);
+    await fake.settle();
+    expect(warn).not.toHaveBeenCalled();
+    m.touch();
+    side.channel('c');
+    await fake.settle();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('layers left one off'));
+  } finally {
+    m.close();
+    warn.mockRestore();
+  }
+});
+
+it('handles a mapped range failure while reading GPU stack flags', async () => {
+  const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const fake = fakeDevice();
+  const create = fake.device.createBuffer.bind(fake.device);
+  vi.spyOn(fake.device, 'createBuffer').mockImplementation((desc) => {
+    const buffer = create(desc);
+    if (desc.label === 'blits gpu stack warnings') {
+      vi.spyOn(buffer, 'getMappedRange').mockImplementation(() => {
+        throw new Error('flags unavailable');
+      });
+    }
+    return buffer;
+  });
+  const m = mix<object, { c: number[] }>(kit({ c: color(overlay()) }), { engine: gpu(fake) });
+  try {
+    const side = gpuOf(m);
+    side.subjects([{}], () => ({}));
+    m.sync(0);
+    side.channel('c');
+    await side.ready;
+    expect(side.channel('c')).not.toBeNull();
+    await fake.settle();
+    expect(report).toHaveBeenCalledWith(expect.stringContaining('flags unavailable'));
+    expect(fake.destroyed).toContain('stack warnings');
+  } finally {
+    m.close();
+    report.mockRestore();
+  }
+});
