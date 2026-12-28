@@ -2,7 +2,7 @@ import type { FitResult, Placement } from '@msb235/blits';
 import type { Built } from '@pg/blits/compile';
 import type { Composition, Expr, Group } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
-import { spanFault, tryGroup } from '@pg/blits/groupEdits';
+import { tryGroup } from '@pg/blits/groupEdits';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
 import { ControlPanel, f, type LeafRenderer } from '@weasel-js/labkit';
@@ -48,9 +48,9 @@ const LOOSE = new Set(['cue', 'start', 'anchor']);
 const kindRow: LeafRenderer = (row) => <KindRow row={row} />;
 
 function KindRow({ row }: { row: LeafContext }) {
-  const { x, comp, spanned } = useSpec();
-  const held = spanFault(comp, x.id);
-  const backward = x.rate < 0;
+  const { refusal } = useSpec();
+  const owner = refusal('kind', 'owner');
+  const span = refusal('kind', 'span');
   return (
     <Row row={row}>
       <PropertyControl
@@ -60,13 +60,13 @@ function KindRow({ row }: { row: LeafContext }) {
         options={[
           {
             value: 'owner',
-            label: spanned ? 'owner (a span holds only spans and voices)' : 'owner',
-            disabled: spanned,
+            label: owner ? `owner (${owner})` : 'owner',
+            disabled: owner !== null,
           },
           {
             value: 'span',
-            label: held ? `span (${held})` : backward ? 'span (a span cannot run back)' : 'span',
-            disabled: held !== null || backward,
+            label: span ? `span (${span})` : 'span',
+            disabled: span !== null,
           },
         ]}
         onChange={(kind) => row.setValue(kind)}

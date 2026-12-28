@@ -28,6 +28,7 @@ import {
   sharedConfig,
   sharedNodes,
   specSchema,
+  useSpec,
   when,
   writtenShared,
 } from './SpecFields';
@@ -43,8 +44,6 @@ interface Is {
   role: boolean;
   /** Its role is a blend, whose signal stands in for its weight. */
   blended: boolean;
-  /** Its patch is keys, the only kind `from: 'current'` plays. */
-  keyed: boolean;
 }
 const is = (test: (i: Is) => boolean) => when<{ is: Is }>((c) => test(c.is));
 
@@ -119,8 +118,8 @@ export const SCHEMA = specSchema({
     .label("from: 'current'")
     .describe(d('from'))
     .section('blending')
-    .enableIf(when<{ is: Is; fromCurrent: boolean }>((c) => c.is.keyed || c.fromCurrent))
-    .render(noted(undefined, 'needs a keys patch')),
+    .enableIf(when<{ fromFault: string | null }>((c) => c.fromFault === null))
+    .render((row) => noted(undefined, useSpec().refusal('fromCurrent', true) ?? undefined)(row)),
   blend: f
     .custom<Expr | undefined>('blend', undefined)
     .label('blend')
@@ -177,6 +176,7 @@ export function configOf(v: Voice, comp: Composition, spanned: boolean, kept: Ke
     catchUp: v.catchUp ?? 'exact',
     role: v.role ?? '',
     fromCurrent: v.from === 'current',
+    fromFault: v.from === 'current' ? null : tryVoice(comp, { ...v, from: 'current' }).refused,
     weight: v.weight,
     stagger: v.stagger?.code ?? '',
     target: v.target?.code ?? '',
@@ -189,7 +189,6 @@ export function configOf(v: Voice, comp: Composition, spanned: boolean, kept: Ke
       stepped: v.patch.kind === 'fn' && v.patch.step !== undefined,
       role: v.role !== undefined,
       blended: blendOf(comp, v) !== undefined,
-      keyed: v.patch.kind === 'keys',
     } satisfies Is,
   };
 }
