@@ -268,6 +268,30 @@ describe('call', () => {
     expect(d.m.now).toBe(150);
   });
 
+  it.each([[[150, 200]], [[125, 150, 175, 200]], [[200]], [[250]]])(
+    'holds resume-frame calls through the recorded rebase pause (%j)',
+    (steps) => {
+      const d = driven();
+      d.m.sync(100);
+      d.m.call('pause', () => d.m.rebase());
+      d.m.sync(200);
+      d.kick(1);
+      d.m.sync(250);
+      d.m.seek(0);
+      const base = d.m.timestamp;
+      for (const step of steps) {
+        d.m.sync(base + step);
+        if (step < 200) {
+          expect(d.m.now).toBe(100);
+          expect(d.ats()).toEqual([]);
+        } else {
+          expect(d.m.now).toBe(step - 100);
+          expect(d.ats()).toEqual([[100, 1]]);
+        }
+      }
+    },
+  );
+
   it('refuses to seek the shared transport during a grouped call', () => {
     const t = transport({ history });
     const m = mix<object, { x: number }>(K, { transport: t });

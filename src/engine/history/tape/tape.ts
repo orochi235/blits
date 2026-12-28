@@ -477,7 +477,6 @@ export function replay(
         // Off the recorded run, its host time says nothing of where the clock stands.
         const off = s.u < onto.ticked;
         const at = off ? onto.ticked + held(onto.ticked) : s.u;
-        last = at;
         onto.u = at;
         let now = onto.pace === null ? at : onto.pace.reading(at);
         // A rebase's hold a seek back cut is held again, as a jump's is; one still on the pace is not.
@@ -499,10 +498,15 @@ export function replay(
         // A jump or a rebase moved host time a held step past the host's clock; so does its replay.
         if (stepped && !(syncing && s.rebaseGap !== undefined)) onto.lag += step;
         if (syncing && s.rebaseGap !== undefined) {
-          const elapsed = Math.min(s.rebaseGap, Math.max(0, u + onto.lag - at));
-          onto.lag -= elapsed;
-          onto.replayRebaseGap = s.rebaseGap - elapsed;
+          if (onto.replayRebaseSeq !== s.seq) {
+            const elapsed = Math.min(s.rebaseGap, Math.max(0, u + onto.lag - at));
+            onto.lag -= elapsed;
+            onto.replayRebaseGap = s.rebaseGap - elapsed;
+            onto.replayRebaseSeq = s.seq;
+          }
+          if (onto.replayRebaseGap > 0) return last;
         }
+        last = at;
         begin(onto, at, now, lands && at === u, u);
         if (reads !== undefined) stops = readStops(transport, tape, seq);
       }

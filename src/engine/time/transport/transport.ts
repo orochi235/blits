@@ -169,6 +169,8 @@ export class Transport implements TransportApi {
   rebasing = false;
   private groupedRebase = false;
   replayRebaseGap = 0;
+  /** The recorded resume frame whose gap has been charged on this run. */
+  replayRebaseSeq = Number.NaN;
   /** The reach the tape was last pruned to. */
   taped = Number.NEGATIVE_INFINITY;
   /** Its grid settings, which every mix on it samples by; null until it has one. */
@@ -939,7 +941,8 @@ export class Transport implements TransportApi {
       if (next.at > this.now && !Number.isFinite(pace.timeAhead(this.u, next.at)))
         return Number.POSITIVE_INFINITY;
     }
-    return Math.max(this.last, jumpFrom(next) + this.offset + this.replayRebaseGap);
+    const gap = next.seq === this.replayRebaseSeq ? this.replayRebaseGap : (next.rebaseGap ?? 0);
+    return Math.max(this.last, jumpFrom(next) + this.offset + gap);
   }
 
   /** A seek the host made while a drive runs: the drive runs on from where it landed. */

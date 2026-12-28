@@ -476,6 +476,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   rebasing: { back: 'host', copy: 'blank' },
   groupedRebase: { back: 'host', copy: 'blank' },
   replayRebaseGap: { back: 'clock', copy: 'blank' },
+  replayRebaseSeq: { back: 'clock', copy: 'blank' },
   taped: { back: 'host', copy: 'blank' },
   grids: { back: 'logged', copy: 'own' },
   gridsHeld: { back: 'clock', copy: 'blank' },

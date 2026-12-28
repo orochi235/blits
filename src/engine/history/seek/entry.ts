@@ -126,6 +126,7 @@ export function seekUntold(
     transport.unheld();
     const sought = seekTo(transport, to);
     transport.replayRebaseGap = 0;
+    transport.replayRebaseSeq = Number.NaN;
     transport.seeks++;
     return seekListeners(transport, sought);
   } finally {
