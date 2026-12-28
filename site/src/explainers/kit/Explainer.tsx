@@ -11,7 +11,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { toggleOnClick } from './click';
-import { coursesOver, tracksOf } from './courses';
+import { coursesOver, scenePair, tracksOf } from './courses';
 import { createFrameStore, type FrameStore, useFrame } from './frameStore';
 import {
   useDark,
@@ -166,7 +166,7 @@ function ExplainerBody<I, O, C>({
     const controls = schemaFor?.(config) ?? schema;
     return controls ? resolveConfigSchema(controls) : null;
   }, [schemaFor, config, schema]);
-  const built = useMemo(() => scene(run), [scene, run]);
+  const { built, preview } = useMemo(() => scenePair(scene, run), [scene, run]);
   const duration = typeof length === 'function' ? length(run) : length;
   const page = document.title.replace(/^blits: /, '');
   const name = useMemo(() => {
@@ -196,12 +196,12 @@ function ExplainerBody<I, O, C>({
     return names;
   });
   const courses = useMemo(
-    () => coursesOver(built, run, duration, `${name}: tracks`),
-    [built, run, duration, name],
+    () => coursesOver(preview, run, duration, `${name}: tracks`),
+    [preview, run, duration, name],
   );
   const tracks = useMemo(
-    () => tracksOf(built, run, duration, courses, new Set(off.split('\n'))),
-    [built, run, duration, courses, off],
+    () => tracksOf(preview, run, duration, courses, new Set(off.split('\n'))),
+    [preview, run, duration, courses, off],
   );
 
   const [open, setOpen] = usePref(TRACKS_KEY, openOf, keptOpen);

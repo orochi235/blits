@@ -42,7 +42,13 @@ export function Timeline({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const firstTrack = useRef<HTMLDivElement>(null);
-  const pointer = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
+  const pointer = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    touch: boolean;
+    dragging: boolean;
+  } | null>(null);
   const paths = useMemo(
     () =>
       tracks.map((tr) => ({
@@ -60,12 +66,34 @@ export function Timeline({
     box.current?.style.setProperty('--at', (duration > 0 ? shown / duration : 0).toFixed(5));
   }, [shown, duration]);
 
+  useEffect(() => {
+    const slider = box.current;
+    if (!slider) return;
+    const keepScrubbing = (event: TouchEvent) => {
+      const press = pointer.current;
+      if (press?.touch && press.dragging && event.touches.length === 1 && event.cancelable) {
+        event.preventDefault();
+      }
+    };
+    // Pointer capture keeps moves on the slider. Canceling the touch move keeps native scrolling
+    // from taking over an accepted scrub.
+    slider.addEventListener('touchmove', keepScrubbing, { passive: false });
+    return () => slider.removeEventListener('touchmove', keepScrubbing);
+  }, []);
+
   const msAt = (e: PointerEvent<HTMLDivElement>) => {
     const r = (firstTrack.current ?? e.currentTarget).getBoundingClientRect();
     return (Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) || 0) * duration;
   };
 
-  const description = open && tracks.length > 0 ? `${id}-tracks` : undefined;
+  const labels = useMemo(
+    () =>
+      tracks
+        .filter((track) => track.name)
+        .map((track) => (track.channel ? `${track.name} ${track.channel}` : track.name)),
+    [tracks],
+  );
+  const description = open && labels.length > 0 ? `${id}-tracks` : undefined;
   return (
     <>
       <div
@@ -96,9 +124,14 @@ export function Timeline({
           seek(to);
         }}
         onPointerDown={(e) => {
+          const touch = e.pointerType === 'touch';
+          if (touch && !e.isPrimary) {
+            if (pointer.current?.touch) pointer.current = null;
+            return;
+          }
           if (e.button !== 0 || pointer.current !== null) return;
-          const dragging = e.pointerType !== 'touch';
-          pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging };
+          const dragging = !touch;
+          pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, touch, dragging };
           if (dragging) {
             e.currentTarget.setPointerCapture(e.pointerId);
             const ms = msAt(e);
@@ -108,6 +141,10 @@ export function Timeline({
         onPointerMove={(e) => {
           const press = pointer.current;
           if (press === null || press.id !== e.pointerId) return;
+          if (!press.touch && (e.buttons & 1) === 0) {
+            pointer.current = null;
+            return;
+          }
           if (!press.dragging) {
             const dx = Math.abs(e.clientX - press.x);
             const dy = Math.abs(e.clientY - press.y);
@@ -126,6 +163,7 @@ export function Timeline({
           const press = pointer.current;
           if (press === null || press.id !== e.pointerId) return;
           pointer.current = null;
+          if (!press.touch && e.button !== 0) return;
           if (
             press.dragging ||
             Math.max(Math.abs(e.clientX - press.x), Math.abs(e.clientY - press.y)) < TOUCH_SLOP
@@ -196,7 +234,7 @@ export function Timeline({
       </div>
       {description !== undefined && (
         <p className="unseen" id={description}>
-          Tracks {tracks.map((track) => track.name).join(', ')}
+          Tracks {labels.join(', ')}
         </p>
       )}
     </>

@@ -971,6 +971,13 @@ A mix keeps 128 circles and curves ready and lets go of the one read longest ago
 (2026-12-23, the agent's call, scour `apps.playground.blits.expr` D45), so a radius read from a level or a subject never
 runs out. Each circle reads the pointer itself, so a signal let go of still follows it for whoever holds it.
 
+### Explainer timelines keep an accepted touch scrub
+
+The timeline sits in a page readers scroll past, so it allows vertical panning and pinch zoom.
+Once a single touch passes the horizontal drag threshold, the slider cancels native touch moves
+so a diagonal scrub can follow the finger through release. The open playground score uses
+`touch-action: none` on its drag targets (ScoreLanes D42) so they can take over immediately.
+
 ## Playground score
 
 - **A clip dragged under a group that ends stops 1 ms short of that end** (2026-12-23, the agent's call, scour
@@ -1295,3 +1302,7 @@ A store may return just the most recent scoped host record at the requested time
 ### Subject leavings follow retained frames
 
 A leaving stays while a retained frame can restore the life it ended. This includes an earlier frame across a paused gap, and the leaving’s own frame when its read came first. The frame sequence also gives an expiry order when changing grids moves the sampled time backward.
+### Explainer tracks show what a scrub to each sample time shows
+
+Offline previews keep history and a tape so the player can seek to their samples when a sync falls
+short, including when a scene pauses its mix. A zero rate still holds live playback.

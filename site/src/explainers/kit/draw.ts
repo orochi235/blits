@@ -66,7 +66,11 @@ export function numberLine(
   const right = size.w - Math.min(64, size.w * 0.32);
   const top = LINE_TOP;
   const bottom = size.h - LINE_BOTTOM;
-  const x = (v: number) => left + ((v - opts.from) / (opts.to - opts.from)) * (right - left);
+  const span = opts.to - opts.from;
+  const x =
+    span === 0
+      ? () => (left + right) / 2
+      : (v: number) => left + ((v - opts.from) / span) * (right - left);
   /** Where value `v` sits on the axis, through `place`, held within the scale. */
   const xOf = (v: number) => {
     const at = opts.place ? opts.place(v) : v;
@@ -104,12 +108,13 @@ export function numberLine(
     ctx.fillText('rest', at, top - 8);
   }
 
+  const labelRight = left - Math.min(12, left / 2);
   opts.rows.forEach((row, i) => {
     const cy = top + rowH * (i + 0.5);
     ctx.font = LABEL;
     ctx.textAlign = 'right';
     ctx.fillStyle = row.strong ? ink.ink : ink.soft;
-    ctx.fillText(row.label, left - 12, cy + 4);
+    ctx.fillText(row.label, labelRight, cy + 4, labelRight);
     if (row.value === undefined) {
       ctx.font = MONO;
       ctx.textAlign = 'left';

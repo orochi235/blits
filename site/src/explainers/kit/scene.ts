@@ -31,6 +31,8 @@ export interface SceneEvent<I, O> {
 /** Everything an explainer declares; the kit owns the mix, the clock and the replay. */
 export interface Scene<I, O, C> {
   kit: Kit<O>;
+  /** Creates an independent run with the same initial settings when they came from outside config. */
+  fork?(): Scene<I, O, C>;
   subjects(config: C): I[];
   voices(config: C): VoiceDef<I, O>[];
   /** Options for every mix the kit makes; the kit owns the clock, history, name and listing. */
@@ -44,16 +46,18 @@ export interface Scene<I, O, C> {
   /** Whether the host probes this subject at this time. False leaves it unasked. */
   probing?(t: number, subject: I, config: C): boolean;
   /**
-   * Values to keep a history of, taken after every frame's probes, for a trace. The kit keeps the
-   * last `HISTORY` frames or a full play-through when the scene is longer.
+   * Values to keep in the trace for each sample. On synced frames this runs after probing.
+   * Hidden samples also record, at their sample time, with the held poses and mix time.
+   * The kit keeps the last `HISTORY` frames or a full play-through when the scene is longer.
    */
   record?(
     frame: { t: number; now: number; subjects: I[]; poses: O[]; alone: O[] },
     config: C,
   ): number[];
   /**
-   * Called with the main mix once the player makes it, for a scene that acts on the mix's clock
-   * beside drawing, such as booking sounds. `moving` hears, before each move, whether the mix's clock
+   * Called once with a live player's main mix for side effects such as booking sounds. Unlisted
+   * timeline previews skip this hook. Use sampling hooks such as `beforeSync` and `events` for state
+   * that drives both runs. `moving` hears, before each move, whether the mix's clock
    * runs forward in time: false for a jump (a seek, a scrub, a step back), and while the mix plays
    * back, stands at rate 0, or may be held by a debugger. `close` runs as the player closes.
    */

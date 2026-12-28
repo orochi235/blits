@@ -1,6 +1,6 @@
 import { color, kit, last, type Mix, patch, sum, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
-import { coursesOver, tracksOf } from './courses';
+import { coursesOver, scenePair, tracksOf } from './courses';
 import { inert } from './inert';
 import { Player } from './player';
 import { FRAME, type Scene } from './scene';
@@ -939,22 +939,37 @@ it('includes the terminal sample that End shows after a fractional frame', () =>
   expect(course?.weights.at(-1)).toBe(0.25);
 });
 
-it('does not record additional times while the player holds a frame', () => {
-  const paused: Scene<string, Pose, object> = {
+it.each([0, 0.25, 0.5, -1, 1])('samples the same score as a scrub at rate %s', (rate) => {
+  const run: Scene<string, Pose, object> = {
     ...scene,
+    voices: () =>
+      scene.voices({}).map((v) => ({ ...v, spec: { ...v.spec, loop: true, fade: { in: 400 } } })),
+    options: () => (rate === 1 ? { maxDt: 16 } : {}),
     events: () => [
       {
         at: 100,
         afterSync: true,
         run: (m) => {
-          m.rate = 0;
+          m.rate = rate;
         },
       },
     ],
   };
-  const [course] = coursesOver(paused, {}, 1000, 'paused-course');
-  expect(course?.at.at(-1)).toBeCloseTo(100);
-  expect(course?.at).toEqual([...new Set(course?.at)]);
+  const duration = 1000;
+  const [course] = coursesOver(run, {}, duration, 'scrub-course');
+  expect(course?.at.at(-1)).toBe(duration);
+  const live = new Player(run, {}, { name: 'listed scrub', duration });
+  try {
+    let previous = -1;
+    course?.at.forEach((t, i) => {
+      expect(t).toBeGreaterThan(previous);
+      const { frame } = live.seek(t);
+      expect(course.weights[i]).toBeCloseTo(frame.handles[0]?.weightOf('s') as number);
+      previous = t;
+    });
+  } finally {
+    live.close();
+  }
 });
 
 it('keeps same-name voices separate and combines only explicitly named tracks', () => {
@@ -1389,4 +1404,113 @@ it('starts a voice switched off at no weight, and switches it on to the weight i
   } finally {
     p.close();
   }
+});
+
+it('samples a separate host and keeps other tracks when a voice is muted', () => {
+  const { built, preview } = scenePair(() => {
+    let level = 0;
+    return {
+      ...scene,
+      kit: kit<Pose>({ x: sum() }),
+      voices: () => {
+        const voice = scene.voices({})[0] as ReturnType<typeof scene.voices>[number];
+        return [
+          voice,
+          {
+            ...voice,
+            name: 'input',
+            spec: {
+              ...voice.spec,
+              patch: patch<string, Pose>(500, () => ({ x: level }), { writes: ['x'] }),
+            },
+          },
+        ];
+      },
+      ledger: { subject: () => 's', channels: ['x'] as const },
+      beforeSync: (t: number) => {
+        if (t >= 100) level = 1;
+      },
+    };
+  }, {});
+  const courses = coursesOver(preview, {}, 200, 'separate host');
+  const live = new Player(built, {}, { name: 'live host', duration: 200 });
+  try {
+    expect(live.seek(0).frame.alone[1]?.x).toBe(0);
+    const tracks = tracksOf(preview, {}, 200, courses);
+    const muted = tracksOf(preview, {}, 200, courses, new Set(['rise']));
+    expect(muted[1]).toEqual(tracks[1]);
+  } finally {
+    live.close();
+  }
+});
+
+it.each(['late-changing', 'on-off'] as const)(
+  'prefers the visible color changes in a %s voice',
+  (kind) => {
+    type Painted = { base?: number[]; highlight?: number[] };
+    const red = [1, 0, 0, 1];
+    const blue = [0.5, 0, 0, 1];
+    const painted: Scene<string, Painted, object> = {
+      kit: kit({ base: color(last()), highlight: color(last()) }),
+      subjects: () => ['s'],
+      voices: () => [
+        {
+          name: 'colors',
+          color: 'v1',
+          spec: {
+            start: kind === 'late-changing' ? 100 : 0,
+            loop: true,
+            patch: patch<string, Painted>(
+              100,
+              (phase) => ({
+                base: blue,
+                ...(kind === 'on-off'
+                  ? phase < 0.5
+                    ? { highlight: red }
+                    : {}
+                  : { highlight: phase < 0.5 ? red : blue }),
+              }),
+              { writes: ['base', 'highlight'] },
+            ),
+          },
+        },
+      ],
+      ledger: { subject: () => 's', channels: ['base', 'highlight'] },
+    };
+    const [course] = coursesOver(painted, {}, 300, 'visible color changes');
+    expect(course?.channel).toBe('highlight');
+    expect(course?.colors).toContain('transparent');
+  },
+);
+
+it('draws a color band through the end of a score that pauses in live playback', () => {
+  type Painted = { fill: number[] };
+  const run: Scene<string, Painted, object> = {
+    kit: kit({ fill: color() }),
+    subjects: () => ['s'],
+    voices: () => [
+      {
+        name: 'red',
+        color: 'v1',
+        spec: {
+          patch: patch(500, () => ({ fill: [1, 0, 0, 1] }), { writes: ['fill'] }),
+          loop: true,
+        },
+      },
+    ],
+    events: () => [
+      {
+        at: 100,
+        afterSync: true,
+        run: (m, _handles, solo) => {
+          if (solo === undefined)
+            (m as Mix<string, Painted> & { clock: { rate: number } }).clock.rate = 0;
+        },
+      },
+    ],
+    ledger: { subject: () => 's', channels: ['fill'] },
+  };
+  const [course] = coursesOver(run, {}, 1000, 'paused color band');
+  expect(course?.at.at(-1)).toBe(1000);
+  expect(course?.colors).toHaveLength(course?.at.length ?? 0);
 });

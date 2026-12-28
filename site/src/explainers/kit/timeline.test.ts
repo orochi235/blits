@@ -36,9 +36,18 @@ function mount(duration = 1000, t = 0, tracks: Track[] = []) {
   return { el, sought };
 }
 
-function pointer(el: Element, type: string, pointerId: number, clientX: number, button = 0) {
+function pointer(
+  el: Element,
+  type: string,
+  pointerId: number,
+  clientX: number,
+  button = 0,
+  buttons = type === 'pointerup' ? 0 : 1,
+) {
   act(() => {
-    el.dispatchEvent(new PointerEvent(type, { pointerId, clientX, button, bubbles: true }));
+    el.dispatchEvent(
+      new PointerEvent(type, { pointerId, clientX, button, buttons, bubbles: true }),
+    );
   });
 }
 
@@ -113,11 +122,12 @@ it('passes non-slot colors through even if they name an inherited property', () 
   expect(ink.voice('__proto__')).toBe('__proto__');
 });
 
-function touch(el: HTMLElement, type: string, clientX: number, clientY: number) {
+function touch(el: HTMLElement, type: string, clientX: number, clientY: number, pointerId = 1) {
   act(() => {
     el.dispatchEvent(
       new PointerEvent(type, {
-        pointerId: 1,
+        pointerId,
+        isPrimary: pointerId === 1,
         pointerType: 'touch',
         clientX,
         clientY,
@@ -152,6 +162,32 @@ it('seeks only after a horizontal touch drag and stops cleanly when canceled', (
   expect(sought).toEqual([250, 400]);
 });
 
+it('blocks native scrolling only after accepting a single-touch scrub', () => {
+  const { el } = mount();
+  const blocksScroll = (count = 1) => {
+    const move = new TouchEvent('touchmove', {
+      cancelable: true,
+      touches: Array.from({ length: count }, (_, identifier) => ({ identifier }) as Touch),
+    });
+    el.dispatchEvent(move);
+    return move.defaultPrevented;
+  };
+  touch(el, 'pointerdown', 10, 40);
+  touch(el, 'pointermove', 13, 41);
+  expect(blocksScroll()).toBe(false);
+  touch(el, 'pointermove', 20, 42);
+  expect(blocksScroll()).toBe(true);
+  touch(el, 'pointermove', 22, 70);
+  expect(blocksScroll()).toBe(true);
+  expect(blocksScroll(2)).toBe(false);
+  touch(el, 'pointerup', 22, 70);
+  expect(blocksScroll()).toBe(false);
+
+  touch(el, 'pointerdown', 10, 40);
+  touch(el, 'pointermove', 13, 60);
+  expect(blocksScroll()).toBe(false);
+});
+
 it('keeps a one-frame color change between the surrounding flat runs', () => {
   const at = Array.from({ length: 121 }, (_, i) => i);
   const colors = at.map((i) => (i === 31 ? 'blue' : 'red'));
@@ -170,4 +206,41 @@ it('seeks on a diagonal touch tap inside both slop bounds', () => {
   touch(el, 'pointermove', 16, 26);
   touch(el, 'pointerup', 16, 26);
   expect(sought).toEqual([160]);
+});
+
+it('leaves a two-finger gesture to the browser', () => {
+  const { el, sought } = mount();
+  touch(el, 'pointerdown', 20, 40);
+  touch(el, 'pointerdown', 40, 40, 2);
+  touch(el, 'pointerup', 20, 40);
+  touch(el, 'pointerup', 40, 40, 2);
+  expect(sought).toEqual([]);
+});
+
+it('stops scrubbing when the primary button is released during a chord', () => {
+  const { el, sought } = mount();
+  pointer(el, 'pointerdown', 1, 10);
+  pointer(el, 'pointermove', 1, 20, 2, 3);
+  pointer(el, 'pointermove', 1, 30, 0, 2);
+  pointer(el, 'pointerup', 1, 40, 2);
+  expect(sought).toEqual([100, 200]);
+});
+
+it.each([
+  { names: ['', 'Tint', 'Pulse'], expected: 'Tracks Tint color, Pulse' },
+  { names: [''], expected: undefined },
+])('describes named tracks with their visible channel labels', ({ names, expected }) => {
+  const { el } = mount(
+    1000,
+    0,
+    names.map((name) => ({
+      name,
+      color: '',
+      at: [0, 1000],
+      weights: [1, 1],
+      channel: name === 'Tint' ? 'color' : undefined,
+    })),
+  );
+  const id = el.getAttribute('aria-describedby');
+  expect(id === null ? undefined : document.getElementById(id)?.textContent).toBe(expected);
 });

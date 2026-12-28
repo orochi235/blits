@@ -111,6 +111,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Tracks with coincident terminal keyframes hold the last authored value at the end.
 - Standalone array keyframes return the whole endpoint when their easing reaches it.
 - Function patches keep their own copy of the declared writes.
+- Explainer timelines keep following a touch scrub after it turns diagonally, and vertical swipes still scroll the page.
+
 - Keep the previous host mapping and history when a sync fails before committing a frame, and anchor a startup rate only on success.
 
 - Make future clock queries include outstanding replay pauses and preserve those pauses across host rebases.
