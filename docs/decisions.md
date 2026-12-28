@@ -397,6 +397,8 @@ runs at the precision of its runtime.
   `keys` patches' stops, once. Values moving through the opposite point, those a shader or a motion makes for each subject,
   and a third color folded with what two before it made are not asked about, and stay on the GPU: the CPU cannot know them
   without folding the channel itself.
+  A stepped or flat linear angle key also stays on the CPU where f32 moves a held level across the half-turn cut.
+  A smooth angle can still move through the cut on the GPU.
   Two angles exactly opposite turn by which weighs more, so their weights are asked too (2026-12-28, scour
   `core.gpu.timings` D36): each fold compares the pair's weights now, and the channel stays on the CPU while f32 orders them
   otherwise than `meanTurn`, which calls two within 1e-9 of their sum equal. A weight read per subject has no one order,
@@ -1146,5 +1148,3 @@ Mike, 2026-12-27. Each GPU side runs up to two pipeline compilations and keeps o
 ### Subject registration during a GPU fold
 
 A fold belongs to one subject registration. A host callback that replaces it abandons that fold and the next attempt uses the latest list and fields. Repeated replacement fails after a bounded number of attempts so the host can fix the callback and retry.
-
-A stepped or flat linear angle key can hold a level on the other side of the half-turn cut after f32 packing. It stays on the CPU under the same rule as held facing angles. A smooth angle can still move through the cut on the GPU.
