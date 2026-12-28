@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU pipeline failures report the pipeline error when shader diagnostics are empty.
+
 - A rate ramp that reaches a completion edge before reversing publishes the resulting out and end marks immediately.
 
 - A projected rise clears the previous rest fade’s subject flags, so a later rest fade reads those subjects afresh.
