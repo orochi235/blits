@@ -1,4 +1,4 @@
-import { bodyStart, MAX_PASSES, marksIn, passEnd, type Scale, shownEnd } from './geometry';
+import { bodyStart, marksIn, passEnd, type Scale, shownEnd } from './geometry';
 import type { Clip, ScoreMark } from './index';
 import s from './ScoreLanes.module.css';
 
@@ -27,8 +27,14 @@ export function MarkLines(p: {
   );
 }
 
-/** When each of a clip's ticks falls, every pass, up to `viewEnd`. */
-export function tickTimes(c: Clip, viewEnd: number): number[] {
+/** Half a notch's width: the least score units apart that two still show as two. */
+const NOTCH_ROOM = 3;
+
+/**
+ * When each of a clip's ticks falls, every pass, up to `viewEnd`; where passes are less than `apart`
+ * ms long, only in as many of them as start that far apart.
+ */
+export function tickTimes(c: Clip, viewEnd: number, apart = 0): number[] {
   const ticks = c.ticks ?? [];
   const end =
     c.tickPasses === undefined ? Math.min(shownEnd(c), passEnd(c)) : (c.cut?.at ?? Infinity);
@@ -37,17 +43,11 @@ export function tickTimes(c: Clip, viewEnd: number): number[] {
   const body = bodyStart(c);
   const first = c.tickStart === undefined ? body - (c.into ?? 0) : c.start + c.tickStart;
   const visibleFrom = Math.max(0, c.tickStart === undefined ? body : c.start);
-  const firstPass =
-    c.tickStart !== undefined && c.pass > 0
-      ? Math.max(0, Math.floor((visibleFrom - first) / c.pass))
-      : 0;
+  const firstPass = c.pass > 0 ? Math.max(0, Math.floor((visibleFrom - first) / c.pass)) : 0;
   const passes =
-    c.pass <= 0
-      ? 1
-      : c.tickStart === undefined
-        ? Math.min(c.passes + 1, MAX_PASSES)
-        : Math.min(c.tickPasses ?? Infinity, firstPass + MAX_PASSES);
-  for (let i = firstPass; i < passes && first + i * c.pass <= Math.min(end, viewEnd); i++)
+    c.pass <= 0 ? 1 : c.tickStart === undefined ? c.passes + 1 : (c.tickPasses ?? Infinity);
+  const every = c.pass > 0 ? Math.max(1, Math.ceil(apart / c.pass - 1e-9)) : 1;
+  for (let i = firstPass; i < passes && first + i * c.pass <= Math.min(end, viewEnd); i += every)
     for (const at of ticks) {
       const t = first + i * c.pass + at;
       if (t >= visibleFrom - 1e-9 && t < end - 1e-9 && t <= viewEnd) out.push(t);
@@ -57,7 +57,8 @@ export function tickTimes(c: Clip, viewEnd: number): number[] {
 
 /** A clip's ticks: a notch on its top edge wherever one falls. */
 export function ClipTicks(p: { clip: Clip; scale: Scale; top: number; duration: number }) {
-  return <Notches times={tickTimes(p.clip, p.duration)} scale={p.scale} top={p.top} />;
+  const apart = p.scale.t(NOTCH_ROOM) - p.scale.t(0);
+  return <Notches times={tickTimes(p.clip, p.duration, apart)} scale={p.scale} top={p.top} />;
 }
 
 /** A notch hanging from `top` at each of `times`, score ms. */

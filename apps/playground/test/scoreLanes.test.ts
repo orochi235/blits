@@ -1201,3 +1201,20 @@ it.each([
   expect(Math.min(...tips)).toBeGreaterThanOrEqual(-1e-9);
   if (n === 3) expect(tips).toEqual([132, 127, 122]);
 });
+
+it('draws a loop’s hits to the end of a long score, thinned only where they would run together', () => {
+  const loop = { passes: Infinity, tickStart: 0, tickPasses: Infinity, ticks: [0] };
+  const notches = (c: Partial<Clip>) => {
+    const svg = mount({ duration: 60_000, clips: [clip({ ...loop, ...c })] });
+    const xs = [...svg.querySelectorAll('path[d$="Z"]')].map((p) =>
+      Number(p.getAttribute('d')?.match(/ L([^ ]+)/)?.[1]),
+    );
+    act(() => root?.unmount());
+    return xs;
+  };
+  expect(notches({ pass: 250 })).toHaveLength(241);
+  expect(notches({ pass: 250, tickStart: undefined })).toHaveLength(241);
+  const short = notches({ pass: 0.5 });
+  expect(short.length).toBeLessThan(300);
+  expect(short.at(-1)).toBeGreaterThan(996);
+});
