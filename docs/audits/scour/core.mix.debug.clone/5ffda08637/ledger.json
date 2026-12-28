@@ -115,6 +115,66 @@
    "at": "2026-12-23T00:53:06.805Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2349601,
+   "minutes": 1.1792333333333334,
+   "at": "2026-12-27T09:35:23.405Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2750778,
+   "minutes": 1.3001,
+   "at": "2026-12-27T09:36:48.829Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2401363,
+   "minutes": 1.1723,
+   "at": "2026-12-27T09:38:02.857Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3398391,
+   "minutes": 1.9574666666666667,
+   "at": "2026-12-27T09:40:02.769Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.2504485,
+   "minutes": 1.14025,
+   "at": "2026-12-27T09:41:13.144Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -2593,13 +2653,15 @@
    "sightings": [
     4,
     5,
-    6
+    6,
+    11
    ],
    "sources": {
     "codex": [
      4,
      5,
-     6
+     6,
+     11
     ]
    },
    "fix": [
@@ -2724,7 +2786,12 @@
     7,
     8,
     9,
-    10
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
    ],
    "sources": {
     "codex": [
@@ -2734,7 +2801,12 @@
      7,
      8,
      9,
-     10
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
     ]
    },
    "fix": [
@@ -2985,6 +3057,120 @@
      9
     ]
    }
+  },
+  {
+   "id": "D94",
+   "claim": "Watched pose types expose symbol-keyed fields that the snapshot removes",
+   "where": "src/engine/mix/debug/clone.ts:24 (clonePose)",
+   "severity": "medium",
+   "scenario": "Use the symbol-keyed `info` value from the watched-pose test in `test/engine/mix/debug/tap.test.ts`, declaring `info` as `typeof value` in the pose. After narrowing `info`, a watcher can call `info[tag].toFixed()` because `Cloned` gives the field type `number`. The snapshot removes the key, so that call throws. The watched pose type should omit the symbol key.",
+   "fix": [
+    "src/types/watch.ts"
+   ],
+   "size": "design",
+   "cause": "Cloned retains keys the debugger filters out",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A detached view can erase the rest of a watched pose",
+   "where": "src/engine/mix/debug/clone.ts:337 (clonedView)",
+   "severity": "low",
+   "scenario": "Use the detached Uint8Array or DataView left after the transfer in `test/values/motion/testing-deep.test.ts` in a pose snapshot alongside an ordinary numeric field. The clone of the backing buffer fails and the loose path retains the detached buffer. Rebuilding the view on that buffer then throws outside the native-copy catch, so `copyPose` delivers an empty object and loses the numeric field too. The debugger's fallback should retain the refused view and preserve the other fields.",
+   "size": "function",
+   "cause": "view reconstruction bypasses the loose copy fallback",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A watcher can keep one sync draining queued frames forever, so the sync never returns",
+   "where": "src/engine/mix/debug/frame.ts:63 (FrameDelivery.send)",
+   "severity": "medium",
+   "scenario": "Register a watcher that advances the mix to the next host timestamp, probes a subject, and advances it one more timestamp on every delivery. Start with a pending probe and call sync. The first nested sync advances the visit, the probe records a frame, and the second nested sync flushes it into the in-progress delivery's backlog. Every queued callback repeats those steps. The outer sync never returns because the loop drains the live backlog. The watched-frame Behavior decision says reads made during follow-up delivery wait for the next move.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "design",
+   "cause": "reentrant deliveries extend the batch being drained",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A class value nested in a live pose loses its methods when the mix copies it",
+   "where": "src/engine/mix/debug/clone.ts:230 (copy)",
+   "severity": "medium",
+   "scenario": "Use the Tint class from test/engine/mix/debug/tap.test.ts as the nested value in a plain record used as a custom channel's rest, with a scale and no channel copy. An empty mix's probe builds the rest through blanks and copy. Calling pose.paint.tint.shifted(1) typechecks but throws because the copier turned tint into a plain record. A Tint used as the entire rest still has shifted, and the patch guide says other kinds are kept by reference during pose copies.",
+   "size": "design",
+   "cause": "nested fold values use the debugger's native-clone fallback",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "A projection at the current time can strip the methods from a patch result when it is copied as a sample",
+   "where": "src/engine/mix/debug/clone.ts:242 (copySample)",
+   "severity": "medium",
+   "scenario": "Cue a duration patch returning the Tint class used in test/engine/mix/debug/tap.test.ts on a last<Tint>() channel, sync and probe a subject, then call project(m.now).probe(subject). The live probe's tint has shifted(), but the current projection copies the already-read delta through copySample and reuses it, returning a plain tint whose shifted() call throws. The projected probe has the same pose type and promises to read the current pose.",
+   "fix": [
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "function",
+   "cause": "cached delta copy flattens instances that the live last channel retains",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "carried": {
@@ -3027,7 +3213,7 @@
   "after": 0
  },
  "lines": 787,
- "reviewAt": "b8497cd8cbb9cb4daad6e09049e5b13a777ace17",
+ "reviewAt": "7d88952ff779647b6cab247c5788d5a6f38992c7",
  "fixMoves": [
   {
    "run": 47,
@@ -3049,6 +3235,13 @@
    "from": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
    "to": "03589f2684f046b64a2a446d703fbd9ec52943cd",
    "changed": true
+  },
+  {
+   "run": 529,
+   "after": 10,
+   "from": "b8497cd8cbb9cb4daad6e09049e5b13a777ace17",
+   "to": "20d4ffd2664a4b7541cd0bc3c73727b46b816792",
+   "changed": true
   }
  ],
  "drifts": [
@@ -3058,6 +3251,12 @@
    "to": "b8497cd8cbb9cb4daad6e09049e5b13a777ace17",
    "kept": 0.945,
    "lost": 2
+  },
+  {
+   "after": 10,
+   "from": "20d4ffd2664a4b7541cd0bc3c73727b46b816792",
+   "to": "7d88952ff779647b6cab247c5788d5a6f38992c7",
+   "kept": 1
   }
  ]
 }

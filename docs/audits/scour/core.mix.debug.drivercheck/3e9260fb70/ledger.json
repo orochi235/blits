@@ -2,6 +2,9 @@
  "area": "core.mix.debug.drivercheck",
  "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
  "files": [
+  "src/engine/mix/debug/baseline.ts",
+  "src/engine/mix/debug/driver-replay.ts",
+  "src/engine/mix/debug/driver-run.ts",
   "src/engine/mix/debug/drivercheck.ts",
   "src/engine/mix/debug/outputs.ts"
  ],
@@ -60,6 +63,66 @@
    "at": "2026-12-09T01:31:27.068Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2709295,
+   "minutes": 1.4813833333333333,
+   "at": "2026-12-27T11:31:56.853Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.362807,
+   "minutes": 2.414083333333333,
+   "at": "2026-12-27T11:34:29.020Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3178155,
+   "minutes": 1.8539666666666665,
+   "at": "2026-12-27T11:36:23.699Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3128361,
+   "minutes": 1.8165333333333333,
+   "at": "2026-12-27T11:38:16.667Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2884212,
+   "minutes": 2.010533333333333,
+   "at": "2026-12-27T11:40:21.391Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -77,17 +140,11 @@
    "cause": "output semantics inferred from observed array growth",
    "confidence": "sure",
    "sightings": [
-    1,
-    2,
-    3,
-    5
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     2,
-     3,
-     5
+     1
     ]
    },
    "carried": {
@@ -108,7 +165,12 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    2,
+    3,
+    5
+   ]
   },
   {
    "id": "D2",
@@ -120,13 +182,11 @@
    "cause": "growth allowance scales with fixed storage",
    "confidence": "sure",
    "sightings": [
-    1,
-    2
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     2
+     1
     ]
    },
    "carried": {
@@ -144,7 +204,10 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    2
+   ]
   },
   {
    "id": "D3",
@@ -470,19 +533,11 @@
     "src/engine/mix/debug/drivercheck.ts"
    ],
    "sightings": [
-    1,
-    2,
-    3,
-    4,
-    5
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     2,
-     3,
-     4,
-     5
+     1
     ]
    },
    "carried": {
@@ -502,7 +557,13 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    2,
+    3,
+    4,
+    5
+   ]
   },
   {
    "id": "D14",
@@ -1083,13 +1144,11 @@
     "src/engine/mix/debug/drivercheck.ts"
    ],
    "sightings": [
-    2,
-    5
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     5
+     2
     ]
    },
    "carried": {
@@ -1117,7 +1176,10 @@
      }
     }
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "late": [
+    5
+   ]
   },
   {
    "id": "D31",
@@ -1477,17 +1539,11 @@
    "cause": "output sampled only after frame work",
    "confidence": "sure",
    "sightings": [
-    1,
-    3,
-    4,
-    5
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     3,
-     4,
-     5
+     1
     ]
    },
    "carried": {
@@ -1510,7 +1566,12 @@
      }
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    3,
+    4,
+    5
+   ]
   },
   {
    "id": "D42",
@@ -1767,7 +1828,8 @@
    "scenario": "A driver returns its DataView each frame and erroneously writes different bytes on shared transport or while paused. snapshot isolates the bytes, but same sees no enumerable keys on either DataView and treats different contents as equal. A raw ArrayBuffer or SharedArrayBuffer output has the same problem. The fallback snapshot also loses the bytes of an ordinary DataView next to an uncloneable proxy.",
    "fix": [
     "src/engine/mix/debug/outputs.ts",
-    "src/engine/mix/debug/drivercheck.ts"
+    "src/engine/mix/debug/drivercheck.ts",
+    "src/engine/history/history.ts"
    ],
    "size": "design",
    "cause": "enumerable-key comparison ignores binary storage",
@@ -1776,14 +1838,16 @@
     2,
     3,
     4,
-    5
+    5,
+    9
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     9
     ]
    },
    "carried": {
@@ -2045,18 +2109,20 @@
    "id": "D61",
    "claim": "The rebase check skips an extra emission that happens only on the first sync",
    "where": "src/engine/mix/debug/drivercheck.ts:263 (checks)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A driver retains just its most recent emitted sample and otherwise emits only when the mix advances. A bug emits an extra sample on the first sync after the 5-second hidden-tab gap, with no advancement. The next advancing sync replaces that sample with the normal one. The checker discards the first output and the rest match, so it misses the extra emission.",
    "size": "design",
    "cause": "the first rebase output is discarded for both per-frame and cumulative outputs",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    7
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     7
     ]
    }
   },
@@ -2113,13 +2179,18 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    7
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     7
     ]
-   }
+   },
+   "fix": [
+    "docs/drivers.md"
+   ]
   },
   {
    "id": "D65",
@@ -2177,6 +2248,219 @@
      5
     ]
    }
+  },
+  {
+   "id": "D68",
+   "claim": "For non-restoring drivers, the seek check skips the draw at the seek destination, so wrong output there goes unchecked",
+   "where": "src/engine/mix/debug/drivercheck.ts:246 (checks)",
+   "severity": "medium",
+   "scenario": "Use the non-restoring driver's throw-after-seek test, but throw only if the first frame after onSeek draws at the time the seek landed on. DriverRun documents that a scrubbing host calls frame() immediately after seeking. The checker syncs to the following frame first, so it never exercises that draw and reports success despite the throw a scrubbing host would see.",
+   "size": "line",
+   "cause": "draw at the destination gated on output restoration",
+   "confidence": "sure",
+   "recurs": "D52",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The size check reports a bounded log as growing when it has not filled yet",
+   "where": "src/engine/mix/debug/drivercheck.ts:272 (checks)",
+   "severity": "medium",
+   "scenario": "Change the bounded case in the size-window test from a limit of 8 to 30 one-second samples. The default run reads 3, 11 and 19 and reports continued growth, even though this log stops growing at 30. The warmup covers the checker's one-second history, which need not be the driver's retention period. The same sampling assumption also misses an unbounded log that appends every ten seconds, since it reads 0, 1 and 1.",
+   "size": "design",
+   "cause": "fixed observation windows treated as evidence of long-term growth",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A mismatch in own output fields is rendered as two identical values",
+   "where": "src/engine/mix/debug/outputs.ts:57 (show)",
+   "severity": "low",
+   "scenario": "The conformance test for different own fields gives the standalone driver {x: undefined} and the shared driver {y: undefined}. The checker detects the difference but reports \"it puts out {} at frame 0, where {} alone\" because JSON.stringify omits both fields. The report should show the fields that make the outputs different.",
+   "size": "function",
+   "cause": "JSON rendering omits enumerable fields with undefined values",
+   "confidence": "sure",
+   "recurs": "D62",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ]
+  },
+  {
+   "id": "D71",
+   "claim": "The size check can miss a growing log when one observation window falls between writes",
+   "where": "src/engine/mix/debug/drivercheck.ts:273 (checks)",
+   "severity": "medium",
+   "scenario": "Use the sampled log from the conformance test that counts one retained entry per elapsed interval, but sample every five seconds and use `frames: 16`. With no eviction, the entry count grows without bound. The checker sees counts of 0, 1 and 1 at approximately 3, 6 and 9 seconds and reports no growth because it requires an increase in both fixed windows.",
+   "size": "design",
+   "cause": "both fixed windows must contain a size increase",
+   "confidence": "sure",
+   "recurs": "D63",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Failed driver teardown can leave resources live while the checker reports success",
+   "where": "src/engine/mix/debug/drivercheck.ts:120 (checkDriver)",
+   "severity": "medium",
+   "scenario": "A driver uses the documented close hook to release a native world, as the Rapier scene does. If release throws before freeing the world, the checker continues closing other runs and returns an empty problem list if playback passed. The teardown failure should appear in the problems even when all other runs can close normally.",
+   "size": "function",
+   "cause": "teardown errors are discarded",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A scene that reverses can make the checker seek to a frame that playback already discarded",
+   "where": "src/engine/mix/debug/driver-run.ts:50 (run.seek)",
+   "severity": "medium",
+   "scenario": "Run a 16-frame scene whose output reads mix.now and whose frame work turns the mix rate from 1 to -1 once, after the eighth interval. It reaches its first mix time again by the end. Reverse syncs seek back and discard later numbered frames, including the original fourth frame, even with ample history. The checker mistakes the earlier host-frame index for a still-retained numbered frame and reports a seek throw for the driver. The probe should use a destination the engine can still seek to and compare against the corresponding playback.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts",
+    "src/engine/mix/debug/driver-replay.ts"
+   ],
+   "size": "design",
+   "cause": "host frame order assumed to imply retained engine frame order",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Sharing an array prefix breaks aliases in later output frames",
+   "where": "src/engine/mix/debug/baseline.ts:59 (Path.saveArray)",
+   "severity": "medium",
+   "scenario": "A cumulative event output returns a growing `events` array and a `first` field pointing to its first event object. When the second event is appended, the baseline reuses the first event from its old prefix without registering the current snapshot's first event in `seen`. Its rebuilt `events[0]` and `first` are distinct objects, so `same` rejects the identical output from the transport run because that run preserves the alias.",
+   "size": "design",
+   "cause": "prefix reuse bypasses the current frame's reference map",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Baseline reconstruction breaks aliases between arrays and maps",
+   "where": "src/engine/mix/debug/baseline.ts:23 (Path.save)",
+   "severity": "medium",
+   "scenario": "Return `{ events, byId: new Map([['main', events]]) }`, with `events` an ordinary array of event records. The snapshot preserves the shared array, but the baseline rebuilds the array field and leaves the map pointing at the original snapshot array. Even the first transport frame is reported as different when it returns the same graph.",
+   "size": "design",
+   "cause": "opaque collections retain references to nodes that the baseline rebuilds",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "The fallback snapshot erases map entries when another field prevents cloning",
+   "where": "src/engine/mix/debug/outputs.ts:29 (plainCopy)",
+   "severity": "medium",
+   "scenario": "Use the output shape in the existing fallback test, which pairs a callback with data, and include a `Map<string, number>` of emission counts like the tally in the Quarks conformance scene. The callback makes the initial clone throw. The fallback reads the map with `Object.keys`, producing `{}`, so differing counts on a transport or during pause compare equal. A separate callback field should not hide changes to the count data.",
+   "size": "function",
+   "cause": "the fallback reads collection contents as enumerable object fields",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
   }
  ],
  "carried": {
@@ -2217,7 +2501,48 @@
     "findings": 11
    }
   ],
-  "after": 3
+  "after": 3,
+  "earlier": [
+   {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.14323360000000002,
+      "minutes": 1.09615,
+      "at": "2026-12-07T17:01:49.969Z",
+      "findings": 11
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.1468836,
+      "minutes": 1.3480166666666666,
+      "at": "2026-12-07T17:03:12.018Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 9
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.16893360000000002,
+      "minutes": 2.10385,
+      "at": "2026-12-07T17:05:19.015Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 15
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
  "lines": 634,
  "spotFixes": [
@@ -2231,5 +2556,23 @@
    "changed": false
   }
  ],
- "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2"
+ "reviewAt": "1d25cb70e65b7a86f59e3b6df6a05b2e6df9ee91",
+ "fixMoves": [
+  {
+   "run": 221,
+   "after": 5,
+   "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "to": "498bb561b399e14f2bb1ce29be269d62f928695f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "498bb561b399e14f2bb1ce29be269d62f928695f",
+   "to": "1d25cb70e65b7a86f59e3b6df6a05b2e6df9ee91",
+   "kept": 1,
+   "gained": 3
+  }
+ ]
 }
