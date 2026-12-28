@@ -371,20 +371,19 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   // A projection reads a finished ramp as weight 0, and leaves the live voice's subjects be.
   if (voice.parts !== null && !mix.projecting)
     for (const [subject, r] of voice.parts)
-      if (now - r.at >= r.over) part(mix, voice, subject, r.at + r.over);
+      if (now >= r.at + r.over) part(mix, voice, subject, r.at + r.over);
   if (voice.back !== null && now >= risenAt(voice) && !mix.projecting) {
     voice.back = null;
     mix.lanes?.refill();
   }
   if (voice.state === 'fading' && voice.out) {
     const { at, over, rest, deadline, restEmptied } = voice.out;
-    const spent = now - at;
     if (rest) {
-      const out = deadline !== undefined && spent >= deadline;
+      const out = deadline !== undefined && now >= at + deadline;
       const settled = (voice.seen > 0 || restEmptied) && voice.restedCount >= voice.seen;
       if (out) retire(mix, voice, at + (deadline as number));
       else if (settled) retire(mix, voice);
-    } else if (spent >= over) {
+    } else if (now >= at + over) {
       if (voice.out.stays) {
         stay(mix, voice, at + over);
         // A seek during the fade put its clock back in its passes: it comes back from the fade's end.

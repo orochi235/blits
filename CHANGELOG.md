@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Voice and subject fades complete at their recorded deadline even when subtracting the start would round short.
+
 - The `Mix.inert` documentation links directly to the `scale` signal helper.
 - Means keep averaging through a replaced interpolation, and mixes honor merge changes just as standalone folds do.
 

@@ -440,3 +440,19 @@ it('holds the fade-in at the start of an unprobed subject fade', () => {
   expect(early).toBeCloseTo(h.weightOf(a), 12);
   expect(early).toBeCloseTo(0.1875, 12);
 });
+
+it('completes voice and subject fades at their recorded fractional deadline', () => {
+  const m = mix<Part, Pose>(K);
+  const a = part();
+  const b = part();
+  m.sync(0);
+  const voice = m.cue({ patch: one(), loop: true, subjects: [a] });
+  const subject = m.cue({ patch: one(), loop: true, subjects: [b] });
+  m.sync(100);
+  voice.fade({ over: 16.1 });
+  subject.fade({ subject: b, over: 16.1 });
+  m.sync(116.1);
+  expect(voice.state).toBe('done');
+  expect(m.probe(b).x).toBe(0);
+  m.close();
+});
