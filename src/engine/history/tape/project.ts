@@ -9,7 +9,7 @@ import type {
 import type { Change } from '../../../values/motion/laws/stretch.js';
 import { owned } from '../../fold/blank.js';
 import { recount } from '../../fold/roles/roster.js';
-import { clone } from '../../mix/debug/clone.js';
+import { copySample } from '../../mix/debug/clone.js';
 import { copyHeld as copyKept } from '../../mix/held-poses.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { readingEach } from '../../mix/refuse.js';
@@ -499,7 +499,7 @@ export function recall<I, O>(
     if (c !== undefined && copy !== undefined && !(h.since <= snap.at)) origin(c, copy, h);
     h.from = h.stepped;
     if (copy !== undefined && snap.at === t && snap.seq === cut.seq && snap.held.delta !== null) {
-      h.delta = clone(snap.held.delta);
+      h.delta = copySample(snap.held.delta) as Record<string, unknown>;
       noteSavedSample(h, h.delta);
       const weighed = snap.held.deltaWeight;
       h.deltaWeight = weighed !== undefined && !Number.isNaN(weighed) ? weighed : snap.held.weight;

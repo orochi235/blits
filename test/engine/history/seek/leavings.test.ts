@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Frames } from '../../../../src/engine/history/frames.js';
 import { Leavings } from '../../../../src/engine/history/seek/leavings.js';
 import type { Left } from '../../../../src/engine/subject/subject.js';
 import { wholeRecord } from '../../../../src/engine/voice/records/record.js';
@@ -63,43 +64,52 @@ it('retries a partial eviction at the leaving that failed to page', () => {
   const l = Leavings.from([first, second]) as Leavings<unknown>;
   const out: Left<unknown>[] = [];
   expect(() =>
-    l.expire(30, (entry) => {
+    l.expire(3, (entry) => {
       if (entry === second) throw new Error('paging failed');
       out.push(entry);
     }),
   ).toThrow('paging failed');
   expect(l.of(a)).toEqual([]);
   expect(l.all()).toEqual([second]);
-  l.expire(30, (entry) => out.push(entry));
+  l.expire(3, (entry) => out.push(entry));
   expect(out).toEqual([first, second]);
   expect(l.empty).toBe(true);
 });
 
-it('hands on what a paused frame lets go of, as it lists it, and retries where that failed', () => {
+it('retires leavings in frame gaps without losing the state of earlier frames', () => {
   const entries = [
     left(a, 10, 1),
-    left(a, 100, 3),
-    left(b, 100, 4),
     left(a, 100, 4),
-    left(b, 100, 5),
+    left(b, 0, 4),
+    left(a, 100, 5),
+    left(b, 100, 6),
   ];
+  for (const [i, met] of [0, 2, 4, 5, 6].entries()) {
+    const held = entries[i]?.held;
+    if (held !== null && held !== undefined) held.metSeq = met;
+  }
   const l = Leavings.from(entries) as Leavings<unknown>;
-  const paused = { at: 100, seq: 5, before: 1 };
+  const frames = new Frames();
+  frames.set([2, 6].map((seq) => ({ seq, at: 100, u: seq, k: 0, end: 0 })));
   const listed: Left<unknown>[] = [];
-  l.outgoing(50, paused, (e) => listed.push(e));
-  expect(listed).toEqual(entries.slice(0, 4));
+  l.outgoing(2, frames, (e) => listed.push(e));
+  expect(listed).toEqual([entries[0], entries[2], entries[3]]);
   const out: Left<unknown>[] = [];
-  let fail = true;
-  const collect = (e: Left<unknown>) => {
-    if (fail && e === entries[2]) throw new Error('paging failed');
-    out.push(e);
-  };
-  expect(() => l.expire(50, collect, paused)).toThrow('paging failed');
-  expect(l.all()).toEqual(entries.slice(2));
-  expect(l.of(a)).toEqual([entries[3]]);
-  expect(l.of(b)).toEqual([entries[2], entries[4]]);
-  fail = false;
-  l.expire(50, collect, paused);
+  const collect = (e: Left<unknown>) => out.push(e);
+  expect(() =>
+    l.expire(
+      2,
+      (entry) => {
+        if (entry === entries[3]) throw new Error('paging failed');
+        collect(entry);
+      },
+      frames,
+    ),
+  ).toThrow('paging failed');
+  expect(l.all()).toEqual([entries[1], entries[3], entries[4]]);
+  expect(l.of(a)).toEqual([entries[1], entries[3]]);
+  expect(l.of(b)).toEqual([entries[4]]);
+  l.expire(2, collect, frames);
   expect(out).toEqual(listed);
-  expect(l.all()).toEqual([entries[4]]);
+  expect(l.all()).toEqual([entries[1], entries[4]]);
 });

@@ -112,6 +112,35 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Keep mix wake listeners quiet when reverse playback restores a dropped mix during sync.
 
 - Keep an empty paused transport awake while a recorded call still needs a frame.
+- Rewinding a subject drops rest intervals from the abandoned branch.
+
+- A subject dropped during a long pause can still be restored from an earlier retained frame, even when its drop frame has expired.
+
+- Preparing stored history fetches scoped host changes between the subject checkpoint and the requested time.
+
+- Archived announcements made after a same-frame mix drop stay withdrawn when seeking back before the drop.
+
+- Unchanged `ImageData` host inputs compare by their pixel values and image metadata.
+
+- `checkDriver` detects changes to built-in output values and shared references, including within a growing log.
+
+- History journals keep the values readable by retained numbered frames, archive values removed inside a pause, and coalesce repeated writes and snapshots in a standing frame.
+
+- Restoring an archive keeps send counts and input records with the subject life that recorded them.
+
+- Projecting a frame keeps subject-only host refreshes separate from the mix-wide host fields.
+
+- Repeated rewinds reclassify pending subject records by their meeting frame, and consumed records can be collected immediately.
+
+- Prepared history uses the latest archived row when paging replaces a record in the same frame.
+
+- Paging keeps the next beat a waiting voice can hear after another mix leaves its transport.
+
+- History waits for the host clock to reach an announcement before archiving its time.
+
+- Restoring archived history fills gaps between snapshots still held in memory.
+
+- In-memory history preserves callable replacement values in snapshots and captured bases.
 
 - Custom marks reached after a backward start keep their first forward crossing through later reversals and clock compaction. An owner’s direction counts toward the child’s opening direction.
 

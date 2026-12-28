@@ -1,7 +1,7 @@
 import { childTimeFor } from '../../values/motion/easing/remap.js';
 import { packBatchesAfter } from '../fold/step-batches.js';
 import { scoreTouched } from '../marks/scored.js';
-import { clone, cloneApart } from '../mix/debug/clone.js';
+import { clone, cloneApart, copySample } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { BandMark, Snap, Subject } from '../subject/subject.js';
 import { elapsedWith } from '../time/clock.js';
@@ -18,8 +18,8 @@ import { watchLeavings } from './leave-expiry.js';
 import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
 import { beforeRead, type Cut, within } from './seek/cut.js';
-import { Leavings, type Paused } from './seek/leavings.js';
-import { last, lastIndex } from './sorted.js';
+import { Leavings } from './seek/leavings.js';
+import { last } from './sorted.js';
 import { placeOn } from './tape/stagger-branches.js';
 
 /**
@@ -49,35 +49,6 @@ export function controlsAt(log: readonly Controls[], cut: Cut): Controls {
   return lastWithin(log, cut) ?? (log[0] as Controls);
 }
 
-/** Deep equality over plain data, for telling whether a host field changed. */
-export function same(a: unknown, b: unknown): boolean {
-  return equal(a, b);
-}
-
-function equal(a: unknown, b: unknown, pairs?: Map<object, Set<object>>): boolean {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) ? !Array.isArray(b) || a.length !== b.length : Array.isArray(b))
-    return false;
-  const ka = Object.keys(a);
-  if (ka.length !== Object.keys(b).length) return false;
-  pairs ??= new Map();
-  let seen = pairs.get(a);
-  if (seen?.has(b)) return true;
-  if (seen === undefined) {
-    seen = new Set();
-    pairs.set(a, seen);
-  }
-  seen.add(b);
-  for (const k of ka)
-    if (
-      !Object.prototype.propertyIsEnumerable.call(b, k) ||
-      !equal((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], pairs)
-    )
-      return false;
-  return true;
-}
-
 /** A voice's elapsed at an earlier mix time, by the controls it had then. */
 export function elapsedThen<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number): number {
   const log = voice.log;
@@ -104,41 +75,107 @@ export function noteControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const log = voice.log;
   if (log === null) return;
   voice.note(nowSoFar(mix), mix.transport.seq, beforeRead(mix));
-  const reach = mix.sampled - (mix.opts.history as { ms: number }).ms;
-  prunePaused(log, mix.sampledPause(), true);
-  let drop = past(log, reach);
-  while (drop > 0 && log[drop - 1]?.seq === log[drop]?.seq) drop--;
-  if (drop > 0) {
-    pageOut(mix, 'controls', voice.id, undefined, log.slice(0, drop), pagedControls, reach);
-    log.splice(0, drop);
-  }
+  // A move can still be walking the entries appended since the one it saw on entry.
+  if (mix.moving) return;
+  const latest = log[log.length - 1] as Controls;
+  let keep = log.length - 1;
+  while (keep > 0 && log[keep - 1]?.seq === latest.seq && log[keep - 1]?.sync === latest.sync)
+    keep--;
+  log[keep] = latest;
+  log.length = keep + 1;
+  const frames = mix.transport.frames;
+  if (!journalChanged(log, frames, true)) return;
+  const reach = mix.transport.memoryFrom();
+  trimJournal(
+    log,
+    frames,
+    (from, to) =>
+      pageOut(mix, 'controls', voice.id, undefined, log.slice(from, to), pagedControls, reach),
+    true,
+  );
 }
 
 const pagedControls = (c: Controls) => packControls(c);
 
-/** Lets go of unreadable frames within a pause, keeping the latest value that can seed a read. */
-function prunePaused<T extends { at: number; seq: number }>(
-  log: T[],
-  first: Paused | undefined,
-  wholeFrame = false,
-): void {
-  if (first === undefined) return;
-  const at = first.at;
-  const start = lastIndex(log, at, (e) => e.seq <= first.before) + 1;
-  const end = lastIndex(
-    log,
-    at,
-    (e) => (wholeFrame ? e.seq < first.seq : e.seq <= first.seq),
-    start,
-  );
-  if (end > start) log.splice(start, end - start);
+type JournalEntry = { seq: number; sync?: boolean };
+const sweptJournal = new WeakMap<object, { cuts: number; limit: number }>();
+
+function journalChanged(log: readonly JournalEntry[], frames: Frames, controls = false): boolean {
+  const first = frames.first;
+  if (first === undefined || log.length < 2) return false;
+  if ((log[0] as JournalEntry).seq < first.seq) {
+    let i = 1;
+    if (controls) while (log[i]?.seq === log[0]?.seq) i++;
+    const next = log[i];
+    if (next !== undefined && next.seq + (controls && !next.sync ? 1 : 0) <= first.seq) return true;
+  }
+  if (frames.cuts === 0) return false;
+  const swept = sweptJournal.get(log);
+  return swept?.cuts !== frames.cuts || log.length > swept.limit;
 }
 
-/** How many entries at the front of a list kept by time a read back to `reach` no longer needs. */
-function past<T extends { at: number }>(list: readonly T[], reach: number): number {
-  let n = 0;
-  while (n + 1 < list.length && (list[n + 1] as T).at <= reach) n++;
-  return n;
+/**
+ * Each frame group supplies the retained frames before its successor. A late control successor
+ * also leaves the previous group visible to its own frame's strict read.
+ */
+function trimJournal<T extends JournalEntry>(
+  log: T[],
+  frames: Frames,
+  archive: (from: number, to: number) => void,
+  controls = false,
+): void {
+  const first = frames.first?.seq ?? -Infinity;
+  let prefix = 0;
+  let next = 1;
+  while (next < log.length) {
+    const successor = log[next] as T;
+    if ((log[next - 1] as T).seq === successor.seq) {
+      next++;
+      continue;
+    }
+    if (successor.seq + (controls && !successor.sync ? 1 : 0) > first) break;
+    prefix = next++;
+  }
+  if (prefix > 0) {
+    archive(0, prefix);
+    if (prefix === 1) log.shift();
+    else log.splice(0, prefix);
+  }
+  if (frames.cuts === 0) return;
+  const swept = sweptJournal.get(log);
+  if (swept?.cuts === frames.cuts && log.length <= swept.limit) return;
+
+  // Work backwards so each removed range can be paged while all its successors are still known.
+  // Keep any adjacent discarded range together, including both phases of each control frame.
+  let end = log.length;
+  let removeTo = end;
+  let removeFrom = end;
+  while (end > 0) {
+    let from = end - 1;
+    const seq = (log[from] as T).seq;
+    while (from > 0 && (log[from - 1] as T).seq === seq) from--;
+    const successor = log[end];
+    if (
+      successor !== undefined &&
+      !frames.landsBetween(
+        Math.max(first, seq),
+        successor.seq + (controls && !successor.sync ? 1 : 0),
+      )
+    ) {
+      if (removeFrom === removeTo) removeTo = end;
+      removeFrom = from;
+    } else if (removeFrom < removeTo) {
+      archive(removeFrom, removeTo);
+      log.splice(removeFrom, removeTo - removeFrom);
+      removeFrom = removeTo;
+    }
+    end = from;
+  }
+  if (removeFrom < removeTo) {
+    archive(removeFrom, removeTo);
+    log.splice(removeFrom, removeTo - removeFrom);
+  }
+  sweptJournal.set(log, { cuts: frames.cuts, limit: Math.max(log.length * 2, 64) });
 }
 
 /**
@@ -232,8 +269,8 @@ export function copyHeld<I, O>(
     seeks: h.seeks,
     rebuilt: h.rebuilt,
     copied: h.copied,
-    base: h.base === undefined ? undefined : clone(h.base),
-    slope: h.slope === undefined ? undefined : clone(h.slope),
+    base: h.base === undefined ? undefined : (copySample(h.base) as typeof h.base),
+    slope: h.slope === undefined ? undefined : (copySample(h.slope) as typeof h.slope),
     keyLeaving: undefined,
     kept,
     unkept,
@@ -307,8 +344,8 @@ export function copyHeldInto<I, O>(
   into.ticks = h.ticks;
   into.rebuilt = h.rebuilt;
   into.copied = h.copied;
-  into.base = h.base === undefined ? undefined : clone(h.base);
-  into.slope = h.slope === undefined ? undefined : clone(h.slope);
+  into.base = h.base === undefined ? undefined : (copySample(h.base) as typeof h.base);
+  into.slope = h.slope === undefined ? undefined : (copySample(h.slope) as typeof h.slope);
   into.keyLeaving = undefined;
   const { kept, unkept } = keepsOf(h);
   into.kept = kept;
@@ -360,18 +397,24 @@ export function recordHost<I, O>(mix: Mixer<I, O>, subject: I, now: number): voi
   const seq = mix.transport.seq;
   const reach = now - (mix.opts.history as { ms: number }).ms;
   pruneHostTouches(mix, reach);
-  let refreshed: Record<string, unknown> | undefined;
-  if (mix.hostTouches.size > 0) recordHostTouch(mix, subject, () => (refreshed = hostFields(mix)));
-  if (mix.hostRead !== seq) {
-    logHost(log, now, seq, refreshed ?? hostFields(mix));
+  const scoped = mix.hostTouches.size > 0 && recordHostTouch(mix, subject, () => hostFields(mix));
+  if (!scoped && mix.hostRead !== seq) {
+    logHost(log, now, seq, hostFields(mix));
     mix.hostRead = seq;
   }
-  prunePaused(log, mix.sampledPause(now));
-  const drop = past(log, reach);
-  if (drop > 0) {
-    pageOut(mix, 'host', undefined, undefined, log.slice(0, drop), packLogged, reach);
-    log.splice(0, drop);
-  }
+  const frames = mix.transport.frames;
+  if (journalChanged(log, frames))
+    trimJournal(log, frames, (from, to) =>
+      pageOut(
+        mix,
+        'host',
+        undefined,
+        undefined,
+        log.slice(from, to),
+        packLogged,
+        mix.transport.memoryFrom(),
+      ),
+    );
 }
 
 function hostFields<I, O>(mix: Mixer<I, O>): Record<string, unknown> {
@@ -398,22 +441,20 @@ export function recordInput<I, O>(
   const seq = mix.transport.seq;
   if (prev?.seq === seq) prev.value = value;
   else if (prev?.value !== value) inputs.push({ at: mix.sampled, seq, value });
-  prunePaused(inputs, mix.sampledPause());
-  const reach = mix.sampled - history.ms;
-  const drop = past(inputs, reach);
-  if (drop > 0) {
-    pageOut(
-      mix,
-      'input',
-      voice.id,
-      mix.keys?.key(subject),
-      inputs.slice(0, drop),
-      (e) => e.value,
-      reach,
-      held.lifeOrder,
+  const frames = mix.transport.frames;
+  if (journalChanged(inputs, frames))
+    trimJournal(inputs, frames, (from, to) =>
+      pageOut(
+        mix,
+        'input',
+        voice.id,
+        mix.keys?.key(subject),
+        inputs.slice(from, to),
+        (e) => e.value,
+        mix.transport.memoryFrom(),
+        held.lifeOrder,
+      ),
     );
-    inputs.splice(0, drop);
-  }
 }
 
 /**
@@ -438,22 +479,20 @@ export function recordBands<I, O>(
     prev.bands = bands;
     prev.role = kept;
   } else log.push({ at: mix.sampled, seq, bands, role: kept });
-  prunePaused(log, mix.sampledPause());
-  const reach = mix.sampled - history.ms;
-  const drop = past(log, reach);
-  if (drop > 0) {
-    pageOut(
-      mix,
-      'band',
-      (held.voice as Voice<I, O>).id,
-      mix.keys?.key(subject),
-      log.slice(0, drop),
-      (e) => [e.bands && Array.from(e.bands), e.role && Array.from(e.role)],
-      reach,
-      held.lifeOrder,
+  const frames = mix.transport.frames;
+  if (journalChanged(log, frames))
+    trimJournal(log, frames, (from, to) =>
+      pageOut(
+        mix,
+        'band',
+        (held.voice as Voice<I, O>).id,
+        mix.keys?.key(subject),
+        log.slice(from, to),
+        (e) => [e.bands && Array.from(e.bands), e.role && Array.from(e.role)],
+        mix.transport.memoryFrom(),
+        held.lifeOrder,
+      ),
     );
-    log.splice(0, drop);
-  }
 }
 
 /** The role band state a role's first member last kept, under `history`; undefined for none. */
@@ -498,7 +537,7 @@ function snapOf<I, O>(
   copied.seeks = held.seeks;
   // A sampler may have already advanced kept state to produce this delta.
   if (held.kept !== null && held.delta !== null) {
-    copied.delta = clone(held.delta);
+    copied.delta = copySample(held.delta) as typeof held.delta;
     copied.deltaWeight = held.deltaWeight;
     copied.steppedFrom = held.steppedFrom;
   }
@@ -528,33 +567,19 @@ export function remember<I, O>(
   held.snaps = snaps;
   const prev = snaps[snaps.length - 1];
   if (prev !== undefined && mix.sampled - prev.at < apart(history)) return;
-  // What falls out is the same before the push as after it, since the copy pushed is newer.
-  const reach = mix.sampled - history.ms;
-  const n = past(snaps, reach);
-  // Keep the last snapshot before the oldest retained paused frame as its seed. Snapshots at
-  // earlier mix times can still be read, even after numbered frames at this mix time expire.
-  // Only snapshots at the frame's time or later can go, so most calls skip the search.
-  const top = snaps[snaps.length - 1];
-  const first = top !== undefined && top.at >= mix.sampled ? mix.sampledPause() : undefined;
-  const start =
-    first === undefined
-      ? n
-      : Math.max(n, lastIndex(snaps, first.at, (e) => e.seq <= first.before) + 1);
-  const end =
-    first === undefined ? start : lastIndex(snaps, first.at, (e) => e.seq < first.seq, start);
-  if (end > start) {
-    if (mix.transport.pager !== null) pageSnaps(mix, voice, subject, held, start, end, reach);
-    snaps.splice(start, end - start);
-  }
+  const frames = mix.transport.frames;
   let gone: Snap<unknown> | undefined;
-  if (n > 0) {
-    if (mix.transport.pager !== null) pageSnaps(mix, voice, subject, held, 0, n, reach);
-    gone = reusable(snaps, n);
-    // `shift` moves the list's start where `splice` copies what it keeps and allocates what it cuts.
-    if (n === 1) snaps.shift();
-    else snaps.splice(0, n);
-  }
-  snaps.push(snapOf(mix, voice, held, gone));
+  if (journalChanged(snaps, frames))
+    trimJournal(snaps, frames, (from, to) => {
+      if (mix.transport.pager !== null)
+        pageSnaps(mix, voice, subject, held, from, to, mix.transport.memoryFrom());
+      gone ??= reusable(snaps, to, from);
+    });
+  if (prev?.seq === mix.transport.seq) {
+    const index = snaps.length - 1;
+    const spare = prev.shared ? gone : reusable(snaps, snaps.length, index);
+    snaps[index] = snapOf(mix, voice, held, spare);
+  } else snaps.push(snapOf(mix, voice, held, gone));
 }
 
 /** Pages a record's copies from `start` to before `end`, each with the reads made up to the next. */
@@ -587,8 +612,12 @@ function pageSnaps<I, O>(
 }
 
 /** The first of a list's first `n` copies no other record's list holds, made ready to be written over. */
-function reusable(snaps: readonly Snap<unknown>[], n: number): Snap<unknown> | undefined {
-  for (let i = 0; i < n; i++) {
+function reusable(
+  snaps: readonly Snap<unknown>[],
+  n: number,
+  start = 0,
+): Snap<unknown> | undefined {
+  for (let i = start; i < n; i++) {
     const snap = snaps[i] as Snap<unknown>;
     if (snap.shared) continue;
     snap.ahead = undefined;

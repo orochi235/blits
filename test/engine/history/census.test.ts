@@ -11,6 +11,7 @@ import {
   voiceFields,
 } from '../../../src/engine/history/census.js';
 import { Store } from '../../../src/engine/history/seek/store.js';
+import { projectStopped } from '../../../src/engine/history/tape/project.js';
 import { Lanes } from '../../../src/engine/lanes/lanes.js';
 import { Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { gridRevision, sampleOf } from '../../../src/engine/time/grid.js';
@@ -19,6 +20,7 @@ import { Voice } from '../../../src/engine/voice/voice.js';
 import type { Mix, MixOptions } from '../../../src/types.js';
 import { Motions } from '../../../src/values/motion/motions.js';
 import { patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
 import {
   type AnyMixer,
   type AnyVoice,
@@ -478,6 +480,20 @@ describe('what the census says nothing reads', () => {
   const clear = (o: object, names: readonly string[], blank: State) => {
     for (const k of names) state(o)[k] = blank[k];
   };
+  it('keeps a pending projection available to a later drop after clearing scratch', () => {
+    const want = scene({ lanes: false });
+    const have = scene({ lanes: false });
+    want.until(LATER);
+    have.until(LATER);
+    const expected = want.m.project(BACK);
+    const pending = have.m.project(BACK);
+    expect(have.t.outstanding).not.toBeNull();
+    clear(have.t, holds(transportFields, 'scratch'), blankTransport());
+    expect(have.t.outstanding).not.toBeNull();
+    have.m.drop(parts[0] as Part);
+    expect(pending.probe(parts[0] as Part)).toEqual(expected.probe(parts[0] as Part));
+  });
+
   it('keeps the wake scheduled by a seek into sleep', async () => {
     const play = async (clearStale: boolean) => {
       const make = smalls.find((make) => make().name === 'woken') as () => Small;
@@ -721,7 +737,13 @@ describe('a projection’s copy takes of each field what the census says', () =>
         const after = takeAll(s);
         const moved = (fields: Fields, was: Taken, now: Taken, name: string) =>
           Object.keys(fields)
-            .filter((k) => fields[k]?.back !== 'scratch' && was.get(k)?.says !== now.get(k)?.says)
+            .filter(
+              (k) =>
+                // Making the projection registers it on the live transport.
+                !(name === 'transport' && k === 'outstanding') &&
+                fields[k]?.back !== 'scratch' &&
+                was.get(k)?.says !== now.get(k)?.says,
+            )
             .map((k) => `${name}.${k}: ${was.get(k)?.says} → ${now.get(k)?.says}`.slice(0, 400));
         expect([
           ...moved(mixFields, before.mix, after.mix, 'mix'),
@@ -731,4 +753,23 @@ describe('a projection’s copy takes of each field what the census says', () =>
           ),
         ]).toEqual([]);
       });
+});
+
+it('shares a stopped clock’s announcement filters with its projection', () => {
+  const t = transport({ history: { ...past, store: memoryStore() } });
+  const joined = mix<Part, Pose>(K, { name: 'unlike', transport: t });
+  joined.cue({ patch: lasting, role: 'lead' });
+  t.sync(0);
+  t.drop(joined);
+  const m = joined as AnyMixer;
+  expect(m.clock.heard).not.toBeNull();
+  expect(m.clock.stored).not.toBeNull();
+  const join = vi.spyOn(Transport.prototype, 'join');
+  projectStopped(m, { role: 'lead' });
+  const copied = join.mock.calls.find(([on]) => on.name === m.name)?.[0];
+  expect(copied).toBeDefined();
+  for (const field of ['heard', 'stored'] as const) {
+    const want = transportFields[field]?.copy === 'share' ? m.clock[field] : null;
+    expect(copied?.transport[field]).toBe(want);
+  }
 });

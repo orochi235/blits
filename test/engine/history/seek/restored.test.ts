@@ -8,6 +8,7 @@ import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { wholeRecord } from '../../../../src/engine/voice/records/record.js';
 import type { MixOptions } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
+import { memoryStore } from '../../../store.js';
 
 interface Pose {
   x: number;
@@ -444,3 +445,84 @@ describe('records a seek takes back that nothing asks for again', () => {
     expect(asked).toBe(before);
   });
 });
+
+it.each([{}, 'a'])('reclassifies a pending record for %j on the next rewind', (subject) => {
+  for (const reaches of [false, true]) {
+    const records = new Restored<object | string>(
+      new Store(),
+      (_key, held) => held,
+      (held) => held,
+      () => true,
+    );
+    const left = new Leavings<object | string>();
+    const held = wholeRecord(null, reaches, undefined);
+    held.metSeq = 2;
+    left.push({ subject, at: 40, seq: 4, sync: true, held, ramp: null, parted: null });
+    records.back(30, { seq: 3, strict: false }, left);
+    expect(records.back(10, { seq: 1, strict: false }, null)).toBe(reaches);
+    if (reaches) expect(records.expire(41)).toBe(false);
+    expect(records.get(subject)).toBeUndefined();
+  }
+});
+
+it('releases a consumed pending value-key record without another rewind', async () => {
+  const records = new Restored<string>(
+    new Store(),
+    (_key, held) => held,
+    () => undefined,
+    () => true,
+  );
+  const consumed = () => {
+    const left = new Leavings<string>();
+    const held = wholeRecord(null, true, {});
+    held.metSeq = 1;
+    left.push({ subject: 'a', at: 40, seq: 4, sync: true, held, ramp: null, parted: null });
+    records.back(30, { seq: 3, strict: false }, left);
+    records.delete('a');
+    return new WeakRef(held);
+  };
+  const old = consumed();
+  for (let i = 0; i < 3; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    globalThis.gc?.();
+  }
+  expect(old.deref()).toBeUndefined();
+});
+
+it.each([false, true])(
+  'restores a pre-pause subject after its drop frame expires, with store: %s',
+  (paged) => {
+    const settings = {
+      ms: 100,
+      every: 0,
+      tape,
+      ...(paged ? { store: memoryStore() } : {}),
+    };
+    const m = mix<Part, Pose>(K, { history: settings, keyOf: (subject) => subject.id });
+    const subject = { id: 'before-pause' };
+    const key = {};
+    let started = 0;
+    m.cue({
+      patch: patch<Part, Pose>(
+        0,
+        (_phase, _subject, st) => ({
+          x: st.keep(key, () => ({ n: ++started })).n,
+        }),
+        { writes: ['x'] },
+      ),
+    });
+    m.sync(0);
+    m.sync(50);
+    expect(m.probe(subject).x).toBe(1);
+    const frame = m.seq;
+    m.sync(60);
+    m.rate = 0;
+    m.sync(61);
+    m.drop(subject);
+    for (let host = 62; host <= 400; host++) m.sync(host);
+    expect(m.project({ frame }).probe(subject).x).toBe(1);
+    m.seek({ frame });
+    expect(m.probe(subject).x).toBe(1);
+    expect(started).toBe(1);
+  },
+);

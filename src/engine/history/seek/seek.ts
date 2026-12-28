@@ -56,6 +56,24 @@ import { type Moment, Restored } from './restored.js';
 import { Store } from './store.js';
 
 /**
+ * A spell still open at the cut becomes the current rest. Its recorded end and spells wholly
+ * after the cut belong to the discarded branch.
+ */
+function restoreRest(
+  h: Subject<unknown>,
+  restedAt: number,
+  restedSeq: number,
+  rests: Subject<unknown>['rests'],
+  at: Moment,
+): void {
+  restedBy(h, restedAt, restedSeq, rests, at.t, at.seq, false);
+  if (rests === undefined) return;
+  let keep = rests.length;
+  while (keep > 0 && (rests[keep - 1]?.[2] ?? -Infinity) > at.seq) keep--;
+  if (keep !== rests.length) h.rests = keep === 0 ? undefined : rests.slice(0, keep);
+}
+
+/**
  * A voice's record of one subject as it stood at mix time `t`, from the latest copy kept by then;
  * undefined for a stateful record first made after `t`, which is met afresh. A stateless record
  * holds nothing that moves with time, so it is copied whenever it was made, its `target` and
@@ -83,7 +101,7 @@ function restore<I, O>(
     // stands for every subject a voice does not reach, so that one is copied.
     const h = mine && live.reaches ? unread(live) : copyHeld(voice, live);
     if (h.stepped > t) h.stepped = h.since > t && !voice.freezesBefore ? h.since : t;
-    restedBy(h, live.restedAt, live.restedSeq, live.rests, t, at.seq, false);
+    restoreRest(h, live.restedAt, live.restedSeq, live.rests, at);
     h.weight = 0;
     h.inputs = inputs;
     bandsAt(h, bandLog, at.seq);
@@ -125,7 +143,7 @@ function restore<I, O>(
     h.restored = restored;
   } else h = copyHeld(voice, snap.held, true);
   h.weight = 0;
-  restedBy(h, restedAt, restedSeq, rests, t, at.seq, false);
+  restoreRest(h, restedAt, restedSeq, rests, at);
   if (snap.at < t) h.copied = true;
   const kept = i + 1;
   // The record replaced is let go, so its list is cut where it stands.
@@ -553,7 +571,11 @@ function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, u
     a.seq < seq || (a.seq === seq && (stopped === undefined || stopped.knew(a.order)));
   transport.undrop(seq, t === frame.at);
   // What history kept after the frame is let go; the tape holds the calls that made it.
-  transport.announced = transport.announced.filter(stays);
+  transport.announced = transport.announced.filter((mark) => {
+    const kept = stays(mark);
+    if (!kept && mark.seq === seq) transport.pager?.withdrawn.set(mark.order, seq);
+    return kept;
+  });
   unfixAhead(transport.announced, u);
   transport.frames.set(transport.frames.all().filter((f) => f.seq <= seq));
   if (transport.pacedSeq > seq) {

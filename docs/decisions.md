@@ -1271,3 +1271,15 @@ A grouped negative rate or ramp on a mix steers the host drive during the live c
 ### Clock queries during a replayed rebase
 
 The outstanding recorded gap holds the pace at the current position. Future queries spend the gap before advancing the pace, and future crossings include it. A host rebase discards its own elapsed time and leaves the recorded gap to later syncs. Announcements take host timestamps, and their mix-time queries use the held pace at those timestamps.
+
+### The engine keeps the same-frame cut for archived announcements
+
+A seek to a mix drop rewinds to before the drop. An announcement made later in that frame leaves the live clock and stays out of prepared history. The engine filters its archived row by announcement order and frame. Stores keep their frame-based cut API.
+
+### Preparing scoped host reads includes the checkpoint interval
+
+A store may return just the most recent scoped host record at the requested time. When an older subject checkpoint can seed the read, preparation also loads from the checkpoint to capture the intermediate changes. The request still covers the same target time, and stores keep the same load contract.
+
+### Subject leavings follow retained frames
+
+A leaving stays while a retained frame can restore the life it ended. This includes an earlier frame across a paused gap, and the leaving’s own frame when its read came first. The frame sequence also gives an expiry order when changing grids moves the sampled time backward.

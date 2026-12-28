@@ -1,7 +1,7 @@
 import type { HistoryOptions, TapeMaker } from '../../../types/history.js';
 import type { Mix } from '../../../types/mix.js';
 import type { Transport } from '../../../types/transport.js';
-import { same } from '../../history/history.js';
+import { sameOutput } from '../../history/host-equal.js';
 import { mix } from '../mixer.js';
 import { seeksAgain } from './driver-replay.js';
 import { collect, FRAME, framesOf, historySpan, run, type Stood } from './driver-run.js';
@@ -181,7 +181,7 @@ function checks(scene: DriverScene): string[] {
   ) => {
     for (const f of played) {
       const got = play(f);
-      if (expected !== undefined && !same(got, expected(f))) {
+      if (expected !== undefined && !sameOutput(got, expected(f))) {
         const [ours, theirs] = apart(got, expected(f));
         return `${ours} at frame ${f}, where ${theirs}`;
       }
@@ -215,7 +215,7 @@ function checks(scene: DriverScene): string[] {
         still = got;
         continue;
       }
-      if (!same(got, still)) {
+      if (!sameOutput(got, still)) {
         const [now, before] = apart(got, still);
         problems.push(`at rate 0 it puts out ${now}, ${f - from + 1} frames after ${before}`);
         break;

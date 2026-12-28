@@ -1,5 +1,5 @@
 import type { Left, Subject } from '../../subject/subject.js';
-import { lastIndex } from '../sorted.js';
+import type { Frames } from '../frames.js';
 import { type Cut, within } from './cut.js';
 import { Store } from './store.js';
 
@@ -39,53 +39,75 @@ export class Leavings<I> {
     else own.push(e);
   }
 
-  /** Where the entries that left before `reach` end: they are at the front, in the order they left. */
-  private timedTo(reach: number): number {
-    const list = this.list;
+  private sweptCuts = 0;
+
+  private front(first: number): number {
     let end = this.head;
-    while (end < list.length && !((list[end] as Left<I>).at >= reach)) end++;
+    while (end < this.list.length && !((this.list[end] as Left<I>).seq >= first)) end++;
     return end;
   }
 
-  /** Where, from `head` on, those that left at `paused.at` begin. */
-  private pausedFrom(paused: Paused, head: number): number {
-    return Math.max(head, lastIndex(this.list, paused.at, (e) => e.seq <= paused.before, head) + 1);
-  }
-
-  /** Whether the entry at `i` left at `paused.at`, in a frame before the oldest still held there. */
-  private pausedOut(paused: Paused, i: number): boolean {
-    const e = this.list[i];
-    return e !== undefined && passedPaused(paused, e.at, e.seq);
+  /** Finds entries whose entire readable lifetime is in gaps between retained frames. */
+  private holes(first: number, head: number, frames: Frames): Set<Left<I>> | undefined {
+    if (frames.cuts === this.sweptCuts) return undefined;
+    const previous = new Map<I, number>();
+    let holes: Set<Left<I>> | undefined;
+    for (let i = head; i < this.list.length; i++) {
+      const e = this.list[i] as Left<I>;
+      const met = e.held?.metSeq;
+      const prior = previous.get(e.subject) ?? first;
+      previous.set(e.subject, e.seq);
+      if (
+        met === undefined ||
+        !Number.isFinite(met) ||
+        met < 0 ||
+        frames.landsBetween(Math.max(first, met, prior), e.seq + 1)
+      )
+        continue;
+      holes ??= new Set();
+      holes.add(e);
+    }
+    return holes;
   }
 
   /** Visits the records that are about to expire, without changing the live lists. */
-  outgoing(reach: number, paused: Paused | undefined, out: (e: Left<I>) => void): void {
-    const head = this.timedTo(reach);
+  outgoing(first: number, frames: Frames, out: (e: Left<I>) => void): void {
+    const head = this.front(first);
     for (let i = this.head; i < head; i++) out(this.list[i] as Left<I>);
-    if (paused === undefined) return;
-    for (let i = this.pausedFrom(paused, head); this.pausedOut(paused, i); i++)
-      out(this.list[i] as Left<I>);
+    const holes = this.holes(first, head, frames);
+    if (holes !== undefined) for (const e of holes) out(e);
   }
 
   /**
-   * Lets go of what `outgoing` visits, handing each to `out` first. One `out` throws at stays, with
-   * those after it.
+   * Lets go of what `outgoing` visits, handing each to `out` first. One `out` throws at stays,
+   * with those after it.
    */
-  expire(reach: number, out: ((e: Left<I>) => void) | null = null, paused?: Paused): void {
+  expire(first: number, out: ((e: Left<I>) => void) | null = null, frames?: Frames): void {
     const list = this.list;
-    const head = this.timedTo(reach);
+    const head = this.front(first);
     while (this.head < head) {
       this.release(list[this.head] as Left<I>, out);
       this.head++;
     }
-    if (paused !== undefined) {
-      const from = this.pausedFrom(paused, head);
-      let end = from;
-      try {
-        for (; this.pausedOut(paused, end); end++) this.release(list[end] as Left<I>, out);
-      } finally {
-        if (end > from) list.splice(from, end - from);
+    if (frames !== undefined && frames.cuts !== this.sweptCuts) {
+      const holes = this.holes(first, head, frames);
+      if (holes !== undefined) {
+        let read = head;
+        let write = head;
+        try {
+          for (; read < list.length; read++) {
+            const e = list[read] as Left<I>;
+            if (holes.has(e)) this.release(e, out);
+            else list[write++] = e;
+          }
+        } finally {
+          if (write < read) {
+            list.copyWithin(write, read);
+            list.length -= read - write;
+          }
+        }
       }
+      this.sweptCuts = frames.cuts;
     }
     if (head >= 32 && head * 2 >= list.length) {
       this.list = list.slice(head);

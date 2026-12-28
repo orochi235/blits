@@ -428,9 +428,8 @@ it('lists a life once in a frame’s sent row however often a seek has it page a
   expect(row?.data).toMatchObject({ lives: [{}, {}] });
 });
 
-it('keeps a life’s count in a shared row a store gave back without that life’s leaving', async () => {
-  const disk = memoryStore();
-  const store = {
+function minimumStore(disk: ReturnType<typeof memoryStore>) {
+  return {
     ...disk,
     // The least a store may load: each key's latest records by `t`, and all after it.
     async load(t: number) {
@@ -442,6 +441,11 @@ it('keeps a life’s count in a shared row a store gave back without that life�
       return rows.filter((r) => r.at > t || r.at === latest.get(key(r)));
     },
   };
+}
+
+it('keeps a life’s count in a shared row a store gave back without that life’s leaving', async () => {
+  const disk = memoryStore();
+  const store = minimumStore(disk);
   const m = mix<string, { x: number }>(K, {
     history: { ms: 30, every: 0, tape, store },
     stepMs: 10,
@@ -462,4 +466,48 @@ it('keeps a life’s count in a shared row a store gave back without that life�
   m.seek(60);
   m.sync(250);
   expect(row()?.data).toMatchObject({ lives: [{}, {}] });
+});
+
+it('does not attach rows from an absent archived subject life to its next leaving', async () => {
+  const disk = memoryStore();
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store: minimumStore(disk) },
+    stepMs: 10,
+  }) as Mixer<string, { x: number }>;
+  let sending = true;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, { n: number }>(
+      1000,
+      (_phase, _subject, st) => ({ x: st.state.n }),
+      {
+        writes: ['x'],
+        state: () => ({ n: 0 }),
+        pack: (state) => state.n,
+        unpack: (data) => ({ n: data as number }),
+        step: (state, _dt, _subject, setting) => {
+          if (sending) setting.send(++state.n);
+        },
+      },
+    ),
+  });
+  m.sync(50);
+  m.probe('a');
+  m.drop('a');
+  sending = false;
+  m.sync(55);
+  m.probe('a');
+  m.sync(60);
+  m.drop('a');
+  m.sync(150);
+  const sent = [...disk.held.values()].find((r) => r.stream === 'sent');
+  expect(sent?.data).toMatchObject({ order: expect.any(Number) });
+  if (sent === undefined) throw new Error('missing archived sends');
+  disk.page([{ ...sent, stream: 'input', data: { ...(sent.data as object), value: 0.5 } }]);
+  await m.prepare(60);
+  expect(cover(m.transport, 60)).toBe(true);
+  const record = m.cued[0]?.left?.of('a').at(-1)?.held;
+  expect(record).toBeDefined();
+  expect(record?.inputs).toBeUndefined();
+  expect(record && m.sends?.get(record)).toBeUndefined();
 });

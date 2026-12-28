@@ -97,9 +97,14 @@ describe('historyMs', () => {
     m.cue({ patch: count });
     const shown = play(t, m, 800);
     t.historyMs = 5000;
-    const paged = store.held.size;
+    const paged = new Set(store.held.keys());
     shown.push(...play(t, m, 1600));
-    expect(store.held.size).toBe(paged);
+    // The frames before 640 had left by the raise, so the copy at 576 that only they could read
+    // follows at the next copy. Nothing a frame still in memory reads goes.
+    const late = [...store.held].filter(([key]) => !paged.has(key)).map(([, r]) => r);
+    expect(late.map((r) => [r.stream, r.at])).toEqual([['snap', 576]]);
+    for (const i of [40, 45, 99]) expect(m.project(i * 16).probe(a).x).toBe(shown[i]);
+    expect(store.loads).toBe(0);
     t.seek(800);
     expect(m.probe(a).x).toBeCloseTo(shown[50] as number, 9);
     await t.prepare(160);

@@ -1,9 +1,10 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
-import { HistoryMiss } from '../../../src/engine/history/paging.js';
+import { HistoryMiss, page } from '../../../src/engine/history/paging.js';
 import { projectAll } from '../../../src/engine/history/tape/project.js';
 import { cover } from '../../../src/engine/history/unpage.js';
+import { before } from '../../../src/engine/history/unpage-voice.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { slew } from '../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
@@ -12,7 +13,7 @@ import { outTarget } from '../../../src/engine/time/place.js';
 import { markAt } from '../../../src/engine/time/transport/pace.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
-import type { Handle, HistoryOptions, Mix, MixOptions, Patch } from '../../../src/types.js';
+import type { Handle, HistoryOptions, Mix, MixOptions, Paged, Patch } from '../../../src/types.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 import { memoryStore } from '../../store.js';
@@ -410,6 +411,21 @@ describe('history with a store', () => {
     await run.m.prepare(704);
     run.m.seek(704);
     expect(probes(run.m)).toEqual(again.get(704));
+  });
+
+  it('does not archive an unreached mark when a reversing ramp predicts an old time', () => {
+    const store = memoryStore();
+    const m = mix<string, P>(K, { history: { ms: 100, tape, store } });
+    m.sync(1000);
+    m.announce('beat', { at: 1500 });
+    m.call('reverse', () => m.ramp(-1, 200));
+    m.sync(1010);
+    expect([...store.held.values()].filter((r) => r.stream === 'mark')).toEqual([]);
+    m.rate = 1;
+    m.sync(1500);
+    m.sync(1700);
+    const saved = [...store.held.values()].find((r) => r.stream === 'mark');
+    expect(saved?.at).toBeCloseTo(1499.5);
   });
 
   it('finds a paged mark after a seek back to before a later one, announced behind memory, displaced it', () => {
@@ -901,3 +917,115 @@ describe('a store written before a span child kept what its `earliest` had answe
         }
       });
 });
+
+describe('restoring archived journal entries', () => {
+  it('fills gaps between resident frames and keeps all resident entries at a shared frame', () => {
+    const loaded = [
+      { seq: 2, value: 'old archive' },
+      { seq: 2, value: 'latest archive' },
+      { seq: 3, value: 'overlap' },
+    ];
+    const held = [
+      { seq: 1, value: 'seed' },
+      { seq: 3, value: 'early' },
+      { seq: 3, value: 'late' },
+    ];
+    expect(before(loaded, held)).toEqual([held[0], loaded[1], held[1], held[2]]);
+  });
+});
+
+it.each([true, false])(
+  'retains the next beat when a competing mix drops before paging: %s',
+  (early) => {
+    const t = transport({ history: { ms: 20, tape, store: memoryStore() } });
+    const m = mix<string, P>(K, { name: 'listener', grid: 200, transport: t });
+    const other = mix<string, P>(K, { name: 'other', transport: t });
+    t.sync(0);
+    t.sync(200);
+    for (const at of [190, 250, 350]) m.announce('beat', { at, score: 's' });
+    other.announce('beat', { at: 230, score: 's' });
+    t.sync(220);
+    m.cue({
+      patch: ramp(1000),
+      anchor: { start: { after: { name: 'beat', score: 's', resolver: 'next' } } },
+    });
+    if (early) t.drop(other);
+    t.sync(380);
+    if (!early) t.drop(other);
+    t.sync(400);
+    expect(m.probe('a').x).toBe(15);
+  },
+);
+
+it('exposes only the latest row when a prepared frame is paged again', async () => {
+  const m = mix<string, P>(K, { history: { ms: 100, tape, store: memoryStore() } }) as Mixer<
+    string,
+    P
+  >;
+  m.sync(0);
+  m.sync(200);
+  const clock = m.transport;
+  const positive: Paged = {
+    mix: '',
+    stream: 'sent',
+    voice: 1,
+    subject: 'a',
+    at: 0,
+    seq: 1,
+    data: { n: 3 },
+  };
+  const mark: Paged = { mix: '', stream: 'mark', subject: 1, at: 0, seq: 1, data: { at: 5 } };
+  page(clock, [positive, mark], 100);
+  await m.prepare(0);
+  const reset = { ...positive, data: { reset: true } };
+  const timed = { ...mark, data: { at: 5, t: 2 } };
+  page(clock, [reset, timed], 100);
+  expect(
+    clock.pager?.loaded?.records.filter((r) => r.stream === 'sent' || r.stream === 'mark'),
+  ).toEqual([reset, timed]);
+});
+
+it.each([false, true])(
+  'keeps a same-frame announcement cut across an in-flight load: %s',
+  async (inFlight) => {
+    const disk = memoryStore();
+    let delayed = false;
+    let resume: (() => void) | undefined;
+    const store = {
+      ...disk,
+      async load(at: number) {
+        const snapshot = disk.load(at);
+        if (delayed)
+          await new Promise<void>((resolve) => {
+            resume = resolve;
+          });
+        return snapshot;
+      },
+    };
+    const t = transport({ history: { ms: 40, tape, store } });
+    const a = mix<string, P>(K, { name: 'remaining', transport: t }) as Mixer<string, P>;
+    const b = mix<string, P>(K, { name: 'dropped', transport: t });
+    t.sync(100);
+    t.sync(150);
+    const frame = a.seq;
+    t.announce('before', { at: 120, score: 'scene' });
+    t.drop(b);
+    t.announce('after', { at: 120, score: 'scene' });
+    t.sync(200);
+    t.sync(250);
+    const names = (rows: Iterable<{ stream: string; data: unknown }>) =>
+      [...rows].filter((r) => r.stream === 'mark').map((r) => (r.data as { name: string }).name);
+    expect(names(store.held.values())).toEqual(['before', 'after']);
+    await t.prepare({ frame });
+    delayed = inFlight;
+    const loading = inFlight ? t.prepare(120) : undefined;
+    t.seek({ frame });
+    expect(a.transport.announced.map((mark) => mark.name)).toEqual(['before']);
+    if (inFlight) {
+      expect(resume).toBeDefined();
+      resume?.();
+      await loading;
+    } else await t.prepare(120);
+    expect(names(a.transport.pager?.loaded?.records ?? [])).toEqual(['before']);
+  },
+);

@@ -1024,3 +1024,85 @@ it('copies an ordinary view from an output that has to use the fallback', () => 
   bytes[0] = 99;
   expect(held).toMatchObject({ bytes: { 0: 1, 1: 2 } });
 });
+
+it.each([
+  ['date', (n: number) => new Date(n)],
+  ['map', (n: number) => new Map([['value', n]])],
+  ['set', (n: number) => new Set([n])],
+] as const)('reports changed %s output beside a callable', (_name, value) => {
+  const callback = () => 0;
+  const problems = checkDriver({
+    tape,
+    frames: 4,
+    restores: false,
+    make(opts) {
+      return {
+        mix: mixFor(opts),
+        frame() {},
+        output: () => ({ callback, value: value(opts.transport ? 1 : 0) }),
+      };
+    },
+  });
+  expect(problems).toEqual([expect.stringMatching(/^on a shared transport it puts out /)]);
+});
+
+it('compares sharing in checker outputs and throughout a growing baseline prefix', () => {
+  const problems = checkDriver({
+    tape,
+    frames: 4,
+    restores: false,
+    make(opts) {
+      const shared = { value: 1 };
+      return {
+        mix: mixFor(opts),
+        frame() {},
+        output: () => ({ a: shared, b: opts.transport ? { value: 1 } : shared }),
+      };
+    },
+  });
+  expect(problems).toEqual([expect.stringMatching(/^on a shared transport it puts out /)]);
+
+  const baseline = new Baseline();
+  const node = { value: 1 };
+  baseline.push([node, node]);
+  baseline.push([{ value: 1 }, { value: 1 }, 2]);
+  const first = baseline.at(0) as unknown[];
+  const second = baseline.at(1) as unknown[];
+  expect(first[0]).toBe(first[1]);
+  expect(second[0]).not.toBe(second[1]);
+});
+
+it('preserves references from an appended entry and a sibling back into a reused prefix', () => {
+  const baseline = new Baseline();
+  const a = { nested: { value: 1 } };
+  const b = { nested: { value: 1 } };
+  baseline.push({ items: [a], selected: a.nested });
+  baseline.push({ items: [b, b.nested], selected: b.nested });
+  const second = baseline.at(1) as {
+    items: (typeof b | typeof b.nested)[];
+    selected: typeof b.nested;
+  };
+  const [first, appended] = second.items;
+  expect((first as typeof b).nested).toBe(appended);
+  expect(second.selected).toBe(appended);
+});
+
+it('snapshots enumerable class fields next to a callable in driver output', () => {
+  class Box {
+    constructor(readonly value: number) {}
+  }
+  const callback = () => 0;
+  const problems = checkDriver({
+    tape,
+    frames: 4,
+    restores: false,
+    make(opts) {
+      return {
+        mix: mixFor(opts),
+        frame() {},
+        output: () => ({ callback, box: new Box(opts.transport ? 1 : 0) }),
+      };
+    },
+  });
+  expect(problems).toEqual([expect.stringMatching(/^on a shared transport it puts out /)]);
+});

@@ -52,6 +52,7 @@ export function announce(
     slot,
     mix,
   };
+  transport.pager?.withdrawn.delete(mark.order);
   transport.announced.push(mark);
   transport.settle();
   transport.hushed++;
@@ -60,6 +61,7 @@ export function announce(
     for (const m of transport.members) if (m.bookers !== null || m.anchored > 0) m.stir();
     record(transport, 'announce', (stage) => {
       const to = stage.transport(transport);
+      if (to.pager?.withdrawn.get(mark.order) === to.seq) to.pager.withdrawn.delete(mark.order);
       to.announced.push({ ...mark, seq: to.seq });
     });
   } finally {

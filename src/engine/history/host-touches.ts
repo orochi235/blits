@@ -58,10 +58,16 @@ export function touchHost<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void
   else entry.dirty = true;
 }
 
-export function recordHostTouch<I, O>(mix: Mixer<I, O>, subject: I, read: () => HostFields): void {
+/** Records a dirty scoped value and reports whether a scoped value is in force. */
+export function recordHostTouch<I, O>(
+  mix: Mixer<I, O>,
+  subject: I,
+  read: () => HostFields,
+): boolean {
   const frame = mix.hostTouches.get(mix.transport.seq);
   const touched = frame?.subjects.get(subject);
-  if (frame === undefined || touched === undefined || !touched.dirty) return;
+  if (frame === undefined || touched === undefined) return false;
+  if (!touched.dirty) return touched.wide === frame.wide && touched.snapshots !== undefined;
   // The key first: a host's `keyOf` that throws leaves the touch waiting, so the next probe asks again.
   const key = frame.pages === null ? undefined : mix.keys?.key(subject);
   const fields = read();
@@ -69,6 +75,7 @@ export function recordHostTouch<I, O>(mix: Mixer<I, O>, subject: I, read: () => 
   touched.dirty = false;
   touched.wide = frame.wide;
   frame.pages?.set(key, { entry: touched, objectSubject: isObjectSubject(subject) });
+  return true;
 }
 
 /** `snapshots`, each value once, with `fields` as the latest. */

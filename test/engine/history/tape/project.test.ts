@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
-import { level } from '../../../../src/engine/mix/signals/signals.js';
+import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Handle, Mix, MixOptions, OwnerHandle } from '../../../../src/types.js';
 import { spring } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
+
+import { memoryStore } from '../../../store.js';
 
 interface Pose {
   x: number;
@@ -221,6 +223,30 @@ describe('project ahead', () => {
 });
 
 describe('project back', () => {
+  it('keeps callable replacement values in a stateful history snapshot', () => {
+    type CallbackPose = { callback?: () => string };
+    const callbacks = kit<CallbackPose>({ callback: last() });
+    const m = mix<Part, CallbackPose>(callbacks, { history: { ms: 100, every: 0 } });
+    const owner = {};
+    const callback = () => 'recorded';
+    const subject = { id: 'a' };
+    m.cue({
+      patch: patch<Part, CallbackPose>(
+        0,
+        (_p, _s, settings) => {
+          settings.keep(owner, () => ({ reads: 0 })).reads++;
+          return { callback };
+        },
+        { writes: ['callback'] },
+      ),
+    });
+    m.sync(0);
+    expect(m.probe(subject).callback).toBe(callback);
+    const frame = m.seq;
+    m.sync(20);
+    expect(m.project({ frame }).probe(subject).callback).toBe(callback);
+  });
+
   it('needs history for a voice that keeps state, and only reaches as far back as it keeps', () => {
     const a = { id: 'a' };
     const without = mix<Part, Pose>(K);
@@ -1555,7 +1581,7 @@ describe('a child its owner is sought into after the frame was read', () => {
     child.weight = 0.3;
     const log = m.cued.find((v) => v.handle === child)?.log ?? [];
     const late = log.filter((e) => e.seq === m.seq);
-    expect(late.length).toBeGreaterThanOrEqual(4);
+    expect(late).toHaveLength(1);
     expect(late.every((e) => !e.sync)).toBe(true);
     m.sync(200);
     expect(m.project(100).probe(a).x).toBe(40);
@@ -1874,4 +1900,194 @@ it.each(['recorded', 'scheduled'])('places a span child after a %s announcement'
     ahead = m.project(260).probe(subject).x;
   }
   expect(ahead).toBe(live);
+});
+
+it.each([false, true])(
+  'keeps scoped reads separate from the frame baseline while paused: %s',
+  (paused) => {
+    const host = { x: 0 };
+    const m = mix<string, Pose>(K, { host, lanes: false, history: { ms: 100, inputs: true } });
+    m.cue({
+      patch: patch<string, Pose>(
+        0,
+        (_p, _s, settings) => ({ x: (settings.host as typeof host).x }),
+        {
+          reads: ['x'],
+          writes: ['x'],
+        },
+      ),
+    });
+    m.sync(0);
+    expect(m.probe('baseline').x).toBe(0);
+    if (paused) m.rate = 0;
+    m.sync(10);
+    const frame = m.seq;
+    host.x = 1;
+    m.touch('a');
+    expect(m.probe('a').x).toBe(1);
+    expect(m.probe('a').x).toBe(1);
+    host.x = 0;
+    expect(m.probe('b').x).toBe(0);
+    m.rate = 1;
+    m.sync(20);
+    const projected = m.project({ frame });
+    expect(projected.probe('a').x).toBe(1);
+    expect(projected.probe('b').x).toBe(0);
+  },
+);
+
+it('keeps only the readable snapshot when a subject is touched in a standing frame', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 100, every: 0 } }) as Mixer<Part, Pose>;
+  const key = {};
+  m.cue({
+    patch: patch<Part, Pose>(
+      0,
+      (_p, _s, settings) => ({
+        x: ++settings.keep(key, () => ({ count: 0 })).count,
+      }),
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  const frame = m.seq;
+  for (let i = 1; i <= 100; i++) {
+    m.touch(a);
+    expect(m.probe(a).x).toBe(i);
+  }
+  const snapshots = m.cued[0]?.subjects.get(a)?.snaps;
+  expect(snapshots).toHaveLength(1);
+  m.sync(10);
+  expect(m.project({ frame }).probe(a).x).toBe(100);
+});
+
+it('keeps only the early and latest late controls when a handle changes without sync', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 100 } }) as Mixer<Part, Pose>;
+  const h = m.cue({ patch: patch(1000, () => ({ x: 10 }), { writes: ['x'] }) });
+  m.sync(0);
+  const frame = m.seq;
+  h.weight = 0.75;
+  expect(m.probe(a).x).toBe(7.5);
+  for (let i = 0; i < 100; i++) h.weight = i % 2 ? 0.25 : 0.5;
+  expect(m.cued[0]?.log?.filter((e) => e.seq === frame)).toHaveLength(2);
+  m.sync(10);
+  expect(m.project({ frame }).probe(a).x).toBe(7.5);
+});
+
+it.each([false, true])(
+  'bounds and archives journals in a discarded paused run, off grid: %s',
+  (offGrid) => {
+    type BandedPose = { x: number; mode?: string };
+    const K = kit<BandedPose>({ x: sum(), mode: last() });
+    const store = memoryStore();
+    const host = { value: 0, weight: 1 };
+    const weight = input<Part>(() => host.weight);
+    const m = mix<Part, BandedPose, typeof host>(K, {
+      host,
+      lanes: false,
+      band: { off: 0.4, on: 0.6 },
+      history: { ms: 40, every: 0, inputs: true, store, tape },
+      keyOf: (subject) => subject.id,
+      grid: offGrid ? 100 : undefined,
+    }) as Mixer<Part, BandedPose>;
+    const h = m.cue({
+      patch: patch<Part, BandedPose, { x: number }>(
+        1000,
+        (_p, _s, settings) => ({
+          x: settings.state.x + (settings.host as typeof host).value,
+          mode: 'active',
+        }),
+        {
+          writes: ['x', 'mode'],
+          reads: ['value'],
+          state: () => ({ x: 0 }),
+          step: (state, dt) => {
+            state.x += dt;
+          },
+          pack: (state) => state.x,
+          unpack: (data) => ({ x: data as number }),
+        },
+      ),
+      weight,
+    });
+    m.sync(0);
+    m.sync(115);
+    m.probe(a);
+    m.rate = 0;
+    for (let i = 0; i < 200; i++) {
+      m.sync(offGrid ? 116 + i : 116);
+      host.value = i;
+      host.weight = i % 2 ? 0.25 : 0.9;
+      weight.touch();
+      h.seek(i);
+      m.probe(a);
+    }
+    const voice = m.cued[0];
+    const held = voice?.subjects.get(a);
+    const journals = {
+      controls: voice?.log,
+      snap: held?.snaps,
+      input: held?.inputs,
+      band: held?.bandLog,
+      host: m.hostLog,
+    };
+    for (const [stream, log] of Object.entries(journals)) {
+      expect(log?.length, stream).toBeGreaterThan(1);
+      expect(log?.length, stream).toBeLessThan(90);
+    }
+    const streams = new Set([...store.held.values()].map((r) => r.stream));
+    for (const stream of ['controls', 'snap', 'host', 'input', 'band'] as const)
+      expect(streams.has(stream)).toBe(true);
+  },
+);
+
+it('retains controls for numbered frames sharing an old grid cell', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 100 }, grid: 100 });
+  const h = m.cue({ patch: patch(1000, () => ({ x: 10 }), { writes: ['x'] }) });
+  m.sync(0);
+  m.sync(110);
+  h.weight = 0.25;
+  m.probe(a);
+  const frame = m.seq;
+  for (const t of [150, 190, 200]) {
+    m.sync(t);
+    h.weight = t / 200;
+    m.probe(a);
+  }
+  expect(m.project({ frame }).probe(a).x).toBe(2.5);
+});
+
+it('does not carry a completed rest spell from the discarded future into a branch', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape }, lanes: false }) as Mixer<Part, Pose>;
+  const resting = { id: 'resting' };
+  const active = { id: 'active' };
+  let atRest = false;
+  const handle = m.cue({
+    patch: patch<Part, Pose>(
+      1000,
+      (_p, subject) => ({ x: subject === resting && atRest ? 0 : 1 }),
+      {
+        writes: ['x'],
+      },
+    ),
+  });
+  m.sync(0);
+  m.probe(resting);
+  m.probe(active);
+  m.sync(10);
+  handle.fade({ at: 'rest', deadline: 900 });
+  m.sync(20);
+  expect(m.probe(resting).x).toBe(1);
+  const branch = m.seq;
+  m.sync(30);
+  atRest = true;
+  expect(m.probe(resting).x).toBe(0);
+  m.probe(active);
+  m.sync(60);
+  handle.rise();
+  expect(m.cued[0]?.subjects.get(resting)?.rests).toHaveLength(1);
+  m.seek({ frame: branch });
+  atRest = false;
+  handle.rise();
+  m.probe(resting);
+  expect(m.cued[0]?.subjects.get(resting)?.rests ?? []).toEqual([]);
 });

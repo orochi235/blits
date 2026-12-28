@@ -85,7 +85,7 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
     for (const m of members) originals.set(m, historySource(m, past, motions));
     past.members = live.members.map((m) => originals.get(m) as Member);
     past.dropped = live.dropped.map((d) => ({ ...d, mix: originals.get(d.mix) as Member }));
-    restore(past, { ...loaded, records: clone(loaded.records) });
+    restore(past, { t: loaded.t, records: clone(loaded.records) });
     const source = originals.get(mix) as Member;
     return { pose: projectAll(past, at, undefined, originals).of(source).probe(subject) };
   } finally {
