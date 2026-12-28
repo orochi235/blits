@@ -39,6 +39,16 @@ const length = (s: SpanClaim, kids: Claim[], fit = defaultFit) =>
   layout(s, kids, fit(s, kids, plain(s, kids))).length;
 
 describe('layout', () => {
+  it('passes only skippable children to the next fit as skipped', () => {
+    const s = span(100);
+    const kids = [kid(200, { canSkip: false }), kid(100)];
+    const fit = pipe(conclude(), (_span, _kids, plan) => {
+      expect(plan.skip).toEqual([false, true]);
+      return plan;
+    });
+    expect(fit(s, kids, plain(s, kids)).skip).toEqual([false, true]);
+  });
+
   it('retimes large batches without passing the children as arguments', () => {
     const kids = Array<Claim>(150_000).fill(kid(100, { faster: 2, slower: 2 }));
     for (const budget of [50, 200]) {

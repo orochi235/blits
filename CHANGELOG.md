@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Fits piped after `conclude` see non-skippable children as still playing.
+
 - A span can retime large batches without exceeding the JavaScript argument limit.
 
 - A span waiting past its budget for unresolved anchors reports no spill until there is a child to place.

@@ -286,7 +286,7 @@ export function shed(): Fit {
 export function conclude(): Fit {
   return (_span, kids, plan) => ({
     ...plan,
-    skip: kids.map(() => true),
+    skip: kids.map((k) => k.canSkip !== false),
     jump: kids.map((k) => (k.canSkip === false ? undefined : 'floor')),
   });
 }
