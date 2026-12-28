@@ -81,6 +81,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`checkDriver` checks a scene whose rate goes below 0.** Running back discards the frames it passes, and the checks sought those by
+  their numbers, so a correct driver was reported for a seek that threw or for output from another part of the scene. They seek and
+  compare within the longest
+  stretch played forward that is still there.
+
 - **`checkDriver` shows how two outputs differ.** Fields holding `undefined`, holes, an array's own fields, `-0`, and a bigint or NaN
   beside its text all printed alike on both sides, as did outputs that differ past what a problem has room for. Those now give the
   place and the two values there.

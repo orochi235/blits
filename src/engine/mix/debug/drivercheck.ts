@@ -4,7 +4,7 @@ import type { Transport } from '../../../types/transport.js';
 import { same } from '../../history/history.js';
 import { mix } from '../mixer.js';
 import { seeksAgain } from './driver-replay.js';
-import { collect, FRAME, historySpan, run } from './driver-run.js';
+import { collect, FRAME, framesOf, historySpan, run, type Stood } from './driver-run.js';
 import { apart, type Baseline, describe } from './outputs.js';
 
 /**
@@ -146,9 +146,12 @@ function checks(scene: DriverScene): string[] {
     );
   const frames = Math.max(2, configured);
   const half = Math.floor(frames / 2);
+  const every = Array.from({ length: frames + 2 }, (_, f) => f);
 
   let want: Baseline;
   let checksSize: boolean;
+  /** What a seek could go back to of the frames `want` was put out in. */
+  let line: readonly Stood[];
   // History keeps frames for its span of host time, which the seeks back and on stretch past the
   // span a run plays.
   let ms = Math.max(HISTORY, 4 * frames * FRAME);
@@ -162,6 +165,7 @@ function checks(scene: DriverScene): string[] {
       alone = run(scene, false, ms);
       want = collect(alone, frames);
     }
+    line = alone.line;
     checksSize = alone.r.size !== undefined;
   } catch (e) {
     return [`threw playing alone: ${describe(e)}`];
@@ -172,11 +176,10 @@ function checks(scene: DriverScene): string[] {
    */
   const first = (
     play: (f: number) => unknown,
-    from: number,
+    played: readonly number[],
     expected?: (f: number) => unknown,
-    to = frames,
   ) => {
-    for (let f = from; f <= to; f++) {
+    for (const f of played) {
       const got = play(f);
       if (expected !== undefined && !same(got, expected(f))) {
         const [ours, theirs] = apart(got, expected(f));
@@ -190,7 +193,7 @@ function checks(scene: DriverScene): string[] {
     const shared = run(scene, true, ms);
     const off = first(
       (f) => shared.frame(f),
-      0,
+      every.slice(0, frames + 1),
       (f) => want.at(f),
     );
     if (off !== undefined) problems.push(`on a shared transport it puts out ${off} alone`);
@@ -233,9 +236,8 @@ function checks(scene: DriverScene): string[] {
     hidden.frame(half + 1);
     const off = first(
       (f) => hidden.frame(f),
-      half + 2,
+      every.slice(half + 2),
       (f) => want.at(f - 1),
-      frames + 1,
     );
     if (off !== undefined)
       problems.push(`after a rebase over a hidden tab it puts out ${off} played straight through`);
@@ -246,12 +248,16 @@ function checks(scene: DriverScene): string[] {
   try {
     const sought = run(scene, false, ms);
     for (let f = 0; f <= frames; f++) sought.frame(f);
-    const back = Math.floor(frames / 4);
-    sought.seek(frames, back);
+    const stood = sought.line;
+    // A scene that ran all the way back leaves none to seek back to.
+    const from = Math.floor((stood.length - 1) / 4);
+    const back = stood[from]?.f;
+    sought.stand();
+    if (stood.length > 1) sought.seekBack(stood[from] as Stood);
     // Drawn where it lands for every scene, as a host that scrubs does.
     const off = first(
       (f) => (f === back ? sought.draw() : sought.frame(f)),
-      back,
+      stood.length > 1 ? framesOf(stood, from) : [],
       scene.restores ? (f) => want.at(f) : undefined,
     );
     if (off !== undefined)
@@ -262,7 +268,7 @@ function checks(scene: DriverScene): string[] {
     problems.push(`threw across a seek: ${describe(e)}`);
   }
 
-  if (scene.restores) problems.push(...seeksAgain(scene, ms, frames, want, first));
+  if (scene.restores) problems.push(...seeksAgain(scene, ms, frames, want, line, first));
 
   if (!checksSize) return problems;
   try {
@@ -277,11 +283,11 @@ function checks(scene: DriverScene): string[] {
         const least = Math.max(frames, Math.ceil(3000 / FRAME));
         const maxWarm = Math.max(least, Math.ceil(3000 / (FRAME * 0.01)));
         const more = Math.max(2 * frames, least);
-        const start = long.drive(0);
+        const start = long.drive();
         let now = start;
         let last = Number.POSITIVE_INFINITY;
         for (let f = 0; f <= last; f++) {
-          if (f > 0) now = long.drive(f);
+          if (f > 0) now = long.drive();
           const kept = long.r.size();
           if (!(kept <= limit)) {
             problems.push(`it keeps ${kept} at frame ${f}, over its limit of ${limit}`);

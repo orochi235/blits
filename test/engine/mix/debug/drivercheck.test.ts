@@ -626,6 +626,108 @@ describe('checkDriver', () => {
     );
   });
 
+  /**
+   * Reads out its mix's time, and in its frame work writes each rate of `turns` once, in order, as the
+   * mix comes to that many frames in, or has stood there for `held` of them.
+   */
+  type Turn = [frames: number, rate: number, held?: number];
+  const turning = (frames: number, turns: readonly Turn[], stale = false) => ({
+    tape,
+    restores: true,
+    frames,
+    make(opts: DriverMixOptions) {
+      const m = mixFor(opts);
+      const dot = {};
+      m.cue({ patch: ramp, subjects: [dot], loop: true });
+      const log: number[] = [];
+      let next = 0;
+      let held = 0;
+      let played = 0;
+      let sought = false;
+      m.onSeek((s) => {
+        if (s.back) log.splice(0, log.length, ...log.filter((seq) => seq <= s.frame));
+        if (played > frames) sought = true;
+      });
+      return {
+        mix: m,
+        frame() {
+          played++;
+          const turn = turns[next];
+          if (turn === undefined || m.now !== 1000 + 16 * turn[0] || held++ < (turn[2] ?? 0))
+            return;
+          next++;
+          held = 0;
+          if (opts.transport) opts.transport.rate = turn[1];
+          else m.rate = turn[1];
+        },
+        output: () => [stale && sought ? 0 : m.now, m.probe(dot).x, log.length],
+        call: () => m.call('kick', () => log.push(m.seq)),
+      };
+    },
+  });
+
+  it.each([
+    ['turns back once, to where it began', 16, [[8, -1]]],
+    ['turns back once and is on its way still', 240, [[150, -1]]],
+    [
+      'turns back at once past a quarter of the way, and on',
+      240,
+      [
+        [100, -1],
+        [10, 1],
+      ],
+    ],
+    [
+      'turns back and on twice',
+      240,
+      [
+        [60, -1],
+        [40, 1],
+        [90, -1],
+        [70, 1],
+      ],
+    ],
+    [
+      'turns back, on, and back, and is on its way still',
+      240,
+      [
+        [60, -1],
+        [40, 1],
+        [150, -1],
+      ],
+    ],
+    [
+      'turns back, stands, and goes on',
+      240,
+      [
+        [100, -1],
+        [60, 0],
+        [60, 1, 20],
+      ],
+    ],
+  ] as [string, number, Turn[]][])(
+    'passes a restoring driver whose scene %s',
+    (_says, frames, turns) => {
+      expect(checkDriver(turning(frames, turns))).toEqual([]);
+    },
+  );
+
+  it('still catches a stale output after a seek in a scene that reverses', () => {
+    const problems = checkDriver(
+      turning(
+        240,
+        [
+          [100, -1],
+          [10, 1],
+        ],
+        true,
+      ),
+    );
+    expect(problems).toContainEqual(
+      expect.stringMatching(/^after a seek back to frame \d+, drawing/),
+    );
+  });
+
   it('seeks a scene that starts paused back to each frame by its number', () => {
     expect(
       checkDriver({
