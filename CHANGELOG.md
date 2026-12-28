@@ -81,6 +81,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `marks` between a timestamp it gave and the same one lists the marks at it, where a rebased host clock could round
+  them out of the window.
+
 - `timing` reads an owner's eased remap on the side its clock runs on: with the mix running back, a child's `rate` at
   a corner of the curve is the one it goes on at, and a child that has left has the rate it left at. A child gives its
   `pass` length once its owner's clock is past the remap's window and moving away.

@@ -1,10 +1,12 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { HistoryMiss } from '../../../src/engine/history/paging.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { play } from '../../../src/show.js';
 import type { Handle, Mix } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
 
 // Every `marks` call below is also checked against a visit to every voice: test/setup.ts turns
 // `defaults.checkMarks` on, so a stale entry in the index throws where it is read.
@@ -293,4 +295,39 @@ it('refreshes gone child marks when an owner that still plays is retimed', () =>
   expect(start()).toBe(10);
   owner.rate = 2;
   expect(start()).toBe(105);
+});
+
+describe('a window that is a timestamp `marks` gave, after a rebase', () => {
+  const beats = [0.2, 0.3, 0.7];
+
+  it.each([1000, 1234.567, 98765.4])('has each mark listed at it, resumed at %s', (resumed) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0.1);
+    const times = [...beats, 0.4, 0.6, 1.1, 1.7, 2.3];
+    for (const at of times) m.announce('beat', { at });
+    const short = patch<Part, Pose>(0.3, () => ({ x: 1 }), { writes: ['x'] });
+    for (const start of times) m.cue({ patch: short, start });
+    m.rebase();
+    m.sync(resumed);
+    const all = m.marks(0, 1e6);
+    expect(all.length).toBeGreaterThan(9);
+    for (const { timestamp } of all)
+      expect(m.marks(timestamp, timestamp)).toEqual(all.filter((k) => k.timestamp === timestamp));
+  });
+
+  it('has an announced one only the store holds', async () => {
+    const m = mix<Part, Pose>(K, {
+      name: 'rebased',
+      history: { ms: 0.45, tape, store: memoryStore() },
+    });
+    m.sync(0.1);
+    for (const at of beats) m.announce('beat', { at });
+    m.rebase();
+    m.sync(1000);
+    const [, middle] = m.marks(0, 1e4).map((k) => k.timestamp) as [number, number];
+    for (let t = 1000.1; t < 1003; t += 0.1) m.sync(t);
+    expect(() => m.marks(middle, middle)).toThrow(HistoryMiss);
+    await m.prepare(0.1);
+    expect(m.marks(middle, middle)).toHaveLength(1);
+  });
 });
