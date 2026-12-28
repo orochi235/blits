@@ -350,8 +350,9 @@ export function markStart<I, O>(
     const first = clockAt(v, local, opened, true);
     way *= Math.sign(rateWith(first, local));
   }
-  const local = voice.owner === null ? start : ownerReadingAt(voice.owner, start, true);
-  const initial = elapsedWith(clockAt(voice, local, start, true), local);
+  // An owner that turned comes to the start again later, so what it read is taken where it opened.
+  const local = voice.owner === null ? opened : ownerReadingAt(voice.owner, opened, true);
+  const initial = elapsedWith(clockAt(voice, local, opened, true), local);
   if (!(way < 0)) return { from: initial, opened, startedBack: false };
   let low = Infinity;
   for (const stage of courseOf(voice).stages) {
