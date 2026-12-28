@@ -164,3 +164,41 @@ it.each([
   files.set('Main.tsx', `import '${spec}';`);
   expect(sourceFiles('Main.tsx', (name) => files.get(name))).toEqual(['Main.tsx', expected]);
 });
+
+it.each([
+  '@import/* comment */"./base.css";',
+  '@IMPORT "./base.css";',
+  '@import URL("./base.css") layer(theme) screen;',
+  '@import url(./base.css);',
+])('reads the stylesheet dependency in %s', (code) => {
+  const files = new Map([
+    ['main.css', code],
+    ['base.css', ''],
+  ]);
+  expect(sourceFiles('main.css', (name) => files.get(name))).toEqual(['main.css', 'base.css']);
+});
+
+it('ignores @import inside CSS comments, strings and nested rules', () => {
+  const code = `
+    /* @import './comment.css'; */
+    .example::before { content: '/* @import "example.css"; */ @import "theme.css";'; }
+    @media screen { @import './nested.css'; }
+  `;
+  expect(sourceFiles('main.css', (name) => (name === 'main.css' ? code : undefined))).toEqual([
+    'main.css',
+  ]);
+});
+
+it('leaves package stylesheets out of the listing', () => {
+  const code = '@import "@weasel-js/labkit/styles.css";';
+  expect(sourceFiles('main.css', (name) => (name === 'main.css' ? code : undefined))).toEqual([
+    'main.css',
+  ]);
+});
+
+it('reports missing explicitly relative stylesheets', () => {
+  const code = '@import "./missing.css";';
+  expect(() => sourceFiles('main.css', (name) => (name === 'main.css' ? code : undefined))).toThrow(
+    /imports \.\/missing.css/,
+  );
+});

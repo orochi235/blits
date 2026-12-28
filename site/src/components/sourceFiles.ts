@@ -1,3 +1,4 @@
+import postcss from 'postcss';
 import ts from 'typescript';
 import site from '../../tsconfig.json';
 
@@ -44,11 +45,11 @@ function dependencies(path: string, code: string): Dependency[] {
     const query = new URLSearchParams(text.match(/\?([^#]*)/)?.[1]);
     // A URL import supplies an asset's address, not another source module.
     if (query.has('url')) return;
-    if (/^\.{1,2}(?:\/|$)/.test(text)) {
+    if (relative(text)) {
       deps.push({ spec: text, raw: query.has('raw') });
       return;
     }
-    const alias = Object.keys(ALIASES).find((a) => text.startsWith(a));
+    const alias = aliasOf(text);
     if (alias !== undefined) deps.push({ spec: text, raw: query.has('raw') });
     else checkPackage(path, text);
   };
@@ -64,10 +65,14 @@ function dependencies(path: string, code: string): Dependency[] {
   return deps;
 }
 
-function resolve(from: string, spec: string, read: Read): string {
-  const missing = () =>
-    new Error(`Source: ${from} imports ${spec}, which is not under src/explainers, @brand or @pg`);
-  const alias = Object.keys(ALIASES).find((a) => spec.startsWith(a));
+const missing = (from: string, spec: string) =>
+  new Error(`Source: ${from} imports ${spec}, which is not under src/explainers, @brand or @pg`);
+
+const aliasOf = (spec: string) => Object.keys(ALIASES).find((alias) => spec.startsWith(alias));
+const relative = (spec: string) => /^\.{1,2}(?:\/|$)/.test(spec);
+
+function resolve(from: string, spec: string, read: Read): string | undefined {
+  const alias = aliasOf(spec);
   const parts = alias === undefined ? from.split('/').slice(0, -1) : [];
   const raw = alias === undefined ? spec : `${ALIASES[alias]}${spec.slice(alias.length)}`;
   const request = raw.split(/[?#]/, 1)[0] ?? raw;
@@ -79,7 +84,7 @@ function resolve(from: string, spec: string, read: Read): string {
   }
   const bare = parts.join('/');
   if (bare.startsWith('../') && !Object.values(ALIASES).some((root) => `${bare}/`.startsWith(root)))
-    throw missing();
+    throw missing(from, spec);
   const prefix = bare ? `${bare}/` : '';
   const directory = request.endsWith('/') || request === '.' || request === '..';
   // Prefer Vite's runtime choice where it differs from TypeScript. These are the extensions
@@ -95,24 +100,22 @@ function resolve(from: string, spec: string, read: Read): string {
   const candidates = directory
     ? [...indexes, `${prefix}index.d.ts`]
     : [bare, ...alternatives, ...indexes, `${stem}.d.ts`, `${prefix}index.d.ts`];
-  const hit = candidates.find((path) => read(path) !== undefined);
-  if (hit === undefined) throw missing();
-  return hit;
+  return candidates.find((path) => read(path) !== undefined);
 }
 
-/** Local CSS imports can use a quoted string or url(...). */
-function cssDependencies(code: string): string[] {
-  const css = code.replace(/\/\*[\s\S]*?\*\//g, '');
-  const deps: string[] = [];
-  const imports = /@import\s+(?:url\(\s*(?:["']([^"']+)["']|([^\s)]+))\s*\)|["']([^"']+)["'])/g;
-  for (const match of css.matchAll(imports)) {
-    const spec = match[1] ?? match[2] ?? match[3];
-    if (!spec || /^(?:[a-z][\w+.-]*:|[/#])/i.test(spec)) continue;
-    deps.push(
-      spec.startsWith('.') || Object.keys(ALIASES).some((alias) => spec.startsWith(alias))
-        ? spec
-        : `./${spec}`,
-    );
+/** Read the URL token at the start of a parsed import prelude, before any layer or media conditions. */
+function cssDependencies(code: string): Dependency[] {
+  const deps: Dependency[] = [];
+  const quoted = /^(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')/;
+  const skip = /^(?:\s|\/\*[\s\S]*?\*\/)*/;
+  for (const node of postcss.parse(code).nodes) {
+    if (node.type !== 'atrule' || node.name.toLowerCase() !== 'import') continue;
+    const params = node.params.replace(skip, '');
+    const url = /^url\(/i.exec(params);
+    const token = url ? params.slice(url[0].length).replace(skip, '') : params;
+    const string = quoted.exec(token);
+    const spec = string?.[1] ?? string?.[2] ?? (url ? /^[^\s)]+/.exec(token)?.[0] : undefined);
+    if (spec && !/^(?:[a-z][\w+.-]*:|[/#])/i.test(spec)) deps.push({ spec });
   }
   return deps;
 }
@@ -128,11 +131,16 @@ export function sourceFiles(entry: string, read: Read): string[] {
     const code = read(path);
     if (code === undefined) throw new Error(`Source: no explainer at src/explainers/${path}`);
     if (path.endsWith('.json')) continue;
-    const deps = path.endsWith('.css')
-      ? cssDependencies(code).map((spec): Dependency => ({ spec }))
-      : dependencies(path, code);
+    const css = path.endsWith('.css');
+    const deps = css ? cssDependencies(code) : dependencies(path, code);
     for (const { spec, raw } of deps) {
-      const hit = resolve(path, spec, read);
+      const bare = css && !relative(spec) && aliasOf(spec) === undefined;
+      const hit = resolve(path, bare ? `./${spec}` : spec, read);
+      if (hit === undefined) {
+        if (!bare) throw missing(path, spec);
+        checkPackage(path, spec);
+        continue;
+      }
       seen.add(hit);
       if (!raw) modules.add(hit);
     }
