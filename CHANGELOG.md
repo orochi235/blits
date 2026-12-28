@@ -472,6 +472,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A voice sought back before its cue and played again asks its `target` afresh, on the GPU and the CPU. It could take
   the answer the GPU engine kept from before the seek, even after the engine closed or its device was lost.
 
+- A subject the CPU met decides the GPU engine’s answers for it, wherever it was met. A probe made inside `target` or
+  `stagger`, or while the subject was off the list, gave the CPU one answer and the GPU folded by another.
+
 ## 3.1.1
 
 ### Fixed

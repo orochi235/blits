@@ -89,6 +89,8 @@ export class Answers<I> {
   private made = new WeakMap<Voice<I, unknown>, Answer>();
   private candidate = new WeakMap<Voice<I, unknown>, { answer: Answer; checked: number }>();
   private checking = 0;
+  /** Callbacks asked for answers so far, any of which can have met any subject. */
+  private asks = 0;
   private readonly installed = new WeakMap<Voice<I, unknown>, Asked<I>>();
   /** Per named list, or the list of the group filing it, whether it is `list` in order. */
   private inOrders = new WeakMap<readonly unknown[], boolean>();
@@ -214,18 +216,25 @@ export class Answers<I> {
     }
     const { by, sought } = known;
     known.sought = false;
+    let stood = true;
     for (let i = 0; i < this.list.length; i++) {
       const s = this.list[i] as I;
-      const delay = reached(answer.reach, i) ? (answer.delays?.[i] ?? 0) : null;
+      const given = reached(answer.reach, i) ? (answer.delays?.[i] ?? 0) : null;
+      // A callback asked for another voice, or for a weight, can have met the subject since.
+      const met = this.metAs(voice, s);
+      const delay = met === undefined ? given : met;
+      if (delay !== given && !(Number.isNaN(delay) && Number.isNaN(given))) stood = false;
       if (
         delay !== null &&
+        met === undefined &&
         answer.delays !== null &&
-        (sought || by.get(s) === undefined) &&
-        !voice.subjects.get(s)?.reaches
+        (sought || by.get(s) === undefined)
       )
         staggerMet(this.mix, voice, s, staggerKept(this.mix, voice, s) ?? delay);
       by.set(s, delay);
     }
+    // Answered again for the next fold, by the meetings that stand.
+    if (!stood) this.made.delete(voice);
     const life = this.life;
     const read = (subject: I) => {
       const { answers } = life;
@@ -274,11 +283,16 @@ export class Answers<I> {
     if (named !== null && this.inOrder(voice, named.list)) return whole(named);
     const delays = voice.spec.stagger !== undefined ? new Float64Array(n) : null;
     const bits = new Uint32Array((n + 31) >>> 5);
-    let all = true;
-    let finite = true;
+    const put = (i: number, delay: number | null) => {
+      const bit = 1 << (i & 31);
+      if (delay === null) bits[i >>> 5] = (bits[i >>> 5] as number) & ~bit;
+      else bits[i >>> 5] = (bits[i >>> 5] as number) | bit;
+      if (delays !== null) delays[i] = delay ?? 0;
+    };
     const known = this.knownOf(voice);
     const sought = known?.sought === true;
     if (named === null && voice.staggers?.wentBack) settleBranch(this.mix.transport);
+    const asks = this.asks;
     for (let i = 0; i < n; i++) {
       const s = list[i] as I;
       let delay: number | null;
@@ -292,20 +306,41 @@ export class Answers<I> {
               : null;
         delay = this.unnamed(voice, s, known?.by.get(s), sought, before);
       }
-      if (delay === null) {
-        all = false;
-        continue;
+      put(i, delay);
+    }
+    // A callback for a later subject can have met an earlier one.
+    if (this.asks !== asks)
+      for (let i = 0; i < n; i++) {
+        const met = this.metAs(voice, list[i] as I);
+        if (met !== undefined) put(i, met);
       }
-      bits[i >>> 5] = (bits[i >>> 5] as number) | (1 << (i & 31));
-      if (delays !== null) {
-        delays[i] = delay;
-        if (!Number.isFinite(delay)) finite = false;
-      }
+    let all = true;
+    let finite = true;
+    for (let i = 0; i < n; i++) {
+      if (!reached(bits, i)) all = false;
+      else if (delays !== null && !Number.isFinite(delays[i])) finite = false;
     }
     return { delays, reach: all ? null : bits, finite };
   }
 
-  /** A restored CPU record takes precedence over a GPU answer from a later frame. */
+  /**
+   * What a record the voice holds for the subject says of it, its delay where reached, else null:
+   * undefined where none stands. One left by a parting says nothing of the next meeting.
+   */
+  private metAs(voice: Voice<I, unknown>, s: I): number | null | undefined {
+    const parted = voice.parted?.has(s) === true;
+    const held = voice.subjects.get(s);
+    if (held?.reaches) return held.delay;
+    if (parted) return undefined;
+    return held !== undefined || unreached(voice, headOf(this.mix, s)?.slot ?? -1)
+      ? null
+      : undefined;
+  }
+
+  /**
+   * A meeting the CPU made decides, before the answer kept or pending here, and those before the
+   * host is asked again. A read inside a callback can make one, so each is followed by a look.
+   */
   private unnamed(
     voice: Voice<I, unknown>,
     s: I,
@@ -313,21 +348,26 @@ export class Answers<I> {
     sought: boolean,
     candidate: number | null | undefined,
   ): number | null {
+    let met = this.metAs(voice, s);
+    if (met !== undefined) return met;
     if (!sought && had !== undefined) return had;
-    const parted = voice.parted?.has(s) === true;
-    const held = voice.subjects.get(s);
-    if (held !== undefined && (held.reaches || !parted)) return held.reaches ? held.delay : null;
-    if (!parted && unreached(voice, headOf(this.mix, s)?.slot ?? -1)) return null;
     if (candidate !== undefined) return candidate;
-    if (
-      had === null ||
-      (had === undefined &&
-        voice.spec.target !== undefined &&
-        askIn(this.mix, voice.spec.target, s) === false)
-    )
-      return null;
-    if (voice.spec.stagger === undefined) return 0;
-    return voice.staggers?.next(s) ?? had ?? delayAhead(this.mix, voice, s, false);
+    if (had === null) return null;
+    const { target, stagger } = voice.spec;
+    if (had === undefined && target !== undefined) {
+      this.asks++;
+      const reaches = askIn(this.mix, target, s);
+      met = this.metAs(voice, s);
+      if (met !== undefined) return met;
+      if (reaches === false) return null;
+    }
+    if (stagger === undefined) return 0;
+    const kept = voice.staggers?.next(s) ?? had;
+    if (kept !== undefined) return kept;
+    this.asks++;
+    const delay = delayAhead(this.mix, voice, s, false);
+    met = this.metAs(voice, s);
+    return met === undefined ? delay : met;
   }
 }
 

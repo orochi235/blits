@@ -1,6 +1,7 @@
 import { createHistory } from '@weasel-js/history';
 import { expect, it } from 'vitest';
-import { gpu, gpuOf } from '../src/gpu/engine.js';
+import type { Answers } from '../src/gpu/answers.js';
+import { gpu, gpuOf, mixerOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { kit, mix, sum } from '../src/index.js';
 import { fakeDevice } from './gpu-device.js';
@@ -11,6 +12,13 @@ interface C {
 interface P {
   y: number;
 }
+
+/** Its phase, which a stagger delays. */
+const rising = shaderPatch<C, P>(1000, {
+  wgsl: 'out.y = phase;',
+  at: (phase) => ({ y: phase }),
+  writes: ['y'],
+});
 
 const one = () =>
   shaderPatch<C, P>(1000, { wgsl: 'out.y = 1.0;', at: () => ({ y: 1 }), writes: ['y'] });
@@ -53,3 +61,81 @@ for (const close of [false, true])
     expect(m.probe(cell).y).toBe(0);
     m.close();
   });
+
+/** What the side last folded the one voice by: each registered subject's delay, null unreached. */
+function answered(m: ReturnType<typeof made>['m']) {
+  const voice = mixerOf(m).cued.at(-1);
+  if (voice === undefined) throw new Error('no voice');
+  const { answers, list } = gpuOf(m) as unknown as {
+    answers: Answers<C>;
+    list: readonly C[];
+  };
+  const { delays, reach } = answers.of(voice as never);
+  return list.map((_, i) =>
+    reach === null || (((reach[i >>> 5] ?? 0) >>> (i & 31)) & 1) === 1 ? (delays?.[i] ?? 0) : null,
+  );
+}
+
+it('keeps a meeting a probe inside target or stagger made, of its own subject or an earlier one', async () => {
+  const [a, b] = [{ id: 0 }, { id: 1 }];
+  for (const which of ['target', 'stagger'] as const)
+    for (const inner of [a, b]) {
+      const { m, fold } = made([a, b]);
+      // The kernel is compiled first, so the voice below is asked by the one fold that takes it.
+      const warm = m.cue({ patch: rising, loop: true });
+      await fold();
+      warm.fade({ over: 0 });
+      let nested = false;
+      let asks = 0;
+      // Asked again inside its own answer for `b`, it answers otherwise.
+      const ask = (c: C, first: number, again: number) => {
+        asks++;
+        if (nested) return again;
+        if (c !== b) return first;
+        nested = true;
+        m.probe(inner);
+        nested = false;
+        return first;
+      };
+      m.cue({
+        patch: rising,
+        loop: true,
+        ...(which === 'target'
+          ? { target: (c: C) => ask(c, 0, 1) === 1 }
+          : { stagger: (c: C) => ask(c, 10, 20) }),
+      });
+      await fold();
+      const [first, again] = which === 'target' ? [null, 0] : [10, 20];
+      expect(answered(m), `${which} of ${inner.id}`).toEqual(
+        [a, b].map((c) => (c === inner ? again : first)),
+      );
+      const before = asks;
+      await fold();
+      m.probe(a);
+      m.probe(b);
+      expect(asks).toBe(before);
+      m.close();
+    }
+});
+
+it('keeps a meeting the CPU made of a subject while it was off the list', async () => {
+  const cell = { id: 0 };
+  for (const which of ['target', 'stagger'] as const) {
+    const { m, side, fold } = made([cell]);
+    let later = false;
+    m.cue({
+      patch: rising,
+      loop: true,
+      ...(which === 'target' ? { target: () => later } : { stagger: () => (later ? 20 : 10) }),
+    });
+    await fold();
+    expect(answered(m)).toEqual([which === 'target' ? null : 10]);
+    side.subjects([], () => ({}));
+    later = true;
+    m.probe(cell);
+    side.subjects([cell], () => ({}));
+    await fold();
+    expect(answered(m)).toEqual([which === 'target' ? 0 : 20]);
+    m.close();
+  }
+});
