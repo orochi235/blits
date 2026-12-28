@@ -83,9 +83,11 @@ export interface Watched<I = unknown, O = unknown> {
   /** What to call a subject. It is the mix's `labelOf`, else a guess from the subject itself. */
   label(subject: I): string;
   /**
-   * Calls `fn` with each frame the host read, once the next one begins. While anyone watches, the
-   * mix records what {@link Mix.probe | `probe`}, `pull`, and `drain` give the host. Each watcher
-   * receives its own frame records. Subjects, voice handles, and event payloads retain their
+   * While anyone watches, the mix records what {@link Mix.probe | `probe`}, `pull`, and `drain`
+   * give the host in each open frame. The next sync, seek, or held step hands those reads to `fn`
+   * before moving the mix and closes that frame. If the move then throws before a new frame begins,
+   * reads where the mix still stands are left out until a new frame begins. Each watcher receives
+   * its own frame records. Subjects, voice handles, and event payloads retain their
    * identity. If `fn` throws, its error is thrown again on a microtask and the host and other
    * watchers continue. Returns a function that stops watching. Throws once the mix is closed,
    * which an entry kept from before can outlive.

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Document that watch delivery closes a frame before a move, even if the move throws.
+
 - A watched snapshot types dates, regular expressions, and both buffer kinds as their native base types, with their native methods.
 
 - A watched snapshot types nullable and mixed callback fields as possibly absent because a prototype method can be dropped.
