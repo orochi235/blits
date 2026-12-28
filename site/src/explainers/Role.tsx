@@ -224,6 +224,8 @@ export default function Role() {
         line(c.role ? piled : folded, ink.soft, false);
         line(c.role ? folded : piled, ink.ink, true);
 
+        // Under its curve, or over one too near the plot's floor to leave room.
+        const under = (v: number) => (py(v) + 20 <= bottom - 6 ? 20 : -10);
         const midF = folded[25]?.[1] ?? 0;
         const midP = piled[25]?.[1] ?? 0;
         if (Math.abs(midF - midP) < 1e-9) {
@@ -232,8 +234,8 @@ export default function Role() {
           const up = midP > midF;
           const p = c.role ? ink.soft : ink.ink;
           const f = c.role ? ink.ink : ink.soft;
-          label(ctx, 'without the role', px(0.5), py(midP) + (up ? -10 : 20), p, 'center');
-          label(ctx, 'in one role', px(0.5), py(midF) + (up ? 20 : -10), f, 'center');
+          label(ctx, 'without the role', px(0.5), py(midP) + (up ? -10 : under(midP)), p, 'center');
+          label(ctx, 'in one role', px(0.5), py(midF) + (up ? under(midF) : -10), f, 'center');
         }
 
         // Marked where the run played them, on the curves; only the lamps settle.

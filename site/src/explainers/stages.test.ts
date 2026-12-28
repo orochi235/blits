@@ -63,7 +63,12 @@ function played(
   page: () => unknown,
   edit: object,
   at: number,
-  look: (frame: Frame<unknown, object>, half: Frame<unknown, object>, config: object) => void,
+  look: (
+    frame: Frame<unknown, object>,
+    half: Frame<unknown, object>,
+    config: object,
+    p: Player<unknown, object, object>,
+  ) => void,
 ): void {
   const props = propsOf(page);
   const config = { ...props.schema?.defaults(), ...edit };
@@ -71,7 +76,7 @@ function played(
   const p = new Player(scene, config, { name: 'stage', duration: props.duration as number });
   try {
     const frame = p.at(at);
-    look(frame, settled(scene.kit, frame, 0.5), config);
+    look(frame, settled(scene.kit, frame, 0.5), config, p);
   } finally {
     p.close();
   }
@@ -95,19 +100,33 @@ it("keeps Role's markers on its curves while the stage settles", () => {
 it("keeps Voice's traces as recorded while the stage settles", () => {
   played(Voice, {}, 3000, (frame, half, config) => {
     const lines = (f: Frame<unknown, object>) =>
-      drawn(Voice, f, config).flatMap(({ args }) => (args[0] instanceof Path ? [args[0].points] : []));
+      drawn(Voice, f, config).flatMap(({ args }) =>
+        args[0] instanceof Path ? [args[0].points] : [],
+      );
     expect(lines(frame).length).toBeGreaterThan(0);
     expect(lines(half)).toEqual(lines(frame));
   });
 });
 
 it("places Role's comparison marker by its own handover's weight", () => {
-  played(Role, {}, 3000, (frame, _half, config) => {
-    const [comparison, selected] = markers(drawn(Role, frame, config));
-    const b = frame.handles[1];
+  played(Role, {}, 3000, (_frame, _half, config, p) => {
+    const [comparison, selected] = markers(drawn(Role, p.at(3100), config));
+    const b = p.at(3000).handles[1];
     if (b) b.weight = 0;
-    const [still, moved] = markers(drawn(Role, frame, config));
+    const [still, moved] = markers(drawn(Role, p.at(3100), config));
     expect(still).toEqual(comparison);
     expect(moved?.[0]).toBeLessThan(selected?.[0] as number);
   });
+});
+
+it.each([0, 0.06, 1])("keeps Role's curve labels inside the plot at gain %s", (gain) => {
+  for (const channel of ['mul', 'max', 'sum'])
+    for (const role of [true, false])
+      played(Role, { gain, channel, role }, 3000, (frame, _half, config) => {
+        const calls = drawn(Role, frame, config);
+        const texts = ['in one role', 'without the role', 'the same either way'];
+        const labels = calls.filter((c) => c.name === 'fillText' && texts.includes(`${c.args[0]}`));
+        expect(labels.length).toBeGreaterThan(0);
+        for (const { args } of labels) expect(args[2]).toBeLessThan(SIZE.h - 36);
+      });
 });
