@@ -220,6 +220,7 @@ export class Pace {
    * over before mix time `reach`, and without it all but those `marked` names.
    */
   change(u: number, rate: number, over: number, reach: number, seq: number, marked?: Marked): void {
+    if (rate === 0 && !Number.isNaN(u) && !this.waiting && this.stopped(u)) return;
     const was = this.clock;
     const next = { ...was, seq };
     if (Number.isNaN(u) || this.waiting) {

@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Keep repeated zero-rate writes from growing the pace log while the transport is at rest.
+
 - Keep mix wake listeners quiet when reverse playback restores a dropped mix during sync.
 
 - Keep an empty paused transport awake while a recorded call still needs a frame.
