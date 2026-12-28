@@ -93,6 +93,59 @@ test('a fresh replay whose seek lands elsewhere is reported', async () => {
   }
 });
 
+test('a fresh replay built with its marks wrong is reported, once for each issue', async () => {
+  const real = vi.mocked(build).getMockImplementation();
+  if (!real) throw new Error('missing deck builder');
+  const live = make();
+  const bad: typeof real = (...args) => ({
+    ...real(...args),
+    markIssue: { kind: 'fail', what: 'missing start mark' },
+  });
+  vi.mocked(build).mockImplementationOnce(bad).mockImplementationOnce(bad);
+  try {
+    play(live);
+    expect(await live.check()).toEqual([
+      { kind: 'fail', at: 0, what: expect.stringMatching(/60 fps .*missing start mark/) },
+    ]);
+    expect(live.stats().checked).toBe(39);
+  } finally {
+    live.close();
+  }
+});
+
+test('a fresh replay whose clock stops a frame short is reported even where every pose is settled', async () => {
+  const real = vi.mocked(build).getMockImplementation();
+  if (!real) throw new Error('missing deck builder');
+  const live = make();
+  vi.mocked(build).mockImplementation((...args) => {
+    const d = real(...args);
+    const sync = d.m.sync.bind(d.m);
+    let seekTo = 0;
+    const seek = d.m.seek.bind(d.m);
+    vi.spyOn(d.m, 'seek').mockImplementation((at) => {
+      seekTo = at as number;
+      return seek(at);
+    });
+    // Past the slide every build has left, so the frame missing shows in no pose.
+    vi.spyOn(d.m, 'sync').mockImplementation((now) =>
+      sync(seekTo + now > 4100 ? now - FRAME_MS : now),
+    );
+    return d;
+  });
+  try {
+    play(live, 40);
+    for (let f = 40; f < 260; f++) {
+      live.step(f);
+      live.verify?.(f);
+    }
+    const found = await live.check();
+    expect(found.some((x) => /ended at mix/.test(x.what))).toBe(true);
+    expect(found.every((x) => /fresh replay .* ended at mix/.test(x.what))).toBe(true);
+  } finally {
+    live.close();
+  }
+});
+
 test.each([NaN, Infinity])(
   'flags nonfinite poses produced by the live deck and fresh replays (%s)',
   async (bad) => {

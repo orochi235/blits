@@ -116,6 +116,8 @@ export const deck: Make = ({ seed, size, lanes }) => {
       ...watch.findings(),
     ];
     if (d.markIssue) found.push(d.markIssue);
+    /** Mark issues already reported: the deck is built alike each time, so one could repeat in every replay. */
+    const markIssues = new Set([d.markIssue?.what]);
     let framed: Finding | undefined;
     const sampled = new Map(kept.map((cp) => [cp.frame, cp]));
     for (const cp of [...midBuild, ...afterBuild]) sampled.set(cp.frame, cp);
@@ -135,10 +137,19 @@ export const deck: Make = ({ seed, size, lanes }) => {
           const delta = cp.now - cp.start;
           const n = Math.max(1, Math.ceil(delta / ms - 1e-9));
           try {
+            if (fresh.markIssue) {
+              const { what } = fresh.markIssue;
+              if (markIssues.has(what)) return [];
+              markIssues.add(what);
+              return failed(`was built with its marks wrong: ${what}`);
+            }
             fresh.m.seek(cp.start);
             if (fresh.m.now !== cp.start)
               return failed(`landed at mix ${fresh.m.now}, not ${cp.start}`);
             for (let j = 1; j <= n; j++) fresh.m.sync(j === n ? delta : j * ms);
+            // The last sync's rounding can differ from the live clock's; a frame's worth cannot.
+            if (!(Math.abs(fresh.m.now - cp.now) <= TOLERANCE))
+              return failed(`ended at mix ${fresh.m.now}, not ${cp.now}`);
             readInto(fresh, got);
           } finally {
             fresh.m.close();
