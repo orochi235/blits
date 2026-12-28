@@ -150,7 +150,6 @@ export function wavePlanOf(patch: object): WavePlan | undefined {
   if (opts == null) return undefined;
   const holder = holderOf(patch);
   const plan = plans.get(holder) ?? taken(opts).plan;
-  plans.set(holder, plan);
   plans.set(patch, plan);
   return plan;
 }

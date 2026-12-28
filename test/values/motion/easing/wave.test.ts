@@ -289,6 +289,19 @@ it('reads a copy’s options once for each copy, when it is first cued or called
   expect(read(later, 0).x).toBe(5);
 });
 
+it('takes separate snapshots for sibling waves that inherit unplayed options', () => {
+  const parent = {
+    ...wave<unknown, Bob>(1000, { depth: { x: 1 } }),
+    wave: { shape: 'square' as const, depth: { x: 2 } },
+  };
+  const first = Object.assign(Object.create(parent), { duration: 200 });
+  const second = Object.assign(Object.create(parent), { duration: 300 });
+  expect(read(first, 0).x).toBe(2);
+  parent.wave.depth.x = 5;
+  expect(read(second, 0).x).toBe(5);
+  expect(read(first, 0).x).toBe(2);
+});
+
 it('reads its options by name, a class’s getters too, for `wave` and for a copy alike', () => {
   class Options {
     depth = { x: 2 };
