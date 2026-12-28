@@ -2,7 +2,7 @@ import type { Channel } from '../../../types.js';
 import { meanTurn, shortWay } from '../../../values/geometry/turns.js';
 import { foldNumber, lerpInto, lerpNumber, numericOf } from '../channels.js';
 import { memberValue } from '../vec/member-value.js';
-import { membersOf } from '../vec/members.js';
+import { type Member, membersOf, memberTurns } from '../vec/members.js';
 import { roleTravelOf } from './first.js';
 
 /**
@@ -176,10 +176,15 @@ function whole(channel: Channel<number[]>, axes: number): RoleFold {
  * member's rest at the weight its first axis took.
  */
 function byMember(channel: Channel<number[]>): RoleFold {
-  const members = membersOf(channel as Channel<unknown>) ?? [];
+  const members = (membersOf(channel as Channel<unknown>) ?? []).map((m) => ({
+    m,
+    average: memberAverage(m),
+  }));
   const axes = (channel.rest as number[] | undefined)?.length ?? 0;
   if (channel.rest === undefined || channel.scale === undefined)
     throw new Error(`blits: role takes a channel with no band, not ${channel.kind}`);
+  const results = new Float64Array(axes);
+  const totals = new Float64Array(axes);
   const fold = (
     values: ArrayLike<number>,
     weights: ArrayLike<number>,
@@ -189,36 +194,17 @@ function byMember(channel: Channel<number[]>): RoleFold {
     taken?: Float64Array,
     takenAt = 0,
   ): void => {
-    for (const m of members) {
+    for (const { m, average } of members) {
       if (m.axes === 0) continue;
       const of = m.of;
-      const { role } = m;
-      let acc: unknown;
+      const from = m.at * count;
       let total = 0;
       for (let i = 0; i < count; i++) {
-        const w = weights[m.at * count + i] as number;
-        if (!(w > 0)) continue;
-        total += w;
-        if (m.turn > 0) continue;
-        let v: unknown = values[m.at * count + i];
-        if (m.array) {
-          const raw: number[] = [];
-          for (let a = 0; a < m.axes; a++) {
-            const x = values[(m.at + a) * count + i];
-            if (x !== undefined) raw[a] = x;
-          }
-          v = memberValue({ of, at: 0, axes: m.axes }, raw);
-        }
-        acc =
-          total === w
-            ? (role?.first(v as number[]) ?? v)
-            : role?.travel
-              ? role.travel(acc as number[], v as number[], w / total)
-              : of.lerp(acc, v, w / total);
+        const w = weights[from + i] as number;
+        if (w > 0) total += w;
       }
-      if (m.turn > 0 && total > 0)
-        acc = meanTurn(values, weights, m.at * count, (m.at + 1) * count, m.turn);
-      if (taken !== undefined) for (let a = 0; a < m.axes; a++) taken[takenAt + m.at + a] = total;
+      const acc = total > 0 ? average(values, weights, count, m.at, from) : undefined;
+      totals.fill(total, m.at, m.at + m.axes);
       const rest = !m.array ? of.rest : (of.rest as number[]).slice();
       const held = total > 1 ? 1 : total;
       const r: unknown = !(total > 0)
@@ -226,9 +212,74 @@ function byMember(channel: Channel<number[]>): RoleFold {
         : of.fold
           ? of.fold(rest, acc, held)
           : of.merge(rest, (of.scale as (v: unknown, w: number) => unknown).call(of, acc, held));
-      if (!m.array) out[at + m.at] = r as number;
-      else for (let a = 0; a < m.axes; a++) out[at + m.at + a] = (r as number[])[a] as number;
+      if (!m.array) results[m.at] = r as number;
+      else for (let a = 0; a < m.axes; a++) results[m.at + a] = (r as number[])[a] as number;
     }
+    // Read every member before writing to either possibly overlapping buffer.
+    if (taken !== undefined)
+      for (let a = 0; a < axes; a++) taken[takenAt + a] = totals[a] as number;
+    for (let a = 0; a < axes; a++) out[at + a] = results[a] as number;
   };
   return Object.assign(fold, { axes }) as RoleFold;
+}
+
+/** Plan the member walk once. Nested axes inherit the enclosing member's weight. */
+function memberAverage(m: Member): (
+  values: ArrayLike<number>,
+  weights: ArrayLike<number>,
+  count: number,
+  axis: number,
+  weightFrom: number,
+) => unknown {
+  const children = membersOf(m.of);
+  if (children !== undefined && memberTurns(m.of) !== undefined) {
+    const parts = children.map((child) => ({ child, average: memberAverage(child) }));
+    return (values, weights, count, axis, weightFrom) => {
+      const out = new Array<number>(m.axes);
+      for (const { child, average } of parts) {
+        const part = average(values, weights, count, axis + child.at, weightFrom);
+        if (!child.array) out[child.at] = part as number;
+        else for (let a = 0; a < child.axes; a++) out[child.at + a] = (part as number[])[a] as number;
+      }
+      return out;
+    };
+  }
+  if (m.turn > 0) {
+    let headings: Float64Array | undefined;
+    return (values, weights, count, axis, weightFrom) => {
+      const from = axis * count;
+      if (from === weightFrom) return meanTurn(values, weights, from, from + count, m.turn);
+      if (headings === undefined || headings.length < weightFrom + count)
+        headings = new Float64Array(weightFrom + count);
+      for (let i = 0; i < count; i++) headings[weightFrom + i] = values[from + i] as number;
+      return meanTurn(headings, weights, weightFrom, weightFrom + count, m.turn);
+    };
+  }
+  const { of, role } = m;
+  const part = { of, at: 0, axes: m.axes };
+  return (values, weights, count, axis, weightFrom) => {
+    let acc: unknown;
+    let total = 0;
+    for (let i = 0; i < count; i++) {
+      const w = weights[weightFrom + i] as number;
+      if (!(w > 0)) continue;
+      let value: unknown = values[axis * count + i];
+      if (m.array) {
+        const raw: number[] = [];
+        for (let a = 0; a < m.axes; a++) {
+          const x = values[(axis + a) * count + i];
+          if (x !== undefined) raw[a] = x;
+        }
+        value = memberValue(part, raw);
+      }
+      acc =
+        total === 0
+          ? (role?.first(value as number[]) ?? value)
+          : role?.travel
+            ? role.travel(acc as number[], value as number[], w / (total + w))
+            : of.lerp(acc, value, w / (total + w));
+      total += w;
+    }
+    return acc;
+  };
 }

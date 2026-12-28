@@ -216,3 +216,24 @@ it('resolves a role vector with an angle and a rest-less member', () => {
     ),
   ).toEqual([30, 2]);
 });
+
+it('buffers mixed vector results and totals before writing over their inputs', () => {
+  const values = Float64Array.of(4, 3, 0);
+  const weights = Float64Array.of(0.5, 1, 0);
+  role(vec([sum(), mul()]))(values, weights, 1, values, 1, weights, 1);
+  expect([...values]).toEqual([4, 2, 3]);
+  expect([...weights]).toEqual([0.5, 0.5, 1]);
+});
+
+it.each([
+  vec([vec([angle({ turn: 360 }), sum()]), sum()]),
+  vec([vec([vec([angle({ turn: 360 }), sum()]), sum()]), sum()]),
+  vec([vec([angle({ turn: 360 })]), mul()]),
+  vec([vec(1, angle({ turn: 360 })), mul()]),
+])('uses the same circular mean for nested headings in a flat role and mix', (channel) => {
+  const members = [120, 240, 0].map((heading) => ({
+    value: [heading, ...channel.rest!.slice(1)],
+    weight: 1,
+  }));
+  expect(folded(channel, members)).toEqual(mixed(channel as Channel<unknown>, members, false));
+});

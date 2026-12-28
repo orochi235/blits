@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Flat vector roles preserve overlapping input buffers and use circular means for nested heading axes.
+
 - Roles include later voices that become subject-specific during a nested probe.
 
 - Layered angle mixes preserve the role mean when headings cancel over a rotated layer.
