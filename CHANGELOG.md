@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A frozen voice updates when a grid change moves the mix sample backward.
+
 - A fading child stays hidden until its anchored start even when its owner already reads the local start time.
 
 - An owner remap that holds time preserves playback direction for child visibility, completion, and restored freeze state.

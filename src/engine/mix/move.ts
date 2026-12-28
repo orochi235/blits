@@ -94,7 +94,9 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
   if (mix.transport.history !== undefined && placesLast(mix))
     landAnnounced(mix.transport, mix.transport.keepsFrom());
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.
-  const queued = !mix.projecting && !mix.walkAll;
+  const rewound = !mix.projecting && now < mix.movedTo;
+  if (rewound) mix.due.clear();
+  const queued = !mix.projecting && !mix.walkAll && !rewound;
   const visit = queued ? popDue(mix, now) : mix.cued;
   let held: Voice<I, O>[] | null = null;
   try {
@@ -112,7 +114,8 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
     mix.leapt = null;
   } catch (error) {
     // A span's fit can throw while its children wait their turn, so those are filed again too.
-    if (queued) for (const voice of visit) if (voice.state !== 'done') schedule(mix, voice);
+    if (queued || rewound)
+      for (const voice of visit) if (voice.state !== 'done') schedule(mix, voice);
     throw error;
   } finally {
     if (queued) mix.due.finishEvery();
