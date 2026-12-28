@@ -1,31 +1,25 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useState } from 'react';
+import { asShown } from '../textarea';
 import { CodePane, type CodePaneProps } from './index';
-import { lineCount } from './lines';
 
 const meta: Meta<typeof CodePane> = { title: 'playground/CodePane', component: CodePane };
 export default meta;
 
 const AT = '(phase, s, set) => ({\n  turn: Math.sin(phase * Math.PI * 2) * 30,\n  glow: phase,\n})';
-function Harness({ error, line }: { error?: string; line?: number }) {
-  const [v, setV] = useState(AT);
-  return (
-    <div style={{ width: 420 }}>
-      <CodePane
-        label="at"
-        value={v}
-        onCommit={setV}
-        error={error ?? null}
-        errorLine={line ?? null}
-      />
-    </div>
-  );
-}
-/** Holds what was committed, starting over whenever the `value` control changes. */
+/** Holds what was committed, starting over whenever `value` changes. The error was found in `value`,
+ *  so its line goes while the committed text reads as anything else. */
 function Held({ value, errorLine, ...rest }: Omit<CodePaneProps, 'onCommit'>) {
   const [v, setV] = useState(value);
-  const line = errorLine ? Math.min(errorLine, lineCount(v)) : null;
+  const line = asShown(v) === asShown(value) ? errorLine : null;
   return <CodePane {...rest} value={v} errorLine={line} onCommit={setV} />;
+}
+function Harness({ error, line }: { error?: string; line?: number }) {
+  return (
+    <div style={{ width: 420 }}>
+      <Held label="at" value={AT} error={error ?? null} errorLine={line ?? null} />
+    </div>
+  );
 }
 
 interface ControlsArgs {

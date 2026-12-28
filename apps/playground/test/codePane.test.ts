@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { CodePane } from '@pg/widgets/CodePane';
+import { ErrorOnLine2 } from '@pg/widgets/CodePane/CodePane.stories';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -157,4 +158,22 @@ describe('CodePane', () => {
     press(el, 'Enter', { ctrlKey: true });
     expect(onCommit.mock.calls).toEqual([['y'], ['y']]);
   });
+});
+
+it("drops the story's error line while another text is committed", () => {
+  const { render } = ErrorOnLine2;
+  if (render === undefined) throw new Error('missing story render');
+  const host = document.body.appendChild(document.createElement('div'));
+  root = createRoot(host);
+  act(() => root?.render(createElement(() => render({} as never, undefined as never))));
+  const el = host.querySelector('textarea') as HTMLTextAreaElement;
+  const marked = () => host.querySelector('li[class]')?.textContent;
+  const authored = el.value;
+  expect(marked()).toBe('2');
+  type(el, `// first\n${authored}`);
+  blur(el);
+  expect(marked()).toBeUndefined();
+  type(el, authored);
+  blur(el);
+  expect(marked()).toBe('2');
 });
