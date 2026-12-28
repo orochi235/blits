@@ -33,9 +33,9 @@ test('a sampled frame is copied by verify, and a lanes difference there is repor
     this: Mixer<unknown, unknown>,
     ...args
   ) {
-    pull.apply(this, args);
+    Reflect.apply(pull, this, args);
     // The live run's 31st read, frame 30, delivers one wrong number.
-    if (++reads === 31) ((args[1] as { value: Float64Array }).value[3] as number) += 1;
+    if (++reads === 31) ((args[1] as unknown as { value: Float64Array }).value[3] as number) += 1;
   } as typeof pull);
   const s = entry.make({ seed: 1, size: 0.05 });
   const copied = vi.spyOn(Float64Array, 'from');
