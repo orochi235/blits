@@ -6,13 +6,7 @@ import { arcFadePart, cutMoved, retireArc } from '../marks/arcs.js';
 import { markOf } from '../marks/marks.js';
 import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
-import {
-  type Left,
-  type Parted,
-  type Parting,
-  rampThen,
-  type Subject,
-} from '../subject/subject.js';
+import { type Left, type Parting, rampThen, type Subject } from '../subject/subject.js';
 import {
   clampWeight,
   envelope,
@@ -188,7 +182,7 @@ export function leaveVoice<I, O>(
  * as they stood then: `leave` keeps them, since a drop or a subject brought back forgets them.
  */
 export function fadesAt<I>(
-  fades: { parts: Map<I, Parting> | null; parted: Map<I, Parted> | null },
+  fades: { parts: Map<I, Parting> | null; parted: PartedSubjects<I> | null },
   left: readonly Left<I>[],
   cut: Cut,
 ): void {

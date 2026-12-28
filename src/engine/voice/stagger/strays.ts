@@ -25,7 +25,10 @@ const played = new WeakMap<object, StraySubjects<object>>();
 
 export function rememberMotion<I, O>(mix: Mixer<I, O>, motion: Motions<I>): void {
   let patches = played.get(mix);
-  if (patches === undefined) played.set(mix, (patches = new StraySubjects()));
+  if (patches === undefined) {
+    patches = new StraySubjects();
+    played.set(mix, patches);
+  }
   patches.add(motion);
 }
 
