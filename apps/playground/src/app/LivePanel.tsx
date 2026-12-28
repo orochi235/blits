@@ -55,11 +55,12 @@ function withHeld(held: Held, path: string, value: unknown): Held {
 export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps) {
   const [held, setHeld] = useState<Held>(HELD);
   const [auto, setAuto] = useState<ReadonlySet<string>>(() => new Set(FADE_AUTO));
-  const [doubt, setDoubt] = useState<Doubt | null>(null);
+  const [seekResult, setSeekResult] = useState<{ handle: ReturnType<Player['handleOf']>; doubt: Doubt } | null>(null);
   const v = comp.voices.find((x) => x.id === id);
   const name = (v ?? comp.groups?.find((g) => g.id === id))?.name ?? id;
   const handle = player.handleOf(id);
   if (!handle) return <p className={s.row}>{name} is not running: fix its errors first.</p>;
+  const doubt = seekResult?.handle === handle ? seekResult.doubt : null;
   const act: Player['live'] = (at, fn) => {
     player.live(at, fn);
     onActed();
@@ -100,7 +101,7 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
             .action(() =>
               act(id, (h, _, _heard, full) => {
                 const d = h.seek(held.seek.ms, held.seek.keep ? { state: 'keep' } : {});
-                if (full) setDoubt(d);
+                if (full) setSeekResult(d === null ? null : { handle: h, doubt: d });
               }),
             )
             .label('seek'),
