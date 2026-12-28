@@ -224,10 +224,12 @@ export function projectAll(
     const outer = reading.mix;
     const kept = reading.kept;
     const spatial = reading.copies;
+    const roles = reading.roleCopies;
     const runs = reading.aheadRuns;
     reading.mix = copy;
     reading.aheadRuns = copy.transport.aheadRuns;
     reading.copies = byStage.get(copy.transport) ?? copies;
+    reading.roleCopies = live === 'engine' && options?.role !== undefined ? reading.copies : null;
     try {
       return options === undefined ? copy.fold(subject, out) : copy.probe(subject, out, options);
     } finally {
@@ -235,6 +237,7 @@ export function projectAll(
       reading.kept = kept;
       reading.aheadRuns = runs;
       reading.copies = spatial;
+      reading.roleCopies = roles;
     }
   };
   const firstRuns: NonNullable<typeof reading.traceRuns> = reading.traceRuns ?? new Map();

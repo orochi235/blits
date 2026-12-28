@@ -1806,3 +1806,30 @@ it('preserves a merged undefined through held poses and projection drops', () =>
   m.drop(subject);
   expect(Object.hasOwn(projection.probe(subject), 'label')).toBe(true);
 });
+
+for (const lanes of [false, true]) {
+  it(`keeps nested role reads off live subjects, lanes ${lanes}`, () => {
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    const m = mix<Part, Pose>(K, { lanes });
+    const h = m.cue({ patch: wave, subjects: [b] });
+    m.cue({
+      patch: patch<Part, Pose>(
+        1000,
+        () => {
+          m.atRest(b);
+          m.pull([b], { x: new Float64Array(1) });
+          return { x: m.probe(b).x };
+        },
+        { writes: ['x'] },
+      ),
+      role: 'side',
+      subjects: [a],
+    });
+    m.sync(0);
+    m.sync(100);
+    expect(h.weightOf(b)).toBe(0);
+    expect(m.probe(a, undefined, { role: 'side' }).x).toBeCloseTo(10);
+    expect(h.weightOf(b)).toBe(0);
+  });
+}

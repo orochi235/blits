@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Nested probe, pull and rest reads during a role probe use the isolated mix and leave live subject records alone.
+
 - Held probes and projections preserve own properties whose channel merge produced undefined.
 
 - Booker registration and gain changes on rest-based channels preserve exact past projections without history.

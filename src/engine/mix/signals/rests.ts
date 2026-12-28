@@ -16,11 +16,13 @@ import { frameOf, unmet } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
 import { enter, leave, saveRead } from '../aside.js';
 import type { Mixer } from '../mixer.js';
-import { reading, readLive } from './reading.js';
+import { reading, readLive, roleCopy } from './reading.js';
 import { followed, reporters, steadyAt } from './signals.js';
 import { awaitInputs } from './sleepers.js';
 
 export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
+  const copy = roleCopy(this);
+  if (copy !== undefined) return copy.atRest(subject);
   // A probe this frame answers for the pose it gave the host, before the lanes' latest fill.
   // Asked before the read's context is set up, which a subject probed this frame never needs;
   // linking it changes nothing `restsKey` reads.
