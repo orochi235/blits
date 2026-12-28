@@ -430,6 +430,7 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   /** Tells the `onWake` listeners, and the transport's, that the mix was changed. */
   wake(): void {
+    if (this.transport.syncing) return;
     const fns = this.stirFns;
     if (fns === null) {
       this.transport.woke();

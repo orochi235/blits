@@ -1019,3 +1019,19 @@ it.each([false, true])(
     expect(m.probe(dot).x).toBe(0);
   },
 );
+
+it('keeps wake listeners quiet when reverse playback restores a mix', () => {
+  const t = transport({ history });
+  mix(K, { transport: t });
+  const b = mix(K, { transport: t });
+  t.sync(100);
+  t.sync(200);
+  let wakes = 0;
+  b.onWake(() => wakes++);
+  t.drop(b);
+  t.sync(300);
+  t.rate = -1;
+  t.sync(450);
+  expect(t.has(b)).toBe(true);
+  expect(wakes).toBe(0);
+});

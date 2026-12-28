@@ -620,7 +620,7 @@ export class Transport implements TransportApi {
   }
 
   /** True while a sync runs, whose changes are its frame's and wake no one. */
-  private syncing = false;
+  syncing = false;
 
   /**
    * True while a host callback the transport called runs, a booker's or an `onSeek` listener's. A
