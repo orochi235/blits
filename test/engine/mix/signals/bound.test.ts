@@ -615,3 +615,27 @@ it('carries a sampled finder into a current-time projection', () => {
   expect(m.project(m.now).probe(a).gain).toBe(live);
   expect(m.probe(a).gain).toBe(live);
 });
+
+it.each([false, true])('uses first-read patch state and reduced dt in the cutoff diagnostic, reduced %s', (reduced) => {
+  const m = mix<Dot, Pose>(K, { lanes: false, reduced });
+  const [dot] = grid() as [Dot, ...Dot[]];
+  m.plot([dot], Float64Array.of(1.1, 0));
+  m.cue({
+    patch: patch<Dot, Pose>(1000, () => ({ gain: 2 }), {
+      writes: ['gain'],
+      state: () => ({ enabled: true }),
+    }),
+    weight: (_, setting) => Number(reduced ? setting.dt !== Infinity : (setting.state as { enabled?: boolean } | undefined)?.enabled === true),
+    within: { x: 0, r: 1 },
+  });
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    for (let f = 0; f < 16; f++) {
+      m.sync(f);
+      m.probe(dot);
+    }
+    expect(warn).toHaveBeenCalledTimes(reduced ? 0 : 1);
+  } finally {
+    warn.mockRestore();
+  }
+});
