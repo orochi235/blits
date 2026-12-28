@@ -6,7 +6,7 @@
  */
 export type Act =
   | { kind: 'sync'; at: number }
-  | { kind: 'land'; at: number; to: number }
+  | { kind: 'land'; at: number; to: number; taped?: boolean }
   | { kind: 'rate'; rate: number; over: number }
   | { kind: 'rebase' }
   | { kind: 'seek'; to: number; at?: number };
@@ -33,4 +33,16 @@ export function prefixThrough(ops: readonly Op[], t: number): number {
     if (op.now <= t) return n;
   }
   return 0;
+}
+
+/** Keeps the current branch through the landing, including host time spent there. */
+export function cutBranch(ops: Op[], t: number, end = prefixThrough(ops, t)): void {
+  let start = end;
+  while (ops[start - 1]?.now === t) start--;
+  let length = start;
+  for (let i = start; i < end; i++) {
+    const op = ops[i] as Op;
+    if (op.kind === 'sync') ops[length++] = op;
+  }
+  ops.length = length;
 }
