@@ -257,6 +257,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   stop: { back: 'fixed', copy: 'own' },
   moving: { back: 'scratch', copy: 'blank' },
   looked: { back: 'clock', copy: 'blank' },
+  replayReadPhase: { back: 'scratch', copy: 'blank' },
   // Counts what played, forward or again.
   played: { back: 'host', copy: 'blank' },
   hostLog: { back: 'logged', copy: 'blank' },

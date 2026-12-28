@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Replayed drops and voice controls retain their original phase relative to the frame’s read.
+
 - An immediate subject fade preserves the state already available to existing projections.
 
 - Long-lived voices let collected object subjects go after their subject fades finish.

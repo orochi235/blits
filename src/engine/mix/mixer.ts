@@ -217,6 +217,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    * before that shows in this frame live, so it is recorded as showing in it.
    */
   looked = false;
+  /** The original read phase while a tape call plays again. */
+  replayReadPhase: boolean | undefined;
   /** As `Mix.played`: what syncs have played, each capped by `maxDt`. */
   played = 0;
   /**

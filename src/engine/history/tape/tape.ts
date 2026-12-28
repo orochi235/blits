@@ -7,7 +7,7 @@ import { dropReplaced, latestOf } from '../../time/transport/joined.js';
 import type { Pace } from '../../time/transport/pace.js';
 import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
-import { beforeRead, replayedBeforeRead } from '../seek/cut.js';
+import { beforeRead } from '../seek/cut.js';
 import type { PlacedIn } from '../seek/places.js';
 import { branchAhead, branchStarted, forkBranch, selectBranch } from './stagger-branches.js';
 
@@ -164,13 +164,13 @@ export function record(
     apply() {
       const call = playing.now;
       if (call === undefined || call.stage === live) {
-        const prior = mixes.map((m) => [m, replayedBeforeRead.get(m), m.looked] as const);
+        const prior = mixes.map((m) => [m, m.replayReadPhase, m.looked] as const);
         if (groupBefore === undefined) {
-          for (const m of before) replayedBeforeRead.set(m, true);
-          for (const m of after) replayedBeforeRead.set(m, false);
+          for (const m of before) m.replayReadPhase = true;
+          for (const m of after) m.replayReadPhase = false;
         } else {
           for (const m of mixes) {
-            replayedBeforeRead.delete(m);
+            m.replayReadPhase = undefined;
             m.looked = !groupBefore.has(m);
           }
         }
@@ -179,8 +179,7 @@ export function record(
         } finally {
           for (const [m, phase, looked] of prior) {
             if (groupBefore !== undefined) m.looked ||= looked;
-            if (phase === undefined) replayedBeforeRead.delete(m);
-            else replayedBeforeRead.set(m, phase);
+            m.replayReadPhase = phase;
           }
         }
         return;

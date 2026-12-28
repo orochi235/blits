@@ -103,7 +103,7 @@ export function noted<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 export function noteControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const log = voice.log;
   if (log === null) return;
-  voice.note(nowSoFar(mix), mix.transport.seq, mix.moving || !mix.looked);
+  voice.note(nowSoFar(mix), mix.transport.seq, beforeRead(mix));
   const reach = mix.sampled - (mix.opts.history as { ms: number }).ms;
   prunePaused(log, mix.transport.frames, mix.sampled, true);
   let drop = past(log, reach);

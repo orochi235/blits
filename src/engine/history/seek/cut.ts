@@ -24,12 +24,13 @@ export function within(cut: Cut, seq: number, early = false): boolean {
   return seq < cut.seq || (seq === cut.seq && (!cut.strict || early));
 }
 
-/** The read phase of a recorded call while it is being made again. */
-export const replayedBeforeRead = new WeakMap<object, boolean>();
-
 /** Whether a change made to `mix` now comes before its frame's read, so a read of that frame shows it. */
-export function beforeRead(mix: { readonly syncing: boolean; readonly looked: boolean }): boolean {
-  return replayedBeforeRead.get(mix) ?? !mix.looked;
+export function beforeRead(mix: {
+  readonly replayReadPhase: boolean | undefined;
+  readonly moving: boolean;
+  readonly looked: boolean;
+}): boolean {
+  return mix.replayReadPhase ?? (mix.moving || !mix.looked);
 }
 
 /**

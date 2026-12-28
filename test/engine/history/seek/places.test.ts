@@ -1,5 +1,8 @@
-import { expect, it } from 'vitest';
+import { createHistory as tape } from '@weasel-js/history';
+import { expect, it, vi } from 'vitest';
+import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { type PlacedIn, Places } from '../../../../src/engine/history/seek/places.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 
 const places = <I>() => new Places<I>(() => -1, false);
 /** A call the tape holds. */
@@ -114,4 +117,28 @@ it('clears an owned position when a new placement takes a rewound reservation', 
   p.back(1);
   expect(p.place('a')).toBe(i);
   expect(p.xy[i * p.axes]).toBeNaN();
+});
+
+it('keeps a replayed late drop after the position read at its frame', () => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }), { history: { ms: 1000, tape } });
+  const engine = m as unknown as Mixer<string, { x: number }>;
+  m.sync(0);
+  const slot = m.place('a');
+  m.sync(20);
+  m.sync(40);
+  const seq = m.seq;
+  m.probe('a');
+  m.drop('a');
+  expect(engine.places?.backTo({ seq, strict: true }).at.get('a')).toBe(slot);
+  m.sync(60);
+  m.seek(20);
+  const drops = vi.spyOn(Places.prototype, 'drop');
+  try {
+    m.seek(60);
+    expect(drops).toHaveBeenCalledWith('a', expect.objectContaining({ early: false }));
+  } finally {
+    drops.mockRestore();
+  }
+  expect(engine.places?.at.get('a')).toBeUndefined();
+  expect(engine.places?.backTo({ seq, strict: true }).at.get('a')).toBe(slot);
 });
