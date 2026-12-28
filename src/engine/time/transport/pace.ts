@@ -5,12 +5,11 @@ import {
   ended,
   rampOf,
   rateWith,
-  rebased,
   rebaseWith,
   restsBefore,
   retime,
 } from '../clock.js';
-import { firstOn, firstReadOn, forwardRead, leavesAt, nextRead, runsThrough } from '../map.js';
+import { crossingFrom, firstOn, firstReadOn, forwardRead, leavesAt, nextRead } from '../map.js';
 import type { Marked } from './announce.js';
 
 /**
@@ -145,13 +144,15 @@ export class Pace {
 
   /** The next forward crossing for a time ahead of the bare clock. */
   timeAhead(u: number, time: number): number {
-    return runsThrough(rebased(this.clock, u), time, 1);
+    return crossingFrom(this.clock, u, time, 1);
   }
 
   /** A backward crossing still ahead of a bare clock at host time `u`. */
   timeBack(u: number, time: number): number | undefined {
-    const { rate, ramp } = rebased(this.clock, u);
-    return rate >= 0 && (ramp?.to ?? 0) >= 0 ? undefined : nextRead(this.clock, u, time);
+    const { clock } = this;
+    return rateWith(clock, u) >= 0 && (clock.ramp?.to ?? 0) >= 0
+      ? undefined
+      : nextRead(clock, u, time);
   }
 
   /**

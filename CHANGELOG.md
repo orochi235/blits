@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Timing queries and booked calls can reach the exact endpoint of a ramp to rest after intermediate syncs.
+
 - Motion history reads use the current history window when its length changes within a frame.
 
 - Restoring a sleep leaves earlier wakes at the same mix time intact.

@@ -7,7 +7,6 @@ import {
   elapsedWith,
   rampTurn,
   rateWith,
-  rebased,
   timeWith,
   turnsAround,
 } from './clock.js';
@@ -111,8 +110,19 @@ export function runsThrough(clock: Clock, elapsed: number, direction: number): n
  * where it won't.
  */
 export function nextRead(clock: Clock, now: number, elapsed: number): number {
-  const c = rebased(clock, now);
-  return elapsed < c.anchorElapsed ? backWith(c, elapsed) : timeWith(c, elapsed);
+  const here = elapsedWith(clock, now);
+  if (elapsed === here) return now;
+  return crossingFrom(clock, now, elapsed, elapsed < here ? -1 : 1);
+}
+
+/** A directional crossing on the original clock, including its approach before the anchor. */
+export function crossingFrom(clock: Clock, now: number, elapsed: number, way: number): number {
+  if (now < clock.anchorNow && (clock.ramp?.from ?? clock.rate) * way > 0) {
+    const before = way > 0 ? timeWith(clock, elapsed) : backWith(clock, elapsed);
+    if (before < clock.anchorNow && before >= now) return before;
+  }
+  const at = crossingWith(clock, elapsed, way);
+  return at >= now ? at : Infinity;
 }
 
 /** When `clock` reads `t` running forward, a time before its anchor as it ran up to it. */
@@ -178,13 +188,12 @@ export function firstReadOn(log: readonly Clock[], elapsed: number): number {
  */
 export function untilOut(clock: Clock, top: number, bottom: number, now: number): number {
   const out = (at: number, way: number): boolean => (way > 0 ? at >= top : at <= bottom);
-  const c = rebased(clock, now);
-  const r = c.ramp;
-  if (out(elapsedWith(c, now), rateWith(c, now) || r?.to || c.lastWay || 1)) return 0;
-  let at = Math.min(crossingWith(c, top, 1), crossingWith(c, bottom, -1));
+  const r = clock.ramp;
+  if (out(elapsedWith(clock, now), rateWith(clock, now) || r?.to || clock.lastWay || 1)) return 0;
+  let at = Math.min(crossingFrom(clock, now, top, 1), crossingFrom(clock, now, bottom, -1));
   if (r !== null && turnsAround(r)) {
-    const turn = rampTurn(c, r);
-    if (turn < at && out(elapsedWith(c, turn), r.to)) at = turn;
+    const turn = rampTurn(clock, r);
+    if (turn >= now && turn < at && out(elapsedWith(clock, turn), r.to)) at = turn;
   }
   return at - now;
 }
@@ -199,8 +208,7 @@ export function leavesAt(clock: Clock, now: number, top: number, bottom: number)
     if (rate === 0) return Number.POSITIVE_INFINITY;
     return Math.max(now, rate > 0 ? timeWith(clock, top) : backWith(clock, bottom));
   }
-  const c = rebased(clock, now);
-  return Math.min(crossingWith(c, top, 1), crossingWith(c, bottom, -1));
+  return Math.min(crossingFrom(clock, now, top, 1), crossingFrom(clock, now, bottom, -1));
 }
 
 /** How long after its start a voice still waiting reads `elapsed`, in its local time. */

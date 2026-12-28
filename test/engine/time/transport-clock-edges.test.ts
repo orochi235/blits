@@ -59,3 +59,13 @@ describe('a transport kept as a clock', () => {
     expect(t.now).toBe(5e-324);
   });
 });
+
+it('can still book the exact endpoint of a ramp to rest after intermediate syncs', () => {
+  const t = transport();
+  t.sync(0);
+  t.ramp(0, 100);
+  for (const at of [7, 13, 21, 30, 79, 99]) {
+    t.sync(at);
+    expect(t.when(50)).toBe(100);
+  }
+});
