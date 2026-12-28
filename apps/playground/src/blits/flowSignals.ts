@@ -2,6 +2,7 @@ import type { Flow, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
 import {
   type AstNode,
   childrenOf,
+  FUNCTIONS,
   flatCode,
   freeReferences,
   isAst,
@@ -28,30 +29,64 @@ function bodyOf(parsed: ReturnType<typeof parseExpression>, code: string): strin
     : code;
 }
 
+function calleeOf(n: AstNode): AstNode | null {
+  if (n.type !== 'CallExpression' || !isAst(n.callee)) return null;
+  const callee = unwrapped(n.callee);
+  return callee.type === 'Identifier' ? callee : null;
+}
+
 const STATIC = new Set([
   'Literal',
   'ObjectExpression',
   'ArrayExpression',
   'Property',
+  'SpreadElement',
   'UnaryExpression',
   'BinaryExpression',
+  'LogicalExpression',
+  'ConditionalExpression',
+  'TemplateLiteral',
+  'TemplateElement',
 ]);
+const CONSTANTS = new Set(['undefined', 'NaN', 'Infinity']);
 
-function stableArgument(at: AstNode): boolean {
-  const node = unwrapped(at);
-  if (node.type === 'Property')
-    return (
-      isAst(node.value) &&
-      stableArgument(node.value) &&
-      (!node.computed || (isAst(node.key) && stableArgument(node.key)))
-    );
-  return STATIC.has(node.type) && Array.from(childrenOf(node)).every(stableArgument);
+/** The member of the global `Math` that `n` names, or null. */
+function mathMember(n: AstNode, free: ReadonlySet<AstNode>): string | null {
+  if (n.type !== 'MemberExpression' || n.computed || !isAst(n.object) || !isAst(n.property))
+    return null;
+  const { object, property } = n;
+  return object.type === 'Identifier' && object.name === 'Math' && free.has(object)
+    ? (property.name as string)
+    : null;
 }
 
-function calleeOf(n: AstNode): AstNode | null {
-  if (n.type !== 'CallExpression' || !isAst(n.callee)) return null;
-  const callee = unwrapped(n.callee);
-  return callee.type === 'Identifier' ? callee : null;
+/**
+ * Whether `at` comes to the same value every time it runs, so a copy that runs it once, as it
+ * compiles, reads as the original does. A signal call does where its own arguments do, and so does
+ * a function literal: what either reads, it reads later.
+ */
+function stable(at: AstNode, free: ReadonlySet<AstNode>): boolean {
+  const n = unwrapped(at);
+  if (FUNCTIONS.has(n.type) || mathMember(n, free) !== null) return true;
+  if (n.type === 'Identifier') return free.has(n) && CONSTANTS.has(n.name as string);
+  if (n.type === 'CallExpression') {
+    const callee = calleeOf(n);
+    const signal =
+      callee !== null &&
+      free.has(callee) &&
+      (callee.name === 'level' || OPS.has(callee.name as string));
+    const math = isAst(n.callee) ? mathMember(unwrapped(n.callee), free) : null;
+    return (
+      (signal || (math !== null && math !== 'random')) &&
+      (n.arguments as AstNode[]).every((arg) => stable(arg, free))
+    );
+  }
+  if (n.type === 'Property') {
+    const { key, value, computed, kind } = n;
+    if (kind !== 'init' || !isAst(value) || !stable(value, free)) return false;
+    return !computed || (isAst(key) && stable(key, free));
+  }
+  return STATIC.has(n.type) && Array.from(childrenOf(n)).every((child) => stable(child, free));
 }
 
 /** Recognize a name written as a string, with optional parentheses or concatenation. */
@@ -142,14 +177,15 @@ export class Builder {
     });
   }
 
-  /** The node a signal call stands for, or null when `n` is not one. */
+  /** The node a signal call stands for, or null when `n` is not one. `live` is one in a callback, which
+   *  the original makes afresh each time it runs. */
   signal(
     at: AstNode,
     code: string,
     path: string,
     free: ReadonlySet<AstNode>,
     reusable: boolean,
-    whole = false,
+    live: boolean,
   ): string | null {
     const n = unwrapped(at);
     const callee = calleeOf(n);
@@ -163,11 +199,11 @@ export class Builder {
     const parts: string[] = [];
     const inputs: string[] = [];
     for (const [i, arg] of (n.arguments as AstNode[]).entries()) {
-      const input = this.signal(arg, code, `${path}.${i}`, free, reusable);
+      const input = this.signal(arg, code, `${path}.${i}`, free, reusable, live);
       if (input !== null) inputs.push(input);
       else {
         parts.push(argText(arg, code));
-        inputs.push(...this.inputs(arg, code, `${path}.${i}`, free, reusable));
+        inputs.push(...this.inputs(arg, code, `${path}.${i}`, free, reusable, live));
       }
     }
     const id = this.node({
@@ -179,7 +215,7 @@ export class Builder {
     const fragment = code.slice(n.start, n.end);
     if (
       reusable &&
-      (op !== 'around' || whole || (n.arguments as AstNode[]).every(stableArgument)) &&
+      (!live || stable(n, free)) &&
       parseExpression(fragment) !== null &&
       [...freeReferences(n)].every((x) => x.type === 'Identifier' && free.has(x))
     )
@@ -194,12 +230,13 @@ export class Builder {
     code: string,
     path: string,
     free: ReadonlySet<AstNode>,
-    reusable = true,
+    reusable: boolean,
+    inCallback = false,
   ): string[] {
     const found: string[] = [];
     let k = 0;
-    const walk = (n: AstNode) => {
-      const id = this.signal(n, code, `${path}.${k}`, free, reusable);
+    const walk = (n: AstNode, live: boolean) => {
+      const id = this.signal(n, code, `${path}.${k}`, free, reusable, live);
       if (id !== null) {
         k++;
         if (!found.includes(id)) found.push(id);
@@ -214,9 +251,10 @@ export class Builder {
         const input = this.node({ id: 'around:reference', kind: 'signal', label: 'around' });
         if (!found.includes(input)) found.push(input);
       }
-      for (const child of childrenOf(n)) walk(child);
+      const within = live || FUNCTIONS.has(n.type);
+      for (const child of childrenOf(n)) walk(child, within);
     };
-    walk(root);
+    walk(root, inCallback);
     return found;
   }
 
@@ -256,7 +294,7 @@ export class Builder {
       try {
         const free = freeReferences(parsed.root);
         const whole =
-          !failed && this.signal(parsed.root, parsed.source, `${path}:0`, free, reusable, true);
+          !failed && this.signal(parsed.root, parsed.source, `${path}:0`, free, reusable, false);
         if (whole) {
           if (reusable && field === 'weight' && !this.code.has(whole))
             this.code.set(whole, expr.code);

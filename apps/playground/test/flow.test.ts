@@ -641,6 +641,25 @@ it('withholds a fragment that would freeze a live pointer radius', () => {
   expect(flow.code.has('expr:voice:v:weight')).toBe(true);
 });
 
+it.each([
+  ['share(around(2 + level("size")()), 1, 2)', false],
+  ['gate(level("size"), level("size")())', false],
+  ['lag(level("size"), { riseMs: 100 * level("size")() })', false],
+  ['share(around(2 * Math.PI), 1, 2)', true],
+  ['lag((x) => level("size")(x) * x.index, { riseMs: 50 + 50 })', true],
+])(
+  'offers a signal made in a callback only where a copy would read as it does (%s)',
+  (call, offered) => {
+    const sources = (code: string) => [
+      ...flowOf(
+        comp([voice({ weight: { code } })], [{ name: 'size', value: 1, min: 0, max: 5 }]),
+      ).code.values(),
+    ];
+    expect(sources(`(s, set) => ${call}(s, set)`).includes(call)).toBe(offered);
+    expect(sources(call)).toContain(call);
+  },
+);
+
 it('keeps drawing when an expression is too deep to analyze', () => {
   const c = comp([voice({ weight: { code: `s => ${Array(7000).fill('s.col').join(' + ')}` } })]);
   const result = flowOf(c);
