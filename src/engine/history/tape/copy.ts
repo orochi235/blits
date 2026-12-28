@@ -37,7 +37,11 @@ export function copyMix<I, O>(
   on.slots = mix.slot;
   const copy = new Mixer<I, O>(
     mix.kit,
-    { ...mix.opts, name, history: undefined, lanes: false, grid: undefined, transport: on },
+    {
+      ...mix.opts,
+      reduce: mix.reductionInRead ?? mix.opts.reduce,
+      name, history: undefined, lanes: false, grid: undefined, transport: on,
+    },
     null,
   );
   standIn(mix, copy, stopped);

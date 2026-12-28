@@ -882,6 +882,12 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   /** What a host call under way was answered before it changed anything; null outside one. */
   private reducedHeld: boolean | null = null;
+  private reducing = false;
+
+  /** The reduction a copy created during the host callback can safely read. */
+  get reductionInRead(): boolean | undefined {
+    return this.reducing ? this.reducedNow : undefined;
+  }
 
   /**
    * Whether motion is reduced: what the host answers now, and all through a move or a cue, what it
@@ -929,12 +935,17 @@ export class Mixer<I, O> implements Mix<I, O> {
   askReduced(): boolean {
     const r = this.opts.reduce;
     if (typeof r !== 'function') return r === true;
+    if (this.reducing) return this.reducedNow;
+    const held = this.holdReduced(this.reducedNow);
+    this.reducing = true;
     const apart = this.apart;
     if (this.readDepth === 0) this.apart = true;
     this.readDepth++;
     try {
       return r();
     } finally {
+      this.reducing = false;
+      this.freeReduced(held);
       this.apart = apart;
       this.endRead();
     }

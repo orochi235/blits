@@ -1281,3 +1281,22 @@ it('dates pending starts and pass ends by the transport drive', () => {
   expect(m.timing(pending).plays?.from).toBe(stamp(pending, 'start'));
   expect(m.timing(active).plays?.to).toBe(stamp(active, 'end'));
 });
+
+it('lets a reducer read marks on the mix it reduces', () => {
+  let m: ReturnType<typeof made>;
+  let h: Handle<number> | undefined;
+  const reduce = () => {
+    if (h !== undefined) {
+      expect(m.timing(h).state).toBe('shows');
+      expect(m.when(0)).toBe(0);
+      m.project(0);
+    }
+    return m.marks(0, 200).some((mark) => mark.name === 'still');
+  };
+  m = made({ reduce, history: { ms: 1000, tape: createHistory } });
+  m.sync(0);
+  expect(m.marks(0, 200)).toEqual([]);
+  h = m.cue({ patch: on(), name: 'still', fade: { in: 50 } });
+  expect(m.marks(0, 200)).toContainEqual(expect.objectContaining({ voice: h.id, mark: 'start' }));
+  m.sync(0);
+});

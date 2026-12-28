@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A reduction callback can read marks and other mix state without calling itself again.
+
 - Timing uses the live transport drive to date starts and pass ends, and omits passes the mix clock never reaches.
 
 - Default timing accounts for subject fades on voices with unnamed subjects.

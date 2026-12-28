@@ -435,6 +435,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   apart: { back: 'scratch', copy: 'blank' },
   asking: { back: 'scratch', copy: 'blank' },
   reducedHeld: { back: 'scratch', copy: 'blank' },
+  reducing: { back: 'scratch', copy: 'blank' },
   folding: { back: 'scratch', copy: 'blank' },
   linkedLaned: { back: 'scratch', copy: 'blank' },
   restStamps: { back: 'derived', copy: 'blank' },
