@@ -174,24 +174,24 @@ export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): 
 const fits = (span: SpanClaim, kids: readonly Claim[], plan: FitPlan): boolean =>
   kids.length === 0 || layout(span, kids, plan).length <= span.left + plan.allow + 1e-9;
 
-/** The smallest value in `lo..hi` at which `ok` holds, where it holds from some point up. */
-function least(lo: number, hi: number, ok: (x: number) => boolean): number {
+/** Search a monotone boundary, returning the requested side when both sides exist. */
+function least(lo: number, hi: number, ok: (x: number) => boolean, below = false): number {
   if (ok(lo)) return lo;
   if (!ok(hi)) return hi;
-  // An unbounded `hi`, as an `Infinity` hint gives, is brought to a finite one before halving.
-  if (hi === Number.POSITIVE_INFINITY) {
-    hi = Math.max(lo, 1) * 2;
-    while (!ok(hi)) {
-      lo = hi;
-      hi *= 2;
-    }
+  const cap = hi;
+  // Start near the natural rate so precision follows the boundary, even with huge finite hints.
+  hi = Math.min(cap, Math.max(lo, 1) * 2);
+  while (!ok(hi)) {
+    lo = hi;
+    hi = Math.min(cap, hi * 2);
   }
   for (let i = 0; i < 60; i++) {
-    const mid = (lo + hi) / 2;
+    const mid = hi === Infinity ? Number.MAX_VALUE : lo + (hi - lo) / 2;
+    if (mid === lo || mid === hi) break;
     if (ok(mid)) hi = mid;
     else lo = mid;
   }
-  return hi;
+  return below ? lo : hi;
 }
 
 /** The largest speed hint among children that can use it. */
@@ -203,8 +203,46 @@ function maxHint(kids: readonly Claim[], hint: 'faster' | 'slower'): number {
   return top;
 }
 
-/** Past this factor, a layout still getting shorter is taken to do so without end. */
-const ENDLESS = 1e6;
+/** Whether any child ending at the limit takes longer at every finite rate. */
+function growsAtLimit(
+  span: SpanClaim,
+  kids: readonly Claim[],
+  plan: FitPlan,
+  shortest: Layout,
+): boolean {
+  const base = shareOf(span.order, span.share);
+  let prevEnd = 0;
+  let prevAt = Number.NEGATIVE_INFINITY;
+  let growsAt = false;
+  let growsFor = false;
+  for (const [i, k] of kids.entries()) {
+    const t = shortest.at[i] as number;
+    const skip = k.canSkip !== false && plan.skip[i];
+    const jump = skip ? plan.jump?.[i] : undefined;
+    const share = k.overlap ? Math.min(plan.share, base) : base;
+    const waits =
+      k.state === 'pending' &&
+      jump === undefined &&
+      span.order !== 'together' &&
+      (growsAt || (share > 0 && growsFor)) &&
+      (share === 0 ? prevAt : prevAt + share * prevEnd) >= (k.floor ?? 0);
+    const len = plannedLength(k, plan, i);
+    const takesTime =
+      !skip &&
+      !k.pinned &&
+      plan.rate[i] === Infinity &&
+      k.natural > 0 &&
+      Number.isFinite(k.natural);
+    if (t + len === shortest.length && (waits || takesTime)) return true;
+    if (jump === undefined) {
+      prevAt = t;
+      prevEnd = len;
+      growsAt = waits;
+      growsFor = takesTime;
+    }
+  }
+  return false;
+}
 
 /**
  * Moves every child's rate by one factor toward the budget, before the span's fit: faster where
@@ -222,11 +260,15 @@ export function rescale(span: SpanClaim, kids: readonly Claim[], plan: FitPlan):
     // layout, to within 1 ms: past that it gains nothing, and rate Infinity plays a child in no time.
     // A budget the shortest layout just meets fits at a finite one only where the layout gets there.
     if (top === Number.POSITIVE_INFINITY) {
-      const shortest = layout(span, kids, at(top)).length;
-      const reached =
-        fits(span, kids, at(top)) && layout(span, kids, at(ENDLESS)).length <= shortest;
-      if (!(shortest < span.left + plan.allow) && !reached)
-        top = least(1, top, (f) => layout(span, kids, at(f)).length <= shortest + 1);
+      const limit = at(top);
+      const shortest = layout(span, kids, limit);
+      const budget = span.left + plan.allow;
+      if (
+        shortest.length > budget ||
+        (shortest.length === budget && growsAtLimit(span, kids, limit, shortest))
+      )
+        top = least(1, top, (f) => layout(span, kids, at(f)).length <= shortest.length + 1);
+      else top = Number.MAX_VALUE;
     }
     return at(least(1, top, (f) => fits(span, kids, at(f))));
   }
@@ -239,8 +281,7 @@ export function rescale(span: SpanClaim, kids: readonly Claim[], plan: FitPlan):
     rate: kids.map((k, i) => (plan.rate[i] as number) / Math.min(f, k.natural > 0 ? k.slower : 1)),
   });
   // The largest factor that still fits: `least` over the factors that do not.
-  const f = least(1, top, (x) => !fits(span, kids, at(x)));
-  return fits(span, kids, at(f)) ? at(f) : at(Math.max(1, f - 1e-9));
+  return at(least(1, top, (x) => !fits(span, kids, at(x)), true));
 }
 
 /**

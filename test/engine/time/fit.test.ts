@@ -39,6 +39,26 @@ const length = (s: SpanClaim, kids: Claim[], fit = defaultFit) =>
   layout(s, kids, fit(s, kids, plain(s, kids))).length;
 
 describe('layout', () => {
+  it('reaches a finite tight fit alongside a child that already fills the budget', () => {
+    const s = span(100, { order: 'together' });
+    for (const floor of [99.9995, 99.9999999]) {
+      const kids = [kid(100), kid(1000, { floor, faster: Infinity })];
+      const { plan, fell } = settle(s, kids, defaultFit, 'instant');
+      expect(fell).toBe(false);
+      expect(plan.skip[1]).toBe(false);
+    }
+  });
+
+  it('finds a fitting slowdown with a huge finite or infinite hint', () => {
+    const s = span(200);
+    for (const slower of [Number.MAX_VALUE, Infinity]) {
+      const kids = [kid(100, { slower })];
+      const { plan, fell } = settle(s, kids, defaultFit, 'instant');
+      expect(fell).toBe(false);
+      expect(plan.rate[0]).toBeCloseTo(0.5);
+    }
+  });
+
   it('passes only skippable children to the next fit as skipped', () => {
     const s = span(100);
     const kids = [kid(200, { canSkip: false }), kid(100)];

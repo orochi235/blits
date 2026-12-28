@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A span can find a finite speed that just fits its budget and can fill spare time with very large slowdown hints.
+
 - Fits piped after `conclude` see non-skippable children as still playing.
 
 - A span can retime large batches without exceeding the JavaScript argument limit.
