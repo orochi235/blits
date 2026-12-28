@@ -51,6 +51,7 @@ describe("the panel page's status", () => {
     w.say({ ctl: 'refused', why: 'no' });
     expect(status.get()).toMatchObject({ changing: false, refused: 'no' });
     status.toggle();
+    expect(status.get()).toMatchObject({ changing: true, refused: null });
     expect(w.sent).toHaveLength(2);
   });
 });

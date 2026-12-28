@@ -61,7 +61,7 @@ export function createStatus(wire: Wire, attached: () => void): StatusStore {
     toggle() {
       if (status.state !== 'attached' || status.changing) return;
       const ms = status.history === null ? HISTORY_MS : null;
-      set({ ...status, changing: true });
+      set({ ...status, changing: true, refused: null });
       wire.send(encode({ ctl: 'history', ms }));
     },
   };
