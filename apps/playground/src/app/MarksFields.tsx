@@ -16,7 +16,7 @@ import g from './Group.module.css';
 import { useSpec } from './SpecFields';
 
 type Hit = NonNullable<Voice['hits']>[number];
-type Mark = [name: string, at: number];
+type Mark = [name: string | null, at: number];
 
 /** Tags as written: trimmed, each once, none empty, at most `MAX_TAGS`; none is undefined. */
 function tagsIn(list: readonly string[]): string[] | undefined {
@@ -28,11 +28,10 @@ function tagsIn(list: readonly string[]): string[] | undefined {
 export const tagsOf = (text: string): string[] | undefined => tagsIn(text.split(','));
 
 /** Why a mark cannot take `name`, or null when it can. */
-function markFault(marks: readonly Mark[], i: number, name: string): string | null {
-  const n = name.trim();
-  if (!n) return 'needs a name';
+function markFault(marks: readonly Mark[], i: number, n: string | null): string | null {
+  if (n === null) return 'needs a name';
   if (MARKS.includes(n)) return `“${n}” is one of a voice's own marks`;
-  if (marks.some(([m], k) => k < i && m.trim() === n)) return `“${n}” is taken`;
+  if (marks.some(([m], k) => k < i && m === n)) return `“${n}” is taken`;
   return null;
 }
 
@@ -48,10 +47,10 @@ export function atIn(pass: number | undefined) {
 
 const usePass = () => atIn(passOf(useSpec().x));
 
-/** The first `mark<n>` no mark in `marks` is named, as `markFault` compares names: trimmed. */
+/** The first `mark<n>` no mark in `marks` is named, after trimming outer spaces. */
 export function freeMarkName(marks: readonly Mark[]): string {
   for (let n = marks.length + 1; ; n++)
-    if (!marks.some(([m]) => m.trim() === `mark${n}`)) return `mark${n}`;
+    if (!marks.some(([m]) => m?.trim() === `mark${n}`)) return `mark${n}`;
 }
 
 function TagsDialog({ row }: { row: LeafContext }) {
@@ -125,7 +124,7 @@ function marksOf(draft: unknown): Record<string, number> | undefined {
   const marks = marksIn(draft);
   const kept = marks
     .filter(([name], i) => markFault(marks, i, name) === null)
-    .map(([name, at]): Mark => [name.trim(), at]);
+    .map(([name, at]) => [name as string, at] as const);
   return kept.length > 0 ? Object.fromEntries(kept) : undefined;
 }
 
@@ -152,8 +151,8 @@ function MarksDialog({ row, note }: { row: LeafContext; note: string }) {
               <PropertyControl
                 kind="string"
                 name={`${name} name`}
-                value={markName}
-                onChange={(next) => set([next, at])}
+                value={markName ?? ''}
+                onChange={(next) => set([next.trim() || null, at])}
               />
               at
               <span>
