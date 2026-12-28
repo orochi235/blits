@@ -202,7 +202,7 @@ export function register(mix: Any): void {
       if (mix.dropped && time === mix.now) return projectStopped(mix).probe(subject);
       // Live, so a sibling's drop in this frame does not have it read the frame as history kept it.
       if (time === mix.now)
-        return projectAll(transport, time, undefined, undefined, undefined, true)
+        return projectAll(transport, time, undefined, undefined, undefined, 'engine')
           .of(mix)
           .probe(subject);
       const archived = inspectPage(mix, subject, time);

@@ -4,8 +4,8 @@ import type { Transport } from '../../../types/transport.js';
 import { same } from '../../history/history.js';
 import { mix } from '../mixer.js';
 import { seeksAgain } from './driver-replay.js';
-import { collect, FRAME, historySpan, run } from './driver-run.js';
-import { type Baseline, describe, show } from './outputs.js';
+import { collect, FRAME, framesOf, historySpan, run, type Stood } from './driver-run.js';
+import { apart, type Baseline, describe } from './outputs.js';
 
 /**
  * What a driver's scene is made on. Alone, `transport` is unset, and the scene's mix is made with
@@ -36,8 +36,14 @@ export interface DriverRun {
    * calls `frame()` after each seek.
    */
   output(): unknown;
-  /** How much the driver keeps, checked not to grow as the mix plays on. */
+  /** How much the driver keeps, checked after every frame to be within `limit`, which it needs. */
   size?(): number;
+  /**
+   * The most `size` may reach, by whatever bounds it: the history the scene was made with, a ring's
+   * length. A leak is caught once it passes this within the frames played, so where writes are rare,
+   * give a tight limit and enough {@link DriverScene.frames | `frames`}.
+   */
+  limit?: number;
   /** Releases resources the driver owns, after the checker closes its mix. */
   close?(): void;
   /**
@@ -75,8 +81,8 @@ const HISTORY = 60_000;
  * playing straight through does; that, for a scene that `restores`, a seek back and forward again
  * puts out what played, two seeks with no frame between included, and a `call` the run gives is
  * made again past a seek back, left behind by a host call after it, and brought back by
- * `switchBranch`; and that `size`, where given, does not grow as the mix plays on. Meant for
- * a driver's own tests: `expect(checkDriver(scene)).toEqual([])`.
+ * `switchBranch`; that `size`, where given, stays within the run's `limit`; and that `close`
+ * does not throw. Meant for a driver's own tests: `expect(checkDriver(scene)).toEqual([])`.
  *
  * @category patch
  */
@@ -106,8 +112,11 @@ export function checkDriver(scene: DriverScene): string[] {
       return r;
     },
   };
+  // Each driver is likely to fail its teardown alike, so one problem says it.
+  const closing = new Set<string>();
+  let problems: string[];
   try {
-    return checks(tracked);
+    problems = checks(tracked);
   } finally {
     // Closed, so a debugger listing the registry is told each scene mix is gone.
     for (const r of made) {
@@ -118,12 +127,14 @@ export function checkDriver(scene: DriverScene): string[] {
       }
       try {
         r.close?.();
-      } catch {
+      } catch (e) {
         // A failed teardown must not keep the other drivers open.
+        closing.add(`threw closing: ${describe(e)}`);
       }
     }
     closePeer?.();
   }
+  return [...problems, ...closing];
 }
 
 function checks(scene: DriverScene): string[] {
@@ -135,9 +146,12 @@ function checks(scene: DriverScene): string[] {
     );
   const frames = Math.max(2, configured);
   const half = Math.floor(frames / 2);
+  const every = Array.from({ length: frames + 2 }, (_, f) => f);
 
   let want: Baseline;
   let checksSize: boolean;
+  /** What a seek could go back to of the frames `want` was put out in. */
+  let line: readonly Stood[];
   // History keeps frames for its span of host time, which the seeks back and on stretch past the
   // span a run plays.
   let ms = Math.max(HISTORY, 4 * frames * FRAME);
@@ -151,20 +165,26 @@ function checks(scene: DriverScene): string[] {
       alone = run(scene, false, ms);
       want = collect(alone, frames);
     }
+    line = alone.line;
     checksSize = alone.r.size !== undefined;
   } catch (e) {
     return [`threw playing alone: ${describe(e)}`];
   }
-  /** The first frame `play` puts out other than `expected` says, as a sentence's end. */
+  /**
+   * The first frame `play` puts out other than `expected` says, as a sentence's end. With nothing
+   * expected it plays to the end, as output put out anew is no reason to stop short of a throw.
+   */
   const first = (
     play: (f: number) => unknown,
-    from: number,
-    expected: (f: number) => unknown,
-    to = frames,
+    played: readonly number[],
+    expected?: (f: number) => unknown,
   ) => {
-    for (let f = from; f <= to; f++) {
+    for (const f of played) {
       const got = play(f);
-      if (!same(got, expected(f))) return `${show(got)} at frame ${f}, where ${show(expected(f))}`;
+      if (expected !== undefined && !same(got, expected(f))) {
+        const [ours, theirs] = apart(got, expected(f));
+        return `${ours} at frame ${f}, where ${theirs}`;
+      }
     }
     return undefined;
   };
@@ -173,7 +193,7 @@ function checks(scene: DriverScene): string[] {
     const shared = run(scene, true, ms);
     const off = first(
       (f) => shared.frame(f),
-      0,
+      every.slice(0, frames + 1),
       (f) => want.at(f),
     );
     if (off !== undefined) problems.push(`on a shared transport it puts out ${off} alone`);
@@ -196,9 +216,8 @@ function checks(scene: DriverScene): string[] {
         continue;
       }
       if (!same(got, still)) {
-        problems.push(
-          `at rate 0 it puts out ${show(got)}, ${f - from + 1} frames after ${show(still)}`,
-        );
+        const [now, before] = apart(got, still);
+        problems.push(`at rate 0 it puts out ${now}, ${f - from + 1} frames after ${before}`);
         break;
       }
     }
@@ -217,9 +236,8 @@ function checks(scene: DriverScene): string[] {
     hidden.frame(half + 1);
     const off = first(
       (f) => hidden.frame(f),
-      half + 2,
+      every.slice(half + 2),
       (f) => want.at(f - 1),
-      frames + 1,
     );
     if (off !== undefined)
       problems.push(`after a rebase over a hidden tab it puts out ${off} played straight through`);
@@ -230,49 +248,59 @@ function checks(scene: DriverScene): string[] {
   try {
     const sought = run(scene, false, ms);
     for (let f = 0; f <= frames; f++) sought.frame(f);
-    const back = Math.floor(frames / 4);
-    sought.seek(frames, back);
-    if (scene.restores) {
-      const off = first(
-        (f) => (f === back ? sought.draw() : sought.frame(f)),
-        back,
-        (f) => want.at(f),
+    const stood = sought.line;
+    // A scene that ran all the way back leaves none to seek back to.
+    const from = Math.floor((stood.length - 1) / 4);
+    const back = stood[from]?.f;
+    sought.stand();
+    if (stood.length > 1) sought.seekBack(stood[from] as Stood);
+    // Drawn where it lands for every scene, as a host that scrubs does.
+    const off = first(
+      (f) => (f === back ? sought.draw() : sought.frame(f)),
+      stood.length > 1 ? framesOf(stood, from) : [],
+      scene.restores ? (f) => want.at(f) : undefined,
+    );
+    if (off !== undefined)
+      problems.push(
+        `after a seek back to frame ${back}, drawing and playing on puts out ${off} played first`,
       );
-      if (off !== undefined)
-        problems.push(
-          `after a seek back to frame ${back}, drawing and playing on puts out ${off} played first`,
-        );
-      // Played to the end, as output it may put out anew is no reason to stop short of a throw.
-    } else for (let f = back + 1; f <= frames; f++) sought.frame(f);
   } catch (e) {
     problems.push(`threw across a seek: ${describe(e)}`);
   }
 
-  if (scene.restores) problems.push(...seeksAgain(scene, ms, frames, want, first));
+  if (scene.restores) problems.push(...seeksAgain(scene, ms, frames, want, line, first));
 
   if (!checksSize) return problems;
   try {
-    // A second of history, so what is kept for history's reach stops growing within the run; the
-    // first count is taken past three of them in mix time, however few frames the scene asks for
-    // and down to a rate of 0.01.
+    // A second of history, so what is kept for history's reach has filled three times over in mix
+    // time by the end, however few frames the scene asks for and down to a rate of 0.01.
     const long = run(scene, false, 1000);
     if (long.r.size !== undefined) {
-      const least = Math.max(frames, Math.ceil(3000 / FRAME));
-      const maxWarm = Math.max(least, Math.ceil(3000 / (FRAME * 0.01)));
-      let warm = 0;
-      const start = long.drive(0);
-      let now = start;
-      while (warm < least || (now - start < 3000 && warm < maxWarm)) now = long.drive(++warm);
-      const before = long.r.size();
-      const more = Math.max(2 * frames, least);
-      for (let f = warm + 1; f <= warm + more; f++) long.drive(f);
-      const middle = long.r.size();
-      for (let f = warm + more + 1; f <= warm + 2 * more; f++) long.drive(f);
-      const later = long.r.size();
-      if (before < middle && middle < later)
-        problems.push(
-          `what it keeps grew from ${before} to ${middle} to ${later} over two windows of ${more} frames`,
-        );
+      const { limit } = long.r;
+      if (limit === undefined)
+        problems.push('it gives a size and no limit, the most it may keep, to check it by');
+      else {
+        const least = Math.max(frames, Math.ceil(3000 / FRAME));
+        const maxWarm = Math.max(least, Math.ceil(3000 / (FRAME * 0.01)));
+        const more = Math.max(2 * frames, least);
+        const start = long.drive();
+        let now = start;
+        let last = Number.POSITIVE_INFINITY;
+        for (let f = 0; f <= last; f++) {
+          if (f > 0) now = long.drive();
+          const kept = long.r.size();
+          if (!(kept <= limit)) {
+            problems.push(`it keeps ${kept} at frame ${f}, over its limit of ${limit}`);
+            break;
+          }
+          if (
+            last === Number.POSITIVE_INFINITY &&
+            f >= least &&
+            (now - start >= 3000 || f >= maxWarm)
+          )
+            last = f + 2 * more;
+        }
+      }
     }
   } catch (e) {
     problems.push(`threw playing on: ${describe(e)}`);

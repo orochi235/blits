@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- **`checkDriver` takes a `limit` beside a run's `size`, and reports a `size` without one.** It judged whether what a driver keeps
+  grows from three readings. A bounded log that was still filling was reported as a leak, and a leak that wrote every few seconds
+  passed. Give the most the driver may keep, from `opts.history.ms` where history bounds it, and it is held to that on every frame.
+
 - **`Columns` leaves out a channel that can be null.** `pull` took a column for a channel typed `number | null`, then threw at the first
   subject whose pose held null. NaN in a column means a subject has no value, and null is a value. A channel typed only `undefined`
   is left out too. Read such a channel by `probe`.
@@ -76,6 +80,58 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   shape of a bound.
 
 ### Fixed
+
+- **`checkDriver` checks a scene whose rate goes below 0.** Running back discards the frames it passes, and the checks sought those by
+  their numbers, so a correct driver was reported for a seek that threw or for output from another part of the scene. They seek and
+  compare within the longest
+  stretch played forward that is still there.
+
+- **`checkDriver` shows how two outputs differ.** Fields holding `undefined`, holes, an array's own fields, `-0`, and a bigint or NaN
+  beside its text all printed alike on both sides, as did outputs that differ past what a problem has room for. Those now give the
+  place and the two values there.
+
+- **`checkDriver` draws a driver that doesn't restore where its seek lands.** A host that scrubs calls `frame` there, and the check
+  went straight on to the next frame, so a driver that threw on that draw passed.
+
+- **`checkDriver` reports a driver whose `close` throws.** It dropped the error and returned no problem, so a driver that failed to
+  free what it holds passed.
+
+- **A watcher that syncs and reads the mix more than once each time it is called no longer hangs the host's `sync`.** Each frame it
+  completed was handed over in the same delivery, which so never ended. Frames it completes now wait for the end of the host's move,
+  and those completed there for the next move, where of the frames begun while handing over a watcher's own only the newest is kept.
+
+- **A watched pose holding a view whose buffer was transferred away keeps its other fields.** The snapshot came out empty. The view is
+  kept as it is, and a pose or sample made of one no longer throws.
+
+- **A class instance in a pose keeps its class.** One nested in a record or array came back as a plain object without its methods,
+  and so did one held whole by a channel when read by `project(m.now)` or kept as a sample. Each is now kept by reference, as the
+  guide says, so a patch should return a new instance rather than change one it returned.
+
+- **A watched pose keeps the symbol-keyed fields of its plain objects and arrays, as `Cloned` types them.** The snapshot left them
+  out, so a watcher reading one the types gave it threw.
+
+- **`inert` stays false on a mix made alone while a rate below 0 runs its clock back.** Paused, turned back and rebased, it read as
+  at rest, so a `ticker` stopped with the mix still to move. A mix on a transport read so too, though the transport did not, and a
+  GPU mix could show the last frame's values again.
+
+- **A dropped mix's own grid stays as it was at the drop.** A `seek` on its transport that left it dropped still took back a grid set
+  on it after an earlier seek back, so its `grid` and what it sampled changed. A seek to before the drop still puts the mix back on
+  the grids the tape recorded.
+
+- **`drain` inside a read throws.** A step that sent an event, drained the mix and then threw had handed the event out already, and
+  sent it again as it was stepped again.
+
+- **A mix made on a transport from inside a read of that transport's mixes throws.** A patch that made one on the transport it plays
+  on changed the transport's mixes and score partway through the read, where dropping a mix there already threw.
+
+- **`project(m.now)` reads what `probe` does, whatever left the transport in that frame.** After a mix, or one beside it, was
+  dropped, it read the frame as history kept it, from before a `mute({ over: 0 })` made since. For a mix that a new call after a
+  seek back took off with the branch it joined on, it threw that the mix is not on the transport.
+
+- **A call asks `reduce` once, before it changes anything, and tells `onWake` after it is done with the answer.** `mute` asked for
+  each voice it faded, so a `reduce` that threw at the second left the first fading and the tape without the mute. An `onWake`
+  listener that `arc` told read motion as it was when the arc was cued, so one that turned `reduce` on and released another arc
+  still got the blend's lead. A handle's `fade`, `rise` and `release` ask once too.
 
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
   rest, so where the span's budget ran on past it, or its coast fell in that same frame, `played` never settled, nor `done` for a

@@ -189,6 +189,22 @@ describe('clone copies what structuredClone copies', () => {
     expect(out).not.toHaveProperty('bad');
   });
 
+  it('keeps a detached view as it is, beside the other fields of a watched pose', () => {
+    for (const make of [
+      (b: ArrayBuffer) => new Uint8Array(b),
+      (b: ArrayBuffer) => new DataView(b),
+    ]) {
+      const buffer = new ArrayBuffer(4);
+      const gone = make(buffer);
+      structuredClone(buffer, { transfer: [buffer] });
+      const out = copyPose({ x: 1, gone, nested: { gone } });
+      expect(out.x).toBe(1);
+      expect(out.gone).toBe(gone);
+      expect(out.nested.gone).toBe(gone);
+      for (const by of [copy, copySample, arrayCopy]) expect(by(gone)).toBe(gone);
+    }
+  });
+
   it('keeps an object met twice as one across a getter that clones', () => {
     const child = { x: 1 };
     const o = {
@@ -306,17 +322,57 @@ describe('a copy a fold may write into', () => {
     }
   });
 
-  it('keeps symbol-keyed fields, which a debugger snapshot leaves out unread', () => {
-    let reads = 0;
+  it('keeps symbol-keyed fields, as a debugger snapshot does', () => {
     const nested = { x: 1, [tag]: 2 };
-    const source = Object.defineProperty({ nested, list: [nested] }, tag, {
-      enumerable: true,
-      get: () => ++reads,
-    });
-    expect(copyPose({ source })).toEqual({ source: structuredClone({ nested, list: [nested] }) });
-    expect(Reflect.ownKeys(copyPose(nested))).toEqual(['x']);
-    expect(reads).toBe(0);
+    const list = Object.assign([nested], { [tag]: 3 });
+    const seen = copyPose({ nested, list });
+    expect(seen).toEqual({ nested, list });
+    expect(seen.nested).not.toBe(nested);
+    expect([seen.nested[tag], seen.list[tag], seen.list[0]?.[tag]]).toEqual([2, 3, 2]);
     expect(copy(nested)).toEqual(nested);
     expect(copySample([nested])).toEqual([nested]);
+  });
+});
+
+describe('an engine copy of a class instance', () => {
+  class Tint {
+    #hue: number;
+    constructor(hue: number) {
+      this.#hue = hue;
+    }
+    get hue() {
+      return this.#hue;
+    }
+  }
+  class Stamp extends Date {}
+  class Tally extends Map<string, number> {}
+
+  for (const [name, by] of [
+    ['copy', copy],
+    ['copySample', copySample],
+  ] as const)
+    it(`keeps it by reference at any depth, by ${name}`, () => {
+      for (const kept of [new Tint(3), new Stamp(5), new Tally([['a', 1]])]) {
+        expect(by(kept)).toBe(kept);
+        const given = { in: kept, list: [kept], map: new Map([['k', kept]]), set: new Set([kept]) };
+        const made = by(given) as typeof given;
+        expect(made).not.toBe(given);
+        expect(made.map).not.toBe(given.map);
+        expect([made.in, made.list[0], made.map.get('k'), ...made.set]).toEqual(
+          Array(4).fill(kept),
+        );
+        for (const one of [made.in, made.list[0], made.map.get('k'), ...made.set])
+          expect(one).toBe(kept);
+      }
+    });
+
+  it('still copies what structuredClone keeps the class of', () => {
+    const given = [new Date(1), /a/g, new RangeError('r'), new Map([[1, 2]]), new Set([1])];
+    const made = copySample(given) as typeof given;
+    expect(made).toEqual(given);
+    for (const [i, one] of made.entries()) {
+      expect(one).not.toBe(given[i]);
+      expect(Object.getPrototypeOf(one)).toBe(Object.getPrototypeOf(given[i]));
+    }
   });
 });

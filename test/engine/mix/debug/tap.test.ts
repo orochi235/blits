@@ -9,8 +9,8 @@ import { taps } from '../../../../src/engine/mix/debug/tap.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
-import type { Cloned, Mix, Watched, WatchedFrame } from '../../../../src/types.js';
-import { patch } from '../../../../src/values/motion/patch.js';
+import type { Channel, Cloned, Mix, Watched, WatchedFrame } from '../../../../src/types.js';
+import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
   x: number;
@@ -395,9 +395,9 @@ describe('a last watcher that stops and subscribes another as it is handed a fra
   });
 });
 
-it('drops symbol-keyed fields from a watched pose for one watcher and for two', () => {
-  const tag = Symbol('tag');
-  type Info = { info?: { x: number; nested: object } };
+it('keeps symbol-keyed fields in a watched pose for one watcher and for two, as typed', () => {
+  const tag: unique symbol = Symbol('tag');
+  type Info = { info?: { x: number; nested: { y: number; [tag]: number }; [tag]: number } };
   const value = { x: 1, nested: { y: 2, [tag]: 3 }, [tag]: 4 };
   const m = mix<Part, Info>(kit<Info>({ info: last() }));
   m.cue({ patch: patch<Part, Info>(1000, () => ({ info: value }), { writes: ['info'] }) });
@@ -405,7 +405,7 @@ it('drops symbol-keyed fields from a watched pose for one watcher and for two', 
   const seen: unknown[] = [];
   const keys = (f: WatchedFrame<Part, Info>) => {
     const info = f.probed[0]?.pose.info as NonNullable<Info['info']>;
-    seen.push([Reflect.ownKeys(info), Reflect.ownKeys(info.nested)]);
+    seen.push([info[tag].toFixed(), info.nested[tag].toFixed()]);
   };
   e.watch(keys);
   m.sync(0);
@@ -415,8 +415,8 @@ it('drops symbol-keyed fields from a watched pose for one watcher and for two', 
   m.sync(16);
   m.probe(a);
   m.sync(32);
-  const plain = [['x', 'nested'], ['y']];
-  expect(seen).toEqual([plain, plain, plain, plain]);
+  const read = ['4', '3'];
+  expect(seen).toEqual([read, read, read, read]);
   m.close();
 });
 
@@ -478,6 +478,51 @@ it('leaves out a column the host pulled no array for, and types it as possibly a
   const y: Float64Array = columns.y;
   expect(y).toBeUndefined();
   m.close();
+});
+
+it('reads a class instance in a pose with its class, live, projected, by role and on a retarget', () => {
+  class Tint {
+    constructor(readonly hue: number) {}
+    shifted(by: number) {
+      return new Tint(this.hue + by);
+    }
+  }
+  type Painted = { tint?: Tint; paint: { tint: Tint; n: number } };
+  const paint: Channel<Painted['paint']> = {
+    rest: { tint: new Tint(1), n: 0 },
+    merge: (_a, b) => b,
+    scale: (v) => v,
+    lerp: (a, b, u) => (u < 0.5 ? a : b),
+  };
+  const m = mix<Part, Painted>(kit<Painted>({ tint: last(), paint }), {
+    history: { ms: 1000, tape },
+  });
+  const hues = (pose: Painted) => [pose.tint?.shifted(1).hue, pose.paint.tint.shifted(1).hue];
+  expect(hues(m.probe(a))).toEqual([undefined, 2]);
+  const painted = (hue: number) =>
+    patch<Part, Painted>(
+      1000,
+      () => ({ tint: new Tint(hue), paint: { tint: new Tint(hue), n: 1 } }),
+      {
+        writes: ['tint', 'paint'],
+      },
+    );
+  m.cue({ patch: painted(5), role: 'ink' });
+  m.sync(0);
+  m.sync(100);
+  expect(hues(m.probe(a))).toEqual([6, 6]);
+  expect(hues(m.project(m.now).probe(a))).toEqual([6, 6]);
+  expect(hues(m.project(150).probe(a))).toEqual([6, 6]);
+  expect(hues(m.project(50).probe(a))).toEqual([6, 6]);
+  expect(hues(m.probe(a, undefined, { role: 'ink' }))).toEqual([6, 6]);
+  const later = { tint: new Tint(8), paint: { tint: new Tint(8), n: 1 } };
+  m.cue({ patch: keys<Part, Painted>(100, [{ at: 1, delta: later }]), from: 'current' });
+  m.sync(110);
+  expect(hues(m.probe(a))).toEqual([6, 6]);
+  m.sync(190);
+  expect(hues(m.probe(a))[1]).toBe(9);
+  m.seek(100);
+  expect(hues(m.probe(a))).toEqual([6, 6]);
 });
 
 it("types a method of a watched pose's channel value as possibly absent, as its copy loses it", () => {
@@ -1052,6 +1097,103 @@ describe('a method the host bound before watching began', () => {
     expect(frames[0]?.probed).toHaveLength(1);
     stop();
     expect(m.probe).toBe(own);
+    m.close();
+  });
+});
+
+describe('a watcher that syncs and reads twice each time it is called', () => {
+  /** Watches `m` with one that advances `on` and reads `read` twice a call, up to a cap a hang would hit. */
+  const busy = (m: Mix<Part, Pose>, on: Mix<Part, Pose> | Transport, read: Mix<Part, Pose>) => {
+    const seen: number[] = [];
+    const off = entryOf(m).watch((f) => {
+      seen.push(f.timestamp);
+      if (seen.length > 1000) return;
+      for (let i = 0; i < 2; i++) {
+        on.sync(on.timestamp + 1);
+        read.probe(a);
+      }
+    });
+    return { seen, off };
+  };
+
+  it('does the same bounded work each host sync, and misses no frame of the host', () => {
+    const m = mix<Part, Pose>(K);
+    const { seen, off } = busy(m, m, m);
+    const counts: number[] = [];
+    let host = Number.NaN;
+    for (let t = 0; t < 2000; t += 100) {
+      const was = seen.length;
+      m.sync(t);
+      // The watchers have moved the mix on by now, and the host reads the frame they left it in.
+      if (t > 0) expect(seen).toContain(host);
+      host = m.timestamp;
+      m.probe(a);
+      counts.push(seen.length - was);
+    }
+    // The frame left waiting and the host's; then the newest begun while handing over the first, and
+    // the two begun while handing over the host's.
+    expect(new Set(counts.slice(2))).toEqual(new Set([5]));
+    off();
+    m.close();
+  });
+
+  it('ends for two mixes whose watchers sync and read each other', () => {
+    const t = transport();
+    const [m, n] = [0, 1].map(() => mix<Part, Pose>(K, { transport: t })) as [
+      Mix<Part, Pose>,
+      Mix<Part, Pose>,
+    ];
+    const one = busy(m, t as Transport, n);
+    const two = busy(n, t as Transport, m);
+    const counts: number[] = [];
+    for (let at = 0; at < 2000; at += 100) {
+      const was = one.seen.length + two.seen.length;
+      t.sync(at);
+      m.probe(a);
+      n.probe(a);
+      counts.push(one.seen.length + two.seen.length - was);
+    }
+    expect(Math.max(...counts.slice(10))).toBeLessThanOrEqual(Math.max(...counts.slice(0, 10)));
+    m.close();
+    n.close();
+  });
+
+  it('ends for a seek and for a paused hold', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 10_000, tape } });
+    m.sync(0);
+    m.sync(100);
+    const { seen, off } = busy(m, m, m);
+    m.probe(a);
+    m.seek(50);
+    expect(seen.length).toBeLessThan(10);
+    const h = entryOf(m).hold();
+    for (let t = 1000; t < 2000; t += 100) {
+      const was = seen.length;
+      m.sync(t);
+      m.probe(a);
+      expect(seen.length - was).toBeLessThan(10);
+    }
+    h.free();
+    off();
+    m.close();
+  });
+
+  it('hands over nothing more once it stops while frames wait', () => {
+    const m = mix<Part, Pose>(K);
+    const { seen, off } = busy(m, m, m);
+    m.sync(0);
+    m.probe(a);
+    m.sync(100);
+    const was = seen.length;
+    off();
+    const later: number[] = [];
+    const stop = entryOf(m).watch((f) => later.push(f.timestamp));
+    m.sync(200);
+    m.probe(a);
+    m.sync(300);
+    expect(seen).toHaveLength(was);
+    expect(later).toEqual([200]);
+    stop();
     m.close();
   });
 });

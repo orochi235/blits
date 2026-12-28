@@ -2,7 +2,7 @@ import type { Handle, Sent, WatchedFrame } from '../../../types.js';
 import type { PullRead } from '../../lanes/pull/pull.js';
 import type { Debugging, Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
-import { copyPose, copySent, FrameDelivery } from './frame.js';
+import { type Begun, copyPose, copySent, FrameDelivery } from './frame.js';
 
 type Any = Mixer<unknown, unknown>;
 type Frame = WatchedFrame<unknown, unknown>;
@@ -108,6 +108,8 @@ interface Tap {
   frame: WatchedFrame<unknown, unknown> | null;
   /** The visit `frame` was read in. */
   visit: number;
+  /** Who began `frame`; the host for one it has read in at all. */
+  begun: Begun;
   delivery: FrameDelivery;
   ref: WeakRef<Any>;
   /** The subjects the host read this frame and the one before, so a subject read once is not kept. */
@@ -193,6 +195,7 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       fns: new Map(),
       frame: null,
       visit: Number.NaN,
+      begun: 'host',
       delivery: deliveryOf(mix),
       ref: new WeakRef(mix),
       seen: new Set(),
@@ -272,6 +275,7 @@ export function untap(mix: Any): void {
   const own = taps.get(mix);
   if (own === undefined) return;
   own.fns.clear();
+  own.delivery.forget();
   mix.watching = null;
   taps.delete(mix);
   collected.unregister(own);
@@ -296,6 +300,7 @@ function recordFrame(
   const { visit } = ctl;
   if (t.delivery.handed === visit) return;
   const previous = t.visit === visit ? null : t.frame;
+  const { begins } = t.delivery;
   if (t.frame === null || previous !== null) {
     const seq = mix.seq;
     if (t.seenAt !== visit) {
@@ -308,8 +313,12 @@ function recordFrame(
       t.seenAt = visit;
     }
     t.seenSeq = seq;
-    if (previous !== null) t.delivery.handed = t.visit;
+    if (previous !== null) {
+      t.delivery.handed = t.visit;
+      t.delivery.queue(previous, t.begun, t.fns);
+    }
     t.visit = visit;
+    t.begun = begins;
     t.frame = {
       seq,
       now: mix.sampled,
@@ -320,20 +329,27 @@ function recordFrame(
       voices: mix.voices() as Handle<unknown>[],
     };
     ctl.pending.add(t.ref);
-  }
+  } else if (begins === 'host') t.begun = 'host';
   write(t.frame as Frame);
   for (const subject of subjects) t.seen.add(subject);
-  if (previous !== null) t.delivery.send(previous, t.fns);
+  if (previous !== null) t.delivery.drain();
 }
 
 function flush(mix: Any, before: number): void {
   const t = taps.get(mix);
-  const frame = t?.frame;
-  if (t === undefined || frame == null || !(t.visit < before)) return;
-  t.frame = null;
-  t.delivery.handed = t.visit;
-  ctlOf(mix.transport).pending.delete(t.ref);
-  t.delivery.send(frame, t.fns);
+  if (t === undefined) return;
+  const { delivery, frame } = t;
+  if (frame !== null && t.visit < before) {
+    t.frame = null;
+    delivery.handed = t.visit;
+    delivery.queue(frame, t.begun, t.fns);
+  } else if (!delivery.waiting) return;
+  delivery.drain();
+  // Whoever watches it now: a watcher may have replaced the last of those it had.
+  const now = taps.get(mix);
+  if (now !== undefined && now.frame === null && !delivery.waiting)
+    ctlOf(mix.transport).pending.delete(now.ref);
+  else if (now !== undefined) ctlOf(mix.transport).pending.add(now.ref);
   if (mix.dropped) retireTap(mix);
 }
 

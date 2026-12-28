@@ -183,7 +183,8 @@ DevTools extension's are in their READMEs.
 - **A callback that runs inside a read may read its mix but not change it** (2026-12-08). A patch,
   channel function, easing, motion parameter, weight signal, `within` finder, `reduce`, `target` or
   `stagger` may `probe`, `pull`, `atRest` or ask `velocity`; a call that changes the mix (`cue`,
-  `blend`, `span`, `arc`, `mute`, `rate`, `ramp`, `seek`, `sync`, `drop`, `touch`, `onSeek`, `onWake`, a handle's
+  `blend`, `span`, `arc`, `mute`, `rate`, `ramp`, `seek`, `sync`, `drop`, `touch`, `drain`, `onSeek`, `onWake`, making a
+  mix on a transport it shares, a handle's
   writes, and a motion patch's own `to`, `push` or `set`, which changes every mix it plays on
   (2026-12-08)) throws. Listeners that run between reads (`onWake`, `onSeek`, `Mix.call`'s `fn`, a
   booker's `take`, ticker callbacks, watchers) keep their documented freedoms. A callback that
@@ -205,6 +206,12 @@ DevTools extension's are in their READMEs.
   methods, getters that change their answer or other values as they are read, or properties added to
   arrays and buffers is not owed, though what the code does with them today stays. Nor is a mutation
   `checkPatch` misses in those, in private state, or in weak collections.
+- **The engine's own copies keep a class instance by reference at any depth** (2026-12-28, scour `core.mix.debug.clone` D97, D98).
+  `structuredClone` gives back a plain object without the class, so a pose typed to hold the instance lost its methods, nested or as
+  a kept sample. The other choices lose more: rebuilding one with `Object.create` breaks its private fields, and refusing it breaks
+  kits that work. A patch that changes an instance it returned changes what history holds, which the guide warns of. An instance of a
+  subclass of a built-in, such as `Date`, counts too. Arrays and buffer views are copied whatever their class, since a fold writes
+  into them. A debugger's snapshot still flattens an instance, as `Cloned` says, so it does not change under the watcher.
 - **`checkPatch` counts a function's own data as state, but not its code** (2026-12-21, the fixing agent's call). A
   function's methods, accessors and `prototype`, and everything on a class, are code a state may name and share:
   `Array` has writable methods and a configurable accessor, so counting those refuses a patch for naming it. A value such as a `count` on a callback still counts. A patch that swaps a shared function's method goes unseen.
@@ -493,7 +500,10 @@ DevTools extension's are in their READMEs.
   begins one though `seq` stands still. Watched reads are filed by visit, not `seq`, which a paused hold repeats.
   A visit handed to a mix's watchers is closed: a later read in it is not recorded, even where the sync that handed it over then
   threw. What a watcher read in a frame of its own is handed over once after the outer move, and what is read during that waits for the
-  next, or a watcher that syncs and reads each time would never let the sync end.
+  next, or a watcher that syncs and reads each time would never let the sync end. That holds for every frame it completes, not only
+  the last (2026-12-28, scour `core.mix.debug.clone` D96). Of the frames begun while a watcher-begun one is handed over, only the newest
+  waits, or a watcher that begins two each time would double them at every move. One the host began or read in is never left out,
+  nor one begun while the host's is handed over.
 
 - **A host callback under a debugger's hold makes host calls** (2026-12-23, scour `core.mix.debug.watch` D131). The transport marks a
   booker's or an `onSeek` listener's call as it makes it (`Transport.hosting`), so only the hold's own syncs, seeks and
@@ -507,7 +517,9 @@ DevTools extension's are in their READMEs.
   D25). The copy keeps functions, other values it cannot copy, and the symbol keys of plain records, so a debugger sees what
   the host was given. The type cannot tell a function a record holds from a class's method, so either may be absent. It
   cannot tell a class's getter from a field either: such a getter stays typed though the copy lacks it, since making every
-  field optional would misstate plain data, and running getters in the copy would run host code.
+  field optional would misstate plain data, and running getters in the copy would run host code. The symbol keys stand over a
+  later ruling to leave them out (2026-12-28, scour `core.mix.debug.clone` D94, over its D91): a snapshot that lacks what the
+  probe returned is the less correct one.
 - **A debugger's `knows` leaves out what only a role probe read** (2026-12-23, scour `core.mix.debug.watch` D132). A probe
   with a `role` is a side read that keeps nothing for later frames. Knowing its subject would mean linking a chain or
   keeping a set for it, so `knows` says it does not count. `subjects()` lists it while watched, since the watch records the read.
@@ -939,3 +951,8 @@ frames and retains the existing warning for missing frame times.
   step on that frame, and a burst in silence is not. It sounds only while its bloom still plays: one that ended inside
   the stall draws no burst. Crackles keep the 50 ms, so a stall does not pile the missed ones onto one instant. The
   driver refuses an infinite `late`, so the page gives it 20 s, more than a bloom lasts at the slowest speed it sets.
+- **A driver states the most it may keep, and `checkDriver` holds it to that** (2026-12-28, scour
+  `core.mix.debug.drivercheck` D69, D71). It inferred a bound from three readings of `size`: a bounded log still filling grew in
+  both windows and was reported, and a leak that wrote rarely missed one and passed. Moving or adding windows trades one error for the
+  other. `limit` is on the run, not the scene, so `make` can work it out from `opts.history.ms`. A `size` with no `limit` is a
+  problem in itself, as falling back to the guess would keep both errors.

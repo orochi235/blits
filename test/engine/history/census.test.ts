@@ -154,6 +154,8 @@ const UNMOVED: string[] = [
   // Moved only once history lets a voice go, or by a second seek.
   'mix.departed',
   'voice.spares',
+  // Set only while its mix is off the transport.
+  'mix.returnGrids',
   // Held by record or replaced whole, so their contents say nothing here: the checks below and in
   // seek.test.ts read what they give.
   'mix.lanes',

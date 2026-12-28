@@ -413,6 +413,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   outs: { back: 'host', copy: 'blank' },
   pose: { back: 'fixed', copy: 'blank' },
   grids: { back: 'logged', copy: 'own' },
+  returnGrids: { back: 'logged', copy: 'blank' },
   // With `sampledIs` and `sampledRev`, each mix's own cache, for one clock time and grid revision,
   // which a cut grid moves. A copy fills its own as it is first read.
   sampledFor: { back: 'derived', copy: 'own', stale: true },

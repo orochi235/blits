@@ -156,7 +156,7 @@ import { book, laneHost } from './hosts.js';
 import { nextFrame } from './move.js';
 import { moved, place, plot, put } from './plot.js';
 import { probe, pull } from './probe.js';
-import { refuseInRead } from './refuse.js';
+import { refuseInAnyRead, refuseInRead } from './refuse.js';
 import { noteSent, sift } from './sent-frames.js';
 import { around } from './signals/around.js';
 import { blended, blendOf, laneRead, type RoleKey, shareKept } from './signals/blend.js';
@@ -724,15 +724,24 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** Stops its clock where its transport stands, the host time there being `timestamp`. */
   detach(timestamp: number): void {
     this.clock = this.transport.stopped(this as unknown as Mixer<unknown, unknown>, timestamp);
+    this.returnGrids = this.grids;
+    this.grids = this.grids?.copy() ?? null;
     this.sampledFor = Number.NaN;
   }
   /** Puts it back on its transport's clock. */
   attach(): void {
     this.clock = this.transport;
+    this.grids = this.returnGrids;
+    this.returnGrids = null;
     this.sampledFor = Number.NaN;
   }
-  /** This mix's own grid settings, read where its transport has none on; null until it has one. */
+  /**
+   * This mix's own grid settings, read where its transport has none on; null until it has one. Off
+   * its transport, a copy as they stood, which nothing done there reaches.
+   */
   grids: GridLine | null = null;
+  /** Off its transport, the settings a seek back puts it back with, or reads it by; null while on. */
+  returnGrids: GridLine | null = null;
   private sampledFor = Number.NaN;
   // Begun as null so V8 keeps the field tagged: a double field hands out a fresh box on every
   // read the getter isn't inlined into, 16 B a probe (`bench/runs/2026-12-11-grid-alloc.txt`).
@@ -857,6 +866,25 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.reducedHeld = was;
   }
 
+  /**
+   * Begins a host call that asks `reduce`: asked once, before anything changes, so one that throws
+   * leaves nothing behind, and held for the whole call, its `onWake` listeners told after it. Give
+   * what this answers to `endCall`. One made inside another keeps the outer one's answer. One whose
+   * every fade is 0 ms has no length to ask about, so it does not ask, and goes through where `reduce`
+   * throws.
+   */
+  beginCall(asks = true): boolean | null {
+    const was = asks ? this.holdReduced() : this.reducedHeld;
+    this.transport.hushed++;
+    return was;
+  }
+
+  /** Ends what `beginCall` began. The answer goes first: a listener reads what the host says now. */
+  endCall(was: boolean | null): void {
+    this.freeReduced(was);
+    this.transport.unhush();
+  }
+
   /** Asks the host whether motion is reduced. */
   askReduced(): boolean {
     const r = this.opts.reduce;
@@ -970,11 +998,11 @@ export class Mixer<I, O> implements Mix<I, O> {
   arc(spec: ArcSpec<I, O>): ArcHandle<I> {
     refuseInRead(this, 'cue an arc');
     this.attached();
-    const reduced = this.holdReduced();
+    const reduced = this.beginCall();
     try {
       return cueArc(this, spec);
     } finally {
-      this.freeReduced(reduced);
+      this.endCall(reduced);
     }
   }
 
@@ -1005,10 +1033,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   project(at: number | { readonly frame: number }): Projection<I, O> {
-    if (this.dropped && at === this.now) {
-      if (this.transport.history === undefined) return projectStopped(this);
-      return projectAll(this.transport, { frame: this.seq }).of<I, O, unknown>(this);
-    }
+    // At its own time it reads as `probe` does, whatever left the transport in this frame.
+    if (at === this.now)
+      return this.dropped
+        ? projectStopped(this)
+        : projectAll(this.transport, at, undefined, undefined, undefined, 'host').of<I, O, unknown>(
+            this,
+          );
     return projectAll(this.transport, at).of<I, O, unknown>(this);
   }
 
@@ -1140,7 +1171,8 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   private muteAs(fade: ReturnType<typeof muteFade>): void {
     const owners: typeof fade = fade.kind === 'rest' ? { kind: 'voice', over: fade.over } : fade;
-    this.transport.hushed++;
+    const { over } = fade;
+    const reduced = this.beginCall(this.cued.some((v) => (over ?? v.fade.out ?? 0) !== 0));
     try {
       for (const voice of this.cued) {
         voice.written = true;
@@ -1148,7 +1180,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       }
       record(this, 'mute', (stage) => stage.mix(this)?.muteAs(fade));
     } finally {
-      this.transport.unhush();
+      this.endCall(reduced);
     }
   }
 
@@ -1165,6 +1197,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   drain<E = unknown>(tag?: string): Sent<I, E>[] {
+    // Before the empty queue answers: what a step under way sent goes with the step where it throws.
+    refuseInRead(this, 'drain');
     const all = this.sent;
     if (all.length === 0) return [];
     let out = all;
@@ -1315,6 +1349,10 @@ export function made<I, O, H>(
   lanes: typeof Lanes | null,
   initialize?: (mix: Mixer<I, O>) => void,
 ): Mix<I, O, H> {
+  // Joining changes the transport's roster and score, as dropping a mix from it does. Asked here and
+  // not as a mix joins: a read makes copies, and a seek puts a mix back.
+  const on = opts.transport as Transport | undefined;
+  if (on !== undefined) refuseInAnyRead(on.members, 'make a mix on its transport');
   const { history, added } = historyFor(opts);
   const m = new Mixer<I, O>(kit, added ? { ...opts, history } : opts, lanes);
   initialize?.(m);

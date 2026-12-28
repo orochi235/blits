@@ -24,20 +24,26 @@ import { queuedOn } from './stagger-branches.js';
 /**
  * A projection's empty copy of `mix`, on the projection's own transport `on`. It joins in the mix's
  * own slot, so the copies there are placed in the order their mixes are, whatever dropped between them.
+ * A mix off its transport is copied as it was on it, and with `stopped` as it stands off it.
  */
-export function copyMix<I, O>(mix: Mixer<I, O>, on: Transport, name = mix.opts.name): Mixer<I, O> {
+export function copyMix<I, O>(
+  mix: Mixer<I, O>,
+  on: Transport,
+  name = mix.opts.name,
+  stopped = false,
+): Mixer<I, O> {
   on.slots = mix.slot;
   const copy = new Mixer<I, O>(
     mix.kit,
     { ...mix.opts, name, history: undefined, lanes: false, grid: undefined, transport: on },
     null,
   );
-  standIn(mix, copy);
+  standIn(mix, copy, stopped);
   return copy;
 }
 
 /** Gives a projection's copy of `mix` what it takes of the mix before anything is copied into it. */
-function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>): void {
+function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>, stopped: boolean): void {
   standsFor(copy, mix);
   copy.projecting = true;
   copy.unmoved = mix.unmoved;
@@ -46,7 +52,7 @@ function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>): void {
   copy.holdsQuiet = mix.holdsQuiet;
   copy.share = mix.share;
   copy.places = mix.places;
-  copy.grids = mix.grids?.copy() ?? null;
+  copy.grids = (mix.dropped && !stopped ? mix.returnGrids : mix.grids)?.copy() ?? null;
 }
 
 /**

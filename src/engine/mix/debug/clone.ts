@@ -18,25 +18,29 @@ export function cloneApart<T>(v: T): T {
 }
 
 /**
- * A debugger's snapshot of a pose: what `structuredClone` would give, symbol keys left out and shared
- * memory shared, but for retaining what it refuses and omitting fields a throwing getter refused.
+ * A debugger's snapshot of a pose: what `structuredClone` would give, shared memory shared, but for
+ * keeping the symbol keys of plain records and arrays, retaining what it refuses and omitting fields a
+ * throwing getter refused.
  */
 export function clonePose<T>(v: T): T {
   return withScratch(v, true);
 }
 
-/** The engine's own copy: `clonePose`, with symbol keys copied too and shared memory copied apart. */
+/**
+ * The engine's own copy: `clonePose`, with shared memory copied apart, and an object `structuredClone`
+ * would strip of its class kept by reference, at any depth.
+ */
 function engineCopy<T>(v: T): T {
   return withScratch(v, true, true, true);
 }
 
-function withScratch<T>(v: T, loose: boolean, isolate = false, symbols = false): T {
+function withScratch<T>(v: T, loose: boolean, isolate = false, keeps = false): T {
   // A getter that clones while this one runs gets lists of its own.
   const s = scratch.busy ? fresh() : scratch;
   s.busy = true;
   s.loose = loose;
   s.isolate = isolate;
-  s.symbols = symbols;
+  s.keeps = keeps;
   try {
     const quick = copied(v, 2, s);
     if (quick !== slow) return quick as T;
@@ -71,10 +75,11 @@ interface Scratch {
   /** The same pairs by object, once there are too many to scan: a long log would take n² looks. */
   index: Map<object, unknown> | null;
   busy: boolean;
+  /** Whether it retains what `structuredClone` refuses, and takes symbol keys, which that leaves out. */
   loose: boolean;
   isolate: boolean;
-  /** Whether a loose copy takes symbol keys, which `structuredClone` leaves out. */
-  symbols: boolean;
+  /** Whether an instance of a class not built in is kept by reference: see `builtIn`. */
+  keeps: boolean;
   readGetter: boolean;
 }
 
@@ -86,7 +91,7 @@ const fresh = (): Scratch => ({
   busy: false,
   loose: false,
   isolate: false,
-  symbols: false,
+  keeps: false,
   readGetter: false,
 });
 
@@ -121,19 +126,18 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
   const had = met(s, v);
   if (had !== none) return had;
   if (ArrayBuffer.isView(v)) return clonedView(v, s);
-  if (s.isolate && isShared(v)) {
-    const out = separateBuffer(v);
-    meet(s, v, out);
-    return out;
-  }
-  if (v instanceof Date || isBuffer(v)) return copiedNative(v, s);
+  const array = Array.isArray(v);
+  const plain = !array && plainObject(v);
+  if (s.keeps && !array && !plain && !builtIn(v)) return v;
+  if (isBuffer(v)) return copiedBuffer(v, s);
+  if (v instanceof Date) return copiedNative(v, s);
   if (depth <= 0 && canRestart) return slow;
 
-  if (Array.isArray(v)) {
+  if (array) {
     if (canRestart && Object.getPrototypeOf(v) !== Array.prototype) return slow;
     return properties(v, new Array(v.length), depth, s);
   }
-  if (plainObject(v)) return properties(v, {}, depth, s);
+  if (plain) return properties(v, {}, depth, s);
   if (canRestart) return slow;
   // Map and Set can point back into the part of the graph already copied.
   if (v instanceof Map) {
@@ -150,6 +154,34 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
     return out;
   }
   return copiedNative(v, s);
+}
+
+function copiedBuffer(v: ArrayBufferLike, s: Scratch): unknown {
+  if (!s.isolate || !isShared(v)) return copiedNative(v, s);
+  const out = separateBuffer(v);
+  meet(s, v, out);
+  return out;
+}
+
+/** By prototype, what `builtIn` answered. */
+const builtIns = new WeakMap<object, boolean>();
+
+/**
+ * Whether `v` is an instance of a class the runtime defines, which `structuredClone` copies as one
+ * or refuses. One of a class or subclass written in JavaScript comes back without its class. Told by the prototype alone, so no getter of `v` runs.
+ */
+function builtIn(v: object): boolean {
+  const proto = Object.getPrototypeOf(v) as object | null;
+  if (proto === null) return true;
+  let known = builtIns.get(proto);
+  if (known === undefined) {
+    const made = Object.getOwnPropertyDescriptor(proto, 'constructor')?.value as unknown;
+    known =
+      typeof made === 'function' &&
+      /\{\s*\[native code\]\s*\}$/.test(Function.prototype.toString.call(made));
+    builtIns.set(proto, known);
+  }
+  return known;
 }
 
 function copiedNative(v: unknown, s: Scratch): unknown {
@@ -188,7 +220,7 @@ function properties(v: object, out: object, depth: number, s: Scratch): unknown 
     if (x === slow) return slow;
     put(out, k, x);
   }
-  if (s.symbols)
+  if (s.loose)
     for (const key of Object.getOwnPropertySymbols(v)) {
       if (!enumerable.call(v, key)) continue;
       let value: unknown;
@@ -333,15 +365,22 @@ function clonedView(v: ArrayBufferView, s: Scratch): unknown {
     }
   }
   const outBuffer =
-    had === none ? (copied(buffer, 0, s) as ArrayBufferLike) : (had as ArrayBufferLike);
-  const out =
-    name === undefined
-      ? new DataView(outBuffer, dataViewOffset.call(v), dataViewLength.call(v))
-      : new (typedArrayKinds[name] as TypedArrayConstructor)(
-          outBuffer,
-          typedArrayOffset.call(v),
-          typedArrayLength.call(v),
-        );
+    had === none ? (copiedBuffer(buffer, s) as ArrayBufferLike) : (had as ArrayBufferLike);
+  let out: unknown;
+  try {
+    out =
+      name === undefined
+        ? new DataView(outBuffer, dataViewOffset.call(v), dataViewLength.call(v))
+        : new (typedArrayKinds[name] as TypedArrayConstructor)(
+            outBuffer,
+            typedArrayOffset.call(v),
+            typedArrayLength.call(v),
+          );
+  } catch (error) {
+    // Its buffer was transferred away, so there is nothing to look at.
+    if (!s.loose) throw error;
+    return v;
+  }
   meet(s, v, out);
   return out;
 }
@@ -406,11 +445,17 @@ function flexibleBuffer(buffer: ArrayBufferLike): boolean {
 
 function viewCopy(v: ArrayBufferView): unknown {
   const name = typedArrayName.call(v);
-  if (name !== undefined) {
-    const kind = typedArrayKinds[name] as TypedArrayConstructor;
-    return new kind(v);
+  try {
+    if (name !== undefined) {
+      const kind = typedArrayKinds[name] as TypedArrayConstructor;
+      return new kind(v);
+    }
+    return new DataView(new Uint8Array(dataViewBytes(v)).buffer);
+  } catch (error) {
+    // One whose buffer was transferred away has nothing to copy. Out of memory is the host's to hear.
+    if (error instanceof TypeError) return v;
+    throw error;
   }
-  return new DataView(new Uint8Array(dataViewBytes(v)).buffer);
 }
 
 /** The visible bytes of a DataView, using its native fields even in a different realm. */
