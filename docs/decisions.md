@@ -1167,3 +1167,5 @@ Mike, 2026-12-27. Each GPU side runs up to two pipeline compilations and keeps o
 ### Subject registration during a GPU fold
 
 A fold belongs to one subject registration. A host callback that replaces it abandons that fold and the next attempt uses the latest list and fields. Repeated replacement fails after a bounded number of attempts so the host can fix the callback and retry.
+
+- **Timing dates passes on the same clock as marks** (scour `core.marks.timing` D36, D39 and D42). Timing waits for an unreachable start and omits a pass the clock never reaches. A reached pass can still have an infinite end.

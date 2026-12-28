@@ -1249,3 +1249,35 @@ it('includes met object subjects in default timing with lanes disabled', () => {
   h.fade({ subject: b, over: 50 });
   expect(m.timing(h).shows).toEqual({ from: 0, to: 400 });
 });
+
+it('omits a pass the paused mix has never reached', () => {
+  const m = made();
+  const h = m.cue({ patch: on(), seek: -100, subjects: [0] });
+  m.sync(0);
+  m.rate = 0;
+  expect(m.timing(h)).toMatchObject({
+    state: 'never',
+    shows: undefined,
+    plays: { from: 0, to: 0 },
+    subjects: [{ subject: 0, delay: 0, from: 0, to: 0 }],
+  });
+});
+
+it('dates pending starts and pass ends by the transport drive', () => {
+  const m = made({ history: { ms: 1000, tape: createHistory } });
+  const owner = m.owns({ start: 0 });
+  const active = m.cue({ patch: on(), owner, start: 0 });
+  const pending = m.cue({ patch: on(), owner, start: 300 });
+  m.sync(0);
+  m.sync(100);
+  const stamp = (h: Handle<number>, mark: string) =>
+    m.marks(-Infinity, Infinity).find((entry) => entry.voice === h.id && entry.mark === mark)?.timestamp;
+  m.rate = -1;
+  expect(stamp(pending, 'start')).toBeUndefined();
+  expect(m.timing(pending).state).toBe('waiting');
+  expect(stamp(active, 'end')).toBeUndefined();
+  expect(m.timing(active).plays?.to).toBe(Infinity);
+  m.rate = 1;
+  expect(m.timing(pending).plays?.from).toBe(stamp(pending, 'start'));
+  expect(m.timing(active).plays?.to).toBe(stamp(active, 'end'));
+});

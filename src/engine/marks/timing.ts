@@ -33,6 +33,7 @@ import {
   straight,
 } from './course.js';
 import { hostOf, markOf } from './marks.js';
+import { reachOf, stampOf } from './stamp.js';
 
 /** `mix.timing`: see `Mix.timing`. */
 export function timingOf<I, O>(
@@ -94,7 +95,10 @@ function work<I, O>(
   // An owner that opens past its start, and stands still there, never marks that start.
   const marked = Number.isFinite(voice.start) ? startOf(voice, true) : Number.POSITIVE_INFINITY;
   const begun = Number.isFinite(marked) ? marked : opens;
-  const start = hostOf(mix, begun);
+  const reach = reachOf(live.mix);
+  const stamp = (at: number): number =>
+    reach === null ? hostOf(mix, at) : stampOf(live.mix, at, reach);
+  const start = stamp(begun);
   // One that has left plays at the rate it left at, whatever its clocks have done since.
   const left = voice.state === 'done';
   const pace = paceAt(
@@ -194,13 +198,13 @@ function work<I, O>(
   const visit = (a: number, b: number): void => {
     const lo = a > least ? a : least;
     const hi = b < exit ? b : exit;
-    if (!(hi > lo)) return;
+    if (!(hi > lo) || stamp(lo) === Infinity) return;
     if (lo < from) from = lo;
     if (hi > to) to = hi;
     for (const [x, y] of shown) {
       const shownLo = lo > x ? lo : x;
       const shownHi = Math.min(hi, y, gone);
-      if (!(shownHi > shownLo)) continue;
+      if (!(shownHi > shownLo) || stamp(shownLo) === Infinity) continue;
       if (shownLo < enters) enters = shownLo;
       if (shownLo <= fades && fades < shownHi) fadesDuring = true;
       if (shownHi > shownTo) shownTo = shownHi;
@@ -289,18 +293,18 @@ function work<I, O>(
       subjects.push({
         subject,
         delay,
-        from: none ? start : hostOf(mix, from),
-        to: none ? start : hostOf(mix, to),
+        from: none ? start : stamp(from),
+        to: none ? start : stamp(to),
       });
     }
 
   const reached = met === undefined || met.length > 0;
   const shows: Stretch | undefined =
-    reached && leaves > enters ? { from: hostOf(mix, enters), to: hostOf(mix, leaves) } : undefined;
+    reached && leaves > enters ? { from: stamp(enters), to: stamp(leaves) } : undefined;
   const none = !(last > first);
   const plays: Stretch = none
     ? { from: start, to: start }
-    : { from: hostOf(mix, first), to: hostOf(mix, last) };
+    : { from: stamp(first), to: stamp(last) };
   const read = shows !== undefined ? enters : none ? begun : first;
   return {
     state: shows === undefined ? 'never' : 'shows',
