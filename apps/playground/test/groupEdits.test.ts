@@ -393,3 +393,14 @@ it('preserves the last target of an unchanged anchor across voice and announced 
   expect(withVoice(both, { ...lead, name: 'other' })).not.toBe(both);
   expect(setAnnounced(both, [])).not.toBe(both);
 });
+
+it('refuses promoting a blend from a together span into a queue', () => {
+  const c = {
+    ...comp(
+      [vv('a', { owner: 'inner', role: 'pair' }), vv('b', { owner: 'inner', role: 'pair' })],
+      [span('outer'), span('inner', { owner: 'outer', span: { order: 'together' } })],
+    ),
+    blends: { pair: { code: '() => 1' } },
+  };
+  expect(deleteGroup(c, 'inner')).toBe(c);
+});

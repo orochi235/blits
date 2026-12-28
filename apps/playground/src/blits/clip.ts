@@ -97,8 +97,14 @@ function taken(built: Built, h: Handle<Subject>, subjects: readonly Subject[]): 
   return [];
 }
 
+/** Whether subject timing was requested and resolved without any matching subject. */
+const unmatched = (p: Played, timing = p.t): boolean =>
+  p.each && timing.plays !== undefined && timing.subjects.length === 0;
+
 /** Where the voice's passes start to show, score ms; undefined where none do. */
-function enters({ v, t }: Played, at = t): number | undefined {
+function enters(p: Played, at = p.t): number | undefined {
+  if (unmatched(p, at)) return undefined;
+  const { v } = p;
   if (at.shows !== undefined) return at.shows.from;
   // An end anchored at or before its start leaves an instant, drawn cut there.
   const ends = v.anchor?.end !== undefined || v.anchor?.out !== undefined;
@@ -171,7 +177,8 @@ function deciding(p: Played, one: VoiceTiming<Subject>, most: VoiceTiming<Subjec
 /**
  * The passes a clip's right edge snaps to, with the loop each takes: what is left to play at each
  * finite loop up to `MAX_PASSES`, where that is not the loop itself. Two loops that leave the same
- * give one stop. Undefined where every whole number of passes is a stop.
+ * give one stop. Undefined where every whole number of passes is a stop. Under a span the stops
+ * use the current fit; releasing the edit redraws the clip with its new fit.
  */
 export function stopsOf(p: Played, cue: number): { loop: number; passes: number }[] | undefined {
   const { v, t } = p;
@@ -191,13 +198,13 @@ export function stopsOf(p: Played, cue: number): { loop: number; passes: number 
     return passesIn(p, p.again(loop, of));
   };
   const stop = (loop: number, passes: number) => {
-    if (passes > (out.at(-1)?.passes ?? 0) + 1e-9) out.push({ loop, passes });
+    if (passes > (even ? (out.at(-1)?.passes ?? 0) : 0) + 1e-9) out.push({ loop, passes });
   };
   // Adding a loop adds a pass, or none where something else ends it, so only the loops where one
   // turns into the other are asked about. Not so where a clip follows whichever subject is first.
   const even = !(p.each && clockOf(p.h.owner) < 0);
   const between = (a: number, left: number, b: number, right: number): void => {
-    if (b - a < 2 || Math.abs(right - left) < 1e-9) return;
+    if (b - a < 2 || (even && Math.abs(right - left) < 1e-9)) return;
     if (even && left > 0 && Math.abs(right - left - (b - a)) < 1e-9) {
       for (let loop = a + 1; loop < b; loop++) stop(loop, left + loop - a);
       return;
@@ -213,7 +220,15 @@ export function stopsOf(p: Played, cue: number): { loop: number; passes: number 
   stop(1, first);
   between(1, first, MAX_PASSES, last);
   stop(MAX_PASSES, last);
-  return out;
+  if (even) return out;
+  out.sort((a, b) => a.passes - b.passes);
+  const distinct: typeof out = [];
+  for (const candidate of out) {
+    const last = distinct.at(-1);
+    if (last === undefined || candidate.passes - last.passes > 1e-9) distinct.push(candidate);
+    else if (candidate.loop < last.loop) distinct[distinct.length - 1] = candidate;
+  }
+  return distinct;
 }
 
 /** The loop voice `v`'s right edge dragged to `passes` gives it; its own where that changes nothing. */
@@ -308,18 +323,21 @@ export function clipOf(
     return clip;
   }
   const cue = placed.start ?? t.plays.from;
+  const ownerClock = clockOf(h.owner);
+  const entry = ownerClock > 0 ? Math.max(cue, p.opens ?? cue) : Math.min(drawnFrom(p, cue), cue);
+  clip.entry = entry;
   const inner = innerOf(v.marks, placed);
   if (inner.length > 0) clip.inner = inner;
   const marks = builtInOf(placed);
   if (Object.keys(marks).length > 0) clip.marks = marks;
   // A subject whose passes are over is still listed, so none means the voice takes nobody.
-  if (p.each && t.subjects.length === 0) clip.unmatched = true;
+  if (unmatched(p)) clip.unmatched = true;
   const anchored = v.anchor?.end !== undefined || v.anchor?.out !== undefined;
 
-  if (t.skipped && !anchored && pass > 0 && t.plays.to > t.plays.from) {
+  if (t.skipped) clip.skipped = true;
+  if (t.skipped && pass > 0 && t.plays.to > t.plays.from) {
     clip.start = cue;
     clip.passes = (t.plays.to - t.plays.from) / pass;
-    clip.skipped = true;
     hitsOn(clip, v, t.rate, t.plays.from, t.elapsed);
     return clip;
   }
@@ -337,7 +355,14 @@ export function clipOf(
     const lead = from - clip.start;
     if (lead > 0) clip.lead = lead;
     if (p.each) {
-      clip.spread = playing(p).reduce((most, s) => Math.max(most, s.from - from), 0);
+      const until = Math.min(
+        t.shows?.to ?? t.plays.to,
+        anchored ? (placed.end ?? Infinity) : Infinity,
+      );
+      clip.spread = playing(p).reduce(
+        (most, s) => (s.from < until ? Math.max(most, s.from - from) : most),
+        0,
+      );
       if (lead > 0) clip.spreadAt = lead;
     }
     const into = pass > 0 ? intoOf(p, pass) : 0;
@@ -354,10 +379,10 @@ export function clipOf(
       endAt(clip, end, Math.max(0, end - (placed.out ?? end)));
     else if (end !== undefined && end > clipEnd(clip) + 1e-6) clip.fadeOut = end - outOf(clip);
   }
-  const peak = fadePeakOf(placed, cue, clip.fadeIn, clip.fadeOut, v.fade.ease);
+  const peak = fadePeakOf(placed, entry, clip.fadeIn, clip.fadeOut, v.fade.ease);
   if (peak !== undefined) {
     clip.fadePeak = peak;
-    clip.fadeIn = peak.at - cue;
+    clip.fadeIn = peak.at - entry;
   }
   const factor = h.rate / v.rate;
   if (Number.isFinite(factor) && Math.abs(factor - 1) > 1e-9) clip.factor = factor;

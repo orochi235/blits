@@ -303,6 +303,9 @@ another lane's voice or out of its role. Every handle takes keys too: the arrow 
 or a fade 100 ms, 1 s with Shift, and a right edge one pass; Enter or Space selects a clip or a
 header, and folds from its chevron; the ruler scrubs with the arrow keys, Home and End.
 
+Under a span, the right edge counts passes at the current fitted rate. On release, the score
+redraws the clip at the rate from the new fit.
+
 A voice whose period is 0, an aperiodic `fn` or a motion voice, has no passes, so its right edge
 does not drag. A voice at rate 0 never ends, and neither does one cued backward that loops for
 good, which has no end to start from. A voice backward with a `seek` stops growing at its right
@@ -475,7 +478,10 @@ owner or a span; deleting a group moves what it held up to its parent.
   for that level changes or the level goes away.
 - **Recording level moves.** With the transport's record switch on, a slider dragged while the
   score plays records its moves into the level's `moves` (`{ at, value }` at score ms, at most
-  `MAX_MOVES`), each drag one undo step that replaces what it recorded across. The Player sets each
+  `MAX_MOVES`), each drag one undo step that replaces what it recorded across. A backward scrub starts a new
+  pass, and later passes win where they overlap. A loop records the held value across the seam.
+  At the move limit, the new take has priority, and samples are thinned across the recording
+  while keeping its endpoints. The Player sets each
   level from its moves before every sync and seek, holding a value until the next move and the
   level's own value before the first, except while a slider holds it; the drag that records lets
   go at its end. A level's "clear moves" button drops them (`src/blits/moves.ts`).

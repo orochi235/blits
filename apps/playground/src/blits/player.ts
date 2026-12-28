@@ -158,13 +158,18 @@ export class Player {
    */
   seek(t: number): boolean {
     const from = this.t;
+    return this.moveTo(t, () => this.noteJump(from, this.t));
+  }
+
+  /** Moves the score to `t` as `seek` does, calling `jumped` once it has moved. */
+  private moveTo(t: number, jumped: () => void): boolean {
     if (!Number.isFinite(t) || t < 0) return false;
     const { transport } = this.built;
     if (t === transport.now) return true;
     let ok = true;
     if (t > transport.now) ok = this.apply({ kind: 'seek', to: t });
     else if (!(this.seekBy === 'seek' && this.seekBack(t))) this.replay(this.ops, t);
-    this.noteJump(from);
+    jumped();
     this.emit();
     return ok;
   }
@@ -189,9 +194,9 @@ export class Player {
     return () => this.jumps.delete(listener);
   }
 
-  private noteJump(from: number): void {
-    if (from === this.t) return;
-    for (const listener of this.jumps) listener(from, this.t);
+  private noteJump(from: number, to: number): void {
+    if (from === to) return;
+    for (const listener of this.jumps) listener(from, to);
   }
 
   /** Corrects a final playback overshoot using retained history, without dropping live changes. */
@@ -214,7 +219,8 @@ export class Player {
     const rate = this.rate;
     const ramp = this.built.transport.ramping;
     this.lapped += Math.floor(this.t / length) * length;
-    this.seek(t);
+    // Listeners hear the wrap itself, end to start, not the frame's overshoot past either.
+    this.moveTo(t, () => this.noteJump(length, 0));
     // Even unchanged: the seek back restored the rate recorded there, and this one plays the tape on.
     this.apply({ kind: 'rate', rate, over: 0 });
     if (ramp !== null) this.apply({ kind: 'rate', rate: ramp.to, over: ramp.left });
@@ -669,7 +675,7 @@ export class Player {
           const from = this.t;
           this.prepare(now);
           this.shown();
-          this.noteJump(from);
+          this.noteJump(from, this.t);
           this.emit();
         });
       });

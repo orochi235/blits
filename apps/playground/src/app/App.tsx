@@ -56,6 +56,7 @@ export function App() {
   useEffect(() => {
     player.seekBy = seekBy;
   }, [player, seekBy]);
+  const repeatMemory = useMemo(() => ({ opened, counts: new Map<string, number>() }), [opened]);
   const [selected, setSelected] = useState<string | null>(null);
   const [selectionOpening, setSelectionOpening] = useState(opened);
   if (selectionOpening !== opened) {
@@ -169,6 +170,7 @@ export function App() {
         <VoiceColumn
           comp={comp}
           opened={opened}
+          keptPasses={repeatMemory.counts}
           onComp={set}
           onRequestFile={requestFile}
           voice={voice}
@@ -292,12 +294,7 @@ export function App() {
                       const take = takes.change(name, v, done);
                       if (take) {
                         player.release(name);
-                        set(
-                          take.reduce(
-                            (score, segment) => withLevelMoves(score, name, segment),
-                            compRef.current,
-                          ),
-                        );
+                        set(withLevelMoves(compRef.current, name, take));
                       }
                       tick();
                     }}

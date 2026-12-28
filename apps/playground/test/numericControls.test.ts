@@ -145,6 +145,7 @@ function weighted(weight: Voice['weight']) {
   const panel = (v: Voice): ReactNode =>
     createElement(VoicePanel, {
       voice: v,
+      keptPasses: new Map(),
       comp: comp([v]),
       spanned: false,
       placed: compile(comp([v]), subjects, { listed: false }),

@@ -2,12 +2,12 @@ import type { FitResult, Placement } from '@msb235/blits';
 import type { Built } from '@pg/blits/compile';
 import type { Composition, Expr, Group } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
-import { spanFault, tryGroup } from '@pg/blits/groupEdits';
+import { tryGroup } from '@pg/blits/groupEdits';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
 import { ControlPanel, f, type LeafRenderer } from '@weasel-js/labkit';
 import { type LeafContext, PropertyControl } from '@weasel-js/ui';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { anchorRow } from './AnchorRow';
 import s from './App.module.css';
 import { docOf } from './docs';
@@ -34,12 +34,15 @@ import {
 import { weightRow } from './WeightField';
 
 const spanned = when<{ spanned: boolean }>((c) => c.spanned);
-const unspanned = when<{ spanned: boolean }>((c) => !c.spanned);
+const showStart = when<{ spanned: boolean; start: number }>((c) => !c.spanned || c.start !== 0);
 /** Errors on fields that have no row of their own, shown in a list at the top. */
-/** Errors on fields with a plain row, by the row's path; the rest are listed loose. A span's start
- *  row hides under the span that refuses it. */
-const ROWED = { name: 'name', rate: 'rate' };
-const LOOSE = new Set(['cue', 'start', 'anchor']);
+/** Errors on fields with a plain row, including a start that needs clearing under a span. */
+const ROWED = { name: 'name', rate: 'rate', start: 'start' };
+const claimed = (field: string) =>
+  Object.hasOwn(ROWED, field) ||
+  field === 'owner' ||
+  field === 'weight' ||
+  field.startsWith('span.fit.');
 
 /**
  * Owner or span; a span holds no owner or motion voice and runs forward, and a group under a span
@@ -48,9 +51,11 @@ const LOOSE = new Set(['cue', 'start', 'anchor']);
 const kindRow: LeafRenderer = (row) => <KindRow row={row} />;
 
 function KindRow({ row }: { row: LeafContext }) {
-  const { x, comp, spanned } = useSpec();
-  const held = spanFault(comp, x.id);
-  const backward = x.rate < 0;
+  const { refusal } = useSpec();
+  const { owner, span } = useMemo(
+    () => ({ owner: refusal('kind', 'owner'), span: refusal('kind', 'span') }),
+    [refusal],
+  );
   return (
     <Row row={row}>
       <PropertyControl
@@ -60,13 +65,13 @@ function KindRow({ row }: { row: LeafContext }) {
         options={[
           {
             value: 'owner',
-            label: spanned ? 'owner (a span holds only spans and voices)' : 'owner',
-            disabled: spanned,
+            label: owner ? `owner (${owner})` : 'owner',
+            disabled: owner !== null,
           },
           {
             value: 'span',
-            label: held ? `span (${held})` : backward ? 'span (a span cannot run back)' : 'span',
-            disabled: held !== null || backward,
+            label: span ? `span (${span})` : 'span',
+            disabled: span !== null,
           },
         ]}
         onChange={(kind) => row.setValue(kind)}
@@ -83,9 +88,12 @@ function schemaOf(kind: Group['kind']) {
   return specSchema({
     name: shared.name,
     kind: f.enum(kind, ['owner', 'span']).render(kindRow),
-    errors: f.label('group errors').render(looseErrorsRow(LOOSE)),
+    errors: f.label('group errors').render(looseErrorsRow(claimed)),
     // Under a span, which places it, a group has no start of its own.
-    start: shared.start.section('timing').showIf(unspanned),
+    start: shared.start
+      .section('timing')
+      .showIf(showStart)
+      .enableIf(when<{ spanned: boolean; anchored: boolean }>((c) => c.spanned || !c.anchored)),
     // An owner runs back below 0, and its members with it; a span lays them out forward only.
     rate: f
       .number(1)
@@ -187,7 +195,7 @@ export function GroupPanel(p: GroupPanelProps) {
   const { group: g, comp, spanned } = p;
   const write = (path: string, value: unknown) => {
     if (path === 'owner') p.onJoin((value as string) || null);
-    else p.onChange(written(g, path, value));
+    else p.onChange(written(g, path, spanned && path === 'start' ? 0 : value));
   };
   const refusal = useCallback(
     (path: string, value: unknown) => tryGroup(comp, written(g, path, value)).refused,

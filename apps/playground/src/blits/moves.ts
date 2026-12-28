@@ -20,50 +20,75 @@ export const movesOk = (moves: readonly Move[]): boolean =>
   moves.length <= MAX_MOVES &&
   moves.every((m, i) => m.at >= 0 && (i === 0 || (moves[i - 1] as Move).at < m.at));
 
-/**
- * One take of a slider's moves recorded as the score plays: each sample at the score's ms, a
- * later sample in the same ms replacing the one before, and samples past `MAX_MOVES` dropped.
- */
+/** A take's contiguous passes in recording order. Each pass is in score time order. */
+export type Take = readonly (readonly Move[])[];
+
 export function createTake() {
   let moves: Move[] = [];
-  const segments = [moves];
+  const passes = [moves];
+  const next = () => {
+    moves = [];
+    passes.push(moves);
+  };
   const add = (at: number, value: number): void => {
     if (!Number.isFinite(at) || !Number.isFinite(value) || at < 0) return;
     const last = moves.at(-1);
-    if (last && at <= last.at) {
-      if (at < last.at) return;
+    if (last?.at === at) {
       last.value = value;
       return;
     }
-    if (moves.length < MAX_MOVES) moves.push({ at, value });
+    if (last && last.at > at) next();
+    moves.push({ at, value });
   };
   return {
-    segments,
+    passes,
     add,
+    /** The score jumped mid-take: the held value runs to `from`, and a new pass starts at `to`. */
     jump(from: number, to: number): void {
       const last = moves.at(-1);
       if (!last) return;
       add(from, last.value);
-      moves = [];
-      segments.push(moves);
+      next();
       add(to, last.value);
     },
   };
 }
 
-/**
- * `level` with a take laid over its moves: the take replaces whatever it recorded over, from its
- * first move to its last, and the merge keeps the earliest `MAX_MOVES`.
- */
-export function withTake(level: Level, take: readonly Move[]): Level {
-  if (take.length === 0) return level;
-  const from = (take[0] as Move).at;
-  const to = (take.at(-1) as Move).at;
-  const kept = (level.moves ?? []).filter((m) => m.at < from || m.at > to);
+/** Fit a recording to its budget, keeping its endpoints whenever the budget permits. */
+function thin(moves: readonly Move[], count: number): readonly Move[] {
+  if (moves.length <= count) return moves;
+  if (count === 0) return [];
+  if (count === 1) return moves.slice(-1);
+  const first = moves[0] as Move;
+  const last = moves.at(-1) as Move;
+  const middle = moves.slice(1, -1).map((move, i) => ({
+    move,
+    change: Math.abs(move.value - (moves[i] as Move).value),
+  }));
+  middle.sort((a, b) => b.change - a.change);
+  return [first, ...middle.slice(0, count - 2).map(({ move }) => move), last].sort(
+    (a, b) => a.at - b.at,
+  );
+}
+
+/** Lay each pass over its range, giving the recorded moves first claim on the move budget. */
+export function withTake(level: Level, take: Take): Level {
+  let older = level.moves ?? [];
+  let recorded: Move[] = [];
   const held = (v: number) => Math.min(level.max, Math.max(level.min, v));
-  const moves = [...kept, ...take.map((m) => ({ at: m.at, value: held(m.value) }))]
-    .sort((a, b) => a.at - b.at)
-    .slice(0, MAX_MOVES);
+  for (const pass of take) {
+    const first = pass[0];
+    const last = pass.at(-1);
+    if (!first || !last) continue;
+    const outside = (m: Move) => m.at < first.at || m.at > last.at;
+    older = older.filter(outside);
+    recorded = recorded.filter(outside);
+    for (const { at, value } of pass) recorded.push({ at, value: held(value) });
+  }
+  if (recorded.length === 0) return level;
+  recorded.sort((a, b) => a.at - b.at);
+  const recent = thin(recorded, MAX_MOVES);
+  const moves = [...thin(older, MAX_MOVES - recent.length), ...recent].sort((a, b) => a.at - b.at);
   return { ...level, moves };
 }
 

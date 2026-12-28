@@ -804,3 +804,68 @@ it('draws a clip by its own fades, as anchors end them, times those of the group
   expect(shape(own, {})).toBe('0,10 0,0 400,0 600,10');
   expect(shape({}, { anchor: { end: 600 }, fade: { out: 200 } })).toBe('0,10 0,0 400,0 600,10');
 });
+
+it('uses the opening of a late owner as the fade origin and retains its cue mark', () => {
+  const c = comp(
+    [
+      once('a', {
+        owner: 'o',
+        start: 100,
+        fade: { in: 200 },
+        patch: { kind: 'keys', period: 1000, stops: [] },
+      }),
+    ],
+    [group({ id: 'o', start: 1000, seek: 500 })],
+  );
+  expect(drawn(c).clip('a')).toMatchObject({
+    start: 1000,
+    entry: 1000,
+    fadeIn: 200,
+    marks: { start: 600 },
+  });
+});
+
+it('shows hits after the voice enters but before its first staggered subject', () => {
+  const c = comp(
+    [
+      once('a', {
+        owner: 'o',
+        start: 100,
+        stagger: { code: '() => 600' },
+        hits: [{ at: 500, event: 'beat' }],
+        patch: { kind: 'keys', period: 1000, stops: [] },
+      }),
+    ],
+    [group({ id: 'o', start: 1000, seek: 500 })],
+  );
+  const clip = drawn(c).clip('a') as Clip;
+  expect(clip.start).toBe(1200);
+  expect(tickTimes(clip, 2000)).toContain(1100);
+});
+
+it('keeps the weight zero when an anchored fade-out starts at the cue', () => {
+  const c = comp([once('a', { start: 100, anchor: { out: 100 }, fade: { in: 400, out: 200 } })]);
+  expect(drawn(c).clip('a')).toMatchObject({ fadeIn: 0, fadePeak: { at: 100, weight: 0 } });
+});
+
+it.each([{ end: 500 }, { out: 500 }])('keeps an unmatched anchored clip empty', (anchor) => {
+  const c = comp([once('a', { anchor, target: { code: '() => false' }, freeze: 'both' })]);
+  expect(drawn(c).clip('a')).toMatchObject({
+    unmatched: true,
+    empty: true,
+    passes: 0,
+    freezeBefore: true,
+    freezeAfter: true,
+  });
+});
+
+it('does not draw stagger spread for subjects entering beyond the cut', () => {
+  const c = comp([
+    once('a', {
+      anchor: { end: 300 },
+      stagger: { code: '(s) => s.index * 500' },
+      patch: { kind: 'keys', period: 1000, stops: [] },
+    }),
+  ]);
+  expect(drawn(c).clip('a')?.spread).toBe(0);
+});

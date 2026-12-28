@@ -73,7 +73,7 @@ export function tickTimes(c: Clip, viewEnd: number, apart = 0): number[] {
   const out: number[] = [];
   const body = bodyStart(c);
   const first = c.tickStart === undefined ? body - (c.into ?? 0) : c.start + c.tickStart;
-  const visibleFrom = Math.max(0, c.tickStart === undefined ? body : c.start);
+  const visibleFrom = Math.max(0, c.tickStart === undefined ? body : (c.entry ?? c.start));
   const firstPass = c.pass > 0 ? Math.max(0, Math.floor((visibleFrom - first) / c.pass)) : 0;
   const passes =
     c.pass <= 0 ? 1 : c.tickStart === undefined ? c.passes + 1 : (c.tickPasses ?? Infinity);

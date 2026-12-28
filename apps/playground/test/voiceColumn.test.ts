@@ -46,6 +46,7 @@ function column(start: Composition, id: string) {
       root.render(
         createElement(VoiceColumn, {
           comp: c,
+          keptPasses: new Map(),
           opened: 0,
           onComp: show,
           onVoice: (next: Voice) => show(withVoice(now, next)),
@@ -305,4 +306,45 @@ it.each<[string, Partial<Voice>, number[], boolean]>([
   const ruler = host.querySelector('[data-testid="timeline-ruler"]');
   expect(ruler).not.toBeNull();
   expect(ruler?.closest('[data-scrub-disabled]') === null).toBe(on);
+});
+
+it('shows a blend member’s hit error before the hits dialog is opened', () => {
+  const c = {
+    ...comp([
+      v('a', {
+        role: 'pair',
+        hits: [{ at: 800, event: 'beat' }],
+        patch: { ...patch, period: 500 },
+      }),
+      v('b', { role: 'pair' }),
+    ]),
+    blends: { pair: { code: '() => 1' } },
+  };
+  const { host } = column(c, 'a');
+  expect(host.querySelector('[aria-label="voice errors"]')?.textContent).toContain(
+    'hit at 800 ms falls outside its pass',
+  );
+});
+
+it.each(['voice', 'group'])('lets a loaded %s clear its start under a span', (kind) => {
+  const parent = group({ id: 's', kind: 'span', span: {} });
+  const c =
+    kind === 'voice'
+      ? comp([v('a', { owner: 's', start: 100, anchor: { start: 100 } })], [parent])
+      : comp(
+          [],
+          [
+            parent,
+            group({
+              id: 'a',
+              owner: 's',
+              start: 100,
+              anchor: { start: 100 },
+              kind: 'span',
+              span: {},
+            }),
+          ],
+        );
+  const { host } = column(c, 'a');
+  expect(host.textContent).toContain('the span places it; set start to 0');
 });

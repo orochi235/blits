@@ -1,5 +1,5 @@
 import type { Level } from '@pg/blits/composition';
-import { createTake } from '@pg/blits/moves';
+import { createTake, type Take } from '@pg/blits/moves';
 import type { Player } from '@pg/blits/player';
 import { useCallback, useLayoutEffect, useMemo } from 'react';
 
@@ -39,7 +39,7 @@ export function useTakes(player: Player, opened: number, levels: readonly Level[
 
   return {
     cancel,
-    change(name: string, value: number, done: boolean) {
+    change(name: string, value: number, done: boolean): Take | null {
       let drag = drags.get(name);
       if (!drag) {
         drag = { prior: player.moved.get(name), take: createTake() };
@@ -49,7 +49,8 @@ export function useTakes(player: Player, opened: number, levels: readonly Level[
       if (on) drag.take.add(player.t, value);
       if (!done) return null;
       drags.delete(name);
-      return drag.take.segments[0]?.length ? drag.take.segments : null;
+      const { passes } = drag.take;
+      return passes.some((pass) => pass.length > 0) ? passes : null;
     },
   };
 }

@@ -10,10 +10,10 @@ import {
   MAX_PLACE,
   MAX_ROWS,
   MAX_TEXT,
-  type Move,
   type StageSpec,
 } from './composition';
-import { movesOk, withoutMoves, withTake } from './moves';
+import { movesOk, type Take, withoutMoves, withTake } from './moves';
+import { sameJson } from './same';
 import { lettersIn } from './stage';
 
 export const DEFAULT_DOTS = { cols: 12, rows: 6 } as const;
@@ -76,7 +76,7 @@ export function withLevels(c: Composition, levels: readonly Level[]): Compositio
         o.value === l.value &&
         o.min === l.min &&
         o.max === l.max &&
-        o.moves === l.moves
+        sameJson(o.moves, l.moves)
       );
     });
   return same ? c : { ...c, levels: [...levels] };
@@ -86,11 +86,7 @@ export function withLevels(c: Composition, levels: readonly Level[]): Compositio
  * The composition with level `name` given `take`'s moves over the ones it had, or with none for a
  * null take; a level it lacks or an empty take changes nothing.
  */
-export function withLevelMoves(
-  c: Composition,
-  name: string,
-  take: readonly Move[] | null,
-): Composition {
+export function withLevelMoves(c: Composition, name: string, take: Take | null): Composition {
   const levels = c.levels.map((l) =>
     l.name !== name ? l : take === null ? withoutMoves(l) : withTake(l, take),
   );

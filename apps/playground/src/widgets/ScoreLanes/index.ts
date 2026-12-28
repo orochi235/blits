@@ -4,6 +4,8 @@ export interface Clip {
   label: string;
   hue: number;
   start: number; // ms
+  /** Where its clock starts under its owner, before any subject delay. */
+  entry?: number;
   pass: number; // ms one pass lasts; 0 = no passes
   passes: number; // Infinity = open-ended
   fadeIn: number;

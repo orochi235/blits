@@ -52,3 +52,21 @@ describe('the voice panel', () => {
     expect(written(on, 'repeat', false, kept).loop).toBe(4);
   });
 });
+
+it('refuses current capture on a keys voice whose blend also contains a wave', () => {
+  const a = voice({ id: 'a', patch: keys, role: 'pair' });
+  const b = voice({ id: 'b', patch: wave, role: 'pair' });
+  const c = { ...comp([a, b]), blends: { pair: { code: '() => 1' } } };
+  expect(enabled('fromCurrent', configOf(a, c, false, new Map()))).toBe(false);
+});
+
+it.each([
+  { kind: 'spring', channel: 'scale', opts: {} },
+  { kind: 'fn', period: 0, writes: [], at: '() => ({})' },
+] satisfies Voice['patch'][])('disables the pass controls on a passless patch', (patch) => {
+  for (const loop of [true, 2] as const) {
+    const c = config(voice({ id: 'a', patch, loop }));
+    expect(enabled('repeat', c)).toBe(false);
+    expect(enabled('passes', c)).toBe(false);
+  }
+});

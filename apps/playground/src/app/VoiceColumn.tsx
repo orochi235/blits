@@ -36,6 +36,7 @@ export interface VoiceColumnProps {
   comp: Composition;
   /** `useComposition`'s `opened`: what the panels keep starts over with it, since another composition may use the same ids. */
   opened: number;
+  keptPasses: Map<string, number>;
   onComp: (c: Composition) => void;
   /** A file was chosen to open: `useComposition`'s `requestFile`. */
   onRequestFile: () => OpenRequest;
@@ -108,6 +109,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
       {voice && (
         <VoicePanel
           key={`${p.opened} ${voice.id}`}
+          keptPasses={p.keptPasses}
           voice={voice}
           comp={p.comp}
           spanned={underSpan(p.comp, voice.id)}
