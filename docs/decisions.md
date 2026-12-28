@@ -1281,3 +1281,10 @@ to a clock, so supply a store on the solo mix or shared transport that owns it.
 
 A grid write can change sample time within one watched visit. The frame keeps the first time,
 and each probe and pull carries its own. The panel combines reads for a subject at one time.
+
+### Numbered archive loads follow frame order
+
+A paused clock can write several snapshots at the same time, and a late fade can file a newer
+record at an earlier time. A numbered preparation passes the frame to the store so its lower
+bound is the last record at or before that frame for each archive key. A time preparation asks
+for the timestamp boundary and keeps subsequent frame records as well.

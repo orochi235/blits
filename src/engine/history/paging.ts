@@ -61,7 +61,7 @@ export class Pager {
    * What the last `prepare` loaded at mix time `now` and host time `u`, and every record paged since, until a seek or
    * read takes it, or more than memory's length of mix time or of host time passes.
    */
-  loaded: { t: number; now: number; u: number; records: Paged[] } | null = null;
+  loaded: { t: number; seq: number | undefined; now: number; u: number; records: Paged[] } | null = null;
   /** The latest record paged, which a miss names. */
   last: { mix: string; stream: PagedStream } | null = null;
   /** The latest numbered frame paged, including one at the time memory still reaches. */
@@ -312,19 +312,25 @@ export async function prepare(
   };
   pager.pending.add(pending);
   try {
-    const records = await pager.store.load(t);
+    const records = await pager.store.load(t, seq);
     if (pending.canceled) throw new HistoryMiss('', 'history', t, seq);
-    if (pager.loaded !== null && pager.loaded.t <= t && !loadedExpired(transport, pager.loaded))
+    const loaded = pager.loaded;
+    if (
+      loaded !== null &&
+      loaded.t <= t &&
+      (seq === undefined ? loaded.seq === undefined : loaded.seq !== undefined && loaded.seq <= seq) &&
+      !loadedExpired(transport, loaded)
+    )
       return;
-    pager.loaded = {
-      t,
-      now: transport.now,
-      u: transport.u,
-      records: merged(
-        records.filter((r) => r.seq <= pending.through),
-        pending.records,
-      ),
-    };
+    const page = merged(
+      records.filter((r) => r.seq <= pending.through),
+      pending.records,
+    );
+    const at =
+      seq === undefined || frame !== undefined
+        ? t
+        : (page.find((r) => r.stream === 'frame' && r.mix === '' && r.seq === seq)?.at ?? t);
+    pager.loaded = { t: at, seq, now: transport.now, u: transport.u, records: page };
   } finally {
     pager.pending.delete(pending);
   }

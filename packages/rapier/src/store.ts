@@ -37,27 +37,34 @@ export function physicsStore(store: HistoryStore): HistoryStore {
         load.pages = load.pages.filter((r) => r.seq <= seq);
       }
     },
-    async load(t) {
+    async load(t, frame) {
       const load = { through: Infinity, pages: [] as Paged[] };
       pending.add(load);
       try {
-        const all = await store.load(t);
+        const all = await store.load(t, frame);
+        const at =
+          frame === undefined || t !== -Infinity
+            ? t
+            : (all.find((r) => r.stream === 'frame' && r.mix === '' && r.seq === frame)?.at ?? t);
         const ready: [Pages, readonly Paged[], number][] = [];
         for (const w of [...worlds]) {
           // A replay to t starts at the world's latest copy at or before it.
-          let from = -Infinity;
+          let anchor: Paged | undefined;
           for (const r of all)
             if (
               r.mix === w.name &&
               r.stream === 'snap' &&
               r.subject === 'world' &&
               r.seq <= load.through &&
-              r.at <= t &&
-              r.at > from
+              (frame === undefined
+                ? r.at <= at && (anchor === undefined || r.at > anchor.at)
+                : r.seq <= frame && (anchor === undefined || r.seq > anchor.seq))
             )
-              from = r.at;
-          if (from === -Infinity) from = t;
-          ready.push([w, from < t ? await store.load(from) : all, from]);
+              anchor = r;
+          const from = anchor?.at ?? at;
+          // Physics replays each push from the snapshot's time, so request that whole time span.
+          const records = from < at || frame !== undefined ? merged(await store.load(from), all) : all;
+          ready.push([w, records, from]);
         }
         for (const [w, records, from] of ready)
           if (worlds.has(w))
@@ -67,7 +74,7 @@ export function physicsStore(store: HistoryStore): HistoryStore {
                 load.pages,
               ),
               from,
-              t,
+              at,
             );
         return all.filter((r) => !physicsRecord(r));
       } finally {

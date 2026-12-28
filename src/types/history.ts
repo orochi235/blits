@@ -56,12 +56,16 @@ export interface HistoryStore {
    */
   page(out: readonly Paged[]): void;
   /**
-   * Loads what a restore to mix time `t` needs, separately for each mix, stream, voice, and subject:
-   * return every record at the latest timestamp at or before `t`, plus every record after `t`.
-   * A numbered preparation with no retained time asks for `-Infinity`. Returning
-   * everything is fine.
+   * Loads history separately for each mix, stream, voice, and subject. With `frame`, return the
+   * record with the greatest `seq` at or before that frame and every record with a greater `seq`.
+   * Without `frame`, return every record at the latest timestamp at or before `t`, plus any
+   * record with a later time or a `seq` greater than the last at that timestamp. A late fade may
+   * be filed at an earlier time than the frame that decided it.
+   *
+   * A numbered preparation with no retained time passes `-Infinity` for `t`.
+   * Returning everything is fine.
    */
-  load(t: number): Promise<readonly Paged[]>;
+  load(t: number, frame?: number): Promise<readonly Paged[]>;
   /**
    * Forgets every record after frame `seq`, which a seek went back to. Every record whose `seq` is
    * greater is from a future the tape makes again. The cut takes effect before this returns. A

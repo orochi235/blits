@@ -273,3 +273,43 @@ it('restores a paged same-frame snapshot to the new subject life', async () => {
   expect(voice?.subjects.get('a')?.snaps?.some((r) => r.seq === dropped)).toBe(true);
   expect(voice?.left?.of('a')[0]?.held?.snaps?.some((r) => r.seq === dropped)).toBe(false);
 });
+
+it('asks a bounded store for the snapshot before a numbered paused frame', async () => {
+  const disk = memoryStore();
+  const store = {
+    ...disk,
+    async load(t: number, frame?: number) {
+      const byKey = new Map<string, Paged[]>();
+      for (const r of await disk.load(t)) {
+        const key = JSON.stringify([r.mix, r.stream, r.voice, r.subject]);
+        const group = byKey.get(key);
+        if (group === undefined) byKey.set(key, [r]);
+        else group.push(r);
+      }
+      return [...byKey.values()].flatMap((group) => {
+        const order = (r: Paged) => frame === undefined ? r.at : r.seq;
+        const to = frame ?? t;
+        const bound = Math.max(-Infinity, ...group.map(order).filter((n) => n <= to));
+        return group.filter((r) => order(r) >= bound);
+      });
+    },
+  };
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  m.sync(0);
+  m.sync(100);
+  m.rate = 0;
+  m.sync(110);
+  const frame = m.seq;
+  m.sync(120);
+  m.rate = 1;
+  const transport = (m as Mixer<string, { x: number }>).transport;
+  // A history stream can move the horizon ahead of a frame whose time is still known.
+  transport.floor = 101;
+  store.page([
+    { mix: '', stream: 'snap', voice: 1, subject: 'a', seq: frame - 1, at: 90, data: 1 },
+    { mix: '', stream: 'snap', voice: 1, subject: 'a', seq: frame + 1, at: 100, data: 2 },
+  ]);
+  await m.prepare({ frame });
+  const archived = transport.pager?.loaded?.records;
+  expect(archived?.filter((r) => r.stream === 'snap').map((r) => r.data)).toEqual([1, 2]);
+});
