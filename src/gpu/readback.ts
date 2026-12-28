@@ -93,6 +93,7 @@ interface Part {
  */
 interface Shot<I> {
   readonly name: string;
+  readonly generation: number;
   readonly meta: Omit<GpuRead<I>, 'values'>;
   values: Float32Array | null;
   /** Reads still taking the values. */
@@ -126,6 +127,7 @@ export class Readback<I> {
   private copied = new Set<string>();
   private readonly held = new Map<string, Held<I>>();
   /** Arrays a channel's copies left, to copy the next into. */
+  private generation = 0;
   private readonly spare = new Map<string, Float32Array[]>();
   private readonly slots: Slot[] = [];
   /** The output a waiting copy can still use, even after registration changes. */
@@ -296,7 +298,7 @@ export class Readback<I> {
   /** Gives a shot's array back for the next copy, once nothing holds or takes it. */
   private release(shot: Shot<I>): void {
     if (shot.held || shot.takers > 0 || shot.values === null) return;
-    if (!this.closed) {
+    if (!this.closed && shot.generation === this.generation) {
       const spare = this.spare.get(shot.name) ?? [];
       if (spare.length < SPARE) spare.push(shot.values);
       this.spare.set(shot.name, spare);
@@ -321,7 +323,9 @@ export class Readback<I> {
     this.previous = null;
     this.wanted.clear();
     this.copied = new Set();
-    for (const name of [...this.held.keys()]) this.unhold(name);
+    this.generation++;
+    this.spare.clear();
+    for (const name of this.held.keys()) this.unhold(name);
     this.skipped.clear();
     this.skippedFrame = Number.NaN;
   }
@@ -379,6 +383,7 @@ export class Readback<I> {
     const shots = parts.map(
       (p): Shot<I> => ({
         name: p.name,
+        generation: f === this.last ? this.generation : -1,
         meta: { axes: p.axes, now, timestamp, subjects },
         values: null,
         takers: 0,
@@ -403,7 +408,10 @@ export class Readback<I> {
             const shot = shots[i] as Shot<I>;
             if (!shot.held && shot.takers === 0) return;
             const from = new Float32Array(range, p.at, p.bytes / 4);
-            const values = this.array(p.name, p.bytes / 4);
+            const values =
+              shot.generation === this.generation
+                ? this.array(p.name, p.bytes / 4)
+                : new Float32Array(p.bytes / 4);
             values.set(from);
             shot.values = values;
           });

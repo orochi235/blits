@@ -472,3 +472,19 @@ describe('gpu readback ring', () => {
     });
   }
 });
+
+it('releases old registration arrays even when a map settles after a relist', async () => {
+  const { d, r, fold, read } = ring();
+  const spare = (r as unknown as { spare: Map<string, Float32Array[]> }).spare;
+  r.fold(fold(1));
+  const first = read('s', 1);
+  await d.settle();
+  expect(await first).not.toBeNull();
+  r.fold(fold(2));
+  const second = read('s', 2);
+  r.forget(true);
+  expect(spare.size).toBe(0);
+  await d.settle();
+  expect(await second).not.toBeNull();
+  expect(spare.size).toBe(0);
+});

@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Replacing GPU subjects releases cached readback arrays from the previous registration.
+
 - WebGPU readback queues uncopied channels when all three staging buffers are busy.
 
 - WebGPU readback uses the preceding fold after control changes and discards stale copies across failed folds and backward seeks.
