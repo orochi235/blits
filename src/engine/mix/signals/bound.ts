@@ -10,6 +10,7 @@ import type { Voice } from '../../voice/voice.js';
 import type { Mixer } from '../mixer.js';
 import { carried } from './around.js';
 import { check, checkEvery, checkSubjects, vet } from './bound-check.js';
+import { shareOf } from './signals.js';
 
 /**
  * A voice's signal declared 0 outside a bound (`within` on the cue): a ball around a point the host
@@ -99,7 +100,11 @@ export function checkWithin<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): void {
  */
 export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const spec = voice.spec;
-  const own = carried(spec.weight, mix);
+  const blend = voice.blend;
+  const own =
+    blend === null || shareOf(0, blend.i, blend.of.stops) === 0
+      ? carried(spec.weight, mix)
+      : undefined;
   const area = spec.within ?? (own !== undefined && mix.places !== null ? own : undefined);
   if (area === undefined) return;
   const implied = spec.within === undefined;

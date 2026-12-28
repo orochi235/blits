@@ -516,3 +516,16 @@ it('leaves a role at its first showing member while a bounded member waits', () 
   m.sync(10);
   expect(m.probe(dot).color).toBe(0x0000ff);
 });
+
+it.each([true, false])('keeps the first blend member outside the selector ball, lanes %s', (lanes) => {
+  for (const count of [1, 2]) {
+    const m = plain<Dot, { x: number }>(kit({ x: sum() }), { lanes });
+    const dot = { x: 3, y: 0, seed: 0 };
+    const first = keys(1000, [{ at: 0, delta: { x: 4 } }]);
+    const second = keys(1000, [{ at: 0, delta: { x: 9 } }]);
+    m.blend(count === 1 ? [first] : [first, second], m.around({ x: 0, r: 2 }));
+    m.plot([dot], Float64Array.of(3, 0));
+    m.sync(0);
+    expect(m.probe(dot).x).toBe(4);
+  }
+});
