@@ -229,6 +229,21 @@ export class VoiceHandle<I, O> implements Handle<I> {
     return Number.isNaN(now) ? voice.anchorElapsed : voice.rawAt(now, 0);
   }
 
+  get playhead(): Handle<I>['playhead'] {
+    const voice = this.#cued;
+    if (voice === null) return undefined;
+    this.#host.restoreClock(voice);
+    const now = this.#host.mixNow();
+    const raw = Number.isNaN(now) ? voice.anchorElapsed : voice.rawAt(now, 0);
+    return {
+      elapsed: voice.shownTime(raw, voice.before(raw, now), now),
+      beginless: voice.beginless,
+      before: voice.freezesBefore,
+      after: voice.freezesAfter,
+      direction: voice.directionAt(now),
+    };
+  }
+
   get rate(): number {
     const voice = this.#voice;
     if (voice === null) return this.#gone?.rate ?? 0;

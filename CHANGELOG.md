@@ -57,6 +57,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- **Voice handles expose their sampled playhead.** Read the unstaggered clock after holds and
+  freezes, along with the cue's playback boundaries and current direction.
+
 - **`historyMs` on a mix or transport reads and sets how much history stays in memory.** The length was fixed when the mix was made, so
   a host whose run grew longer lost its start. A longer length keeps what is still held; what was already let go does not come
   back. `transport.history.ms` reads the length in force.

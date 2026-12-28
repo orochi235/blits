@@ -1,4 +1,4 @@
-import { type Kit, passAt, passesOf, phaseAt } from '@msb235/blits';
+import { type Handle, type Kit, passAt, passesOf, phaseAt } from '@msb235/blits';
 import {
   isMotion,
   type Motion,
@@ -8,7 +8,14 @@ import {
   type Voice,
 } from '@pg/blits/composition';
 import { withKey } from '@pg/blits/keyed';
-import { heldChannels, isDisplayKey, seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
+import {
+  heldChannels,
+  isDisplayKey,
+  seedEmptyTracks,
+  stopOfKey,
+  stopsOf,
+  tracksOf,
+} from '@pg/blits/keys';
 import { CHANNELS, type ChannelName, type Mixed } from '@pg/blits/kit';
 import { type FieldError, fallbackOf, OPTIONS } from '@pg/blits/spec';
 import { CodePane } from '@pg/widgets/CodePane';
@@ -45,6 +52,8 @@ export function wholeErrors(mine: readonly FieldError[], p: PatchSource): FieldE
   );
 }
 
+type Playhead = Handle['playhead'];
+
 /**
  * Where a voice whose clock reads `elapsed` is in its patch of `period`, so the keys timeline
  * follows its seek, owner, span placement, loop count and direction. A voice done (NaN) rests at
@@ -55,15 +64,18 @@ export function phaseOf(
   period: number,
   rate: number,
   loop?: Voice['loop'],
+  playhead?: Playhead,
 ): number {
   if (!(period > 0) || elapsed === undefined) return 0;
   const passes = passesOf(loop);
   if (Number.isNaN(elapsed))
     return rate < 0 ? 0 : period * (Number.isFinite(passes) ? passes % 1 || 1 : 1);
-  return (
-    period *
-    phaseAt(Number.isFinite(passes) ? Math.max(0, elapsed) : elapsed, period, passes, rate < 0)
-  );
+  return period * phaseAt(visibleClock(elapsed, playhead), period, passes);
+}
+
+function visibleClock(elapsed: number, playhead: Playhead): number {
+  if (playhead && Number.isFinite(playhead.elapsed)) return playhead.elapsed;
+  return playhead?.beginless ? elapsed : Math.max(0, elapsed);
 }
 
 /** Seek within the current pass, staying on its side of a boundary shared with another pass. */
@@ -73,22 +85,25 @@ export function elapsedForPhase(
   period: number,
   rate: number,
   loop: Voice['loop'],
+  playhead?: Playhead,
 ): number {
   if (!(period > 0)) return 0;
   const passes = passesOf(loop);
-  const where = Number.isFinite(elapsed) ? (elapsed as number) : 0;
-  const pass = passAt(
-    Number.isFinite(passes) ? Math.max(0, where) : where,
-    period,
-    passes,
-    rate < 0,
+  const where = visibleClock(
+    elapsed !== undefined && Number.isFinite(elapsed) ? elapsed : 0,
+    playhead,
   );
+  const pass = passAt(where, period, passes);
   const start = pass * period;
-  const end = Math.min((pass + 1) * period, passes * period);
+  const span = passes * period;
+  const end = Math.min((pass + 1) * period, span);
   const at = Math.min(start + Math.max(0, phase), end);
   const step = Math.max(Number.MIN_VALUE, Math.abs(at) * Number.EPSILON);
-  if (rate >= 0 && at === end) return Math.max(start, end - step);
-  if (rate < 0 && at === start && start > 0) return Math.min(end, start + step);
+  const direction = playhead?.direction ?? rate;
+  if (at === end && (end < span || (direction >= 0 && !playhead?.after)))
+    return Math.max(start, end - step);
+  if (at === 0 && pass === 0 && direction < 0 && !playhead?.before && !playhead?.beginless)
+    return Math.min(end, step);
   return at;
 }
 
@@ -208,6 +223,7 @@ export interface PatchPanelProps {
   /** The voice's clock, its handle's `elapsed`; undefined when it is not cued. */
   elapsed: number | undefined;
   rate?: number;
+  playhead?: Playhead;
   onSeek?(elapsed: number): void;
   onChange(v: Voice): void;
 }
@@ -218,6 +234,7 @@ export function PatchPanel({
   errors,
   elapsed,
   rate = v.rate,
+  playhead,
   onChange,
   onSeek,
 }: PatchPanelProps) {
@@ -231,7 +248,7 @@ export function PatchPanel({
   const err = (field: string) => mine.find((e) => e.field === field);
   const whole = wholeErrors(mine, p);
   const period = periodOf(p) ?? 0;
-  const phase = phaseOf(elapsed, period, rate, v.loop);
+  const phase = phaseOf(elapsed, period, rate, v.loop, playhead);
 
   const config = {
     kind: p.kind,
@@ -345,7 +362,7 @@ export function PatchPanel({
                   : undefined;
               setSelectedKey(channel && next ? { channel, index: next.keyIndex } : null);
             }}
-            onSeek={(t) => onSeek?.(elapsedForPhase(t, elapsed, p.period, rate, v.loop))}
+            onSeek={(t) => onSeek?.(elapsedForPhase(t, elapsed, p.period, rate, v.loop, playhead))}
             renderKeyEditor={(editor) => {
               if (isDisplayKey(editor.key.easing)) return null;
               const stop = stopOfKey(editor.key.easing);
