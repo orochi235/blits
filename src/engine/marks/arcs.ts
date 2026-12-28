@@ -111,7 +111,7 @@ export function arcEnd<I, O>(voice: Voice<I, O>): number {
 function shownPart<I, O>(voice: Voice<I, O>, t: number, half: number): 0 | 1 | 2 {
   const arc = voice.arc as Arc;
   const shows = (part: 1 | 2, edge: number) =>
-    playsPart(arc, voice.hold, part) && (half > 0 ? t > edge - half : t >= edge);
+    playsPart(arc, voice.hold, part) && half > 0 ? t > edge - half : t >= edge;
   return shows(2, arc.enter + voice.hold) ? 2 : shows(1, arc.enter) ? 1 : 0;
 }
 
