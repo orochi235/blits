@@ -893,12 +893,14 @@ function noteRead<I, O>(
     return;
   }
   const reads = b.reads;
-  reads.set(held, slot);
   const lanes = mix.lanes;
-  if (lanes === null || reads.size < 2 * b.sweptReads + 64) return;
-  for (const [record, number] of reads)
-    if (!trackedRead(lanes, voice, record, number)) reads.delete(record);
-  b.sweptReads = reads.size;
+  if (lanes !== null && reads.size >= 2 * b.sweptReads + 64) {
+    for (const [record, number] of reads)
+      if (!trackedRead(lanes, voice, record, number)) reads.delete(record);
+    b.sweptReads = reads.size;
+  }
+  // The caller just read a nonzero contribution, even if the record still holds its old weight.
+  reads.set(held, slot);
 }
 
 function sameDeltaWeight<I, O>(

@@ -65,8 +65,9 @@ export class Bound<I, O> {
    * with the subjects within, all a read can change. Null where reads it cannot see may have, as on
    * a lane, or where nothing marks from it, as with no lanes.
    */
-  sweptReads = 0;
   reads: Map<Subject<unknown>, number> | null = null;
+  /** How many reads remained after the last growth-triggered sweep. */
+  sweptReads = 0;
 
   constructor(
     readonly mix: Mixer<I, O>,
