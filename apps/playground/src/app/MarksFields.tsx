@@ -40,8 +40,8 @@ function markFault(marks: readonly Mark[], i: number, name: string): string | nu
 export function atIn(pass: number | undefined) {
   const last = pass === undefined ? undefined : Math.max(0, pass - 1);
   return {
-    max: last,
-    clamp: (at: number) => Math.min(Math.max(0, at), last ?? Number.POSITIVE_INFINITY),
+    max: pass,
+    clamp: (at: number) => inPass(at, pass) ? at : at > 0 ? (last ?? 0) : 0,
     fault: (at: number) => (inPass(at, pass) ? null : `past its ${pass} ms pass`),
   };
 }

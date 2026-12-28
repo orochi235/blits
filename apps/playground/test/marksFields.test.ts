@@ -7,7 +7,9 @@ describe('the marks and hits dialogs', () => {
   it("hold a typed time inside the voice's pass, which blits refuses one at its end", () => {
     const at = atIn(400);
     expect(inPass(at.clamp(400), 400)).toBe(true);
-    expect(at.clamp(250)).toBe(250);
+    expect(at.clamp(399.5)).toBe(399.5);
+    expect(atIn(0.5).clamp(0.25)).toBe(0.25);
+    expect(at.clamp(400)).toBe(399);
     expect(at.clamp(-5)).toBe(0);
     expect(at.fault(400)).toBe('past its 400 ms pass');
     expect(at.fault(399)).toBeNull();
