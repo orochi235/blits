@@ -188,7 +188,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
 
   const send = (command: Command) => {
     if (command.kind === 'arm' || command.kind === 'circles')
-      ask(source, viewer, command.kind, command.on);
+      ask(source, viewer, command.on, command.kind);
     else source.send(command);
   };
   const mix = s.mixes.find((m) => m.id === s.mix);

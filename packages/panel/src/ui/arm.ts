@@ -78,7 +78,12 @@ export function follow(source: Source, fn: (arm: Arm) => void): () => void {
 }
 
 /** Record the request before sending it, since a local page can answer inside send. */
-export function ask(source: Source, viewer: string, kind: Pending['kind'], on: boolean): void {
+export function ask(
+  source: Source,
+  viewer: string,
+  on: boolean,
+  kind: Pending['kind'] = 'arm',
+): void {
   const k = of(source);
   const seq = ++k.seq;
   const request = { viewer, seq };

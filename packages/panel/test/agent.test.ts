@@ -984,13 +984,19 @@ it('answers every numbered toggle and reports the arm owner separately', () => {
 });
 
 it('reports the mix clock direction while free and while held at rate zero', () => {
-  const m = mix<unknown, Pose>(K, { history: { ms: 10_000, tape } });
+  const name = 'panel-clock-direction';
+  const m = mix<unknown, Pose>(K, { name, history: { ms: 10_000, tape } });
   disposers.push(() => m.close());
   m.sync(0);
   m.sync(100);
   m.rate = -1;
   const page = agent();
   disposers.push(() => page.dispose());
+  page.subscribe((event) => {
+    if (event.kind !== 'mixes') return;
+    const entry = event.mixes.find((entry) => entry.name === name);
+    if (entry !== undefined) page.send({ kind: 'mix', id: entry.id });
+  })();
   const read = () => {
     const events: Event[] = [];
     page.subscribe((e) => events.push(e))();
@@ -1003,6 +1009,8 @@ it('reports the mix clock direction while free and while held at rate zero', () 
   page.send({ kind: 'hold', on: false });
   m.rate = 0;
   expect(read()?.backward).toBeUndefined();
+  m.ramp(-1, 100);
+  expect(read()?.backward).toBe(true);
   m.rate = 1;
   expect(read()?.backward).toBeUndefined();
 });

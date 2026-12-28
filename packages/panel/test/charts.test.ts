@@ -271,7 +271,10 @@ it('draws each voice on a shared track in its own hue, as the weight plot does',
 });
 
 it('gives a voice canceled before it began its ticks and no bar', () => {
-  const cut = (at: number, m: string): MarkInfo => ({ ...mark(at, 1, m, 'cut'), unplayed: true });
+  const cut = (at: number, m: string): MarkInfo => ({
+    ...mark(at, 1, m, 'cut'),
+    unplayed: true as const,
+  });
   for (const marks of [
     [cut(50, 'out'), cut(50, 'end')],
     [mark(50, 1, 'end', 'cut'), mark(100, 1, 'start', 'cut')],
@@ -380,7 +383,7 @@ it('truncates lane names at whole graphemes', () => {
   ] as const) {
     expect(
       plan([mark(300, 1, 'start', 'voice', name)]).querySelector('.bp-plan-name')?.textContent,
-    ).toBe(prefix + '…');
+    ).toBe(`${prefix}…`);
   }
 });
 

@@ -586,7 +586,9 @@ it('toggles circles back off before the first reply', async () => {
   await act(async () =>
     emit({
       kind: 'voices',
-      voices: [{ id: 1, name: 'ring', track: null, weight: 1, state: 'live', bounded: true }],
+      voices: [
+        { id: 1, name: 'ring', track: null, weight: 1, state: 'live', bounded: true, tags: [] },
+      ],
     }),
   );
   const circles = host.querySelector<HTMLButtonElement>(
