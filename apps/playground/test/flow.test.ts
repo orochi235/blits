@@ -454,6 +454,21 @@ it('feeds the sampler, state, and step dependencies of a function patch into its
   }
 });
 
+it("feeds what a motion patch's options read into its fold", () => {
+  const opts = {
+    to: { code: 's => [0, -60 * level("amount")(s)]' },
+    from: { code: 's => [0, level("origin")(s)]' },
+    ms: { code: 's => 100 + level("slow")(s)' },
+  };
+  const c = comp([voice({ patch: { kind: 'tween', channel: 'offset', opts } })]);
+  const diagram = flowOf(c);
+  const ancestors = foldOf(diagram, 'offset').nodes.map((n) => n.id);
+  for (const level of ['level:amount', 'level:origin', 'level:slow']) {
+    expect(diagram.edges).toContainEqual(expect.objectContaining({ from: level, to: 'voice:v' }));
+    expect(ancestors).toContain(level);
+  }
+});
+
 it('makes an input signal from a stagger available for reuse', () => {
   const code = 'input(s => s.index * 30)';
   const diagram = flowOf(comp([voice({ stagger: { code } })]));

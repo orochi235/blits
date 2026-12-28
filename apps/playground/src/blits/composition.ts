@@ -215,6 +215,17 @@ export type Motion = Extract<PatchSource, { kind: 'spring' | 'glide' | 'tween' }
 export const isMotion = (p: PatchSource): p is Motion =>
   p.kind === 'spring' || p.kind === 'glide' || p.kind === 'tween';
 
+/** Every expression a patch holds, by the field its errors name. */
+export function patchExprs(p: PatchSource): [field: string, code: string][] {
+  if (p.kind === 'fn')
+    return (['at', 'state', 'step'] as const).flatMap((k) => {
+      const code = p[k];
+      return code === undefined ? [] : [[k, code]];
+    });
+  if (!isMotion(p)) return [];
+  return Object.entries(p.opts).flatMap(([k, v]) => (isExpr(v) ? [[`opts.${k}`, v.code]] : []));
+}
+
 /** Whether a patch steps a state of its own, so its voice's `stepMs` and `catchUp` apply. */
 export const isStepped = (p: PatchSource): boolean => p.kind === 'fn' && p.step !== undefined;
 

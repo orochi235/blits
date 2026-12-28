@@ -1,6 +1,6 @@
 import type { Flow } from '@pg/widgets/FlowDiagram/types';
 import { blendOf, stopOf } from './blend';
-import { type Composition, isExpr } from './composition';
+import { type Composition, isExpr, patchExprs } from './composition';
 import { Builder, type SignalFlow, STEPS } from './flowSignals';
 import { CHANNELS, type ChannelName, DEFAULT_RULES, kitFor } from './kit';
 import { outlineOf } from './outline';
@@ -92,12 +92,8 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
       hue: v.hue,
       ...(faulted.has(v.id) ? { faulted: true } : {}),
     });
-    if (v.patch.kind === 'fn') {
-      for (const field of ['at', 'state', 'step'] as const) {
-        const code = v.patch[field];
-        if (code !== undefined) b.feed(id, field, code, errors.get(v.id)?.has(field));
-      }
-    }
+    for (const [field, code] of patchExprs(v.patch))
+      b.feed(id, field, code, errors.get(v.id)?.has(field));
     const steps: Step[] = [];
     for (const field of STEPS) {
       const e = v[field];
