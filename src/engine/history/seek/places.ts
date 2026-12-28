@@ -1,4 +1,5 @@
 import { Grid } from '../../../values/geometry/grid.js';
+import { absent } from '../../subject/numbers.js';
 import type { Made } from '../../time/transport/stamps.js';
 import { type Cut, within } from './cut.js';
 import { isReference, Store } from './store.js';
@@ -576,10 +577,16 @@ export class Places<I> extends Grid {
   }
 
   /** The subject at index `i`, where it is still held; only outside production. */
-  subjectAt(i: number): I | undefined {
-    const ref = this.refs?.[i];
-    const s = ref instanceof WeakRef ? (ref.deref() as I | undefined) : ref;
-    return s !== undefined && this.at.get(s) === i ? s : undefined;
+  subjectAt(i: number): I | typeof absent {
+    if (this.refs === null) return absent;
+    const ref = this.refs[i];
+    if (ref instanceof WeakRef) {
+      const subject = ref.deref() as I | undefined;
+      if (subject === undefined) return absent;
+      return this.at.get(subject) === i ? subject : absent;
+    }
+    const subject = ref as I;
+    return this.at.get(subject) === i ? subject : absent;
   }
 
   /** Whether `subject` is within `r` of (`x`, `y`, `z`), by the same test `query` makes. */

@@ -1,6 +1,7 @@
 import type { Setting } from '../../../types.js';
 import { warnOnce } from '../../../warn.js';
 import type { Places } from '../../history/seek/places.js';
+import { absent } from '../../subject/numbers.js';
 import { keepIn, SampleSetting, unsent } from '../../voice/sample-setting.js';
 import { delayAhead } from '../../voice/stagger/delay.js';
 import type { Bound } from './bound.js';
@@ -41,7 +42,7 @@ export function check<I, O>(b: Bound<I, O>, list: Int32Array, n: number): void {
   const found = list.slice(0, n);
   for (let k = from; k < n; k += step) {
     const subject = places.subjectAt(found[k] as number);
-    if (subject === undefined) continue;
+    if (subject === absent) continue;
     const held = voice.subjects.get(subject);
     if (!(held?.reaches ?? mix.aims(voice, subject))) continue;
     setting.lag = held?.delay ?? delayAhead(mix, voice, subject, false);

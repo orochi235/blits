@@ -575,3 +575,26 @@ it('finds once for multiple probes of one projected frame', () => {
   expect(once.probe(b).gain).toBe(1);
   expect(calls).toBe(1);
 });
+
+it.each([{ x: 0, r: 1 }, { find: () => 0 }])(
+  'checks the placed unit subject outside %j',
+  (within) => {
+    const m = mix<undefined, Pose>(K, { lanes: false });
+    m.plot([undefined], Float64Array.of(1.1, 0));
+    m.cue({
+      patch: patch<undefined, Pose>(1000, () => ({ gain: 2 }), { writes: ['gain'] }),
+      weight: () => 1,
+      within,
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      for (let f = 0; f < 16; f++) {
+        m.sync(f);
+        m.probe(undefined);
+      }
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  },
+);

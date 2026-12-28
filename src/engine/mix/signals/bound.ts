@@ -4,6 +4,7 @@ import type { Places } from '../../history/seek/places.js';
 import { unbandAt } from '../../lanes/keys/fill.js';
 import { keepProbed, type Lane, Per, Row } from '../../lanes/lane.js';
 import type { Lanes } from '../../lanes/lanes.js';
+import { absent } from '../../subject/numbers.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Cued } from '../../time/anchor.js';
 import type { Voice } from '../../voice/voice.js';
@@ -221,7 +222,7 @@ function checkMissed<I, O>(b: Bound<I, O>, places: Places<I>): void {
   let count = 0;
   for (let k = 0; k < n && count < checkSubjects; k++) {
     const i = (from + k) % n;
-    if (b.hitAt[i] !== b.marks && places.subjectAt(i) !== undefined) missed[count++] = i;
+    if (b.hitAt[i] !== b.marks && places.subjectAt(i) !== absent) missed[count++] = i;
   }
   check(b, missed, count);
 }
