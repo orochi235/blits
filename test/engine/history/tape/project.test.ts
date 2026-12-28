@@ -1772,9 +1772,10 @@ for (const shared of [false, true]) {
 }
 
 it('requires history after a gain write moves a channel without rest across its band', () => {
-  const m = mix<Part, Pose>(kit<Pose>({ x: last(), gain: mul() }));
+  type Discrete = { x?: number };
+  const m = mix<Part, Discrete>(kit<Discrete>({ x: last() }));
   const subject = { id: 'a' };
-  m.cue({ patch: patch<Part, Pose>(1000, () => ({ x: 4 }), { writes: ['x'] }) });
+  m.cue({ patch: patch<Part, Discrete>(1000, () => ({ x: 4 }), { writes: ['x'] }) });
   m.sync(0);
   m.probe(subject);
   m.sync(100);
