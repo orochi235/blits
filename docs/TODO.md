@@ -201,10 +201,12 @@ Owner tags:
   subject that is a symbol, bigint, or boolean stays in `Keys.primitives` (`src/engine/history/page-records.ts`) for the
   mix's life. Additive, so any 3.x can take it. Closes when a test pages a symbol subject, has the host let it go, and
   finds it out of `Keys.primitives`.
-- **[agent] A horizon for a paged mix** (`core.history.seek.places` D21): with a `store`, placements and drops are kept
-  for good. An option naming how far back a seek may reach would let them go. Additive, so any 3.x can take it. Closes
-  when `HistoryOptions` has it, and a test with a `store` finds the placements and drops before it gone and a seek past
-  it refused.
+- **[agent] A horizon for a paged mix** (`core.history.seek.places` D21; scour `core.voice.gone.lives` D58): with a
+  `store`, placements, drops, and the departures of finished voices are kept for good (`departureReach` in
+  `voice/gone/departed.ts` answers -Infinity). An option naming how far back a seek may reach would let them go.
+  Expiring departures at the in-memory window instead would lose `next` anchors the engine answers today. Additive, so
+  any 3.x can take it. Closes when `HistoryOptions` has it, and a test with a `store` finds the placements, drops, and
+  departures before it gone, a `next` anchor within it still answered, and a seek past it refused.
 
 - **[agent] Finish the one-notice design** (2026-12-16,
   `docs/superpowers/specs/2026-12-15-one-notice-one-stamp-design.md`): `retimed`, `Stamp` and
@@ -243,6 +245,35 @@ Owner tags:
   passes of a loop and a curve that turns back past its start read, and record it in `docs/decisions.md`. Closes when tests
   retarget through a late window, a backward one, and a curve not starting at 0, and the first frame reads what the
   subject showed, played, sought back, and on the GPU.
+- **[agent] An affine spring retargeted after both scales overshoot turns half a revolution** (2026-12-27, scour
+  `core.geometry.turns` D19). `docs/decisions.md` says such a spring plays on. With both scales past 0, the matrix's
+  two forms are the same six numbers, so `nearer` (`src/values/geometry/parts.ts`) cannot tell an overshoot from a
+  half turn, and weakening its `sameHand` rule would undo D6 (`39dbc8b19`). Have the solver report the form a stretch
+  is in when a change lands, keep it with the new stretch (a field on `Segment`, a bit in the run's flags), and have
+  `closedParts` start from it. A stretch started from a value the host gives still uses `nearer`. It has to hold
+  through a push, a second retarget, a seek, a replay, paging, and an affine member of a `vec`. Closes when the test
+  'scale overshot past 0 plays on as if nothing changed' (`test/values/geometry/motion-spaces.test.ts`) also passes
+  with both scales overshooting.
+- **[agent] Page the capped step batches** (2026-12-27, scour `core.fold.step-sends` D10). A seek steps each subject through the batches it was read in, but `mix.stepBatches`
+  (`src/engine/fold/step-batches.ts`) is only in memory. A seek into paged history falls back to transport frames,
+  which are not the frames a subject read now and then was stepped in. Page each subject's rows with its record. This
+  reverses "The batch history stays in memory" under "Capped fixed steps on seek" in `docs/decisions.md`, so amend
+  that; a store written before keeps the fallback and its warning. Closes when a test with a `store` probes a capped
+  fixed-step subject on some frames only, seeks back past the memory window, and reads what play read.
+- **[agent] Record the inputs under a weight, not the weight they make** (2026-12-27, scour
+  `apps.playground.blits.expr` D53). With `history.inputs`, `base` (`src/engine/fold/weigh.ts`) records the whole
+  output of a signal marked `input`, so a weight reading a level and an `around` ball replays the old ball, though the
+  ball is to be read where it is now. Record what each input signal under the weight read, and compute the weight
+  again on a read back. Closes when a seek back and a `project` of `level * around` read the recorded level and the
+  ball where it is now, with lanes on and off, bounded or not, under an owner, and from a paged store.
+- **[agent] An idle subject's chain holds retired voices** (2026-12-27, scour `core.voice.records.chain` D23). A
+  subject kept but not read again holds each voice its chain last linked (`changed` and `relink` in
+  `voice/records/chain.ts`), after `gone/release.ts` let the voice go. No pose is wrong. Two ways, neither chosen:
+  sweep chains older than the oldest step `Steps` holds, which cannot reach object subjects under `lanes: false`; or
+  have records hold the voice's `ref`, which covers every mode but adds a load per record in the fold. Closes when a
+  `--expose-gc` test in `test/released.test.ts` reads a subject once, never reads or drops it again, and finds the
+  voices that retired since collected, with lanes on and off, and `swap` and `churn^` read within 5% on `bench/ab.sh`.
+
 ## Speed
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
@@ -467,6 +498,17 @@ built and what is deliberately not offered.
   the engine answer a voice's continuous angle, then delete the guess; a finer grid only raises the speed it fails at.
   Until then, say in the playground's README that a trace cannot tell a turn that fast. Closes when a `keys` patch
   turning 270° a frame traces forward.
+- **[agent] Have the engine say what each placement waits on** (2026-12-27, scour `apps.playground.blits.timing`
+  D75-D80, D82-D87, D89, D92, D93, D95-D98): the Timing tab models anchor resolution, owner clocks, and span layout a
+  second time, and each patch misses the next case. Add a public read that changes nothing, built on `resolve` with
+  `keep` false and on the span's last fit. For each anchored slot of a handle it gives every join member and query:
+  the voice or announcement picked, and the host time it answers after its offset, or that it is still unknown. For a
+  span's child it gives which child the fit laid it after, when that one let it go, and whether a spill jumped it past
+  the order. It must answer after a seek either way, on a new tape branch, with an owner pending, reversed, ramping,
+  or at rate 0, and for marks announced live. Closes when `lit` (`timingLive.ts`) reads it, `noteClock`, `rampShift`,
+  and the `controls` journal are gone from `timingClock.ts`, `Player.liveRate` only ramps, the read has its row in
+  `test/lifecycle.test.ts`, and each scenario in these defects has a passing test.
+
 ## Companions
 
 - **[agent] blits-quarks: move magicsmoke off `drive`'s `carry: 'float'`** (decided 2026-12-08):
