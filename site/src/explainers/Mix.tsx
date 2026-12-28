@@ -195,7 +195,7 @@ export default function Mix() {
       schema={config}
       duration={DURATION}
       aspect={0.56}
-      caption="Each lamp is one subject, lit to its folded height and tinted by the voices lighting it; the pips under it are the voices that reach it. Below, each column stacks what each voice adds, and the line on top is the folded pose. Pulse only reaches the even ones and flicker only lamps 2, 7, and 8; ripple sweeps the row once and leaves. At the “Mute at” time every voice leaves together; at the right end, never. Click a column to itemize it in the table."
+      caption="Each lamp is one subject, lit to its folded height and tinted by the voices lighting it; the pips under it are the voices that reach it. Below, each column stacks what each voice adds, and the line on top is the folded pose. Pulse only reaches the even ones and flicker only lamps 2, 7, and 8; ripple sweeps the row once and leaves. At the “Mute at” time any voices still playing fade out together. At the right end, the mix never mutes. Click a column to itemize it in the table."
       pick={(x, _y, size) => {
         const i = Math.floor((x - EDGE) / ((size.w - 2 * EDGE) / COUNT));
         return i >= 0 && i < COUNT ? { focus: i } : undefined;
