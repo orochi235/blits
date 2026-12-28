@@ -21,7 +21,10 @@ const runs = import.meta.glob<Run>(
 
 type Failure = { file: string; round: number; text: string };
 
-type Loaded = { file: string; run: Run } | { file: string; error: true };
+type Loaded =
+  | { file: string; run: Run }
+  | { file: string; error: 'invalid' }
+  | { file: string; error: 'download'; attempt: number };
 
 /**
  * Runs one file from `src/live/` while it is on screen, and starts it over from the top when it
@@ -35,9 +38,15 @@ export default function Live({ of }: { of: string }) {
   const retry = useRef<HTMLButtonElement>(null);
   const moveFocus = useRef(false);
   const lastFailure = useRef<Failure | null>(null);
+  const [download, setDownload] = useState({ file: of, attempt: 0 });
+  if (download.file !== of) setDownload({ file: of, attempt: 0 });
+  const attempt = download.file === of ? download.attempt : 0;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const current = loaded?.file === of ? loaded : null;
   const run = current && 'run' in current ? current.run : null;
+  const loadError = current && 'error' in current ? current : null;
+  const canRetry = loadError?.error === 'download';
+  const retrying = loadError?.error === 'download' && loadError.attempt !== attempt;
   const [permission, setPermission] = useState({ file: of, requested: false });
   if (permission.file !== of) setPermission({ file: of, requested: false });
   const requested = permission.file === of && permission.requested;
@@ -58,21 +67,24 @@ export default function Live({ of }: { of: string }) {
     lastFailure.current = null;
     setFailure(null);
     let canceled = false;
-    const failed = () => {
-      if (!canceled) setLoaded({ file: of, error: true });
-    };
+    const invalid = () => setLoaded({ file: of, error: 'invalid' });
     const load = runs[`../live/${of}`];
-    if (load === undefined) failed();
+    if (load === undefined) invalid();
     else
-      void load().then((r) => {
-        if (canceled) return;
-        if (typeof r === 'function') setLoaded({ file: of, run: r });
-        else failed();
-      }, failed);
+      void load().then(
+        (r) => {
+          if (canceled) return;
+          if (typeof r === 'function') setLoaded({ file: of, run: r });
+          else invalid();
+        },
+        () => {
+          if (!canceled) setLoaded({ file: of, error: 'download', attempt });
+        },
+      );
     return () => {
       canceled = true;
     };
-  }, [of]);
+  }, [of, attempt]);
 
   useEffect(() => {
     const el = stage.current;
@@ -175,14 +187,28 @@ export default function Live({ of }: { of: string }) {
             {issue.text}
           </p>
         )}
-        {current && 'error' in current && (
+        {loadError && (
           <p className="live-failed" role="status">
-            This demo could not load.
+            {loadError.error === 'download' && loadError.attempt > 0
+              ? 'This demo could not load. Reload the page to try again.'
+              : 'This demo could not load.'}
           </p>
         )}
       </div>
       <span className="stage-controls" ref={controls}>
-        {!failed && (
+        {canRetry && (
+          <button
+            type="button"
+            className="stage-control"
+            aria-disabled={retrying}
+            onClick={() => {
+              if (!retrying) setDownload({ file: of, attempt: attempt + 1 });
+            }}
+          >
+            Run again
+          </button>
+        )}
+        {!failed && !canRetry && (
           <button
             type="button"
             className="stage-control"

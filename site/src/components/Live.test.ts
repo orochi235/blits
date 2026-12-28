@@ -159,7 +159,18 @@ it('stops the old file while loading, rejects stale imports, and shows a load er
   await render('guides/scrubbing.ts');
   await loaded();
   expect(stage().textContent).toContain('This demo could not load.');
+  expect(button().textContent).toBe('Run again');
+  act(() => button().click());
   expect(button().getAttribute('aria-disabled')).toBe('true');
+  expect(stage().textContent).toContain('This demo could not load.');
+  await loaded();
+  expect(stage().textContent).toContain('Reload the page');
+  expect(button().getAttribute('aria-disabled')).toBe('false');
+
+  act(() => button().click());
+  await render('guides/frame-loop.ts');
+  await loaded();
+  expect(stage().textContent).toBe('frame loop');
 });
 
 it('waits for a separate Play request for each file under reduced motion', async () => {
