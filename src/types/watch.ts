@@ -233,6 +233,12 @@ export interface Probed<I, O> {
   sampled?: number;
 }
 
+type MayBeCallable<T> = 0 extends 1 & T
+  ? false
+  : [Extract<T, (...args: never[]) => unknown>] extends [never]
+    ? false
+    : true;
+
 /**
  * A debugger's copy of a `T`. Arrays, typed arrays, dates, maps, and sets keep their kind, and a plain
  * record or array keeps its enumerable symbol keys. A value that cannot be copied, as a function, is
@@ -287,12 +293,10 @@ export type Cloned<T> = T extends
                 ? { [K in keyof T]: Cloned<T[K]> }
                 : T extends object
                   ? {
-                      [K in keyof T as T[K] extends (...args: never[]) => unknown
-                        ? never
-                        : K]: Cloned<T[K]>;
+                      [K in keyof T as MayBeCallable<T[K]> extends true ? never : K]: Cloned<T[K]>;
                     } & {
-                      [K in keyof T as T[K] extends (...args: never[]) => unknown ? K : never]?:
-                        | T[K]
+                      [K in keyof T as MayBeCallable<T[K]> extends true ? K : never]?:
+                        | Cloned<T[K]>
                         | undefined;
                     }
                   : T;

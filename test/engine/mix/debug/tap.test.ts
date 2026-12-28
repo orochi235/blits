@@ -563,6 +563,30 @@ it('types the functions a watched pose keeps, in a channel and in a record', () 
   m.close();
 });
 
+it('types a field that can hold a callback as possibly absent', () => {
+  type Callback = () => void;
+  type Fields = Cloned<{
+    nullable: Callback | null;
+    optional?: Callback;
+    mixed: Callback | { run: Callback };
+    dynamic: ReturnType<typeof JSON.parse>;
+    opaque: unknown;
+    count: number | null;
+    list: [Callback | null];
+  }>;
+  expectTypeOf<Pick<Fields, 'nullable' | 'optional' | 'mixed'>>().toEqualTypeOf<{
+    nullable?: Callback | null | undefined;
+    optional?: Callback | undefined;
+    mixed?: Callback | Cloned<{ run: Callback }> | undefined;
+  }>();
+  expectTypeOf<Pick<Fields, 'dynamic' | 'opaque' | 'count' | 'list'>>().toEqualTypeOf<{
+    dynamic: ReturnType<typeof JSON.parse>;
+    opaque: unknown;
+    count: number | null;
+    list: [Callback | null];
+  }>();
+});
+
 it('types the copy of a typed array the package has no name for as that array', () => {
   // As a later lib declares it: ES2022, which the package compiles with, has none.
   interface Float16 extends ArrayBufferView {

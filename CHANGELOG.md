@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A watched snapshot types nullable and mixed callback fields as possibly absent because a prototype method can be dropped.
+
 - Pass the requested frame to history stores so a numbered seek can retrieve snapshots superseded at the same mix time.
 
 - Record each watched probe and pull’s sample time when a grid changes in the same visit.
