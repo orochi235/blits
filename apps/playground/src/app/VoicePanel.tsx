@@ -1,7 +1,7 @@
 import type { Placement } from '@msb235/blits';
 import { blendOf, tryBlend, tryVoice } from '@pg/blits/blend';
 import type { Built } from '@pg/blits/compile';
-import type { Composition, Expr, Voice } from '@pg/blits/composition';
+import { type Composition, type Expr, passOf, type Voice } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
@@ -39,6 +39,7 @@ import { weightRow } from './WeightField';
 interface Is {
   /** Under a span, which places it. */
   spanned: boolean;
+  hasPass: boolean;
   /** Its patch has a `step`, so its own interval and catch-up apply. */
   stepped: boolean;
   /** It has a role, which may be blended. */
@@ -56,6 +57,14 @@ const shared = sharedNodes(doc);
 const ROWED = { name: 'name', start: 'start', loop: 'repeat', role: 'role' };
 const LOOSE = new Set(['cue', 'anchor']);
 
+function passNote(off: string): import('@weasel-js/labkit').LeafRenderer {
+  return (row) => <PassNote row={row} off={off} />;
+}
+
+function PassNote({ row, off }: { row: import('@weasel-js/ui').LeafContext; off: string }) {
+  return noted(undefined, passOf(useSpec().x) === undefined ? 'this patch has no pass to repeat' : off)(row);
+}
+
 const schemaOf = (spanned: boolean) => specSchema({
   name: shared.name,
   errors: f.label('voice errors').render(looseErrorsRow(LOOSE)),
@@ -72,15 +81,15 @@ const schemaOf = (spanned: boolean) => specSchema({
     .boolean(true)
     .describe(d('loop'))
     .section('timing')
-    .enableIf(when<{ is: Is; repeat: boolean }>((c) => !c.is.spanned || c.repeat))
-    .render(noted(undefined, 'a span needs it to end')),
+    .enableIf(when<{ is: Is; repeat: boolean }>((c) => c.is.hasPass && (!c.is.spanned || c.repeat)))
+    .render(passNote('a span needs it to end')),
   passes: f
     .number(1)
     .step(1)
     .describe(d('loop'))
     .section('timing')
-    .enableIf(when<{ repeat: boolean }>((c) => !c.repeat))
-    .render(noted(undefined, 'it repeats for good; this count comes back with repeat off')),
+    .enableIf(when<{ is: Is; repeat: boolean }>((c) => c.is.hasPass && !c.repeat))
+    .render(passNote('it repeats for good; this count comes back with repeat off')),
   seek: shared.seek.section('timing').render(
     optionalNumber({
       placeholder: ({ x }) => (x.rate < 0 ? 'its end' : '0'),
@@ -193,6 +202,7 @@ export function configOf(v: Voice, comp: Composition, spanned: boolean, kept: Ke
     ...marksConfig(v),
     is: {
       spanned,
+      hasPass: passOf(v) !== undefined,
       stepped: v.patch.kind === 'fn' && v.patch.step !== undefined,
       role: v.role !== undefined,
       blended: blendOf(comp, v) !== undefined,
