@@ -5,7 +5,7 @@ import { Per, Row } from '../../../src/engine/lanes/lane.js';
 import { Owed } from '../../../src/engine/lanes/subjects/owed.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
-import type { Channel, Columns } from '../../../src/types.js';
+import type { Mix } from '../../../src/types.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -915,12 +915,11 @@ it('initializes new slots by their own named off-lane reach', () => {
 
 /** A role of two looping members at 0 and 8, half weight each, pulled over a crowd of subjects. */
 function rolePull<T extends number | [number, number]>(
-  lanes: boolean,
-  p: Channel<T>,
+  m: Mix<Part, { p: T }>,
   at: (v: number) => T,
+  pull: (parts: Part[], out: Float64Array) => void,
 ): number[] {
   const parts = Array.from({ length: 8 }, (_, id) => ({ id }));
-  const m = mix<Part, { p: T }>(kit({ p } as never), { lanes });
   for (const v of [0, 8])
     m.cue({
       patch: keys(100, [{ at: 0, delta: { p: at(v) } }]),
@@ -931,8 +930,7 @@ function rolePull<T extends number | [number, number]>(
   const out = new Float64Array(parts.length * 2);
   for (const t of [0, 10, 20]) {
     m.sync(t);
-    // Each fixture instantiates T with one layout, but Columns cannot resolve a generic T.
-    m.pull(parts, { p: out } as Columns<{ p: T }>);
+    pull(parts, out);
   }
   return [...out];
 }
@@ -944,9 +942,17 @@ it('travels a lane role by the changed interpolation of a scalar channel', () =>
     x.lerp = (a, b, u) => lerp(a, b, u * u);
     return x;
   };
-  const general = rolePull(false, make(), (v) => v);
+  const run = (lanes: boolean) => {
+    const m = mix<Part, { p: number }>(kit({ p: make() }), { lanes });
+    return rolePull(
+      m,
+      (v) => v,
+      (parts, out) => m.pull(parts, { p: out }),
+    );
+  };
+  const general = run(false);
   expect(general.slice(0, 8)).toEqual(new Array(8).fill(2));
-  expect(rolePull(true, make(), (v) => v)).toEqual(general);
+  expect(run(true)).toEqual(general);
 });
 
 it('travels a lane role by the interpolation of a vector member changed after it was built', () => {
@@ -957,9 +963,13 @@ it('travels a lane role by the interpolation of a vector member changed after it
     return p;
   };
   const at = (v: number): [number, number] => [v, v];
-  const general = rolePull(false, make(), at);
+  const run = (lanes: boolean) => {
+    const m = mix<Part, { p: [number, number] }>(kit({ p: make() }), { lanes });
+    return rolePull(m, at, (parts, out) => m.pull(parts, { p: out }));
+  };
+  const general = run(false);
   expect(general).toEqual(new Array(16).fill(2));
-  expect(rolePull(true, make(), at)).toEqual(general);
+  expect(run(true)).toEqual(general);
 });
 
 it.each([false, true])('lands exactly on a named interior key, lanes %s', (lanes) => {
