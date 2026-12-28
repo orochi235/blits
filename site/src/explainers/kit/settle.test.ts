@@ -19,6 +19,7 @@ describe('settling an explainer frame', () => {
         ['role', 'apart'].flatMap((subject) =>
           ['a', 'b'].map((name) => ({
             name: subject + name,
+            color: 'v1',
             spec: {
               patch: quiet,
               role: subject === 'role' ? subject : undefined,
@@ -51,13 +52,17 @@ describe('settling an explainer frame', () => {
   it('drops a rest-less contribution below its effective off weight', () => {
     type Pose = { tag?: string };
     const scene: Scene<string, Pose, null> = {
-      kit: kit({ tag: last<string>() }),
+      kit: kit<Pose>({ tag: last<string>() }),
       subjects: () => ['lamp'],
       options: () => ({ band: { on: 0.4, off: 0.25 } }),
       voices: () => [
         {
           name: 'tag',
-          spec: { patch: patch(0, () => ({ tag: 'on' }), { writes: ['tag'] }), weight: 0.45 },
+          color: 'v1',
+          spec: {
+            patch: patch<string, Pose>(0, () => ({ tag: 'on' }), { writes: ['tag'] }),
+            weight: 0.45,
+          },
         },
       ],
       ledger: { subject: () => 'lamp', channels: ['tag'] },

@@ -4,7 +4,6 @@ import type { ExplainerProps } from './kit/Explainer';
 import type { Ink } from './kit/ink';
 import { Player } from './kit/player';
 import type { Frame, Scene } from './kit/scene';
-import { settled } from './kit/settle';
 import Role from './Role';
 import Voice from './Voice';
 
@@ -76,7 +75,7 @@ function played(
   const p = new Player(scene, config, { name: 'stage', duration: props.duration as number });
   try {
     const frame = p.at(at);
-    look(frame, settled(scene.kit, frame, 0.5), config, p);
+    look(frame, p.settled(frame, 0.5), config, p);
   } finally {
     p.close();
   }
