@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
-import { level } from '../../../../src/engine/mix/signals/signals.js';
+import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Handle, Mix, MixOptions, OwnerHandle } from '../../../../src/types.js';
 import { spring } from '../../../../src/values/motion/motion.js';
@@ -1976,22 +1976,38 @@ it('keeps only the early and latest late controls when a handle changes without 
 it.each([false, true])(
   'bounds and archives journals in a discarded paused run, off grid: %s',
   (offGrid) => {
+    type BandedPose = { x: number; mode?: string };
+    const K = kit<BandedPose>({ x: sum(), mode: last() });
     const store = memoryStore();
-    const m = mix<Part, Pose>(K, {
-      history: { ms: 40, every: 0, store, tape },
+    const host = { value: 0, weight: 1 };
+    const weight = input<Part>(() => host.weight);
+    const m = mix<Part, BandedPose, typeof host>(K, {
+      host,
+      lanes: false,
+      band: { off: 0.4, on: 0.6 },
+      history: { ms: 40, every: 0, inputs: true, store, tape },
       keyOf: (subject) => subject.id,
       grid: offGrid ? 100 : undefined,
-    }) as Mixer<Part, Pose>;
+    }) as Mixer<Part, BandedPose>;
     const h = m.cue({
-      patch: patch<Part, Pose, { x: number }>(0, (_p, _s, settings) => ({ x: settings.state.x }), {
-        writes: ['x'],
-        state: () => ({ x: 0 }),
-        step: (state, dt) => {
-          state.x += dt;
+      patch: patch<Part, BandedPose, { x: number }>(
+        1000,
+        (_p, _s, settings) => ({
+          x: settings.state.x + (settings.host as typeof host).value,
+          mode: 'active',
+        }),
+        {
+          writes: ['x', 'mode'],
+          reads: ['value'],
+          state: () => ({ x: 0 }),
+          step: (state, dt) => {
+            state.x += dt;
+          },
+          pack: (state) => state.x,
+          unpack: (data) => ({ x: data as number }),
         },
-        pack: (state) => state.x,
-        unpack: (data) => ({ x: data as number }),
-      }),
+      ),
+      weight,
     });
     m.sync(0);
     m.sync(115);
@@ -1999,16 +2015,28 @@ it.each([false, true])(
     m.rate = 0;
     for (let i = 0; i < 200; i++) {
       m.sync(offGrid ? 116 + i : 116);
-      h.weight = i % 2 ? 0.25 : 0.5;
+      host.value = i;
+      host.weight = i % 2 ? 0.25 : 0.9;
+      weight.touch();
       h.seek(i);
       m.probe(a);
     }
     const voice = m.cued[0];
-    expect(voice?.log?.length).toBeLessThan(90);
-    expect(voice?.subjects.get(a)?.snaps?.length).toBeLessThan(90);
+    const held = voice?.subjects.get(a);
+    const journals = {
+      controls: voice?.log,
+      snap: held?.snaps,
+      input: held?.inputs,
+      band: held?.bandLog,
+      host: m.hostLog,
+    };
+    for (const [stream, log] of Object.entries(journals)) {
+      expect(log?.length, stream).toBeGreaterThan(1);
+      expect(log?.length, stream).toBeLessThan(90);
+    }
     const streams = new Set([...store.held.values()].map((r) => r.stream));
-    expect(streams.has('controls')).toBe(true);
-    expect(streams.has('snap')).toBe(true);
+    for (const stream of ['controls', 'snap', 'host', 'input', 'band'] as const)
+      expect(streams.has(stream)).toBe(true);
   },
 );
 
