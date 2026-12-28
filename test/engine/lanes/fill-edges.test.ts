@@ -5,7 +5,7 @@ import { Per, Row } from '../../../src/engine/lanes/lane.js';
 import { Owed } from '../../../src/engine/lanes/subjects/owed.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
-import type { Channel } from '../../../src/types.js';
+import type { Channel, Columns } from '../../../src/types.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -483,7 +483,8 @@ it('uses the vector member interpolator in busy named keys crowds', () => {
   const out = new Float64Array(20);
   for (const t of [0, 10, 50]) {
     m.sync(t);
-    m.pull(parts, { p: out });
+    // Each fixture instantiates T with one layout, but Columns cannot resolve a generic T.
+    m.pull(parts, { p: out } as Columns<{ p: T }>);
   }
   expect(m.lanes?.crowds.some((crowd) => !crowd.idle)).toBe(true);
   expect([...out]).toEqual(new Array(20).fill(2));
@@ -914,13 +915,13 @@ it('initializes new slots by their own named off-lane reach', () => {
 });
 
 /** A role of two looping members at 0 and 8, half weight each, pulled over a crowd of subjects. */
-function rolePull(
+function rolePull<T extends number | [number, number]>(
   lanes: boolean,
-  p: Channel<number> | Channel<[number, number]>,
-  at: (v: number) => number | [number, number],
+  p: Channel<T>,
+  at: (v: number) => T,
 ): number[] {
   const parts = Array.from({ length: 8 }, (_, id) => ({ id }));
-  const m = mix<Part, { p: number | [number, number] }>(kit({ p } as never), { lanes });
+  const m = mix<Part, { p: T }>(kit({ p } as never), { lanes });
   for (const v of [0, 8])
     m.cue({
       patch: keys(100, [{ at: 0, delta: { p: at(v) } }]),

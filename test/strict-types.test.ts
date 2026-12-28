@@ -309,6 +309,7 @@ it('pulls only channels with a single numeric layout', () => {
   }
   expectTypeOf<keyof Columns<Mixed>>().toEqualTypeOf<'x' | 'maybe' | 'pair' | 'list'>();
   expectTypeOf<Columns<{ x?: number | null }>>().toEqualTypeOf<Record<PropertyKey, never>>();
+  // biome-ignore lint/suspicious/noExplicitAny: This is the explicitly untyped channel case.
   expectTypeOf<Columns<{ loose: any }>>().toEqualTypeOf<{ loose?: Float64Array }>();
 });
 
