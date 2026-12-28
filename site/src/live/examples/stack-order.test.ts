@@ -335,3 +335,26 @@ describe('the difference readout beside a GPU', () => {
     }
   });
 });
+
+it.each([
+  [['Warm', 'Run the show', 'Cool', 'Chase'], 'Chase', 'false'],
+  [['Cool', 'Warm', 'Run the show', 'Run the show'], 'Cool', 'true'],
+] as const)(
+  'starts from what the choices %j made during initialization come to',
+  async (clicks, selected, running) => {
+    let ready = () => {};
+    gpu.wait = new Promise((resolve) => {
+      ready = () => resolve(null);
+    });
+    const { button } = await start(board);
+    for (const name of clicks) button(name).click();
+    ready();
+    await Promise.resolve();
+    const voices = entry('light-board')?.mix.voices() ?? [];
+    // One look's three spots and gel, or each look of the show once after the one it leaves at once.
+    expect(voices.filter((v) => v.state !== 'done').length).toBeLessThanOrEqual(10);
+    vi.advanceTimersByTime(32);
+    expect(button(selected).ariaPressed).toBe('true');
+    expect(button('Run the show').ariaPressed).toBe(running);
+  },
+);

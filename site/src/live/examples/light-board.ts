@@ -193,17 +193,22 @@ export default gpuDemo((d, ready) => {
 
   const show = transport({ history: d.history(4 * HOLD) });
   const relabel = playPause(d, show, play);
-  type Board = ReturnType<typeof playLooks<Cell, Light>>;
-  let looks: Board | undefined;
-  const queued: ((board: Board) => void)[] = [];
-  const choose = (pick: (board: Board) => void) => {
-    if (looks === undefined) queued.push(pick);
-    else pick(looks);
+  // What the choices made before the device is ready come to: the last look, and whether the show
+  // runs on from it.
+  const asked = { look: undefined as number | undefined, run: false };
+  let looks: Pick<ReturnType<typeof playLooks<Cell, Light>>, 'select' | 'run'> = {
+    select(i) {
+      asked.look = i;
+      asked.run = false;
+    },
+    run() {
+      asked.run = true;
+    },
   };
   buttons.forEach((button, i) => {
-    d.on(button, 'click', () => choose((looks) => looks.select(i)));
+    d.on(button, 'click', () => looks.select(i));
   });
-  d.on(auto, 'click', () => choose((looks) => looks.run()));
+  d.on(auto, 'click', () => looks.run());
   ready(start);
 
   function start(device: GpuDevice | null, d: Demo): void {
@@ -260,12 +265,19 @@ export default gpuDemo((d, ready) => {
     }
 
     d.stops(() => {
-      looks = undefined;
+      looks = { select() {}, run() {} };
       free();
     });
-    looks = board;
-    if (queued.length === 0) board.run();
-    for (const pick of queued.splice(0)) pick(board);
+    looks = {
+      select(i) {
+        board.select(i);
+      },
+      run() {
+        board.run();
+      },
+    };
+    if (asked.look !== undefined) board.select(asked.look);
+    if (asked.run || asked.look === undefined) board.run();
     const paint = () => {
       relabel();
       const { selected, running } = board.read();
