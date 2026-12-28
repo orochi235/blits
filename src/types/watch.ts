@@ -20,9 +20,10 @@ export interface Registry {
    * can scrub them. It applies to a mix made from now on whose options name no history and no
    * transport and permits listing, and to a transport made from now on whose options name no
    * history. A mix on a
-   * transport keeps whatever history that transport was made with. Undefined by default.
+   * transport keeps whatever history that transport was made with. Set a store on the owning mix
+   * or transport, since archive keys and cuts belong to one clock. Undefined by default.
    */
-  history: HistoryOptions | undefined;
+  history: (Omit<HistoryOptions, 'store'> & { store?: never }) | undefined;
 }
 
 /**

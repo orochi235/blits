@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Registry history defaults reject stores because independent clocks can overwrite or cut one another’s archives.
+
 - Distinguish transport joins in different frames with the same host timestamp after a seek.
 
 - Show an around cue’s ball in watched voice metadata before a mix has spatial indices.

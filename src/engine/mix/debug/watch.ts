@@ -50,6 +50,7 @@ function registry(): Shared {
   const refs = new Map<number, WeakRef<object>>();
   const fns = new Set<(change: Change) => void>();
   const entries_ = new WeakMap<object, Watched>();
+  let history: Registry['history'];
   const r: Shared = {
     refs,
     entries_,
@@ -57,7 +58,14 @@ function registry(): Shared {
     labels: new WeakMap(),
     next: 1,
     counted: 0,
-    history: undefined,
+    get history() {
+      return history;
+    },
+    set history(value) {
+      if (value?.store !== undefined)
+        throw new Error('blits: a history store belongs to one clock; set it on its mix or transport');
+      history = value;
+    },
     gone: new FinalizationRegistry((id) => {
       refs.delete(id);
       tell(r, { kind: 'gone', id });
@@ -124,7 +132,9 @@ export function historyFor(opts: {
   const fallback = opts.listed === false ? undefined : slot[KEY]?.history;
   if (opts.history !== undefined || opts.transport !== undefined || fallback === undefined)
     return { history: opts.history, added: false };
-  return { history: fallback, added: true };
+  // A registry from an older copy can still have a plain history field containing a store.
+  const { store: _, ...history } = fallback;
+  return { history, added: true };
 }
 
 /** Marks a transport whose history the registry's default gave. */

@@ -34,6 +34,7 @@ import {
   tween,
   vec,
   wave,
+  watched,
 } from '../src/index.js';
 import { play } from '../src/show.js';
 import type { Anchor, Channel, Kit } from '../src/types.js';
@@ -637,4 +638,17 @@ it('refuses new subscriptions on a dropped mix', () => {
   expect(() => m.onWake(() => {})).toThrow(/dropped from its transport/);
   expect(offSeek).not.toThrow();
   expect(offWake).not.toThrow();
+});
+
+it('refuses a paging store as the history default for independent clocks', () => {
+  const registry = watched();
+  const history = {
+    ms: 100,
+    store: { page() {}, cut() {}, async load() { return []; } },
+  };
+  try {
+    expect(() => Reflect.set(registry, 'history', history)).toThrow(/one clock/);
+  } finally {
+    registry.history = undefined;
+  }
 });

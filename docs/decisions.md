@@ -1271,3 +1271,8 @@ A grouped negative rate or ramp on a mix steers the host drive during the live c
 ### Clock queries during a replayed rebase
 
 The outstanding recorded gap holds the pace at the current position. Future queries spend the gap before advancing the pace, and future crossings include it. A host rebase discards its own elapsed time and leaves the recorded gap to later syncs. Announcements take host timestamps, and their mix-time queries use the held pace at those timestamps.
+
+### A history store belongs to one clock
+
+Registry history defaults apply to independently numbered clocks. Archive keys and cuts are local
+to a clock, so supply a store on the solo mix or shared transport that owns it.
