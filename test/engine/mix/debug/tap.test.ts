@@ -587,6 +587,28 @@ it('types a field that can hold a callback as possibly absent', () => {
   }>();
 });
 
+it('types copied native objects as their base kinds', () => {
+  class ClockDate extends Date {
+    formatLocal() {
+      return this.toString();
+    }
+  }
+  class Pattern extends RegExp {
+    readonly label = 'pattern';
+  }
+  class Buffer extends ArrayBuffer {
+    readonly label = 'buffer';
+  }
+  class SharedBuffer extends SharedArrayBuffer {
+    readonly label = 'shared';
+  }
+  expectTypeOf<Cloned<ClockDate>>().toEqualTypeOf<Date>();
+  expectTypeOf<Cloned<Pattern>>().toEqualTypeOf<RegExp>();
+  expectTypeOf<Cloned<Buffer>>().toEqualTypeOf<ArrayBuffer>();
+  expectTypeOf<Cloned<SharedBuffer>>().toEqualTypeOf<SharedArrayBuffer>();
+  expectTypeOf<Cloned<SharedArrayBuffer>>().toEqualTypeOf<SharedArrayBuffer>();
+});
+
 it('types the copy of a typed array the package has no name for as that array', () => {
   // As a later lib declares it: ES2022, which the package compiles with, has none.
   interface Float16 extends ArrayBufferView {
