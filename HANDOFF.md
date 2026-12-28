@@ -17,22 +17,23 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-27, latest — building the to-dos triage filed, ready to merge
+## 2026-12-27, latest — building the to-dos triage filed; the first three are in `main`
 
 **Mike asked** (2026-12-27, about 20:10): "actually let's do some of the todos you filed". The number it moves is the entries dated
 2026-12-27 in `docs/TODO.md`: `grep -c '2026-12-27' docs/TODO.md`.
 
-Branch `filed-todos`, worktree `.worktrees/filed-todos`, not merged and not pushed. Three are built, one commit each, and out of the to-do list:
+Branch `filed-todos` is merged into local `main`, not pushed; its worktree `.worktrees/filed-todos` can go. Three are built, ruled fixed, and
+out of the to-do list:
 
 - `core.types.history` D56: a debugger's reads are handed over from inside `probe`, `pull` and `drain`. Unwatched reads cost the same
   (`bench/runs/2026-12-27-watched-reads-ab.txt`).
 - `core.fold.step-sends` D10: each paged copy carries the reads its capped steps were taken in (`test/engine/history/step-pages.test.ts`).
 - `core.geometry.turns` D19: a stretch carries the form an overshot `affine` was in. **Not as the to-do said:** always starting from the
   carried form would spin a spring sent back from a mirrored target, so it is kept only toward a target of the same hand within a
-  quarter turn of the last. That is the agent's call, in `docs/decisions.md`; Mike has not seen it.
+  quarter turn of the last. Mike agreed (2026-12-27); it is in `docs/decisions.md`.
 
 **Reviewed by an agent, and fixed since:** a paged seek stepped by reads an earlier seek back had discarded; an overshot spring sent back
-from a scale of 0 spun half a turn. Both have tests. Fixed beside them, and **Mike has not agreed to it**: an `affine` going to or from a
+from a scale of 0 spun half a turn. Both have tests. Fixed beside them, and agreed by Mike (2026-12-27): an `affine` going to or from a
 scale of 0 now holds its rotation in `lerp`, `tween` and `spring`, where it used to spin (`docs/decisions.md`, `CHANGELOG.md`).
 
 **Hardening seed 41 is fixed** (`mix.folding` guards by voice and subject). Seeds 2406 and 2988 were not stale: their bugs are still there,
@@ -40,13 +41,11 @@ and a change in how often callbacks run had moved the peeks, so each is pinned t
 by scour fix run 696.
 
 **Gate:** passed. Lint, typecheck and the suite on `4bd7b9723`; bundles, the suite without lanes, and hardening just before a rebase that brought
-in site changes only. That commit also fixes a type error fix run 749 left in `main`, whose site typecheck fails until this merges.
+in site changes only. That commit also fixes a type error fix run 749 left in `main`, in a site test.
 
 **Next:**
-1. Ask Mike before merging to `main`. Fix runs land there on their own: `git log --oneline HEAD..main` says what is new; rebase and gate again
-   if any of it is engine code.
-2. Once merged, rule the three `fixed` with `skulkr defect rule <area> <id> fixed --in <commit>`: they stand as `filed`.
-3. Still to build, roughly in order: the inputs under a weight (`expr` D53), an idle subject's chain (`chain` D23), `muted` on a voice (`kit`
+1. Push `main` once Mike says so: he agreed to the merge, not to a push. Fetch first.
+2. Still to build, roughly in order: the inputs under a weight (`expr` D53), an idle subject's chain (`chain` D23), `muted` on a voice (`kit`
    D102), the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking), and what each placement waits on (`timing`).
 
 **This laptop refuses** a vitest run of more than one file and any `tsc`: send them with `onto do`.
