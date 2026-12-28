@@ -50,6 +50,10 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
 
   const host = (f: number) => f * FRAME_MS + hostGap;
 
+  /**
+   * Runs after the frame's sync. The new show takes its start from the mix, as the old one's fade
+   * does, so they cross at one moment even while a panel holds the clock and `host` runs on.
+   */
   function show(f: number, pattern: number): void {
     current?.fade({ at: m.now });
     current = m.cue({
@@ -58,7 +62,6 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
       loop: true,
       role: 'pattern',
       fade: { in: FADE_MS, out: FADE_MS },
-      start: host(f),
     });
     showing = pattern;
     started = f;
@@ -122,9 +125,8 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
       skipped++;
     }
     if (f === 0) m.cue({ patch: clock.patch, subjects: clockTiles, loop: true, start: host(0) });
-    if (!halted && f % BURST_EVERY === burstAt)
-      m.cue({ patch: burst, subjects: tiles, start: host(f) });
     m.sync(host(f));
+    if (!halted && f % BURST_EVERY === burstAt) m.cue({ patch: burst, subjects: tiles });
     if (!halted && f % SWAP_EVERY === 0) show(f, f === 0 ? 0 : (showing + 1) % shows.length);
   }
 

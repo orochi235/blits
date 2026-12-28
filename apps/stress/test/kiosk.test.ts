@@ -1,3 +1,4 @@
+import { watched } from '@msb235/blits';
 import { scenarios } from '@stress/registry';
 import { draw } from '@stress/scenarios/kiosk/view';
 import { expect, test, vi } from 'vitest';
@@ -55,6 +56,47 @@ test('starts the old show fading at the incoming show timestamp', () => {
     fade.mockRestore();
     cue.mockRestore();
     sync.mockRestore();
+  }
+});
+
+test.each([
+  ['a wall swap', 18_000],
+  ['a burst', undefined],
+])('%s cued while a panel holds the clock starts at the held time', (_name, swap) => {
+  const cue = vi.spyOn(Mixer.prototype, 'cue');
+  const fade = vi.spyOn(VoiceHandle.prototype, 'fade');
+  const s = scenarios.kiosk?.make({ seed: 1, size: 1, browser: true });
+  if (!s) throw new Error('kiosk');
+  try {
+    let f = 0;
+    // A burst's frame follows the seed, so an unheld cycle finds it.
+    let due = swap;
+    for (; due === undefined; f++) {
+      const before = cue.mock.calls.length;
+      s.step(f);
+      if (f > 0 && cue.mock.calls.length > before) due = f + 1200;
+    }
+    for (; f < due - 5; f++) s.step(f);
+    const entry = watched()
+      .entries()
+      .find((e) => e.name === 'kiosk');
+    if (!entry) throw new Error('expected a watched kiosk');
+    const hold = entry.hold();
+    const held = entry.mix.now;
+    const known = new Set(entry.mix.voices());
+    for (; f < due + 60; f++) s.step(f);
+    expect(entry.mix.now).toBe(held);
+    if (swap !== undefined) expect(fade).toHaveBeenLastCalledWith({ at: held });
+    const incoming = entry.mix.voices().find((voice) => !known.has(voice));
+    if (!incoming) throw new Error('expected a voice cued under the hold');
+    hold.step(100);
+    expect(incoming.state).toBe('live');
+    expect(incoming.elapsed).toBeCloseTo(100, 6);
+    hold.free();
+  } finally {
+    s.close();
+    cue.mockRestore();
+    fade.mockRestore();
   }
 });
 
