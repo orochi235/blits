@@ -237,6 +237,7 @@ const tables: Record<string, string[]> = {
     'engine/lanes/pull/pull.ts: was',
     'engine/marks/course.ts: stages',
     'engine/mix/mixer.ts: asking',
+    'engine/mix/mixer.ts: folding',
     'engine/mix/mixer.ts: linkHeld',
     'engine/mix/mixer.ts: linkVoices',
     'engine/mix/mixer.ts: linking',
