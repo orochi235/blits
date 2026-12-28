@@ -1,4 +1,4 @@
-import { earliestSample, sampleOf } from '../time/grid.js';
+import { sampleOf } from '../time/grid.js';
 import { landAnnounced } from '../time/transport/announce.js';
 import { departureReach } from '../voice/gone/departed.js';
 import type { Mixer } from './mixer.js';
@@ -15,11 +15,16 @@ export function moveEach<I, O>(
 ): void {
   const transport = mixes[0]?.transport;
   if (transport === undefined) return;
-  const asking = earliestSample(mixes, now);
+  let asking = now;
+  const going: Mixer<I, O>[] = [];
+  for (const mix of mixes) {
+    asking = Math.min(asking, sampleOf(mix, now));
+    if (moves(mix)) going.push(mix);
+  }
   const outer = transport.askingAt;
   transport.askingAt = asking;
   try {
-    moveTogether(mixes.filter(moves), now);
+    moveTogether(going, now);
     passDepartures(mixes, asking);
     landAnnounced(transport, now, asking);
   } finally {
