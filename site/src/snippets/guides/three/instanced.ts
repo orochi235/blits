@@ -43,7 +43,7 @@ export function makeField(
   let offset = new Float64Array(0);
   let size = new Float64Array(0);
 
-  // Called from the meshes' frame once `show.sync` has run: one loop syncs and draws both.
+  // Called from the meshes' `paint`, after each `show.sync` and each seek: one loop draws both.
   function draw() {
     // Built again only when the field's count changes, as when it shows more of its capacity.
     if (instances.length !== field.count) {

@@ -98,8 +98,7 @@ m.cue({ patch: spin, loop: true });
 const pose: Pose = { offset: [0, 0, 0], turn: [0, 0, 0, 1], size: 1, tint: [0, 0, 0, 0] };
 
 let stopped = false;
-function frame(now: number) {
-  show.sync(now);
+function paint() {
   for (const part of parts) {
     m.probe(part, pose);
     const [x, y, z] = pose.offset;
@@ -111,16 +110,22 @@ function frame(now: number) {
   }
   instances.draw();
   renderer.render(scene, camera);
+}
+function frame(now: number) {
+  show.sync(now);
+  paint();
   if (!stopped) id = requestAnimationFrame(frame);
 }
 let id = requestAnimationFrame(frame);
+// A seek shows at once, even while no frame runs.
+const unseek = show.onSeek(paint);
 
 // Hidden, the page gets no frames. Rebased as it shows again, the scene picks up where it stopped.
 const shown = () => document.hidden || show.rebase();
 document.addEventListener('visibilitychange', shown);
 
 // Glow while the pointer is over a part's mesh: cue on enter with the mesh a raycast hit, fade on
-// leave. The voices play on the part `frame` probes, so the mesh is looked up.
+// leave. The voices play on the part `paint` probes, so the mesh is looked up.
 export function hover(mesh: Mesh): () => void {
   const part = parts.find((p) => p.mesh === mesh);
   if (part === undefined || stopped) return () => {};
@@ -136,6 +141,7 @@ export function stop() {
   if (stopped) return;
   stopped = true;
   cancelAnimationFrame(id);
+  unseek();
   document.removeEventListener('visibilitychange', shown);
   show.drop(m);
   show.drop(instances.mix);

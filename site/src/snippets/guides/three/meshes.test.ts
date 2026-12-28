@@ -162,3 +162,20 @@ it.each(['playing', 'sought back', 'at rate 0'])(
     }
   },
 );
+
+it('draws the pose sought with no frame running', async () => {
+  const { show, frame, meshes, render, finish } = await scene();
+  try {
+    frame(1016);
+    const [first] = meshes as [(typeof meshes)[0]];
+    const early = first.at;
+    for (let now = 1032; now < 1500; now += 16) frame(now);
+    expect(first.at).not.toEqual(early);
+    render.mockClear();
+    show.seek(show.now - 480);
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(first.at).toEqual(early);
+  } finally {
+    finish();
+  }
+});

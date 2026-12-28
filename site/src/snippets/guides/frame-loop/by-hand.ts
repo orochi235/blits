@@ -38,6 +38,8 @@ function tick(now: number) {
 }
 
 const unwake = m.onWake(request);
+// A seek shows at once, even while no frame runs.
+const unseek = m.onSeek(draw);
 const visibility = () => {
   if (document.hidden) {
     if (frame !== undefined) cancelAnimationFrame(frame);
@@ -56,6 +58,7 @@ export function stop() {
   stopped = true;
   document.removeEventListener('visibilitychange', visibility);
   unwake();
+  unseek();
   if (frame !== undefined) cancelAnimationFrame(frame);
   frame = undefined;
   m.close();
