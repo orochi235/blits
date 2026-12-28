@@ -396,19 +396,28 @@ test('subjects exactly on a fractional start, seam or end read it as the CPU doe
     }
 });
 
-const LAG: Kind = {
+const lagKind = (duration: number): Kind => ({
   name: 'a shader of its lag',
   kit: () => kit<{ v: number }>({ v: sum() }) as unknown as Kit<never>,
   channel: 'v',
   period: 0,
   loops: true,
   patch: () =>
-    shaderPatch<C, { v: number }>(1000, {
+    shaderPatch<C, { v: number }>(duration, {
       wgsl: 'out.v = lag;',
       at: (_phase, _c, _setting, _p, lag) => ({ v: lag }),
       writes: ['v'],
     }),
-};
+});
+const LAG = lagKind(1000);
+
+test('stagger: a shader reads lag rebased at a delay between two f32 values', (d) =>
+  agree(d, lagKind(1), {
+    cues: [{ stagger: (c) => 2 ** 24 + 1 + rank(c), loop: true }],
+    times: [2 ** 24 + 20],
+  }, true),
+);
+
 const LAGS: [string, Script][] = [
   [
     'held before its start',

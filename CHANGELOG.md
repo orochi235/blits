@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- WebGPU shaders get correctly rounded absolute lag when a long stagger needs a delay anchor.
+
 - WebGPU leaves staggered loops on the CPU when their relative passes exceed shader clock precision.
 
 - Staggered WebGPU loops hide when their owner takes away their clock.

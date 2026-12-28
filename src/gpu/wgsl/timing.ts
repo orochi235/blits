@@ -151,7 +151,7 @@ const i32At = (c: Col) => `bitcast<i32>(${col(c)})`;
 
 /**
  * `blits_take(o, i)`: subject `i`'s take of the voice whose row starts at `o`: whether it shows,
- * its weight, phase and pass. `lag` is its stagger whatever its clock does, relative to the voice's delay anchor;
+ * its weight, phase and pass. `lag` is its stagger whatever its clock does, in absolute milliseconds;
  * `clock_lag` is what holding the clock adds beyond the stagger itself.
  * Needs `table`, `persub`, `CLOCK_WGSL`, `FADE_WGSL` and `EASING_WGSL` (so `values`) in scope.
  */
@@ -179,10 +179,11 @@ fn blits_take(o: u32, i: u32) -> BlitsTake {
   if (codes != ${NONE}u) { at = (bitcast<u32>(persub[codes + (i >> 1u)]) >> ((i & 1u) * 16u)) & 0xffffu; }
   let raw = ${col(Col.CLOCK)};
   let delay = persub[delays + at];
+  let delay_low = persub[${u32At(Col.DELAY_ERROR)} + at];
   // Normalize both parts so rounding the high part cannot move the clock across an edge.
   let subject_clock = blits_diff(
     vec2f(raw, ${col(Col.CLOCK_ERROR)}),
-    vec2f(delay, persub[${u32At(Col.DELAY_ERROR)} + at]),
+    vec2f(delay, delay_low),
     flags,
   );
   // Each input's pair is good to about 2^-48 of it.
@@ -204,6 +205,11 @@ fn blits_take(o: u32, i: u32) -> BlitsTake {
   if (any(subject_clock != c.elapsed)) {
     clock_lag = blits_diff(subject_clock, c.elapsed, flags);
   }
-  return BlitsTake(true, w, c.phase, c.pass_index, delay, clock_lag);
+  let lag = blits_diff(
+    vec2f(delay, delay_low),
+    vec2f(-${col(Col.DELAY_ANCHOR)}, -${col(Col.DELAY_ANCHOR_ERROR)}),
+    flags,
+  ).x;
+  return BlitsTake(true, w, c.phase, c.pass_index, lag, clock_lag);
 }
 `;
