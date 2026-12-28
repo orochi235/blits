@@ -263,6 +263,7 @@ function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, departing
   const head = headOf(mix, subject);
   if (head !== undefined && head.slot >= 0) {
     unreach(voice, head.slot, false);
+    if (!mix.projecting) voice.bound?.reads?.delete(head.slot);
     // What the voice kept for the subject while it shared one record, which `weightOf` reads.
     mix.share?.unsight(voice, head.slot);
   }
