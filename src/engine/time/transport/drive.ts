@@ -71,7 +71,11 @@ export function firstDriven(drive: Drive, time: number): number {
  * reaches. Once the clock runs forward at a steady rate with no recorded call left ahead, the
  * drive ends there and that rate becomes the mix's own, so syncs play on live.
  */
-export function driven(transport: Transport, timestamp: number): void {
+export function driven(
+  transport: Transport,
+  timestamp: number,
+  members: readonly Mixer<unknown, unknown>[],
+): void {
   const drive = transport.drive as Drive;
   const from = drive.wall;
   if (!transport.rebasing && !Number.isNaN(transport.last))
@@ -92,7 +96,8 @@ export function driven(transport: Transport, timestamp: number): void {
     const anchorNow = Math.min(stop, drive.wall);
     drive.clock = { anchorNow, anchorElapsed: floor, rate: 0, ramp: null, lastWay: -1 };
   }
-  if (t !== transport.now) {
+  const before = transport.now;
+  if (t !== before) {
     let tell: () => void;
     transport.driving = true;
     try {
@@ -100,6 +105,7 @@ export function driven(transport: Transport, timestamp: number): void {
     } finally {
       transport.driving = false;
     }
+    if (!Number.isNaN(before) && transport.now > before) transport.played(before, members);
     tell();
     if (transport.drive !== drive) return;
     // Held from this sync on, it has already come to the host time a start waits on.

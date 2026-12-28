@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Exclude seeks made by reverse-playback listeners from played time.
+
 - Wake paused playback at the host boundary of a recorded jump.
 
 - Keep ordinary rebases off the tape after a drive consumes a grouped rebase.

@@ -554,8 +554,9 @@ export class Transport implements TransportApi {
     this.hostLast = host;
     this.parked.look(this);
     try {
+      let paced: boolean;
       try {
-        this.syncAt(timestamp);
+        paced = this.syncAt(timestamp, members);
         this.parked.note(this.tape);
       } catch (error) {
         // The drive counts host time too, so it goes back with the rest.
@@ -566,7 +567,7 @@ export class Transport implements TransportApi {
         this.cutShort(before, { u, last, hostLast, rebasing }, members);
         throw error;
       }
-      if (!Number.isNaN(before) && this.now > before) this.played(before, members);
+      if (paced && !Number.isNaN(before) && this.now > before) this.played(before, members);
       this.begins();
       // Inside the sync, so it wakes no one and no sleep puts it off again; before the bookers, so a
       // rate one of their callbacks sets is the last word.
@@ -614,7 +615,7 @@ export class Transport implements TransportApi {
   }
 
   /** Counts what the sync played into each mix, up to its drop and capped by its maxDt. */
-  private played(before: number, members: readonly Member[]): void {
+  played(before: number, members: readonly Member[]): void {
     for (const m of this.members) countPlayed(m, this.now - before);
     for (const m of members) if (m.dropped && m.now > before) countPlayed(m, m.now - before);
   }
@@ -692,14 +693,14 @@ export class Transport implements TransportApi {
   /** Finishes a failed sync's work before the next sync moves. A retry that throws stays pending. */
   finishBeforeSync(finish: () => void): void {
     const sync = this.syncAt;
-    this.syncAt = (timestamp) => {
+    this.syncAt = (timestamp, members) => {
       finish();
       this.syncAt = sync;
-      sync.call(this, timestamp);
+      return sync.call(this, timestamp, members);
     };
   }
 
-  private syncAt(timestamp: number): void {
+  private syncAt(timestamp: number, members: readonly Member[]): boolean {
     // A host clock that went back counts no time, as a rebase does, and reads on from there.
     if (timestamp < this.last) this.rebasing = true;
     const drive = this.drive;
@@ -710,8 +711,8 @@ export class Transport implements TransportApi {
         !this.pace?.stopped(this.u) ||
         nextStamp(this)?.at !== this.now
       ) {
-        driven(this, timestamp);
-        return;
+        driven(this, timestamp, members);
+        return false;
       }
       // Calls at this mix time still advance with the paused pace’s host clock.
       this.drive = null;
@@ -849,6 +850,7 @@ export class Transport implements TransportApi {
     this.woken = false;
     // It is a frame too, which asks every weight signal again, so one reading input follows it.
     if (still) for (const m of this.members) standStill(m);
+    return true;
   }
 
   /** A stopped debugger hold has no new history frame until there is something to land. */
