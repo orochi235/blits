@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Repeated switches between saved branches no longer grow the stagger journal at a fixed frame.
+
 - An immediate subject fade also removes the frozen frame before a scheduled start.
 
 - GPU keys use the voice clock for stops and easing jumps, and leave continuous segments on the CPU when f32 would change their values beyond tolerance.

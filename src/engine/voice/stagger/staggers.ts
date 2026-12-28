@@ -124,8 +124,6 @@ export class Staggers<I> {
   private ordered = true;
   private reserved = new Map<I, Entry<I>>();
   private head = 0;
-  /** Replay consumption can leave spent entries behind answers still inside the window. */
-  private consumed = 0;
   /** By subject, the entries a replay has still to make, next first. */
   private ahead = new Store<I, Entry<I>[]>();
   /** By subject, its latest entry where the mix now stands. */
@@ -214,7 +212,6 @@ export class Staggers<I> {
     while (found === undefined && queue.length > 0) {
       const e = queue.shift() as Entry<I>;
       this.spend(e);
-      this.consumed++;
       if (!isLeaving(e)) found = e;
     }
     if (queue.length === 0) this.ahead.delete(subject);
@@ -331,13 +328,11 @@ export class Staggers<I> {
       for (;;) {
         const e = queue.shift() as Entry<I>;
         this.spend(e);
-        this.consumed++;
         if (isLeaving(e)) break;
       }
     } else
       while (queue !== undefined && (queue[0]?.at ?? Number.NaN) <= at) {
         this.spend(queue.shift() as Entry<I>);
-        this.consumed++;
       }
     if (queue?.length === 0) this.ahead.delete(subject);
     const had = this.last.get(subject);
@@ -428,7 +423,6 @@ export class Staggers<I> {
     this.ordered = true;
     this.reserved = new Map();
     this.head = 0;
-    this.consumed = 0;
     this.ahead = new Store();
     this.last = new Store();
     this.size = 0;
@@ -436,7 +430,7 @@ export class Staggers<I> {
 
   /** Returns how to put the journal back as it stands now. */
   save(): () => void {
-    const { ordered, consumed, sought, size } = this;
+    const { ordered, sought, size } = this;
     const list = this.list.slice(this.head);
     const states = list.map((e) => e?.state ?? SPENT);
     const reserved = new Map(this.reserved);
@@ -446,7 +440,7 @@ export class Staggers<I> {
         subjects.set(e.subject, [this.ahead.get(e.subject)?.slice(), this.last.get(e.subject)]);
     return () => {
       this.clear();
-      Object.assign(this, { ordered, consumed, sought, size, list, reserved });
+      Object.assign(this, { ordered, sought, size, list, reserved });
       list.forEach((e, i) => {
         if (e !== undefined) e.state = states[i] as Entry<I>['state'];
       });
@@ -532,7 +526,8 @@ export class Staggers<I> {
   /** Lets go of entries no longer covered by either the time or frame window. */
   prune(reach: number, first = -Infinity): void {
     const list = this.list;
-    const compact = !this.ordered || this.consumed >= 32;
+    const live = this.size - this.reserved.size;
+    const compact = !this.ordered || list.length - this.head - live >= 32;
     for (let i = this.head; i < list.length; i++) {
       const e = list[i];
       if (e === undefined) continue;
@@ -547,7 +542,6 @@ export class Staggers<I> {
     if (compact || (this.head >= SLACK && this.head * 2 >= list.length)) {
       this.list = list.filter((e) => e !== undefined);
       this.head = 0;
-      this.consumed = 0;
     }
   }
 

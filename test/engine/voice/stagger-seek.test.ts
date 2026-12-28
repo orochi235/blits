@@ -906,3 +906,17 @@ describe('a host call that ends unrecorded after a seek back', () => {
     expect(m.probe(a).x).toBeGreaterThan(0);
   });
 });
+
+it('keeps the stagger journal bounded when repeatedly detaching a branch at one frame', () => {
+  const journal = new Staggers<string>();
+  journal.give('common', 0, 1, 10, -1);
+  journal.give('future', 40, 2, 20, -1, -1, { k: 1, t: 40, u: 2, seq: 2 });
+  journal.back(1);
+  for (let i = 0; i < 128; i++) {
+    const future = journal.fork({ k: 1, t: 0, u: 1, seq: 1 });
+    expect(future).toBeDefined();
+    if (future !== undefined) journal.rejoin(future);
+  }
+  expect(journal.next('future')).toBe(20);
+  expect(journal['list'].length).toBeLessThan(34);
+});
