@@ -786,6 +786,10 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   call, scour `apps.playground.widgets.ScoreLanes.index` D74). An out or a group's end can stop it before it is over, and
   its handle sits at that stop. Dragging right, over lengthening the part nobody can see, does nothing: an edit never
   goes against the drag, as with passes.
+- **A clip's bar is its own fades times its group's, stopped where it is cut** (2026-12-27, the agent's call, scour
+  `apps.playground.widgets.ScoreLanes.index` D61, D65), as blits multiplies weights, over one slope squeezed to end at
+  the cut. A clip that enters during its group's fade starts partway down it, and one cut with no fade stops at the height
+  it has reached. Where a link meets the bar's out is still held to the bar.
 - **The closed score draws no tracks of an earlier composition** (2026-12-27, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.ScoreLanes.module` D46): tracks are sampled only while the lanes are open, so an edit made
   while they are closed leaves the strips their clips' outlines until the lanes open. While open, the last tracks stay until

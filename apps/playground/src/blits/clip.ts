@@ -255,6 +255,12 @@ function hatch(clip: Clip, freeze: Hatch, backward: boolean): void {
   if (backward && freeze !== null) clip.hatch = freeze;
 }
 
+/** Ends `clip` at `at`, its own fade out taking the last `fade` ms. */
+function endAt(clip: Clip, at: number, fade: number): void {
+  clip.cut = { at, fade };
+  clip.ends = { at, fade };
+}
+
 /** A voice that failed to compile, which no mix holds: one pass at its own start, to move but not to loop. */
 export function authoredClip(v: Voice, lane: number, reduce = false): Clip {
   const clip = plainClip(v, lane, v.rate < 0, reduce);
@@ -336,14 +342,14 @@ export function clipOf(
     if (into > 0) clip.into = into;
     // With no passes to end it, its bar runs open to where its clock leaves it.
     if (pass === 0 && Number.isFinite(t.plays.to))
-      clip.cut = { at: t.plays.to + clip.fadeOut, fade: clip.fadeOut };
+      endAt(clip, t.plays.to + clip.fadeOut, clip.fadeOut);
     // An anchored end before its fade out is over stops it there, fading from its out; a later end
     // than its own, after an out blits put past its last pass, is where its fade out ends. The mark
     // of a voice that ends by its passes need not cover every staggered subject's.
     const ends = anchored || (!(clockOf(h.owner) < 0) && (!p.each || fitted));
     const end = ends ? placed.end : undefined;
     if (end !== undefined && end < clipEnd(clip) - 1e-6)
-      clip.cut = { at: end, fade: Math.max(0, end - (placed.out ?? end)) };
+      endAt(clip, end, Math.max(0, end - (placed.out ?? end)));
     else if (end !== undefined && end > clipEnd(clip) + 1e-6) clip.fadeOut = end - outOf(clip);
   }
   const peak = fadePeakOf(placed, cue, clip.fadeIn, clip.fadeOut, v.fade.ease);

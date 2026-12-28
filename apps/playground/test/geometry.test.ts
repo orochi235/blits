@@ -162,13 +162,46 @@ describe('a clip cut short by its group', () => {
       '0,10 0,0 600,0 800,10',
     );
   });
-  it('keeps its own fade out where that starts sooner', () => {
-    const own = clip({ passes: 1, fadeOut: 400, cut: { at: 800, fade: 100 } });
-    expect(clipPolygon(own, s, 0, 10, 1000)).toBe('0,10 0,0 500,0 800,10');
+  /** The height drawn at `t`, of 1, on the straight line between the points either side. */
+  const heightAt = (c: Clip, t: number) => {
+    const all = clipPolygon(c, scaleOf(4000, 4000, 0), 0, 1000, 4000)
+      .split(' ')
+      .map((p) => p.split(',').map(Number) as [number, number])
+      .slice(1);
+    const j = all.findIndex(([x]) => x >= t);
+    const [x1, y1] = all[j] ?? [Number.NaN, Number.NaN];
+    const [x0, y0] = all[j - 1] ?? [x1, y1];
+    return 1 - (x1 === x0 ? y1 : y0 + ((y1 - y0) * (t - x0)) / (x1 - x0)) / 1000;
+  };
+  it('keeps its own fade out at its true length, and multiplies it by its group’s', () => {
+    const own = clip({ passes: 1, fadeOut: 400 });
+    const hard = { ...own, cut: { at: 800, fade: 0 } };
+    expect(clipPolygon(hard, s, 0, 10, 1000)).toBe('0,10 0,0 500,0 800,7.5 800,10');
+    const soft = { ...own, cut: { at: 800, fade: 100 } };
+    expect(heightAt(soft, 700)).toBeCloseTo(0.5);
+    expect(heightAt(soft, 750)).toBeCloseTo(0.375 * 0.5);
+    expect(heightAt(soft, 800)).toBeCloseTo(0);
   });
-  it('ignores a cut it ends before', () => {
-    const early = clip({ passes: 1, fadeOut: 100, cut: { at: 800, fade: 300 } });
-    expect(clipPolygon(early, s, 0, 10, 1000)).toBe('0,10 0,0 500,0 600,10');
+  it('falls with a group’s fade that it ends partway through', () => {
+    const early = clip({ passes: 1, cut: { at: 800, fade: 400 } });
+    expect(clipPolygon(early, s, 0, 10, 1000)).toBe('0,10 0,0 400,0 500,2.5 500,10');
+  });
+  it('enters partway down a group’s fade already begun', () => {
+    const late = clip({ start: 2600, passes: 2, cut: { at: 2800, fade: 400 } });
+    expect(heightAt(late, 2600)).toBeCloseTo(0.5);
+    expect(heightAt(late, 2700)).toBeCloseTo(0.25);
+  });
+  it('rises to its cut on the slope that a later turn sets', () => {
+    const c = clip({
+      passes: Number.POSITIVE_INFINITY,
+      fadeIn: 400,
+      fadeOut: 400,
+      fadePeak: { at: 400, weight: 0.4 },
+      ends: { at: 800, fade: 400 },
+    });
+    expect(heightAt({ ...c, cut: { at: 300, fade: 0 } }, 300)).toBeCloseTo(0.3);
+    expect(heightAt({ ...c, cut: { at: 600, fade: 0 } }, 600)).toBeCloseTo(0.2);
+    expect(heightAt({ ...c, cut: { at: 800, fade: 400 } }, 600)).toBeCloseTo(0.2);
   });
 });
 

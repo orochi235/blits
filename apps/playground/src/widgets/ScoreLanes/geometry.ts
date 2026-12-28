@@ -112,12 +112,6 @@ export const cutOf = (c: Clip): Clip['cut'] => (c.cut && c.cut.at < clipEnd(c) ?
 /** Where the clip is drawn to: its own end, or its group's cut. */
 export const shownEnd = (c: Clip): number => cutOf(c)?.at ?? clipEnd(c);
 
-/** Where the clip's bar begins to fall: at its out, or for its cut's fade where that comes first. */
-export function fallStart(c: Clip): number {
-  const cut = cutOf(c);
-  return cut ? Math.max(bodyStart(c), Math.min(outOf(c), cut.at - cut.fade)) : outOf(c);
-}
-
 export interface Extent {
   start: number;
   end: number; // Infinity = open-ended
@@ -126,6 +120,10 @@ export interface Extent {
   fadePeak?: Header['fadePeak'];
   /** Where the fade began, when the bar first shows later. */
   fadeFrom?: number;
+  /** Where the fade out is over, when the bar stops elsewhere. */
+  fadeTo?: number;
+  /** A fade out of the group around it, over at `at`, which multiplies the height of its own. */
+  under?: { at: number; fade: number };
 }
 
 /** A header's bar, with a small minimum width so an instantaneous group is visible. */
@@ -160,6 +158,9 @@ export function barOf(
   return end >= start && start < duration ? { start, end } : undefined;
 }
 
+/** Pieces a stretch is drawn in where a bar's own slope and its group's multiply into a curve. */
+const CURVE_STEPS = 8;
+
 /** A bar over `e` with its fades as slopes, drawn from 0 to `viewEnd`: a side past either is cut
  *  there at the height the bar has reached, so an open end runs flat to it. Where the fades
  *  overlap, the bar rises only as high as the two meet. Empty when no part of `e` is in view, as
@@ -169,10 +170,11 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
   const hi = Math.min(e.end, viewEnd);
   if (!(hi >= lo) || lo >= viewEnd) return '';
   const from = e.fadeFrom ?? e.start;
+  const to = e.fadeTo ?? e.end;
   const fadeIn = Math.max(0, e.fadeIn);
   const fadeOut = Math.max(0, e.fadeOut);
   const peak = e.fadePeak;
-  const level = (t: number) => {
+  const own = (t: number) => {
     if (peak !== undefined) {
       if (t === peak.at) return peak.weight;
       return t < peak.at
@@ -181,20 +183,29 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
     }
     return Math.max(
       0,
-      Math.min(1, fadeIn > 0 ? (t - from) / fadeIn : 1, fadeOut > 0 ? (e.end - t) / fadeOut : 1),
+      Math.min(1, fadeIn > 0 ? (t - from) / fadeIn : 1, fadeOut > 0 ? (to - t) / fadeOut : 1),
     );
   };
-  const overlap = from + fadeIn > e.end - fadeOut;
-  const meet = (from * fadeOut + e.end * fadeIn) / (fadeIn + fadeOut);
-  const times = (
-    peak
-      ? [lo, peak.at, peak.at + fadeOut, hi]
-      : overlap
-        ? [lo, meet, hi]
-        : [lo, from + fadeIn, e.end - fadeOut, hi]
-  )
+  const under = e.under !== undefined && e.under.fade > 0 ? e.under : undefined;
+  const falls = under ? under.at - under.fade : Number.POSITIVE_INFINITY;
+  const level = (t: number) =>
+    under ? own(t) * Math.max(0, Math.min(1, (under.at - t) / under.fade)) : own(t);
+  const overlap = from + fadeIn > to - fadeOut;
+  const meet = (from * fadeOut + to * fadeIn) / (fadeIn + fadeOut);
+  const turns = peak
+    ? [lo, peak.at, peak.at + fadeOut, hi]
+    : overlap
+      ? [lo, meet, hi]
+      : [lo, from + fadeIn, to - fadeOut, hi];
+  if (under) turns.push(falls);
+  const times = turns
     .filter((t) => Number.isFinite(t) && t >= lo && t <= hi)
-    .sort((a, b) => a - b);
+    .sort((a, b) => a - b)
+    .flatMap((t, i, all) => {
+      const next = all[i + 1];
+      if (next === undefined || t < falls || next === t || own(t) === own(next)) return [t];
+      return Array.from({ length: CURVE_STEPS }, (_, k) => t + ((next - t) * k) / CURVE_STEPS);
+    });
   const round = (n: number) => Math.round(n * 100) / 100;
   const fmt = (t: number, y: number) => `${round(s.x(t))},${round(y)}`;
   const points = [
@@ -205,18 +216,22 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
   return points.filter((x, i) => x !== points[i - 1]).join(' ');
 }
 
+/** The clip's own fades where they fall, times those of the group that cuts it, up to the cut. */
 export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: number): string {
   if (c.empty) return '';
-  const cut = cutOf(c);
-  const fadeOut = cut ? cut.at - fallStart(c) : c.fadeOut;
+  const { cut, ends } = c;
+  // A cut at the clip's own end is its own, but for a longer fade there, which is its group's.
+  const under = cut && (!ends || cut.at < ends.at || cut.fade > ends.fade) ? cut : undefined;
   return slopePolygon(
     {
       start: bodyStart(c),
       end: shownEnd(c),
       fadeFrom: fadeStart(c),
+      fadeTo: ends?.at ?? clipEnd(c),
       fadeIn: c.fadeIn,
-      fadeOut,
-      fadePeak: c.fadePeak !== undefined && c.fadePeak.at <= shownEnd(c) ? c.fadePeak : undefined,
+      fadeOut: ends?.fade ?? c.fadeOut,
+      fadePeak: c.fadePeak,
+      under,
     },
     s,
     top,

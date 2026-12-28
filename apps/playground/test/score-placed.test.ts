@@ -783,3 +783,15 @@ it.each([
     expect(dragEdit(a, 'fadeIn', -100)).toEqual({ clip: 'a', kind: 'fadeIn', ms: 300 });
   },
 );
+
+it('draws a clip by its own fades, as anchors end them, times those of the group that cuts it', () => {
+  const s = scaleOf(1000, 1000, 0);
+  const shape = (v: Partial<Voice>, g: Partial<Group>) => {
+    const c = comp([once('a', { owner: 'o', loop: true, ...v })], [group({ id: 'o', ...g })]);
+    const a = drawn(c).clip('a');
+    return a && clipPolygon(a, s, 0, 10, 1000);
+  };
+  const own = { fade: { out: 200 }, anchor: { end: 600 } };
+  expect(shape(own, {})).toBe('0,10 0,0 400,0 600,10');
+  expect(shape({}, { anchor: { end: 600 }, fade: { out: 200 } })).toBe('0,10 0,0 400,0 600,10');
+});

@@ -30,6 +30,7 @@ export interface Clip {
   factor?: number; // its rate over its own, shown after the label when not 1
   skipped?: boolean; // jumped to its end: an outline at its natural length
   cut?: Cut;
+  ends?: Pick<Cut, 'at' | 'fade'>; // where its own anchor ends it, and the fade out there, whatever cuts it sooner
   into?: number; // ms of its first pass already behind its start; default 0
   lead?: number; // ms after its start before its first pass, while blits hides it; default 0
   tickPasses?: number; // authored passes on the clock that books hits
