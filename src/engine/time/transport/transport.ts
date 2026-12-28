@@ -851,7 +851,7 @@ export class Transport implements TransportApi {
     pageTransport(this);
     this.woken = false;
     // It is a frame too, which asks every weight signal again, so one reading input follows it.
-    if (still) for (const m of this.members) standStill(m);
+    if (still || (rebased && !later)) for (const m of this.members) standStill(m);
     return true;
   }
 

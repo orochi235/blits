@@ -1066,3 +1066,23 @@ it('wakes every sleeping mix when a rate listener drops its own mix', () => {
   t.rate = 2;
   expect(wakes).toBe(1);
 });
+
+it('samples a changed owner weight on a rebased frame even when mix time stands', () => {
+  const t = transport();
+  const m = mix<string, Row>(ROWS, { transport: t });
+  t.sync(0);
+  let weight = 1;
+  const owner = m.span({ duration: 500, weight: () => weight });
+  m.cue({
+    owner,
+    patch: patch<string, Row>(500, () => ({ chars: 8 }), { writes: ['chars'] }),
+    subjects: ['row'],
+  });
+  t.sync(100);
+  expect(m.probe('row').chars).toBe(8);
+  weight = 0.5;
+  t.rebase();
+  t.sync(1000);
+  expect(t.now).toBe(100);
+  expect(m.probe('row').chars).toBe(4);
+});
