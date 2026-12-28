@@ -1,0 +1,335 @@
+{
+ "run": 803,
+ "areas": [
+  {
+   "area": "core.time.stints",
+   "ledgerCommit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cc58667a64cf7f74ad1fd585b434049b0ec43b19",
+     "defects": [
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": true,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/doze.ts",
+        "src/engine/time/stints.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/stints.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/stints.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/span-plan.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/revive.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Together children inherit another child’s floor (scour) — fixed `815474003`",
+       "sha": null
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Conclude moves a past floor to now (scour) — fixed `743867f1a`",
+       "sha": null
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Empty plans report a spill (scour) — fixed `a12317287`",
+       "sha": null
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Large batches exceed the argument limit (scour) — fixed `91f3e580f`",
+       "sha": null
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] A tight budget rejects a finite fit (scour) — fixed `6abc67f98`",
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] A huge slowdown hint causes a spill (scour) — fixed `6abc67f98`",
+       "sha": null
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Piped fits see non-skippable children as skipped (scour) — fixed `5c2088b54`",
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] An owner seek leaves a sleeping write dated before wake (scour) — fixed `4a03beae4`",
+       "sha": null
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] A forward write inherits backward reach (scour) — fixed `ad12e9d72`",
+       "sha": null
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Restoring a sleep undoes an earlier wake (scour) — fixed `f08e42cb4`",
+       "sha": null
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] A stagger refit moves an unchanged successor (scour) — fixed `70713571c`",
+       "sha": null
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Restored writes can order after new writes (scour) — fixed `29df578b0`",
+       "sha": null
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] A pause retains superseded rate writes (scour) — fixed `bf37e35dd`",
+       "sha": null
+      }
+     ],
+     "commits": 21,
+     "branch": "scour803-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 514,
+       "total": 514
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.543057327777778,
+     "minutes": 15.06907037037037
+    }
+   ]
+  },
+  {
+   "area": "core.time.clock",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cc58667a64cf7f74ad1fd585b434049b0ec43b19",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/clock.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/history-range.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/revive.ts",
+        "src/engine/voice/voice.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] A ramp to rest loses its exact endpoint (scour) — fixed `3f0a2ae33`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A history range stays stale after resizing (scour) — fixed `57919f585`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "[D38] A 2.0.0 store drops an owned voice’s seeks (scour) — not a defect (2.0.0 excludes owned voices from paging, so its store cannot contain the described voice record).",
+       "sha": null
+      }
+     ],
+     "commits": 21,
+     "branch": "scour803-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 514,
+       "total": 514
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5868593833333333,
+     "minutes": 3.4774777777777777
+    }
+   ]
+  },
+  {
+   "area": "core.time.map",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cc58667a64cf7f74ad1fd585b434049b0ec43b19",
+     "defects": [
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] A reversing owner picks the later ramp crossing (scour) — fixed `c6323ebe1`. Is the extra owner-chain walk for split-ramp projections acceptable?",
+       "sha": null
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] A nested fade subtracts an inherited hold twice (scour) — fixed `918f16348`",
+       "sha": null
+      }
+     ],
+     "commits": 21,
+     "branch": "scour803-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 514,
+       "total": 514
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.39123958888888893,
+     "minutes": 2.318318518518519
+    }
+   ]
+  }
+ ],
+ "commit": "ed871d4b03f8d9a346692bfa98d2229985d3d375",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T15:13:39.658Z"
+}
