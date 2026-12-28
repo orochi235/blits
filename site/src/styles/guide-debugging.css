@@ -2,13 +2,16 @@
 .live .debug-lamps {
   display: flex;
   justify-content: center;
-  gap: 1.5rem;
+  gap: clamp(0rem, (100% - 10rem) / 3, 1.5rem);
+  width: 100%;
   padding: 2rem 0 0.5rem;
 }
 
 .live .debug-lamp {
   width: 2.5rem;
-  height: 2.5rem;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 1;
   padding: 0;
   border: 2px solid var(--rule);
   border-radius: 50%;
