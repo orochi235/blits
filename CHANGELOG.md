@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Tween lane refills preserve the first held sample when a staggered subject is before its start.
+
 - Projecting an unread motion subject leaves its first live stretch to its first live probe.
 
 - State kept by a throwing patch or weight callback belongs to the subject whose read created it.

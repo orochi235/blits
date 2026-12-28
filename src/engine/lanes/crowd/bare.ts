@@ -187,7 +187,8 @@ export function unbareLane<I, O>(lane: Lane<I, O>, p: number): void {
   const runs = run.runs;
   const n = run.n;
   const b = run.base(data[o + Row.MSLOT] as number);
-  const elapsed = lane.bareElapsed - (data[o + Row.DELAY] as number);
+  // A bare sample before the subject's start held the first frame.
+  const elapsed = Math.max(0, lane.bareElapsed - (data[o + Row.DELAY] as number));
   const share = left(
     run.ease as Curve,
     progress(elapsed, runs[b + RunField.AT] as number, runs[b + RunField.MS] as number),
