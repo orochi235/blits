@@ -259,3 +259,18 @@ it('turns its dots off while a debugger holds the mix behind a recorded hop', ()
     finish();
   }
 });
+
+it('plays on after a value committed with neither a pointer nor focus on the slider', () => {
+  const { slider, mix, seek, finish } = guide();
+  try {
+    vi.advanceTimersByTime(1000);
+    const older = Number(slider.max) - 500;
+    seek(String(older));
+    slider.dispatchEvent(new Event('change'));
+    expect(mix.now).toBe(older);
+    vi.advanceTimersByTime(64);
+    expect(mix.now).toBeGreaterThan(older);
+  } finally {
+    finish();
+  }
+});

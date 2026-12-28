@@ -195,6 +195,24 @@ it('turns the slider off while the panel holds the mix, and plays on from the pa
   expect(entry.mix.now).toBeLessThan(held - 200);
 });
 
+it('plays on after a value committed with neither a pointer nor focus on the slider', () => {
+  vi.advanceTimersByTime(1000);
+  scrubTo(scrub().min);
+  scrub().dispatchEvent(new Event('change', { bubbles: true }));
+  expect(heading()).toBe('');
+  vi.advanceTimersByTime(1000);
+  expect(heading()).toBe('Quarterly report');
+});
+
+it('keeps a pointer drag through a change event', () => {
+  vi.advanceTimersByTime(1000);
+  scrub().dispatchEvent(new PointerEvent('pointerdown', { button: 0, pointerId: 2 }));
+  scrubTo(scrub().min);
+  scrub().dispatchEvent(new Event('change', { bubbles: true }));
+  vi.advanceTimersByTime(500);
+  expect(heading()).toBe('');
+});
+
 it('offers Data loaded only while the panel leaves the mix free to take it', () => {
   vi.advanceTimersByTime(1000);
   const entry = watched()

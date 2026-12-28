@@ -124,7 +124,8 @@ export function unrecorded(mix: Pick<Mix<never, never>, 'tape'>): () => boolean 
  * `from`, or what `from` answers then, no earlier than history reaches. While it is `held` the demo's sync leaves the mix alone, so nothing
  * is recorded over what lies ahead; letting go rebases. A pointer holds it
  * from its press to its release, and a key until the slider loses focus, or, with `keys`, until the
- * key is up.
+ * key is up. A value set with neither, as assistive technology sets one, lets go once it is
+ * committed, on `change`.
  *
  * A debugger's hold puts a seek off until it is freed, so while one has the mix, moving the slider
  * does nothing. `locked` answers whether one has it, for the demo's paint to turn the slider off by,
@@ -183,7 +184,10 @@ export function timeline(
       if (hand.keys.delete(e.key)) settle();
     });
     d.on(slider, 'change', settle);
-  }
+  } else
+    d.on(slider, 'change', () => {
+      if (document.activeElement !== slider) settle();
+    });
   d.on(slider, 'blur', leave);
   d.on(window, 'blur', leave);
   return {
