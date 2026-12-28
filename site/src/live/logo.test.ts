@@ -229,11 +229,23 @@ describe('the logo', () => {
     expect(last().heldAt).toBe(0);
   });
 
-  it('draws once when it loads out of focus', () => {
+  it('settles to rest when it loads out of focus, then draws nothing until focus', () => {
     vi.mocked(document.hasFocus).mockReturnValue(false);
     start();
-    vi.advanceTimersByTime(100);
-    expect(last().draws).toBe(1);
+    vi.advanceTimersByTime(SETTLE / 2);
+    expect(last().draws).toBeGreaterThan(0);
+    expect(last().mix?.gain).toBeLessThan(1);
+    expect(last().mix?.gain).toBeGreaterThan(0);
+    vi.advanceTimersByTime(SETTLE);
+    expect(last().mix?.gain).toBe(0);
+    const { draws } = last();
+    vi.advanceTimersByTime(1000);
+    expect(last().draws).toBe(draws);
+    vi.mocked(document.hasFocus).mockReturnValue(true);
+    window.dispatchEvent(new Event('focus'));
+    vi.advanceTimersByTime(1000);
+    expect(last().mix?.gain).toBe(1);
+    expect(last().draws).toBeGreaterThan(draws);
   });
 
   it('settles to rest on blur and rises on focus', () => {
