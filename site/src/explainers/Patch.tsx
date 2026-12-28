@@ -357,7 +357,7 @@ export default function Patch() {
           fn: ease,
           color: ink.voice('v2'),
           at: seg,
-          value: seg > 0 && seg < 1 ? ease(seg) : seg,
+          value: ease(seg),
           title: 'The easing',
           steps: c.ease === 'steps' ? c.count : undefined,
         });
