@@ -3,8 +3,9 @@
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
   "src/engine/voice/drop.ts",
+  "src/engine/voice/fade-options.ts",
   "src/engine/voice/fade.ts",
-  "src/engine/voice/replaces.ts"
+  "src/engine/voice/sample-setting.ts"
  ],
  "occasions": [
   {
@@ -137,6 +138,66 @@
    "at": "2026-12-09T20:31:39.770Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5736473,
+   "minutes": 3.27675,
+   "at": "2026-12-27T09:17:55.935Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.7075813000000001,
+   "minutes": 4.11725,
+   "at": "2026-12-27T09:22:05.704Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.6011664999999999,
+   "minutes": 3.4845833333333336,
+   "at": "2026-12-27T09:25:36.551Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4695749,
+   "minutes": 2.4476666666666667,
+   "at": "2026-12-27T09:28:05.959Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6861748000000001,
+   "minutes": 3.8911166666666666,
+   "at": "2026-12-27T09:32:01.508Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -204,19 +265,19 @@
    "sightings": [
     1,
     2,
-    3,
-    6,
-    8
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     6,
-     8
+     3
     ]
-   }
+   },
+   "late": [
+    6,
+    8
+   ]
   },
   {
    "id": "D4",
@@ -411,19 +472,18 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2,
-    4,
-    8,
-    10
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     4,
-     8,
-     10
+     2
     ]
-   }
+   },
+   "late": [
+    4,
+    8,
+    10
+   ]
   },
   {
    "id": "D12",
@@ -490,6 +550,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.handle",
+    "id": "D29"
    }
   },
   {
@@ -515,6 +579,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.handle",
+    "id": "D30"
    }
   },
   {
@@ -649,15 +717,16 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4,
-    10
+    4
    ],
    "sources": {
     "codex": [
-     4,
-     10
+     4
     ]
-   }
+   },
+   "late": [
+    10
+   ]
   },
   {
    "id": "D21",
@@ -1077,11 +1146,778 @@
     "codex": [
      12
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D49"
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Nested keep initializers restore one another's state from a history store",
+   "where": "src/engine/voice/setting.ts:20 (keeping)",
+   "severity": "medium",
+   "scenario": "A patch calls `keep(A, () => { keep(B, makeB); return makeA(); })` on a new subject. The map inserts B before A, so a stored record contains B's value first. On loading that record for the same patch, the first call for A consumes B's value and skips its initializer. A can receive a value of the wrong type even though the patch runs the same code.",
+   "fix": [
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "persistence assumes insertion order matches call entry order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.voice",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D1",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.handle",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Consuming restored keep state can mutate the history store's record.",
+   "where": "src/engine/voice/setting.ts:20 (keeping)",
+   "severity": "medium",
+   "scenario": "An in-memory HistoryStore returns the same paged record objects from successive loads. A restored voice claims queued keep values by shifting the store's array and can then mutate the claimed objects. A later load of the same record can lose or see advanced state instead of the original snapshot.",
+   "fix": [
+    "src/engine/history/pack.ts"
+   ],
+   "size": "function",
+   "cause": "restored keep queue and values alias paged data",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.voice",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D8",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.handle",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Fixed-step elapsed and pass are computed from a clock that may not have been active",
+   "where": "src/engine/voice/setting.ts:141 (VoiceSetting.settle)",
+   "severity": "medium",
+   "scenario": "Cue a stateful looping patch with 50 ms passes and 25 ms fixed steps. Probe at 0, sync to 50 without probing, set the handle rate to 2, then sync and probe at 75. The catch-up step stamped 25 should see elapsed 25 and pass 0, as it does when probed on time. Settling extrapolates the current clock anchored at 50 backward to the tick at 25, instead of using the rate-1 clock that ran then.",
+   "fix": [
+    "src/engine/time/origin.ts"
+   ],
+   "size": "function",
+   "cause": "deferred tick times use current controls for historical samples",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.voice",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D17",
+     "sightings": [
+      7
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.handle",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Restoring a kept value skips the initialization of other owners nested inside it",
+   "where": "src/engine/voice/setting.ts:40 (keeping)",
+   "severity": "medium",
+   "scenario": "A patch calls keep(A, initA), and initA calls keep(B, initB) before returning A's state. The patch also reads B in later samples. History packing records A followed by B. After revival, the first keep(A) returns the saved A without invoking initA or consuming B. If a third owner C first calls keep before B is next read, C receives B's saved state instead of its own initializer result, and B loses its saved state.",
+   "fix": [
+    "src/engine/voice/setting.ts",
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "flat positional serialization omits nested initializer boundaries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.voice",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D19",
+     "sightings": [
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.handle",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The Setting elapsed contract documents a different fixed-step clock from the one settle uses",
+   "where": "src/engine/voice/setting.ts:139 (VoiceSetting.settle)",
+   "severity": "low",
+   "scenario": "Catch up from 0 to 125 ms with stepMs: 25 and read elapsed inside step. Setting's API comment says each interval receives the sample's elapsed time, which would be 125 for every call. The implementation and the catch-up test give the elapsed time at each individual interval end, starting at 25.",
+   "fix": [
+    "src/types/patch.ts"
+   ],
+   "size": "line",
+   "cause": "stale API comment after per-interval sampling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.voice",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D20",
+     "sightings": [
+      8,
+      9,
+      10
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.handle",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A probe nested inside a patch's keep initializer switches the outer patch's keep to a different subject",
+   "where": "src/engine/voice/setting.ts:15 (keeping)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, one patch reaches subjects A and B. Its A branch calls mix.probe(B) and then calls setting.keep(owner, () => ({ count: 0 })) to increment A's count. The B branch uses the same owner and increments its own count. The nested probe primes the shared VoiceSetting and leaves voice.keepOn pointing to B, so A increments B's record and returns 2 on its first probe instead of 1. After the same nested read, setting.state, elapsed, pass, weight and dt can also refer to B.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/fold/weigh.ts",
+    "src/engine/mix/probe.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "the setting and its record binding are reused without restoring the outer call",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.voice",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D23",
+     "sightings": [
+      9,
+      10
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.handle",
+    "id": "D36"
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A replacing cue can remove its predecessor before the replacement's future start",
+   "where": "src/engine/voice/replaces.ts:25 (checkReplaces)",
+   "severity": "medium",
+   "scenario": "Before the first sync, cue a tagged voice on a subject and cue a replacement spring on that subject with start: 500. The caller compares the start to the still-NaN mix clock, passes starts as true, and replace immediately retires the earlier voice. The replacement waits until its future start, although this combination should be rejected at cue time.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "line",
+   "cause": "future-start check compares against an uninitialized clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D1"
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Replaying a replacement in a projection writes into the live motion patch.",
+   "where": "src/engine/voice/replaces.ts:59 (replace)",
+   "severity": "medium",
+   "scenario": "With a tape, cue a replacement with staggered subjects, seek back before its cue, and project across the cue. The projected voice shares the parked voice's motion patch. Its replacement replay calls lend on that shared patch, changing the initial velocities for subjects whose stretches have yet to be built. A projected velocity read can also call slot on a shared source patch for an earlier same-moment cue. These writes should be local to the projection.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/values/motion/easing/velocity.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "replacement replay uses live motion storage for both sides of the handoff",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D9",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D2"
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A second replacement that uses the same motion patch erases the velocity the first subject inherited",
+   "where": "src/engine/voice/replaces.ts:60 (replace)",
+   "severity": "medium",
+   "scenario": "Cue a replacement spring on a with a 50 ms stagger and a tagged predecessor moving on a. Before a first runs, cue a second replacement using that spring patch on b, with its own tagged predecessor. Both replacement subjects pass the fresh-run check. The second motion.lend call replaces the patch's entire table. When a's stagger ends it starts at the spring's own velocity, losing the velocity inherited at its cue.",
+   "fix": [
+    "src/values/motion/motions.ts",
+    "src/engine/voice/cue.ts",
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "design",
+   "cause": "patch-wide loan table overwritten by each cue",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D17",
+     "sightings": [
+      4,
+      6
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D3"
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Replaying a replacement can inherit speed from a subject that has already faded out",
+   "where": "src/engine/voice/replaces.ts:49 (replace)",
+   "severity": "medium",
+   "scenario": "With a tape, probe a spring on a, start a 50 ms subject fade on a and keep the spring voice playing on b. Sync past the fade end, then cue a replacement spring on a. Live playback has parted a and lends it nothing. Seek back to a frame while the fade ran and project across the replacement cue. The projection leaves the completed ramp in parts and never marks a as parted. The replacement's velocity lookup can still see a as reached and inherit the old moving run.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "replay treats finished subject ramps as eligible velocity sources",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D18",
+     "sightings": [
+      4,
+      6,
+      7
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D4"
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Replacing an owner's last child retires the owner before the new child can join",
+   "where": "src/engine/voice/replaces.ts:68 (leave)",
+   "severity": "medium",
+   "scenario": "Start a plain `mix.owns` owner with one tagged spring on a named subject. Cue a fresh spring on that subject with the same owner and `replaces` set to the tag. The cue validates the owner, then replaces its last child before adopting the new one. Retiring the old child recursively retires the now-empty owner, and the new child is subsequently adopted by that done owner. The owner should remain live across the handoff so its handle, lifetime, and future children still work.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "old child removed before replacement adoption",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D22",
+     "sightings": [
+      5,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D5"
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A replacement leaves quiet owned voices that can reappear",
+   "where": "src/engine/voice/replaces.ts:70 (leave)",
+   "severity": "medium",
+   "scenario": "On a mix with history, let a tagged child with one named subject finish its passes and stay quiet while a sibling keeps its plain owner alive. Cue a fresh spring replacing the tag for that subject. The old child qualifies for replacement and the whole-voice branch calls `beginFade`, which ignores quiet voices. Seek the owner's clock back into the old child's passes and it contributes again. The replacement should remove the old child from the current branch at the replacement cue.",
+   "size": "function",
+   "cause": "replacement uses a fade that skips quiet children",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D24",
+     "sightings": [
+      5,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D6"
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "When a replacement samples a donor subject that has not been probed, a shared replacement motion patch never receives the borrowed velocity",
+   "where": "src/engine/voice/replaces.ts:50 (replace)",
+   "severity": "medium",
+   "scenario": "Immediately after syncing, cue a spring with initial velocity 100 for A and tag it `move`. In the same frame, before probing, cue the very same spring instance again for A with `replaces: 'move'`. The freshness check passes because A has no run yet. Reading the unframed donor creates its run at velocity 100, then `lend` supplies the extra 100 only to runs created afterward. The replacement uses the already-created run at 100 instead of starting at 200.",
+   "fix": [
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "the lender read allocates a run between validation and loan installation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D31",
+     "sightings": [
+      7
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D7"
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Projecting through a replacement cue ignores retargets of its patch made after the replacement",
+   "where": "src/engine/voice/replaces.ts:59 (replace)",
+   "severity": "medium",
+   "scenario": "With a tape, cue a spring that replaces a tagged donor, probe it, retarget it with `spring.to`, and advance. Seek back before the replacement cue and project to a frame after the retarget. Replaying the cue installs a motion loan, which makes the contribution use `sampleThen` on a fresh run. That path never reads the replayed motion changes in `reading.ahead`. The projected pose follows the initial spring target after live playback has turned toward the new one.",
+   "fix": [
+    "src/engine/history/then.ts",
+    "src/engine/lanes/keys/moved.ts"
+   ],
+   "size": "function",
+   "cause": "loan sampling bypasses replayed changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D39",
+     "sightings": [
+      12
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D8"
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Fading one voice can reset the spring another voice is still playing",
+   "where": "src/engine/voice/fade.ts:134 (part)",
+   "severity": "medium",
+   "scenario": "Cue the same spring twice without replacement, both over subject a on the same mix and channel, with lanes off. Probe a, retarget the spring, and let it move. Fade a out of the second voice with over: 0. The second cue owns the shared motion, so part releases its run for a. The first voice still reaches a but now reads a fresh run instead of continuing the retargeted spring.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "design",
+   "cause": "patch clock ownership is used as subject run ownership",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A blend selector's copied setting loses keep",
+   "where": "src/engine/voice/sample-setting.ts:132 (SelectorSetting.keep)",
+   "severity": "medium",
+   "scenario": "In a stateful blend selector, spread the setting as in the frame-gap snapshot test and forward the copy to a helper that updates its accumulator through setting.keep. TypeScript exposes keep on the copy because it is a public getter, but object spread skips the prototype getter. The helper throws instead of accessing the blend's state.",
+   "fix": [
+    "src/engine/voice/sample-setting.ts"
+   ],
+   "size": "function",
+   "cause": "keep is inherited by a setting that supports copying by spread",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A subject fade can erase the state a previously created projection needs",
+   "where": "src/engine/voice/fade.ts:248 (letGo)",
+   "severity": "medium",
+   "scenario": "Probe a subject on a looping stateful patch until its accumulator has advanced. Create a projection ahead and leave that subject unread in it. In the same live frame, fade the subject out with over: 0, then probe it through the projection. The projection still has the original voice with no subject fade, but it borrows the subject record lazily and the live fade deleted it. The projection initializes fresh state instead of continuing from the accumulated state, so its result depends on whether it was probed before the fade.",
+   "fix": [
+    "src/engine/history/tape/outstanding.ts",
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "function",
+   "cause": "subject fade deletes a live record before outstanding projections preserve it",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A subject fade leaves a no-history voice eligible for reads that require an untouched handle",
+   "where": "src/engine/voice/fade.ts:45 (fadeVoice)",
+   "severity": "medium",
+   "scenario": "Cue a stateless voice on a sum channel without history, sync and probe it, then fade just that subject and advance the mix. A project back to the fade's call time passes the no-history standing check because it is at the transport's settled boundary and the subject branch never marks the handle as written. The same whole-voice handle write fails the check. The standing check's requirement that the handle remain unwritten should apply to both.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "line",
+   "cause": "subject branch returns before recording the handle write",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A pending voice can start at partial weight after its pre-start fade is canceled",
+   "where": "src/engine/voice/fade.ts:456 (beginRise)",
+   "severity": "medium",
+   "scenario": "With a linear fade and no freeze before start, cue a voice to start at mix time 500. At 100, start fading it over 1000 ms with an authored start of 100. At 400, call rise with over 1000. It returns to pending but keeps a rise from weight 0.7, so its first frame at 500 has weight 0.8. The voice had yet to contribute, so it should start with its ordinary envelope as if that fade had been canceled before it showed.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "pending voices retain a recovery ramp for a fade they never showed",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Fading a subject out of an earlier voice leaves its shared motion run behind",
+   "where": "src/engine/voice/fade.ts:134 (part)",
+   "severity": "medium",
+   "scenario": "Cue one tween on a named subject A and probe A to create its run. Cue the same tween on a disjoint named subject B on the same mix. The second voice becomes the patch's clock owner. Fade A out of the first voice with over 0. The earlier voice stops contributing, but an explicit-time tween.read(A, elapsed) can still return A's old run because only the current clock-owner voice can release it. A's run should be released when the sole voice reaching A parts it, while B's run stays intact.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "patch clock ownership is used as subject run ownership",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Fading a subject the voice's target rejects can erase another voice's active motion run",
+   "where": "src/engine/voice/fade.ts:67 (fadeSubject)",
+   "severity": "medium",
+   "scenario": "Cue a spring on a named subject A and let it move. Cue the same spring again with a target predicate that accepts B and rejects A. On the newer handle, call fade with subject A and over 0 as part of removing A from the scene's effects. The fixed-list guard does not cover target predicates, and part releases A's run because the newer voice owns the patch's clock. The earlier voice still reaches A but loses its ongoing spring stretch. A fade on a voice that excludes A should leave the earlier voice's run intact.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "reach guard covers fixed lists only, and release follows the patch clock owner",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Dropping the last stray subject can erase another subject's retained motion at retirement",
+   "where": "src/engine/voice/drop.ts:88 (drop)",
+   "severity": "medium",
+   "scenario": "Without history, play the same tween on two disjoint named voices for A and B. Probe both, retire A's voice and sync so its named subject enters the stray index, then drop A. Dropping A releases its run but leaves an empty reverse-index entry for the tween. When B's voice later retires, unplay sees that empty entry as evidence of outstanding stray runs and releases every run, including B's. An explicit-time read on B's retired handle then loses the run it would retain if B had played alone.",
+   "fix": [
+    "src/engine/voice/drop.ts",
+    "src/engine/voice/stagger/stray-subjects.ts"
+   ],
+   "size": "function",
+   "cause": "an empty reverse stray index still triggers bulk release",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "An immediate subject fade can leave the subject visible before a voice's scheduled start",
+   "where": "src/engine/voice/fade.ts:79 (fadeSubject)",
+   "severity": "medium",
+   "scenario": "Before the first sync, cue a constant patch with `start: 500` and `freeze: 'before'`, then call `h.fade({ subject: a, over: 0 })`. At the first sync at 0, a probe of `a` can still show the frozen first frame. `nowFor` supplies the future start, and `aimsAt` still admits the subject until that timestamp. A zero-length subject fade should take the subject out at once.",
+   "size": "function",
+   "cause": "immediate exclusion stamped at the voice's future start",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A long-lived voice retains every object subject it has finished fading out",
+   "where": "src/engine/voice/fade.ts:129 (part)",
+   "severity": "medium",
+   "scenario": "Keep one looping voice over all subjects and use per-subject fades to remove transient objects. After each fade ends, discard the object in the host. The voice deletes the subject record but keeps the object as a strong key in `parted` until an explicit drop, a motion change that brings it back, or voice teardown. With history disabled, repeating this grows retained subject memory for the lifetime of the voice. Exclusion should survive while the object can be probed again and should allow collection once the host discards it.",
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/tape/copy.ts",
+    "src/engine/history/tape/standing.ts"
+   ],
+   "size": "design",
+   "cause": "strong keys for completed subject fades",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Fading a voice again during its rise can make it louder",
+   "where": "src/engine/voice/fade.ts:301 (beginFade)",
+   "severity": "medium",
+   "scenario": "Fade a constant-weight voice over 100 ms, let it reach weight 0.5, rise over 100 ms, then fade again immediately over 100 ms. The old rise remains active and multiplies the new outgoing ramp. Twenty milliseconds later the weight is 0.7 × 0.8 = 0.56, above the 0.5 where the second fade started. A fade out should descend from its current weight.",
+   "fix": [
+    "src/engine/time/clock.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "old rise keeps climbing during the new fade",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Replaying a drop can move its position removal to the wrong side of a frame read",
+   "where": "src/engine/voice/drop.ts:54 (drop)",
+   "severity": "medium",
+   "scenario": "In a taped mix, place and position a subject inside an around signal, sync and probe it, then drop it at that same mix time. Seek back and replay past the drop without probing that frame. The tape supplies the original late phase through beforeRead, but drop uses the replay mix's looked flag and can save the position removal as early. A historical projection of that frame then loses the subject's position and around weight even though the original probe saw both.",
+   "size": "line",
+   "cause": "position history ignores the recorded read phase",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
    }
   }
  ],
  "lines": 631,
- "reviewAt": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
+ "reviewAt": "04945067ecbd95892e24d69abf7d3846c4288b8a",
  "fixMoves": [
   {
    "run": 96,
@@ -1095,6 +1931,13 @@
    "after": 8,
    "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "to": "f0293dfe547ac68990492d2aeb1d30848ad43a7b",
+   "changed": true
+  },
+  {
+   "run": 311,
+   "after": 12,
+   "from": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
+   "to": "bd512ced14bd44936dd28fd720eca6f364388ce9",
    "changed": true
   }
  ],
@@ -1125,6 +1968,16 @@
    "from": "cee384ef7cce9903d119c5cbb13aeb6f7fa4b4eb",
    "to": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
    "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 12,
+   "from": "bd512ced14bd44936dd28fd720eca6f364388ce9",
+   "to": "04945067ecbd95892e24d69abf7d3846c4288b8a",
+   "kept": 0.641,
+   "gained": 2,
+   "lost": 1
   }
  ]
 }

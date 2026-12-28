@@ -1,0 +1,455 @@
+{
+ "run": 820,
+ "areas": [
+  {
+   "area": "core.voice.stagger",
+   "ledgerCommit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8438b89cfe73690e206d981c00dbcfec0ee56c12",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/delay.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/strays.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "src/engine/voice/stagger/delay.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/staggers.ts",
+        "src/engine/voice/stagger/delay.ts",
+        "src/engine/history/unpage-voice.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/staggers.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/staggers.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/strays.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/strays.ts",
+        "src/engine/voice/drop.ts",
+        "src/engine/voice/stagger/stray-subjects.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/drop.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/delay.ts",
+        "src/engine/history/tape/stagger-branches.ts",
+        "src/engine/voice/fade.ts",
+        "src/engine/voice/stagger/strays.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/delay.ts",
+        "src/engine/history/tape/stagger-branches.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/ledger.ts",
+        "src/engine/mix/move.ts",
+        "src/engine/voice/gone/release.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "not a defect",
+       "line": "[D28] Revival stamps a retarget against the wrong delay (scour) | not a defect (no longer applies). Live revival now asks for the delay while the subject is still faded out, so a nested probe cannot meet it during that callback.",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Timing ignores a meeting made inside stagger (scour) | fixed 94618f4ea",
+       "sha": "94618f4ea"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Retarget asks again during an existing stagger (scour) | fixed 94618f4ea",
+       "sha": "94618f4ea"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] History-free traces retain temporary reservations (scour) | fixed 0c5b46adc. Is one reset per frame and an extra lookup while the trace store is populated acceptable?",
+       "sha": "0c5b46adc"
+      },
+      {
+       "id": "D34",
+       "verdict": "question",
+       "line": "[D34] Active stagger answers expire before stored history (scour) | question (How should the store restore expired active journals alongside detached branch answers before replay? The active journal still prunes at the memory boundary.)",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Repeated branch switches grow the journal (scour) | fixed 995c9cfba",
+       "sha": "995c9cfba"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Filing a branch reorders stagger answers and drops (scour) | fixed cc67eb677",
+       "sha": "cc67eb677"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Retirement erases runs playing on another mix (scour) | fixed a6a9df902",
+       "sha": "a6a9df902"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Retirement erases explicit-time reads of shared motion (scour) | fixed a6a9df902",
+       "sha": "a6a9df902"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Drop misses runs after their only voice retires (scour) | fixed a6a9df902",
+       "sha": "a6a9df902"
+      },
+      {
+       "id": "D24",
+       "verdict": "not a defect",
+       "line": "[D24] A throwing callback leaves the subject revived (scour) | not a defect (no longer applies). The callback now runs before `unpart`, and the existing regression verifies that a throw leaves the subject faded out.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "not a defect",
+       "line": "[D27] A paused revival lends its delay to a new branch (scour) | not a defect (no longer applies). Branch placement distinguishes frames at the same clock time, and the reported sequence took the new branch’s delay in a throwaway test.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] An unprobed revival pins an expired journal (scour) | fixed 7aa6a22e6",
+       "sha": "7aa6a22e6"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour820-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.4205818086956525,
+     "minutes": 9.144539130434783
+    }
+   ]
+  },
+  {
+   "area": "core.voice.cue",
+   "ledgerCommit": "f19819e02a5624324ed12947b96e546d87205e4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8438b89cfe73690e206d981c00dbcfec0ee56c12",
+     "defects": [
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts",
+        "src/values/motion/motions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D47",
+       "verdict": "question",
+       "line": "[D47] An owned cue spends its animation before wake (scour) | question (Implicit owned cues still use the sleeping frame’s owner time. If a fitted span succeeds at cue but its fit throws at wake, how should the wake retry preserve the cue and its children’s placement?)",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "question",
+       "line": "[D48] Replay uses a rebound motion’s current arithmetic (scour) | question (Replay still shares the rebound patch. How should retargets through the original motion handle route when a recorded voice replays with isolated arithmetic?)",
+       "sha": null
+      }
+     ],
+     "commits": 24,
+     "branch": "scour820-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "core.voice.fade",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8438b89cfe73690e206d981c00dbcfec0ee56c12",
+     "defects": [
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/drop.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/drop.ts",
+        "src/engine/voice/stagger/stray-subjects.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts",
+        "src/engine/voice/drop.ts",
+        "src/engine/history/seek/seek.ts",
+        "src/engine/history/tape/copy.ts",
+        "src/engine/history/tape/standing.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/outstanding.ts",
+        "src/engine/history/tape/copy.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/clock.ts",
+        "src/engine/voice/voice.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/strays.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/sample-setting.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Replayed drop moves before the frame read (scour) | fixed 9a9b64363",
+       "sha": "9a9b64363"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Dropping the last stray erases another retained run (scour) | fixed a6a9df902",
+       "sha": "a6a9df902"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Completed fades retain object subjects (scour) | fixed a53374523",
+       "sha": "a53374523"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Immediate fade erases an existing projection’s state (scour) | fixed a4be65086",
+       "sha": "a4be65086"
+      },
+      {
+       "id": "D64",
+       "verdict": "not a defect",
+       "line": "[D64] Fading during a rise can increase weight (scour) | not a defect (no longer applies). `dd5ad2faa` holds the rise at fade-out start and covers the turnaround in the rise tests.",
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Fading a target-rejected subject can erase another run (scour) | fixed be52e37b8",
+       "sha": "be52e37b8"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Fading one voice resets a shared spring (scour) | fixed be52e37b8",
+       "sha": "be52e37b8"
+      },
+      {
+       "id": "D59",
+       "verdict": "not a defect",
+       "line": "[D59] An older voice cannot release its sole subject run (scour) | not a defect (no longer applies). Subject-specific player selection already finds the older voice when it alone reaches the subject.",
+       "sha": null
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] An immediate fade leaves a pre-start frozen frame visible (scour) | fixed d4e03c63b",
+       "sha": "d4e03c63b"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Canceling a pre-start fade leaves partial starting weight (scour) | fixed 138d64064",
+       "sha": "138d64064"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] A spread setting loses `keep` (scour) | fixed 20b356a10",
+       "sha": "20b356a10"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour820-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.302199991304348,
+     "minutes": 8.38249420289855
+    }
+   ]
+  }
+ ],
+ "commit": "8438b89cfe73690e206d981c00dbcfec0ee56c12",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T16:41:39.828Z"
+}

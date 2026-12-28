@@ -3,8 +3,7 @@
  "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
  "files": [
   "src/engine/voice/cue.ts",
-  "src/engine/voice/replaces.ts",
-  "src/engine/voice/writes.ts"
+  "src/engine/voice/replaces.ts"
  ],
  "occasions": [
   {
@@ -1539,7 +1538,7 @@
   "after": 12,
   "lines": 631
  },
- "reviewAt": "ef67913e91f8778f55ce8ae2b3cc1d112fa12f66",
+ "reviewAt": "b94241468c778f050c4b6ce44fd2ba64945189c9",
  "drifts": [
   {
    "after": 0,
@@ -1562,6 +1561,24 @@
    "after": 5,
    "from": "dbf6aed5f2f8be910c0f613d02e057df887c369e",
    "to": "ef67913e91f8778f55ce8ae2b3cc1d112fa12f66",
+   "changed": false
+  },
+  {
+   "run": 794,
+   "after": 5,
+   "from": "ef67913e91f8778f55ce8ae2b3cc1d112fa12f66",
+   "to": "8cbf72f282b6a695c3a60006bf83110531a35f44",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D38",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "8cbf72f282b6a695c3a60006bf83110531a35f44",
+   "to": "b94241468c778f050c4b6ce44fd2ba64945189c9",
    "changed": false
   }
  ]
