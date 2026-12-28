@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Refitting a staggered span keeps a successor at the same point in its predecessor’s playback when the rate stays the same.
+
 - A span can find a finite speed that just fits its budget and can fill spare time with very large slowdown hints.
 
 - Fits piped after `conclude` see non-skippable children as still playing.

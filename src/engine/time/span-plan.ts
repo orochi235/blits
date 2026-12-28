@@ -104,6 +104,14 @@ function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by
   return untilOut(clock, top, soonest, 0);
 }
 
+/** Playback already used, in the same units as the remaining claim. */
+function playedBy<I, O>(child: Voice<I, O>, local: number): number {
+  const ownRate = child.spec.rate ?? 1;
+  if (child.rateWritten || ownRate <= 0) return Math.max(0, local - child.start);
+  const opening = child.spec.seek ?? 0;
+  return Math.max(0, (elapsedWith(child, local) - opening) / ownRate);
+}
+
 /**
  * A span's children still to fit, in the order it lays them out: those playing first, as they started, then
  * those still to start by rank. Each pending one's floor is where its `earliest` answers, span ms
@@ -211,6 +219,7 @@ export function planFit<I, O>(
     return {
       floor: floors[i],
       natural: remaining(mix, c, local, by),
+      ...(playing && { played: playedBy(c, local) }),
       state: playing ? 'playing' : 'pending',
       faster: c.rateWritten ? 1 : Math.max(1, s.faster ?? 1),
       slower: c.rateWritten ? 1 : Math.max(1, s.slower ?? 1),

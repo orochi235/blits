@@ -21,6 +21,8 @@ export type Order = 'queue' | 'stagger' | 'together';
 export interface Claim {
   /** Span ms left of it at its own rate. */
   natural: number;
+  /** Span ms already played, in the same rate units as `natural`. */
+  played?: number;
   /** A playing child has started, and stays at the front. */
   state: 'pending' | 'playing';
   /** How many times faster it may play; 1 for no faster. */
@@ -145,11 +147,12 @@ export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): 
   let length = 0;
   let prevAt = 0;
   let prevLen = 0;
+  let prevPlayed = 0;
   let placed = false;
   kids.forEach((k, i) => {
     const len = plannedLength(k, plan, i);
     const share = k.overlap ? Math.min(plan.share, base) : base;
-    const after = share === 0 ? prevAt : prevAt + share * prevLen;
+    const after = prevAt + shareDelay(share, prevLen, prevPlayed);
     const jump = k.canSkip !== false && plan.skip[i] ? plan.jump?.[i] : undefined;
     const t =
       k.state === 'playing' || jump === 'now'
@@ -165,10 +168,18 @@ export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): 
     if (jump === undefined) {
       prevAt = t;
       prevLen = len;
+      prevPlayed = (k.played ?? 0) / (k.pinned ? 1 : (plan.rate[i] as number));
       placed = true;
     }
   });
   return { at, length };
+}
+
+/** Delay from now until a playing predecessor reaches the requested share. */
+function shareDelay(share: number, left: number, played: number): number {
+  if (share === 0) return 0;
+  if (share === 1) return left;
+  return Math.max(0, share * left - (1 - share) * played);
 }
 
 const fits = (span: SpanClaim, kids: readonly Claim[], plan: FitPlan): boolean =>
@@ -212,9 +223,10 @@ function growsAtLimit(
 ): boolean {
   const base = shareOf(span.order, span.share);
   let prevEnd = 0;
+  let prevPlayed = 0;
   let prevAt = Number.NEGATIVE_INFINITY;
   let growsAt = false;
-  let growsFor = false;
+  let growing: Claim | undefined;
   for (const [i, k] of kids.entries()) {
     const t = shortest.at[i] as number;
     const skip = k.canSkip !== false && plan.skip[i];
@@ -224,8 +236,9 @@ function growsAtLimit(
       k.state === 'pending' &&
       jump === undefined &&
       span.order !== 'together' &&
-      (growsAt || (share > 0 && growsFor)) &&
-      (share === 0 ? prevAt : prevAt + share * prevEnd) >= (k.floor ?? 0);
+      (growsAt ||
+        (growing !== undefined && shareDelay(share, growing.natural, growing.played ?? 0) > 0)) &&
+      prevAt + shareDelay(share, prevEnd, prevPlayed) >= (k.floor ?? 0);
     const len = plannedLength(k, plan, i);
     const takesTime =
       !skip &&
@@ -238,7 +251,8 @@ function growsAtLimit(
       prevAt = t;
       prevEnd = len;
       growsAt = waits;
-      growsFor = takesTime;
+      growing = takesTime ? k : undefined;
+      prevPlayed = (k.played ?? 0) / (k.pinned ? 1 : (plan.rate[i] as number));
     }
   }
   return false;
