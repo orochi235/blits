@@ -39,8 +39,9 @@ and the driver books it again where it now falls.
 
 "keep launching" is one more voice, `keepLaunching` in `src/show.ts`: it loops on a pacer subject
 that draws nothing and sends an event once a pass, and the launcher sends a shell up for each one.
-A beat a seek back plays again finds the shell the mix cues again from its tape, so it launches
-nothing twice; one whose cue a later call cut off launches anew. The box shows whether that voice
+Each launch is on the mix's tape, so a beat a seek back plays again waits for the tape to make its
+launch and sends up nothing twice, however far a frame or a seek jumps; one whose launch a later call
+cut off launches anew. The box shows whether that voice
 plays, so a seek back sets it too.
 
 Each frame, `src/frame.ts` syncs the mix, then `src/main.ts` writes both drivers. The quarks
