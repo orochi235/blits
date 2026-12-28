@@ -145,7 +145,7 @@ export class Pointer {
 export const usesAround = (c: Composition, ...extra: Expr[]): boolean =>
   namesAround(c) || extra.some((expr) => namesAround(expr.code));
 
-function namesAround(x: unknown): boolean {
+export function namesAround(x: unknown): boolean {
   if (typeof x === 'string') {
     if (/\baround\b/.test(x)) return true;
     if (!x.includes('\\u')) return false;

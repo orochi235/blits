@@ -55,9 +55,9 @@ export interface Built {
   scope: Scope;
   /** The composition's `place`, where it has one that compiles. */
   place: Placing | null;
-  /** Each subject's position in dots, which every mix is `plot`ted on where `plotted`. */
-  xy: Float64Array | null;
-  /** Whether the mixes read `xy`, so a write to it needs their `moved`. */
+  /** Each subject's position in dots, shared by all the mixes. */
+  xy: Float64Array;
+  /** Whether authored expressions need `moved` after each placement update. */
   plotted: boolean;
 }
 
@@ -95,7 +95,7 @@ export function compile(
   if (placed && 'error' in placed)
     errors.push({ voice: null, field: 'place', error: placed.error, line: placed.line });
   const place = placed && 'fn' in placed ? placed : null;
-  const xy = bounded || place ? xyOf(subjects) : null;
+  const xy = xyOf(subjects);
 
   // History lets the player seek back with blits' own `seek` rather than replaying from 0.
   const clock = transport({ history: { ms: c.length + HISTORY_SLACK, inputs: true, tape } });
@@ -112,7 +112,7 @@ export function compile(
       transport: clock,
       ...(opts.listed === false ? { listed: false } : {}),
     });
-    if (bounded && xy !== null) m.plot(subjects, xy);
+    m.plot(subjects, xy);
     const own = only === null ? c : soloScoresOf(c, only, used, soloScores);
     for (const a of own.announced ?? []) {
       const { name, tags, ...opts } = a;

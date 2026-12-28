@@ -908,6 +908,8 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 
 ## Playground
 
+Playground mixes plot subject positions at construction so live expressions can use `around` even without authored pointer expressions. Live aim refreshes custom placement when it reads `around`.
+
 Mike, 2026-12-27. The playground accepts fixed mix steps of at least 0.1 ms in the mix panel, files, and shared links.
 
 - **A keyed channel that waits its whole period shows its keys where they were authored** (Mike, 2026-12-24, scour

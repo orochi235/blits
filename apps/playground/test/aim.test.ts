@@ -70,3 +70,13 @@ it('captures reusable vector results at each subject', () => {
   );
   expect(aim.values).toEqual(subjects.map((s) => [s.col, 0]));
 });
+
+it('provides around positions for live aim without authored around', () => {
+  const c = comp([]);
+  const p = new Player((listed) => compile(c, subjects, { listed }), subjects, { listed: false });
+  const s = subjects[0] as (typeof subjects)[number];
+  p.built.pointer.move(s.col, s.row);
+  expect(p.places).toBeNull();
+  const aim = aimOf(TWEEN, p.built.scope, subjects, 's => [100 * around(4)(s), 0]');
+  expect(aim.values?.[0]).toEqual([100, 0]);
+});

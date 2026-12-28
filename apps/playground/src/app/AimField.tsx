@@ -2,6 +2,7 @@ import type { Value } from '@msb235/blits';
 import { isMotion, type Motion, type PatchSource } from '@pg/blits/composition';
 import { compileExpr, type Scope } from '@pg/blits/expr';
 import type { Player } from '@pg/blits/player';
+import { namesAround } from '@pg/blits/pointer';
 import { refusalOf } from '@pg/blits/spec';
 import type { Subject } from '@pg/blits/stage';
 import { ExprInput } from '@pg/widgets/ExprInput';
@@ -58,6 +59,7 @@ export function AimField({ player, id, patch: p, act }: AimFieldProps) {
   const [error, setError] = useState<string | null>(null);
   const key = p.kind === 'glide' ? 'velocity' : 'to';
   const aim = (src: string) => {
+    if (player.built.place && namesAround(src)) player.built.mix.moved();
     const { error, values } = aimOf(p, player.built.scope, player.subjects, src);
     setError(error);
     if (!values) return;
