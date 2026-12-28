@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A failed lane fill releases its temporary references to subjects.
+
 - A subject first probed inside a bound keeps its bounded contribution on same-frame refills.
 
 - Future bounded cues query their finder only once they can contribute, including while frozen before their start.

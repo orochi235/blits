@@ -30,6 +30,7 @@ it('retries a keys fill that threw at the current time', () => {
   const { m, parts, read } = scene(true);
   let failing = false;
   m.cue({
+    weight: () => 1,
     patch: keys<Part, Pose>(100, [
       { at: 0, delta: { x: 0 } },
       {
@@ -49,6 +50,8 @@ it('retries a keys fill that threw at the current time', () => {
   read(10);
   failing = true;
   expect(() => read(20)).toThrow('easing failed');
+  expect(m.lanes?.holding).toBe(false);
+  expect(m.lanes?.subjects.every((subject) => subject === undefined)).toBe(true);
   expect(m.probe(parts[0] as Part).x).toBeCloseTo(20);
 });
 

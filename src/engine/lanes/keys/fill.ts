@@ -113,10 +113,6 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
     // With every lane idle there was nothing to fill, and no subject reads a lane this frame.
     lanes.busyFill = busy ? lanes.fills : 0;
     for (const slot of lanes.late) lanes.per[slot * Per.SLOT + Per.FILLED] = lanes.fills;
-    if (lanes.holding) {
-      lanes.subjects.fill(undefined, 0, size);
-      lanes.holding = false;
-    }
     lanes.moved = reading.moved;
     lanes.inputs = inputs;
     if (lanes.balls.length > 0) snapBalls(lanes);
@@ -126,6 +122,10 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
     lanes.filledVersion = Number.NaN;
     throw error;
   } finally {
+    if (lanes.holding) {
+      lanes.subjects.fill(undefined, 0, lanes.numbers.size);
+      lanes.holding = false;
+    }
     reading.horizon = horizon;
     lanes.filling = false;
     lanes.late.length = 0;
