@@ -66,3 +66,66 @@ it('enables rule choices only once they can be made', async () => {
   vi.advanceTimersByTime(16);
   expect(last?.ariaPressed).toBe('true');
 });
+
+it('keeps recorded rule picks when the panel is behind a selection', async () => {
+  stop = numberRules(root);
+  await Promise.resolve();
+  vi.advanceTimersByTime(32);
+  const entry = watched()
+    .entries()
+    .find((e) => e.name === 'number-rules');
+  if (!entry) throw new Error('missing number rules mix');
+  const before = entry.mix.now;
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>('.picker-strip button')];
+  vi.advanceTimersByTime(32);
+  buttons[0]?.click();
+  vi.advanceTimersByTime(32);
+  const hold = entry.hold();
+  try {
+    hold.seek(before);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+    const entries = watched().entries().length;
+    buttons.at(-1)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(watched().entries()).toHaveLength(entries);
+    expect(buttons.at(-1)?.ariaPressed).toBe('false');
+  } finally {
+    hold.free();
+  }
+  vi.advanceTimersByTime(32);
+  buttons.at(-1)?.click();
+  expect(buttons.at(-1)?.ariaPressed).toBe('true');
+});
+
+it('rejects weight edits behind the panel position and accepts them after release', async () => {
+  stop = whiteBalance(root);
+  await Promise.resolve();
+  vi.advanceTimersByTime(32);
+  const entry = watched()
+    .entries()
+    .find((e) => e.name === 'white-balance');
+  if (!entry) throw new Error('missing white balance mix');
+  const inputs = [...root.querySelectorAll<HTMLInputElement>('input[type=range]')];
+  const before = entry.mix.now;
+  vi.advanceTimersByTime(32);
+  const edit = (input: HTMLInputElement) => {
+    input.value = '0.5';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  for (const input of inputs) edit(input);
+  vi.advanceTimersByTime(32);
+  const hold = entry.hold();
+  try {
+    hold.seek(before);
+    expect(inputs).toHaveLength(2);
+    expect(inputs.every((input) => input.disabled)).toBe(true);
+    const weights = entry.mix.voices().map((voice) => voice.weight);
+    for (const input of inputs) edit(input);
+    expect(entry.mix.voices().map((voice) => voice.weight)).toEqual(weights);
+  } finally {
+    hold.free();
+  }
+  vi.advanceTimersByTime(32);
+  expect(inputs.every((input) => !input.disabled)).toBe(true);
+  for (const input of inputs) edit(input);
+  expect(entry.mix.voices().map((voice) => voice.weight)).toEqual([0.5, 0.5]);
+});

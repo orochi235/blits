@@ -13,6 +13,7 @@ import {
 import { demo } from '../demo';
 import { handoff } from '../handoff';
 import { frameTime } from '../loop';
+import { unrecorded } from '../play';
 
 /** One color token of one element: the custom property it sets, and the color it was designed in. */
 interface Token {
@@ -140,14 +141,19 @@ export default demo((d) => {
   const picked = () =>
     m.voices('brand').length === 0 ? undefined : BRANDS.findIndex((b) => shown('brand', b.name));
   const muted = () => shown('mute', 'Disabled');
+  const locked = unrecorded(m);
   const press = () => {
+    const lock = locked();
     const i = picked();
     const off = muted();
     brandButtons.forEach((el, j) => {
       el.ariaPressed = String(j === i);
+      el.disabled = lock;
     });
     cycleButton.ariaPressed = String(i === -1);
     muteButton.ariaPressed = String(off);
+    cycleButton.disabled = lock;
+    muteButton.disabled = lock;
   };
   const scene = (i: number) => {
     const b = BRANDS[i];
@@ -161,7 +167,7 @@ export default demo((d) => {
     };
   };
   const pick = (i: number) => {
-    if (picked() === i) return;
+    if (locked() || picked() === i) return;
     const byBrand = BRANDS.map((b) => m.voices(b.name));
     // Freeze a departing cycle at its current hue so the short arc cannot change mid-handoff.
     if (i >= 0) for (const voice of m.voices('Cycle')) voice.rate = 0;
@@ -180,6 +186,7 @@ export default demo((d) => {
   d.on(cycleButton, 'click', () => pick(-1));
 
   d.on(muteButton, 'click', () => {
+    if (locked()) return;
     const on = !muted();
     const mutedVoices = new Set(m.voices('Disabled'));
     const scene = (disabled: boolean) => {

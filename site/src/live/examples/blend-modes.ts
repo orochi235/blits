@@ -345,6 +345,7 @@ export default gpuDemo((d, ready) => {
       picked(pick);
     });
     const choose = (name: Mode) => {
+      if (picks.locked()) return;
       const at = place();
       const view = mix<Cell, Tint>(
         kit<Tint>({ [name]: MODES[name] }),
@@ -363,8 +364,14 @@ export default gpuDemo((d, ready) => {
       picks.close();
       free();
     });
+    let wasLocked = false;
     const paint = () => {
       picks.follow();
+      const locked = picks.locked();
+      if (locked !== wasLocked) {
+        wasLocked = locked;
+        for (const t of thumbs) t.button.disabled = locked;
+      }
       scrub.value = String(place());
       draw();
     };

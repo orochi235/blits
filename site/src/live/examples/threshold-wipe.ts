@@ -143,11 +143,13 @@ export default gpuDemo((d, ready) => {
   // The choices live out here, so one made before the device is ready still counts.
   let chosen: Choice = { map: 'iris', mode: 'hardMix' };
   let remix = () => {};
+  let locked = () => false;
   const press = ({ map, mode }: Choice) => {
     for (const b of maps.buttons) b.ariaPressed = String(b.textContent === map);
     for (const b of modes.buttons) b.ariaPressed = String(b.textContent === mode);
   };
   const choose = (next: Partial<Choice>) => {
+    if (locked()) return;
     chosen = { ...chosen, ...next };
     press(chosen);
     remix();
@@ -193,6 +195,7 @@ export default gpuDemo((d, ready) => {
       for (const c of cells) c.base = base(map(c.x, c.y));
       regrid(pick);
     });
+    locked = picks.locked;
     // Pausing stops the transport; dragging seeks the level's voice.
     const place = scrubbed(d, show, play, scrub, PERIOD, () => [picks.current?.sweep]);
     play.disabled = false;
@@ -214,6 +217,7 @@ export default gpuDemo((d, ready) => {
     };
     d.stops(() => {
       remix = () => {};
+      locked = () => false;
       grid?.destroy();
       picks.close();
     });
@@ -229,8 +233,15 @@ export default gpuDemo((d, ready) => {
       });
       ctx.putImageData(image, 0, 0);
     };
+    let wasLocked = false;
     const paint = () => {
       picks.follow();
+      const off = locked();
+      if (off !== wasLocked) {
+        wasLocked = off;
+        for (const b of maps.buttons) b.disabled = off;
+        for (const b of modes.buttons) b.disabled = off;
+      }
       scrub.value = String(place());
       draw();
     };

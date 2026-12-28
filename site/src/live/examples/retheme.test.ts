@@ -179,3 +179,30 @@ it('repaints the Crossfade label after a paused seek and removes both controls o
   stop();
   expect(root.childElementCount).toBe(0);
 });
+
+it('rejects theme edits behind a recorded handoff while the panel holds it', () => {
+  stop = retheme(root);
+  vi.advanceTimersByTime(32);
+  press('Teal');
+  vi.advanceTimersByTime(800);
+  const current = entry('retheme');
+  const before = current.mix.now;
+  vi.advanceTimersByTime(32);
+  press('Coral');
+  vi.advanceTimersByTime(32);
+  const hold = current.hold();
+  const buttons = [...root.querySelectorAll('button')];
+  try {
+    hold.seek(before);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+    const voices = current.mix.voices();
+    for (const button of buttons) button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(current.mix.voices()).toEqual(voices);
+  } finally {
+    hold.free();
+  }
+  vi.advanceTimersByTime(32);
+  expect(buttons.every((button) => !button.disabled)).toBe(true);
+  press('Plum');
+  expect(current.mix.voices('Plum')).toHaveLength(1);
+});
