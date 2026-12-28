@@ -594,9 +594,14 @@ describe.each(
   });
 });
 
-it.each([false, true])(
-  'ignores pull speed when only another subject was pulled last (tracking=%s)',
-  (retargets) => {
+it.each([
+  [false, false],
+  [true, false],
+  [false, true],
+  [true, true],
+])(
+  'requires the channel and subject in the latest pull (tracking=%s, empty=%s)',
+  (retargets, empty) => {
     type Pose = { x: number };
     const [a, b] = parts as [Part, Part, ...Part[]];
     const m = mix<Part, Pose>(kit<Pose>({ x: sum() }), { retargets });
@@ -611,7 +616,8 @@ it.each([false, true])(
     const x = new Float64Array(1);
     for (const t of [10, 20, 30]) {
       m.sync(t);
-      m.pull([t === 30 ? b : a], { x });
+      if (empty && t === 30) m.pull([a], {});
+      else m.pull([t === 30 ? b : a], { x });
     }
     ramp.weight = 0;
     m.cue({ from: 'current', patch: keys(100, [{ at: 1, delta: { x: 0 } }]) });

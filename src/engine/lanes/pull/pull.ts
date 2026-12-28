@@ -261,14 +261,7 @@ function pullBatch<I, O>(
         }
         lanes.pulls.flush(lanes);
       }
-      if (
-        live &&
-        !inside &&
-        !mix.projecting &&
-        batch.read > 0 &&
-        columns.length > 0 &&
-        mix.pullAt !== now
-      ) {
+      if (live && !inside && !mix.projecting && (done || batch.read > 0) && mix.pullAt !== now) {
         mix.prevPullAt = mix.pullAt;
         mix.pullAt = now;
       }
