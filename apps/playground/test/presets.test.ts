@@ -11,6 +11,7 @@ import { load } from '@pg/blits/load';
 import { Player } from '@pg/blits/player';
 import { DEFAULT, PRESETS } from '@pg/blits/presets';
 import { type Subject, subjectsOf } from '@pg/blits/stage';
+import { dotsLayout } from '@pg/blits/stages/draw';
 import { describe, expect, it } from 'vitest';
 
 describe.each(PRESETS)('preset $name', ({ comp }) => {
@@ -347,4 +348,21 @@ it('span fit starts the growth pulse at normal dot size', () => {
   expect(p.built.mix.probe(subject).scale).toBe(1);
   p.seek(700);
   expect(p.built.mix.probe(subject).scale).toBeGreaterThan(1);
+});
+
+it('spring retarget: every dot stays on the stage from the first frame', () => {
+  const comp = PRESETS.find((x) => x.name === 'spring retarget')?.comp;
+  if (comp?.stage.kind !== 'dots') throw new Error('no spring retarget');
+  const { stage } = comp;
+  const subjects = subjectsOf(stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: [] });
+  const [w, h] = [800, 400];
+  for (let t = 0; t <= 1000; t += 50) {
+    p.seek(t);
+    for (const { index } of subjects) {
+      const y = dotsLayout(stage, w, h, index).y + (p.columns.offset[index * 2 + 1] as number);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(h);
+    }
+  }
 });
