@@ -80,6 +80,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
   rest, so where the span's budget ran on past it, or its coast fell in that same frame, `played` never settled, nor `done` for a
   span that does not freeze.
+- **A callback that reads a second subject while a first one's `from: 'current'` start is worked out gets its real pose.** It read the
+  second as if the voice left it from rest, and the voice then really left it from that wrong pose.
+
 - **A spring on an `affine` whose x and y scales have both overshot past 0 plays on through a `to` or `push`.** The matrix then reads as a
   half turn, so the spring turned half a revolution on its way to the same target.
 

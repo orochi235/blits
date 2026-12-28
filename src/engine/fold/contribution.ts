@@ -194,7 +194,7 @@ export function contribution<I, O>(
   const provisional =
     voice.spec.from === 'current' &&
     held.base === undefined &&
-    (this.aside || this.folding.has(voice.id));
+    (this.aside || this.folding.get(voice.id)?.has(subject) === true);
   if (history?.inputs && voice.patch.reads !== undefined && !this.projecting)
     recordHost(this, subject, now);
 
@@ -668,12 +668,19 @@ export function baseFor<I, O>(
   const latest = samplesOf(this, subject)[0];
   let folded: Record<string, unknown> | undefined;
   const fold = () => {
-    if (folded !== undefined || this.folding.has(voice.id)) return folded;
-    this.folding.add(voice.id);
+    if (folded !== undefined) return folded;
+    let subjects = this.folding.get(voice.id);
+    if (subjects?.has(subject)) return folded;
+    if (subjects === undefined) {
+      subjects = new Set();
+      this.folding.set(voice.id, subjects);
+    }
+    subjects.add(subject);
     try {
       folded = this.fold(subject, undefined, false, voice.id) as Record<string, unknown>;
     } finally {
-      this.folding.delete(voice.id);
+      subjects.delete(subject);
+      if (subjects.size === 0) this.folding.delete(voice.id);
     }
     return folded;
   };

@@ -1198,8 +1198,11 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** Per callback's read under way, outermost first, the subject whose callback made it. */
   readonly asking: I[] = [];
 
-  /** Voices whose stop 0 is mid-computation, so a fold for one cannot re-enter itself. */
-  readonly folding = new Set<number>();
+  /**
+   * By voice id, the subjects whose stop 0 is mid-computation, so a fold for one cannot re-enter
+   * itself. By subject too: a callback in that fold may read another, whose own stop 0 it can take.
+   */
+  readonly folding = new Map<number, Set<I>>();
 
   linkedLaned = false;
   /**

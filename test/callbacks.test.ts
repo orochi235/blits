@@ -774,6 +774,47 @@ describe('a callback that reads the mix', () => {
       }
     });
 
+  for (const how of ['probe', 'pull', 'project'] as const)
+    it(`by \`${how}\`, of a second subject while a first one’s start is worked out, starts it where a host’s read does`, () => {
+      const seen: number[] = [];
+      same((lanes, reads) => {
+        const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { ...past, lanes });
+        const [first, second] = parts(2) as [Part, Part];
+        const into = { a: new Float64Array(1) };
+        const h = hook(1, () => {
+          if (how === 'probe') seen.push(m.probe(second).a);
+          else if (how === 'project') seen.push(m.project(m.now).probe(second).a);
+          else {
+            m.pull([second], into);
+            seen.push(into.a[0] as number);
+          }
+        });
+        const stops = [
+          { at: 0, delta: { a: 9 } },
+          { at: 1, delta: { a: 0 } },
+        ];
+        // Neither subject was read before, so each leaves from what the other voice gives it now.
+        m.cue({ patch: keys(100, stops), from: 'current' });
+        m.cue({
+          patch: patch(0, () => ({ a: 4 }), { writes: ['a'] }),
+          weight: (s) => {
+            if (s === first) h.call();
+            return 1;
+          },
+        });
+        m.sync(0);
+        h.armed = reads;
+        const out = [m.probe(first).a, m.probe(second).a];
+        m.sync(50);
+        out.push(m.probe(first).a, m.probe(second).a);
+        expect(h.ran).toBe(reads);
+        expect(out).toEqual([8, 8, 6, 6]);
+        return out;
+      });
+      // The callback is told the pose the host reads, too.
+      expect(seen).toEqual([8, 8]);
+    });
+
   it('and throws there leaves nothing of where `from: current` leaves from', () => {
     same((lanes, reads) => {
       const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
