@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Repeated rewinds reclassify pending subject records by their meeting frame, and consumed records can be collected immediately.
+
 - Prepared history uses the latest archived row when paging replaces a record in the same frame.
 
 - Paging keeps the next beat a waiting voice can hear after another mix leaves its transport.

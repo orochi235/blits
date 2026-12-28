@@ -1,7 +1,7 @@
 import type { Subject } from '../../subject/subject.js';
 import type { Cut } from './cut.js';
 import { type Leavings, type Paused, passedPaused } from './leavings.js';
-import { isReference, Store } from './store.js';
+import { Store } from './store.js';
 
 /**
  * The seeks back after the one a record was last put back, written or deleted at, which every
@@ -91,12 +91,12 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
    * Of `went`, those first met after the moment sought. Such a record is kept only for its `target`
    * and `stagger` answers, which last as long as history reaches.
    */
-  private later: Went<I>[] = [];
+  private later: WeakRef<Went<I>>[] = [];
   /**
-   * The rest of `went` under keys that are not objects, which nothing else lets go of: a seek further
-   * back can land before one was met. Those read since are cleared out at each seek back.
+   * The rest of `went`, revisited on a further seek back, which can land before a subject was met.
+   * Both indexes hold weak references so `went` alone owns pending records.
    */
-  private standing: Went<I>[] = [];
+  private standing: WeakRef<Went<I>>[] = [];
   /**
    * The roots, each moment earlier than the next, held weakly: one no record can reach is never
    * read again, and those are cleared out once the list doubles.
@@ -145,7 +145,10 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     const s = this.stamp;
     const standing = this.standing;
     this.standing = [];
-    for (const went of standing) if (this.went.get(went.subject) === went) this.sort(went, cut);
+    for (const ref of standing) {
+      const went = ref.deref();
+      if (went !== undefined && this.went.get(went.subject) === went) this.sort(went, cut, ref);
+    }
     if (left !== null)
       for (const { subject, at, seq } of left.after(cut)) {
         // What a subject had is what it first left with since: any record it has now is from a later life.
@@ -190,11 +193,10 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
   }
 
   /** Lists one of `went` by what its subject had at `cut`, or lets go of it where it had none. */
-  private sort(went: Went<I>, cut: Cut): void {
+  private sort(went: Went<I>, cut: Cut, ref?: WeakRef<Went<I>>): void {
     const { subject, held } = went;
-    if (!(held.metSeq > cut.seq)) {
-      if (!isReference(subject)) this.standing.push(went);
-    } else if (held.reaches && this.outlasts(held)) this.later.push(went);
+    if (!(held.metSeq > cut.seq)) this.standing.push(ref ?? new WeakRef(went));
+    else if (held.reaches && this.outlasts(held)) this.later.push(ref ?? new WeakRef(went));
     else this.went.delete(subject);
   }
 
@@ -206,11 +208,12 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     const later = this.later;
     if (later.length === 0) return false;
     let kept = 0;
-    for (const e of later) {
-      const held = this.went.get(e.subject) === e;
+    for (const ref of later) {
+      const e = ref.deref();
+      if (e === undefined || this.went.get(e.subject) !== e) continue;
       const past = !(e.at >= reach) || passedPaused(paused, e.at, e.seq);
-      if (held && !past) later[kept++] = e;
-      else if (held) this.went.delete(e.subject);
+      if (past) this.went.delete(e.subject);
+      else later[kept++] = ref;
     }
     later.length = kept;
     return kept > 0;

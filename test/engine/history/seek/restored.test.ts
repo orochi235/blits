@@ -444,3 +444,46 @@ describe('records a seek takes back that nothing asks for again', () => {
     expect(asked).toBe(before);
   });
 });
+
+it.each([{}, 'a'])('reclassifies a pending record for %j on the next rewind', (subject) => {
+  for (const reaches of [false, true]) {
+    const records = new Restored<object | string>(
+      new Store(),
+      (_key, held) => held,
+      (held) => held,
+      () => true,
+    );
+    const left = new Leavings<object | string>();
+    const held = wholeRecord(null, reaches, undefined);
+    held.metSeq = 2;
+    left.push({ subject, at: 40, seq: 4, sync: true, held, ramp: null, parted: null });
+    records.back(30, { seq: 3, strict: false }, left);
+    expect(records.back(10, { seq: 1, strict: false }, null)).toBe(reaches);
+    if (reaches) expect(records.expire(41)).toBe(false);
+    expect(records.get(subject)).toBeUndefined();
+  }
+});
+
+it('releases a consumed pending value-key record without another rewind', async () => {
+  const records = new Restored<string>(
+    new Store(),
+    (_key, held) => held,
+    () => undefined,
+    () => true,
+  );
+  const consumed = () => {
+    const left = new Leavings<string>();
+    const held = wholeRecord(null, true, {});
+    held.metSeq = 1;
+    left.push({ subject: 'a', at: 40, seq: 4, sync: true, held, ramp: null, parted: null });
+    records.back(30, { seq: 3, strict: false }, left);
+    records.delete('a');
+    return new WeakRef(held);
+  };
+  const old = consumed();
+  for (let i = 0; i < 3; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    globalThis.gc?.();
+  }
+  expect(old.deref()).toBeUndefined();
+});
