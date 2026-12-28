@@ -22,8 +22,8 @@ fn blits_keys_ease(at: u32, a: f32, b: f32, p: f32) -> f32 {
 }
 
 fn blits_keys_locate(s: u32, stride: u32, n: u32, p: f32) -> u32 {
-  if (p <= values[s]) { return 0u; }
   if (p >= values[s + (n - 1u) * stride]) { return n; }
+  if (p <= values[s]) { return 0u; }
   var lo = 1u;
   var hi = n - 1u;
   while (lo < hi) {

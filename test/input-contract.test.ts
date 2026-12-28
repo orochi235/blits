@@ -22,6 +22,7 @@ import {
   norm,
   overlay,
   patch,
+  quat,
   remapLength,
   scale,
   slew,
@@ -637,4 +638,24 @@ it('refuses new subscriptions on a dropped mix', () => {
   expect(() => m.onWake(() => {})).toThrow(/dropped from its transport/);
   expect(offSeek).not.toThrow();
   expect(offWake).not.toThrow();
+});
+
+it('refuses a handle on a stop that does not key its channel', () => {
+  expect(() =>
+    keys<unknown, { p: number[]; alpha: number }>(100, [
+      { at: 0, delta: { p: [0, 0] } },
+      { at: 0.5, delta: { alpha: 0.5 }, handles: { p: { out: [0, 5] } } },
+      { at: 1, delta: { p: [1, 1] } },
+    ]),
+  ).toThrow(/stops\[1\].*p/);
+});
+
+it('refuses handles on a quaternion channel at cue', () => {
+  type Pose = { q: number[] };
+  const m = mix<Part, Pose>(kit<Pose>({ q: quat() }));
+  const p = keys<Part, Pose>(100, [
+    { at: 0, delta: { q: [0, 0, 0, 1] }, handles: { q: { out: [0, 1, 0, 0] } } },
+    { at: 1, delta: { q: [0, 0, 1, 0] } },
+  ]);
+  expect(() => m.cue({ patch: p })).toThrow(/handles for "q".*plain path/);
 });

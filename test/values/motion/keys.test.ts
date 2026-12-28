@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
@@ -6,7 +7,7 @@ import { mixHex } from '../../../src/values/color/color.js';
 import { quat } from '../../../src/values/geometry/rotation.js';
 import { curve } from '../../../src/values/motion/easing/easing.js';
 import { wave } from '../../../src/values/motion/easing/wave.js';
-import { evalKeys, keys, patch } from '../../../src/values/motion/patch.js';
+import { builtOf, evalKeys, keys, patch, readKeys } from '../../../src/values/motion/patch.js';
 
 interface Pose {
   a: number;
@@ -57,8 +58,8 @@ function reference(
     held.sort((x, y) => x.at - y.at);
     const first = held[0] as (typeof held)[number];
     const last = held[held.length - 1] as (typeof held)[number];
-    if (ph <= first.at) out[channel] = first.value;
-    else if (ph >= last.at) out[channel] = last.value;
+    if (ph >= last.at) out[channel] = last.value;
+    else if (ph <= first.at) out[channel] = first.value;
     else
       for (let i = 0; i < held.length - 1; i++) {
         const x = held[i] as (typeof held)[number];
@@ -884,9 +885,11 @@ it('takes options a class gives as methods, on the patch and on a copy alike', (
     { at: 0, delta: { x: 0, y: 0 } },
     { at: 1, delta: { x: 100, y: 100 } },
   ];
-  const p = keys<null, P>(100, stops, new Options());
+  const options = new Options();
+  const p = keys<null, P>(100, stops, options);
+  options.wait = 0;
   for (const made of [p, { ...p }]) {
-    expect(made.at(0.4, null, {} as never)).toEqual({ x: 0, y: 100 });
+    expect(made.at(0.6, null, {} as never)).toEqual({ x: 0, y: 100 });
     expect(made.at(0.8, null, {} as never)).toEqual({ x: 50, y: 100 });
   }
 });
@@ -948,4 +951,217 @@ describe('a rotation retargeted while it turns', () => {
       expect(x * side).toBeCloseTo(to[i] as number, 9);
     });
   });
+});
+
+it('keeps a function patch’s writes when the caller reuses the array', () => {
+  const writes: ('x' | 'y')[] = ['x'];
+  const p = patch<null, { x: number; y: number }>(100, () => ({ x: 1 }), { writes });
+  writes[0] = 'y';
+  expect(p.writes).toEqual(['x']);
+});
+
+it('returns the complete destination when a standalone array reaches eased progress one', () => {
+  for (const [a, b] of [
+    [[0], [10, 20]],
+    [[10, 20], [0]],
+  ] as const) {
+    const p = keys<null, { x: readonly number[] }>(100, [
+      { at: 0, delta: { x: a } },
+      { at: 1, delta: { x: b }, ease: { steps: 1, jump: 'start' } },
+    ]);
+    expect(p.at(0.5, null, {} as never).x).toEqual(b);
+  }
+});
+
+it.each([undefined, 'path'] as const)(
+  'holds the last of coincident terminal stops with pace %s',
+  (pace) => {
+    const p = keys<null, { x: number; v: number[] }>(
+      100,
+      [
+        { at: 0, delta: {} },
+        { at: 1, delta: { x: 10, v: [10, 0] } },
+        { at: 1, delta: { x: 20, v: [20, 0] } },
+      ],
+      { pace },
+    );
+    expect(p.at(0.999, null, {} as never)).toEqual({ x: 10, v: [10, 0] });
+    expect(p.at(1, null, {} as never)).toEqual({ x: 20, v: [20, 0] });
+  },
+);
+
+it('reads and binds class-backed patch options on originals and copies', () => {
+  class FunctionOptions {
+    readonly writes = ['x'] as const;
+    #initial = 4;
+    state() {
+      return this.#initial;
+    }
+  }
+  const p = patch<null, { x: number }, number>(100, () => ({ x: 1 }), new FunctionOptions());
+  for (const made of [p, { ...p }]) expect(made.state?.(null)).toBe(4);
+
+  class Handle {
+    #out = [0, 10];
+    get out() {
+      return this.#out;
+    }
+  }
+  class Face {
+    #channel = 'r' as const;
+    get channel() {
+      return this.#channel;
+    }
+    get along() {
+      return 'v' as const;
+    }
+  }
+  class Ease {
+    #linear = [0, 0, 1];
+    get linear() {
+      return this.#linear;
+    }
+  }
+  const stops = [
+    { at: 0, delta: { v: [0, 0] }, handles: { v: new Handle() } },
+    { at: 1, delta: { v: [10, 0] } },
+  ];
+  const options = { face: new Face(), ease: new Ease() };
+  const q = keys<null, { v: number[]; r: number }>(100, stops, options);
+  for (const made of [q, { ...q }]) {
+    expect(made.at(0.25, null, {} as never).v).toEqual([0, 0]);
+    const sample = made.at(0.75, null, {} as never);
+    expect(sample.v).toEqual([5, 3.75]);
+    expect(sample.r).toBeTypeOf('number');
+  }
+});
+
+it.each([true, false])(
+  'holds coincident terminal stops through freeze and seek with lanes %s',
+  (lanes) => {
+    const s = { id: 1 };
+    const m = mix<typeof s, { x: number; p: number[] }>(
+      { x: sum(), p: vec(2, sum()) },
+      { lanes, history: { ms: 1000, tape } },
+    );
+    m.sync(0);
+    m.cue({
+      loop: false,
+      freeze: 'after',
+      patch: keys(100, [
+        { at: 0, delta: {} },
+        { at: 1, delta: { x: 10, p: [10, 0] } },
+        { at: 1, delta: { x: 20, p: [20, 0] } },
+      ]),
+    });
+    m.sync(99);
+    expect(m.probe(s)).toEqual({ x: 10, p: [10, 0] });
+    m.sync(100);
+    expect(m.probe(s)).toEqual({ x: 20, p: [20, 0] });
+    m.sync(120);
+    expect(m.probe(s)).toEqual({ x: 20, p: [20, 0] });
+    m.seek(99);
+    expect(m.probe(s)).toEqual({ x: 10, p: [10, 0] });
+  },
+);
+
+it.each(['step', 'jump'] as const)('leaves a retarget unbent through a %s lerp', (kind) => {
+  const subject = { id: 1 };
+  type P = { x?: number };
+  const m = mix<typeof subject, P>({ x: last<number>() });
+  m.cue({
+    role: 'mode',
+    patch: patch<typeof subject, P>(0, () => ({ x: m.now === 0 ? 0 : 1 }), { writes: ['x'] }),
+  });
+  for (const t of [0, 16]) {
+    m.sync(t);
+    m.probe(subject);
+  }
+  m.cue({
+    role: 'mode',
+    from: 'current',
+    patch: keys<typeof subject, P>(100, [{ at: 1, delta: { x: 0 } }], {
+      lerpBy:
+        kind === 'jump' ? () => (a: number, b: number, u: number) => (u === 0 ? a : b) : undefined,
+    }),
+  });
+  m.sync(32);
+  expect(m.probe(subject).x).toBe(kind === 'step' ? 1 : 0);
+});
+
+it('copies enumerable symbol metadata in stop values', () => {
+  const token = Symbol('theme');
+  const p = keys(100, [{ at: 0, delta: { paint: { fill: 'red', [token]: 'accent' } } }]);
+  expect(p.at(0, {}, undefined as never)).toEqual({ paint: { fill: 'red', [token]: 'accent' } });
+});
+
+it('omits undefined stops from the patch writes', () => {
+  const p = keys(100, [{ at: 0, delta: { x: 1, angle: undefined } }]);
+  expect(p.writes).toEqual(['x']);
+});
+
+it('passes nullable stops to a channel lerp', () => {
+  type Pose = { label: string | null; optional?: number; opaque: unknown };
+  const lerps: import('../../../src/types.js').KeyLerps<Pose> = {
+    label: (a, b, u) => {
+      expectTypeOf(a).toEqualTypeOf<string | null>();
+      return u < 0.5 ? a : b;
+    },
+    optional: (a) => {
+      expectTypeOf(a).toEqualTypeOf<number>();
+      return a;
+    },
+    opaque: (a) => {
+      expectTypeOf(a).toEqualTypeOf<never>();
+      return a;
+    },
+  };
+  const p = keys<unknown, Pose>(
+    100,
+    [
+      { at: 0, delta: { label: null } },
+      { at: 1, delta: { label: 'ready' } },
+    ],
+    { lerpBy: (channel) => lerps[channel] },
+  );
+  expect(p.at(0.25, {}, undefined as never)).toEqual({ label: null });
+});
+
+it('keeps its authored bytes when a patch carries the same stops into a copy', () => {
+  type Pose = { bytes?: Uint8Array };
+  const p = keys<object, Pose>(100, [{ at: 0, delta: { bytes: new Uint8Array([1]) } }]);
+  const bytes = p.keys?.[0]?.delta.bytes;
+  if (bytes === undefined) throw new Error('missing stop');
+  bytes[0] = 9;
+  for (const copy of [{ ...p }, { ...p, duration: 200 }]) {
+    expect(copy.at(0, {}, undefined as never).bytes?.[0]).toBe(1);
+    const subject = {};
+    const m = mix<object, Pose>(kit<Pose>({ bytes: last<Uint8Array>() }));
+    m.sync(0);
+    m.cue({ patch: copy });
+    expect(m.probe(subject)?.bytes?.[0]).toBe(1);
+  }
+  const replaced = { ...p, keys: [{ at: 0, delta: { bytes } }] };
+  expect(replaced.at(0, {}, undefined as never).bytes?.[0]).toBe(9);
+});
+
+it('bends a retarget whose lerp reuses its result', () => {
+  const result = [0, 0];
+  const p = keys<unknown, { p: number[] }>(
+    100,
+    [
+      { at: 0, delta: { p: [0, 0] } },
+      { at: 1, delta: { p: [10, 20] } },
+    ],
+    {
+      lerpBy: () => (a: number[], b: number[], u: number) => {
+        result[0] = (a[0] as number) + ((b[0] as number) - (a[0] as number)) * u;
+        result[1] = (a[1] as number) + ((b[1] as number) - (a[1] as number)) * u;
+        return result;
+      },
+    },
+  );
+  const read = readKeys(builtOf(p), 0.5, {}, { p: [0, 0] }, undefined, { p: [0.1, 0.2] });
+  expect((read.p as number[])[0]).toBeCloseTo(5, 8);
+  expect((read.p as number[])[1]).toBeCloseTo(10, 8);
 });

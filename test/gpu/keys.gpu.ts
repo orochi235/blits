@@ -30,6 +30,7 @@ type Cue = {
   opts?: KeysOptions<P>;
   weight?: number;
   loop?: boolean;
+  freeze?: 'after';
   role?: string;
 };
 
@@ -44,6 +45,7 @@ const make = (cues: Cue[], engine: typeof mixer, subjects: C[]) => {
       subjects,
       weight: c.weight ?? 1,
       loop: c.loop ?? true,
+      freeze: c.freeze,
       ...(c.role === undefined ? {} : { role: c.role }),
     });
   return m;
@@ -354,3 +356,16 @@ test('GPU keys stay below a jump when the eased fraction rounds up', async (devi
     m.close();
   }
 });
+
+test('keys: coincident terminal stops hold the last value', (d) =>
+  agree(d, [
+    {
+      loop: false,
+      freeze: 'after',
+      stops: [
+        { at: 0, delta: { s: 0, m: 1, a: 0 } },
+        { at: 1, delta: { x: 1, p: [1, 0, 0] } },
+        { at: 1, delta: { x: 2, p: [2, 0, 0] } },
+      ],
+    },
+  ]));

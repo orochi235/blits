@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- A nullable keyframe channel’s `lerpBy` callback receives and may return null.
+
 - `vec([...])` rejects widthless array replacements, which were laid out as a single number. Use `vec(n, last<number>())` as the member.
 
 - Nonnumeric means require a `lerp` callback. The numeric fallback produced invalid values for objects and strings.
@@ -89,6 +91,26 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Keyframe pacing preserves quaternion, angle and other nonlinear channel interpolation. Handles require a channel that can travel a plain path.
+
+- Keyframe retargets and headings honor lerps that reuse their arrays or probe another subject.
+
+- Keyframe reads release their interpolation scratch with the mix that owns it.
+
+- Copies of a keyframe patch keep the authored stops and channel options, even after its exposed buffers or original options are edited.
+
+- Optional keyframe fields that are undefined at every stop no longer add channels to a patch.
+
+- Keyframe values keep enumerable symbol fields when copied.
+
+- `keys` refuses a handle whose stop gives no value for its channel.
+
+- Paced Bézier paths maintain their distance speed through stationary endpoints and cusps.
+- Retargets preserve replacement steps, packed hex colors and lerps that jump at departure.
+- Function patches bind options methods to their original receiver, and keys preserve class-backed easing, handles and facing settings.
+- Tracks with coincident terminal keyframes hold the last authored value at the end.
+- Standalone array keyframes return the whole endpoint when their easing reaches it.
+- Function patches keep their own copy of the declared writes.
 - Keep the previous host mapping and history when a sync fails before committing a frame, and anchor a startup rate only on success.
 
 - Make future clock queries include outstanding replay pauses and preserve those pauses across host rebases.

@@ -1,5 +1,6 @@
-import { type LerpInto, lerpNumber } from '../../engine/fold/channels.js';
+import { type LerpInto, lerpIsDiscrete, lerpNumber } from '../../engine/fold/channels.js';
 import { type KeyPath, pathFrom, pathStart } from './key-path.js';
+import { lerpSample } from './key-sample.js';
 import { stopAt } from './key-segment.js';
 import type { Track } from './patch.js';
 
@@ -40,21 +41,40 @@ function startDerivative(
       return a.map((x, i) => (typeof x === 'number' && typeof b[i] === 'number' ? b[i] - x : 0));
     return null;
   }
-  const at =
-    into !== undefined
-      ? (u: number) => into(undefined, a, b, u)
-      : (u: number) => (by as Lerp)(a as never, b as never, u);
+  const at = (u: number) => lerpSample(by, into, a, b, u);
   const start = at(0);
+  const near = at(STEP / 1000);
   const first = at(STEP);
   const second = at(2 * STEP);
-  if (typeof start === 'number' && typeof first === 'number' && typeof second === 'number')
-    return derivative(start, first, second);
-  if (Array.isArray(start) && Array.isArray(first) && Array.isArray(second))
-    return start.map((x, i) =>
-      typeof x === 'number' && typeof first[i] === 'number' && typeof second[i] === 'number'
-        ? derivative(x, first[i], second[i])
-        : Number.NaN,
-    );
+  const middle = [at(0.25), at(0.5), at(0.75)];
+  const axis = (v: unknown, i: number): unknown => (Array.isArray(v) ? v[i] : v);
+  const slope = (i: number) => {
+    if (by !== undefined && lerpIsDiscrete(by, i)) return Number.NaN;
+    const x = axis(start, i);
+    const n = axis(near, i);
+    const y = axis(first, i);
+    const z = axis(second, i);
+    if (
+      typeof x !== 'number' ||
+      typeof n !== 'number' ||
+      typeof y !== 'number' ||
+      typeof z !== 'number'
+    )
+      return Number.NaN;
+    // A displacement at the nearer sample should shrink with the sampling distance.
+    const noise = Number.EPSILON * 8 * Math.max(Math.abs(x), Math.abs(n), Math.abs(y));
+    if (Math.abs(n - x) > 0.0012 * Math.abs(y - x) + noise) return Number.NaN;
+    const from = axis(a, i);
+    const to = axis(b, i);
+    if (
+      from !== to &&
+      [x, n, y, z, ...middle.map((v) => axis(v, i))].every((v) => v === from || v === to)
+    )
+      return Number.NaN;
+    return derivative(x, y, z);
+  };
+  if (typeof start === 'number') return slope(0);
+  if (Array.isArray(start)) return start.map((_, i) => slope(i));
   return null;
 }
 
