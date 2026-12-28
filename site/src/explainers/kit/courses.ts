@@ -87,21 +87,37 @@ export function coursesOver<I, O, C>(
       out.channel = best.channel;
       out.values = best.values;
     } else {
-      const paints = (c: keyof O & string, j: number) =>
-        voice.spec.patch.writes.includes(c) && colors[i]?.[j]?.some((v) => v !== undefined);
-      const varying = tinted.findIndex(
-        (c, j) => paints(c, j) && new Set(colors[i]?.[j]?.filter((v) => v !== undefined)).size > 1,
-      );
-      const j = varying < 0 ? tinted.findIndex(paints) : varying;
-      const tint = colors[i]?.[j];
+      let best = -1;
+      let most = -1;
+      tinted.forEach((channel, j) => {
+        const samples = colors[i]?.[j];
+        if (!samples || !voice.spec.patch.writes.includes(channel)) return;
+        let paints = false;
+        let changes = 0;
+        let previous = 'transparent';
+        for (let k = 0; k < samples.length; k++) {
+          const sample = samples[k];
+          if (sample !== undefined) paints = true;
+          const shown = bandColor(sample);
+          if (k > 0 && shown !== previous) changes++;
+          previous = shown;
+        }
+        if (paints && changes > most) {
+          most = changes;
+          best = j;
+        }
+      });
+      const tint = colors[i]?.[best];
       if (tint) {
-        out.channel = tinted[j];
-        out.colors = tint.map((v) => v ?? 'transparent');
+        out.channel = tinted[best];
+        out.colors = tint.map(bandColor);
       }
     }
     return out;
   });
 }
+
+const bandColor = (sample: string | undefined): string => sample ?? 'transparent';
 
 /**
  * The timeline's tracks for a run: one per voice, from its course over the run, where voices sharing

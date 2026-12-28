@@ -1444,6 +1444,45 @@ it('samples a separate host and keeps other tracks when a voice is muted', () =>
   }
 });
 
+it.each(['late-changing', 'on-off'] as const)(
+  'prefers the visible color changes in a %s voice',
+  (kind) => {
+    type Painted = { base?: number[]; highlight?: number[] };
+    const red = [1, 0, 0, 1];
+    const blue = [0.5, 0, 0, 1];
+    const painted: Scene<string, Painted, object> = {
+      kit: kit({ base: color(last()), highlight: color(last()) }),
+      subjects: () => ['s'],
+      voices: () => [
+        {
+          name: 'colors',
+          color: 'v1',
+          spec: {
+            start: kind === 'late-changing' ? 100 : 0,
+            loop: true,
+            patch: patch<string, Painted>(
+              100,
+              (phase) => ({
+                base: blue,
+                ...(kind === 'on-off'
+                  ? phase < 0.5
+                    ? { highlight: red }
+                    : {}
+                  : { highlight: phase < 0.5 ? red : blue }),
+              }),
+              { writes: ['base', 'highlight'] },
+            ),
+          },
+        },
+      ],
+      ledger: { subject: () => 's', channels: ['base', 'highlight'] },
+    };
+    const [course] = coursesOver(painted, {}, 300, 'visible color changes');
+    expect(course?.channel).toBe('highlight');
+    expect(course?.colors).toContain('transparent');
+  },
+);
+
 it('draws a color band through the end of a score that pauses in live playback', () => {
   type Painted = { fill: number[] };
   const run: Scene<string, Painted, object> = {
