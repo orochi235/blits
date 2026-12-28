@@ -111,16 +111,6 @@ describe('a clock held elsewhere', () => {
     }
   });
 
-  it('bounds a long moving replay log without changing the next host-time step', () => {
-    const p = player();
-    for (let at = 100; at <= 40_000; at += 100) p.sync(at);
-    const { ops } = p as unknown as { ops: { now: number }[] };
-    expect(ops.length).toBeLessThan(250);
-    p.rebuild();
-    expect(p.t).toBe(40_000);
-    p.sync(40_050);
-    expect(p.t).toBe(40_050);
-  });
 
   it('moves the score where the hold seeks, and plays on from there once freed', () => {
     const p = player();

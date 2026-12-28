@@ -908,6 +908,10 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 
 ## Playground
 
+Replay retains each advancing frame on the current branch. A seek to the end of a
+compacted prefix cannot reproduce the intermediate inputs and frame gaps that a stateful
+patch saw during playback.
+
 The Events panel converts between host milliseconds and the booker’s own clock at the
 subscription boundary. The engine estimates a clock offset in host units, and the panel
 reports bookings and jumps in the configured clock’s units.

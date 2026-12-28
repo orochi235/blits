@@ -5,7 +5,7 @@ import { EventLog } from './events';
 import { movedElsewhere } from './follow';
 import { COLOR_AXES, type Mixed } from './kit';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
-import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
+import { type Act, coalesceHold, type Op, prefixThrough } from './playerOps';
 import type { Subject } from './stage';
 import { Staging } from './staging';
 import { noteClock } from './timingClock';
@@ -481,17 +481,7 @@ export class Player {
   }
 
   private remember(op: Act, held = false): void {
-    const { now, rate, ramping, history } = this.built.transport;
-    this.ops.push({
-      ...op,
-      now,
-      host: this.lastHost,
-      rateAfter: rate,
-      rampAfter: ramping,
-      held: held ? true : undefined,
-    });
-    const cutoff = now - Math.max(WINDOW, history?.ms ?? 0);
-    foldHistory(this.ops, cutoff);
+    this.ops.push({ ...op, now: this.built.transport.now, held: held ? true : undefined });
   }
 
   /** Reads the frame the transport stands at into the columns, the events and the plots. */
@@ -586,7 +576,7 @@ export class Player {
         if (kept[i]?.kind !== 'sync') kept.splice(i, 1);
     }
     this.built = this.fresh();
-    for (const { now: _, host: __, rateAfter: ___, rampAfter: ____, held: _____, ...op } of kept)
+    for (const { now: _, held: __, ...op } of kept)
       this.apply(op, true);
     if (this.ops.length === 0) this.apply({ kind: 'sync', at: 0 });
     if (this.built.transport.now < t) this.apply({ kind: 'seek', to: t });
