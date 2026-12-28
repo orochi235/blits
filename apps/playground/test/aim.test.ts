@@ -60,3 +60,13 @@ it.each<Motion>([
   expect(aim.error).toBeNull();
   expect(aim.values).toHaveLength(subjects.length);
 });
+
+it('captures reusable vector results at each subject', () => {
+  const aim = aimOf(
+    TWEEN,
+    scopeOf([]),
+    subjects,
+    '(() => { const goal = [0, 0]; return s => { goal[0] = s.col; return goal; }; })()',
+  );
+  expect(aim.values).toEqual(subjects.map((s) => [s.col, 0]));
+});

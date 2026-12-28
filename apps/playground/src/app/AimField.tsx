@@ -36,7 +36,8 @@ export function aimOf(
     const out = r.fn(subject);
     const why = out === undefined ? null : refuse(out);
     wrong ??= why;
-    return why === null ? (out as Value | undefined) : undefined;
+    if (why !== null) return undefined;
+    return Array.isArray(out) ? [...out] : (out as Value | undefined);
   });
   return {
     error: wrong ? `${key} ${wrong}` : r.faults.first,
