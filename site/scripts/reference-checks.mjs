@@ -29,11 +29,12 @@ export async function referenceChecks(browser, root, viewport) {
       await route.fulfill({
         contentType: 'text/javascript',
         body: `
+          const broken = ${imports === 2 || imports === 4};
           export async function options() {}
           export async function debouncedSearch(q) {
-            if (q === 'index error') throw new Error('index');
+            if (broken && q === 'index error') throw new Error('index');
             return { results: [{ async data() {
-              if (q === 'result error') throw new Error('result');
+              if (broken && q === 'result error') throw new Error('result');
               if (q.startsWith('wait')) await new Promise((resolve) => { window.finishSearch = resolve; });
               return { url: '#example', meta: { title: q }, excerpt: 'Example' };
             }}] };
@@ -49,8 +50,8 @@ export async function referenceChecks(browser, root, viewport) {
     const unavailable = results.getByText('Search is unavailable. Try again.');
     await input.fill('offline');
     await unavailable.waitFor();
-    await input.fill('retry');
-    await results.getByRole('link', { name: 'retry' }).waitFor();
+    await input.click();
+    await results.getByRole('link', { name: 'offline' }).waitFor();
     const field = await input.boundingBox();
     const popup = await results.boundingBox();
     assert.ok(
@@ -65,11 +66,14 @@ export async function referenceChecks(browser, root, viewport) {
     await results.waitFor({ state: 'hidden' });
 
     for (const bad of ['index error', 'result error']) {
+      if (bad === 'result error') await page.reload();
       await input.fill('good');
       await results.getByRole('link', { name: 'good' }).waitFor();
       await input.fill(bad);
       await unavailable.waitFor();
       assert.equal(await result.count(), 0);
+      await input.click();
+      await results.getByRole('link', { name: bad }).waitFor();
     }
     for (const [name, dismiss] of [
       ['clear', () => input.fill('')],

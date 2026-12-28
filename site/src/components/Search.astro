@@ -56,6 +56,17 @@
   const note = (message: string) => show(`<p class="note">${message}</p>`, message);
   const unavailable = 'Search is unavailable. Try again.';
 
+  const fail = (request: number, pagefindFailed = false) => {
+    if (request !== revision) return;
+    query = '';
+    if (pagefindFailed) {
+      // Pagefind can retain failed asset requests for the lifetime of the module.
+      loading = undefined;
+      attempt++;
+    }
+    note(unavailable);
+  };
+
   const run = async () => {
     const q = input?.value.trim() ?? '';
     if (q === query) return;
@@ -70,7 +81,7 @@
     const pagefind = await load();
     if (request !== revision) return;
     if (pagefind === null) {
-      note(unavailable);
+      fail(request);
       return;
     }
     try {
@@ -101,7 +112,7 @@
       out.hidden = false;
       if (status) status.textContent = `${count} search ${count === 1 ? 'result' : 'results'} shown.`;
     } catch {
-      if (request === revision) note(unavailable);
+      fail(request, true);
     }
   };
   input?.addEventListener('input', run);
