@@ -343,7 +343,8 @@ it('keeps the selector state when blend member records rebuild', () => {
   const m = mix<Part, Pose>(K, { lanes: false });
   const a = { id: 'a' };
   const by: Signal<Part> = (_, setting) => ++setting.keep(by, () => ({ n: 0 })).n / 10;
-  const finite = (v: number) => patch<Part, Pose>(1000, () => ({ crawl: v }), { writes: ['crawl'] });
+  const finite = (v: number) =>
+    patch<Part, Pose>(1000, () => ({ crawl: v }), { writes: ['crawl'] });
   const [first, second] = m.blend([finite(0), finite(10)], by);
   m.sync(0);
   expect(m.probe(a).crawl).toBeCloseTo(1);
@@ -360,10 +361,13 @@ it('carries projected selector progress past the member that sampled it', () => 
   const m = mix<Part, Pose>(K, { lanes: false });
   const a = { id: 'a' };
   const by: Signal<Part> = (_, setting) => ++setting.keep(by, () => ({ n: 0 })).n / 10;
-  m.blend([
-    patch<Part, Pose>(50, () => ({ crawl: 0 }), { writes: ['crawl'] }),
-    patch<Part, Pose>(100, () => ({ crawl: 10 }), { writes: ['crawl'] }),
-  ], by);
+  m.blend(
+    [
+      patch<Part, Pose>(50, () => ({ crawl: 0 }), { writes: ['crawl'] }),
+      patch<Part, Pose>(100, () => ({ crawl: 10 }), { writes: ['crawl'] }),
+    ],
+    by,
+  );
   m.sync(0);
   expect(m.probe(a).crawl).toBeCloseTo(1);
   m.announce('mid', { at: 25 });

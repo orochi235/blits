@@ -151,7 +151,9 @@ export function hold(t: Transport): Hold {
     lineAt,
     deadline(at, line, timestamp) {
       if (at <= line || Number.isNaN(t.last)) return timestamp;
-      return rate === 0 ? Number.POSITIVE_INFINITY : Math.max(timestamp, t.hostLast + (at - t.last) / rate);
+      return rate === 0
+        ? Number.POSITIVE_INFINITY
+        : Math.max(timestamp, t.hostLast + (at - t.last) / rate);
     },
     free: () => handle.free(),
   };

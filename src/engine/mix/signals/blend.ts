@@ -261,8 +261,7 @@ export function blended<I, O>(
     k = of.by(subject, new SelectorSetting(timestamp, dt, from));
   } finally {
     const added = reading.kept - kept;
-    if (added !== 0 || of.hasKeeps)
-      keeps = this.shareKept(of, voice, subject, held, added, keeps);
+    if (added !== 0 || of.hasKeeps) keeps = this.shareKept(of, voice, subject, held, added, keeps);
   }
   if (slot < 0) {
     of.frame = frame;
@@ -305,7 +304,9 @@ export function blendedAhead<I, O>(
     cell === undefined
       ? setting.dt
       : cell.frame === mix.frame
-        ? cell.capping ? mix.capped(cell.gap) : cell.gap
+        ? cell.capping
+          ? mix.capped(cell.gap)
+          : cell.gap
         : mix.capped(Math.max(0, timestamp - cell.timestamp));
   return shareOf(of.by(subject, new SelectorSetting(timestamp, dt, setting)), i, of.stops);
 }
@@ -328,11 +329,14 @@ function selectorOwner<I, O>(of: Blend<I, O>, owner: object): boolean {
 }
 
 function putKeeps(held: Subject<unknown>, entries: SelectorKeeps): void {
-  const kept = (held.kept ??= new Map());
+  const kept = held.kept ?? new Map<object, unknown>();
+  held.kept = kept;
   for (const [owner, { state, span }] of entries) {
     if (!kept.has(owner) || kept.get(owner) !== state) kept.set(owner, state);
-    if (span > 0) (held.keepSpans ??= new Map()).set(owner, span);
-    else held.keepSpans?.delete(owner);
+    if (span > 0) {
+      held.keepSpans ??= new Map();
+      held.keepSpans.set(owner, span);
+    } else held.keepSpans?.delete(owner);
   }
 }
 

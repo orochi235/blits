@@ -509,7 +509,7 @@ export class Places<I> extends Grid {
     };
     const view = Object.create(this) as Places<I>;
     view.at = at;
-    view.holderAt = (i) => hidden.has(i) ? undefined : (holders.get(i) ?? this.holderAt(i));
+    view.holderAt = (i) => (hidden.has(i) ? undefined : (holders.get(i) ?? this.holderAt(i)));
     view.changes = undefined;
     return view;
   }

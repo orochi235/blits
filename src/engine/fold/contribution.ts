@@ -6,8 +6,8 @@ import { ownTime, remapSlope, sourceOf, sourcePhase } from '../../values/motion/
 import { type Built, readKeys } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
 import { apart, copyState, recordHost, recordInput, remember } from '../history/history.js';
-import { trackedRead } from '../lanes/off.js';
 import { moved } from '../lanes/keys/moved.js';
+import { trackedRead } from '../lanes/off.js';
 import type { Sample } from '../lanes/pull/trail.js';
 import { copySample } from '../mix/debug/clone.js';
 import { stateful } from '../mix/hosts.js';

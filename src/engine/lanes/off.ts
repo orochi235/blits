@@ -154,9 +154,11 @@ export function trackedRead<I, O>(
   slot: number,
 ): boolean {
   const subject = lanes.numbers.subject(slot);
-  return subject !== absent &&
+  return (
+    subject !== absent &&
     voice.subjects.get(subject) === held &&
-    !(Object.is(held.weight, 0) && unbanded(held.bands));
+    !(Object.is(held.weight, 0) && unbanded(held.bands))
+  );
 }
 
 function unbanded(bands: Uint8Array | null): boolean {
