@@ -162,9 +162,10 @@ export function CatchUp() {
         <>
           Each subject counts the seconds its <code>step</code> has been handed, and its dial shows
           the count: one turn is 6 s. B goes unprobed in the shaded stretch, so its hand holds
-          still; the next probe hands it the whole gap in one step, and the hand jumps by as much as
-          it missed. Set a grid and every hand ticks once a cell: each step is handed a whole cell,
-          or nothing on a frame whose rounded time has not moved.
+          still. Each probe hands the step the time since that subject's previous probe. With a
+          grid, both probe times round down to their cells. A regularly probed hand ticks as the
+          cell changes. When B returns, it can jump several cells or stay put if it returns in the
+          same cell.
         </>
       }
       draw={(ctx, frame, size, ink, cfg) => {
