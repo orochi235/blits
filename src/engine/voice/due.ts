@@ -1,6 +1,7 @@
 import { byId } from '../history/sorted.js';
 import type { Mixer } from '../mix/mixer.js';
 import { ended, heldBy, riseEnd } from '../time/clock.js';
+import { timeRounding } from '../trace/trace-time.js';
 import type { Ref } from './ref.js';
 import type { Voice } from './voice.js';
 
@@ -286,9 +287,19 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
     // `endsAt` says when its clock next reads its edge, which one put past it may never do: a handle
     // can seek it there and ramp it on from rest.
     const now = mix.sampled;
-    if (voice.spent(voice.elapsedAt(now), voice.directionAt(now) < 0))
-      return Number.NEGATIVE_INFINITY;
-    due = Math.min(due, voice.endsAt());
+    const back = voice.directionAt(now) < 0;
+    if (voice.spent(voice.elapsedAt(now), back)) return Number.NEGATIVE_INFINITY;
+    const edge = voice.edge(back);
+    if (Number.isFinite(edge)) {
+      // Budget for rounding in elapsed time before inverting the clock, so slow rates and ramps
+      // near a stop get the corresponding larger margin in mix time.
+      const r = voice.ramp;
+      const travel = r === null ? 0 : Math.max(Math.abs(r.from), Math.abs(r.to)) * r.over;
+      const slack =
+        8 * Number.EPSILON * Math.max(Math.abs(edge), Math.abs(voice.anchorElapsed), travel);
+      const at = voice.reaches(back ? edge + slack : edge - slack);
+      if (Number.isFinite(at)) due = Math.min(due, at - timeRounding(voice.anchorNow, at));
+    }
   }
   return due;
 }

@@ -262,3 +262,17 @@ it.each([0, 30])('lets a frozen end leave the due queue after pausing over %i ms
   expect(h.state).toBe('live');
   m.close();
 });
+
+it('visits a finite voice when the forward clock reaches its edge before the inverse rounds there', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  m.sync((2 * 1000) / 60);
+  const h = m.cue({
+    patch: patch<Row, Pose>(10, () => ({ x: 1 }), { writes: ['x'] }),
+    rate: 0.2,
+    fade: { out: 0 },
+  });
+  m.sync((5 * 1000) / 60);
+  expect(h.state).toBe('done');
+  m.close();
+});
