@@ -6,7 +6,7 @@ import type { Faults } from '@pg/blits/expr';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
 import { ControlPanel, f } from '@weasel-js/labkit';
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import { anchorRow } from './AnchorRow';
 import s from './App.module.css';
 import { blendRow } from './BlendField';
@@ -255,6 +255,7 @@ export function written(v: Voice, path: string, value: unknown, kept: Kept): Voi
 
 export interface VoicePanelProps {
   voice: Voice;
+  keptPasses: Map<string, number>;
   comp: Composition;
   /** Under a span, which places it: no start of its own, and hints for the span's fit. */
   spanned: boolean;
@@ -273,7 +274,7 @@ export interface VoicePanelProps {
 
 export function VoicePanel(p: VoicePanelProps) {
   const { voice: v, comp, spanned } = p;
-  const kept = useRef(new Map<string, number>()).current;
+  const kept = p.keptPasses;
   const write = (path: string, value: unknown) => {
     if (path === 'owner') p.onJoin((value as string) || null);
     else if (path === 'blend') p.onBlend(value as Expr | undefined);
