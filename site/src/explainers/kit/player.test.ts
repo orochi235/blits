@@ -309,7 +309,8 @@ describe('the explainer player', () => {
     for (let t = 800; t >= 100; t -= FRAME) p.at(t);
     for (let t = 100; t <= 800; t += FRAME) p.at(t);
     expect(p.at(800).t).toBeCloseTo(800, -1);
-    expect(m.now).toBeCloseTo(first, 3);
+    // The tape's `end` mark, made in the rebased frame, moves the clock its 2 ** -10 ms step.
+    expect(m.now).toBeCloseTo(first, 2);
     p.close();
   });
 
@@ -746,6 +747,43 @@ it('starts an after-sync event at its displayed frame on the main and solo mixes
   }
 });
 
+it.each([
+  ['scrubbed', (p: Player<string, Pose, object>) => p.at(1000)],
+  [
+    'live',
+    (p: Player<string, Pose, object>) => {
+      p.sync(5000);
+      return p.sync(6000).frame;
+    },
+  ],
+])("gives a patch the explainer's time as its timestamp, %s", (_how, reach) => {
+  const p = new Player(
+    {
+      ...scene,
+      voices: () => [
+        {
+          name: 'clock',
+          color: 'v1',
+          spec: {
+            patch: patch<string, Pose>(0, (_p, _s, { timestamp }) => ({ x: timestamp }), {
+              writes: ['x'],
+            }),
+          },
+        },
+      ],
+    },
+    {},
+    { name: 'player-timestamp', duration: 2000 },
+  );
+  try {
+    expect(p.at(0).poses[0]?.x).toBe(0);
+    expect(reach(p).poses[0]?.x).toBeCloseTo(1000);
+    expect(p.at(0).poses[0]?.x).toBe(0);
+  } finally {
+    p.close();
+  }
+});
+
 it('switches a live voice and its ledger mix without replacing the other handles', () => {
   const p = new Player(
     {
@@ -788,7 +826,8 @@ it('switches a live voice and its ledger mix without replacing the other handles
   }
 });
 
-it('applies a zero-time fade on the marker and retains it on replay', () => {
+it('applies a zero-time fade on the marker once, and has the tape retain it on replay', () => {
+  let runs = 0;
   const p = new Player(
     {
       ...scene,
@@ -806,8 +845,10 @@ it('applies a zero-time fade on the marker and retains it on replay', () => {
         {
           at: 100,
           afterSync: true,
-          replays: true,
-          run: (m, handles) => handles[0]?.fade({ at: m.now, over: 0 }),
+          run: (_m, handles, _solo, at) => {
+            runs++;
+            handles[0]?.fade({ at, over: 0 });
+          },
         },
       ],
     },
@@ -819,6 +860,7 @@ it('applies a zero-time fade on the marker and retains it on replay', () => {
       expect(p.at(100 - FRAME).poses[0]?.x).toBe(1);
       expect(p.at(100).poses[0]?.x, `pass ${pass + 1}`).toBe(0);
     }
+    expect(runs).toBe(1);
   } finally {
     p.close();
   }

@@ -80,7 +80,6 @@ function scene(c: Config): Scene<Dot, Pose, Config> {
             {
               at: c.fadeAt,
               afterSync: true,
-              replays: true,
               run: (_m, handles, _solo, at) => handles[0]?.fade({ at }),
             },
           ]
@@ -122,15 +121,7 @@ export default function Voice() {
         const series = row.map((_, i) => ({
           color: ink.voice('v1'),
           width: i === 0 ? 2.5 : 1.25,
-          points: frame.history.map(
-            (h, index, all) =>
-              [
-                h.t,
-                index === all.length - 1 && (frame.fade ?? 1) < 1
-                  ? (frame.poses[i]?.envelope ?? 0)
-                  : (h.values[i] ?? 0),
-              ] as [number, number],
-          ),
+          points: frame.history.map((h): [number, number] => [h.t, h.values[i] ?? 0]),
         }));
         trace(ctx, box, ink, series, {
           t: DURATION,

@@ -1,4 +1,4 @@
-import { type Channel, kit, last, sum } from '@msb235/blits';
+import { type Channel, kit, last, mix, mul, patch, sum } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import type { Frame } from './scene';
 import { Settle, settled } from './settle';
@@ -11,6 +11,8 @@ const frameOf = <O>(poses: O[], alone: O[] = []): Frame<string, O> => ({
   now: 0,
   subjects: poses.map((_, i) => `s${i}`),
   poses,
+  played: poses,
+  past: () => undefined,
   voices: [],
   alone,
   handles: [],
@@ -37,6 +39,33 @@ describe('settling an explainer frame', () => {
     const f = settled(kit<Pose>({ x: sum() }), frameOf([{ x: 1 }], [{ x: 1 }, { x: 0.5 }]), 0);
     expect(f.poses).toEqual([{ x: 0 }]);
     expect(f.alone).toEqual([{ x: 0 }, { x: 0 }]);
+  });
+
+  it.each([
+    ['apart', undefined],
+    ['in one role', 'handover'],
+  ])('settles two half-weighted mul voices %s from the value they folded to', (_, role) => {
+    const k = kit<Pose>({ x: mul() });
+    const probe = (voices: number) => {
+      const m = mix<string, Pose>(k, { name: 'settle-mul', listed: false });
+      for (let i = 0; i < voices; i++) {
+        const quiet = patch<string, Pose>(0, () => ({ x: 0.06 }), { writes: ['x'] });
+        m.cue({ patch: quiet, role, subjects: ['s0'], weight: 0.5 });
+      }
+      m.sync(0);
+      const pose = { ...m.probe('s0') };
+      m.close();
+      return pose;
+    };
+    const frame = frameOf([probe(2)], [probe(1), probe(1)]);
+    const at = (w: number) => settled(k, frame, w, 0, 0);
+    expect(at(1 - 1e-9).poses[0]?.x).toBeCloseTo(frame.poses[0]?.x as number, 6);
+    expect(at(0).poses[0]?.x).toBe(1);
+    // Only voices apart are the factors of what they fold to.
+    const half = at(0.5);
+    const factors = half.alone.reduce((product, solo) => product * solo.x, 1);
+    if (role === undefined) expect(half.poses[0]?.x).toBeCloseTo(factors, 9);
+    else expect(half.poses[0]?.x).toBeCloseTo((1 + (frame.poses[0]?.x as number)) / 2, 9);
   });
 
   it('drops a channel with no scale at rest, as the mix drops a voice faded out', () => {

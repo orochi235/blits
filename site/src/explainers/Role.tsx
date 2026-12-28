@@ -115,11 +115,13 @@ export default function Role() {
       duration={DURATION}
       aspect={0.66}
       minHeight={285}
-      caption="Voice A hands over to voice B, and both write the same gain the whole way. In one role the light holds steady. Piled up, it holds steady with Sum, flares with Multiply, or dips with Max."
+      caption="Voice A hands over to voice B, and both write the same gain the whole way. In one role the light holds steady. Piled up, it holds steady with Sum, flares with Multiply at any gain below 1, and dips with Max at any gain above 0."
       draw={(ctx, frame, size, ink, c) => {
         const { folded, piled } = curvesFor(c);
         const rest = (channels[c.channel] ?? mul)().rest ?? 0;
+        // How far each handover has got, by its own B, as a debugger can weigh one voice alone.
         const k = frame.handles[1]?.weightOf(subject) ?? share(frame.t);
+        const otherK = frame.handles[3]?.weightOf(comparison) ?? share(frame.t);
         const live = frame.poses[0]?.gain;
         const other = frame.poses[1]?.gain;
         const inRole = c.role ? live : other;
@@ -222,6 +224,8 @@ export default function Role() {
         line(c.role ? piled : folded, ink.soft, false);
         line(c.role ? folded : piled, ink.ink, true);
 
+        // Under its curve, or over one too near the plot's floor to leave room.
+        const under = (v: number) => (py(v) + 20 <= bottom - 6 ? 20 : -10);
         const midF = folded[25]?.[1] ?? 0;
         const midP = piled[25]?.[1] ?? 0;
         if (Math.abs(midF - midP) < 1e-9) {
@@ -230,21 +234,23 @@ export default function Role() {
           const up = midP > midF;
           const p = c.role ? ink.soft : ink.ink;
           const f = c.role ? ink.ink : ink.soft;
-          label(ctx, 'without the role', px(0.5), py(midP) + (up ? -10 : 20), p, 'center');
-          label(ctx, 'in one role', px(0.5), py(midF) + (up ? 20 : -10), f, 'center');
+          label(ctx, 'without the role', px(0.5), py(midP) + (up ? -10 : under(midP)), p, 'center');
+          label(ctx, 'in one role', px(0.5), py(midF) + (up ? under(midF) : -10), f, 'center');
         }
 
-        if (other !== undefined) {
+        // Marked where the run played them, on the curves; only the lamps settle.
+        const [playedLive, playedOther] = frame.played.map((p) => p.gain);
+        if (playedOther !== undefined) {
           ctx.strokeStyle = ink.soft;
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.arc(px(k), py(other), 4.5, 0, Math.PI * 2);
+          ctx.arc(px(otherK), py(playedOther), 4.5, 0, Math.PI * 2);
           ctx.stroke();
         }
-        if (live !== undefined) {
+        if (playedLive !== undefined) {
           ctx.fillStyle = ink.ink;
           ctx.beginPath();
-          ctx.arc(px(k), py(live), 6, 0, Math.PI * 2);
+          ctx.arc(px(k), py(playedLive), 6, 0, Math.PI * 2);
           ctx.fill();
         }
       }}

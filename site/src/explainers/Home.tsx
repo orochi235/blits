@@ -41,14 +41,22 @@ const wave = keys<Swatch, Pose>(
   {},
 );
 
-/** The logo's hues on the swatches, each change sweeping across them as it does across the logo. */
+/**
+ * The logo's hues on the swatches, each change sweeping across them as it does across the logo. The
+ * row samples the logo's diagonal, so a change that crosses the logo from side to side and one that
+ * climbs it both run along the row.
+ */
 const tint = patch<Swatch, Pose>(
   CYCLE,
-  (phase, s) => ({ color: turned(hueAt(phase * CYCLE, s.i, 0, swatches.length, 1)) }),
+  (phase, s) => ({
+    color: turned(hueAt(phase * CYCLE, s.i, s.i, swatches.length, swatches.length)),
+  }),
   { writes: ['color'] },
 );
 
 function scene(): Scene<Swatch, Pose, Config> {
+  // Read once, so the player and the tracks' preview start Tint at one place in the pass.
+  const seek = logoAt();
   return {
     kit: PART,
     subjects: () => swatches,
@@ -59,7 +67,7 @@ function scene(): Scene<Swatch, Pose, Config> {
         color: 'v2',
         spec: { patch: wave, loop: true, stagger: (s) => s.i * 140, fade: { in: 400 } },
       },
-      { name: 'Tint', color: 'v3', spec: { patch: tint, loop: true, seek: logoAt() } },
+      { name: 'Tint', color: 'v3', spec: { patch: tint, loop: true, seek } },
     ],
     ledger: { subject: (all) => all[2] as Swatch, channels: ['gain', 'lift', 'color'] },
     attach(_mix, _config, handles, clock) {
@@ -107,9 +115,16 @@ export default function Home() {
           const cx = gap * (i + 1);
           const y = base - side - (pose.lift ?? 0) * size.h * 0.3;
           ctx.globalAlpha = 0.25 + 0.75 * Math.max(0, Math.min(1, pose.gain ?? 1));
-          ctx.fillStyle = tinted(pose.color) ? css(pose.color) : ink.soft;
+          ctx.fillStyle = ink.soft;
           ctx.fillRect(cx - side / 2, y, side, side);
           ctx.globalAlpha = 1;
+          if (tinted(pose.color)) {
+            // Over the swatch's own color and no more opaque than it, so a thin tint shows it through.
+            ctx.globalCompositeOperation = 'source-atop';
+            ctx.fillStyle = css(pose.color);
+            ctx.fillRect(cx - side / 2, y, side, side);
+            ctx.globalCompositeOperation = 'source-over';
+          }
         });
         ctx.strokeStyle = ink.rule;
         ctx.beginPath();

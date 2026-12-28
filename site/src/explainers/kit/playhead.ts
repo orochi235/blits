@@ -49,7 +49,17 @@ export class Playhead<I, O, C> {
     const ask = t >= this.duration ? Math.ceil(this.duration / FRAME - 1e-6) * FRAME : t;
     const reached = this.player.seek(ask, preserveRate);
     this.time = Math.abs(reached.t - ask) < AT ? t : this.within(reached.t);
-    return reached.frame;
+    return this.shown(reached.frame);
+  }
+
+  /** `frame` at the exact time this stands at, which its newest sample is stamped with. */
+  private shown(frame: Frame<I, O>): Frame<I, O> {
+    return { ...frame, t: this.time };
+  }
+
+  /** Switches the voices called `name` where this stands, and returns the frame there. */
+  setVoiceEnabled(name: string, on: boolean): Frame<I, O> {
+    return this.shown(this.player.setVoiceEnabled(name, on));
   }
 
   /**
@@ -126,7 +136,7 @@ export class Playhead<I, O, C> {
       this.way === -1 ? this.player.reverse(timestamp) : this.player.sync(timestamp);
     this.time = Math.abs(t - this.duration) < AT ? this.duration : this.within(t);
     return {
-      frame,
+      frame: this.shown(frame),
       ended: this.repeat === 'once' && this.way === 1 && this.time >= this.duration,
     };
   }

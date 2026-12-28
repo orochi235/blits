@@ -39,12 +39,12 @@ describe('the score timeline', () => {
       { name: 'score cut', duration: songMs(c) },
     );
     try {
-      const before = p.at(9000 - 2 * FRAME);
+      const before = p.at(9000 - FRAME);
       const handles = ['line 2', 'chords 2'].map(
         (name) => before.handles[before.voices.findIndex((v) => v.name === name)],
       );
       expect(handles.map((h) => h?.state)).toEqual(['live', 'live']);
-      const cut = p.at(9000 - FRAME);
+      const cut = p.at(9000);
       expect(cut.now).toBeCloseTo(9000);
       expect(handles.map((h) => h?.state)).toEqual(['fading', 'fading']);
       for (const handle of handles) {

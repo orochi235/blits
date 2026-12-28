@@ -2,7 +2,7 @@ import { kit, type Mix, patch, sum, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { Player } from './player';
 import { Playhead } from './playhead';
-import { FRAME, type Scene } from './scene';
+import { FRAME, type Frame, type Scene } from './scene';
 
 type Pose = { x: number };
 
@@ -121,6 +121,34 @@ describe('where an explainer run stands', () => {
       p.close();
     }
   });
+
+  it.each(['once', 'loop', 'boomerang'] as const)(
+    'stamps each frame with the time of its newest sample, on a run played %s',
+    (repeat) => {
+      const recorded: Scene<string, Pose, object> = {
+        ...sceneWith(),
+        record: ({ poses }) => [poses[0]?.x ?? 0],
+        syncing: (t) => t < 200 || t >= 300,
+      };
+      const p = new Player(recorded, {}, { name: 'playhead-exact', duration: 600 });
+      const head = new Playhead(p, 600);
+      try {
+        for (let now = 1000; now < 2500; now += 13) {
+          const f = head.sync(now, repeat).frame;
+          expect(f.t).toBe(head.t);
+          if (!f.hidden && f.t < 600) expect(f.history.at(-1)?.t).toBeCloseTo(f.t);
+        }
+        for (const t of [123.4, 456.7]) {
+          for (const f of [head.seek(t), head.setVoiceEnabled('rise', false)]) {
+            expect(f.t).toBe(t);
+            expect(f.history.at(-1)?.t).toBeCloseTo(t);
+          }
+        }
+      } finally {
+        p.close();
+      }
+    },
+  );
 
   it('holds a time past a shortened run at its end', () => {
     const p = new Player(sceneWith(), {}, { name: 'playhead-clamp', duration: 1000 });
@@ -531,6 +559,70 @@ describe('where an explainer run stands', () => {
       head.sync(1400, 'loop');
       expect(head.t).toBeCloseTo(800);
       p.close();
+    });
+  });
+
+  describe('reading back what a frame came from', () => {
+    const DURATION = 1000;
+    const counting: Scene<string, Pose, object> = {
+      ...sceneWith(),
+      voices: () => [
+        {
+          name: 'count',
+          color: 'v1',
+          spec: {
+            patch: patch<string, Pose>(DURATION, (p) => ({ x: p * DURATION }), { writes: ['x'] }),
+            loop: true,
+          },
+        },
+      ],
+    };
+    /** What `f` came from 100 ms and 50 ms before it. */
+    const before = (f: Frame<string, Pose>) =>
+      [100, 50].map((ms) => {
+        const x = f.past(ms)?.[0]?.x;
+        return x === undefined ? undefined : Math.round(x);
+      });
+    const playing = (name: string) => {
+      const p = new Player(counting, {}, { name, duration: DURATION });
+      const head = new Playhead(p, DURATION);
+      return { p, head };
+    };
+
+    it('goes by the way the mix plays, and stops at the ends of the run', () => {
+      const { p, head } = playing('playhead-past');
+      try {
+        const at = (now: number) => before(head.sync(now, 'boomerang').frame);
+        expect(at(0)).toEqual([undefined, undefined]);
+        expect(at(70)).toEqual([undefined, 20]);
+        expect(at(500)).toEqual([400, 450]);
+        // It turns at the end, and comes back from there.
+        at(1000);
+        expect(p.rate).toBe(-1);
+        // At 970 and then 930 on the way back, it came from past the end until 50 ms is within the run.
+        expect(at(1030)).toEqual([undefined, undefined]);
+        expect(at(1070)).toEqual([undefined, 980]);
+        const back = head.sync(1500, 'boomerang').frame;
+        expect(before(back)).toEqual([Math.round(back.t) + 100, Math.round(back.t) + 50]);
+      } finally {
+        p.close();
+      }
+    });
+
+    it('reads a scrub, a voice sought on its handle, and a mix at rate 0', () => {
+      const { p, head } = playing('playhead-past-moved');
+      try {
+        expect(before(head.seek(600))).toEqual([500, 550]);
+        const f = head.seek(300);
+        expect(before(f)).toEqual([200, 250]);
+        f.handles[0]?.seek(800);
+        expect(before(head.seek(375))).toEqual([275, 825]);
+        mixOf(p).rate = 0;
+        head.sync(0, 'boomerang');
+        expect(before(head.sync(100, 'boomerang').frame)).toEqual([275, 825]);
+      } finally {
+        p.close();
+      }
     });
   });
 

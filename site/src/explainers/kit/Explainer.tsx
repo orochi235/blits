@@ -420,7 +420,7 @@ function ExplainerBody<I, O, C>({
                   color: g.color,
                   on: isOn(g, frame.f),
                   set: (on: boolean) => {
-                    if (players) show(players, players.main.setVoiceEnabled(g.name, on));
+                    if (players) show(players, players.head.setVoiceEnabled(g.name, on));
                   },
                 }))}
               />

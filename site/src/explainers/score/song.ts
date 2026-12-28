@@ -236,15 +236,15 @@ const OPEN = 300;
 
 type Timing = Pick<SongConfig, 'tempo' | 'lag' | 'cut'>;
 
-/** The scene frame of the cut; frame zero syncs at mix time FRAME. */
+/** The scene frame of the cut. */
 function cutFrame(c: Timing): number {
   const at = c.cut ?? Infinity;
   if (at < cutStart(c)) return Infinity;
-  const frame = Math.ceil(at / FRAME - 1e-6) - 1;
-  return (frame + 1) * FRAME < cutEnd(c) ? frame : Infinity;
+  const frame = Math.ceil(at / FRAME - 1e-6);
+  return frame * FRAME < cutEnd(c) ? frame : Infinity;
 }
 
-const cutTime = (c: Timing): number => (cutFrame(c) + 1) * FRAME;
+const cutTime = (c: Timing): number => cutFrame(c) * FRAME;
 
 /** How long the song runs at this config, its last note's ring included where there is sound. */
 export function songMs(c: Timing & { sound?: boolean }): number {
@@ -272,7 +272,7 @@ export function cutEnd(c: Pick<SongConfig, 'tempo' | 'lag'>): number {
 
 /** The player's time for a cut that reaches line 2 before its natural fade. */
 export function cutEventAt(c: Timing): number {
-  return cutFrame(c) * FRAME;
+  return cutTime(c);
 }
 
 const COLOR: Record<Part, string> = { count: 'v3', lead: 'v1', chorus: 'v2', chords: 'v4' };
