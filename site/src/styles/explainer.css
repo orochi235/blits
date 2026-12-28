@@ -124,6 +124,15 @@
   background: var(--swatch, var(--ink-soft));
 }
 
+/* These keys match canvas pixels, whose colors are unaffected by forced colors. */
+@media (forced-colors: active) {
+  .swatch,
+  .live .rig-chip {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+}
+
 .ledger-toggle {
   display: inline-flex;
   align-items: center;
