@@ -487,7 +487,9 @@ describe('the explainer player', () => {
     const p = new Player(traced, {}, { name: 'player-trace-live', duration: 1000 });
     // Off the 60 Hz grid, as a 40 Hz display or a dropped frame lands.
     let f = p.sync(1000).frame;
-    for (let ms = 1025; ms <= 1300; ms += 25) f = p.sync(ms).frame;
+    for (let ms = 1025; ms <= 1275; ms += 25) f = p.sync(ms).frame;
+    expect(f.t).toBe(275);
+    expect(f.t).toBe(f.history.at(-1)?.t);
     const live = f.history.filter((h) => h.t > 0 && h.t < 500);
     expect(live.length).toBeGreaterThan(4);
     for (let i = 1; i < live.length; i++) {
@@ -495,6 +497,27 @@ describe('the explainer player', () => {
       expect(((b.values[0] ?? 0) - (a.values[0] ?? 0)) / (b.t - a.t)).toBeCloseTo(1 / 500, 6);
     }
     p.close();
+  });
+
+  it('shows the exact sample time after a fractional seek and reverse sync', () => {
+    const traced: Scene<string, Pose, object> = {
+      ...scene,
+      record: ({ poses }) => [poses[0]?.x ?? 0],
+    };
+    const p = new Player(traced, {}, { name: 'player-trace-seek', duration: 1500 });
+    try {
+      const sought = p.seek(1116).frame;
+      expect(sought.t).toBe(1116);
+      expect(sought.t).toBe(sought.history.at(-1)?.t);
+      p.turn(-1);
+      const host = p.timestamp;
+      p.reverse(host);
+      const back = p.reverse(host + 25).frame;
+      expect(back.t).toBeCloseTo(1091, 6);
+      expect(back.t).toBe(back.history.at(-1)?.t);
+    } finally {
+      p.close();
+    }
   });
 
   it('ends the trace at the frame a debugger moved the mix to', () => {

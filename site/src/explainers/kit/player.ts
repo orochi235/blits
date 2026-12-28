@@ -281,8 +281,9 @@ export class Player<I, O, C> {
         this.nows[this.k] = { now, lead: kept.lead };
         this.seqs[this.k] = m.seq;
         this.stand = { lead: kept.lead, t };
-        this.read(frame.t, true);
-        this.keep(frame.t, now, t);
+        const slot = this.k * FRAME;
+        this.read(slot, true);
+        this.keep(slot, now, t);
       }
       return { frame: this.frame(), t: this.stand.t };
     } finally {
@@ -490,7 +491,7 @@ export class Player<I, O, C> {
     if (!this.sought && (kept === undefined || Math.abs(now - kept.now) <= 0.5)) return null;
     this.attached?.moving?.(false);
     this.follow(now);
-    return { ...this.frame(), t: this.stand.t };
+    return this.frame();
   }
 
   private frame(): Frame<I, O> {
@@ -504,7 +505,7 @@ export class Player<I, O, C> {
     if (rate !== 0) this.way = rate < 0 ? -1 : 1;
     const { way } = this;
     return {
-      t: Math.max(0, this.k) * FRAME,
+      t: this.hidden ? Math.max(0, this.k) * FRAME : this.stand.t,
       now,
       subjects: this.subjects,
       poses,
@@ -921,4 +922,4 @@ export class Player<I, O, C> {
 const off = (now: number, to: number): boolean => Math.abs(now - to) > 1e-6;
 
 /** The frame explainer time `t` falls in. */
-const frameOf = (t: number): number => Math.floor(t / FRAME + 1e-6);
+export const frameOf = (t: number): number => Math.floor(t / FRAME + 1e-6);
