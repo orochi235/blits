@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Wide tween lanes preserve the enclosing contribution when an easing’s nested probe grows the lane table.
+
 - A failed keys easing leaves its weight signal’s last successful sample time intact.
 
 - Replacement bands change only when their subject is read.

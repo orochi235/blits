@@ -162,13 +162,13 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
         lane.deltas[p] = null;
         landed[p] = Number.POSITIVE_INFINITY;
       }
-      const values = ch.values;
       const base = slot * n;
       const x = b + RunField.X0;
       const g = x + 2 * n;
       // A bare position's stretch tells the lane before it changes, and a sample's progress rounds
       // monotonically in voice time, so one seen landed folds its `to` as it is at any later time.
       if (elapsed >= (landed[p] as number)) {
+        const values = ch.values;
         if (sum)
           for (let a = 0; a < n; a++)
             values[base + a] = (values[base + a] as number) + (runs[g + a] as number) * w;
@@ -181,6 +181,8 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       const share = left(ease, u);
       // A color short of coverage is folded below, from its sample.
       if (coverage === null || !uncovers(coverage, runs, x, runs, g, share)) {
+        // A probe from the easing can replace the channel's buffer.
+        const values = ch.values;
         if (u >= 1) landed[p] = elapsed;
         if (sum) {
           for (let a = 0; a < n; a++)

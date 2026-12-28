@@ -1017,37 +1017,39 @@ it.each(['ball', 'finder'] as const)('marks a newly numbered subject within a %s
   ]);
 });
 
-it('folds a bare tween into the current buffer after a nested probe grows it', () => {
-  const parts = Array.from({ length: 64 }, (_, id) => ({ id }));
-  const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
-  let grow = false;
-  for (const part of parts)
-    m.cue({
-      subjects: [part],
-      patch: tween('x', {
-        from: 0,
-        to: 100,
-        ms: 100,
-        ease(u) {
-          if (grow && part === parts[0]) {
-            grow = false;
-            m.probe({ id: 64 });
-          }
-          return u;
-        },
-      }),
+it.each(['crowd', 'wide'] as const)(
+  'folds a bare %s tween into the current buffer after a nested probe grows it',
+  (kind) => {
+    const parts = Array.from({ length: 64 }, (_, id) => ({ id }));
+    const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
+    let grow = false;
+    const authored = tween('x', {
+      from: 0,
+      to: 100,
+      ms: 100,
+      ease(u) {
+        if (grow) {
+          grow = false;
+          m.probe({ id: 64 });
+        }
+        return u;
+      },
     });
-  const x = new Float64Array(parts.length);
-  for (const t of [0, 10, 20]) {
-    m.sync(t);
-    m.pull(parts, { x });
-  }
-  expect(m.lanes?.cap).toBe(64);
-  grow = true;
-  m.sync(30);
-  expect(m.probe(parts[0] as Part).x).toBeCloseTo(30);
-  expect(m.lanes?.cap).toBeGreaterThan(64);
-});
+    if (kind === 'crowd') {
+      for (const part of parts) m.cue({ subjects: [part], patch: authored });
+    } else m.cue({ patch: authored });
+    const x = new Float64Array(parts.length);
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      m.pull(parts, { x });
+    }
+    expect(m.lanes?.cap).toBe(64);
+    grow = true;
+    m.sync(30);
+    expect(m.probe(parts[0] as Part).x).toBeCloseTo(30);
+    expect(m.lanes?.cap).toBeGreaterThan(64);
+  },
+);
 
 it.each([
   'lane retirement',
