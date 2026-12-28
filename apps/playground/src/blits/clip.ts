@@ -197,13 +197,13 @@ export function stopsOf(p: Played, cue: number): { loop: number; passes: number 
     return passesIn(p, p.again(loop, of));
   };
   const stop = (loop: number, passes: number) => {
-    if (passes > (out.at(-1)?.passes ?? 0) + 1e-9) out.push({ loop, passes });
+    if (passes > 1e-9) out.push({ loop, passes });
   };
   // Adding a loop adds a pass, or none where something else ends it, so only the loops where one
   // turns into the other are asked about. Not so where a clip follows whichever subject is first.
   const even = !(p.each && clockOf(p.h.owner) < 0);
   const between = (a: number, left: number, b: number, right: number): void => {
-    if (b - a < 2 || Math.abs(right - left) < 1e-9) return;
+    if (b - a < 2 || (even && Math.abs(right - left) < 1e-9)) return;
     if (even && left > 0 && Math.abs(right - left - (b - a)) < 1e-9) {
       for (let loop = a + 1; loop < b; loop++) stop(loop, left + loop - a);
       return;
@@ -219,7 +219,14 @@ export function stopsOf(p: Played, cue: number): { loop: number; passes: number 
   stop(1, first);
   between(1, first, MAX_PASSES, last);
   stop(MAX_PASSES, last);
-  return out;
+  out.sort((a, b) => a.passes - b.passes);
+  const distinct: typeof out = [];
+  for (const candidate of out) {
+    const last = distinct.at(-1);
+    if (last === undefined || candidate.passes - last.passes > 1e-9) distinct.push(candidate);
+    else if (candidate.loop < last.loop) distinct[distinct.length - 1] = candidate;
+  }
+  return distinct;
 }
 
 /** The loop voice `v`'s right edge dragged to `passes` gives it; its own where that changes nothing. */
