@@ -24,6 +24,7 @@ const CSS = `
 .bp-strip-check-a { fill: var(--wzl-surface-sunken); }
 .bp-strip-check-b { fill: var(--wzl-border); }
 .bp-strip svg { overflow: visible; }
+.bp-strip-cell { shape-rendering: crispEdges; }
 .bp-strip-playhead { stroke: var(--wzl-danger); stroke-width: 1; }
 .bp-strip-layer-label { font-family: var(--wzl-font-ui); font-size: 8px; fill: var(--wzl-fg-muted); }
 `;
@@ -143,7 +144,7 @@ export function ColorStrip({
           <rect key={b.name} y={b.y} width={width} height={b.h} fill={`url(#${check})`} />
         ))}
         {cells.map((c) => (
-          <rect key={c.key} x={c.x} y={c.y} width={c.w} height={c.h} fill={c.fill} />
+          <rect key={c.key} className="bp-strip-cell" x={c.x} y={c.y} width={c.w} height={c.h} fill={c.fill} />
         ))}
         {bands.slice(1).map((b) => (
           <text key={b.name} className="bp-strip-layer-label" x={2} y={b.y + LAYER - 1}>
