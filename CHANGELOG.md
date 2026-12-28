@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Replacement bands change only when their subject is read.
+
 - Tween lane refills preserve the first held sample when a staggered subject is before its start.
 
 - Projecting an unread motion subject leaves its first live stretch to its first live probe.

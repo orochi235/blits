@@ -1057,3 +1057,7 @@ The center takes `ease(1)` as the radius shrinks to zero. Only a subject exactly
 - **A projection owns the first stretch it samples for an unread motion subject**
   (2026-12-28, scour `core.lanes.keys` D20). Its stages and repeated probes share that stretch.
   The subject’s first live read still takes the starting values in effect when it runs.
+
+- **A replacement band changes at its subject's read** (2026-12-28, scour
+  `core.lanes.keys` D19). A fill leaves crossings for the general fold to apply and record
+  when the subject is actually read.

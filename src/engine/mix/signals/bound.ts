@@ -334,8 +334,11 @@ export function runBounded<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, b: Bound<
     const o = p * Row.STRIDE;
     keepProbed(data, o, per, slot * Per.SLOT, fills);
     if (data[o + Row.WEIGHT] !== 0) {
+      if (unbandAt(lanes, lane.records[p], slot)) {
+        lit(b, slot, fills);
+        continue;
+      }
       data[o + Row.WEIGHT] = 0;
-      unbandAt(lanes, lane.records[p], slot);
     }
     if (data[o + Row.PROBED] !== 0) lit(b, slot, fills);
   }
@@ -367,8 +370,6 @@ export function leave<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, p: number, slo
   const data = lane.data;
   const o = p * Row.STRIDE;
   keepProbed(data, o, lanes.per, slot * Per.SLOT, lanes.fills);
-  if (data[o + Row.WEIGHT] !== 0) {
+  if (data[o + Row.WEIGHT] !== 0 && !unbandAt(lanes, lane.records[p], slot))
     data[o + Row.WEIGHT] = 0;
-    unbandAt(lanes, lane.records[p], slot);
-  }
 }

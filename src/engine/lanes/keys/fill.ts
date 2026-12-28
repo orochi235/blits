@@ -2,7 +2,6 @@ import { rested } from '../../../values/geometry/turns.js';
 import { AT, NOTHING, seg, segment, shifted } from '../../../values/motion/key-segment.js';
 import { readKeys, type Scratch, type Track } from '../../../values/motion/patch.js';
 import { foldNumber, lerpNumber } from '../../fold/channels.js';
-import { unband } from '../../fold/fold.js';
 import { snapBalls } from '../../mix/signals/around.js';
 import { inBound, runBounded } from '../../mix/signals/bound.js';
 import { reading } from '../../mix/signals/reading.js';
@@ -570,11 +569,23 @@ export function call<I, O>(
   return true;
 }
 
-/** `unband` for a lane's record of the subject at `slot`, kept under `history` where it changed. */
+/** Turns off bands at a meeting, or returns true when only the subject's own read can do it. */
 export function unbandAt<I, O>(
   lanes: Lanes<I, O>,
   held: Subject<unknown> | undefined,
   slot: number,
-): void {
-  if (unband(held)) lanes.host.banded(held as Subject<unknown>, slot);
+): boolean {
+  const bands = held?.bands;
+  if (bands === undefined || bands === null) return false;
+  for (let i = 0; i < bands.length; i++) {
+    if (bands[i] === 2) continue;
+    if (!lanes.meeting) {
+      lanes.late.push(slot);
+      return true;
+    }
+    bands.fill(2);
+    lanes.host.banded(held as Subject<unknown>, slot);
+    break;
+  }
+  return false;
 }
