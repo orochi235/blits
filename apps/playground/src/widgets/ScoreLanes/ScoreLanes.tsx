@@ -132,7 +132,7 @@ function Lanes(props: ScoreLanesProps) {
       onPointerUp={g.onUp}
       onPointerCancel={g.reset}
       onLostPointerCapture={g.reset}
-      onPointerDown={() => g.select(null)}
+      onPointerDown={(e) => g.select(e, null)}
     >
       <defs>
         <pattern

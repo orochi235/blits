@@ -1107,3 +1107,12 @@ it('keeps the page still for every key that scrubs the ruler', () => {
   expect(scrolls(ruler, 'PageDown')).toBe(true);
   expect(onScrub.mock.calls.flat()).toEqual([900, 1100, 900, 1100, 0, 4000]);
 });
+
+it('keeps the selection from a secondary press on the background or a header', () => {
+  const onSelect = vi.fn();
+  const svg = mount({ headers: [{ ...group, start: 0 }], onSelect });
+  const label = [...svg.querySelectorAll('text')].find((t) => t.textContent === 'group');
+  for (const el of [svg, svg.querySelector('polygon[aria-label^="group,"]'), label])
+    pointer(el as Element, 'pointerdown', 300, { button: 2, buttons: 2 });
+  expect(onSelect).not.toHaveBeenCalled();
+});

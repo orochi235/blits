@@ -28,7 +28,7 @@ export interface HeaderLaneProps {
   ahead: string;
   onSelect(id: string): void;
   /** A pointer press that selects it, unlike a key, only while no gesture is held. */
-  onPress(id: string): void;
+  onPress(e: MouseEvent, id: string): void;
   /** Runs `act` for a click no pointer made, while no gesture is held. */
   onClick(e: MouseEvent, act: () => void): void;
   onFold?(id: string, folded: boolean): void;
@@ -49,7 +49,7 @@ export function HeaderLane(p: HeaderLaneProps) {
   const selected = p.selected ? 'true' : undefined;
   const select = (e: PointerEvent) => {
     e.stopPropagation();
-    p.onPress(hd.id);
+    p.onPress(e, hd.id);
   };
   const click = (e: MouseEvent) => p.onClick(e, () => p.onSelect(hd.id));
   const key = (e: KeyboardEvent, act: () => void) => {
