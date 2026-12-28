@@ -4,6 +4,19 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `quarks-v*` tag with no
 section here.
 
+## Unreleased
+
+### Breaking
+
+- **`write` throws while another driver is emitting particles,** as when a behavior's `initialize` calls it. The rest
+  of the outer burst was born at the wrong speed, size, life, or color, and with the inner burst's scale and rotation.
+  Write each driver after the other returns.
+
+### Fixed
+
+- Attaching or detaching a subject on a second driver from a behavior's `initialize` no longer takes the first driver's
+  scaled start values as authored, or puts the authored ones back before the first driver's burst is done.
+
 ## 0.19.2
 
 ### Changed

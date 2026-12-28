@@ -1,6 +1,6 @@
 import type { Kit, Mix } from '@msb235/blits';
 import { type EmissionState, Matrix4, ParticleSystem } from 'three.quarks';
-import { Authored } from './authored.js';
+import { Authored, birthing } from './authored.js';
 import { drainers, register, unregister, wholeCount } from './bursts.js';
 import { Carry, Sum } from './carry.js';
 import type { Emission } from './channels.js';
@@ -74,7 +74,8 @@ export interface Driver<I, O = unknown> {
   /**
    * Probes every attached subject and emits what its `rate` owes for the mix time since the last
    * write, or since the driver was made on its first write. Call it after `mix.sync`. Returns
-   * `emitted`.
+   * `emitted`. Throws inside another write of its own, or while any driver is emitting particles, as
+   * from a behavior's `initialize`.
    */
   write(): ReadonlyMap<I, number>;
   /**
@@ -127,7 +128,6 @@ export function drive<I, O>(
   };
 
   let played = mix.played;
-  let applying: Authored | undefined;
   let writing = false;
 
   const emit = (subject: I, b: Bound<O>, count: number): boolean => {
@@ -166,17 +166,10 @@ export function drive<I, O>(
     state.time = 0;
     state.waitEmiting = count;
     state.travelDistance = 0;
-    applying = b.authored;
     try {
-      b.authored.apply(pose);
-      b.system.emit(0, state, matrix);
+      b.authored.birth(pose, state, matrix);
     } finally {
-      try {
-        b.authored.restore();
-      } finally {
-        applying = undefined;
-        if (systems.get(b.system)?.users === 0) systems.delete(b.system);
-      }
+      if (systems.get(b.system)?.users === 0) systems.delete(b.system);
     }
     return true;
   };
@@ -222,7 +215,7 @@ export function drive<I, O>(
       bound.delete(subject);
       if (bound.size === 0 && tag !== undefined) unregister(mix, tag, bound);
       const held = systems.get(b.system);
-      if (held !== undefined && --held.users === 0 && held.authored !== applying) {
+      if (held !== undefined && --held.users === 0 && !held.authored.birthing) {
         // Captured at every write, they are already back, and the host may have edited them since.
         if (!live) held.authored.restore();
         systems.delete(b.system);
@@ -236,6 +229,9 @@ export function drive<I, O>(
 
     write() {
       if (writing) throw new Error('blits-quarks: cannot write during another write');
+      // quarks keeps the scale and rotation of the emission under way where every system shares them.
+      if (birthing())
+        throw new Error('blits-quarks: cannot write while another driver is emitting particles');
       writing = true;
       try {
         emitted.clear();

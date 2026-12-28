@@ -1,6 +1,12 @@
 import { kit, type Mix, mix, patch } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
-import { ConeEmitter, ConstantValue } from 'three.quarks';
+import {
+  type Behavior,
+  ConeEmitter,
+  type ConstantColor,
+  ConstantValue,
+  Vector4,
+} from 'three.quarks';
 import { describe, expect, it } from 'vitest';
 import { drainers } from '../src/bursts.js';
 import { channels, drive, type Emission } from '../src/index.js';
@@ -305,4 +311,95 @@ it('emits for valid systems when another live capture fails', () => {
   expect(() => q.write()).toThrow(/share one generator/);
   expect(good.particleNum).toBe(1);
   expect(q.emitted.get(b)).toBe(1);
+});
+
+describe('host code run as a particle is born', () => {
+  /** A behavior that calls `fn` as the first particle is born, and never again. */
+  const onFirst = (fn: () => void): Behavior => {
+    let ran = false;
+    return {
+      type: 'on-first',
+      initialize() {
+        if (ran) return;
+        ran = true;
+        fn();
+      },
+      update() {},
+      frameUpdate() {},
+      reset() {},
+    } as unknown as Behavior;
+  };
+  const scaled = { speed: 2, tint: [0.5, 1, 1, 1] } as const;
+
+  /** Two drivers whose systems are one, or two sharing their speed and color generators. */
+  const setup = (shared: 'system' | 'generators', capture: 'attach' | 'write' = 'attach') => {
+    const m = mix<Spot, Emission>(K);
+    m.cue({ patch: hold({ ...scaled, tint: [...scaled.tint] }), subjects: [a] });
+    const left = system();
+    const right =
+      shared === 'system'
+        ? left
+        : system({ startSpeed: left.startSpeed, startColor: left.startColor });
+    const one = drive(m, { kit: K });
+    const two = drive(m, { kit: K, capture });
+    one.attach(a, left, { at: [1, 0, 0] });
+    m.sync(0);
+    one.burst(a, 3);
+    const outer = () =>
+      born(left)
+        .filter((p) => p.position.x === 1)
+        .map((p) => [p.startSpeed, p.startColor.x]);
+    return { m, left, right, one, two, outer };
+  };
+  const each = [
+    ['system', 'attach'],
+    ['system', 'write'],
+    ['generators', 'attach'],
+    ['generators', 'write'],
+  ] as const;
+
+  it.each(each)('refuses a write on another driver (one %s, capture at %s)', (shared, capture) => {
+    const { left, right, one, two, outer } = setup(shared, capture);
+    two.attach(b, right, { at: [2, 0, 0] });
+    two.burst(b, 2);
+    left.addBehavior(onFirst(() => expect(() => two.write()).toThrow(/emitting particles/)));
+    one.write();
+    expect(outer()).toEqual(Array(3).fill([10, 0.5]));
+    // Refused before anything changed, so its burst is still owed.
+    two.write();
+    const inner = born(right).filter((p) => p.position.x === 2);
+    expect(inner.map((p) => [p.startSpeed, p.startColor.x])).toEqual(Array(2).fill([5, 1]));
+  });
+
+  it.each(each)('attaches to the authored values (one %s, capture at %s)', (shared, capture) => {
+    const { left, right, one, two, outer } = setup(shared, capture);
+    left.addBehavior(onFirst(() => two.attach(b, right, { at: [2, 0, 0] })));
+    one.write();
+    expect(outer()).toEqual(Array(3).fill([10, 0.5]));
+    two.burst(b, 1);
+    two.write();
+    const inner = born(right).filter((p) => p.position.x === 2);
+    expect(inner.map((p) => [p.startSpeed, p.startColor.x])).toEqual([[5, 1]]);
+  });
+
+  it.each(['system', 'generators'] as const)(
+    'leaves the scaled values to the birth on a detach (one %s)',
+    (shared) => {
+      const { left, right, one, two, outer } = setup(shared);
+      two.attach(b, right, { at: [2, 0, 0] });
+      left.addBehavior(onFirst(() => two.detach(b)));
+      one.write();
+      expect(outer()).toEqual(Array(3).fill([10, 0.5]));
+      expect((right.startSpeed as ConstantValue).value).toBe(5);
+      expect((right.startColor as ConstantColor).color).toEqual(new Vector4(1, 0.5, 0.25, 1));
+    },
+  );
+
+  it('takes a write on another driver again after a behavior threw', () => {
+    const { left, one, two } = setup('system');
+    const fail = { on: true };
+    left.addBehavior(failing(fail));
+    expect(() => one.write()).toThrow('behavior failed');
+    expect(() => two.write()).not.toThrow();
+  });
 });

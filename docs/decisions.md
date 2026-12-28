@@ -630,6 +630,10 @@ DevTools extension's are in their READMEs.
 - **A copy of a `Player` with nothing loaded gets the next sample the player loads** (2026-12-27, scour `tone~b1` D47), over a silent
   copy or a refusal, as `copy` already carries a loaded sample. Tone does not tell a load under way from an empty player, so an
   empty one's copy waits too. It is filled through the source buffer's `onload`, which still calls the handler it had.
+- **blits-quarks refuses a `write` on any driver while particles are being born** (2026-12-28, scour `quarks~b1` D30), over
+  supporting one nested in a behavior's `initialize`. three.quarks keeps the outer emission's scale and rotation in variables
+  every system shares, and its normal matrix on the system, so a nested emission corrupts the rest of the outer one even with the
+  start values handled. A write from an `at` callback runs before the birth and is still taken on another driver.
 
 ## Source layout
 
