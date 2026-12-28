@@ -56,6 +56,7 @@ export type Rest = [
 ];
 
 export interface Parted {
+  delay?: number;
   at: number;
   seq: number;
   early?: boolean;

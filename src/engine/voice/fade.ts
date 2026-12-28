@@ -1,3 +1,4 @@
+import { reservedDelay } from './stagger/delay.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { leave, noteControls, noted, releasing } from '../history/history.js';
 import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
@@ -149,7 +150,12 @@ export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at:
   voice.parts?.delete(subject);
   if (voice.parts?.size === 0) voice.parts = null;
   voice.parted ??= new Map();
-  voice.parted.set(subject, { at, seq: mix.transport.seq, early: beforeRead(mix), ramp });
+  const delay =
+    voice.subjects.get(subject)?.delay ?? voice.staggers?.next(subject) ?? reservedDelay(voice, subject);
+  voice.parted.set(subject, {
+    at, seq: mix.transport.seq, early: beforeRead(mix), ramp,
+    ...(delay === undefined ? {} : { delay }),
+  });
   mix.parters.add(voice);
   letGo(mix, voice, subject);
   if (asked) motion?.release(subject, ...releasing(mix));

@@ -1205,3 +1205,15 @@ it('does not extend a pass for a fade begun before it', () => {
   h.fade({ at: 100, over: 700 });
   expect(m.timing(h).shows).toEqual({ from: 200, to: 600 });
 });
+
+it('keeps the delay a parted subject played by', () => {
+  const m = made();
+  let calls = 0;
+  const h = m.cue({ patch: on(), stagger: () => 100 * ++calls });
+  m.sync(0);
+  m.sync(150);
+  m.probe(0);
+  h.fade({ subject: 0, over: 0 });
+  expect(m.timing(h, { subjects: [0] }).shows).toEqual({ from: 100, to: 150 });
+  expect(calls).toBe(1);
+});

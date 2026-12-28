@@ -298,14 +298,15 @@ function delaysOf<I, O>(
   let swept = false;
   for (const subject of asked) {
     const met = voice.subjects.get(subject);
-    const parted = voice.parted?.has(subject) === true;
+    const departure = voice.parted?.get(subject);
+    const parted = departure !== undefined;
     if (
       !(
         met?.reaches ?? (parted ? aimsAt(mix, voice, subject, -Infinity) : mix.aims(voice, subject))
       )
     )
       continue;
-    let delay = voice.sharing ? undefined : met?.delay;
+    let delay = departure?.delay ?? (voice.sharing ? undefined : met?.delay);
     if (delay === undefined) {
       delay = staggers ? delayAhead(mix, voice, subject, parted ? false : hold, swept) : 0;
       swept ||= !parted;
