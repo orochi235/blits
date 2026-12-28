@@ -28,7 +28,7 @@ const [own, ...rest] = sourceFiles(of, text);
 // The explainer's own files first, then its kit, then files from outside the site.
 const rank = (p: string) => (p.startsWith('../') ? 2 : p.startsWith('kit/') ? 1 : 0);
 const deps = rest.sort((a, b) => rank(a) - rank(b));
-const repo = 'https://github.com/orochi235/blits/blob/main';
+const repo = `https://github.com/orochi235/blits/blob/${process.env.GITHUB_SHA || 'main'}`;
 const name = (path: string) => (path.startsWith('../') ? repoPathOf(path) : path);
 const lang = (path: string) =>
   path.endsWith('.json') ? 'json' : path.endsWith('.css') ? 'css' : path.endsWith('.tsx') ? 'tsx' : path.endsWith('.jsx') ? 'jsx' : path.endsWith('.js') ? 'js' : 'ts';
