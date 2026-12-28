@@ -2,7 +2,7 @@ import type { SpanHandle } from '@msb235/blits';
 import { setBlend } from '@pg/blits/blend';
 import type { Built } from '@pg/blits/compile';
 import type { Composition, Group, Voice } from '@pg/blits/composition';
-import { MAX_GROUPS, MAX_VOICES } from '@pg/blits/composition';
+import { MAX_GROUPS, MAX_VOICES, periodOf } from '@pg/blits/composition';
 import { groupsFull } from '@pg/blits/edit';
 import { joinGroup } from '@pg/blits/groupEdits';
 import { underSpan } from '@pg/blits/groups';
@@ -65,6 +65,10 @@ export function VoiceColumn(p: VoiceColumnProps) {
   const selected = voice ?? group;
   const voicesFull = p.comp.voices.length >= MAX_VOICES;
   const handle = voice && p.player.built.handles.get(voice.id);
+  // A voice that takes no seek, being over or not back in the mix yet, reads no elapsed time, and a
+  // patch with no period has no phase to move along.
+  const seeks =
+    voice !== undefined && Number.isFinite(handle?.elapsed) && (periodOf(voice.patch) ?? 0) > 0;
   return (
     <div className={s.voiceColumn}>
       <div className={s.toolbar}>
@@ -154,7 +158,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
           elapsed={handle?.elapsed}
           rate={handle?.rate}
           onSeek={
-            handle
+            seeks
               ? (elapsed) => {
                   p.player.live(voice.id, (h) => h.seek(elapsed));
                   p.onActed();
