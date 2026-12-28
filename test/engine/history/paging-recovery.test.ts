@@ -880,16 +880,22 @@ it('prepares scoped input changes since a checkpoint with a minimal store', asyn
   const disk = memoryStore();
   const minimum = {
     ...disk,
-    async load(t: number) {
+    async load(t: number, frame?: number) {
       const rows = await disk.load(t);
       const key = (r: Paged) => JSON.stringify([r.mix, r.stream, r.voice, r.subject]);
+      if (frame !== undefined) {
+        const last = new Map<string, number>();
+        for (const r of rows)
+          if (r.seq <= frame) last.set(key(r), Math.max(r.seq, last.get(key(r)) ?? 0));
+        return rows.filter((r) => r.seq >= (last.get(key(r)) ?? 0));
+      }
       const latest = new Map<string, number>();
       for (const r of rows)
         if (r.at <= t) latest.set(key(r), Math.max(r.at, latest.get(key(r)) ?? -Infinity));
       return rows.filter((r) => r.at > t || r.at === latest.get(key(r)));
     },
   };
-  const run = async (store: typeof minimum | undefined) => {
+  const run = async (store: typeof minimum | undefined, numbered = false) => {
     const host = { x: 0 };
     const m = mix<string, { x: number }, typeof host>(K, {
       host,
@@ -922,11 +928,14 @@ it('prepares scoped input changes since a checkpoint with a minimal store', asyn
       m.probe('player');
       host.x = 0;
     }
+    const frame = m.seq;
     m.sync(100);
     m.sync(150);
-    if (store !== undefined) await m.prepare(40);
-    return m.project(40).assess('player').x;
+    const to = numbered ? { frame } : 40;
+    if (store !== undefined) await m.prepare(to);
+    return m.project(to).assess('player').x;
   };
   expect(await run(undefined)).toBe('stepped');
   expect(await run(minimum)).toBe('stepped');
+  expect(await run(minimum, true)).toBe('stepped');
 });

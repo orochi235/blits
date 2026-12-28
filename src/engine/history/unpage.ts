@@ -80,9 +80,13 @@ function covering(transport: Transport, t: number, seq?: number): NonNullable<Pa
   const pager = transport.pager;
   if (pager === null) throw new Error(`blits: ${t} is older than this mix's history reaches`);
   const loaded = pager.loaded;
-  if (loaded === null || loaded.t > t) {
+  if (
+    loaded === null ||
+    loaded.t > t ||
+    (seq !== undefined && loaded.seq !== undefined && seq < loaded.seq)
+  ) {
     const last = pager.last;
-    throw new HistoryMiss(last?.mix ?? '', last?.stream ?? 'history', t);
+    throw new HistoryMiss(last?.mix ?? '', last?.stream ?? 'history', t, seq);
   }
   if (
     seq === undefined &&

@@ -1297,12 +1297,30 @@ A seek to a mix drop rewinds to before the drop. An announcement made later in t
 
 ### Preparing scoped host reads includes the checkpoint interval
 
-A store may return just the most recent scoped host record at the requested time. When an older subject checkpoint can seed the read, preparation also loads from the checkpoint to capture the intermediate changes. The request still covers the same target time, and stores keep the same load contract.
+A store may return just the most recent scoped host record at the requested time. When an older subject checkpoint can seed the read, preparation also loads from the checkpoint to capture the intermediate changes. The request still covers the same target time, and stores keep the same load contract. A numbered preparation picks the host record and checkpoint by frame, loads the interval by time, and keeps the rows of both loads, since a time load can leave out the record its frame bound named.
 
 ### Subject leavings follow retained frames
 
 A leaving stays while a retained frame can restore the life it ended. This includes an earlier frame across a paused gap, and the leaving’s own frame when its read came first. The frame sequence also gives an expiry order when changing grids moves the sampled time backward.
+
 ### Explainer tracks show what a scrub to each sample time shows
 
 Offline previews keep history and a tape so the player can seek to their samples when a sync falls
 short, including when a scene pauses its mix. A zero rate still holds live playback.
+
+### A history store belongs to one clock
+
+Registry history defaults apply to independently numbered clocks. Archive keys and cuts are local
+to a clock, so supply a store on the solo mix or shared transport that owns it.
+
+### Watched reads carry the time they sampled
+
+A grid write can change sample time within one watched visit. The frame keeps the first time,
+and each probe and pull carries its own. The panel combines reads for a subject at one time.
+
+### Numbered archive loads follow frame order
+
+A paused clock can write several snapshots at the same time, and a late fade can file a newer
+record at an earlier time. A numbered preparation passes the frame to the store so its lower
+bound is the last record at or before that frame for each archive key. A time preparation asks
+for the timestamp boundary and keeps subsequent frame records as well.

@@ -61,16 +61,25 @@ interface GoneMark {
 
 interface Prepared {
   t: number;
+  /** The frame a numbered preparation asked for. */
+  seq: number | undefined;
   now: number;
   u: number;
   records: Paged[];
   append(record: Paged): void;
 }
 
-function prepared(t: number, now: number, u: number, records: Paged[]): Prepared {
+function prepared(
+  t: number,
+  seq: number | undefined,
+  now: number,
+  u: number,
+  records: Paged[],
+): Prepared {
   let writes: Paged[] = [];
   return {
     t,
+    seq,
     now,
     u,
     get records() {
@@ -354,57 +363,85 @@ export async function prepare(
   };
   pager.pending.add(pending);
   try {
-    let records = await pager.store.load(t);
+    let records = await pager.store.load(t, seq);
     if (pending.canceled) throw new HistoryMiss('', 'history', t, seq);
-    if (pager.loaded !== null && pager.loaded.t <= t && !loadedExpired(transport, pager.loaded))
-      return;
-    const since = scopedHistoryFrom(records, t, pending.through);
-    if (since < t) {
-      records = await pager.store.load(since);
+    if (alreadyLoaded(transport, pager.loaded, t, seq)) return;
+    const since = scopedHistoryFrom(records, t, seq, pending.through);
+    if (since !== undefined) {
+      const interval = await pager.store.load(since);
       if (pending.canceled) throw new HistoryMiss('', 'history', t, seq);
-      if (pager.loaded !== null && pager.loaded.t <= t && !loadedExpired(transport, pager.loaded))
-        return;
+      if (alreadyLoaded(transport, pager.loaded, t, seq)) return;
+      // A load by time may leave out the record a frame bound named.
+      records = seq === undefined ? interval : [...records, ...interval];
     }
     const rows = merged(
       records.filter((r) => r.seq <= pending.through && pager.keepsRow(r)),
       pending.records,
     );
-    pager.loaded = prepared(t, transport.now, transport.u, rows);
+    const at =
+      seq === undefined || frame !== undefined
+        ? t
+        : (rows.find((r) => r.stream === 'frame' && r.mix === '' && r.seq === seq)?.at ?? t);
+    pager.loaded = prepared(at, seq, transport.now, transport.u, rows);
   } finally {
     pager.pending.delete(pending);
   }
 }
 
+/** Whether an earlier or concurrent preparation already holds what one for `t`, or frame `seq`, needs. */
+function alreadyLoaded(
+  transport: Transport,
+  loaded: Prepared | null,
+  t: number,
+  seq: number | undefined,
+): boolean {
+  return (
+    loaded !== null &&
+    loaded.t <= t &&
+    (seq === undefined
+      ? loaded.seq === undefined
+      : loaded.seq !== undefined && loaded.seq <= seq) &&
+    !loadedExpired(transport, loaded)
+  );
+}
+
 /**
  * A minimal store may only give the latest scoped read. Find the oldest checkpoint any of
  * those subjects could step from, so the next load also gives changes after the checkpoint.
+ * A numbered preparation picks its records by frame, as its load did. Undefined where the first load is enough.
  */
-function scopedHistoryFrom(records: readonly Paged[], t: number, through: number): number {
+function scopedHistoryFrom(
+  records: readonly Paged[],
+  t: number,
+  seq: number | undefined,
+  through: number,
+): number | undefined {
+  const within = (r: Paged) => r.seq <= through && (seq === undefined ? r.at <= t : r.seq <= seq);
+  const later = (a: Paged, b: Paged) =>
+    seq === undefined && a.at !== b.at ? a.at > b.at : a.seq > b.seq;
   const key = (r: Paged) => JSON.stringify([r.mix, r.subject]);
   const subjects = new Map<string, { host: number; snaps: Map<number | undefined, Paged> }>();
   for (const r of records) {
-    if (r.stream !== 'host' || r.voice !== SUBJECT_HOST || r.seq > through || !(r.at <= t))
-      continue;
+    if (r.stream !== 'host' || r.voice !== SUBJECT_HOST || !within(r)) continue;
     const id = key(r);
     const subject = subjects.get(id);
     if (subject === undefined) subjects.set(id, { host: r.at, snaps: new Map() });
     else subject.host = Math.max(subject.host, r.at);
   }
-  if (subjects.size === 0) return t;
+  if (subjects.size === 0) return undefined;
   for (const r of records) {
-    if (r.stream !== 'snap' || r.seq > through || !(r.at <= t)) continue;
+    if (r.stream !== 'snap' || !within(r)) continue;
     const snaps = subjects.get(key(r))?.snaps;
     if (snaps === undefined) continue;
     const prev = snaps.get(r.voice);
-    if (prev === undefined || r.at > prev.at || (r.at === prev.at && r.seq > prev.seq))
-      snaps.set(r.voice, r);
+    if (prev === undefined || later(r, prev)) snaps.set(r.voice, r);
   }
-  let since = t;
+  let since: number | undefined;
   for (const { host, snaps } of subjects.values()) {
     if (snaps.size === 0) return -Infinity;
     for (const snap of snaps.values()) {
       const stepped = (lifeData(snap).data as PackedRecord).stepped;
-      if (stepped < host) since = Math.min(stepped, since);
+      if (stepped < host) since = Math.min(stepped, since ?? stepped);
     }
   }
   return since;

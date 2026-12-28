@@ -6,6 +6,38 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Document that a live hold can step by zero before the first sync.
+
+- Document that a held step can advance several engine frames within one watched visit.
+
+- Document that watched snapshots of shared buffers and their views still share bytes with the host.
+
+- Document that watch delivery closes a frame before a move, even if the move throws.
+
+- A watched snapshot types dates, regular expressions, and both buffer kinds as their native base types, with their native methods.
+
+- A watched snapshot types nullable and mixed callback fields as possibly absent because a prototype method can be dropped.
+
+- Pass the requested frame to history stores so a numbered seek can retrieve snapshots superseded at the same mix time.
+
+- Record each watched probe and pull’s sample time when a grid changes in the same visit.
+
+- Mark sampled time and hold grid controls optional in the shared debugger protocol so older entries can be checked before use.
+
+- Registry history defaults reject stores because independent clocks can overwrite or cut one another’s archives.
+
+- Distinguish transport joins in different frames with the same host timestamp after a seek.
+
+- Show an around cue’s ball in watched voice metadata before a mix has spatial indices.
+
+- Report a dropped mix as free when a debugger holds its former transport.
+
+- Clarify that projections can hydrate live history and extend its horizon.
+
+- Document the transport history required by frame-based catch-up.
+
+- Document the reserved voice field on paged subject touches so history stores preserve it.
+
 ### Breaking
 
 - A nullable keyframe channel’s `lerpBy` callback receives and may return null.

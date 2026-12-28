@@ -160,11 +160,12 @@ function watchingOf(mix: Any): Watching<unknown> {
     probed: (subject, pose, role) =>
       recordFrame(
         mix,
-        (frame) =>
+        (frame, sampled) =>
           frame.probed.push({
             subject,
             pose: copyPose(pose),
             order: readsIn(frame),
+            sampled,
             ...(role === undefined ? {} : { role }),
           }),
         [subject],
@@ -180,8 +181,15 @@ function watchingOf(mix: Any): Watching<unknown> {
       const arrays = Object.fromEntries(resolved.map(({ key, array }) => [key, array]));
       recordFrame(
         mix,
-        (frame) =>
-          frame.pulled.push({ subjects: [...read], columns, axes, arrays, order: readsIn(frame) }),
+        (frame, sampled) =>
+          frame.pulled.push({
+            subjects: [...read],
+            columns,
+            axes,
+            arrays,
+            order: readsIn(frame),
+            sampled,
+          }),
         read,
       );
     },
@@ -295,7 +303,7 @@ const readsIn = (frame: Frame): number => frame.probed.length + frame.pulled.len
 /** Records the read before publishing an older frame that can reenter the mix. */
 function recordFrame(
   mix: Any,
-  write: (frame: Frame) => void,
+  write: (frame: Frame, sampled: number) => void,
   subjects: readonly unknown[] = [],
 ): void {
   const t = taps.get(mix);
@@ -303,6 +311,7 @@ function recordFrame(
   const ctl = ctlOf(mix.transport);
   const { visit } = ctl;
   if (t.delivery.handed === visit) return;
+  const sampled = mix.sampled;
   const previous = t.visit === visit ? null : t.frame;
   const { begins } = t.delivery;
   if (t.frame === null || previous !== null) {
@@ -325,7 +334,7 @@ function recordFrame(
     t.begun = begins;
     t.frame = {
       seq,
-      now: mix.sampled,
+      now: sampled,
       timestamp: mix.clock.hostLast,
       probed: [],
       pulled: [],
@@ -334,7 +343,7 @@ function recordFrame(
     };
     ctl.pending.add(t.ref);
   } else if (begins === 'host') t.begun = 'host';
-  write(t.frame as Frame);
+  write(t.frame as Frame, sampled);
   for (const subject of subjects) t.seen.add(subject);
   if (previous !== null) t.delivery.drain();
 }

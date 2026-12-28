@@ -480,7 +480,7 @@ describe('the agent', () => {
     expect(svg()).toBeNull();
   });
 
-  it('lists an `around` voice cued before `plot` as bounded once the mix is plotted', () => {
+  it('lists an `around` voice as bounded from its cue, before and after the mix is plotted', () => {
     const m = mix<unknown, Pose>(K, { name: 'agent-around' });
     m.cue({ patch: clock, weight: m.around({ x: 0, y: 0, r: 1 }) });
     const { a, last } = setup();
@@ -488,8 +488,35 @@ describe('the agent', () => {
       kind: 'mix',
       id: last('mixes')?.mixes.find((x) => x.name === 'agent-around')?.id as number,
     });
+    expect(last('voices')?.voices.map((v) => v.bounded)).toEqual([true]);
+    m.plot([{}], new Float64Array([0, 0]));
+    const seen: Event[] = [];
+    a.subscribe((e) => seen.push(e));
+    const voices = seen.find((e) => e.kind === 'voices') as Extract<Event, { kind: 'voices' }>;
+    expect(voices.voices.map((v) => v.bounded)).toEqual([true]);
+  });
+
+  it('notices the bound an older copy of blits reports only once the mix is plotted', () => {
+    const m = mix<unknown, Pose>(K, { name: 'agent-around-older' });
+    m.cue({ patch: clock, weight: m.around({ x: 0, y: 0, r: 1 }) });
+    const entry = watched()
+      .entries()
+      .find((e) => e.mix === m);
+    if (entry === undefined) throw new Error('the mix is not watched');
+    const voice = entry.voice.bind(entry);
+    let plotted = false;
+    vi.spyOn(entry, 'voice').mockImplementation((h) => {
+      const v = voice(h);
+      return v === undefined || plotted ? v : { ...v, within: undefined };
+    });
+    const { a, last } = setup();
+    a.send({
+      kind: 'mix',
+      id: last('mixes')?.mixes.find((x) => x.name === 'agent-around-older')?.id as number,
+    });
     expect(last('voices')?.voices.map((v) => v.bounded)).toEqual([false]);
     m.plot([{}], new Float64Array([0, 0]));
+    plotted = true;
     const seen: Event[] = [];
     a.subscribe((e) => seen.push(e));
     const voices = seen.find((e) => e.kind === 'voices') as Extract<Event, { kind: 'voices' }>;

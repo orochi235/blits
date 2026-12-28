@@ -34,6 +34,7 @@ import {
   transport,
   tween,
   vec,
+  watched,
   wave,
 } from '../src/index.js';
 import { play } from '../src/show.js';
@@ -658,4 +659,23 @@ it('refuses handles on a quaternion channel at cue', () => {
     { at: 1, delta: { q: [0, 0, 1, 0] } },
   ]);
   expect(() => m.cue({ patch: p })).toThrow(/handles for "q".*plain path/);
+});
+
+it('refuses a paging store as the history default for independent clocks', () => {
+  const registry = watched();
+  const history = {
+    ms: 100,
+    store: {
+      page() {},
+      cut() {},
+      async load() {
+        return [];
+      },
+    },
+  };
+  try {
+    expect(() => Reflect.set(registry, 'history', history)).toThrow(/one clock/);
+  } finally {
+    registry.history = undefined;
+  }
 });

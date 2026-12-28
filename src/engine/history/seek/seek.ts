@@ -20,7 +20,7 @@ import { dropGrids } from '../../time/grid-set.js';
 import { place } from '../../time/place.js';
 import { unfixAhead } from '../../time/transport/announce.js';
 import { changedAsleep, type Dozed } from '../../time/transport/doze.js';
-import { dropRemade } from '../../time/transport/joined.js';
+import { dropRemade, restoreJoinOrder } from '../../time/transport/joined.js';
 import { HELD } from '../../time/transport/stamps.js';
 import type { Frame, Transport } from '../../time/transport/transport.js';
 import { refile, schedule } from '../../voice/due.js';
@@ -563,6 +563,7 @@ function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, u
   // On the frame itself, its own host time: rate 0 may have held the clock there for several.
   const u = hostBack(transport, t, frame);
   const seq = frame.seq;
+  restoreJoinOrder(transport, u, seq);
   // On the frame itself, the tape goes back to before the first drop in it, and makes again what was
   // announced from there on. The dropped mix's stopped clock tells which marks came before.
   const drop = t === frame.at ? transport.dropped.find((d) => d.seq === seq) : undefined;

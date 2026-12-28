@@ -3,7 +3,7 @@ import type { Tape, TapeOp } from '../../../types.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { dozing, sleepOf, type Woke } from '../../time/transport/doze.js';
-import { dropReplaced, latestOf } from '../../time/transport/joined.js';
+import { dropReplaced, latestOf, takesJoinBranch } from '../../time/transport/joined.js';
 import type { Pace } from '../../time/transport/pace.js';
 import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
@@ -219,10 +219,9 @@ export function record(
       return tape.timestampAt(i) === stamp && (id === undefined || tape.idAt?.(i) === id);
     });
   }
-  if (cutting) {
-    dropReplaced(t);
-    t.parked.settle(t);
-  }
+  const replacedJoins = takesJoinBranch(t);
+  if (cutting || replacedJoins) dropReplaced(t);
+  if (cutting) t.parked.settle(t);
   return made;
 }
 

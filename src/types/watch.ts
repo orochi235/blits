@@ -20,9 +20,10 @@ export interface Registry {
    * can scrub them. It applies to a mix made from now on whose options name no history and no
    * transport and permits listing, and to a transport made from now on whose options name no
    * history. A mix on a
-   * transport keeps whatever history that transport was made with. Undefined by default.
+   * transport keeps whatever history that transport was made with. Set a store on the owning mix
+   * or transport, since archive keys and cuts belong to one clock. Undefined by default.
    */
-  history: HistoryOptions | undefined;
+  history: (Omit<HistoryOptions, 'store'> & { store?: never }) | undefined;
 }
 
 /**
@@ -52,9 +53,9 @@ export interface Watched<I = unknown, O = unknown> {
   readonly reach: number;
   /**
    * The time the mix samples at: `mix.now` rounded down onto its {@link Mix.grid | `grid`}, and
-   * `mix.now` itself with none.
+   * `mix.now` itself with none. Older copies of blits may omit this.
    */
-  readonly sampled: number;
+  readonly sampled?: number;
   /**
    * The time the mix samples at when its clock reads mix time `at`: `at` rounded down onto the grid in
    * force then, which {@link Watched.read | `read`} reads at. A copy of blits older than this one
@@ -82,9 +83,11 @@ export interface Watched<I = unknown, O = unknown> {
   /** What to call a subject. It is the mix's `labelOf`, else a guess from the subject itself. */
   label(subject: I): string;
   /**
-   * Calls `fn` with each frame the host read, once the next one begins. While anyone watches, the
-   * mix records what {@link Mix.probe | `probe`}, `pull`, and `drain` give the host. Each watcher
-   * receives its own frame records. Subjects, voice handles, and event payloads retain their
+   * While anyone watches, the mix records what {@link Mix.probe | `probe`}, `pull`, and `drain`
+   * give the host in each open frame. The next sync, seek, or held step hands those reads to `fn`
+   * before moving the mix and closes that frame. If the move then throws before a new frame begins,
+   * reads where the mix still stands are left out until a new frame begins. Each watcher receives
+   * its own frame records. Subjects, voice handles, and event payloads retain their
    * identity. If `fn` throws, its error is thrown again on a microtask and the host and other
    * watchers continue. Returns a function that stops watching. Throws once the mix is closed,
    * which an entry kept from before can outlive.
@@ -192,7 +195,7 @@ export interface WatchedVoice {
  */
 export interface WatchedFrame<I, O> {
   seq: number;
-  /** The time the frame sampled at: the mix clock, rounded down onto its grid where it has one. */
+  /** The sample time of the first recorded read in this visit. */
   now: number;
   /**
    * Host time: the host's timestamp at its last sync by the frame. A frame a {@link Hold}'s own `step` or
@@ -216,9 +219,10 @@ export interface WatchedFrame<I, O> {
 export interface Probed<I, O> {
   subject: I;
   /**
-   * A copy of the pose the probe returned, which later writes to that pose do not reach. What cannot
-   * be copied, as a function, is the host's own value, and a channel value that is a class instance
-   * normally comes back without its class: see {@link Cloned}.
+   * A copy of the pose the probe returned. Later writes to shared memory still show in the copy
+   * through a copied `SharedArrayBuffer` or view over one. What cannot be copied, as a function, is
+   * the host's own value, and a channel value that is a class instance normally comes back without
+   * its class: see {@link Cloned}.
    */
   pose: Cloned<O>;
   /** The role it asked for alone, as {@link ProbeOptions | `role`} gives it; absent for a probe of the whole pose. */
@@ -228,12 +232,21 @@ export interface Probed<I, O> {
    * {@link WatchedFrame.pulled | `pulled`} number together. Older copies of blits may omit this.
    */
   order?: number;
+  /** The mix time sampled by this read. Older copies of blits may omit this. */
+  sampled?: number;
 }
+
+type MayBeCallable<T> = 0 extends 1 & T
+  ? false
+  : [Extract<T, (...args: never[]) => unknown>] extends [never]
+    ? false
+    : true;
 
 /**
  * A debugger's copy of a `T`. Arrays, typed arrays, dates, maps, and sets keep their kind, and a plain
  * record or array keeps its enumerable symbol keys. A value that cannot be copied, as a function, is
- * kept as it is, and a field whose getter throws is left out.
+ * kept as it is, and a field whose getter throws is left out. A `SharedArrayBuffer` or a view over
+ * one is copied as an object and shares the same bytes, as with `structuredClone`.
  *
  * A class instance is copied as `structuredClone` copies it, to its own fields without its class, or
  * kept as it is where `structuredClone` refuses it. So a callable field may be absent: a function a
@@ -278,21 +291,27 @@ export type Cloned<T> = T extends
                   : V
                 : never
               : T
-            : T extends ArrayBuffer | Date | RegExp
-              ? T
-              : T extends readonly unknown[]
-                ? { [K in keyof T]: Cloned<T[K]> }
-                : T extends object
-                  ? {
-                      [K in keyof T as T[K] extends (...args: never[]) => unknown
-                        ? never
-                        : K]: Cloned<T[K]>;
-                    } & {
-                      [K in keyof T as T[K] extends (...args: never[]) => unknown ? K : never]?:
-                        | T[K]
-                        | undefined;
-                    }
-                  : T;
+            : T extends Date
+              ? Date
+              : T extends RegExp
+                ? RegExp
+                : T extends ArrayBuffer
+                  ? ArrayBuffer
+                  : T extends SharedArrayBuffer
+                    ? SharedArrayBuffer
+                    : T extends readonly unknown[]
+                      ? { [K in keyof T]: Cloned<T[K]> }
+                      : T extends object
+                        ? {
+                            [K in keyof T as MayBeCallable<T[K]> extends true ? never : K]: Cloned<
+                              T[K]
+                            >;
+                          } & {
+                            [K in keyof T as MayBeCallable<T[K]> extends true ? K : never]?:
+                              | Cloned<T[K]>
+                              | undefined;
+                          }
+                        : T;
 
 /**
  * One pull a watched frame recorded.
@@ -316,6 +335,8 @@ export interface Pulled<I> {
   arrays?: { [channel: string]: boolean | undefined };
   /** Its place among the frame's reads, as {@link Probed.order | `Probed.order`} numbers them. */
   order?: number;
+  /** The mix time sampled by this read. Older copies of blits may omit this. */
+  sampled?: number;
 }
 
 /**
@@ -347,13 +368,16 @@ export interface Hold {
    */
   seek(to: number | { readonly frame: number }): void;
   /**
-   * Plays the mixes `ms` of mix time further on, in one frame. With a tape it can seek forward
-   * when the underlying clock cannot advance that far, as when its own rate is 0.
+   * Plays the mixes `ms` of mix time further on. A step that moves the clock counts as one watched
+   * frame unless a callback begins another. The engine can play several frames along the way, so
+   * `seq` can advance by more than one. With a tape it can seek forward when the underlying clock
+   * cannot advance that far, as when its own rate is 0.
    */
   step(ms: number): void;
   /**
-   * Whether `step(ms)` has somewhere to go: false once freed, before the first sync, for an `ms` it
-   * does not take, and without a tape where the mix's own clock, at its rate or down its ramp to 0,
+   * Whether the held clock can make `step(ms)`. False once freed or for an invalid `ms`. A step of
+   * 0 goes nowhere and can be made even before the first sync. For positive `ms`, false before the
+   * first sync or without a tape where the mix's own clock, at its rate or down its ramp to 0,
    * stops short of `ms` on. It does not ask whether a step may be made from here: one inside a read
    * or a {@link Mix.call | `Mix.call`} is refused whatever this says. A copy of blits older than this one
    * leaves it out.
@@ -362,13 +386,14 @@ export interface Hold {
   /**
    * The held transport's grid, as `Transport.grid` reads it. Written here, it is set at once, as
    * the hold's own seek is, and kept off the tape; the host's grid writes wait for `free`.
+   * Older copies of blits may omit this. Check `'grid' in hold` before writing it.
    */
-  grid: number;
+  grid?: number;
   /**
    * Sets the grid of `mix` alone, one of `mixes`, at once and off the tape as writing `grid` does.
-   * With no `mix`, or on a transport with a grid of its own, it sets the transport's.
+   * With no `mix`, or on a transport with a grid of its own, it sets the transport's. Older copies of blits may omit this.
    */
-  setGrid<I, O, H>(grid: number, mix?: Mix<I, O, H>): void;
+  setGrid?<I, O, H>(grid: number, mix?: Mix<I, O, H>): void;
   /**
    * Whether `setGrid(grid, mix)` sets the grid `mix` reads by, to any grid, and no other mix's. False once freed, for a
    * mix not on the clock, and on a transport with a grid of its own that other mixes share. A copy of

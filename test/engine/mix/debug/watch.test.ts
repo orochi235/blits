@@ -1099,3 +1099,51 @@ it('restores a paged stretch for every inspected voice sharing its motion', asyn
   expect(p.read('a', 900)).toEqual(before);
   m.close();
 });
+
+it('reports a dropped mix as free while a sibling holds the transport', () => {
+  const t = transport(taped);
+  const one = mix<Part, Pose>(K, { transport: t });
+  const two = mix<Part, Pose>(K, { transport: t });
+  const h = entryOf(one).hold();
+  try {
+    expect(entryOf(two).held).toBe(true);
+    t.drop(two);
+    expect(entryOf(two).held).toBe(false);
+    expect(entryOf(one).held).toBe(true);
+  } finally {
+    h.free();
+  }
+});
+
+it.each(['plot', 'place'])('reports the ball of an around weight before and after %s', (index) => {
+  const m = mix<Part, Pose>(K);
+  const other = mix<Part, Pose>(K);
+  const ball = { x: 0, r: 10 };
+  const own = m.cue({ patch: clock, weight: m.around(ball) });
+  const foreign = m.cue({ patch: clock, weight: other.around(ball) });
+  expect(entryOf(m).voice(foreign)?.within).toBeUndefined();
+  expect(entryOf(m).voice(own)?.within).toEqual(ball);
+  if (index === 'plot') m.plot([a], new Float64Array([0, 0]));
+  else m.place(a);
+  expect(entryOf(m).voice(own)?.within).toEqual(ball);
+  expect(entryOf(m).voice(foreign)?.within).toBeUndefined();
+});
+
+it('records each read’s sample time when a grid changes within a visit', () => {
+  const m = mix<Part, Pose>(K, { grid: 100 });
+  m.cue({ patch: clock, start: 0 });
+  const received: WatchedFrame<Part, Pose>[] = [];
+  const stop = entryOf(m).watch((f) => received.push(f));
+  m.sync(0);
+  m.sync(130);
+  m.probe(a);
+  m.grid = 25;
+  m.pull([a], { x: new Float64Array(1) });
+  m.sync(160);
+  stop();
+  expect(received[0]).toMatchObject({
+    now: 100,
+    probed: [{ sampled: 100 }],
+    pulled: [{ sampled: 130 }],
+  });
+});

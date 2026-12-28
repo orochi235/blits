@@ -98,18 +98,25 @@ export function pulledPose(
   entry: Pick<Watched, 'channels' | 'kinds'>,
   pulls: readonly Pulled<unknown>[],
   subject: unknown,
-): Record<string, unknown> | undefined {
-  const fields: Record<string, unknown> = Object.create(null);
-  for (const { columns, axes, arrays, subjects } of pulls) {
+  frameTime: number,
+): { fields: Record<string, unknown>; at: number } | undefined {
+  let fields: Record<string, unknown> | undefined;
+  let at = frameTime;
+  for (const { columns, axes, arrays, subjects, sampled } of pulls) {
     if (axes === undefined) continue;
-    let at = subjects.length - 1;
-    while (at >= 0 && !sameSubject(subjects[at], subject)) at--;
-    if (at < 0) continue;
+    let index = subjects.length - 1;
+    while (index >= 0 && !sameSubject(subjects[index], subject)) index--;
+    if (index < 0) continue;
+    const time = sampled ?? frameTime;
     for (const [name, column] of Object.entries(columns)) {
       const width = axes[name];
       if (column === undefined || width === undefined || width <= 0) continue;
-      if ((at + 1) * width > column.length) continue;
-      const start = at * width;
+      if ((index + 1) * width > column.length) continue;
+      if (fields === undefined || !Object.is(at, time)) {
+        fields = Object.create(null) as Record<string, unknown>;
+        at = time;
+      }
+      const start = index * width;
       // A copy of blits that does not say leaves only the kind to go by, which is a label.
       const array =
         width > 1 ||
@@ -118,5 +125,5 @@ export function pulledPose(
       fields[name] = row.every(Number.isNaN) ? undefined : array ? row : row[0];
     }
   }
-  return Object.keys(fields).length === 0 ? undefined : fields;
+  return fields === undefined ? undefined : { fields, at };
 }

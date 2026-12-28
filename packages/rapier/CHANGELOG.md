@@ -6,6 +6,8 @@ section here.
 
 ## Unreleased
 
+- Forward the frame for numbered history preparations and load physics pushes from the selected world snapshot.
+
 ### Fixed
 
 - The 3D kinematic facing channel declares its four-number width so it can be read with `pull`.

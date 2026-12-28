@@ -97,7 +97,7 @@ describe('watching', () => {
       m.pull([b], { x: new Float64Array(1) });
       m.sync(20);
 
-      expect(frames[0]?.probed).toEqual([{ subject: a, pose: { x: 10 }, order: 0 }]);
+      expect(frames[0]?.probed).toEqual([{ subject: a, pose: { x: 10 }, order: 0, sampled: 10 }]);
       expect(frames[0]?.probed[0]?.subject).toBe(a);
       expect(frames[0]?.pulled).toEqual([
         {
@@ -106,6 +106,7 @@ describe('watching', () => {
           axes: { x: 1 },
           arrays: { x: false },
           order: 1,
+          sampled: 10,
         },
       ]);
       expect(frames[0]?.pulled[0]?.subjects[0]).toBe(b);
@@ -397,15 +398,27 @@ describe('a last watcher that stops and subscribes another as it is handed a fra
 
 it('keeps symbol-keyed fields in a watched pose for one watcher and for two, as typed', () => {
   const tag: unique symbol = Symbol('tag');
-  type Info = { info?: { x: number; nested: { y: number; [tag]: number }; [tag]: number } };
-  const value = { x: 1, nested: { y: 2, [tag]: 3 }, [tag]: 4 };
+  type Info = {
+    info?: {
+      x: number;
+      nested: { y: number; [tag]: number };
+      list: number[] & { [tag]: number };
+      [tag]: number;
+    };
+  };
+  const value = {
+    x: 1,
+    nested: { y: 2, [tag]: 3 },
+    list: Object.assign([1], { [tag]: 5 }),
+    [tag]: 4,
+  };
   const m = mix<Part, Info>(kit<Info>({ info: last() }));
   m.cue({ patch: patch<Part, Info>(1000, () => ({ info: value }), { writes: ['info'] }) });
   const e = entryOf(m);
   const seen: unknown[] = [];
   const keys = (f: WatchedFrame<Part, Info>) => {
-    const info = f.probed[0]?.pose.info as NonNullable<Info['info']>;
-    seen.push([info[tag].toFixed(), info.nested[tag].toFixed()]);
+    const info = f.probed[0]?.pose.info;
+    seen.push([info?.[tag].toFixed(), info?.nested[tag].toFixed(), info?.list[tag].toFixed()]);
   };
   e.watch(keys);
   m.sync(0);
@@ -415,7 +428,7 @@ it('keeps symbol-keyed fields in a watched pose for one watcher and for two, as 
   m.sync(16);
   m.probe(a);
   m.sync(32);
-  const read = ['4', '3'];
+  const read = ['4', '3', '5'];
   expect(seen).toEqual([read, read, read, read]);
   m.close();
 });
@@ -561,6 +574,52 @@ it('types the functions a watched pose keeps, in a channel and in a record', () 
   expectTypeOf<Cloned<typeof ease>>().toEqualTypeOf<typeof ease>();
   expectTypeOf<Cloned<{ by: typeof ease }>['by']>().toEqualTypeOf<typeof ease | undefined>();
   m.close();
+});
+
+it('types a field that can hold a callback as possibly absent', () => {
+  type Callback = () => void;
+  type Fields = Cloned<{
+    nullable: Callback | null;
+    optional?: Callback;
+    mixed: Callback | { run: Callback };
+    dynamic: ReturnType<typeof JSON.parse>;
+    opaque: unknown;
+    count: number | null;
+    list: [Callback | null];
+  }>;
+  expectTypeOf<Pick<Fields, 'nullable' | 'optional' | 'mixed'>>().toEqualTypeOf<{
+    nullable?: Callback | null | undefined;
+    optional?: Callback | undefined;
+    mixed?: Callback | Cloned<{ run: Callback }> | undefined;
+  }>();
+  expectTypeOf<Pick<Fields, 'dynamic' | 'opaque' | 'count' | 'list'>>().toEqualTypeOf<{
+    dynamic: ReturnType<typeof JSON.parse>;
+    opaque: unknown;
+    count: number | null;
+    list: [Callback | null];
+  }>();
+});
+
+it('types copied native objects as their base kinds', () => {
+  class ClockDate extends Date {
+    formatLocal() {
+      return this.toString();
+    }
+  }
+  class Pattern extends RegExp {
+    readonly label = 'pattern';
+  }
+  class Buffer extends ArrayBuffer {
+    readonly label = 'buffer';
+  }
+  class SharedBuffer extends SharedArrayBuffer {
+    readonly label = 'shared';
+  }
+  expectTypeOf<Cloned<ClockDate>>().toEqualTypeOf<Date>();
+  expectTypeOf<Cloned<Pattern>>().toEqualTypeOf<RegExp>();
+  expectTypeOf<Cloned<Buffer>>().toEqualTypeOf<ArrayBuffer>();
+  expectTypeOf<Cloned<SharedBuffer>>().toEqualTypeOf<SharedArrayBuffer>();
+  expectTypeOf<Cloned<SharedArrayBuffer>>().toEqualTypeOf<SharedArrayBuffer>();
 });
 
 it('types the copy of a typed array the package has no name for as that array', () => {

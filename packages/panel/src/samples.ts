@@ -23,14 +23,20 @@ export const sampleOf = (
     probe === undefined
       ? frame.pulled
       : frame.pulled.filter((p) => since !== undefined && (p.order ?? since) > since);
-  const pulled = pulledPose(e, pulls, subject);
+  const pull = pulledPose(e, pulls, subject, frame.now);
+  const pulled = pull?.fields;
+  const probeTime = probe?.sampled ?? frame.now;
+  const at = pull?.at ?? probeTime;
+  const sameSample = Object.is(at, probeTime);
   // A watcher called before this one can have moved the mix on since the frame.
   const moved = e.mix.seq !== frame.seq;
-  let pose: unknown = probe?.pose;
+  let pose: unknown = sameSample ? probe?.pose : undefined;
   let read = false;
   let readKeys: string[] | undefined;
   if (
     probe === undefined &&
+    Object.is(at, frame.now) &&
+    (moved || e.sampled === undefined || Object.is(at, e.sampled)) &&
     (pulled === undefined || e.channels.some((name) => !Object.hasOwn(pulled, name)))
   )
     try {
@@ -52,7 +58,7 @@ export const sampleOf = (
       try {
         weights[h.id] = h.weightOf(subject);
       } catch {}
-  const sample: Sample = { now: frame.now, ...readPose(pose, e), weights, read };
+  const sample: Sample = { now: at, ...readPose(pose, e), weights, read };
   if (readKeys !== undefined) sample.readKeys = readKeys;
   return sample;
 };

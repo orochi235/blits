@@ -29,14 +29,15 @@ export interface TransportOptions {
   /**
    * How a patch that steps catches a subject up over mix time it was not read in, for every mix on it
    * that does not say: see {@link CatchUp}. A host that reads a mix it did not make sets `'frames'`
-   * here. Default `'exact'`.
+   * here with `history` enabled on the transport. Default `'exact'`.
    */
   catchUp?: CatchUp;
 }
 
 /**
- * Every mix on a transport read at another mix time, with nothing live moved. `of` gives one
- * mix's reading. Valid until the transport is next synced or a mix on it cued.
+ * Every mix on a transport read at another mix time, without moving its playback clocks or poses. A read back takes
+ * records loaded by `prepare` into memory, consuming the prepared page and possibly moving the
+ * history horizon back. `of` gives one mix's reading. Valid until the transport is next synced or a mix on it cued.
  *
  * @category mix
  */
@@ -101,7 +102,7 @@ export interface Transport {
    * load does. Pass `{ frame }` where only the frame in memory is wanted. What it loads is kept until a seek or read takes it, or until
    * more than `history.ms` of mix time or of host time has passed since the load, whichever comes
    * first. So it can expire while the clock is paused, and the time then needs `prepare` again. Use
-   * `{ frame }` to prepare a numbered frame when its time is unknown.
+   * `{ frame }` to prepare a numbered frame, so the store selects records by frame order.
    */
   prepare(time: number | { readonly frame: number }): Promise<void>;
   /**
