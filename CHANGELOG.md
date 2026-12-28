@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Blend selectors keep their state through member rebuilds and share it with surviving projected members.
+
 - A same-frame finder result belongs to the placement it found, even if the index is reused.
 
 - A shared transport releases an orphaned debugger hold after its last listed mix is collected.

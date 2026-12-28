@@ -21,6 +21,8 @@ export interface Blend<I, O> {
   reported: number;
   revision: number;
   selectorKeeps: WeakSet<object>;
+  inheritedKeeps?: (owner: object) => boolean;
+  hasKeeps: boolean;
   restoring: boolean;
   members: Voice<I, O>[];
   /** The general path's last read: its frame, selector revision then, its subject, and the value. */
@@ -44,7 +46,10 @@ interface Read {
   /** The selector's `dt`, or with `capping` the time since the read before, capped if asked. */
   gap: number;
   capping: boolean;
+  keeps?: SelectorKeeps;
 }
+
+type SelectorKeeps = Map<object, { state: unknown; span: number }>;
 
 export type RoleKey = string | symbol;
 
@@ -66,6 +71,7 @@ export function blendOf<I, O>(
     reported: reading.inputs,
     revision: 0,
     selectorKeeps: new WeakSet(),
+    hasKeeps: false,
     restoring: false,
     members: [],
     frame: 0,
@@ -104,13 +110,15 @@ export function ownBlend<I, O>(
   let of = own.get(live);
   if (of === undefined) {
     of = blendOf(live.id, live.by, live.stops, live.role);
+    of.hasKeeps = live.hasKeeps;
+    if (live.hasKeeps) of.inheritedKeeps = (owner) => selectorOwner(live, owner);
     if (current !== undefined) {
       of.reported = live.reported;
       of.revision = live.revision + (live.moved?.(false) === true ? 1 : 0);
       const { live: frame, copy } = current;
       of.reads = new Filled((subject) => {
         const cell = live.reads.get(subject);
-        return cell?.frame === frame ? { ...cell, frame: copy } : undefined;
+        return cell?.frame === frame ? { ...cell, frame: copy, keeps: undefined } : undefined;
       });
     }
     own.set(live, of);
@@ -246,19 +254,15 @@ export function blended<I, O>(
     if (this.reducedNow) dt = Number.POSITIVE_INFINITY;
     else if (cap !== undefined && gap > cap) dt = cap;
   }
+  let keeps = cell?.keeps;
+  if (keeps !== undefined) putKeeps(held, keeps);
   let k: number;
   try {
     k = of.by(subject, new SelectorSetting(timestamp, dt, from));
   } finally {
-    if (!this.projecting && (reading.kept !== kept || (of.restoring && cell === undefined)))
-      this.shareKept(
-        of,
-        voice,
-        subject,
-        held,
-        reading.kept - kept,
-        of.restoring && cell === undefined,
-      );
+    const added = reading.kept - kept;
+    if (added !== 0 || of.hasKeeps)
+      keeps = this.shareKept(of, voice, subject, held, added, keeps);
   }
   if (slot < 0) {
     of.frame = frame;
@@ -271,7 +275,7 @@ export function blended<I, O>(
     of.values[slot] = k;
   }
   if (cell === undefined)
-    of.reads.set(subject, { frame, heard, value: k, timestamp, gap, capping });
+    of.reads.set(subject, { frame, heard, value: k, timestamp, gap, capping, keeps });
   else {
     cell.frame = frame;
     cell.heard = heard;
@@ -279,6 +283,7 @@ export function blended<I, O>(
     cell.timestamp = timestamp;
     cell.gap = gap;
     cell.capping = capping;
+    cell.keeps = keeps;
   }
   return shareOf(k, i, of.stops);
 }
@@ -318,10 +323,22 @@ export function laneRead<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, slot: numb
     : UNREAD;
 }
 
+function selectorOwner<I, O>(of: Blend<I, O>, owner: object): boolean {
+  return of.selectorKeeps.has(owner) || of.inheritedKeeps?.(owner) === true;
+}
+
+function putKeeps(held: Subject<unknown>, entries: SelectorKeeps): void {
+  const kept = (held.kept ??= new Map());
+  for (const [owner, { state, span }] of entries) {
+    if (!kept.has(owner) || kept.get(owner) !== state) kept.set(owner, state);
+    if (span > 0) (held.keepSpans ??= new Map()).set(owner, span);
+    else held.keepSpans?.delete(owner);
+  }
+}
+
 /**
- * A blend's signal kept state on one member's record, its last `added` entries: the others'
- * records for the subject take those same entries, and only those, so whichever member reads next
- * steps it, every member leaves its lane, and each member's patch keeps its own state.
+ * Owns the selector's kept entries across member rebuilds. Each reaching member's record
+ * carries them into history and into the next projection stop alongside its own patch state.
  */
 export function shareKept<I, O>(
   this: Mixer<I, O>,
@@ -330,36 +347,25 @@ export function shareKept<I, O>(
   subject: I,
   held: Subject<unknown>,
   added: number,
-  restored = false,
-): void {
-  const kept = held.kept === null ? [] : [...held.kept];
-  const fresh = added === 0 ? [] : kept.slice(-added);
-  for (const [owner] of fresh) of.selectorKeeps.add(owner);
-  const entries = restored ? kept.filter(([owner]) => of.selectorKeeps.has(owner)) : fresh;
-  if (entries.length === 0) return;
-  for (const m of of.members) {
-    const h = m === voice ? undefined : (m.subjects.get(subject) as Subject<unknown> | undefined);
-    if (h?.reaches) {
-      h.kept ??= new Map();
-      for (let i = 0; i < entries.length; i++) {
-        const [owner, state] = entries[i] as [object, unknown];
-        if (h.kept.has(owner)) {
-          if (restored) h.kept.set(owner, state);
-          continue;
-        }
-        h.kept.set(owner, state);
-        const span = held.keepSpans?.get(owner) ?? 0;
-        let copied = 0;
-        for (let j = i + 1; j <= i + span && j < entries.length; j++) {
-          const next = entries[j] as [object, unknown];
-          if (!h.kept.has(next[0])) copied++;
-        }
-        if (copied > 0) {
-          h.keepSpans ??= new Map();
-          h.keepSpans.set(owner, copied);
-        }
-      }
+  keeps?: SelectorKeeps,
+): SelectorKeeps | undefined {
+  const restored = keeps === undefined;
+  if ((restored || added > 0) && held.kept !== null) {
+    const fresh = held.kept.size - added;
+    let i = 0;
+    for (const [owner, state] of held.kept) {
+      if (i++ >= fresh) of.selectorKeeps.add(owner);
+      if (!selectorOwner(of, owner)) continue;
+      keeps ??= new Map();
+      keeps.set(owner, { state, span: held.keepSpans?.get(owner) ?? 0 });
     }
-    stateful(this, m, subject);
   }
+  if (keeps === undefined) return undefined;
+  of.hasKeeps = true;
+  for (const m of of.members) {
+    const h = m === voice ? undefined : m.subjects.get(subject);
+    if (h?.reaches) putKeeps(h, keeps);
+    if (!this.projecting && (added > 0 || (restored && of.restoring))) stateful(this, m, subject);
+  }
+  return keeps;
 }
