@@ -56,7 +56,6 @@ const NONE = new Map<string, Track>();
 /** A sampling, and the subjects it was made from; it keeps its composition itself. */
 interface Sampled<T> {
   run: T;
-  opened: number;
   subjects: readonly Subject[];
 }
 
@@ -80,26 +79,23 @@ export function useCourses(
   const [traced, setTraced] = useState<(Sampled<Traced> & { backdrop?: string }) | null>(null);
   useEffect(
     () =>
-      open
-        ? drive(weighing(comp, subjects), (run) => setWeighed({ run, subjects, opened }))
-        : undefined,
-    [comp, subjects, open, opened],
+      open ? drive(weighing(comp, subjects), (run) => setWeighed({ run, subjects })) : undefined,
+    [comp, subjects, open],
   );
   useEffect(
     () =>
       open && subject !== null
         ? drive(tracing(comp, subjects, subject, SAMPLES, backdrop), (run) =>
-            setTraced({ run, subjects, backdrop, opened }),
+            setTraced({ run, subjects, backdrop }),
           )
         : undefined,
-    [comp, subjects, subject, open, backdrop, opened],
+    [comp, subjects, subject, open, backdrop],
   );
   // Weights and channels from two different edits would not line up.
   const lined = useMemo(
     () =>
       weighed !== null &&
       weighed.run.comp === traced?.run.comp &&
-      weighed.opened === traced.opened &&
       weighed.subjects === traced.subjects
         ? tracksOf(weighed.run, traced.run)
         : null,
@@ -109,15 +105,19 @@ export function useCourses(
   const ready =
     traced?.run.comp === comp &&
     traced.subjects === subjects &&
-    traced.opened === opened &&
     traced.run.subject === subject &&
     traced.backdrop === backdrop;
+  // The opening the weights belong to: the latest that showed their composition, since reopening equal
+  // content keeps it and replays nothing.
+  const scope = useRef({ weighed, opened });
+  if (weighed?.run.comp === comp) scope.current = { weighed, opened };
+  const scoped = scope.current.weighed === weighed && scope.current.opened === opened;
   const weightsOnly = useMemo(
     () =>
-      subject === null && weighed?.opened === opened && weighed.subjects === subjects
+      subject === null && scoped && weighed?.subjects === subjects
         ? tracksOf(weighed.run, null)
         : NONE,
-    [subject, weighed, subjects, opened],
+    [subject, weighed, subjects, scoped],
   );
   const fresh = ready ? lined : null;
   const last = useRef({ opened, tracks: NONE, comp, subjects });
