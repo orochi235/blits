@@ -54,17 +54,19 @@ const intro = m.span({
 for (const line of lines) m.cue({ patch: typeIn, owner: intro, subjects: [line], faster: 3 });
 
 // Against a moment only the host knows.
-m.cue({ patch: shine, subjects: [badge], anchor: { start: { with: 'loaded' } } });
+const shining = m.cue({
+  patch: shine,
+  subjects: [badge],
+  anchor: { start: { with: 'loaded' } },
+});
 fetch('/data.json')
   .then(async (res) => {
     if (!res.ok) throw new Error('Unable to load the sequence data');
     await res.json();
     m.announce('loaded');
   })
-  .catch(() => {
-    loop.close();
-    m.close();
-  });
+  // No data, so no badge: the voice stops waiting, and the rest plays out.
+  .catch(() => shining.fade());
 
 // When it has finished: each last pass played, since a frozen voice stays on. A span's `played`
 // settles at its coast, once every line it holds has played.
