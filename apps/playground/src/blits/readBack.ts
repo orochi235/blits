@@ -32,7 +32,11 @@ export type Traced = { from: number; to: number; runs: Record<SwingName, Run> } 
 export function traceAhead(mix: Mix<Subject, Mixed>, subject: Subject, ahead: number): Traced {
   try {
     const span = Math.min(ahead, TRACE_AHEAD_MAX);
-    const t = mix.trace(mix.now, mix.now + span, { grid: Math.max(5, span / TRACE_STEPS) });
+    const t = mix.trace(
+      mix.now,
+      mix.now + span,
+      mix.grid > 0 ? undefined : { grid: Math.max(5, span / TRACE_STEPS) },
+    );
     const runs = Object.fromEntries(SWINGS.map((ch) => [ch, t.of(subject, ch)])) as Record<
       SwingName,
       Run
