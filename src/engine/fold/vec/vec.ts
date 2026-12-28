@@ -1,5 +1,5 @@
 import { shared } from '../../../shared.js';
-import type { Channel } from '../../../types.js';
+import type { Channel, Omissible } from '../../../types.js';
 import { type Arithmetic, arithmeticOf, sameArithmetic } from '../../../values/color/extremes.js';
 import {
   doubles,
@@ -179,13 +179,16 @@ export function vec<const A extends readonly (Channel<number> | Channel<number[]
         : A[K]
       : A[K];
   },
-): Channel<VecOf<A>>;
+): Extract<A[number], Omissible<unknown>> extends never
+  ? Channel<VecOf<A>>
+  : Omissible<VecOf<A>>;
 /**
  * A channel of `n` numbers, each combined by the arithmetic of `of`: `vec(3, sum())` is a 3D
  * position whose offsets add axis by axis.
  *
  * @category channel
  */
+export function vec<N extends number>(n: N, of: Omissible<number>): Omissible<Vec<N>>;
 export function vec<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>>;
 export function vec(
   n: number | readonly (Channel<number> | Channel<number[]>)[],

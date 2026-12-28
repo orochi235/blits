@@ -1,5 +1,5 @@
 import { shared } from '../../shared.js';
-import type { Channel } from '../../types.js';
+import type { Channel, Omissible } from '../../types.js';
 import { owned } from './blank.js';
 import { isVec, keepsEnds, lerpInto, lerpNumber, rememberKind } from './channels.js';
 import { take } from './take.js';
@@ -10,7 +10,7 @@ import { take } from './take.js';
  * @category channel
  */
 export interface MeanOptions<V> {
-  /** How to interpolate between two values; the mean is taken through it. Default: a number's. */
+  /** How to interpolate between two values. Required except for numeric means. */
   lerp?: (a: V, b: V, u: number) => V;
 }
 
@@ -27,8 +27,8 @@ const means = shared<object, Channel<unknown>['lerp']>('mean@1');
  *
  * @category channel
  */
-export function mean(): Channel<number>;
-export function mean<V>(opts: MeanOptions<V>): Channel<V>;
+export function mean(opts?: MeanOptions<number>): Omissible<number>;
+export function mean<V>(opts: MeanOptions<V> & Required<Pick<MeanOptions<V>, 'lerp'>>): Omissible<V>;
 export function mean<V>(opts?: MeanOptions<V>): Channel<V> {
   const lerp = opts?.lerp ?? (lerpNumber as unknown as (a: V, b: V, u: number) => V);
   if (opts?.lerp === undefined) keepsEnds(lerp);

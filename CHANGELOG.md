@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- Nonnumeric means require a `lerp` callback. The numeric fallback produced invalid values for objects and strings.
+- A kit or patch kit requires optional fields for means and vectors of omissible channels. A pose can omit these fields when no voice writes them.
+
 - **`checkDriver` takes a `limit` beside a run's `size`, and reports a `size` without one.** It judged whether what a driver keeps
   grows from three readings. A bounded log that was still filling was reported as a leak, and a leak that wrote every few seconds
   passed. Give the most the driver may keep, from `opts.history.ms` where history bounds it, and it is held to that on every frame.

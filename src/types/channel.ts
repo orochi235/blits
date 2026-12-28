@@ -50,13 +50,17 @@ export interface Channel<V> {
 }
 
 declare const replacement: unique symbol;
+declare const omissible: unique symbol;
+
+/** A channel that can omit its field when no voice writes it. */
+export type Omissible<V> = Channel<V> & { readonly [omissible]: true };
 
 /**
- * A replacement channel returned by `last`. Its type does not declare a stored vector width.
+ * A replacement channel returned by `last`. It may be omitted and declares no stored vector width.
  *
  * @category channel
  */
-export type Replacement<V> = Channel<V> & { readonly [replacement]: true };
+export type Replacement<V> = Omissible<V> & { readonly [replacement]: true };
 
 /**
  * What a kit asks of a channel past {@link Channel}: that its `merge` takes every value the pose can
@@ -84,7 +88,7 @@ export type Kit<O> = {
       ? Channel<Exclude<O[K], undefined>> & Merges<Exclude<O[K], undefined>>
       : Channel<Exclude<O[K], undefined>> &
           Merges<Exclude<O[K], undefined>> &
-          ({ readonly [replacement]?: never } | { readonly rest: Exclude<O[K], undefined> });
+          ({ readonly [omissible]?: never } | { readonly rest: Exclude<O[K], undefined> });
 };
 
 /**
@@ -99,5 +103,5 @@ export type PatchKit<O> = {
     : Record<never, never> extends Pick<O, K>
       ? Channel<Exclude<O[K], undefined>>
       : Channel<Exclude<O[K], undefined>> &
-          ({ readonly [replacement]?: never } | { readonly rest: Exclude<O[K], undefined> });
+          ({ readonly [omissible]?: never } | { readonly rest: Exclude<O[K], undefined> });
 };
