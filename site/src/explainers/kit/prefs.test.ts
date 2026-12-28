@@ -2,7 +2,7 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { usePref } from './prefs';
+import { onPrefs, readPref, usePref, writePref } from './prefs';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -28,8 +28,8 @@ const KEY = 'prefs-test-repeat';
 const parse = (kept: string | null) => kept ?? 'boomerang';
 const setters: ((v: string) => void)[] = [];
 
-function Shows() {
-  const [repeat, set] = usePref(KEY, parse, String);
+function Shows({ prefKey = KEY }: { prefKey?: string }) {
+  const [repeat, set] = usePref(prefKey, parse, String);
   setters.push(set);
   return createElement('output', null, repeat);
 }
@@ -48,4 +48,49 @@ describe("a viewer's explainer settings", () => {
     ]);
     expect(localStorage.getItem(KEY)).toBe('loop');
   });
+});
+
+it('refreshes a preference changed between mounts', () => {
+  const key = 'remounted';
+  stored.set(key, 'old');
+  const host = document.body.appendChild(document.createElement('div'));
+  root = createRoot(host);
+  act(() => root?.render(createElement(Shows, { prefKey: key })));
+  expect(host.textContent).toBe('old');
+  act(() => root?.unmount());
+
+  stored.set(key, 'new');
+  window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
+  root = createRoot(host);
+  act(() => root?.render(createElement(Shows, { prefKey: key })));
+  expect(host.textContent).toBe('new');
+});
+
+it('preserves an in-memory choice when session storage is cleared', () => {
+  const key = 'memory-only';
+  stored.set(key, 'old');
+  vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+    throw new Error('storage full');
+  });
+  const close = onPrefs(() => {});
+  try {
+    writePref(key, 'new');
+    window.dispatchEvent(new StorageEvent('storage', { storageArea: window.sessionStorage }));
+    expect(readPref(key)).toBe('new');
+  } finally {
+    close();
+  }
+});
+
+it('gives each preference registration its own lifetime', () => {
+  const refresh = vi.fn();
+  const closeFirst = onPrefs(refresh);
+  const closeSecond = onPrefs(refresh);
+  try {
+    closeFirst();
+    writePref('two registrations', 'new');
+    expect(refresh).toHaveBeenCalledTimes(1);
+  } finally {
+    closeSecond();
+  }
 });
