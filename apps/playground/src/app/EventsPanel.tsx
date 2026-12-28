@@ -1,6 +1,6 @@
 import type { Marked } from '@msb235/blits';
 import type { Composition } from '@pg/blits/composition';
-import { withAhead, withBookClock } from '@pg/blits/edit';
+import { heldAhead, withAhead, withBookClock } from '@pg/blits/edit';
 import { AHEAD, JUMP } from '@pg/blits/events';
 import type { Player } from '@pg/blits/player';
 import { ControlPanel, f, resolveConfigSchema } from '@weasel-js/labkit';
@@ -289,7 +289,10 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
       onActed();
     }
     // blits' default is kept as no value, so a composition goes on following it.
-    if (path === 'ahead') onComp(withAhead(comp, value === AHEAD ? undefined : (value as number)));
+    if (path === 'ahead') {
+      const ahead = heldAhead(value as number);
+      onComp(withAhead(comp, ahead === AHEAD ? undefined : ahead));
+    }
     if (path === 'own') onComp(withBookClock(comp, value === true ? 1 : undefined));
     if (path === 'rate') onComp(withBookClock(comp, value as number));
   };

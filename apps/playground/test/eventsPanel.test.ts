@@ -95,6 +95,23 @@ it('turns the booker’s own clock on and off by a checkbox', () => {
   expect(set({ ...comp([]), book: { clock: { rate: 2 } } })).toEqual([undefined]);
 });
 
+it('keeps the default read-ahead unset when what is typed rounds to it', () => {
+  const typed = (c: Composition, text: string) => {
+    const onComp = vi.fn();
+    const { host } = shown(c, 20, onComp);
+    const field = host.querySelector<HTMLInputElement>('input[aria-label="book ahead in ms"]');
+    act(() => {
+      field?.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, text);
+      field?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => field?.blur());
+    return onComp.mock.lastCall?.[0].book;
+  };
+  expect(typed({ ...comp([]), book: { ahead: 250 } }, '99.6')).toBeUndefined();
+  expect(typed(comp([]), '98.6')).toEqual({ ahead: 99 });
+});
+
 it.each([
   [undefined, 'timed on the host’s clock'],
   [{ rate: 2 }, 'timed on its own clock at 2×'],

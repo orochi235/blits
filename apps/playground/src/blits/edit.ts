@@ -115,13 +115,16 @@ export function withPlace(c: Composition, code: string): Composition {
   return code === c.place?.code ? c : { ...c, place: { code } };
 }
 
+/** How far ahead the booker reads where `ms` is asked for: in whole ms held to 0..MAX_AHEAD. */
+export const heldAhead = (ms: number): number => Math.min(Math.max(Math.round(ms), 0), MAX_AHEAD);
+
 /**
- * The composition with the booker reading `ms` ahead, in whole ms held to 0..MAX_AHEAD; undefined
+ * The composition with the booker reading `ms` ahead, as `heldAhead` holds it; undefined
  * goes back to the default, and a non-number changes nothing.
  */
 export function withAhead(c: Composition, ms: number | undefined): Composition {
   if (ms !== undefined && !Number.isFinite(ms)) return c;
-  const ahead = ms === undefined ? undefined : Math.min(Math.max(Math.round(ms), 0), MAX_AHEAD);
+  const ahead = ms === undefined ? undefined : heldAhead(ms);
   if (ahead === c.book?.ahead) return c;
   return withBook(c, { ...c.book, ahead });
 }
