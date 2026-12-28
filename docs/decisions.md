@@ -839,7 +839,10 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   neither opens nor reports a fault. A link asks as the address changes, not as `hashchange` reports it, so a read that
   ends between the two loses to it (2026-12-28, scour `apps.playground.app.useComposition` D33). An edit made during the read is no such request: the file opens over it, and undo
   brings the edit back. A refused link or file says so above the panel tabs, whichever tab is open, until anything else
-  is asked to open (2026-12-25, scour `apps.playground.app.RulesPanel` D16, D20); an edit leaves it up.
+  is asked to open (2026-12-25, scour `apps.playground.app.RulesPanel` D16, D20); an edit leaves it up. A refused
+  link's notice also goes once the address holds no link, as after Back: the link was left there to retry, and the notice
+  would describe something gone. A refused file has no such place, and stays (2026-12-28, scour
+  `apps.playground.app.useComposition` D36).
 - **The booker's tag is matched against the tags the composition has** (2026-12-23, scour
   `apps.playground.app.drafting` D30, D52): the text as typed where a voice, group or announced mark carries exactly
   that, else trimmed where one carries that, else as typed. The tags editor trims, but an imported tag may hold outer

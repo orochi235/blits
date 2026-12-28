@@ -491,7 +491,7 @@ owner or a span; deleting a group moves what it held up to its parent.
   the `MAX_*` caps in `composition.ts` falls back to the default preset rather than a blank page.
   Save, beside Share, downloads the composition as `<title>.blits.json`; Open loads such a file
   through the same `load`, as one edit undo takes back. A link or file it refuses is named above the
-  panel tabs until something else is asked to open.
+  panel tabs until something else is asked to open, or, for a link, until the address no longer holds it.
 
 ## Presets
 

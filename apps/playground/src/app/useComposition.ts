@@ -81,7 +81,8 @@ interface Opened {
 /**
  * The undo history of a composition, whose steps carry the opening each value came from, so undo
  * and redo across an opening say so as the opening itself did. `onRefusal` is told why the latest
- * thing asked to open did not, and null once anything else is asked for.
+ * thing asked to open did not, and null once anything else is asked for or the address drops a refused
+ * link.
  */
 function createCompositionEdits(
   start: Opened,
@@ -214,7 +215,10 @@ export function useComposition(initial: Composition) {
     /** For `useTrialHistory`: the lab's Undo and Redo step it. */
     history: source,
     share,
-    /** Why the latest link or file asked to open did not; null once anything else is asked for. */
+    /**
+     * Why the latest link or file asked to open did not; null once anything else is asked for, or for a
+     * link once the address no longer holds it.
+     */
     refused: refusal?.why ?? null,
   };
 }
