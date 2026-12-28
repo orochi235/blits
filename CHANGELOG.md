@@ -77,6 +77,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`inert` stays false on a mix made alone while a rate below 0 runs its clock back.** Paused, turned back and rebased, it read as
+  at rest, so a `ticker` stopped with the mix still to move. A mix on a transport read so too, though the transport did not, and a
+  GPU mix could show the last frame's values again.
+
 - **A dropped mix's own grid stays as it was at the drop.** A `seek` on its transport that left it dropped still took back a grid set
   on it after an earlier seek back, so its `grid` and what it sampled changed. A seek to before the drop still puts the mix back on
   the grids the tape recorded.

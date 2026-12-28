@@ -185,7 +185,6 @@ function nextStepAt(t: Transport, own: GridLine | null, timestamp: number): numb
  */
 export function nextFrameOn(t: Transport, timestamp: number): number {
   if (t.members.length === 0) return byReplay(t, nextStepAt(t, null, timestamp), timestamp);
-  const moves = t.driveMoves;
   let next = Number.POSITIVE_INFINITY;
   let resting = Number.POSITIVE_INFINITY;
   let awake = false;
@@ -193,7 +192,7 @@ export function nextFrameOn(t: Transport, timestamp: number): number {
     const at = nextStepAt(t, m.grids, timestamp);
     // Whether it rests matters only where it would be the soonest. Not `inert`, which puts it to sleep.
     if (awake && !(at < next)) continue;
-    if (!moves && !m.stirred && m.restful()) resting = Math.min(resting, at);
+    if (!m.stirred && m.restful()) resting = Math.min(resting, at);
     else {
       awake = true;
       next = at;
