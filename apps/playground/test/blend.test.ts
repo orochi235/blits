@@ -469,6 +469,20 @@ it('allows blending under a span only when its children play together', () => {
   expect(withVoice(withSpring, { ...spring, role: 'tone' })).toBe(withSpring);
 });
 
+it.each([
+  ['loops for good', { loop: true }, /loops for good/],
+  ['has a start', { start: 100 }, /takes no start/],
+  ['has a start anchor', { anchor: { start: { with: 'x' } } }, /no start anchor/],
+])('refuses a blend under a span whose first voice %s', (_what, over, why) => {
+  const under = { owner: 'span', loop: false };
+  const c = comp(
+    [member(0, { ...under, ...over }), member(1, under)],
+    [group({ id: 'span', kind: 'span', span: { order: 'together' } })],
+  );
+  expect(blendActivationFault(c, 'tone')).toMatch(why);
+  expect(setBlend(c, 'tone', { code: BY })).toBe(c);
+});
+
 it('protects sibling-scoped anchors when blending or joining a blend', () => {
   for (const [leadOwner, memberOwner] of [
     [undefined, 'g'],

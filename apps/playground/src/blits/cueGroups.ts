@@ -1,19 +1,13 @@
 import type { Handle, Kit, Mix, OwnerHandle, Patch, SpanSpec } from '@msb235/blits';
-import { MARKS, placesStart, SPAN_PLACES_START } from './anchor';
+import { MARKS, placesStart } from './anchor';
 import { type Blend, blendOf, strayOf } from './blend';
-import {
-  type Composition,
-  type Group,
-  inPass,
-  isExpr,
-  spanPatchFault,
-  type Voice,
-} from './composition';
+import { type Composition, type Group, inPass, isExpr, type Voice } from './composition';
 import { cueBlend } from './cueBlend';
 import { compileFit, compileNumberSignal, type Faults, type Scope } from './expr';
 import { fitOf } from './fit';
 import { rowsOf } from './groups';
 import type { Mixed } from './kit';
+import { spanRefusals } from './spans';
 import { type FieldError, markInto, messageOf, type Spec, specOf } from './spec';
 import type { Subject } from './stage';
 
@@ -95,20 +89,6 @@ function groupSpecOf(
     if (fit) spec.fit = fit;
   }
   return { spec };
-}
-
-/** Why blits would refuse `x` as a span's child, as field errors; a span places what it holds. */
-function spanRefusals(x: Voice | Group): FieldError[] {
-  const out: FieldError[] = [];
-  const no = (field: string, error: string) => out.push({ voice: x.id, field, error, line: null });
-  if (placesStart(x.anchor)) no('anchor', SPAN_PLACES_START);
-  if (x.start !== 0) no('start', 'a span places it, so it takes no start');
-  if ('patch' in x) {
-    const fault = spanPatchFault(x.patch);
-    if (fault !== null) no('patch', fault);
-    else if (x.loop === true) no('loop', 'a span cannot fit a voice that loops for good');
-  }
-  return out;
 }
 
 function blendPatchFault(v: Voice, spec: Spec): { field: string; error: string } | undefined {

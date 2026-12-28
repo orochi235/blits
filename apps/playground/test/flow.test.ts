@@ -546,7 +546,9 @@ it.each([
 
 it('offers a global by a name of its own, but not one the expression binds', () => {
   const sources = (code: string) =>
-    [...flowOf(comp([voice({ weight: { code } })])).code.keys()].filter((id) => id.startsWith('sig:'));
+    [...flowOf(comp([voice({ weight: { code } })])).code.keys()].filter((id) =>
+      id.startsWith('sig:'),
+    );
   expect(sources('(s, set) => gate(() => console.now, 0.5)(s, set)')).toHaveLength(1);
   expect(sources('((console) => gate(() => console.now, 0.5))({ now: 1 })')).toEqual([]);
   expect(sources('((gain) => gate(() => gain, 0.5))(1)')).toEqual([]);

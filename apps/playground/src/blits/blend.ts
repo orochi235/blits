@@ -6,10 +6,10 @@ import {
   type Expr,
   inPass,
   periodOf,
-  spanPatchFault,
   type Voice,
 } from './composition';
 import { sameJson } from './same';
+import { spanRefusals } from './spans';
 
 /**
  * What `mix.blend` takes once for all its voices, so every member of a blend holds the same value.
@@ -134,8 +134,8 @@ function blendSpanFault(c: Composition, role: string | undefined): string | null
     return 'a span must play its children together to hold a blend';
   for (const member of members) {
     if (member.rate < 0) return 'a span cannot cue a blend backward';
-    const fault = spanPatchFault(member.patch);
-    if (fault !== null) return fault;
+    const [refusal] = spanRefusals(member);
+    if (refusal !== undefined) return refusal.error;
   }
   return null;
 }
