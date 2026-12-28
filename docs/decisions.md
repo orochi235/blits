@@ -1164,3 +1164,7 @@ A fold belongs to one subject registration. A host callback that replaces it aba
 ### Held function-patch frames lend zero velocity
 
 A staggered subject before its first pass or after its last pass lends zero velocity while its edge frame is held. Without a freeze or remap, a patch that uses `setting.elapsed` can still compute a changing value beyond its span. Velocity reads follow the documented hold.
+
+### Paced paths carry eased travel past their ends
+
+A paced Bézier extends along its endpoint tangent by the remaining eased distance. Adding collinear handles to a paced line preserves its overshoot and undershoot.
