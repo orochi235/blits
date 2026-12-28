@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { DueQueue } from '../../../src/engine/voice/due.js';
 import type { Handle, Mix } from '../../../src/types.js';
 import { spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -274,5 +275,51 @@ it('visits a finite voice when the forward clock reaches its edge before the inv
   });
   m.sync((5 * 1000) / 60);
   expect(h.state).toBe('done');
+  m.close();
+});
+
+function populatedQueue() {
+  const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+  const p = patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
+  for (let i = 0; i < 200; i++) m.cue({ patch: p, start: i + 1000 });
+  return { m, queue: new DueQueue<Row, Pose>() };
+}
+
+function rescheduleOne(queue: DueQueue<Row, Pose>, m: Mixer<Row, Pose>) {
+  const voice = m.cued[0];
+  if (voice === undefined) throw new Error('missing voice');
+  for (let i = 0; i < 150; i++) queue.push(1000, voice, ++voice.dueToken);
+  expect(queue.size).toBeLessThan(64);
+}
+
+it('keeps the timed heap budget independent of the every-frame list', () => {
+  const { m, queue } = populatedQueue();
+  for (const voice of m.cued) queue.push(-Infinity, voice, ++voice.dueToken);
+  queue.takeEvery();
+  queue.finishEvery();
+  rescheduleOne(queue, m);
+  m.close();
+});
+
+it('returns a drained timed heap to its small-workload budget', () => {
+  const { m, queue } = populatedQueue();
+  for (const voice of m.cued) queue.push(1000, voice, ++voice.dueToken);
+  while (queue.size > 0) queue.pop();
+  queue.finishEvery();
+  rescheduleOne(queue, m);
+  m.close();
+});
+
+it.each(['clear', 'drain'])('releases peak heap buffers after a %s', (kind) => {
+  const { m, queue } = populatedQueue();
+  const buffers = queue as unknown as { at: Float64Array; tokens: Float64Array };
+  for (const voice of m.cued) queue.push(1000, voice, ++voice.dueToken);
+  expect(buffers.at.length).toBeGreaterThan(64);
+  if (kind === 'clear') queue.clear();
+  else {
+    while (queue.size > 0) queue.pop();
+    queue.finishEvery();
+  }
+  expect([buffers.at.length, buffers.tokens.length]).toEqual([64, 64]);
   m.close();
 });

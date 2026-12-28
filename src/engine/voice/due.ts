@@ -32,10 +32,11 @@ export class DueQueue<I, O> {
   private refs: (Ref<Voice<I, O>> | undefined)[] = [];
   /** The size past which stale entries are pruned, so a voice rescheduled often cannot grow it. */
   private limit = 64;
+  private everyLimit = 64;
 
   push(at: number, voice: Voice<I, O>, token: number): void {
     if (at === Number.NEGATIVE_INFINITY) {
-      if (this.every.length >= this.limit) this.pruneEvery();
+      if (this.every.length >= this.everyLimit) this.pruneEvery();
       this.every.push(voice);
       this.everyTokens.push(token);
       return;
@@ -89,6 +90,7 @@ export class DueQueue<I, O> {
     this.spare = every;
     this.spareTokens = tokens;
     this.everySorted = sorted;
+    this.everyLimit = Math.max(64, 2 * n);
     this.everyLeft = false;
     return every;
   }
@@ -96,6 +98,7 @@ export class DueQueue<I, O> {
   /** Lets go of the last batch after its caller has visited it. */
   finishEvery(): void {
     this.spare.length = 0;
+    this.trimHeap();
   }
 
   /** Takes off the earliest entry, giving its voice where it is current and undefined where stale. */
@@ -128,7 +131,10 @@ export class DueQueue<I, O> {
   pruneRetired(): void {
     // At once, since these hold the voice itself, and nothing takes them if no frame follows.
     if (this.everyLeft) this.pruneEvery();
-    if (this.retiredEntries > this.size / 2) this.prune();
+    if (this.retiredEntries > this.size / 2) {
+      this.prune();
+      this.trimHeap();
+    }
   }
 
   clear(): void {
@@ -145,6 +151,8 @@ export class DueQueue<I, O> {
     this.spareTokens.length = 0;
     this.refs = [];
     this.limit = 64;
+    this.everyLimit = 64;
+    this.trimHeap();
   }
 
   private move(from: number, to: number): void {
@@ -185,6 +193,18 @@ export class DueQueue<I, O> {
     this.tokens = tokens;
   }
 
+  /** Shrinks after a batch is refiled, leaving room for ordinary changes in queue size. */
+  private trimHeap(): void {
+    const size = this.size;
+    if (4 * size <= this.limit) this.limit = Math.max(64, 2 * size);
+    const capacity = this.at.length;
+    if (capacity <= 64 || 4 * size > capacity) return;
+    let next = capacity / 2;
+    while (next > 64 && 4 * size <= next) next /= 2;
+    this.at = this.at.slice(0, next);
+    this.tokens = this.tokens.slice(0, next);
+  }
+
   /** Drops the entries due every frame made stale by a later one. */
   private pruneEvery(): void {
     const every = this.every;
@@ -199,7 +219,7 @@ export class DueQueue<I, O> {
     every.length = n;
     tokens.length = n;
     this.everyLeft = false;
-    this.limit = Math.max(this.limit, 2 * n);
+    this.everyLimit = Math.max(64, 2 * n);
   }
 
   /** Drops the entries made stale by a later one and heapifies what is left. */
