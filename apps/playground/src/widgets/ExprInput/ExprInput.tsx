@@ -1,6 +1,7 @@
 import { TextArea, useIdleSettle } from '@weasel-js/ui';
 import { type KeyboardEvent, useRef } from 'react';
 import { type Refuse, useDraft } from '../draft';
+import { tookByIme } from '../textarea';
 import s from './ExprInput.module.css';
 
 export interface ExprInputProps {
@@ -45,7 +46,7 @@ export function ExprInput({
     else idle.typed();
   };
   const key = (e: KeyboardEvent) => {
-    if (composing.current || e.nativeEvent.isComposing) return;
+    if (composing.current || tookByIme(e.nativeEvent)) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       commit();

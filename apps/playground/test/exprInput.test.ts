@@ -96,3 +96,24 @@ it('waits for the field to be left again when focus comes back before composing 
   act(() => el.blur());
   expect(sent).toEqual(['new']);
 });
+
+it('leaves the Enter that confirms an IME candidate alone when Safari sends it after composing ends', () => {
+  const { sent, el, type, compose } = field(false);
+  const enter = (keyCode: number) => {
+    const e = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      keyCode,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => el.dispatchEvent(e));
+    return e.defaultPrevented;
+  };
+  compose('compositionstart');
+  type('new');
+  compose('compositionend');
+  expect(enter(229)).toBe(false);
+  expect(sent).toEqual([]);
+  expect(enter(13)).toBe(true);
+  expect(sent).toEqual(['new']);
+});

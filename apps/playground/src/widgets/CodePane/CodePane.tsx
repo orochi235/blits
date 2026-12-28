@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useId, useLayoutEffect, useRef } from 'react';
 import { useDraft } from '../draft';
-import { asShown } from '../textarea';
+import { asShown, tookByIme } from '../textarea';
 import s from './CodePane.module.css';
 import { lineCount, rowOf } from './lines';
 
@@ -46,7 +46,7 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
   // Escape lets the next Tab move focus on, so the pane is no keyboard trap.
   const release = useRef(false);
   const key = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.nativeEvent.isComposing) return;
+    if (tookByIme(e.nativeEvent)) return;
     if (e.key === 'Escape') release.current = true;
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
