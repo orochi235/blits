@@ -206,3 +206,30 @@ it('rejects theme edits behind a recorded handoff while the panel holds it', () 
   press('Plum');
   expect(current.mix.voices('Plum')).toHaveLength(1);
 });
+
+it.each([
+  ['Indigo', 800],
+  ['Teal', 800],
+  ['Coral', 800],
+  ['Plum', 800],
+  ['Teal', 320],
+] as const)('starts Cycle from the hue currently shown after %s (%s ms)', (brand, delay) => {
+  stop = retheme(root);
+  vi.advanceTimersByTime(64);
+  press(brand);
+  vi.advanceTimersByTime(delay);
+  const chip = root.querySelector<HTMLElement>('.mock-primary');
+  const angle = () => {
+    const [, a, b] = oklab(
+      Number.parseInt(chip?.style.getPropertyValue('--bg').slice(1) ?? '', 16),
+    );
+    return Math.atan2(b ?? 0, a ?? 0);
+  };
+  const from = angle();
+  press('Cycle');
+  for (let i = 1; i <= 44; i++) {
+    vi.advanceTimersByTime(16);
+    const drift = angle() - from;
+    expect(Math.abs(Math.atan2(Math.sin(drift), Math.cos(drift)))).toBeLessThan(0.65);
+  }
+});

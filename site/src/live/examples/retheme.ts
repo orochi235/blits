@@ -168,15 +168,31 @@ export default demo((d) => {
   };
   const pick = (i: number) => {
     if (locked() || picked() === i) return;
+    const leaving = m.voices('brand');
+    const entering = scene(i);
+    let seek = 0;
+    const token = tokens[0];
+    if (i === -1 && leaving.length > 0 && token !== undefined) {
+      // Start the moving hue where this handoff begins, even if the stage is settled to rest.
+      const { gain } = m;
+      m.gain = 1;
+      try {
+        const [, a = 0, b = 0] = m.probe(token).brand ?? [];
+        const phase = Math.atan2(b, a) / (2 * Math.PI);
+        seek = ((phase + 1) % 1) * CYCLE;
+      } finally {
+        m.gain = gain;
+      }
+    }
     const byBrand = BRANDS.map((b) => m.voices(b.name));
     // Freeze a departing cycle at its current hue so the short arc cannot change mid-handoff.
     if (i >= 0) for (const voice of m.voices('Cycle')) voice.rate = 0;
     handoff(
       m,
       tokens,
-      m.voices('brand'),
+      leaving,
       (h) => scene(byBrand.findIndex((voices) => voices.includes(h))),
-      scene(i),
+      { ...entering, seek },
       fade,
     );
   };

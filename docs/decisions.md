@@ -1033,3 +1033,5 @@ frames and retains the existing warning for missing frame times.
 
 - A live demo opened in an unfocused window settles to rest before it stops requesting frames,
   just as it does when the window loses focus after the demo opens.
+- Retheme starts an incoming Cycle at the hue currently shown by the brand role. Its opening
+  Cycle starts at the authored phase, and a Cycle leaving the role holds its hue during the handoff.
