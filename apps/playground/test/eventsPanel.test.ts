@@ -58,20 +58,20 @@ it('tells announcements of one name on different scores apart, in the marks and 
   ]);
 });
 
-it('announces the name as typed, as an authored mark does, so an anchor on it hears it', () => {
+it.each(['beat ', ''])('announces the name as typed, “%s”, as an authored mark does', (typed) => {
   const { player, host } = shown(comp([]));
   const field = [...host.querySelectorAll('input')].find((i) => i.value === 'beat');
   if (!field) throw new Error('missing announce field');
   act(() => {
     field.focus();
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'beat ');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, typed);
     field.dispatchEvent(new Event('input', { bubbles: true }));
   });
   act(() => field.blur());
   const now = [...host.querySelectorAll('button')].find((b) => b.textContent === 'announce now');
   act(() => now?.click());
   const marks = player.built.mix.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY);
-  expect(marks.map((m) => m.name)).toEqual(['beat ']);
+  expect(marks.map((m) => m.name)).toEqual([typed]);
 });
 
 it('turns the booker’s own clock on and off by a checkbox', () => {
