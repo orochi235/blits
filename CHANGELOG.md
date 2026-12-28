@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clarify step counts and the scope of `maxDt` when catching up through retained frames.
+
 - Document how blend members interact with role tags and role probes.
 
 - Keep the previous host mapping and history when a sync fails before committing a frame, and anchor a startup rate only on success.

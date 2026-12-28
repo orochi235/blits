@@ -59,7 +59,8 @@ export interface MixOptions<H = unknown, I = any> {
   maxDt?: number;
   /**
    * A fixed interval, ms, to run every {@link Patch.step | `step`} at. Without it each {@link Patch.step | `step`} runs once by the frame's
-   * gap. A fixed interval gives the same steps at any frame rate while the callback's inputs are
+   * gap. With `catchUp: 'frames'`, each retained frame is stepped separately, and
+   * `maxDt` caps each retained gap independently. A fixed interval gives the same steps at any frame rate while the callback's inputs are
    * independent of sampling frames and `maxDt` does not drop steps. Steps that catch up to one
    * sample share its frame-level inputs, including the voice's weight. Intervals count from when a subject's delay ran out and carry the fractional remainder
    * to the next sample. When capped, the oldest whole steps due are dropped for good, so sparse
