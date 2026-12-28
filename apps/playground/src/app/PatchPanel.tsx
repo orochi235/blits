@@ -421,7 +421,7 @@ export function PatchPanel({
               k === 'to' || k === 'from' || k === 'velocity'
                 ? `${JSON.stringify(kit[p.channel].rest ?? 0)} or (s) => …`
                 : k === 'bounds'
-                  ? '[min, max]'
+                  ? '[min, max] or (s) => [min, max]'
                   : 'default'
             }
             value={textOf(p.opts[k])}
