@@ -269,6 +269,13 @@ export function groupBrackets(clips: readonly Clip[]): Bracket[] {
     });
 }
 
+/** Score units between columns of brackets, where they fit. */
+const BRACKET_STEP = 5;
+
+/** The step that keeps `depths` columns of brackets, each 4 wide and 4 in, inside the label column. */
+export const bracketStep = (labelW: number, depths: number): number =>
+  Math.min(BRACKET_STEP, Math.max(0, labelW - 8) / Math.max(1, depths - 1));
+
 export const laneCount = (clips: readonly Clip[], headers: readonly Header[]): number =>
   Math.max(1, ...clips.map((c) => c.lane + 1), ...headers.map((h) => h.lane + 1));
 

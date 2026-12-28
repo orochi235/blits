@@ -1183,3 +1183,21 @@ it('holds a group’s heading to the label column, clear of a fallen span’s st
   const status = [...svg.querySelectorAll('text')].find((t) => t.textContent === 'fell');
   expect(widths[1]).toBeLessThan(numberAttr(status, 'x') - 'fell'.length * 7);
 });
+
+it.each([
+  [32, 140],
+  [32, 60],
+  [3, 140],
+])('keeps the brackets of %i overlapping groups inside a %i-unit label column', (n, labelWidth) => {
+  const clips = Array.from({ length: 2 * n }, (_, i) =>
+    clip({ id: `${i}`, label: `${i}`, lane: i, group: `g${i % n}` }),
+  );
+  const svg = mount({ clips, labelWidth });
+  const tips = [...svg.querySelectorAll('path[d*=" V"]')].map((p) =>
+    Number(p.getAttribute('d')?.match(/^M([^ ]+)/)?.[1]),
+  );
+  expect(new Set(tips).size).toBe(n);
+  expect(Math.max(...tips)).toBe(labelWidth - 8);
+  expect(Math.min(...tips)).toBeGreaterThanOrEqual(-1e-9);
+  if (n === 3) expect(tips).toEqual([132, 127, 122]);
+});

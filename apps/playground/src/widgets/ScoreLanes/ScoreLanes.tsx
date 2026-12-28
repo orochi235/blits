@@ -5,6 +5,7 @@ import { clipEdit } from './clip-edit';
 import { dragEdit, type Handle, limitEdit, stepEnd } from './drag';
 import {
   blockEnd,
+  bracketStep,
   clampScoreTime,
   groupBrackets,
   labelWidthOf,
@@ -22,8 +23,6 @@ import { MarkLines } from './Marks';
 import { Ruler } from './Ruler';
 import s from './ScoreLanes.module.css';
 import { Strips } from './Strips';
-
-const BRACKET_STEP = 5;
 
 /** The score, a lane per clip and header; closed, a thin strip per lane that scrubs. */
 export function ScoreLanes(props: ScoreLanesProps) {
@@ -110,7 +109,8 @@ function Lanes(props: ScoreLanesProps) {
   const groupDrag = drag && 'group' in drag ? drag : null;
   const brackets = groupBrackets(clips);
   const depths = Math.max(0, ...brackets.map((b) => b.depth + 1));
-  const menuRight = labelW - 4 - depths * BRACKET_STEP;
+  const step = bracketStep(labelW, depths);
+  const menuRight = labelW - 4 - depths * step;
   const hatchMask = `url(#${uid}-hatch)`;
   const played = `url(#${uid}-played)`;
   const ahead = `url(#${uid}-ahead)`;
@@ -183,7 +183,7 @@ function Lanes(props: ScoreLanesProps) {
         <rect className={s.drop} x={0} y={RULER + dropLane * laneH} width={labelW} height={laneH} />
       )}
       {brackets.map((b) => {
-        const x = labelW - 4 - b.depth * BRACKET_STEP;
+        const x = labelW - 4 - b.depth * step;
         const y0 = RULER + b.from * laneH + 6;
         const y1 = RULER + (b.to + 1) * laneH - 6;
         return (
