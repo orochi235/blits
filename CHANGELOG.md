@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Disposed seek and wake subscriptions release their callbacks even when the unsubscribe function is retained.
+
 - Seek notifications go to listeners registered when the seek lands and skip mixes dropped before their turn.
 
 - A mix dropped from its transport refuses new `onSeek` and `onWake` subscriptions.

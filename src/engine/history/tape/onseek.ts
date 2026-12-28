@@ -16,13 +16,16 @@ export function listen<A extends never[]>(
   fns: ((...args: A) => void)[],
   fn: (...args: A) => void,
 ): () => void {
-  let on = true;
-  const registration = (...args: A): void => {
-    if (on) fn(...args);
+  let active: { fns: typeof fns; fn: typeof fn; registration: typeof fn } | undefined = {
+    fns,
+    fn,
+    registration: (...args: A) => active?.fn(...args),
   };
-  fns.push(registration);
+  fns.push(active.registration);
   return () => {
-    on = false;
+    if (active === undefined) return;
+    const { fns, registration } = active;
+    active = undefined;
     const i = fns.indexOf(registration);
     if (i >= 0) fns.splice(i, 1);
   };
