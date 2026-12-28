@@ -162,6 +162,8 @@ it('flattens a bounded fold where its bounds cut it off, unbroken however steep'
 it('blends glowing paths individually', () => {
   const svg = stampSvg({ rule: 'sum', weight: 0 });
   expect(svg.match(/<path[^>]+mix-blend-mode:plus-lighter/g)).toHaveLength(44);
+  // The whole stamp, not a margin of the curves: a flat run of them would leave the glow no room.
+  expect(svg).toContain('filterUnits="userSpaceOnUse" x="0" y="0" width="128" height="128"');
   expect(stampSvg({ rule: 'sum', line: 'bold' })).not.toContain('plus-lighter');
 });
 
