@@ -139,7 +139,10 @@ function roleOf<I, O>(
 
 export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Columns<O>): void {
   const copy = roleCopy(this);
-  if (copy !== undefined) return copy.pull(subjects, into);
+  if (copy !== undefined) {
+    copy.pull(subjects, into);
+    return;
+  }
   const { watching } = this;
   const read = this.readDepth === 0 && reading.mix === null ? watching?.pulled : undefined;
   const restore = saveRead(this);
