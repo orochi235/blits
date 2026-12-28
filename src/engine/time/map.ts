@@ -43,6 +43,10 @@ export function mixTime<I, O>(owner: Voice<I, O>, t: number, marked = false): nu
  * Infinity where it never will. `back` reads its own clock as one running back.
  */
 export function nextReach<I, O>(voice: Voice<I, O>, elapsed: number, back = false): number {
+  if (voice.owner !== null && voice.ramp !== null && turnsAround(voice.ramp)) {
+    const at = mappedTurn(voice, voice.owner, elapsed, elapsed);
+    if (Number.isFinite(at)) return at;
+  }
   const t = readsAt(voice, elapsed, back, elapsed, true);
   if (t > voice.stopsAt) return Number.POSITIVE_INFINITY;
   return voice.owner === null ? t : through(voice.owner, t, false, true);
@@ -64,6 +68,11 @@ function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boo
   const flipped = owner.remap !== null && turnedBack(owner);
   const own = ownTimeFor(owner, t, owner.backs !== flipped);
   const turned = ownTimeFor(owner, t, !flipped);
+  const above = owner.owner;
+  if (above !== null && owner.turns && (next || marked || owner.remap !== null)) {
+    const at = mappedTurn(owner, above, own, turned);
+    if (Number.isFinite(at)) return at;
+  }
   const up = next
     ? readsAt(owner, own, owner.backs, turned, true)
     : owner.turns && (marked || owner.remap !== null)
@@ -71,7 +80,39 @@ function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boo
       : owner.backs
         ? backWith(owner, own)
         : timeWith(owner, own);
-  return owner.owner === null ? up : through(owner.owner, up, marked, next);
+  return above === null ? up : through(above, up, marked, next);
+}
+
+/** Map both reachable crossings before comparing them. */
+function mappedTurn<I, O>(
+  voice: Voice<I, O>,
+  above: Voice<I, O>,
+  own: number,
+  turned: number,
+): number {
+  const first = crossingWith(voice, own, 1);
+  const second = crossingWith(voice, turned, -1);
+  return Math.min(
+    first <= voice.stopsAt ? reachableThrough(above, first) : Infinity,
+    second <= voice.stopsAt ? reachableThrough(above, second) : Infinity,
+  );
+}
+
+/** A crossing that every clock above reaches after its own anchor. */
+function reachableThrough<I, O>(owner: Voice<I, O>, t: number): number {
+  if (t === Infinity) return t;
+  const above = owner.owner;
+  const flipped = owner.remap !== null && turnedBack(owner);
+  const own = ownTimeFor(owner, t, owner.backs !== flipped);
+  if (owner.turns) {
+    const turned = ownTimeFor(owner, t, !flipped);
+    if (above !== null) return mappedTurn(owner, above, own, turned);
+    const at = Math.min(crossingWith(owner, own, 1), crossingWith(owner, turned, -1));
+    return at <= owner.stopsAt ? at : Infinity;
+  }
+  const at = crossingWith(owner, own, owner.backs ? -1 : 1);
+  if (at > owner.stopsAt) return Infinity;
+  return above === null ? at : reachableThrough(above, at);
 }
 
 /**
