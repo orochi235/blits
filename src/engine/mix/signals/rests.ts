@@ -7,6 +7,7 @@ import {
 } from '../../../values/motion/landing.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { lanedRead, restsAt } from '../../fold/fold.js';
+import { hasRestEquals } from '../../fold/vec/members.js';
 import { Store } from '../../history/seek/store.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import type { Subject } from '../../subject/subject.js';
@@ -313,7 +314,7 @@ export function restsLaned<I, O>(this: Mixer<I, O>, slot: number): boolean {
 
 /** Whether numeric lane values alone omit a channel's rest comparison or bound. */
 export function laneRestNeedsPose<I, O>(mix: Mixer<I, O>): boolean {
-  return mix.bounded.length > 0 || mix.channels.some((channel) => channel.equals !== undefined);
+  return mix.bounded.length > 0 || mix.channels.some(hasRestEquals);
 }
 
 export function restsKey<I, O>(this: Mixer<I, O>): number {

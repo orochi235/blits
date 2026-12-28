@@ -756,3 +756,19 @@ it.each(['plain', 'lanes', 'axes', 'role'] as const)(
     expect(m.probe({ id: 0 }).v).toEqual([3, 4, 5]);
   },
 );
+
+it.each([false, true])('lets packed members define their own rest (lanes=%s)', (lanes) => {
+  const loose = sum();
+  loose.equals = (v, rest) => Math.abs(v - rest) < 0.01;
+  const strict = vec(2, sum());
+  strict.equals = (v, rest) => v[0] === rest[0] && v[1] === rest[1];
+  const channel = vec([angle(), vec([loose, strict])]) as unknown as Channel<number[]>;
+  expect(restsAt(channel as Channel<unknown>, [360, 0.005, 0, 0])).toBe(true);
+  expect(restsAt(channel as Channel<unknown>, [0, 0, 1e-10, 0])).toBe(false);
+  const m = mix<Part, Wide>(kit({ v: channel }), { lanes });
+  const subject = { id: 0 };
+  m.cue({ patch: patch(100, () => ({ v: [0, 0.005, 0, 0] }), { writes: ['v'] }) });
+  m.sync(0);
+  m.probe(subject);
+  expect(m.atRest(subject)).toBe(true);
+});

@@ -15,7 +15,7 @@ import { indexed, near } from './rest-equality.js';
 import { closeLent, contributed, merged, openLent } from './take.js';
 import { clampBigInt, clampIndexed } from './typed-bounds.js';
 import { foldAxesApart } from './vec/axes.js';
-import { restsIn } from './vec/members.js';
+import { hasRestEquals, restsIn } from './vec/members.js';
 
 export type Key<O> = keyof O & string;
 
@@ -38,6 +38,12 @@ export function restsAt(channel: Channel<unknown>, value: unknown, raw = false):
   const rest = raw ? channel.rest : restingValue(channel);
   if (rest === undefined) return value === undefined;
   if (channel.equals !== undefined) return channel.equals(value, rest);
+  if (hasRestEquals(channel))
+    return (
+      indexed(value) &&
+      value.length === axesOfRest(rest) &&
+      restsIn(channel, value, 0, rest as ArrayLike<number>)
+    );
   if (near(value, rest)) return true;
   const n = numericGeometry(channel);
   if (n?.turn !== undefined)

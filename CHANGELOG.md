@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Vector rest reads honor custom equality on scalar, wide, and nested members.
+
 - Packed vector folds initialize custom member accumulators with the member’s copier.
 
 - Vectors honor changes to a member’s scale or interpolation after construction.

@@ -90,6 +90,13 @@ export function remember(channel: Channel<unknown>, list: readonly Channel<unkno
   rememberKind(channel, list);
 }
 
+/** Whether a channel or any packed descendant defines its own rest comparison. */
+export function hasRestEquals(channel: Channel<unknown>): boolean {
+  return (
+    channel.equals !== undefined || (membersOf(channel)?.some((m) => hasRestEquals(m.of)) ?? false)
+  );
+}
+
 /**
  * Whether a `vec`'s rest, read at `base` in `values`: each angle member a whole number of turns
  * from its own, each signless member at either sign of its own, and every other axis within 1e-9.
@@ -103,6 +110,16 @@ export function restsIn(
   const ms = memberLists.get(channel);
   if (rest === undefined || ms === undefined) return false;
   for (const m of ms) {
+    if (m.of.equals !== undefined) {
+      const value = m.array
+        ? Array.from({ length: m.axes }, (_, a) => values[base + m.at + a] as number)
+        : values[base + m.at];
+      const expected = m.array
+        ? Array.from({ length: m.axes }, (_, a) => rest[m.at + a] as number)
+        : rest[m.at];
+      if (!m.of.equals(value, expected)) return false;
+      continue;
+    }
     if (memberLists.has(m.of)) {
       const memberRest = Array.from({ length: m.axes }, (_, a) => rest[m.at + a] as number);
       if (!restsIn(m.of, values, base + m.at, memberRest)) return false;
