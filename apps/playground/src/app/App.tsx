@@ -62,7 +62,7 @@ export function App() {
   useEffect(() => {
     player.seekBy = seekBy;
   }, [player, seekBy]);
-  const keptPasses = useMemo(() => new Map<string, number>(), [opened]);
+  const repeatMemory = useMemo(() => ({ opened, counts: new Map<string, number>() }), [opened]);
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<PanelTab>('plots');
   const faultKey = JSON.stringify(player.built.errors.flatMap((e) => (e.voice ? [e.voice] : [])));
@@ -174,7 +174,7 @@ export function App() {
         <VoiceColumn
           comp={comp}
           opened={opened}
-          keptPasses={keptPasses}
+          keptPasses={repeatMemory.counts}
           onComp={set}
           onRequestFile={requestFile}
           voice={voice}
