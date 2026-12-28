@@ -14,7 +14,7 @@ import {
   scaleOf,
   WIDTH,
 } from './geometry';
-import { useGesture } from './gesture';
+import { useAltHeld, useGesture } from './gesture';
 import { HeaderLane } from './HeaderLane';
 import type { Clip, Edge, ScoreLanesProps } from './index';
 import { activates, nudge } from './keys';
@@ -67,6 +67,7 @@ function Lanes(props: ScoreLanesProps) {
     onScrubbing: props.onScrubbing,
   });
   const { drag, preview } = g;
+  const linking = useAltHeld();
 
   const shown = (c: Clip): Clip => (preview ? clipEdit(c, preview) : c);
 
@@ -122,6 +123,7 @@ function Lanes(props: ScoreLanesProps) {
     <svg
       ref={svg}
       className={s.score}
+      data-linking={linking || undefined}
       viewBox={`0 0 ${WIDTH} ${height}`}
       role="group"
       aria-label="score"

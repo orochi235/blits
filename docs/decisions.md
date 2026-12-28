@@ -773,7 +773,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   waits on its start, or a group's that ends with its last member.
 - **A touch on what the open score drags never scrolls the page** (2026-12-23, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.index` D42): `touch-action: none`, as on the collapsed score, not `pan-y`, under
-  which a diagonal scrub is still canceled. Blank lanes, group bars, and clips that cannot move still scroll it.
+  which a diagonal scrub is still canceled. Blank lanes, group bars, and clips that cannot move still scroll it, but for
+  bars and clips while Alt is held, when a press on one drags a link (2026-12-27, scour
+  `apps.playground.widgets.ScoreLanes.ScoreLanes.module` D48).
 - **A clip or group that never ends can start a link from its end, but not be dropped on there** (2026-12-27, the
   agent's call, scour `apps.playground.widgets.ScoreLanes.ClipLane` D63, D55, D67, D69). A link from the end writes the
   anchor that ends it. One that waited on that end would wait forever, so a drop takes its start wherever its bar is hit.

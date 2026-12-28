@@ -1218,3 +1218,16 @@ it('draws a loop’s hits to the end of a long score, thinned only where they wo
   expect(short.length).toBeLessThan(300);
   expect(short.at(-1)).toBeGreaterThan(996);
 });
+
+it('marks the score for link drags only while Alt is held, so that touches scroll it otherwise', () => {
+  const svg = mount({ headers: [{ ...group, start: 0 }] });
+  const send = (e: Event) => act(() => window.dispatchEvent(e));
+  const held = () => svg.hasAttribute('data-linking');
+  expect(held()).toBe(false);
+  for (const release of [new KeyboardEvent('keyup', { key: 'Alt' }), new Event('blur')]) {
+    send(new KeyboardEvent('keydown', { key: 'Alt', altKey: true }));
+    expect(held()).toBe(true);
+    send(release);
+    expect(held()).toBe(false);
+  }
+});

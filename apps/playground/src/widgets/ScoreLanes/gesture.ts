@@ -1,4 +1,11 @@
-import { type MouseEvent, type PointerEvent, type RefObject, useRef, useState } from 'react';
+import {
+  type MouseEvent,
+  type PointerEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { dragEdit, endLoop, groupDrop, type Handle } from './drag';
 import { barOf, RULER, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
 import type { Clip, ClipEdit, Edge, Header } from './index';
@@ -32,6 +39,24 @@ export const primary = (e: MouseEvent): boolean => e.button === 0;
 
 /** Whether the button `primary` begins with is still down. Let go with another held, it sends a move, not an up. */
 export const holding = (e: PointerEvent): boolean => (e.buttons & 1) !== 0;
+
+/** Whether Alt is held, while this window has the keyboard: a press then would start a link. */
+export function useAltHeld(): boolean {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    const read = (e: globalThis.KeyboardEvent) => setHeld(e.altKey);
+    const clear = () => setHeld(false);
+    window.addEventListener('keydown', read);
+    window.addEventListener('keyup', read);
+    window.addEventListener('blur', clear);
+    return () => {
+      window.removeEventListener('keydown', read);
+      window.removeEventListener('keyup', read);
+      window.removeEventListener('blur', clear);
+    };
+  }, []);
+  return held;
+}
 
 /** The open score's pointer gestures: clip edits, links, group drops, and scrubbing. */
 export function useGesture(o: GestureOptions) {
