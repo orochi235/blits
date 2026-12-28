@@ -64,7 +64,7 @@ export interface Signature {
   parameters?: Param[];
   type?: Type;
   typeParameters?: TypeParam[];
-  flags?: { isReadonly?: boolean };
+  flags?: { isReadonly?: boolean; isAbstract?: boolean };
 }
 export interface Node {
   id: number;

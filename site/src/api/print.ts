@@ -175,7 +175,12 @@ const modifier = (m: string | undefined, text: string): string =>
   m === '+' ? text : m === '-' ? `-${text}` : '';
 
 function object(d: Node): Tok[] {
-  if (isArrow(d)) return arrow(d.signatures?.[0] as Signature);
+  if (isArrow(d)) {
+    const signature = d.signatures?.[0] as Signature;
+    return d.kind === CONSTRUCTOR
+      ? [...newHead(signature), ...arrow(signature)]
+      : arrow(signature);
+  }
   const indexes = (d.indexSignatures ?? []).map((s) => [
     p(s.flags?.isReadonly ? 'readonly [' : '['),
     ...join((s.parameters ?? []).map(param), ', '),
@@ -186,7 +191,7 @@ function object(d: Node): Tok[] {
     const ro = c.flags?.isReadonly ? 'readonly ' : '';
     const opt = c.flags?.isOptional ? '?' : '';
     if (c.kind === CONSTRUCTOR)
-      return c.signatures?.map((s) => [tok('kw', 'new'), p(' '), ...call(s, 4)]) ?? [];
+      return c.signatures?.map((s) => construct(s)) ?? [];
     if (c.signatures?.length) return c.signatures.map((s) => [tok('param', c.name), ...call(s)]);
     return [[p(ro), tok('param', `${c.name}${opt}`), p(': '), ...type(c.type)]];
   });
@@ -229,6 +234,18 @@ export function head(s: Signature, lead = 0, suffix = 0): Tok[] {
 export function call(s: Signature, lead = 0): Tok[] {
   const result = [p(': '), ...type(s.type)];
   return [...head(s, lead, width(result)), ...result];
+}
+
+/** The keyword prefix of a construct signature or constructor type. */
+const newHead = (s: Signature): Tok[] => [
+  ...(s.flags?.isAbstract ? [tok('kw', 'abstract'), p(' ')] : []),
+  tok('kw', 'new'),
+  p(' '),
+];
+
+function construct(s: Signature): Tok[] {
+  const lead = newHead(s);
+  return [...lead, ...call(s, width(lead))];
 }
 
 /** A function type: `(a: A) => R`. */
