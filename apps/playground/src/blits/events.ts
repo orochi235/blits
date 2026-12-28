@@ -37,6 +37,12 @@ export class EventLog {
   // How far the jumps have moved the booker's own clock, ms; it outlives a rebuild, as a real clock would.
   private jumped = 0;
 
+  inherit(prior: EventLog): void {
+    this.tag = prior.tag;
+    this.chosen = prior.chosen;
+    this.jumped = prior.jumped;
+  }
+
   /**
    * Starts over on a new build, booking against `host`, the host's clock, or on a clock of the
    * booker's own where the composition sets one: `book.clock.rate` times the host's, plus its jumps.
