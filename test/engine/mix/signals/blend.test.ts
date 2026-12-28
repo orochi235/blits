@@ -374,7 +374,84 @@ it('carries projected selector progress past the member that sampled it', () => 
   const ahead = m.project(75).probe(a).crawl;
   m.sync(25);
   expect(m.probe(a).crawl).toBeCloseTo(2);
-  m.sync(75);
+  // Projection also reads at the first member’s end, a stop on the way to 75.
+  m.sync(50);
   expect(m.probe(a).crawl).toBeCloseTo(3);
-  expect(ahead).toBeCloseTo(3);
+  m.sync(75);
+  expect(m.probe(a).crawl).toBeCloseTo(4);
+  expect(ahead).toBeCloseTo(4);
+});
+
+it('reuses a general selector read nested in an active lane fill', () => {
+  const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
+  const parts = Array.from({ length: 16 }, (_, id) => ({ id: String(id) }));
+  const a = parts[0] as Part;
+  const b = parts[1] as Part;
+  const reads = new Map<Part, number>();
+  const by: Signal<Part> = (subject) => {
+    const count = (reads.get(subject) ?? 0) + 1;
+    reads.set(subject, count);
+    return count / 10;
+  };
+  let armed = false;
+  let nested: number | undefined;
+  m.blend(
+    [
+      patch<Part, Pose>(
+        0,
+        (_, subject) => {
+          if (armed && subject === a && m.lanes?.filling && nested === undefined)
+            nested = m.probe(b).crawl;
+          return { crawl: 0 };
+        },
+        { writes: ['crawl'] },
+      ),
+      holds(10),
+    ],
+    by,
+  );
+  for (const time of [0, 16, 32]) {
+    m.sync(time);
+    reads.clear();
+    for (const subject of parts) m.probe(subject);
+  }
+  armed = true;
+  reads.clear();
+  m.sync(48);
+  m.probe(a);
+  const outer = m.probe(b).crawl;
+  expect(nested).toBeCloseTo(1);
+  expect(outer).toBe(nested);
+  expect(reads.get(b)).toBe(1);
+});
+
+it('updates read-ahead weight after a selector input reports during an interrupted frame', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const subject = { id: 'a' };
+  const by = level<Part>(0.25);
+  let fail = true;
+  const [_, second] = m.blend(
+    [
+      patch<Part, Pose>(
+        1000,
+        () => {
+          if (fail) {
+            fail = false;
+            throw new Error('sample interrupted');
+          }
+          return { crawl: 0 };
+        },
+        { writes: ['crawl'] },
+      ),
+      patch<Part, Pose>(1000, (_, _subject, setting) => ({ crawl: setting.weight }), {
+        writes: ['crawl'],
+        velocity: () => ({ crawl: 0 }),
+      }),
+    ],
+    by,
+  );
+  m.sync(0);
+  expect(() => m.probe(subject)).toThrow('sample interrupted');
+  by.set(0.75);
+  expect(second?.read(subject, 10)?.value).toBeCloseTo(0.75);
 });
