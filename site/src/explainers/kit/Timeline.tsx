@@ -126,6 +126,10 @@ export function Timeline({
         onPointerMove={(e) => {
           const press = pointer.current;
           if (press === null || press.id !== e.pointerId) return;
+          if (!press.touch && (e.buttons & 1) === 0) {
+            pointer.current = null;
+            return;
+          }
           if (!press.dragging) {
             const dx = Math.abs(e.clientX - press.x);
             const dy = Math.abs(e.clientY - press.y);
@@ -144,6 +148,7 @@ export function Timeline({
           const press = pointer.current;
           if (press === null || press.id !== e.pointerId) return;
           pointer.current = null;
+          if (!press.touch && e.button !== 0) return;
           if (
             press.dragging ||
             Math.max(Math.abs(e.clientX - press.x), Math.abs(e.clientY - press.y)) < TOUCH_SLOP

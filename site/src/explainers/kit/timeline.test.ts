@@ -36,9 +36,18 @@ function mount(duration = 1000, t = 0, tracks: Track[] = []) {
   return { el, sought };
 }
 
-function pointer(el: Element, type: string, pointerId: number, clientX: number, button = 0) {
+function pointer(
+  el: Element,
+  type: string,
+  pointerId: number,
+  clientX: number,
+  button = 0,
+  buttons = type === 'pointerup' ? 0 : 1,
+) {
   act(() => {
-    el.dispatchEvent(new PointerEvent(type, { pointerId, clientX, button, bubbles: true }));
+    el.dispatchEvent(
+      new PointerEvent(type, { pointerId, clientX, button, buttons, bubbles: true }),
+    );
   });
 }
 
@@ -180,6 +189,15 @@ it('leaves a two-finger gesture to the browser', () => {
   touch(el, 'pointerup', 20, 40);
   touch(el, 'pointerup', 40, 40, 2);
   expect(sought).toEqual([]);
+});
+
+it('stops scrubbing when the primary button is released during a chord', () => {
+  const { el, sought } = mount();
+  pointer(el, 'pointerdown', 1, 10);
+  pointer(el, 'pointermove', 1, 20, 2, 3);
+  pointer(el, 'pointermove', 1, 30, 0, 2);
+  pointer(el, 'pointerup', 1, 40, 2);
+  expect(sought).toEqual([100, 200]);
 });
 
 it.each([
