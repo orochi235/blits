@@ -192,6 +192,10 @@ DevTools extension's are in their READMEs.
   Its voices share one set of stretches, so a cue on a channel of other turns, space or known kind is refused
   from the first cue, on any mix, not from the first read, and the last cue does not win. A channel with no rest is a line of a kind
   it does not say. Once its voices have left and it holds no run, the patch may move to another channel.
+- **A subject in a motion patch several voices play is on the clock of the latest cued that has met it, on any mix** (2026-12-28, scour
+  `core.motion.motions` D25, D26, D36). `read` with no time, an untimed change, its stamps and its place on a tape all go by that voice,
+  so one change belongs to one mix. Where none has met it, the latest cued that reaches it stands in. A subject faded out of the latest
+  cued voice is brought back there, as `to` promises, over one an earlier voice still plays.
 - **Two voices that replace cannot share an unread motion patch on one subject where either took a velocity** (2026-12-25, scour
   `core.voice.cue` D43). The patch keeps one run a subject, which starts at one velocity, so the later cue wrote over what the
   earlier took. Summing them was the other choice, and counts the sum twice where both voices fold the run. The later cue is refused

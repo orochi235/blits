@@ -681,10 +681,7 @@ function join<I, O>(
     mix.owner ??= motionOwner(new WeakRef(mix));
     if (motion.pagedBy !== mix.owner || motion.ownerId !== voice.id)
       motion.pagedBy?.archive(motion.ownerId);
-    motion.owner = mix.owner;
-    motion.pagedBy = mix.owner;
-    motion.ownerId = voice.id;
-    motion.playOn(mix.owner);
+    motion.playOn(mix.owner, voice.id);
   }
   // In id order, which a voice cued again after later ones keeps by going in at its place.
   insertById(mix.cued, voice);

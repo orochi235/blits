@@ -1,0 +1,122 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, type MixOptions, mix, sum, tween } from '../../../src/index.js';
+import { motionOf } from '../../../src/values/motion/motion.js';
+
+type Pose = { x: number };
+type Part = { id: string };
+const a: Part = { id: 'a' };
+const b: Part = { id: 'b' };
+const K = kit<Pose>({ x: sum() });
+const HISTORY: MixOptions = { history: { ms: 1e6, tape } };
+
+const made = (opts: MixOptions = {}) => mix<Part, Pose>(K, opts);
+const slide = () => tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: 'linear' });
+
+describe('a motion patch several voices play', () => {
+  it('keeps the clock of a mix still playing once the one cued last retires', () => {
+    const p = slide();
+    const [first, second] = [made(), made()];
+    first.sync(0);
+    second.sync(0);
+    first.cue({ patch: p });
+    const last = second.cue({ patch: p });
+    for (const m of [first, second]) {
+      m.sync(100);
+      m.probe(a);
+    }
+    last.fade({ over: 0 });
+    second.sync(200);
+    first.sync(300);
+    first.probe(a);
+    expect(p.read(a)?.value).toBeCloseTo(30);
+    // And one change after it lands at that clock, not at its next read.
+    p.set(a, 50);
+    first.sync(400);
+    expect(first.probe(a).x).toBeCloseTo(55);
+  });
+
+  it.each([
+    ['one mix', false],
+    ['two mixes', true],
+  ])('reads and retargets each subject by the voice playing it, on %s', (_, apart) => {
+    for (const order of [
+      [a, b],
+      [b, a],
+    ]) {
+      const p = slide();
+      const m = made();
+      const other = apart ? made() : m;
+      m.sync(0);
+      other.sync(0);
+      m.cue({ patch: p, subjects: [a] });
+      other.cue({ patch: p, subjects: [b], start: 100 });
+      const show = (t: number) => {
+        m.sync(t);
+        if (apart) other.sync(t);
+        return [m.probe(a).x, other.probe(b).x];
+      };
+      show(100);
+      show(300);
+      for (const s of order) expect(p.read(s)?.value).toBeCloseTo(s === a ? 30 : 20);
+      for (const s of order) p.set(s, 50);
+      const [x, y] = show(400);
+      expect(x).toBeCloseTo(55);
+      expect(y).toBeCloseTo(55);
+    }
+  });
+
+  it('is on the voices a seek back leaves playing, and lands each subject by its own', () => {
+    const p = slide();
+    const m = made(HISTORY);
+    m.sync(0);
+    const early = m.cue({ patch: p, subjects: [a] });
+    m.sync(100);
+    m.probe(a);
+    m.sync(500);
+    m.cue({ patch: p });
+    m.probe(a);
+    m.sync(600);
+    m.probe(a);
+    m.seek(200);
+    m.probe(a);
+    expect(p.read(a)?.value).toBeCloseTo(20);
+    m.sync(1700);
+    m.probe(a);
+    expect(early.landed).toBe(true);
+  });
+
+  it('waits on no subject another voice of the patch plays before it has landed', () => {
+    const p = slide();
+    const m = made();
+    m.sync(0);
+    const done = m.cue({ patch: p, subjects: [a] });
+    m.probe(a);
+    m.sync(900);
+    m.probe(a);
+    const late = m.cue({ patch: p, subjects: [b] });
+    m.probe(b);
+    m.sync(1100);
+    m.probe(a);
+    m.probe(b);
+    expect([done.landed, late.landed]).toEqual([true, false]);
+  });
+
+  it('keeps nothing of the short-lived mixes that played it', () => {
+    const p = slide();
+    const keep = made();
+    keep.sync(0);
+    keep.cue({ patch: p });
+    for (let i = 0; i < 50; i++) {
+      const m = made();
+      m.sync(0);
+      const h = m.cue({ patch: p });
+      m.probe(a);
+      h.fade({ over: 0 });
+    }
+    // biome-ignore lint/suspicious/noExplicitAny: the record is private
+    const state = motionOf(p) as any;
+    expect(state.others).toBeNull();
+    expect(state.owner.playing(state)).toBe(1);
+  });
+});

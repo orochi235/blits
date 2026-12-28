@@ -88,6 +88,15 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const v = m === undefined ? undefined : cuedById(m, id);
       return m === undefined || v === undefined ? Number.NaN : frameOf(m, v, subject as I);
     },
+    reaches(id, subject) {
+      const m = mix.deref();
+      const v = m === undefined ? undefined : cuedById(m, id);
+      return m !== undefined && v !== undefined && v.state !== 'done' && m.aims(v, subject as I);
+    },
+    parted(id, subject) {
+      const m = mix.deref();
+      return m !== undefined && cuedById(m, id)?.parted?.has(subject as I) === true;
+    },
     firstTime(id, subject) {
       const m = mix.deref();
       const v = m === undefined ? undefined : cuedById(m, id);
@@ -151,9 +160,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
     },
     writable(motion, what) {
       const m = mix.deref();
-      if (m === undefined || !m.playing.has(motion as Motions<I>)) return false;
-      refuseInRead(m, what);
-      return true;
+      if (m?.playing.has(motion as Motions<I>)) refuseInRead(m, what);
     },
     playing(motion) {
       return mix.deref()?.playing.get(motion as Motions<I>) ?? 0;

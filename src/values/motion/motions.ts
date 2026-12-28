@@ -120,6 +120,12 @@ function unwrapped(
   });
 }
 
+/** A voice playing a patch: what stands for its mix, and its id there. */
+export interface Player {
+  readonly owner: MotionOwner;
+  readonly id: number;
+}
+
 export interface Loan<I> {
   velocities: ReadonlyMap<I, number[]>;
   rotations: readonly number[];
@@ -177,19 +183,22 @@ export class Motions<I> {
   causes: (Change | undefined)[] | null = null;
   prior: (Segment['prior'] | undefined)[] | null = null;
   /**
-   * The mix playing the patch and its voice's id, which an untimed change and a `read` with no time
-   * ask for the latest frame. Set by the mix that cues the patch, and cleared when its voice retires.
+   * The latest cued of the voices playing the patch, by its mix and id; null where none plays it. The id
+   * stays once it retires, for `pagedBy`. Written only by `playOn`, `playAgain` and `playOff`.
    */
   owner: MotionOwner | null = null;
   ownerId = -1;
   /**
-   * The mixes that have cued the patch, any of which may still play it: a change to it is a change
-   * to each, refused while one is being read. Those that no longer play it leave as `writable` finds them.
+   * The other voices playing it, on any mix, the latest cued last: null while one voice at most does,
+   * as most patches have. A voice is added as it is cued or a seek brings it back, and leaves as it
+   * retires or is parked. One whose mix was let go of leaves as a later cue finds it.
    */
-  players: MotionOwner[] | null = null;
+  private others: Player[] | null = null;
+  /** How many `others` there may be before a cue looks for those whose mix is gone. */
+  private crowded = 8;
   /**
-   * The mix that last cued the patch, kept once its voice retires: what leaves memory after that is
-   * still paged under `ownerId`, where it would otherwise be lost.
+   * The mix of the voice that last played the patch, kept once it retires: what leaves memory after
+   * that is still paged under `ownerId`, where it would otherwise be lost.
    */
   pagedBy: MotionOwner | null = null;
   /**
@@ -264,14 +273,16 @@ export class Motions<I> {
 
   /** How many voices play the patch, on every mix. */
   private voices(): number {
-    let n = 0;
-    for (const player of this.players ?? []) n += player.playing(this);
+    let n = this.owner !== null && this.owner.playing(this) > 0 ? 1 : 0;
+    for (const { owner } of this.others ?? []) if (owner.playing(this) > 0) n++;
     return n;
   }
 
   /** Whether a voice cued with `replaces` plays the patch on `subject`, on any mix but `owner`'s. */
   replacedElsewhere(subject: I, owner: MotionOwner | null): boolean {
-    return this.players?.some((p) => p !== owner && p.replaced(this, subject)) === true;
+    const latest = this.owner;
+    if (latest !== null && latest !== owner && latest.replaced(this, subject)) return true;
+    return this.others?.some((p) => p.owner !== owner && p.owner.replaced(this, subject)) === true;
   }
 
   /** Applies the channel configuration once its cue has passed validation. */
@@ -330,8 +341,62 @@ export class Motions<I> {
     return this.shortenTargets() ? unwrapped(x, to, turns) : to;
   }
 
+  /**
+   * The subject's voice time at the latest frame, by the latest cued voice playing the patch that has
+   * met it, on any mix; NaN where none has.
+   */
   frame(subject: I): number {
-    return this.owner === null ? Number.NaN : this.owner.frame(this.ownerId, subject);
+    if (this.owner === null) return Number.NaN;
+    const at = this.owner.frame(this.ownerId, subject);
+    const others = this.others;
+    if (others === null || !Number.isNaN(at)) return at;
+    for (let i = others.length - 1; i >= 0; i--) {
+      const { owner, id } = others[i] as Player;
+      const t = owner.frame(id, subject);
+      if (!Number.isNaN(t)) return t;
+    }
+    return Number.NaN;
+  }
+
+  /**
+   * The voice whose clock `subject` is on: the one `frame` answers from, else the latest cued that
+   * plays the patch on it, if yet to meet it. Undefined where none does.
+   */
+  playerOf(subject: I): Player | undefined {
+    if (this.owner === null) return undefined;
+    const latest: Player = { owner: this.owner, id: this.ownerId };
+    const others = this.others;
+    if (others !== null && Number.isNaN(latest.owner.frame(latest.id, subject)))
+      for (let i = others.length - 1; i >= 0; i--) {
+        const p = others[i] as Player;
+        if (!Number.isNaN(p.owner.frame(p.id, subject))) return p;
+      }
+    if (latest.owner.reaches(latest.id, subject)) return latest;
+    if (others !== null)
+      for (let i = others.length - 1; i >= 0; i--) {
+        const p = others[i] as Player;
+        if (p.owner.reaches(p.id, subject)) return p;
+      }
+    return undefined;
+  }
+
+  /**
+   * The voice a change to `subject` is made on: the latest where the subject faded out of it, which the
+   * change brings back, else the one the subject is on. Where none plays it, one it faded out of, else
+   * the latest, whose mix notes the change. Undefined where no voice plays the patch.
+   */
+  changedOn(subject: I): Player | undefined {
+    if (this.owner === null) return undefined;
+    const latest: Player = { owner: this.owner, id: this.ownerId };
+    const others = this.others;
+    if (others === null || latest.owner.parted(latest.id, subject)) return latest;
+    const on = this.playerOf(subject);
+    if (on !== undefined) return on;
+    for (let i = others.length - 1; i >= 0; i--) {
+      const p = others[i] as Player;
+      if (p.owner.parted(p.id, subject)) return p;
+    }
+    return latest;
   }
 
   constructor(readonly shape: Shape<I>) {}
@@ -594,19 +659,66 @@ export class Motions<I> {
     this.firstForgotten = listener === null ? null : (forgotten ?? null);
   }
 
-  /** Notes a mix that cues the patch, which a change to it changes too. */
-  playOn(owner: MotionOwner): void {
-    const players = this.players;
-    if (players === null) this.players = [owner];
-    else if (!players.includes(owner)) players.push(owner);
+  /** Notes a voice cued with the patch, the latest there is. */
+  playOn(owner: MotionOwner, id: number): void {
+    if (this.owner !== null) {
+      this.others ??= [];
+      if (this.others.length >= this.crowded) {
+        this.others = this.others.filter((p) => p.owner.playing(this) > 0);
+        this.crowded = Math.max(8, 2 * this.others.length);
+      }
+      if (this.owner.playing(this) > 0) this.others.push({ owner: this.owner, id: this.ownerId });
+      if (this.others.length === 0) this.others = null;
+    }
+    this.owner = owner;
+    this.pagedBy = owner;
+    this.ownerId = id;
+  }
+
+  /** Notes a voice a seek has playing, in its place among its mix's where it had left. */
+  playAgain(owner: MotionOwner, id: number): void {
+    if (this.owner === null || (this.owner === owner && this.ownerId < id)) {
+      this.playOn(owner, id);
+      return;
+    }
+    if (this.owner === owner && this.ownerId === id) return;
+    const others = this.others ?? [];
+    if (others.some((p) => p.owner === owner && p.id === id)) return;
+    const after = others.findIndex((p) => p.owner === owner && p.id > id);
+    if (after >= 0) others.splice(after, 0, { owner, id });
+    else if (this.owner === owner) others.push({ owner, id });
+    else {
+      this.playOn(owner, id);
+      return;
+    }
+    this.others = others;
+  }
+
+  /** Notes a voice that no longer plays the patch, leaving its clock to the latest cued of the rest. */
+  playOff(owner: MotionOwner, id: number): void {
+    const others = this.others;
+    if (this.owner !== owner || this.ownerId !== id) {
+      const at = others?.findIndex((p) => p.owner === owner && p.id === id) ?? -1;
+      if (at >= 0) others?.splice(at, 1);
+    } else {
+      let next = others?.pop();
+      while (next !== undefined && next.owner.playing(this) === 0) next = others?.pop();
+      this.owner = next?.owner ?? null;
+      if (next !== undefined) {
+        this.pagedBy = next.owner;
+        this.ownerId = next.id;
+      }
+    }
+    if (others?.length === 0) this.others = null;
   }
 
   /** Throws where a mix playing the patch is being read: a host's set, retarget or push changes it. */
   writable(what: string): void {
-    const players = this.players;
-    if (players === null) return;
-    for (let i = players.length - 1; i >= 0; i--)
-      if (!(players[i] as MotionOwner).writable(this, what)) players.splice(i, 1);
+    const latest = this.owner;
+    latest?.writable(this, what);
+    const others = this.others;
+    if (others === null) return;
+    for (const { owner } of others) if (owner !== latest) owner.writable(this, what);
   }
 
   /** The easing a tween's stretches follow; undefined for every other shape. */

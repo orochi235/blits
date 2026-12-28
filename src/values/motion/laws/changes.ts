@@ -56,19 +56,23 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   this.check(c.x, this.n);
   this.check(c.v, this.n);
   // Brought back only once the change is known good: a refused one leaves it faded out.
-  const back = this.owner === null ? Number.NaN : this.owner.revive(this.ownerId, subject);
-  c.made = this.owner === null ? Number.NaN : this.owner.now();
-  c.seq = this.owner === null ? Number.NaN : this.owner.seq();
-  c.early = this.owner?.early() === true;
+  // One voice gives it its time, its stamps and its place on a tape.
+  const player = this.changedOn(subject);
+  const owner = player?.owner ?? null;
+  const id = player?.id ?? -1;
+  const back = owner === null ? Number.NaN : owner.revive(id, subject);
+  c.made = owner === null ? Number.NaN : owner.now();
+  c.seq = owner === null ? Number.NaN : owner.seq();
+  c.early = owner?.early() === true;
   c.ord = ordOf(this, c.seq);
   if (this.shape.calls) c.asked ??= {};
   const timeless = c.at === undefined;
   if (c.at === undefined) {
-    const at = this.frame(subject);
+    const at = owner === null ? Number.NaN : owner.frame(id, subject);
     if (!Number.isNaN(at)) c.at = at;
     else if (!Number.isNaN(back)) c.at = back;
     else if (c.firstAt === undefined) {
-      const first = this.owner?.firstTime(this.ownerId, subject);
+      const first = owner?.firstTime(id, subject);
       if (first !== undefined && !Number.isNaN(first.at)) {
         c.firstAt = first.at;
         c.firstUnclamped = first.unclamped;
@@ -95,11 +99,11 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   };
   if (c.asked !== undefined) made.asked = c.asked;
   if (c.at === undefined) c.taped ??= made;
-  if (timeless && this.owner?.doze(this.ownerId, this, subject, c)) {
+  if (timeless && owner?.doze(id, this, subject, c)) {
     c.taped = made;
     c.dozing = true;
   }
-  this.owner?.changed(this.ownerId, this, subject, made);
+  owner?.changed(id, this, subject, made);
 }
 
 /** Files a change with a time after every one due by then, ahead of those still waiting for one. */

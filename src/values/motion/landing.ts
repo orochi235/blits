@@ -4,14 +4,21 @@ import { EASED, landsAfter } from './laws/closed.js';
 import { RunFlag, type Segment } from './laws/stretch.js';
 import { type Motions, RunField } from './motions.js';
 
-/** Whether the motion's reached subjects are still at their current voice times. */
-export function motionLanded<I>(motion: Motions<I>, reaches: (subject: I) => boolean): boolean {
+/**
+ * Whether the subjects a voice reaches are still, each at its voice time `at` gives: NaN for one the
+ * voice has not met.
+ */
+export function motionLanded<I>(
+  motion: Motions<I>,
+  at: (subject: I) => number,
+  reaches: (subject: I) => boolean,
+): boolean {
   const { numbers, runs, lawBuf, xs, vs } = motion;
   const steppedEnd = lawBuf[0] === EASED ? lastStepOf(motion.ease) : 1;
   for (let s = 0; s < numbers.size; s++) {
     const subject = numbers.subject(s);
     if (subject === absent) continue;
-    const t = motion.frame(subject);
+    const t = at(subject);
     if (Number.isNaN(t)) {
       if (!reaches(subject)) continue;
       return false;
@@ -19,8 +26,8 @@ export function motionLanded<I>(motion: Motions<I>, reaches: (subject: I) => boo
     const b = motion.base(s);
     const flags = runs[b + RunField.FLAGS] as number;
     if (flags & RunFlag.PENDING) return false;
-    const at = runs[b + RunField.AT] as number;
-    if (t < at && flags & RunFlag.OLDER) {
+    const since = runs[b + RunField.AT] as number;
+    if (t < since && flags & RunFlag.OLDER) {
       const earlier = motion.playing(s, t);
       if (
         t < earlier.at ||
@@ -30,8 +37,8 @@ export function motionLanded<I>(motion: Motions<I>, reaches: (subject: I) => boo
       )
         return false;
     } else if (steppedEnd < 1) {
-      if (t < at + (runs[b + RunField.MS] as number) * steppedEnd) return false;
-    } else if (t < at || !motion.evaluateLatest(s, t, xs, vs)) return false;
+      if (t < since + (runs[b + RunField.MS] as number) * steppedEnd) return false;
+    } else if (t < since || !motion.evaluateLatest(s, t, xs, vs)) return false;
   }
   return true;
 }
@@ -49,13 +56,17 @@ export function freshLanded<I>(motion: Motions<I>, subject: I, t: number): boole
 }
 
 /** The most any reached subject may still need before landing, or 0 if a change may land first. */
-export function motionLandsIn<I>(motion: Motions<I>, reaches: (subject: I) => boolean): number {
+export function motionLandsIn<I>(
+  motion: Motions<I>,
+  at: (subject: I) => number,
+  reaches: (subject: I) => boolean,
+): number {
   const { numbers, runs } = motion;
   let most = 0;
   for (let s = 0; s < numbers.size; s++) {
     const subject = numbers.subject(s);
     if (subject === absent) continue;
-    const t = motion.frame(subject);
+    const t = at(subject);
     if (Number.isNaN(t)) {
       if (!reaches(subject)) continue;
       return 0;

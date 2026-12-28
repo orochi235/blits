@@ -138,6 +138,10 @@ export const FORMS = 24;
 export interface MotionOwner {
   /** The subject's voice time at the mix's latest frame; NaN where no frame of the voice met it. */
   frame(id: number, subject: unknown): number;
+  /** Whether the voice still plays its patch on the subject, met or not. */
+  reaches(id: number, subject: unknown): boolean;
+  /** Whether the subject faded out of the voice, which `revive` brings it back to. */
+  parted(id: number, subject: unknown): boolean;
   /** The subject’s clock at creation, even before the voice first meets it. */
   firstTime(id: number, subject: unknown): { at: number; unclamped?: number } | undefined;
   /**
@@ -171,10 +175,9 @@ export interface MotionOwner {
   /** History leaving memory for a subject, which a mix with a history store pages out. */
   page(id: number, stream: 'released' | 'stretch', subject: unknown, out: Paging[]): void;
   /**
-   * Throws where the mix is being read and plays `motion`, which a change to it would change;
-   * false where the mix no longer plays it, or is gone.
+   * Throws where the mix is being read and plays `motion`, which a change to it would change.
    */
-  writable(motion: object, what: string): boolean;
+  writable(motion: object, what: string): void;
   /** How many voices of the mix play `motion`. */
   playing(motion: object): number;
   /** Whether a voice of the mix cued with `replaces` plays `motion` on `subject`. */

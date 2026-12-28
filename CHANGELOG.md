@@ -77,6 +77,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A motion patch several voices play reads and retargets each subject on the clock of a voice that plays it.** It asked only the voice
+  cued last. So `read(subject)` gave undefined, and `to`, `set` and `push` landed a frame late, where that voice played other subjects
+  or had ended while another mix played on. `handle.landed` could wait on a subject its voice does not play. A patch also no longer
+  keeps a record of every mix it was ever cued on.
+
 - **An owner stands still up to a jump in its remap, not from just before it.** A stepped owner read as moving 1e-7 ms short of the
   step, and a function curve was called past 1 there, or below 0, though its pass was not over.
 

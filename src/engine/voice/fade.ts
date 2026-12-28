@@ -130,11 +130,20 @@ export function parting<I, O>(
   return w * (fadeInAt(fadeIn, out, voice.ease, now, since, voice.stalls, r.at) / climbing);
 }
 
+/** Whether `subject` is on this voice's clock in the motion patch it plays. */
+function asks<I, O>(mix: Mixer<I, O>, motion: Motions<I>, voice: Voice<I, O>, subject: I): boolean {
+  const { owner, id } = motion.playerOf(subject) ?? { owner: motion.owner, id: motion.ownerId };
+  return owner !== null && owner === mix.owner && id === voice.id;
+}
+
 /**
  * Takes a subject out of one voice for good, as of mix time `at`: the voice forgets its record,
  * its lane position and a motion patch's state for it, and reaches it no more.
  */
 export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at: number): void {
+  const motion = voice.motion;
+  // Asked while it is still reached: the patch lets go of a subject only as the voice it is on does.
+  const asked = motion !== undefined && asks(mix, motion, voice, subject);
   const ramp = voice.parts?.get(subject);
   voice.parts?.delete(subject);
   if (voice.parts?.size === 0) voice.parts = null;
@@ -142,8 +151,7 @@ export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at:
   voice.parted.set(subject, { at, seq: mix.transport.seq, early: beforeRead(mix), ramp });
   mix.parters.add(voice);
   letGo(mix, voice, subject);
-  const motion = voice.motion;
-  if (motion !== undefined && asks(mix, motion, voice)) motion.release(subject, ...releasing(mix));
+  if (asked) motion?.release(subject, ...releasing(mix));
 }
 
 /** Brings a subject faded out of a voice back, to be met afresh on its next probe. */
@@ -537,11 +545,6 @@ function cameBack<I, O>(voice: Voice<I, O>, now: number): number {
   return Math.min(now, Math.max(ran, anchor));
 }
 
-/** Whether a motion patch still asks this voice of this mix for its time. */
-function asks<I, O>(mix: Mixer<I, O>, motion: Motions<I>, voice: Voice<I, O>): boolean {
-  return mix.owner !== null && motion.owner === mix.owner && motion.ownerId === voice.id;
-}
-
 /** What a child leaving tells its owner of when the owner coasts. */
 function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
   const h = (child.owner as Voice<I, O>).holding as Holding<Voice<I, O>>;
@@ -562,24 +565,15 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
   const motion = voice.motion;
   if (voice.state !== 'done') mix.due.retired(voice);
   end(voice);
-  if (motion !== undefined && asks(mix, motion, voice)) {
-    motion.owner = null;
-    // `playing` counts this voice until it leaves the list, so 1 means no other plays the motion
-    // here: the walk over every voice was 8% of `churn`. A read ahead's copy keeps no count.
-    const others = mix.projecting || (mix.playing.get(motion) ?? 0) > 1;
-    for (let i = others ? mix.cued.length - 1 : -1; i >= 0; i--) {
-      const other = mix.cued[i];
-      if (other?.motion !== motion || other.state === 'done') continue;
-      motion.owner = mix.owner;
-      motion.ownerId = other.id;
-      break;
-    }
-  }
+  if (motion !== undefined && mix.owner !== null) motion.playOff(mix.owner, voice.id);
   scoreTouched(mix, voice);
   // The record its setting last wrote to, which a retired voice no longer calls for.
   voice.keepOn = null;
   voice.restedRecords = null;
   mix.retired.push(voice);
+  // Another mix's voice has the patch from here, so this one's runs are saved as they stand.
+  if (motion !== undefined && mix.owner !== null && motion.pagedBy !== mix.owner)
+    mix.owner.archive(voice.id);
   mix.markIx.touch(mix, voice);
   const now = nowSoFar(mix);
   voice.doneAt = at ?? now;

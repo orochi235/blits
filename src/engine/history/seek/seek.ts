@@ -234,8 +234,7 @@ function park<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     if (voice.passed) owner.holding.played--;
   }
   const motion = voice.motion;
-  if (motion !== undefined && motion.owner === mix.owner && motion.ownerId === voice.id)
-    motion.owner = null;
+  if (motion !== undefined && mix.owner !== null) motion.playOff(mix.owner, voice.id);
   parkVoice(mix.transport, voice);
 }
 
@@ -620,19 +619,14 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   rejoin(kept, gone);
   if (mix.places !== null) mix.placeRevision++;
 
-  // A motion patch is asked for its time by the latest voice playing it.
+  // Each motion patch hears of the voices that play it again.
   mix.playing.clear();
   for (const voice of kept) {
     const motion = voice.motion;
     if (motion === undefined) continue;
     unarchiveRuns(voice);
     mix.playing.set(motion, (mix.playing.get(motion) ?? 0) + 1);
-    if (mix.owner !== null) {
-      motion.owner = mix.owner;
-      motion.pagedBy = mix.owner;
-      motion.ownerId = voice.id;
-      motion.playOn(mix.owner);
-    }
+    if (mix.owner !== null) motion.playAgain(mix.owner, voice.id);
   }
   for (const motion of mix.strayAll) if (!mix.playing.has(motion)) clearStrays(mix, motion);
   for (const motion of mix.straySubjects.keys())
