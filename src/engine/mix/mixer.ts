@@ -332,6 +332,11 @@ export class Mixer<I, O> implements Mix<I, O> {
    * alone folds having met no subject on the CPU. Null with no gpu engine attached.
    */
   unseen: ((voice: Voice<I, O>) => boolean) | null = null;
+  /**
+   * The gpu side's: the subjects it folds, which a motion may not have numbered, so `landed` asks
+   * after them. Null with no gpu engine attached.
+   */
+  folds: (() => readonly I[]) | null = null;
   /** The gpu side's: told of each subject `drop` lets go of. Null with no gpu engine attached. */
   unmet: ((subject: I) => void) | null = null;
   /** Whether history records each input signal's reads, which `record` keeps. */

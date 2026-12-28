@@ -124,11 +124,14 @@ export class GpuSide<I> {
         v.holding !== null ||
         (v.motion !== undefined && v.spec.stagger !== undefined));
     mix.unseen = unseen;
+    const folds = () => this.list;
+    mix.folds = folds;
     this.unfollow = () => {
       answering();
       reading();
       if (mix.delayed === delayed) mix.delayed = null;
       if (mix.unseen === unseen) mix.unseen = null;
+      if (mix.folds === folds) mix.folds = null;
     };
     this.watchLoss();
   }

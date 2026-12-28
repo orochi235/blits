@@ -84,6 +84,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A motion only the GPU engine folds keeps moving in production until every subject lands: `inert` and a handle's `landed` and
+  `landsIn` count subjects the CPU has never read.
+
 - Weight signals and function patches measure dt from the last probe of their subject, including when a lane filled a skipped frame.
 
 - Wide tween lanes preserve the enclosing contribution when an easing’s nested probe grows the lane table.

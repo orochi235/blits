@@ -5,6 +5,7 @@ import {
   motionLanded,
   motionLandsIn,
 } from '../../../values/motion/landing.js';
+import type { Motions } from '../../../values/motion/motions.js';
 import { lanedRead, restsAt } from '../../fold/fold.js';
 import { Store } from '../../history/seek/store.js';
 import type { Lanes } from '../../lanes/lanes.js';
@@ -234,11 +235,36 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
     if (met.size === 0) voice.met = null;
     if (waiting) return false;
   }
-  return motionLanded(
-    motion,
-    (subject) => frameOf(mix, voice, subject),
-    (subject) => mix.aims(voice, subject),
+  return (
+    motionLanded(
+      motion,
+      (subject) => frameOf(mix, voice, subject),
+      (subject) => mix.aims(voice, subject),
+    ) && foldedLanded(mix, voice, motion)
   );
+}
+
+/**
+ * Whether every subject only the GPU has folded sits where it heads. The motion has not numbered
+ * one, so `motionLanded` passes it over; it plays the stretch its first CPU read would start.
+ */
+function foldedLanded<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, motion: Motions<I>): boolean {
+  for (const subject of mix.folds?.() ?? [])
+    if (
+      onlyFolded(mix, voice, motion, subject) &&
+      !freshLanded(motion, subject, frameOf(mix, voice, subject))
+    )
+      return false;
+  return true;
+}
+
+function onlyFolded<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  motion: Motions<I>,
+  subject: I,
+): boolean {
+  return motion.known(subject) === undefined && mix.unheld?.(voice, subject) !== undefined;
 }
 
 /**
@@ -262,6 +288,14 @@ export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number)
       if (left === 0) return 0;
       most = Math.max(most, left);
     }
+  for (const subject of mix.folds?.() ?? []) {
+    if (!onlyFolded(mix, voice, motion, subject)) continue;
+    const t = frameOf(mix, voice, subject);
+    if (freshLanded(motion, subject, t)) continue;
+    const left = freshLandsIn(motion, subject, t);
+    if (left === 0) return 0;
+    most = Math.max(most, left);
+  }
   const rest = motionLandsIn(
     motion,
     (subject) => frameOf(mix, voice, subject),
