@@ -142,7 +142,7 @@ type Fail = (field: string, error: string) => void;
 type Fault = (wrong: string) => void;
 
 const PER_SUBJECT = new Set(['to', 'from', 'velocity']);
-const OPTIONS = {
+export const OPTIONS: Record<Extract<PatchSource, { opts: unknown }>['kind'], readonly string[]> = {
   spring: ['to', 'from', 'velocity', 'stiffness', 'damping', 'mass', 'settle'],
   glide: ['from', 'velocity', 'ms', 'settle', 'bounds', 'stiffness'],
   tween: ['from', 'to', 'ms'],

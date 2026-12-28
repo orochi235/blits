@@ -10,7 +10,7 @@ import {
 import { withKey } from '@pg/blits/keyed';
 import { heldChannels, seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { CHANNELS, type ChannelName, type Mixed } from '@pg/blits/kit';
-import type { FieldError } from '@pg/blits/spec';
+import { type FieldError, OPTIONS } from '@pg/blits/spec';
 import { CodePane } from '@pg/widgets/CodePane';
 import type { SampledTrack } from '@weasel-js/animator';
 import { ControlPanel, f, type LeafRenderer, resolveConfigSchema } from '@weasel-js/labkit';
@@ -30,13 +30,6 @@ type Kind = PatchSource['kind'];
 
 const KINDS: readonly Kind[] = ['keys', 'fn', 'wave', 'spring', 'glide', 'tween'];
 const MOTIONS: readonly Motion['kind'][] = ['spring', 'glide', 'tween'];
-
-/** Every option each motion takes, required ones first; an empty field leaves blits' default. */
-const OPTIONS: Record<Motion['kind'], readonly string[]> = {
-  spring: ['to', 'from', 'velocity', 'stiffness', 'damping', 'mass', 'settle'],
-  glide: ['from', 'velocity', 'ms', 'settle', 'bounds'],
-  tween: ['from', 'to', 'ms'],
-};
 
 /** Errors on the patch as a whole, which no single field shows; so are errors on options it has no field for. */
 const WHOLE = new Set(['patch', 'stops', 'writes', 'opts']);
