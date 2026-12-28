@@ -66,20 +66,32 @@ export function useCourses(
   backdrop?: string,
 ): Map<string, Track> {
   const [weighed, setWeighed] = useState<Weighed | null>(null);
-  const [traced, setTraced] = useState<Traced | null>(null);
+  // The trace, and the backdrop it was asked for with, which its result does not say.
+  const [traced, setTraced] = useState<{ trace: Traced; backdrop?: string } | null>(null);
   useEffect(
     () => (open ? drive(weighing(comp, subjects), setWeighed) : undefined),
     [comp, subjects, open],
   );
   useEffect(
     () =>
-      open ? drive(tracing(comp, subjects, subject, SAMPLES, backdrop), setTraced) : undefined,
+      open
+        ? drive(tracing(comp, subjects, subject, SAMPLES, backdrop), (trace) =>
+            setTraced({ trace, backdrop }),
+          )
+        : undefined,
     [comp, subjects, subject, open, backdrop],
   );
   const last = useRef(NONE);
   return useMemo(() => {
-    // Weights and channels from two different edits would not line up, so the last tracks stay.
-    if (weighed !== null && weighed.comp === traced?.comp) last.current = tracksOf(weighed, traced);
+    // Weights and channels from two different edits would not line up, and a trace of a subject or on
+    // a backdrop no longer picked is not what was asked for, so the last tracks stay.
+    if (
+      weighed !== null &&
+      weighed.comp === traced?.trace.comp &&
+      traced.trace.subject === subject &&
+      traced.backdrop === backdrop
+    )
+      last.current = tracksOf(weighed, traced.trace);
     return last.current;
-  }, [weighed, traced]);
+  }, [weighed, traced, subject, backdrop]);
 }

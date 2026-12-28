@@ -96,3 +96,36 @@ it('finishes the replays in short slices on a page with no idle time', () => {
   root = undefined;
   expect(asked).toEqual([]);
 });
+
+const plenty = { didTimeout: false, timeRemaining: () => 50 };
+/** Runs the `k`th replay waiting to its end: the weights ask first, then the trace, and one asked for again goes last. */
+const finish = (k: number) => act(() => asked.splice(k, 1)[0]?.run(plenty));
+
+it.each<[string, Partial<Asked>, Partial<Asked>]>([
+  ['subject', { subject: 0 }, { subject: 1 }],
+  ['backdrop', { backdrop: '#112233' }, { backdrop: '#445566' }],
+])('keeps the last tracks until the trace of the %s now asked for is done', (_, first, second) => {
+  const { show, tracks } = hook({ c: made(1), ...first });
+  finish(0);
+  finish(0);
+  const before = tracks();
+  expect(before.size).toBe(1);
+
+  const edited = made(2);
+  show({ c: edited });
+  finish(1);
+  show(second);
+  finish(0);
+  expect(asked).toHaveLength(1);
+  expect(tracks()).toBe(before);
+  finish(0);
+  expect(tracks()).not.toBe(before);
+  expect(tracks()).toEqual(coursesOf(edited, subjects, second.subject));
+
+  // Back to the first before the second's next trace is done shows a finished one at once.
+  const shown = tracks();
+  show(first);
+  expect(tracks()).toBe(shown);
+  show(second);
+  expect(tracks()).toEqual(shown);
+});
