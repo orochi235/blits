@@ -162,6 +162,41 @@ describe('the agent', () => {
     }
   });
 
+  it.each([
+    ['no history', undefined],
+    ['history with no tape', { ms: 1000 }],
+  ])('says a paused mix with %s cannot play, held or free', (_, history) => {
+    const m = mix<unknown, Pose>(K, { name: 'agent-plays', ...(history && { history }) });
+    m.cue({ patch: clock });
+    m.sync(0);
+    const { a, last } = setup();
+    const id = last('mixes')?.mixes.find((x) => x.name === 'agent-plays')?.id as number;
+    a.send({ kind: 'mix', id });
+    const says = () => {
+      const free = last('hold')?.hold.canPlay;
+      a.send({ kind: 'hold', on: true });
+      const held = last('hold')?.hold;
+      expect(held?.state).toBe('held');
+      a.send({ kind: 'hold', on: false });
+      return [free, held?.canPlay];
+    };
+    expect(says()).toEqual([true, true]);
+    // The first sync after a hold only takes the clock back.
+    m.sync(m.timestamp);
+    m.ramp(0, 100);
+    m.sync(m.timestamp + 99);
+    // Too little of the ramp is left for a step, and still it plays.
+    a.send({ kind: 'hold', on: true });
+    expect(last('hold')?.hold).toMatchObject({ canStep: false, canPlay: true });
+    a.send({ kind: 'hold', on: false });
+    m.sync(m.timestamp + 1);
+    m.rate = 0;
+    m.sync(m.timestamp + 100);
+    a.send({ kind: 'mix', id });
+    expect(says()).toEqual([false, false]);
+    m.close();
+  });
+
   it('can step a held taped mix whose host rate is zero', () => {
     const m = mix<unknown, Pose>(K, { name: 'agent-paused-tape', history: { ms: 1000, tape } });
     m.cue({ patch: clock });

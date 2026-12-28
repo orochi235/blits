@@ -15,6 +15,29 @@ section here.
 
 ### Fixed
 
+- The grid menu sets the picked mix's grid or is off, with a title that says why. While held it changed every mix on a transport with a
+  grid of its own, and free, there or on a mix from before grids, it did nothing.
+- The note over a mix with no tape says its own clock is stopped where it is at rate 0. It offered playback, which a hold at any
+  rate cannot give such a mix.
+- A `Panel` whose source throws as it subscribes, as a `wireSource` over a wire that is down does, is let go of with the error. The source
+  held on to it for as long as the source lived.
+- Refreshing a `wireSource` empties the panel until the page answers. It kept the last page's mixes, plots and clock controls, and a page
+  whose mix had the same id could be offered the scrub range of the one before.
+- A seek or a press of the pick button that the source throws on, as a `Wire` over a socket still connecting does, leaves the scrub bar and the
+  button as they were. Both showed what was asked for until the connection was renewed.
+- The window is no higher than the page an on-screen keyboard leaves showing, so its lists scroll to their ends above it.
+- Under pinch zoom, panning reaches all of a window opened from a pill near the page's edge. The window moved with the view, showing the
+  same half of itself.
+- A page that moves the panel's host to another place in one step leaves the panel over everything else. It fell out of the top layer
+  until the next scroll or resize.
+- A pinch that starts on the pill or the window's top bar, or on a button in either, zooms the page. Chromium itself zooms
+  from no slider, so there a pinch on the scrub bar still does not.
+- Collapsing the window, or docking it, after its corner was dragged to resize it gives the pill, or the docked panel, its own size. It
+  kept the window's. Opened again, the window has the size it was left at.
+- The mix list names a grid under 10 ms, and a rate under 0.1 a second, to two digits: `grid 8.3 ms · 120/s`. A grid under
+  half a millisecond read as 0 ms, and one over 200 seconds as 0/s.
+- The subject filter finds a label whose İ has another mark by an i with that mark: `í` finds `İ` with an acute.
+- A press in a menu or dialog that a host's `bar` controls open through a React portal no longer drags the panel.
 - Switching mixes ends the outline of a subject hovered in the panel's list that the new mix does not know. The box stayed
   over it until the next hover.
 - With circles on and no circle to draw, as after a switch to a mix with no bounded voice, the panel puts nothing over the page

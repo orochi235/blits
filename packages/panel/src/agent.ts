@@ -138,6 +138,17 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   });
   // A mix from a release before grids reads none.
   const gridOf = (e: Watched): number => (e.mix as { grid?: number }).grid ?? 0;
+  /** Whether the `grid` command can set `e`'s grid and no other mix's, with `hold` on its clock. */
+  const gridSets = (e: Watched, hold: Hold | null): boolean => {
+    if (!('grid' in e.mix)) return false;
+    // One from a release before `canSetGrid` does not say whose a free mix's grid is, and is tried.
+    if (hold === null) return e.canSetGrid ?? true;
+    // A hold's own grid is its transport's, and one from before `setGrid` sets no other.
+    return (
+      hold.canSetGrid?.(e.mix) ??
+      (hold.mixes.length === 1 || ('setGrid' in hold && (hold as Hold).grid === 0))
+    );
+  };
   /** The grid each listed mix was last sent with, so a change resends the list. */
   let gridsSent = '';
   const sendMixes = () => {
@@ -151,6 +162,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     const hold = held();
     const entry = current();
     const grid = entry === null ? 0 : gridOf(entry);
+    const canPlay = entry?.canPlay;
+    const plays = canPlay === undefined ? {} : { canPlay };
+    const canSetGrid = entry !== null && gridSets(entry, hold);
     if (hold !== null) {
       const mix = entry?.mix;
       const now = hold.now;
@@ -161,6 +175,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         rate: hold.rate,
         now,
         grid,
+        canSetGrid,
         shown: entry?.sampled ?? now,
         // A hold from a release before `canStep` leaves the clock's own state to guess by.
         canStep:
@@ -170,6 +185,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
               mix.rate !== 0 ||
               mix.ramping != null ||
               entry?.history?.tape === true)),
+        ...plays,
         reach: hold.reach,
         seek: sought,
         seekAck,
@@ -181,7 +197,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       rate: 1,
       now,
       grid,
+      canSetGrid,
       shown: entry?.sampled ?? now,
+      ...plays,
       reach: now,
       seek: sought,
       seekAck,
@@ -631,11 +649,13 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         return;
       case 'grid':
         try {
-          const m = current()?.mix;
-          // A mix from a release before `setGrid` holds with the transport's grid alone.
-          if (hold !== null && 'setGrid' in hold) hold.setGrid(c.grid, m);
-          else if (hold !== null) (hold as Hold).grid = c.grid;
-          else if (m !== undefined && 'grid' in m) m.grid = c.grid;
+          const e = current();
+          if (e !== null && gridSets(e, hold)) {
+            // A mix from a release before `setGrid` holds with the transport's grid alone.
+            if (hold === null) e.mix.grid = c.grid;
+            else if ('setGrid' in hold) hold.setGrid(c.grid, e.mix);
+            else (hold as Hold).grid = c.grid;
+          }
         } catch {}
         sendHold();
         return;

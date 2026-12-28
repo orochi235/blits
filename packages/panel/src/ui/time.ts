@@ -13,12 +13,16 @@ export function clockText(ms: number): string {
   return hours === 0 ? `${sign}${mins}:${s}` : `${sign}${hours}:${two(mins)}:${s}`;
 }
 
-/** A rate per second with at most two decimals and no trailing zeros. */
-const perSecond = (ms: number) => String(Number((1000 / ms).toFixed(2)));
+/** `n` to at most `decimals` places, or to two digits where that keeps more, so one above 0 never reads as 0. */
+const rounded = (n: number, decimals: number) =>
+  String(Number(n < 10 ** (1 - decimals) ? n.toPrecision(2) : n.toFixed(decimals)));
+
+/** A rate per second with no trailing zeros: to two decimals, or two digits under 0.1. */
+const perSecond = (ms: number) => rounded(1000 / ms, 2);
 
 /** A grid as the mix list names it: `grid 83 ms · 12/s`; empty for none. */
 export function gridText(ms: number | undefined): string {
-  return ms === undefined || !(ms > 0) ? '' : `grid ${Math.round(ms)} ms · ${perSecond(ms)}/s`;
+  return ms === undefined || !(ms > 0) ? '' : `grid ${rounded(ms, 0)} ms · ${perSecond(ms)}/s`;
 }
 
 /**

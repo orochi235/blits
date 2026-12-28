@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { act, createElement } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Source } from '../src/protocol.js';
 import { Panel } from '../src/ui/Panel.js';
-import { onScreen } from '../src/ui/place.js';
+import { onScreen, shownAt } from '../src/ui/place.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -54,6 +55,13 @@ describe('where the floating panel sits', () => {
     expect(onScreen(400, 100, { w: 640, h: 420 }, zoomed)).toEqual({ x: 400, y: 100 });
   });
 
+  it('stays still as a zoomed-in reader pans across a window that opened past the edge', () => {
+    const layout = { w: 400, h: 800 };
+    const at = (x: number) =>
+      shownAt(200, 16, { w: 400, h: 420 }, layout, { x, y: 0, w: 200, h: 400 });
+    expect([0, 100, 200].map((x) => at(x).x)).toEqual([0, 0, 0]);
+  });
+
   it('moves back on screen when the viewport narrows under it', async () => {
     box = { w: 200, h: 30 };
     viewport(1200, 800);
@@ -84,7 +92,7 @@ describe('where the floating panel sits', () => {
     const pill = host.querySelector('.bp-pill') as HTMLElement;
     expect([pill.style.left, pill.style.top]).toEqual(['270px', '16px']);
     await act(async () => {
-      Object.assign(visual, { width: 200, height: 400 });
+      Object.assign(visual, { width: 200, height: 400, scale: 2 });
       visual.dispatchEvent(new Event('resize'));
     });
     expect([pill.style.left, pill.style.top]).toEqual(['80px', '16px']);
@@ -93,6 +101,14 @@ describe('where the floating panel sits', () => {
       visual.dispatchEvent(new Event('scroll'));
     });
     expect([pill.style.left, pill.style.top]).toEqual(['180px', '300px']);
+    // A zoom leaves as much of the page to pan over; a keyboard takes from it.
+    const height = () => pill.style.getPropertyValue('--bp-visible-height');
+    expect(height()).toBe('800px');
+    await act(async () => {
+      Object.assign(visual, { height: 200 });
+      visual.dispatchEvent(new Event('resize'));
+    });
+    expect(height()).toBe('400px');
     await act(async () => root.unmount());
   });
 
@@ -268,6 +284,28 @@ it('can drag again after its previous capture surface was removed', async () => 
       pointer(bar, 'pointermove', 2, 120);
     });
     expect((host.querySelector('.bp-window') as HTMLElement).style.left).toBe('116px');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it('leaves a press in a portal the host opened from the bar to the host', async () => {
+  localStorage.setItem('blits-panel:place', JSON.stringify({ x: 16, y: 16, open: true }));
+  const menu = document.body.appendChild(document.createElement('div'));
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  const option = createElement('div', { role: 'option' }, 'Reload');
+  await act(async () =>
+    root.render(createElement(Panel, { source: quiet, bar: createPortal(option, menu) })),
+  );
+  try {
+    const capture = vi.spyOn(host.querySelector('.bp-bar') as HTMLElement, 'setPointerCapture');
+    await act(async () => {
+      menu.firstElementChild?.dispatchEvent(
+        new PointerEvent('pointerdown', { pointerId: 1, bubbles: true }),
+      );
+    });
+    expect(capture).not.toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
   }

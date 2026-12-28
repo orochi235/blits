@@ -204,6 +204,25 @@ describe('the scrub bar', () => {
     await act(async () => root.unmount());
   });
 
+  it('promises playback only where the mix’s own clock runs, held or free', async () => {
+    const { root, emit } = await mount();
+    const note = async (hold: Extract<Event, { kind: 'hold' }>['hold']) => {
+      await act(async () => {
+        emit({ kind: 'hold', hold });
+        await frame();
+      });
+      return document.querySelector('.bp-note')?.textContent;
+    };
+    const free = { state: 'free', rate: 1, now: 1000, reach: 1000 } as const;
+    const stopped = 'no history · its own clock is stopped';
+    expect(await note({ ...free, canPlay: false })).toBe(stopped);
+    expect(await note({ ...held(1000, 0).hold, canStep: false, canPlay: false })).toBe(stopped);
+    const plays = 'no history · playback available while held';
+    expect(await note({ ...free, canPlay: true })).toBe(plays);
+    expect(await note({ ...held(1000, 0).hold, canStep: false, canPlay: true })).toBe(plays);
+    await act(async () => root.unmount());
+  });
+
   it('shows a held rate that is none of the presets', async () => {
     const { root, emit } = await mount();
     await act(async () => {
@@ -391,6 +410,84 @@ it('shows the page’s own time once the connection a seek was lost on is renewe
       await frame();
     });
     expect(scrub.value).toBe('900');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it('shows nothing asked for where the source throws as it is sent', async () => {
+  const { source, emit } = slow();
+  const host = document.body.appendChild(document.createElement('div'));
+  const errors: unknown[] = [];
+  const root = createRoot(host);
+  const caught = (e: ErrorEvent) => {
+    e.preventDefault();
+    errors.push(e.error);
+  };
+  window.addEventListener('error', caught);
+  await act(async () => root.render(createElement(Panel, { source, docked: true })));
+  try {
+    await act(async () => {
+      emit({
+        kind: 'mixes',
+        mixes: [{ id: 1, name: 'show', release: '', channels: [], history: null }],
+      });
+      emit({ kind: 'picked', mix: 1, subject: null });
+      emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 900, reach: 0 } });
+      await frame();
+    });
+    const scrub = host.querySelector('.bp-scrub') as HTMLInputElement;
+    const pick = host.querySelector('.bp-side button') as HTMLButtonElement;
+    source.send = () => {
+      throw new Error('the socket is connecting');
+    };
+    await act(async () => slide(scrub, '300', ['input']));
+    await act(async () => pick.click());
+    expect(errors).toHaveLength(2);
+    expect(scrub.value).toBe('900');
+    expect(pick.className).not.toContain('bp-on');
+  } finally {
+    source.send = () => {};
+    await act(async () => root.unmount());
+    window.removeEventListener('error', caught);
+  }
+});
+
+it('keeps nothing of the page before a renewal, answered or not', async () => {
+  const { source, emit } = slow();
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(Panel, { source, docked: true })));
+  // An agent too old to send `frontier`, whose next page numbers its mix alike.
+  const page = (now: number) => {
+    emit({
+      kind: 'mixes',
+      mixes: [{ id: 1, name: 'show', release: '', channels: [], history: null }],
+    });
+    emit({ kind: 'picked', mix: 1, subject: null });
+    emit({ kind: 'hold', hold: { state: 'held', rate: 0, now, reach: 0 } });
+  };
+  try {
+    await act(async () => {
+      page(60_000);
+      await frame();
+    });
+    const scrub = host.querySelector('.bp-scrub') as HTMLInputElement;
+    const picker = host.querySelector('select[aria-label="mix"]') as HTMLSelectElement;
+    const hold = host.querySelector('.bp-bar button') as HTMLButtonElement;
+    expect([scrub.max, scrub.disabled, picker.value]).toEqual(['60000', false, '1']);
+    await act(async () => {
+      emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 61_000, reach: 0 } });
+      emit({ kind: 'renewed' });
+      await frame();
+    });
+    expect([picker.value, picker.options.length]).toEqual(['', 1]);
+    expect([scrub.disabled, hold.disabled]).toEqual([true, true]);
+    await act(async () => {
+      page(2000);
+      await frame();
+    });
+    expect([scrub.max, scrub.disabled]).toEqual(['2000', false]);
   } finally {
     await act(async () => root.unmount());
   }

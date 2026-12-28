@@ -195,6 +195,13 @@ export function hold(t: Transport): Hold {
         writeGrid(t, g, m !== undefined && t.shared && t.grid === 0 ? m : null, undefined, true),
       );
     },
+    canSetGrid(mix) {
+      const m = mix as unknown as Any;
+      if (freed || !t.members.includes(m)) return false;
+      if (!t.shared || t.grid === 0) return true;
+      // The transport's is what is set, and one of the mix's own refuses any other there.
+      return t.members.length === 1 && (m.grids?.at(t.now).grid ?? 0) === 0;
+    },
     step(ms) {
       live();
       refuseSeek(t);

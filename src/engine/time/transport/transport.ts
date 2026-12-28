@@ -889,7 +889,18 @@ export class Transport implements TransportApi {
    * sync's; Infinity with none ahead, or where the clock as it runs never comes to it.
    */
   get replaysAt(): number {
-    if (this.heldStill || !this.callsAhead) return Number.POSITIVE_INFINITY;
+    return this.heldStill ? Number.POSITIVE_INFINITY : this.comesToCallAt();
+  }
+
+  /** Whether syncing on moves the mix clock, or comes to a recorded call, which may start it. A hold at rate 0 aside. */
+  get plays(): boolean {
+    if (this.drive === null ? this.pace?.stopped(this.u) !== true : this.driveMoves) return true;
+    return this.comesToCallAt() !== Number.POSITIVE_INFINITY;
+  }
+
+  /** `replaysAt`, as it is once no hold keeps the clock still. */
+  private comesToCallAt(): number {
+    if (!this.callsAhead) return Number.POSITIVE_INFINITY;
     const next = nextStamp(this);
     if (next === undefined) return this.last;
     const drive = this.drive;

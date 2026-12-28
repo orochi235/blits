@@ -906,3 +906,113 @@ describe('whether a hold can step', () => {
     }
   });
 });
+
+describe('whether a held mix plays', () => {
+  type Play = (m: Mix<object, Pose>) => void;
+  const cases: [string, boolean, boolean, Play][] = [
+    ['running', false, true, (m) => m.sync(0)],
+    ['before its first sync', false, true, () => {}],
+    [
+      'stopped',
+      false,
+      false,
+      (m) => {
+        m.sync(0);
+        m.rate = 0;
+        m.sync(100);
+      },
+    ],
+    [
+      'stopped, with a tape and nothing ahead on it',
+      true,
+      false,
+      (m) => {
+        m.sync(0);
+        m.rate = 0;
+        m.sync(100);
+      },
+    ],
+    [
+      'sought back into a stop it later left',
+      true,
+      true,
+      (m) => {
+        m.sync(0);
+        m.sync(50);
+        m.rate = 0;
+        const { seq } = m;
+        m.sync(100);
+        m.rate = 1;
+        m.sync(200);
+        m.seek({ frame: seq + 1 });
+      },
+    ],
+    [
+      'on a ramp to 0, and 1 ms from its end',
+      false,
+      true,
+      (m) => {
+        m.sync(0);
+        m.ramp(0, 100);
+        m.sync(99);
+      },
+    ],
+    [
+      'past the end of a ramp to 0',
+      false,
+      false,
+      (m) => {
+        m.sync(0);
+        m.ramp(0, 100);
+        m.sync(100);
+      },
+    ],
+  ];
+  it.each(cases)('is answered as its frames go: %s', (_, taped, can, play) => {
+    const m = mix<object, Pose>(K, taped ? { history: { ms: 10_000, tape } } : {});
+    play(m);
+    const e = entryOf(m);
+    expect(e.canPlay).toBe(can);
+    const h = e.hold();
+    expect(e.canPlay).toBe(can);
+    h.rate = 1;
+    const from = m.now;
+    // The first sync only begins; the host's next ones play.
+    for (const ms of [300, 400, 500, 600]) m.sync(ms);
+    expect(!Object.is(m.now, from)).toBe(can);
+    h.free();
+    m.close();
+  });
+});
+
+describe("whether a mix's grid can be set alone", () => {
+  it.each([
+    // [the transport's grid, the mix's own, another mix beside it, free, held]
+    [0, undefined, true, true, true],
+    [0, 40, true, true, true],
+    [100, undefined, true, false, false],
+    [100, undefined, false, false, true],
+    [100, 100, false, false, false],
+  ])('is answered as the write goes: %s, %s, %s', (shared, own, beside, free, held) => {
+    const t = transport({ grid: shared });
+    const m = mix<object, Pose>(K, { transport: t, ...(own !== undefined && { grid: own }) });
+    const other = beside ? mix<object, Pose>(K, { transport: t }) : null;
+    t.sync(0);
+    const e = entryOf(m);
+    expect(e.canSetGrid).toBe(free);
+    if (!free)
+      expect(() => {
+        m.grid = 50;
+      }).toThrow(/asks for a grid/);
+    const h = e.hold();
+    expect(h.canSetGrid?.(m)).toBe(held);
+    if (held) {
+      h.setGrid(50, m);
+      expect([m.grid, other?.grid ?? 0]).toEqual([50, 0]);
+    }
+    h.free();
+    expect(h.canSetGrid?.(m)).toBe(false);
+    m.close();
+    other?.close();
+  });
+});

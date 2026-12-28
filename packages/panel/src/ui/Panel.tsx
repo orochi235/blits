@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import type { Command, HoldInfo, MixInfo, Source } from '../protocol.js';
+import type { Command, Event, HoldInfo, MixInfo, Source } from '../protocol.js';
 import { Samples } from '../store.js';
-import { ask, disarm, follow, heard, leave } from './arm.js';
+import { ask, disarm, follow, heard, leave, unarmed } from './arm.js';
 import { Clock, GridSelect, RateSelect, steppable, useScrub } from './Clock.js';
 import { Plots } from './Plots.js';
 import { usePlace } from './place.js';
@@ -23,8 +23,23 @@ const caseFold = (text: string) =>
     })
     .normalize('NFC');
 
+/**
+ * `text` with each dotted i as i, whatever other marks it has. A dot typed over another mark, as in
+ * i, acute, dot, is not the i's own.
+ */
+const undotted = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/i(\p{M}*?)\u0307/gu, (run, marks: string) =>
+      `i\u0307${marks}`.normalize('NFD') === run ? `i${marks}` : run,
+    )
+    .normalize('NFC');
+
 /** What the subject filter compares: labels case folded, with İ, which folds to a dotted i, as i. */
-const folded = (label: string) => caseFold(label).replaceAll('i\u0307', 'i');
+const folded = (label: string) => {
+  const text = caseFold(label);
+  return text.includes('\u0307') ? undotted(text) : text;
+};
 
 export interface PanelProps {
   source: Source;
@@ -82,14 +97,36 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     const later = () => {
       if (queued === 0) queued = requestAnimationFrame(draw);
     };
-    // A new source starts from nothing: what the last one sent, its samples above all, is not its.
-    samples.current.reset();
-    dispatch({ kind: 'forget' });
-    observe(initial.hold);
     let mix: number | null = null;
     let subject: number | null = null;
-    const unfollow = follow(source, (arm) => dispatch({ kind: 'arm', arm }));
-    const off = source.subscribe((e) => {
+    let armNow = unarmed;
+    const unfollow = follow(source, (arm) => {
+      armNow = arm;
+      dispatch({ kind: 'arm', arm });
+    });
+    /**
+     * Starts from nothing, as for a new source: what the last page sent, its samples above all, is not
+     * this one's, though both number their mixes alike.
+     */
+    const anew = () => {
+      hold = null;
+      frontier = initial.frontier;
+      mix = null;
+      subject = null;
+      samples.current.reset();
+      dispatch({ kind: 'forget', arm: armNow });
+      observe(initial.hold);
+    };
+    anew();
+    let off = () => {};
+    const stop = () => {
+      off();
+      unfollow();
+      if (queued !== 0) cancelAnimationFrame(queued);
+      // Last: another subscriber can throw from it.
+      leave(source, viewer);
+    };
+    const hear = (e: Event) => {
       if (e.kind === 'picked') {
         // The samples of another pick are not this one's, whether or not a reset follows.
         if (e.mix !== mix || e.subject !== subject) samples.current.reset();
@@ -117,21 +154,22 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         if (observe(hold)) dispatch({ kind: 'hold', hold, frontier });
         later();
       } else if (e.kind === 'renewed') {
-        // A seek still unanswered may have been lost with the connection.
-        observe(initial.hold);
+        // The page may be another now, and a seek still unanswered may have been lost with the connection.
         heard(source, e);
+        anew();
       } else {
         if (e.kind === 'arming') heard(source, e);
         dispatch(e);
       }
-    });
-    return () => {
-      off();
-      unfollow();
-      if (queued !== 0) cancelAnimationFrame(queued);
-      // Last: another subscriber can throw from it.
-      leave(source, viewer);
     };
+    try {
+      off = source.subscribe(hear);
+    } catch (error) {
+      // React runs no cleanup of an effect that threw.
+      stop();
+      throw error;
+    }
+    return stop;
   }, [source, observe, viewer]);
 
   const send = (command: Command) => {
@@ -224,9 +262,13 @@ function Notes({ mix, hold }: { mix: MixInfo; hold: HoldInfo }) {
   const h = mix.history;
   const duration =
     h === null ? '' : h.ms < 1000 ? `${h.ms} ms` : `${Number((h.ms / 1000).toFixed(2))} s`;
-  const held = steppable(hold)
-    ? 'playback and stepping available while held'
-    : 'playback available while held';
+  // A tape makes a stopped clock steppable, and only without one is this shown.
+  const held =
+    hold.canPlay === false
+      ? 'its own clock is stopped'
+      : steppable(hold)
+        ? 'playback and stepping available while held'
+        : 'playback available while held';
   const note =
     h === null
       ? `no history · ${held}`

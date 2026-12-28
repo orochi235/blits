@@ -63,6 +63,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **`remapStretches(remap, duration)` splits a pass where its curve turns back.** Each `RemapStretch` gives a stretch of the pass over
   which the source time runs one way, and the source times it runs between, so a host that fires a source's marks can take each as
   a run of its own.
+- `Watched.canSetGrid` and `Hold.canSetGrid(mix)` answer whether a grid written to a mix, or set through a hold, is that mix's alone, and
+  not one its transport shares with others.
+
+- `Watched.canPlay` answers whether a mix's own clock moves as frames go by, so a debugger can tell a mix stopped at rate 0, which a hold
+  at any rate leaves still, from one it can play.
 
 - `Hold.canStep(ms)` answers whether `step(ms)` has somewhere to go, by the check `step` makes itself. A step the mix's clock
   stops short of, as on a ramp to 0 without a tape, now says so rather than that the rate is 0.

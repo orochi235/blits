@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Event, Sample, Source } from '../src/protocol.js';
+import * as arms from '../src/ui/arm.js';
 import { Panel } from '../src/ui/Panel.js';
 import { initial, reduce } from '../src/ui/state.js';
 
@@ -95,6 +96,8 @@ it('filters subject labels by Unicode case folding, and keeps dotless i apart', 
         { id: 8, label: 'kır' },
         { id: 9, label: 'Straße' },
         { id: 10, label: 'İzmir' },
+        { id: 11, label: 'İ\u0301ber' },
+        { id: 12, label: 'İ\u0323zar' },
       ],
     },
   ]);
@@ -126,6 +129,10 @@ it('filters subject labels by Unicode case folding, and keeps dotless i apart', 
     expect(labels()).toEqual(['Straße']);
     await search('izmir');
     expect(labels()).toEqual(['İzmir']);
+    await search('\u00edber');
+    expect(labels()).toEqual(['İ\u0301ber']);
+    await search('\u1ecbzar');
+    expect(labels()).toEqual(['İ\u0323zar']);
   } finally {
     await act(async () => root.unmount());
   }
@@ -149,4 +156,34 @@ it('clears stale weights on subject switches and plans on mix switches', () => {
   const nextMix = reduce(state, { kind: 'picked', mix: 2, subject: null });
   expect(nextMix.voices).toEqual([]);
   expect(nextMix.marks).toEqual([]);
+});
+
+it('leaves nothing listening to a source whose subscribe throws', async () => {
+  const source: Source = {
+    subscribe: () => {
+      throw new Error('the wire is down');
+    },
+    send: () => {},
+  };
+  const heard: arms.Arm[] = [];
+  const { follow } = arms;
+  const spy = vi.spyOn(arms, 'follow').mockImplementation((s, fn) =>
+    follow(s, (arm) => {
+      heard.push(arm);
+      // The panel is gone after the first, and React has no root left to draw it in.
+      if (heard.length === 1) fn(arm);
+    }),
+  );
+  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  try {
+    await expect(
+      (async () => act(async () => root.render(createElement(Panel, { docked: true, source }))))(),
+    ).rejects.toThrow('the wire is down');
+    expect(heard).toHaveLength(1);
+    arms.ask(source, 'another panel', true);
+    expect(heard).toHaveLength(1);
+  } finally {
+    spy.mockRestore();
+    await act(async () => root.unmount());
+  }
 });

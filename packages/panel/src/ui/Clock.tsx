@@ -54,9 +54,19 @@ export function useScrub(hold: HoldInfo, frontier: number, source: Source, viewe
       const next = Math.max(seq.current, hold.seek ?? 0) + 1;
       seq.current = next;
       const request = { to, seq: next, on: hold, source };
+      const was = pending.current;
       pending.current = request;
       setSought(request);
-      source.send({ kind: 'seek', to, seq: next, viewer });
+      try {
+        source.send({ kind: 'seek', to, seq: next, viewer });
+      } catch (error) {
+        // Never sent, so nothing will answer it. A source in the page can have answered before it threw.
+        if (pending.current === request) {
+          pending.current = was;
+          setSought(was);
+        }
+        throw error;
+      }
     },
   };
 }
@@ -169,15 +179,21 @@ export function GridSelect({
   send,
 }: {
   hold: HoldInfo;
-  /** Whether a mix is picked whose agent knows grids. */
+  /** Whether a mix is picked. */
   mix: boolean;
   send: (c: Command) => void;
 }) {
   const grid = hold.grid ?? 0;
+  const fixed = hold.grid === undefined || hold.canSetGrid === false;
+  const why =
+    grid > 0
+      ? 'the grid is one its transport sets, for every mix there'
+      : 'this mix has no grid of its own to set';
   return (
     <select
       aria-label="grid"
-      disabled={!mix || hold.grid === undefined}
+      disabled={!mix || fixed}
+      title={mix && fixed ? why : undefined}
       value={grid}
       onChange={(e) => send({ kind: 'grid', grid: Number(e.currentTarget.value) })}
     >

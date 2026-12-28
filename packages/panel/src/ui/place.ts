@@ -54,9 +54,15 @@ function viewport(): View {
   };
 }
 
-/** The layout viewport excludes classic scrollbars and stays full-size under pinch zoom. */
-function viewportWidth(): number {
-  return globalThis.document?.documentElement.clientWidth || viewport().w;
+/** The layout viewport, which fixed boxes sit in. It excludes classic scrollbars and stays full-size under pinch zoom. */
+function layoutViewport(): Size {
+  const doc = globalThis.document;
+  // In quirks mode the body has the viewport's size, and the root the page's.
+  const root = doc?.scrollingElement ?? doc?.documentElement;
+  return {
+    w: root?.clientWidth || (typeof innerWidth === 'number' ? innerWidth : 1024),
+    h: root?.clientHeight || (typeof innerHeight === 'number' ? innerHeight : 768),
+  };
 }
 
 /** `v` held between two bounds, given in either order. */
@@ -73,6 +79,24 @@ export function onScreen(x: number, y: number, size: Size, view: View): Point {
     x: within(x, view.x, view.x + view.w - size.w),
     y: within(y, view.y, view.y + view.h - size.h),
   };
+}
+
+/**
+ * How high the part of the page that shows is with no zoom. An on-screen keyboard takes from it, in most
+ * browsers without the layout viewport changing.
+ */
+function visibleHeight(): number {
+  const v = globalThis.visualViewport;
+  return v ? Math.round(v.height * (v.scale || 1)) : viewport().h;
+}
+
+/**
+ * Where a `size` box left at (x, y) shows: on the page's `layout` viewport first, so one that has grown
+ * since stays put as a zoomed-in reader pans across it, then on the `view` of it that shows.
+ */
+export function shownAt(x: number, y: number, size: Size, layout: Size, view: View): Point {
+  const on = onScreen(x, y, size, { x: 0, y: 0, ...layout });
+  return onScreen(on.x, on.y, size, view);
 }
 
 /**
@@ -100,7 +124,8 @@ export function usePlace() {
   // Until it is measured, enough of a corner to grab.
   const [size, setSize] = useState<Size>({ w: 120, h: 40 });
   const [view, setView] = useState(viewport);
-  const [width, setWidth] = useState(viewportWidth);
+  const [layout, setLayout] = useState(layoutViewport);
+  const [visible, setVisible] = useState(visibleHeight);
   const [origin, setOrigin] = useState<Point>({ x: 0, y: 0 });
 
   /** Whether it is in the top layer. */
@@ -131,11 +156,14 @@ export function usePlace() {
     // The block it is fixed to can scroll, or move as the page is laid out again.
     addEventListener('resize', again);
     addEventListener('scroll', again, { capture: true, passive: true });
+    // Put back on the page at the size it had, it is closed, and only its stylesheet's animation says so.
+    el.addEventListener('animationstart', again);
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again);
     watch?.observe(el);
     return () => {
       removeEventListener('resize', again);
       removeEventListener('scroll', again, { capture: true });
+      el.removeEventListener('animationstart', again);
       watch?.disconnect();
     };
   }, [el, measure]);
@@ -143,7 +171,8 @@ export function usePlace() {
   useEffect(() => {
     const resized = () => {
       setView(viewport());
-      setWidth(viewportWidth());
+      setLayout(layoutViewport());
+      setVisible(visibleHeight());
     };
     const visual = globalThis.visualViewport;
     addEventListener('resize', resized);
@@ -156,15 +185,16 @@ export function usePlace() {
     };
   }, []);
 
-  const place = { ...kept, ...onScreen(kept.x, kept.y, size, view) };
+  const place = { ...kept, ...shownAt(kept.x, kept.y, size, layout, view) };
   const style = {
     left: place.x - origin.x,
     top: place.y - origin.y,
-    '--bp-viewport-width': `${width}px`,
+    '--bp-viewport-width': `${layout.w}px`,
+    '--bp-visible-height': `${visible}px`,
   };
 
   const save = (open: boolean, x: number, y: number, box: Size, view: View) => {
-    const next = { ...onScreen(x, y, box, view), open };
+    const next = { ...shownAt(x, y, box, layoutViewport(), view), open };
     openNow.current = open;
     setKept(next);
     keep(next);
@@ -186,6 +216,8 @@ export function usePlace() {
   const drag = (ev: ReactPointerEvent) => {
     if (ev.button !== 0 || dragging.current !== null) return;
     const target = ev.currentTarget as HTMLElement;
+    // React bubbles a press in a host's portal up to here, though it was not on this surface.
+    if (!target.contains(ev.target as Node)) return;
     const control =
       ev.target instanceof Element
         ? ev.target.closest(
