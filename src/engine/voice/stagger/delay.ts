@@ -81,6 +81,8 @@ export function delayAhead<I, O>(
   hold: boolean | 'trace',
   swept = false,
 ): number {
+  const standing = standingDelay(voice, subject);
+  if (standing !== undefined) return standing;
   const known = voice.named?.delayOf(subject);
   if (known !== undefined) return known;
   const kept = voice.staggers;
@@ -94,6 +96,10 @@ export function delayAhead<I, O>(
     return next;
   }
   const delay = asked(mix, voice, subject);
+  if (voice.spec.stagger !== undefined) {
+    const met = standingDelay(voice, subject);
+    if (met !== undefined) return met;
+  }
   const into = hold ? staggersOf(mix, voice) : null;
   if (into !== null) {
     writesStaggers(mix, into);
@@ -117,6 +123,13 @@ export function delayAhead<I, O>(
     waits.set(subject, delay);
   }
   return delay;
+}
+
+/** The delay of this subject's own standing record, including while it is still waiting. */
+function standingDelay<I, O>(voice: Voice<I, O>, subject: I): number | undefined {
+  if (voice.sharing || voice.parted?.has(subject)) return undefined;
+  const held = voice.subjects.get(subject);
+  return held?.reaches ? held.delay : undefined;
 }
 
 /** A subject's answer from what a gpu side or a read ahead keeps for the voice, else `stagger`'s. */

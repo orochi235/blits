@@ -993,3 +993,26 @@ it('preserves a remade stagger answer before its pending departure when filing h
   journal.rejoin(future);
   expect(journal.next('a')).toBe(20);
 });
+
+it.each([false, true])('uses the standing stagger even before a subject starts (history=%s)', (history) => {
+  const m = mix<Part, Pose>(K, history ? kept() : {});
+  let inside = false;
+  let asks = 0;
+  m.sync(0);
+  const v = voiceOf(m.cue({
+    patch: saw,
+    stagger(subject) {
+      asks++;
+      if (inside) return 150;
+      inside = true;
+      m.probe(subject);
+      inside = false;
+      return 20;
+    },
+  }));
+  const engine = m as unknown as Mixer<Part, Pose>;
+  expect(delayAhead(engine, v, a, true)).toBe(150);
+  expect(v.subjects.get(a)?.delay).toBe(150);
+  expect(delayAhead(engine, v, a, false)).toBe(150);
+  expect(asks).toBe(2);
+});
