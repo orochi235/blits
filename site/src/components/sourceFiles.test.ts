@@ -121,3 +121,15 @@ it('lists JSON data without following text inside it', () => {
   ]);
   expect(sourceFiles('Main.tsx', (name) => files.get(name))).toEqual(['Main.tsx', 'data.json']);
 });
+
+it.each(['/lean', '/gpu'])('refuses blits subpath %s', (subpath) => {
+  expect(() => sourceFiles('Main.tsx', () => `import '@msb235/blits${subpath}';`)).toThrow(
+    /import blits as @msb235\/blits/,
+  );
+});
+
+it('allows the blits entry and separate packages', () => {
+  expect(
+    sourceFiles('Main.tsx', () => "import '@msb235/blits'; import '@msb235/blits-panel';"),
+  ).toEqual(['Main.tsx']);
+});
