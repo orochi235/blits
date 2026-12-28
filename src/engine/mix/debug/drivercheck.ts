@@ -75,8 +75,8 @@ const HISTORY = 60_000;
  * playing straight through does; that, for a scene that `restores`, a seek back and forward again
  * puts out what played, two seeks with no frame between included, and a `call` the run gives is
  * made again past a seek back, left behind by a host call after it, and brought back by
- * `switchBranch`; and that `size`, where given, does not grow as the mix plays on. Meant for
- * a driver's own tests: `expect(checkDriver(scene)).toEqual([])`.
+ * `switchBranch`; that `size`, where given, does not grow as the mix plays on; and that `close`
+ * does not throw. Meant for a driver's own tests: `expect(checkDriver(scene)).toEqual([])`.
  *
  * @category patch
  */
@@ -106,8 +106,11 @@ export function checkDriver(scene: DriverScene): string[] {
       return r;
     },
   };
+  // Each driver is likely to fail its teardown alike, so one problem says it.
+  const closing = new Set<string>();
+  let problems: string[];
   try {
-    return checks(tracked);
+    problems = checks(tracked);
   } finally {
     // Closed, so a debugger listing the registry is told each scene mix is gone.
     for (const r of made) {
@@ -118,12 +121,14 @@ export function checkDriver(scene: DriverScene): string[] {
       }
       try {
         r.close?.();
-      } catch {
+      } catch (e) {
         // A failed teardown must not keep the other drivers open.
+        closing.add(`threw closing: ${describe(e)}`);
       }
     }
     closePeer?.();
   }
+  return [...problems, ...closing];
 }
 
 function checks(scene: DriverScene): string[] {

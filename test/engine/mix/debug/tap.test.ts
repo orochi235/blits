@@ -494,16 +494,19 @@ it('reads a class instance in a pose with its class, live, projected, by role an
     scale: (v) => v,
     lerp: (a, b, u) => (u < 0.5 ? a : b),
   };
-  const m = mix<Part, Painted>(
-    kit<Painted>({ tint: last(), paint }),
-    { history: { ms: 1000, tape } },
-  );
+  const m = mix<Part, Painted>(kit<Painted>({ tint: last(), paint }), {
+    history: { ms: 1000, tape },
+  });
   const hues = (pose: Painted) => [pose.tint?.shifted(1).hue, pose.paint.tint.shifted(1).hue];
   expect(hues(m.probe(a))).toEqual([undefined, 2]);
   const painted = (hue: number) =>
-    patch<Part, Painted>(1000, () => ({ tint: new Tint(hue), paint: { tint: new Tint(hue), n: 1 } }), {
-      writes: ['tint', 'paint'],
-    });
+    patch<Part, Painted>(
+      1000,
+      () => ({ tint: new Tint(hue), paint: { tint: new Tint(hue), n: 1 } }),
+      {
+        writes: ['tint', 'paint'],
+      },
+    );
   m.cue({ patch: painted(5), role: 'ink' });
   m.sync(0);
   m.sync(100);

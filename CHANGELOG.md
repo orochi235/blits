@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`checkDriver` reports a driver whose `close` throws.** It dropped the error and returned no problem, so a driver that failed to
+  free what it holds passed.
+
 - **A watcher that syncs and reads the mix more than once each time it is called no longer hangs the host's `sync`.** Each frame it
   completed was handed over in the same delivery, which so never ended. Frames it completes now wait for the end of the host's move,
   and those completed there for the next move, where of the frames begun while handing over a watcher's own only the newest is kept.

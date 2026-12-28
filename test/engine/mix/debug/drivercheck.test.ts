@@ -95,6 +95,36 @@ describe('checkDriver', () => {
     expect(closed).toEqual([0]);
   });
 
+  for (const plays of [true, false])
+    it(`reports a close that throws once, after ${plays ? 'clean' : 'failed'} playback, and closes the rest`, () => {
+      let made = 0;
+      let closed = 0;
+      const problems = checkDriver({
+        tape,
+        restores: false,
+        frames: 4,
+        make(opts) {
+          made++;
+          return {
+            mix: mixFor(opts),
+            frame() {
+              if (!plays) throw new Error('driver failed');
+            },
+            output: () => null,
+            close() {
+              closed++;
+              throw new Error('world still held');
+            },
+          };
+        },
+      });
+      expect(problems).toEqual([
+        ...(plays ? [] : ['threw playing alone: driver failed']),
+        'threw closing: world still held',
+      ]);
+      expect(closed).toBe(made);
+    });
+
   it('distinguishes outputs with different own fields or different sparse array lengths', () => {
     for (const [alone, shared] of [
       [{ x: undefined }, { y: undefined }],
