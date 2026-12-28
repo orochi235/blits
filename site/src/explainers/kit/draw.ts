@@ -66,7 +66,11 @@ export function numberLine(
   const right = size.w - Math.min(64, size.w * 0.32);
   const top = LINE_TOP;
   const bottom = size.h - LINE_BOTTOM;
-  const x = (v: number) => left + ((v - opts.from) / (opts.to - opts.from)) * (right - left);
+  const span = opts.to - opts.from;
+  const x =
+    span === 0
+      ? () => (left + right) / 2
+      : (v: number) => left + ((v - opts.from) / span) * (right - left);
   /** Where value `v` sits on the axis, through `place`, held within the scale. */
   const xOf = (v: number) => {
     const at = opts.place ? opts.place(v) : v;
