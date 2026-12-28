@@ -40,13 +40,19 @@ test('the latest fade call reaches rest before the final frame', () => {
 });
 
 test('coincident marks stack and late captions stay inside the chart', () => {
+  const segments: [number, number, number][] = [];
+  let start = 0;
   const labels = new Map<string, { x: number; y: number }>();
   const ctx = {
     beginPath() {},
     strokeRect() {},
     rect() {},
-    moveTo() {},
-    lineTo() {},
+    moveTo(_x: number, y: number) {
+      start = y;
+    },
+    lineTo(x: number, y: number) {
+      segments.push([x, start, y]);
+    },
     stroke() {},
     save() {},
     restore() {},
@@ -56,8 +62,8 @@ test('coincident marks stack and late captions stay inside the chart', () => {
     fillText: (text: string, x: number, y: number) => labels.set(text, { x, y }),
   } as unknown as CanvasRenderingContext2D;
   const box = { x: 12, y: 72, w: 250, h: 52 };
-  timeline(ctx, box, {} as Ink, [], {
-    t: 500,
+  const opts = {
+    t: 0,
     duration: 1000,
     label: 'Lift',
     marks: [
@@ -65,13 +71,22 @@ test('coincident marks stack and late captions stay inside the chart', () => {
       { at: 500, text: 'deadline' },
       { at: 1000, text: 'late mark' },
     ],
-  });
+  };
+  timeline(ctx, box, {} as Ink, [], opts);
+  expect(segments).toContainEqual([box.x + 0.5, box.y, box.y + box.h]);
   expect(labels.get('fade()')?.y).not.toBe(labels.get('deadline')?.y);
   for (const [text, { x }] of labels) {
     if (text === 'Lift') continue;
     expect(x).toBeGreaterThanOrEqual(box.x);
     expect(x + text.length * 7).toBeLessThanOrEqual(box.x + box.w);
   }
+
+  segments.length = 0;
+  timeline(ctx, box, {} as Ink, [], { ...opts, t: 552 });
+  expect(segments.filter(([x]) => x === 150.5)).toEqual([
+    [150.5, box.y, 86],
+    [150.5, 118, box.y + box.h],
+  ]);
 });
 
 test('a late handover frame preserves the ramp and deadline on the chart', () => {
