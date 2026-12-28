@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Wide custom channels keep their interpolation receiver alongside ordered color members.
+
 - Roles keep custom interpolations separate when multiple fields share a reusable result buffer.
 
 - Custom means keep their interpolation results stable across contributions and folds.

@@ -3,6 +3,8 @@ import { kit, last, max, mul, sum, vec } from '../../../../src/engine/fold/chann
 import { role } from '../../../../src/engine/fold/roles/rolefold.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../../src/types.js';
+import { color } from '../../../../src/values/color/color.js';
+import { difference } from '../../../../src/values/color/stack-rules.js';
 import { angle, quat } from '../../../../src/values/geometry/rotation.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 
@@ -246,4 +248,19 @@ it.each([true, false])('fills short scalar vector role contributions from rest (
     { value: [4, 5], weight: 0.5 },
     { value: [6, 7], weight: 0.5 },
   ], lanes)).toEqual([5, 6, 0]);
+});
+
+it.each([true, false])('calls the wide sibling’s interpolation with its receiver (lanes %s)', (lanes) => {
+  const tint = color(difference());
+  const rest = tint.rest as number[];
+  const xy: Channel<number[]> = {
+    ...vec(2, sum()),
+    lerp(a, b, u) {
+      const origin = this.rest as number[];
+      return origin.map((x, i) => (a[i] ?? x) * (1 - u) + (b[i] ?? x) * u);
+    },
+  };
+  const channel = vec([tint, xy]);
+  const members = [2, 8].map((x) => ({ value: [...rest, x, x + 2], weight: 0.5 }));
+  expect(mixed(channel as Channel<unknown>, members, lanes).slice(-2)).toEqual([5, 7]);
 });
