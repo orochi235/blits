@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Native GPU folds, hosted stand-ins and CPU probes share shader sampling clocks across silent reads, subject drops and seeks.
+
 - GPU length-settled motions use the CPU’s settle decision at release.
 
 - GPU motion initializers wait until each subject first shows at a readable weight.

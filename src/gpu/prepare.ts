@@ -177,6 +177,10 @@ export function prepare<I>(
     return entries.length - 1;
   });
   if (entries.reduce((n, e) => n + e.values.length, 0) * 4 > p.limit) return 'unhosted';
+  reads.beginChoice();
+  for (const [k, voice] of voices.entries())
+    if (hosting.has(voice) || runners[k]?.authored !== undefined)
+      reads.stage(mix, voice, list, answers);
   const host = p.hosted.place(
     mix,
     voices.map((voice, k) =>
@@ -186,6 +190,7 @@ export function prepare<I>(
             reach: varies(voice as Voice<unknown, unknown>) ? answers.of(voice).reach : null,
             weigh: weighs[k] as Weighs,
             reads: reads.preciseOf(voice),
+            clock: reads.clock(voice),
           }
         : undefined,
     ),

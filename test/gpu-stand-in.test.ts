@@ -1,3 +1,4 @@
+import { createHistory } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import { Col, ROW } from '../src/gpu/columns.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
@@ -529,5 +530,89 @@ it('skips a cached kernel whose subject fields no longer fit', async () => {
   d.compiled();
   await side.ready;
   expect(side.channel('y')).not.toBeNull();
+  m.close();
+});
+
+it('shares the clock of silent weight reads between hosted folds and CPU probes', async () => {
+  const { m, side } = await compiled();
+  const samples: number[] = [];
+  let weight = 1;
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 1.0;',
+      at: (_u, c, s) => {
+        if (c === cells[0]) samples.push(s.dt);
+        return { y: 1 };
+      },
+      writes: ['y'],
+    }),
+    weight: () => weight,
+  });
+  expect(side.channel('y')).not.toBeNull();
+  weight = 0;
+  m.sync(32);
+  expect(side.channel('y')).not.toBeNull();
+  weight = 1;
+  m.sync(48);
+  expect(side.channel('y')).not.toBeNull();
+  m.sync(64);
+  m.probe(cells[0] as C);
+  expect(samples).toEqual([0, 16, 16]);
+});
+
+it('continues hosted time from a CPU probe of a sharing voice', async () => {
+  const { m, side } = await compiled();
+  const samples: number[] = [];
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 1.0;',
+      at: (_u, c, s) => {
+        if (c === cells[0]) samples.push(s.dt);
+        return { y: 1 };
+      },
+      writes: ['y'],
+    }),
+  });
+  m.sync(32);
+  m.probe(cells[0] as C);
+  m.sync(48);
+  expect(side.channel('y')).not.toBeNull();
+  expect(samples).toEqual([16, 16]);
+});
+
+it('restores a hosted subject clock when seeking back across a drop', async () => {
+  const d = fakeDevice({ compile: 'held' });
+  const m = mix<C, P>(kit({ y: sum() }), {
+    engine: gpu(d),
+    history: { ms: 500, tape: createHistory },
+  });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  side.channel('y');
+  d.compiled();
+  await side.ready;
+  const samples: number[] = [];
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 1.0;',
+      at: (_u, c, s) => {
+        if (c === cells[0]) samples.push(s.dt);
+        return { y: 1 };
+      },
+      writes: ['y'],
+    }),
+  });
+  for (const t of [20, 40]) {
+    m.sync(t);
+    expect(side.channel('y')).not.toBeNull();
+  }
+  m.sync(50);
+  m.drop(cells[0] as C);
+  m.sync(60);
+  expect(side.channel('y')).not.toBeNull();
+  m.seek(45);
+  expect(side.channel('y')).not.toBeNull();
+  expect(samples).toEqual([20, 20, 60, 25]);
   m.close();
 });
