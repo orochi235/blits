@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- A subject row still under the pointer transfers its outline when a panel changes sources.
+
 - Ending a pointer hover restores the newest remaining outline across all panels and pointers.
 
 - The plot lookahead uses raw mix time, so a grid cannot clip marks the page sent within that window.

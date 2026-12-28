@@ -12,9 +12,11 @@ export function useOutline(
   source: Source,
   viewer: string,
   listed: readonly SubjectInfo[],
+  ready: boolean,
 ): (pointer: number, id: number | null) => void {
   /** By pointer, the latest to enter a row last. */
   const hovers = useRef(new Map<number, number>());
+  const attached = useRef<Source | null>(null);
   const outline = useCallback(
     (pointer: number, subject: number | null) =>
       source.send({ kind: 'outline', subject, viewer: `${viewer}:${pointer}` }),
@@ -32,13 +34,28 @@ export function useOutline(
   );
   // A row removed from under a pointer sends no leave.
   useEffect(() => {
+    if (!ready) return;
     try {
-      drop((id) => !listed.some((x) => x.id === id));
+      const transferring = attached.current !== source;
+      if (transferring) {
+        for (const [pointer, id] of hovers.current) {
+          if (listed.some((x) => x.id === id)) outline(pointer, id);
+          else hovers.current.delete(pointer);
+        }
+        attached.current = source;
+      } else drop((id) => !listed.some((x) => x.id === id));
     } catch (error) {
       throwLater(error);
     }
   });
-  useEffect(() => () => drop(() => true), [drop]);
+  useEffect(
+    () => () => {
+      if (attached.current !== source) return;
+      for (const pointer of hovers.current.keys()) outline(pointer, null);
+      attached.current = null;
+    },
+    [source, outline],
+  );
   return (pointer, id) => {
     if (id === null) {
       if (hovers.current.has(pointer)) outline(pointer, null);

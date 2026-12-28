@@ -498,3 +498,26 @@ it('keeps the newest hover across panels when a different pointer leaves', async
     m.close();
   }
 });
+
+it('moves a stationary pointer outline to a replacement source with the same row', async () => {
+  const { host, root, sent } = await open(true);
+  const row = host.querySelector('.bp-item');
+  const fresh: Command[] = [];
+  const replacement: Source = {
+    subscribe(fn) {
+      fn({ kind: 'subjects', subjects: [{ id: 7, label: 'ball' }] });
+      return () => {};
+    },
+    send(c) {
+      fresh.push(c);
+    },
+  };
+  try {
+    await act(async () => root.render(createElement(Panel, { docked: true, source: replacement })));
+    expect(host.querySelector('.bp-item')).toBe(row);
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null, viewer });
+    expect(lastOutline(fresh)).toEqual({ kind: 'outline', subject: 7, viewer });
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

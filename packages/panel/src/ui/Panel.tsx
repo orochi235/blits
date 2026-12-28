@@ -55,6 +55,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const samples = useRef(new Samples());
   const { place, style, move, drag, ref } = usePlace();
   const [query, setQuery] = useState('');
+  const [subscribed, setSubscribed] = useState<Source | null>(null);
   const [viewer] = useState(() => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36));
   const toggle = useRef<HTMLButtonElement>(null);
   const focusToggle = useRef(false);
@@ -76,7 +77,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   }, [open, armed, source, viewer]);
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
-  const hover = useOutline(source, viewer, open ? shown : []);
+  const hover = useOutline(source, viewer, open ? shown : [], subscribed === source);
   const scrub = useScrub(s.hold, s.frontier, source, viewer);
   const { observe } = scrub;
 
@@ -164,6 +165,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     };
     try {
       off = source.subscribe(hear);
+      setSubscribed(source);
     } catch (error) {
       // React runs no cleanup of an effect that threw.
       stop();
