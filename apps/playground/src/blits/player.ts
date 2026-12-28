@@ -167,9 +167,12 @@ export class Player {
   /** A frame step uses retained playback times going back and the current rate as a fallback. */
   stepTime(direction: -1 | 1): number {
     if (direction === -1) {
-      const previous = this.ops.findLast((op) => op.kind === 'sync' && op.now < this.t);
-      if (previous !== undefined && (previous.now > 0 || !this.ops.some((op) => op.kind === 'seek' && op.now < this.t)))
-        return previous.now;
+      let crossedSeek = false;
+      for (let i = this.ops.length - 1; i >= 0; i--) {
+        const op = this.ops[i] as Op;
+        if (op.kind === 'seek') crossedSeek = true;
+        if (op.kind === 'sync' && op.now < this.t && (op.now > 0 || !crossedSeek)) return op.now;
+      }
     }
     return this.t + direction * FRAME * (this.rate || 1);
   }

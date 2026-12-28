@@ -187,6 +187,25 @@ describe('Player', () => {
     expect(p.livened).toBe(true);
   });
 
+  it('steps back to a retained frame and falls back to an interval after a jump', () => {
+    const p = player();
+    p.sync(0);
+    p.setRate(0.5);
+    p.sync(FRAME);
+    const first = p.t;
+    p.sync(2 * FRAME);
+    expect(p.stepTime(-1)).toBe(first);
+    p.seek(p.stepTime(-1));
+    expect(p.stepTime(-1)).toBeCloseTo(0);
+    expect(p.stepTime(1)).toBeCloseTo(first + FRAME / 2);
+
+    const held = player();
+    held.setRate(0);
+    held.seek(1000);
+    expect(held.stepTime(-1)).toBeCloseTo(1000 - FRAME);
+    expect(held.stepTime(1)).toBeCloseTo(1000 + FRAME);
+  });
+
   it("runs at the transport's rate, which every mix shares, a seek ahead jumps at 0, and a rebuild keeps", () => {
     const p = player();
     play(p, 300);
