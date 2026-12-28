@@ -126,6 +126,13 @@ export function timeline(
     hand.pointer = e.pointerId;
     hand.held = true;
   });
+  const debug = watchedOf(mix);
+  // Held from the press, since a key at the end of the slider moves nothing and fires no `input`.
+  d.on(slider, 'keydown', (e) => {
+    if (!SEEKS.has(e.key) || slider.disabled || debug?.held === true) return;
+    if (keys) hand.keys.add(e.key);
+    hand.held = true;
+  });
   d.on(slider, 'input', () => {
     hand.held = true;
     const start = typeof from === 'function' ? from() : from;
@@ -140,9 +147,6 @@ export function timeline(
   d.on(window, 'pointerup', lift);
   d.on(window, 'pointercancel', lift);
   if (keys) {
-    d.on(slider, 'keydown', (e) => {
-      if (SEEKS.has(e.key)) hand.keys.add(e.key);
-    });
     d.on(window, 'keyup', (e) => {
       if (hand.keys.delete(e.key)) settle();
     });
@@ -155,7 +159,6 @@ export function timeline(
   };
   d.on(slider, 'blur', leave);
   d.on(window, 'blur', leave);
-  const debug = watchedOf(mix);
   return {
     get held() {
       return hand.held;

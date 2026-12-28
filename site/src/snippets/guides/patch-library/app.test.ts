@@ -5,8 +5,8 @@ import { fakeClock } from '../../../live/test-clock';
 import { mountLamps } from './app';
 import type { GlowPose, Lamp } from './glow';
 
-const point = (surface: HTMLElement, x: number, y: number) =>
-  surface.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }));
+const point = (surface: HTMLElement, x: number, y: number, pointerId = 1) =>
+  surface.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, pointerId }));
 
 function lampMix(): Mix<Lamp, GlowPose> {
   const mix = watched()
@@ -87,6 +87,99 @@ it('stops even when draw unmounts the surface', () => {
     expect(reads).toBe(1);
   } finally {
     stop();
+    undo();
+  }
+});
+
+/** Two lamps 300 px apart on a 500 px surface at the page's origin, and how each last glowed. */
+function pair() {
+  const undo = fakeClock();
+  const surface = document.createElement('div');
+  surface.getBoundingClientRect = () => new DOMRect(0, 0, 500, 500);
+  const left = { x: 50, y: 50 };
+  const right = { x: 350, y: 50 };
+  const seen = new Map<Lamp, number>();
+  const stop = mountLamps(surface, [left, right], (lamp, pose) => seen.set(lamp, pose.glow));
+  /** How much more the left lamp glows than the right: the pulse on both cancels out. */
+  const lean = () => (seen.get(left) as number) - (seen.get(right) as number);
+  const finish = () => {
+    stop();
+    undo();
+  };
+  return { surface, lean, finish };
+}
+
+it('follows a still pointer once a replay reaches the present, and leaves the tape whole', () => {
+  const { surface, lean, finish } = pair();
+  try {
+    vi.advanceTimersByTime(100);
+    point(surface, 50, 50);
+    vi.advanceTimersByTime(500);
+    const m = lampMix();
+    m.seek(m.now - 550);
+    point(surface, 350, 50);
+    const depth = m.tape?.undoDepth();
+    vi.advanceTimersByTime(16);
+    expect(m.tape?.undoDepth()).toBe(depth);
+    expect(lean()).toBeCloseTo(1);
+    vi.advanceTimersByTime(1000);
+    expect(lean()).toBeCloseTo(-1);
+  } finally {
+    finish();
+  }
+});
+
+it('follows a surface that moves under a still pointer, and records nothing while both stay', () => {
+  const { surface, lean, finish } = pair();
+  try {
+    point(surface, 50, 50);
+    vi.advanceTimersByTime(32);
+    expect(lean()).toBeCloseTo(1);
+    const m = lampMix();
+    const depth = m.tape?.undoDepth();
+    vi.advanceTimersByTime(320);
+    expect(m.tape?.undoDepth()).toBe(depth);
+    surface.getBoundingClientRect = () => new DOMRect(-300, 0, 500, 500);
+    vi.advanceTimersByTime(32);
+    expect(lean()).toBeCloseTo(-1);
+  } finally {
+    finish();
+  }
+});
+
+it('follows the newest pointer over the surface, past a newer one outside it', () => {
+  const { surface, lean, finish } = pair();
+  try {
+    point(surface, 50, 50, 1);
+    point(surface, 350, 50, 2);
+    vi.advanceTimersByTime(32);
+    expect(lean()).toBeCloseTo(-1);
+    point(surface, 900, 50, 2);
+    vi.advanceTimersByTime(32);
+    expect(lean()).toBeCloseTo(1);
+  } finally {
+    finish();
+  }
+});
+
+it('draws one resting frame when mounted unfocused, after the caller has its cleanup', () => {
+  const undo = fakeClock();
+  vi.mocked(document.hasFocus).mockReturnValue(false);
+  const glows: number[] = [];
+  let stop: (() => void) | undefined;
+  try {
+    stop = mountLamps(document.createElement('div'), [{ x: 0, y: 0 }], (_lamp, pose) => {
+      expect(stop).toBeDefined();
+      glows.push(pose.glow);
+    });
+    expect(glows).toEqual([]);
+    vi.advanceTimersByTime(500);
+    expect(glows).toEqual([0]);
+    window.dispatchEvent(new Event('focus'));
+    vi.advanceTimersByTime(500);
+    expect(glows.at(-1)).toBeGreaterThan(0);
+  } finally {
+    stop?.();
     undo();
   }
 });

@@ -24,14 +24,17 @@ const byQuery = new Map<string, Light>([
 ]);
 
 const pose = m.pose();
-const undraw = loop.after(() => {
+const paint = () => {
   for (const light of byQuery.values()) {
     m.probe(light, pose);
     light.el.style.setProperty('--tint', css(pose.tint));
     light.el.style.setProperty('--gain', `${pose.gain}`);
     light.el.style.setProperty('--flash', `${pose.flash}`);
   }
-});
+};
+const undraw = loop.after(paint);
+// A seek shows at once, even while no frame runs.
+const unseek = m.onSeek(paint);
 
 m.sync(loop.now());
 const lights = statusLights(m);
@@ -41,6 +44,7 @@ const unwatch = watchQueries(queryClient, lights, (query) => byQuery.get(hashKey
 export function stop() {
   unwatch();
   undraw();
+  unseek();
   remove();
   m.close();
   for (const { el } of byQuery.values()) {

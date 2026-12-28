@@ -15,6 +15,8 @@ const m = mix<Card, CardPose>(kit<CardPose>({ y: sum() }), {
   name: 'cards',
   history: { ms: 10_000, tape: createHistory },
 });
+// Synced before the first cue, so a voice cued now starts now and not when the page loaded.
+m.sync(performance.now());
 
 // The frame asked for, or undefined while the loop sleeps.
 let frame: number | undefined;
@@ -36,6 +38,8 @@ function tick(now: number) {
 }
 
 const unwake = m.onWake(request);
+// A seek shows at once, even while no frame runs.
+const unseek = m.onSeek(draw);
 const visibility = () => {
   if (document.hidden) {
     if (frame !== undefined) cancelAnimationFrame(frame);
@@ -54,6 +58,7 @@ export function stop() {
   stopped = true;
   document.removeEventListener('visibilitychange', visibility);
   unwake();
+  unseek();
   if (frame !== undefined) cancelAnimationFrame(frame);
   frame = undefined;
   m.close();

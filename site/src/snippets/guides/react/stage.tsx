@@ -46,18 +46,24 @@ export function StageProvider({ children }: { children: ReactNode }) {
     m.sync(performance.now());
     setMix(m);
     const pose = { y: 0, scale: 1 };
-    let id = requestAnimationFrame(function frame(now) {
-      m.sync(now);
+    const paint = () => {
       for (const el of elements) {
         m.probe(el, pose);
         el.style.transform = `translateY(${pose.y}px) scale(${pose.scale})`;
       }
+    };
+    let id = requestAnimationFrame(function frame(now) {
+      m.sync(now);
+      paint();
       id = requestAnimationFrame(frame);
     });
+    // A seek shows at once, even while no frame runs.
+    const unseek = m.onSeek(paint);
     const shown = () => document.hidden || m.rebase();
     document.addEventListener('visibilitychange', shown);
     return () => {
       cancelAnimationFrame(id);
+      unseek();
       document.removeEventListener('visibilitychange', shown);
       m.close();
     };

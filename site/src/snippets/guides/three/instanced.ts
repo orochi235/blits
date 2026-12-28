@@ -17,19 +17,25 @@ interface Pose {
 
 const DOT = kit<Pose>({ offset: vec(3, sum()), size: mul() });
 
-const wave = patch<number, Pose>(
-  1800,
-  (phase) => ({ offset: [0, 0.3 * Math.sin(2 * Math.PI * phase), 0] }),
-  { writes: ['offset'] },
-);
-
 export function makeField(
   show: Transport,
   field: InstancedMesh,
   grid: (i: number) => { x: number; z: number },
 ) {
   const f = mix<number, Pose>(DOT, { name: 'field', transport: show });
-  f.cue({ patch: wave, loop: true, stagger: (i) => (grid(i).x + grid(i).z) * 60 });
+  // A ripple across the grid, a thirtieth of a pass later per unit. The patch asks `grid` as it
+  // draws, so the wave follows a field laid out again. A mix keeps the first `stagger` a voice gives
+  // each subject, and would keep the old layout with it. At rate 0 the clock stands still and the mix
+  // reuses what it read, so there the host calls `mix.touch()` once it has laid the field out again.
+  const wave = patch<number, Pose>(
+    1800,
+    (phase, i) => {
+      const { x, z } = grid(i);
+      return { offset: [0, 0.3 * Math.sin(2 * Math.PI * (phase - (x + z) / 30)), 0] };
+    },
+    { writes: ['offset'] },
+  );
+  f.cue({ patch: wave, loop: true });
 
   // The subjects are instance indices. Numbers are their own keys.
   let instances: number[] = [];
@@ -37,7 +43,7 @@ export function makeField(
   let offset = new Float64Array(0);
   let size = new Float64Array(0);
 
-  // Called from the meshes' frame once `show.sync` has run: one loop syncs and draws both.
+  // Called from the meshes' `paint`, after each `show.sync` and each seek: one loop draws both.
   function draw() {
     // Built again only when the field's count changes, as when it shows more of its capacity.
     if (instances.length !== field.count) {

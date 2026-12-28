@@ -642,7 +642,8 @@ export interface Mix<I, O, H = unknown> {
   /**
    * Whether another frame would change no pose, so a host's frame loop may sleep. It holds when
    * every voice is done, frozen at a steady weight, or a motion whose every subject has landed on
-   * its target. A steady weight is a number, a `level`, an `input` that has reported a change by
+   * its target. A span whose children have all played keeps it false until the span's own `coast`, where
+   * its `played` settles. A steady weight is a number, a `level`, an `input` that has reported a change by
    * {@link Input.touch | `touch`}, a `peak`, `share` or `scale` of those, or, in a mix with no
    * `history`, a `slew`, `lag` or `gate` over them that every subject read this frame has landed on;
    * a change to the level or input under it wakes the loop. At rate 0 it is enough that every voice

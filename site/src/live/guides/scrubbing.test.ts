@@ -105,6 +105,23 @@ it('holds the keyboard range through separate input and change events until blur
   }
 });
 
+it('holds the live edge from an End press that fires no input until blur', () => {
+  const { slider, mix, finish } = guide();
+  try {
+    vi.advanceTimersByTime(1000);
+    const latest = mix.now;
+    slider.focus();
+    slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    vi.advanceTimersByTime(500);
+    expect(mix.now).toBe(latest);
+    slider.blur();
+    vi.advanceTimersByTime(64);
+    expect(mix.now).toBeGreaterThan(latest);
+  } finally {
+    finish();
+  }
+});
+
 it('draws immediately after a seek while the stage is paused', () => {
   const { root, slider, dot, seek, finish } = guide();
   try {

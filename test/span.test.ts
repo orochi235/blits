@@ -507,6 +507,39 @@ describe.each([true, false])('a span’s played, lanes %s', (lanes) => {
     expect([at, s.state]).toEqual([1000, 'live']);
   });
 
+  it.each([undefined, 'after'] as const)(
+    'keeps a loop that sleeps on inert awake to its coast, freeze %s, then lets it sleep',
+    async (freeze) => {
+      const m = mix<Row, Pose>(K, { lanes });
+      m.sync(0);
+      const s = m.span({ duration: 1000, freeze });
+      for (let i = 0; i < 2; i++) m.cue({ patch: write(200), loop: false, owner: s });
+      let at: number | undefined;
+      void s.played.then(() => {
+        at = m.now;
+      });
+      let t = 0;
+      while (t < 3000 && (t === 0 || !m.inert)) {
+        t += 70;
+        m.sync(t);
+        await tick();
+      }
+      expect([at, m.inert]).toEqual([1050, true]);
+    },
+  );
+
+  it('lets a loop sleep while its own clock stands still short of its coast', () => {
+    const m = mix<Row, Pose>(K, { lanes });
+    m.sync(0);
+    const s = m.span({ duration: 1000, freeze: 'after' });
+    m.cue({ patch: write(200), loop: false, owner: s });
+    for (let t = 50; t <= 500; t += 50) m.sync(t);
+    expect(m.inert).toBe(false);
+    s.rate = 0;
+    m.sync(550);
+    expect(m.inert).toBe(true);
+  });
+
   it('settles false when a child joins late and is faded before its passes end', async () => {
     const m = mix<Row, Pose>(K, { lanes });
     m.sync(0);
