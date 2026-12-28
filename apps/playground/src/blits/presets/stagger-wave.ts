@@ -13,7 +13,8 @@ const c: Composition = {
       hue: 220,
       start: 0,
       rate: 1,
-      loop: true,
+      // Two passes, so the last dot, 1,140 ms late, is back at rest before the score wraps.
+      loop: 2,
       weight: 1,
       fade: { in: 400 },
       stagger: { code: '(s) => s.col * 90 + s.row * 30' },

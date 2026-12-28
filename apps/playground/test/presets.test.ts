@@ -366,3 +366,18 @@ it('spring retarget: every dot stays on the stage from the first frame', () => {
     }
   }
 });
+
+it('stagger wave: every dot is at rest where the score wraps, and moves between', () => {
+  const comp = PRESETS.find((x) => x.name === 'stagger wave')?.comp;
+  if (!comp) throw new Error('no stagger wave');
+  const subjects = subjectsOf(comp.stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: [] });
+  const pose = () => [Array.from(p.columns.offset), Array.from(p.columns.scale)];
+  p.seek(1800);
+  const moving = pose();
+  p.seek(comp.length - FRAME);
+  const last = pose();
+  p.lap(comp.length);
+  expect(last).toEqual(pose());
+  expect(moving).not.toEqual(last);
+});
