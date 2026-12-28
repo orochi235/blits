@@ -22,9 +22,13 @@ interface Item {
   /** Whether this departing item was visible when it left the feed. */
   visibleExit?: boolean;
   entrance?: Handle<Item>;
-  /** The `done` hooked when the item departed. */
+  /** The `done` hooked when the item departed, and whether that promise has resolved. */
   done?: Promise<void>;
+  settled?: boolean;
+  /** Whether any `done` its departure showed has resolved. */
   resolved?: boolean;
+  /** The frame it was dropped at. */
+  droppedAt?: number;
 }
 
 const ITEM = kit<Pose>({ y: sum(), alpha: sum(), shown: max() });
@@ -89,8 +93,9 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
   let departures = 0;
   let doubled = 0;
   let maxOver = Number.NEGATIVE_INFINITY;
-  /** Items dropped with `done` not yet resolved, and the frame each was dropped at. */
-  const awaiting = new Map<Item, number>();
+  let twice: Finding | undefined;
+  /** Each `done` still unresolved when its item was dropped: the one first hooked, and any that replaced it. */
+  const awaiting = new Map<Promise<void>, Item>();
   let late: Finding | undefined;
   let early: Finding | undefined;
   let leaked: Finding | undefined;
@@ -139,14 +144,15 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     }
     const h = it.entrance as Handle<Item>;
     departures++;
-    hook(it, h.done);
+    it.done = h.done;
+    hook(it, it.done);
     h.fade({ over: FADE_MS });
     it.gone = true;
     leaving.push(it);
   }
 
+  /** Judges one `done` of a departure when it resolves: the first one completes it, and any other is a duplicate. */
   function hook(it: Item, p: Promise<void>): void {
-    it.done = p;
     void p.then(() => {
       if (it.entrance?.state !== 'done')
         early ??= {
@@ -154,9 +160,15 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
           at: frame,
           what: `item ${it.id} resolved its done before leaving`,
         };
-      resolved++;
-      it.resolved = true;
-      awaiting.delete(it);
+      awaiting.delete(p);
+      if (p === it.done) it.settled = true;
+      if (!it.resolved) {
+        it.resolved = true;
+        resolved++;
+        return;
+      }
+      doubled++;
+      twice ??= { kind: 'fail', at: frame, what: `item ${it.id} resolved its done twice` };
     });
   }
 
@@ -177,12 +189,13 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
       const it = leaving[i] as Item;
       const h = it.entrance as Handle<Item>;
       if (h.state !== 'done') continue;
-      const done = h.done;
-      if (done !== it.done)
-        void Promise.all([it.done, done]).then(() => {
-          doubled++;
-        });
-      if (!it.resolved) awaiting.set(it, frame);
+      const { done } = h;
+      it.droppedAt = frame;
+      if (!it.settled) awaiting.set(it.done as Promise<void>, it);
+      if (done !== it.done) {
+        awaiting.set(done, it);
+        hook(it, done);
+      }
       it.visibleExit = false;
       m.drop(it);
       lastDrop = frame;
@@ -220,10 +233,11 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
         what: `${voices} voices for ${items} items, over the budget of ${budget}`,
       };
     }
-    for (const [it, at] of awaiting) {
+    for (const [done, it] of awaiting) {
+      const at = it.droppedAt as number;
       if (f - at <= GRACE_FRAMES) continue;
       lateCount++;
-      awaiting.delete(it);
+      awaiting.delete(done);
       late ??= {
         kind: 'fail',
         at: f,
@@ -270,11 +284,9 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
       await null;
     }
     const found: Finding[] = overBudget ? [overBudget] : [];
-    if (late) {
-      found.push(
-        lateCount > 1 ? { ...late, what: `${late.what}; ${lateCount - 1} more as late` } : late,
-      );
-    }
+    const counted = (first: Finding, n: number, how: string): Finding =>
+      n > 1 ? { ...first, what: `${first.what}; ${n - 1} more ${how}` } : first;
+    if (late) found.push(counted(late, lateCount, 'as late'));
     if (leaving.length > 0) {
       found.push({
         kind: 'fail',
@@ -282,9 +294,7 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
         what: `${leaving.length} departed items still not done ${GRACE_FRAMES} frames after the last departure`,
       });
     }
-    if (doubled > 0) {
-      found.push({ kind: 'fail', at: frame, what: `${doubled} done promises resolved twice` });
-    }
+    if (twice) found.push(counted(twice, doubled, 'as well'));
     verify();
     if (early) found.push(early);
     if (leaked) found.push(leaked);

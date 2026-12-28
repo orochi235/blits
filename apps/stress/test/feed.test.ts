@@ -123,38 +123,75 @@ test('a filtered item retires without coming back in the read or the drawing', (
   }
 });
 
-test.each([false, true])(
-  'one check catches a stalled original completion, with replacement %s',
-  async (replacement) => {
-    const { s, through, depart } = controlled();
-    try {
-      through(30);
-      const voices = watched()
-        .entries()
-        .find((entry) => entry.name === 'feed')
-        ?.mix.voices()
-        .filter((voice) => voice.state === 'frozen');
-      expect(voices).toHaveLength(400);
-      const stalled = new Promise<void>(() => {});
-      const other = Promise.resolve();
-      for (const voice of voices ?? [])
-        vi.spyOn(voice, 'done', 'get').mockImplementation(() =>
-          replacement && voice.state === 'done' ? other : stalled,
-        );
-      depart();
-      through(31);
-      expect(await s.check()).toEqual([
-        {
-          kind: 'fail',
-          at: expect.any(Number),
-          what: expect.stringMatching(/done has not resolved 61 frames on/),
-        },
-      ]);
-    } finally {
-      s.close();
-    }
-  },
-);
+/** Has every entrance show `original` as its done until it has left, and `after` from then on. */
+function rigDone(original: Promise<void>, after: Promise<void>): void {
+  const voices = watched()
+    .entries()
+    .find((entry) => entry.name === 'feed')
+    ?.mix.voices()
+    .filter((voice) => voice.state === 'frozen');
+  expect(voices).toHaveLength(400);
+  for (const voice of voices ?? [])
+    vi.spyOn(voice, 'done', 'get').mockImplementation(() =>
+      voice.state === 'done' ? after : original,
+    );
+}
+
+const stalled = new Promise<void>(() => {});
+test.each([
+  ['a stalled original', stalled, stalled],
+  ['a stalled original whose replacement resolves', stalled, Promise.resolve()],
+  ['a stalled replacement', undefined, stalled],
+])('one check catches %s', async (_name, original, after) => {
+  const { s, through, depart } = controlled();
+  let leave = () => {};
+  const left = new Promise<void>((resolve) => {
+    leave = resolve;
+  });
+  try {
+    through(30);
+    rigDone(original ?? left, after);
+    depart();
+    for (let f = 31; f < 200 && (f === 31 || s.stats().pending); f++) through(f);
+    leave();
+    await null;
+    expect(await s.check()).toEqual([
+      {
+        kind: 'fail',
+        at: expect.any(Number),
+        what: expect.stringMatching(/done has not resolved 61 frames on$/),
+      },
+    ]);
+    expect(s.stats()).toMatchObject({ departures: 1, resolved: original === after ? 0 : 1 });
+  } finally {
+    s.close();
+  }
+});
+
+test('a duplicate completion is reported at the frame it was seen, however often the check runs', async () => {
+  const { s, through, depart } = controlled();
+  let leave = () => {};
+  const left = new Promise<void>((resolve) => {
+    leave = resolve;
+  });
+  try {
+    through(30);
+    rigDone(left, Promise.resolve());
+    depart();
+    let f = 31;
+    for (through(f); s.stats().pending; through(f)) f++;
+    leave();
+    await null;
+    const found = await s.check();
+    expect(found).toEqual([
+      { kind: 'fail', at: f, what: expect.stringMatching(/resolved its done twice$/) },
+    ]);
+    expect(await s.check()).toEqual(found);
+    expect(s.stats()).toMatchObject({ departures: 1, resolved: 1 });
+  } finally {
+    s.close();
+  }
+});
 
 test('size ten keeps room for about 400 live items while more than 100 depart', async () => {
   const s = feed({ seed: 1, size: 10 });
