@@ -14,8 +14,13 @@ const OWNS_SPACE =
 /** How much of `el` shows in the viewport, in square px. */
 function shown(el: Element): number {
   const r = el.getBoundingClientRect();
-  const w = Math.min(r.right, window.innerWidth) - Math.max(r.left, 0);
-  const h = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+  const viewport = window.visualViewport;
+  const left = viewport?.offsetLeft ?? 0;
+  const top = viewport?.offsetTop ?? 0;
+  const right = left + (viewport?.width ?? window.innerWidth);
+  const bottom = top + (viewport?.height ?? window.innerHeight);
+  const w = Math.min(r.right, right) - Math.max(r.left, left);
+  const h = Math.min(r.bottom, bottom) - Math.max(r.top, top);
   return w > 0 && h > 0 ? w * h : 0;
 }
 
