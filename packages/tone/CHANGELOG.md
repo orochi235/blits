@@ -18,6 +18,8 @@ section here.
   read it nearly a million times.
 - A mix with a `grid`, its own or its transport's, is written as the steps it shows, each at its boundary, not as
   ramps between samples.
+- A curve that bends within microseconds, such as a sine of several kHz, keeps to 1/10,000 of its size, at the cost of
+  more ramps. It could stand twelve times that off.
 
 ## 0.14.2
 
