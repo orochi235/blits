@@ -10,17 +10,18 @@ interface Pick {
 /**
  * For a demo that makes its mixes again for each choice: the choice is shown from the mixes the
  * transport has in the frame it stands at, so a seek back brings back the pick that played there.
- * `show` is called with each pick as it comes up. A pick's mixes are closed once they are off the
+ * `show` is called with each pick as it comes up, from `follow` alone. A pick's mixes are closed once they are off the
  * transport and no seek to a time can reach back to them.
  */
 export function previewPicks<P extends Pick>(clock: Transport, show: (pick: P) => void) {
   // The mix times each pick was made at, and replaced at by a later one.
   let kept: { pick: P; from: number; until: number }[] = [];
   let current: P | undefined;
+  // The pick `show` was last called with, which `current` runs ahead of from a `keep` to the next paint.
+  let shown: P | undefined;
   const on = (pick: P) => clock.has(pick.mixes[0]);
-  const display = (pick: P) => {
+  const take = (pick: P) => {
     current = pick;
-    show(pick);
   };
   const drop = (pick: P) => {
     for (const m of pick.mixes) if (clock.has(m)) clock.drop(m);
@@ -30,11 +31,14 @@ export function previewPicks<P extends Pick>(clock: Transport, show: (pick: P) =
     for (const m of pick.mixes) m.close();
   };
   return {
-    /** The pick last shown. */
+    /** The pick on the transport: the last kept, or the one a seek found playing. */
     get current() {
       return current;
     },
-    /** Takes the current pick's mixes off the transport and shows `pick`, whose mixes are on it. */
+    /**
+     * Takes the current pick's mixes off the transport for those of `pick`, which are on it. The next
+     * `follow` shows it.
+     */
     keep(pick: P) {
       if (current !== undefined) drop(current);
       const now = Number.isNaN(clock.now) ? Number.NEGATIVE_INFINITY : clock.now;
@@ -44,7 +48,7 @@ export function previewPicks<P extends Pick>(clock: Transport, show: (pick: P) =
       const passed = kept.filter((k) => k.from >= k.until);
       kept = kept.filter((k) => k.from < k.until);
       kept.push({ pick, from: now, until: Number.POSITIVE_INFINITY });
-      display(pick);
+      take(pick);
       for (const k of passed) release(k.pick);
     },
     /** Shows the pick the transport stands at, where that is another; a demo's paint calls it first. */
@@ -60,7 +64,10 @@ export function previewPicks<P extends Pick>(clock: Transport, show: (pick: P) =
         for (const { pick } of gone) release(pick);
       }
       const entry = kept.findLast((k) => on(k.pick));
-      if (entry !== undefined && entry.pick !== current) display(entry.pick);
+      if (entry !== undefined && entry.pick !== current) take(entry.pick);
+      if (current === undefined || current === shown) return;
+      shown = current;
+      show(current);
     },
     /** Lets go of every pick's mixes. */
     close() {

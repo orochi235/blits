@@ -112,3 +112,17 @@ test('picks replaced while the clock is paused are let go at once', () => {
   expect(kept).not.toHaveBeenCalled();
   picks.close();
 });
+
+test('a pick is shown once, by the next follow', () => {
+  const { make, draw, picks } = setup(1000);
+  const passed = make(1);
+  const pick = make(2);
+  picks.keep(passed);
+  picks.keep(pick);
+  expect(picks.current).toBe(pick);
+  expect(draw).not.toHaveBeenCalled();
+  picks.follow();
+  picks.follow();
+  expect(draw.mock.calls).toEqual([[pick]]);
+  picks.close();
+});
