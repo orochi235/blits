@@ -30,6 +30,7 @@ interface Part {
   b: number[];
   out: number[];
   into: LerpInto | undefined;
+  lerp: Channel<unknown>['lerp'];
   /** How `foldAt` folds a one-axis member: by `foldNumber`'s op, the short way round, or neither. */
   op: 'sum' | 'mul' | 'max' | undefined;
   turn: number;
@@ -67,6 +68,7 @@ export function vecWide(
       b: doubles(axes, 0),
       out: doubles(axes, 0),
       into: array ? lerpInto(of) : undefined,
+      lerp: of.lerp,
       op: array ? undefined : scalarOp(of),
       turn: array ? 0 : (numericGeometry(of)?.turn ?? 0),
     });
@@ -101,7 +103,7 @@ export function vecWide(
         const pb = memberValue(p, y, scratch(p.b, p.axes));
         paste(
           p,
-          p.into
+          p.into && p.lerp === p.of.lerp
             ? (p.into(scratch(p.out, p.axes), pa, pb, u) as number[])
             : (p.of as Arr).lerp(pa, pb, u),
           o,

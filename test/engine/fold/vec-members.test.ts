@@ -704,3 +704,22 @@ it('requires a stored width for an array replacement member at the type boundary
   };
   expect(check).toBeTypeOf('function');
 });
+
+it('uses the current scale of a repeated vector member in both folds', () => {
+  const axis = sum();
+  const channel = vec(2, axis) as unknown as Channel<number[]>;
+  axis.scale = (v, w) => v * w * w;
+  for (const axes of [undefined, { v: [1, 1] }]) {
+    const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
+    m.cue({ patch: patch(100, () => ({ v: [8, 4] }), { writes: ['v'] }), weight: 0.5, axes });
+    m.sync(0);
+    expect(m.probe({ id: 0 }).v).toEqual([2, 1]);
+  }
+});
+
+it('uses the current lerp of a nested vector member', () => {
+  const inner = vec(2, sum());
+  const outer = vec([inner, sum()]);
+  inner.lerp = (a, b, u) => (u < 1 ? a : b);
+  expect(outer.lerp([0, 0, 0], [10, 20, 30], 0.5)).toEqual([0, 0, 15]);
+});

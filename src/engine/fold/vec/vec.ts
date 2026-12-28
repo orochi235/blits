@@ -44,7 +44,6 @@ export const isVec = (channel: Channel<unknown>): boolean => membersOf(channel) 
 function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
   checkArrayWidth('vec', n);
   const rest = of.rest === undefined ? undefined : doubles(n, of.rest);
-  const scale = of.scale;
   const fill = of.rest ?? 0;
   const lerpTo = (out: number[] | undefined, a: number[], b: number[], u: number): number[] => {
     const o = out?.length === n ? out : new Array<number>(n);
@@ -61,25 +60,29 @@ function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
       return out;
     },
     scale:
-      scale === undefined
+      of.scale === undefined
         ? undefined
         : (v, w) => {
             const out = new Array<number>(n);
-            for (let i = 0; i < n; i++) out[i] = scale.call(of, v[i] ?? fill, w);
+            for (let i = 0; i < n; i++)
+              out[i] = (of as Required<Channel<number>>).scale(v[i] ?? fill, w);
             return out;
           },
     fold:
-      scale === undefined
+      of.scale === undefined
         ? undefined
         : (into, v, w) => {
             for (let i = 0; i < n; i++)
-              into[i] = of.merge(into[i] ?? fill, scale.call(of, v[i] ?? fill, w));
+              into[i] = of.merge(
+                into[i] ?? fill,
+                (of as Required<Channel<number>>).scale(v[i] ?? fill, w),
+              );
             return into;
           },
     lerp: (a, b, u) => lerpTo(undefined, a, b, u),
   };
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
-  if (endsKept(of.lerp)) keepsEnds(channel.lerp);
+  keepsEnds(channel.lerp, () => endsKept(of.lerp));
   inners.set(channel, of);
   widen(channel as Channel<unknown>, n);
   remember(
@@ -263,7 +266,7 @@ function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
     lerp: (a, b, u) => lerpTo(undefined, a, b, u),
   };
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
-  if (list.every((of) => endsKept(of.lerp))) keepsEnds(channel.lerp);
+  keepsEnds(channel.lerp, () => list.every((of) => endsKept(of.lerp)));
   perAxis.set(channel, list);
   widen(channel as Channel<unknown>, n);
   remember(channel as Channel<unknown>, list as Channel<unknown>[]);

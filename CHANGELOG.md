@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Vectors honor changes to a member’s scale or interpolation after construction.
+
 - A one-second step cap keeps all sixty ticks on a 60 Hz grid.
 
 - Wide vectors reject short contributions when a cue supplies axis weights.
