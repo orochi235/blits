@@ -5,6 +5,10 @@ export class StraySubjects<I> {
   private readonly slots = new Store<I, number>();
   private readonly numbers = new Numbers<I>({ forget() {} });
 
+  has(subject: I): boolean {
+    return this.slots.has(subject);
+  }
+
   add(subject: I): void {
     this.slots.set(subject, this.numbers.take(subject));
   }

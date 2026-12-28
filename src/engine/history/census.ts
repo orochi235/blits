@@ -337,6 +337,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   seekFns: { back: 'host', copy: 'blank' },
   // Kept where lanes number the subjects, and linked afresh, as `version` and `relinks` moved.
   chains: { back: 'derived', copy: 'blank' },
+  // Weak keys remain available for a seek that restores their records.
+  unnumbered: { back: 'host', copy: 'blank' },
   chained: { back: 'derived', copy: 'blank' },
   linking: { back: 'scratch', copy: 'blank' },
   linkHeld: { back: 'scratch', copy: 'blank' },

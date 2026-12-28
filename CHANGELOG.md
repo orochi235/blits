@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Default timing accounts for subject fades on voices with unnamed subjects.
+
 - Timing remembers the stagger a departed subject played by.
 
 - Timing extends a subject’s stretch through a fade only if the fade begins while its passes are showing.

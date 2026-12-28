@@ -1217,3 +1217,35 @@ it('keeps the delay a parted subject played by', () => {
   expect(m.timing(h, { subjects: [0] }).shows).toEqual({ from: 100, to: 150 });
   expect(calls).toBe(1);
 });
+
+it('cuts default timing at the fades of subjects it met', () => {
+  const m = made();
+  const h = m.cue({ patch: on(), stagger: (s) => s * 200 });
+  m.sync(0);
+  m.sync(250);
+  m.probe(0);
+  m.probe(1);
+  h.fade({ subject: 1, over: 50 });
+  expect(m.timing(h).shows).toEqual({ from: 0, to: 400 });
+  m.sync(300);
+  expect(m.timing(h).shows).toEqual({ from: 0, to: 400 });
+  h.fade({ subject: 0, over: 0 });
+  expect(m.timing(h).shows).toEqual({ from: 0, to: 300 });
+  expect(m.timing(h).plays).toEqual({ from: 0, to: 600 });
+});
+
+it('includes met object subjects in default timing with lanes disabled', () => {
+  const m = mix<{ delay: number }, Pose>({ x: sum() }, { lanes: false });
+  const a = { delay: 0 };
+  const b = { delay: 200 };
+  const h = m.cue({
+    patch: { form: 'fn', duration: 400, writes: ['x'], at: () => ({ x: 1 }) },
+    stagger: (s) => s.delay,
+  });
+  m.sync(0);
+  m.sync(250);
+  m.probe(a);
+  m.probe(b);
+  h.fade({ subject: b, over: 50 });
+  expect(m.timing(h).shows).toEqual({ from: 0, to: 400 });
+});

@@ -1,6 +1,7 @@
 import { refuse } from '../../refuse.js';
 import type { Handle, Stretch, SubjectTiming, Timing, TimingOptions } from '../../types.js';
 import { asPlaced, type Placed } from '../history/tape/placed.js';
+import { absent } from '../subject/numbers.js';
 import type { Mixer } from '../mix/mixer.js';
 import { exitBeforeTurn } from '../mix/turn-exit.js';
 import { fadeMsFor, passesOf, spanOf } from '../time/clock.js';
@@ -10,6 +11,7 @@ import { nowSoFar } from '../time/now.js';
 import { outTarget, startOf } from '../time/place.js';
 import { VoiceHandle } from '../voice/handle.js';
 import { aimsAt } from '../voice/records/chain.js';
+import { sighted } from '../voice/records/everyone.js';
 import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
 import { partEnd } from './arcs.js';
@@ -244,8 +246,42 @@ function work<I, O>(
     count();
     first = from;
     last = to;
-  } else if (met === undefined) take(voice.soonest, voice.latest);
-  else
+  } else if (met === undefined) {
+    if (voice.parts === null && voice.parted === null) take(voice.soonest, voice.latest);
+    else {
+      const takeMet = (subject: I, delay: number): void => {
+        if (voice.parted?.has(subject)) return;
+        gone = partedAt(voice, subject);
+        take(delay, delay);
+      };
+      for (const [subject, record] of live.voice.subjects.valuesById())
+        if (record.reaches) takeMet(subject, record.delay);
+      const lanes = live.mix.lanes;
+      if (lanes !== null)
+        for (let slot = 0; slot < lanes.numbers.size; slot++) {
+          const subject = lanes.numbers.subject(slot);
+          if (subject === absent) continue;
+          if (live.voice.sharing && sighted(live.voice, slot)) takeMet(subject, 0);
+          else if (
+            (typeof subject === 'object' && subject !== null) ||
+            typeof subject === 'function'
+          ) {
+            const record = live.voice.subjects.get(subject);
+            if (record?.reaches) takeMet(subject, record.delay);
+          }
+        }
+      for (const subject of live.mix.unnumbered ?? []) {
+        const record = live.voice.subjects.get(subject);
+        if (record?.reaches) takeMet(subject, record.delay);
+      }
+      for (const [subject, departure] of voice.parted ?? []) {
+        const delay = departure.delay ?? voice.subjects.get(subject)?.delay;
+        if (delay === undefined) continue;
+        gone = departure.at;
+        take(delay, delay);
+      }
+    }
+  } else
     for (const { subject, delay } of met) {
       gone = partedAt(voice, subject);
       take(delay, delay);

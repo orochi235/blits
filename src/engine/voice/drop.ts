@@ -63,6 +63,7 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
     this.restStamps?.delete(subject);
     if (chained !== undefined) this.chained--;
     this.chains.delete(subject);
+    if (this.opts.history === undefined) this.unnumbered?.delete(subject);
     this.stir();
     // A record of it is only in a voice over every subject, one naming it, or one gone; a ramp out
     // of a voice that does not name it is in `parters`, and a patch's own state in `motions`.

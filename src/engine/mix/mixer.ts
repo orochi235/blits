@@ -146,7 +146,7 @@ import type { Share } from '../voice/records/everyone.js';
 import { held, shownOf, sinceOf, unreachedOf } from '../voice/records/held.js';
 import { Steps } from '../voice/records/relink.js';
 import type { Staggers } from '../voice/stagger/staggers.js';
-import type { StraySubjects } from '../voice/stagger/stray-subjects.js';
+import { StraySubjects } from '../voice/stagger/stray-subjects.js';
 import { none, type Voice } from '../voice/voice.js';
 import type { Watching } from './debug/tap.js';
 import { gave, historyFor, register, unregister } from './debug/watch.js';
@@ -453,6 +453,13 @@ export class Mixer<I, O> implements Mix<I, O> {
    * head stale: see `changed` in `chain.ts`.
    */
   chains = new Store<I, Subject<unknown>>();
+  /** Weakly enumerates object subjects when the mix has no lane numbering. */
+  unnumbered: StraySubjects<I> | null = null;
+
+  numberUnlaned(subject: I): void {
+    this.unnumbered ??= new StraySubjects();
+    if (!this.unnumbered.has(subject)) this.unnumbered.add(subject);
+  }
   /** How many subjects `chains` holds a chain for. */
   chained = 0;
   /** The heads `relink` is linking now, innermost last, so a callback probing one gets it as it stands. */

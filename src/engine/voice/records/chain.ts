@@ -1,3 +1,4 @@
+import { isReference } from '../../history/seek/store.js';
 import { insertById } from '../../history/sorted.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -46,6 +47,7 @@ export function relink<I, O>(
     this.chains.set(subject, was);
     this.chained++;
     if (was.slot >= 0) this.places?.number(subject, was.slot);
+    else if (!this.projecting && isReference(subject)) this.numberUnlaned(subject);
   }
   const slot = was.slot;
   const version = this.version;
