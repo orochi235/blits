@@ -29,7 +29,7 @@ export interface TransportOptions {
   /**
    * How a patch that steps catches a subject up over mix time it was not read in, for every mix on it
    * that does not say: see {@link CatchUp}. A host that reads a mix it did not make sets `'frames'`
-   * here. Default `'exact'`.
+   * here with `history` enabled on the transport. Default `'exact'`.
    */
   catchUp?: CatchUp;
 }
