@@ -69,6 +69,7 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 /** How often a change with no frame to tell of it is looked for, and the voices' weights are sent, ms. */
 const POLL_MS = 500;
 const VOICES_MS = 250;
+const BACKWARD = { backward: true } as const;
 /**
  * The page side of the panel: finds the mixes, watches the one picked, holds its clock, and picks
  * and outlines subjects on the page. Speaks only in the protocol's plain data.
@@ -165,7 +166,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     const mix = entry?.mix;
     const backward =
       mix !== undefined && (mix.rate < 0 || (mix.rate === 0 && (mix.ramping?.to ?? 0) < 0));
-    const direction = backward ? { backward: true as const } : {};
+    const direction = backward ? BACKWARD : undefined;
     const canPlay = entry?.canPlay;
     const plays = canPlay === undefined ? {} : { canPlay };
     const canSetGrid = entry !== null && gridSets(entry, hold);

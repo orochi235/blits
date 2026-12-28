@@ -67,28 +67,23 @@ export function Plan({ marks, voices, range, playhead, backward, width = 320 }: 
   const height = Math.max(LANE, bottom + (announced.length > 0 ? LANE : 0));
   const head = Number.isFinite(playhead) ? x(playhead) : null;
   const time = Math.min(xMax, Math.max(xMin, playhead));
-  const ahead =
-    head === null
-      ? null
-      : {
-          from: backward ? 0 : head,
-          to: backward ? head : width,
-          duration: backward ? time - xMin : xMax - time,
-        };
+  const from = backward ? xMin : time;
+  const to = backward ? time : xMax;
+  const ahead = head === null ? 0 : to - from;
   return (
     <figure className="bp-plan" aria-label="plan">
       <style>{CSS}</style>
       <figcaption className="bp-plot-label">
-        plan{ahead !== null && ahead.duration > 0 ? `, ${clockText(ahead.duration)} ahead` : ''}
+        plan{ahead > 0 ? `, ${clockText(ahead)} ahead` : ''}
         {lanes.length > shown.length && ` · ${lanes.length - shown.length} more lanes`}
       </figcaption>
       <svg width={width} height={height} role="img" aria-label="plan" direction="ltr">
-        {ahead !== null && (
+        {head !== null && (
           <rect
             className="bp-plan-ahead"
-            x={ahead.from}
+            x={x(from)}
             y={0}
-            width={ahead.to - ahead.from}
+            width={x(to) - x(from)}
             height={height}
           />
         )}
