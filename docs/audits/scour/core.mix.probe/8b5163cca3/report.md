@@ -1,11 +1,11 @@
 # core.mix.probe: saturation
 
-Repeated blind reviews of the area `core.mix.probe` (8 files, 937 lines) at the frozen commit
+Repeated blind reviews of the area `core.mix.probe` (7 files, 937 lines) at the frozen commit
 `8b5163cca3`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.25. `skulkr scour report core.mix.probe` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: the next defect would cost about $0.54, over the limit of $0.41 (4× the $0.10 going rate). The next defect should cost about $0.54. `skulkr ledger report core.mix.probe` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        2 |   2 |        2 |   2 |   0 |          – |      – |        – | $0.40 |    $0.20 |     2.6 |
 |   2 | codex  |        3 |   1 |        3 |   1 |   2 |        3.1 |    0.1 |     4.0% | $0.29 |    $0.23 |     1.8 |
 |   3 | codex  |        3 |   1 |        4 |   2 |   0 |        4.7 |    0.7 |    12.5% | $0.43 |    $0.28 |     2.9 |
+|   4 | codex  |        4 |   4 |        8 |   6 |   0 |       19.3 |   11.3 |    44.1% | $0.79 |    $0.24 |     4.3 |
+|   5 | codex  |        4 |   2 |       10 |   6 |   2 |       17.2 |    7.2 |    32.1% | $0.73 |    $0.26 |     4.1 |
+|   6 | codex  |        3 |   2 |       12 |   7 |   3 |       18.8 |    6.8 |    31.5% | $0.95 |    $0.30 |     5.6 |
+|   7 | codex  |        3 |   0 |       12 |   6 |   2 |       19.7 |    7.7 |    24.5% | $0.66 |    $0.35 |     4.0 |
 
 ## Estimates
 
@@ -26,8 +30,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         8 |       14 |       24.7 |   10.7 |    20.9% |       – |
-| all sources | Chao2     |         8 |       14 |        3.0 |   10.7 |    20.9% |       – |
+| codex       | Chao2     |         4 |        8 |       11.0 |    3.0 |    21.4% |       – |
+| all sources | Chao2     |        12 |       22 |        7.0 |   13.9 |    22.9% |       – |
 
 ## Defects
 
@@ -71,3 +75,11 @@ Each source's column counts the occasions that found the defect.
 | D34 | An aside can make atRest reuse a pose from a probe that failed                                                                          | src/engine/mix/probe.ts:72 (probe)                                            |     1 |     3 | medium   |
 | D35 | Dropping a sibling mix can rewind a live role probe                                                                                     | src/engine/mix/probe.ts:26 (probe)                                            |     2 |     1 | medium   |
 | D36 | Pre-sync probes permanently register transient primitive subjects for debugging                                                         | src/engine/mix/probe.ts:70 (probe)                                            |     3 |     1 | low      |
+| D37 | Changing gain makes an otherwise readable past time require history                                                                     | src/engine/mix/gain.ts:24 (setGain)                                           |     4 |     3 | medium   |
+| D38 | A role probe can publish a nested probe on the live mix                                                                                 | src/engine/mix/probe.ts:24 (probe)                                            |     4 |     3 | medium   |
+| D39 | A nested probe can make a tween discard a stretch needed for history                                                                    | src/engine/mix/probe.ts:35 (probe)                                            |     4 |     2 | medium   |
+| D40 | A cue made while enumerating a pull is recorded as coming after the read                                                                | src/engine/mix/probe.ts:137 (pull)                                            |     4 |     2 | medium   |
+| D41 | Adding a booker closes the earlier projection window without history                                                                    | src/engine/mix/hosts.ts:97 (book)                                             |     5 |     1 | medium   |
+| D42 | A cached pose drops channels whose merge explicitly produced undefined                                                                  | src/engine/mix/held-poses.ts:65 (HeldPoses.hold)                              |     5 |     1 | low      |
+| D43 | A held probe can keep the weight a signal read before its patch stepped                                                                 | src/engine/mix/held-poses.ts:106 (keepable)                                   |     6 |     1 | medium   |
+| D44 | A retired motion handle hides history that its patch still has for the subject                                                          | src/engine/mix/hosts.ts:437 (handleHost.read)                                 |     6 |     1 | medium   |

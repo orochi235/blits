@@ -2,9 +2,11 @@
  "area": "core.mix.move",
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
-  "src/engine/mix/hosts.ts",
+  "src/engine/mix/each.ts",
   "src/engine/mix/move.ts",
-  "src/engine/mix/plot.ts"
+  "src/engine/mix/plot.ts",
+  "src/engine/mix/sent-frames.ts",
+  "src/engine/mix/turn-exit.ts"
  ],
  "occasions": [
   {
@@ -93,6 +95,90 @@
    "at": "2026-12-09T01:20:24.313Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5048719,
+   "minutes": 2.9732333333333334,
+   "at": "2026-12-27T13:29:41.377Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6114724,
+   "minutes": 3.4740333333333333,
+   "at": "2026-12-27T13:33:12.794Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5956863,
+   "minutes": 3.3195,
+   "at": "2026-12-27T13:36:35.680Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5858666,
+   "minutes": 3.52435,
+   "at": "2026-12-27T13:40:11.974Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.42705770000000004,
+   "minutes": 2.36075,
+   "at": "2026-12-27T13:42:43.210Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.529108,
+   "minutes": 3.2225,
+   "at": "2026-12-27T13:45:59.299Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5021363999999999,
+   "minutes": 3.2413333333333334,
+   "at": "2026-12-27T13:49:17.961Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -231,20 +317,20 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2,
-    6,
-    8
+    2
    ],
    "sources": {
     "codex": [
      1,
-     2,
-     6,
-     8
+     2
     ]
    },
    "fix": [
     "src/engine/mix/turn-exit.ts"
+   ],
+   "late": [
+    6,
+    8
    ]
   },
   {
@@ -344,20 +430,19 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3,
-    6,
-    7,
-    8
+    3
    ],
    "sources": {
     "codex": [
      2,
-     3,
-     6,
-     7,
-     8
+     3
     ]
-   }
+   },
+   "late": [
+    6,
+    7,
+    8
+   ]
   },
   {
    "id": "D11",
@@ -450,17 +535,17 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    7,
-    8
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     7,
-     8
+     3
     ]
-   }
+   },
+   "late": [
+    7,
+    8
+   ]
   },
   {
    "id": "D15",
@@ -537,6 +622,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.probe",
+    "id": "D26"
    }
   },
   {
@@ -557,6 +646,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.probe",
+    "id": "D27"
    }
   },
   {
@@ -580,6 +673,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.probe",
+    "id": "D28"
    }
   },
   {
@@ -604,6 +701,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.probe",
+    "id": "D29"
    }
   },
   {
@@ -639,6 +740,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D26"
    }
   },
   {
@@ -674,6 +779,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D27"
    }
   },
   {
@@ -707,6 +816,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D28"
    }
   },
   {
@@ -736,6 +849,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D29"
    }
   },
   {
@@ -916,6 +1033,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.probe",
+    "id": "D30"
    }
   },
   {
@@ -1060,6 +1181,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.probe",
+    "id": "D31"
    }
   },
   {
@@ -1088,6 +1213,10 @@
      5,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.probe",
+    "id": "D32"
    }
   },
   {
@@ -1414,16 +1543,609 @@
      8
     ]
    }
+  },
+  {
+   "id": "D52",
+   "claim": "Placement snapshot drops fields provided by prototype getters",
+   "where": "src/engine/mix/describe.ts:11 (copy)",
+   "severity": "low",
+   "scenario": "Cue a voice with an anchor returned by an object exposing `get start() { return 500; }` on its class prototype → placement reads 500 and schedules the voice, but describe returns an empty anchor instead of recording its start. The same loss can occur for a getter on a nested anchor or query.",
+   "fix": [
+    "src/engine/mix/describe.ts"
+   ],
+   "size": "function",
+   "cause": "enumerating own properties instead of reading placement fields",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.refuse",
+    "commit": "05efc1fb971901655c707d31cdc9e705688e0e94",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.plot",
+      "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ],
+      "from": {
+       "area": "core.mix.describe",
+       "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+       "id": "D1",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.mix.describe",
+    "id": "D1"
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "An extra circular field on a placement makes describe throw",
+   "where": "src/engine/mix/describe.ts:11 (copy)",
+   "severity": "medium",
+   "scenario": "Store `{ start: 500, context: host }` in a variable, with `host.self = host`, and pass that variable as the anchor → cue reads the placement fields and accepts it, but describe recurses through the unrelated host data until it throws a RangeError instead of returning the placement.",
+   "fix": [
+    "src/engine/mix/describe.ts"
+   ],
+   "size": "function",
+   "cause": "recursively traversing fields outside the placement schema",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.refuse",
+    "commit": "05efc1fb971901655c707d31cdc9e705688e0e94",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.plot",
+      "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+      "id": "D2",
+      "sightings": [
+       1,
+       2,
+       3
+      ],
+      "from": {
+       "area": "core.mix.describe",
+       "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+       "id": "D2",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.mix.describe",
+    "id": "D2"
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Seeking backward makes a previously qualified voice appear new",
+   "where": "src/engine/mix/describe.ts:23 (laneOf)",
+   "severity": "medium",
+   "scenario": "With lanes and history enabled, cue a long-running scalar voice, sync and probe at two recorded frames, then seek back to the first frame and call describe before probing again → restoreVoice clears laned and the last successful qualification left offLane undefined, so the outline says 'new' even though a probe has already qualified this voice. The outline promises the latest probe or pull decision.",
+   "fix": [
+    "src/engine/mix/describe.ts",
+    "src/engine/lanes/qualify.ts",
+    "src/engine/voice/voice.ts",
+    "src/engine/lanes/crowd/rows.ts"
+   ],
+   "size": "design",
+   "cause": "conflating current lane membership with the last qualification decision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.refuse",
+    "commit": "05efc1fb971901655c707d31cdc9e705688e0e94",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.plot",
+      "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+      "id": "D3",
+      "sightings": [],
+      "from": {
+       "area": "core.mix.describe",
+       "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+       "id": "D3",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.mix.describe",
+    "id": "D3"
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The outline omits a span child's earliest anchor",
+   "where": "src/engine/mix/describe.ts:44 (outlineOf)",
+   "severity": "medium",
+   "scenario": "Cue a span child with earliest: { after: 'lead' } and no anchor property. The span resolves that dependency and can hold the child and subsequent children pending until it answers. describe() reports no anchor and exposes no earliest field, so a graph drawn from the outline omits the dependency.",
+   "fix": [
+    "src/types/outline.ts"
+   ],
+   "size": "function",
+   "cause": "copying direct placement while omitting the span placement floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.refuse",
+    "commit": "05efc1fb971901655c707d31cdc9e705688e0e94",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.plot",
+      "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+      "id": "D4",
+      "sightings": [],
+      "from": {
+       "area": "core.mix.describe",
+       "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+       "id": "D4",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.mix.describe",
+    "id": "D4"
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Announced marks accumulate when the final mix does not advance",
+   "where": "src/engine/mix/move.ts:94 (moveTo)",
+   "severity": "medium",
+   "scenario": "Put an ungridded mix and then a mix with a one-second grid on a history transport with a short retention window. Announce marks on successive frames and sync at 60 Hz. The first mix advances in each grid cell, while the last mix usually skips its move. Announcement expiry runs only on a move of the last member. With the last member skipped, expired announcements survive until its next grid boundary, even though the earlier mix and the history cutoff have advanced.",
+   "fix": [
+    "src/engine/mix/each.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "announcement expiry tied to a particular member moving",
+   "confidence": "sure",
+   "recurs": "D51",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A late sync can give an authored fade precedence over a reversing voice's earlier natural exit",
+   "where": "src/engine/mix/move.ts:323 (visitOne)",
+   "severity": "medium",
+   "scenario": "Start a 1,000 ms voice at time 0. At 100 ms ramp its rate from 1 to -1 over 100 ms and schedule an authored fade at 400 ms. With a sync at 200 ms, the turn is recorded and the voice naturally exits when its clock gets back to 0 at 300 ms. With the next sync at 450 ms, the authored fade starts at 400 ms instead. The check for an earlier natural exit runs before `turn`, so `endsAt()` returns Infinity, and `exitBeforeTurn` only checks the forward edge in this case.",
+   "fix": [
+    "src/engine/mix/turn-exit.ts"
+   ],
+   "size": "function",
+   "cause": "authored fade compared against a clock whose turn has not been applied",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     9,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A child can miss a natural exit when its owner reverses in the same frame",
+   "where": "src/engine/mix/turn-exit.ts:19 (exitBeforeTurn)",
+   "severity": "medium",
+   "scenario": "In a group without history, run a 100 ms child forward to 90 ms. Ramp the child from 1 to -1 over 80 ms of group time and the group from 1 to -1 over 120 ms of mix time. The child crosses its end while both clocks still advance. If the next sync is 120 ms later, the group has run back to its original reading and the child is back inside its passes. The owner heading check discards the end crossed earlier, so the child survives a frame that would have retired it with intermediate syncs.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/map.ts",
+    "src/engine/mix/turn-exit.ts"
+   ],
+   "size": "design",
+   "cause": "the owner's heading at the end of a frame governs a crossing earlier in the frame",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A gridded mix can lose a cross-mix next anchor that is still ahead of its sampling time",
+   "where": "src/engine/mix/each.ts:50 (passDepartures)",
+   "severity": "medium",
+   "scenario": "Share a transport without history between an ungridded score mix and a mix with a 100 ms grid. Let a named voice on the score end at 120 ms and sync to 150 ms. Cue an anchor in the gridded mix that asks for the next end of that named voice on the score, and sync again at 150 ms. The anchor's time is 100 ms, so the 120 ms end is still ahead, but the departure cutoff is computed from the score mix's 150 ms sample. The next resolver rejects the end and the cue waits.",
+   "fix": [
+    "src/engine/time/resolve.ts",
+    "src/engine/voice/gone/departed.ts"
+   ],
+   "size": "design",
+   "cause": "shared score cutoff uses the source mix's sample instead of accounting for the asker's grid",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A placement cannot reclaim an index after the drop's paused frames expire",
+   "where": "src/engine/mix/plot.ts:46 (place)",
+   "severity": "medium",
+   "scenario": "With in-memory taped history, plot A at index 0 with an array that has room only for A. Pause at mix time 100, drop A, and keep syncing for enough host time and frames that the transport sheds the frames covering the drop. Place B while the mix remains paused. The allocator prunes only by mix time, which is still 100, so it hands B index 1 and `put(B, 0, 0)` throws. The drop can no longer be undone and index 0 should be available. Idle held syncs omit placement pruning, while an ordinary move passes the retained frame to it.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "function",
+   "cause": "placement reclamation on a held clock ignores frame expiry until a mix moves",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Retrying a frame after a throwing span fit can skip the fit entirely",
+   "where": "src/engine/mix/move.ts:114 (moveTo)",
+   "severity": "medium",
+   "scenario": "Start a span with two children and a custom fit that succeeds initially but throws once when the shorter child finishes. The child's natural retirement sets its state to done before asking the span to fit the remaining child into the freed budget. Retry the sync after the transient throw. The exception path files only voices that are still active, and the move loop skips the done child, so the shorter child's retirement never requests the fit again. The remaining child keeps the plan from before the retirement.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/time/spans.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "retirement commits before a fallible refit that is not recorded for retry",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A newly placed subject can stay outside a finder until the next sync",
+   "where": "src/engine/mix/plot.ts:73 (place)",
+   "severity": "medium",
+   "scenario": "Probe a mix with a live within finder to cache its answers. Then register a new subject with place, add its returned index to the finder’s host-side membership, and probe that subject before syncing. The finder still returns the previous cached membership because place leaves the frame unchanged. The newly registered subject should be visible to the finder, just as a probe after plot, put, or moved uses fresh answers.",
+   "fix": [
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "line",
+   "cause": "placement leaves the finder frame unchanged",
+   "confidence": "sure",
+   "recurs": "D45",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A freezing voice can miss its played settlement when a ramp turns between frames",
+   "where": "src/engine/mix/move.ts:305 (visitOne)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms voice with freeze set to 'after'. At mix time 50, ramp its rate from 1 to -1 over 240 ms. The clock reaches 110 at the turn and returns to 50 by mix time 290. With an intermediate sync at 150, the voice reaches its end and played resolves true. With a single sync from 50 to 290, exitBeforeTurn filters out the frozen edge and visitOne sees only the returning clock, so played is still pending even though the last pass ended.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/mix/turn-exit.ts"
+   ],
+   "size": "function",
+   "cause": "detection of a completed pass is coupled to fading at the edge",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A cross-mix anchor can start from a stale pinned time on the first sync",
+   "where": "src/engine/mix/each.ts:18 (moveEach)",
+   "severity": "medium",
+   "scenario": "Set a shared transport’s rate to 2 before its first sync. Cue a voice in its second mix with an explicit host start of 75 ms and a voice in its first mix anchored to that voice’s start by name and score. First sync at host time 100. The pace now maps the pinned host start to mix time 50, but moveEach skips the shared pin pass while the previous mix time is NaN. The first mix lands its voice using the provisional start of 75, then the second mix repins its voice to 50. The follower starts 25 mix ms late and cannot be placed again once live.",
+   "fix": [
+    "src/engine/mix/each.ts"
+   ],
+   "size": "function",
+   "cause": "the prepass skips pins after the first pace has already been anchored",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Replacing a plot leaves earlier placements able to reappear on replay",
+   "where": "src/engine/mix/plot.ts:37 (plot)",
+   "severity": "medium",
+   "scenario": "With a history tape, sync, place subject A in a later frame, then replace the entire list with plot([B], xy). Seek back before A's placement and play forward to after the replacement. The replacement clears the placement journal but leaves A's recorded place call. Replay can allocate a new index for A beside B, and there is no recorded replacement to remove A again. At the final time, only B should have an index, as it did during the original run.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "untaped list replacement clears the placement journal",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A child can miss its natural exit when its owner pauses after the crossing",
+   "where": "src/engine/mix/turn-exit.ts:19 (exitBeforeTurn)",
+   "severity": "medium",
+   "scenario": "At mix time 0, start an owner and its 15 ms child, both at rate 1. Ramp the owner to 0 over 180 ms and the child to -1 over 100 owner ms. The child reaches 15 on its incoming leg and turns at owner time 50. On a single sync to mix time 200, the owner's clock is stopped at 90 and the child reads 9. The heading guard discards the earlier crossing, and the ordinary end check keeps the child alive. With a sync during the first leg, the child finishes and retires.",
+   "size": "function",
+   "cause": "exit search tests the owner's current direction",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "src/engine/time/map.ts"
+   ]
+  },
+  {
+   "id": "D67",
+   "claim": "A shared frame that throws can skip an entire mix on retry",
+   "where": "src/engine/mix/each.ts:39 (advances)",
+   "severity": "medium",
+   "scenario": "Put A and B on one transport, sync at 0, and give B an unanchored voice scheduled to start at 100. After a clean intermediate sync clears B's stir, let B's reduce throw once on sync(100). A has already written the shared clock to 100, while B's move has stopped before touching its voices. Retrying sync(100) sees an unchanged clock and B has no stir, pin or anchor, so B's voice stays pending at its start.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "advancement compares the shared clock instead of the mix's last completed move",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A fade that ends before the last pass can report played true",
+   "where": "src/engine/mix/move.ts:351 (visitOne)",
+   "severity": "medium",
+   "scenario": "Start a 100 ms one-shot at 0, sync to 50, and call fade({ over: 20 }). The voice is gone at 70. A sync at 75 resolves played false, but skipping that sync and landing at 120 first calls play(true) from the elapsed clock and only then retires the voice at 70. Its completion result should be false in both runs.",
+   "size": "function",
+   "cause": "pass completion is processed before an earlier fade completion",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A gridded paused mix keeps subject records after their frames expire",
+   "where": "src/engine/mix/move.ts:667 (forget)",
+   "severity": "medium",
+   "scenario": "Give a mix a 100 ms grid and finite history, sync it at 0 and 50, then set its rate to 0 at 50. Repeatedly probe and drop subjects under a looping voice while advancing host sync timestamps. Leavings carry sampled time 0 and the new frame numbers. The transport expires frames in the run at exact time 50, but forget and forgetHeld look up firstAt(0), which never advances with that run. Old leavings accumulate throughout the pause.",
+   "fix": [
+    "src/engine/history/seek/leavings.ts",
+    "src/engine/history/seek/restored.ts",
+    "src/engine/voice/gone/gone.ts"
+   ],
+   "size": "function",
+   "cause": "the paused-frame cutoff is looked up by rounded sample time",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A cross-mix anchor chain takes an extra sync when the follower's mix comes first",
+   "where": "src/engine/mix/each.ts:19 (moveEach)",
+   "severity": "medium",
+   "scenario": "Attach mix A before mix B to a transport. Cue a one-shot in B on a named score with its start anchored to a yet-unannounced mark. Cue a follower in A on B's start mark. Announce the missing mark for the next frame and sync there. A places against B's old unresolved start, then B starts. The follower misses that frame, whereas reversing the mix attachment order lets the same chain start together.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "anchors settle within each mix as it moves, in member order",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
   }
  ],
  "lines": 961,
- "reviewAt": "42ebd41a81462b84e21c3e770ebd237bf22a1e9d",
+ "reviewAt": "258edf9609ef4a038eef8b8a226f9e56660d82ce",
  "fixMoves": [
   {
    "run": 36,
    "after": 3,
    "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
    "to": "b29c5ace85f74a2b4f857f889ab279512ffdde13",
+   "changed": true
+  },
+  {
+   "run": 223,
+   "after": 8,
+   "from": "42ebd41a81462b84e21c3e770ebd237bf22a1e9d",
+   "to": "913c715b01a17f6383aea3dc675b4b7ebdc43c4d",
    "changed": true
   }
  ],
@@ -1436,6 +2158,16 @@
    "from": "b29c5ace85f74a2b4f857f889ab279512ffdde13",
    "to": "42ebd41a81462b84e21c3e770ebd237bf22a1e9d",
    "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "913c715b01a17f6383aea3dc675b4b7ebdc43c4d",
+   "to": "258edf9609ef4a038eef8b8a226f9e56660d82ce",
+   "kept": 0.72,
+   "gained": 3,
+   "lost": 1
   }
  ]
 }

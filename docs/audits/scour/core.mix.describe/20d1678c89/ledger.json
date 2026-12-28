@@ -48,6 +48,40 @@
    "at": "2026-12-24T01:35:45.661Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.186306,
+   "minutes": 1.1873,
+   "at": "2026-12-27T09:36:37.682Z",
+   "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1782869,
+   "minutes": 0.75605,
+   "at": "2026-12-27T09:37:27.201Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.21112129999999998,
+   "minutes": 1.2374166666666666,
+   "at": "2026-12-27T09:38:43.614Z",
+   "findings": 0
   }
  ],
  "defects": [
@@ -324,6 +358,30 @@
      4
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "The outline can make a host-declared role appear to share a blend's fold group when it does not",
+   "where": "src/engine/mix/describe.ts:86 (outlineOf)",
+   "severity": "low",
+   "scenario": "Cue a blend, read its members' reported role (for example `blend:1`), then cue a regular voice with that same role string. The outline reports one role for all these voices, although the fold puts the blend and the regular voice in distinct groups. A graph using the outline needs distinct group identities.",
+   "fix": [
+    "src/types/outline.ts",
+    "src/engine/mix/mixer.ts",
+    "src/engine/mix/signals/blend.ts"
+   ],
+   "size": "design",
+   "cause": "generated display role collides with host role strings",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -422,5 +480,23 @@
   "after": 8,
   "lines": 961
  },
- "lines": 121
+ "lines": 121,
+ "reviewAt": "1ad523d1db39ddf0ca463429b6c76e19e9f096f9",
+ "fixMoves": [
+  {
+   "run": 529,
+   "after": 4,
+   "from": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "to": "20d4ffd2664a4b7541cd0bc3c73727b46b816792",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 4,
+   "from": "20d4ffd2664a4b7541cd0bc3c73727b46b816792",
+   "to": "1ad523d1db39ddf0ca463429b6c76e19e9f096f9",
+   "kept": 1
+  }
+ ]
 }

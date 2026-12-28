@@ -1,0 +1,419 @@
+{
+ "run": 791,
+ "areas": [
+  {
+   "area": "core.mix.move",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "70bcec756d06726bf590bb94f4a00aae31007b69",
+     "defects": [
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/each.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts",
+        "src/engine/time/place.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts",
+        "src/engine/voice/gone/departed.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/each.ts",
+        "src/engine/time/transport/transport.ts",
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts",
+        "src/engine/time/spans.ts",
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts",
+        "src/engine/mix/turn-exit.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/turn-exit.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/move.ts",
+        "src/engine/time/map.ts",
+        "src/engine/mix/turn-exit.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/leavings.ts",
+        "src/engine/history/seek/restored.ts",
+        "src/engine/voice/gone/gone.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts",
+        "src/engine/time/transport/transport.ts",
+        "src/engine/mix/plot.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/plot.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/places.ts",
+        "src/engine/history/tape/tape.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Stale first-sync pins affect cross-mix anchors (scour) | fixed `1e3bad85a`",
+       "sha": null
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Cross-mix anchor chains depend on member order (scour) | fixed `1e3bad85a`. Retirements that change score marks can trigger a second placement pass. Can that pass be limited to the affected scores?",
+       "sha": null
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Gridded mixes lose eligible departure marks (scour) | fixed `324576f8a`",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Announcements accumulate while the final mix holds (scour) | fixed `324576f8a`",
+       "sha": null
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] A throwing retirement fit is skipped on retry (scour) | fixed `6a470d340`",
+       "sha": null
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] A frozen edge crossed between frames leaves `played` pending (scour) | fixed `42f889d6c`",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] A scheduled fade can outrank an earlier natural exit (scour) | fixed `42f889d6c`. Turning clocks use two bounded crossing searches. Can those searches share one traversal?",
+       "sha": null
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] An earlier fade completion can report `played: true` (scour) | fixed `42f889d6c`",
+       "sha": null
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] A child misses its exit when its owner reverses (scour) | fixed `42f889d6c`",
+       "sha": null
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] A child misses its exit when its owner pauses (scour) | fixed `42f889d6c`",
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] A gridded pause retains expired subject records (scour) | fixed `5c7b54e2c`",
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] An idle pause fails to reclaim dropped indices (scour) | fixed `5c7b54e2c`",
+       "sha": null
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Finders miss new placements until the next sync (scour) | fixed `cf50a04fc`",
+       "sha": null
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Replay restores placements superseded by a plot (scour) | fixed `56ce4b995`",
+       "sha": null
+      }
+     ],
+     "commits": 28,
+     "branch": "scour791-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.2406502086956523,
+     "minutes": 18.285511594202898
+    }
+   ]
+  },
+  {
+   "area": "core.mix.describe",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "70bcec756d06726bf590bb94f4a00aae31007b69",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/types/outline.ts",
+        "src/engine/mix/mixer.ts",
+        "src/engine/mix/signals/blend.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "not a defect",
+       "line": "[D8] A blend and an authored role share an outline identity (scour) | not a defect (no longer applies). `OutlineVoice` already exposes authored roles and stable blend IDs in separate fields.",
+       "sha": null
+      }
+     ],
+     "commits": 28,
+     "branch": "scour791-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.16004644347826089,
+     "minutes": 1.3061079710144927
+    }
+   ]
+  },
+  {
+   "area": "core.mix.probe",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "70bcec756d06726bf590bb94f4a00aae31007b69",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts",
+        "src/engine/mix/aside.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts",
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/hosts.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/reading.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Gain writes close an otherwise readable projection window (scour) | fixed `0fcebc035`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Registering a booker closes the projection window (scour) | fixed `0fcebc035`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "not a defect",
+       "line": "[D42] Cached poses omit an explicitly undefined merge result (scour) | not a defect (input the types exclude). `Kit` excludes `undefined` from channel merge results, so the draft runtime change was reverted.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] A nested role probe publishes live subject state (scour) | fixed `46212283a`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Probe and pull disagree on a stepping patch’s weight (scour) | fixed `86e8a7cf9`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Pull records iterator cues after the read (scour) | fixed `fb07bb065`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] A retired motion handle hides retained samples (scour) | fixed `040c459c6`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "[D39] A nested lane read loses the motion history horizon (scour) | not a defect (no longer applies). The late-meet path excludes motion lanes, and the nested `probe` and `atRest` reproductions both preserved history.",
+       "sha": null
+      }
+     ],
+     "commits": 28,
+     "branch": "scour791-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.280371547826087,
+     "minutes": 10.448863768115942
+    }
+   ]
+  }
+ ],
+ "commit": "70bcec756d06726bf590bb94f4a00aae31007b69",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T09:03:36.191Z",
+ "landing": "left out: scour791-group-b1 is not in main; main fast-forwarded to b2ba40fc51",
+ "finished": "2026-12-28T09:38:40.994Z",
+ "relanded": "2026-12-28T16:37:44.408Z"
+}

@@ -8,7 +8,6 @@
   "src/engine/mix/hosts.ts",
   "src/engine/mix/probe.ts",
   "src/engine/mix/refuse.ts",
-  "src/engine/mix/sent-frames.ts",
   "src/engine/mix/touch.ts"
  ],
  "occasions": [
@@ -43,6 +42,54 @@
    "minutes": 2.9369666666666667,
    "at": "2026-12-20T01:19:03.785Z",
    "matcher": "gpt-6.2-sol",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.787552,
+   "minutes": 4.266916666666667,
+   "at": "2026-12-27T12:02:25.525Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.7328045000000001,
+   "minutes": 4.143783333333333,
+   "at": "2026-12-27T12:06:37.901Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.9521317,
+   "minutes": 5.62015,
+   "at": "2026-12-27T12:12:18.768Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6603015000000001,
+   "minutes": 3.981516666666667,
+   "at": "2026-12-27T12:16:20.430Z",
+   "matcher": "claude-opus-5-6",
    "findings": 3
   }
  ],
@@ -1095,6 +1142,193 @@
      3
     ]
    }
+  },
+  {
+   "id": "D37",
+   "claim": "Changing gain makes an otherwise readable past time require history",
+   "where": "src/engine/mix/gain.ts:24 (setGain)",
+   "severity": "medium",
+   "scenario": "Cue a stateless looping sum patch on a mix without history, sync at 0 and 100, and project to 50. The projection works. Set gain to 0.5 at 100 and project to 50 again. The write advances the transport's settled time through stir(), so the same projection throws. The projection should still work and apply the current gain, as documented for gain writes.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "gain invalidation also advances the transport's standing limit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A role probe can publish a nested probe on the live mix",
+   "where": "src/engine/mix/probe.ts:24 (probe)",
+   "severity": "medium",
+   "scenario": "Cue a role patch for subject A whose callback calls the same mix's ordinary probe for B. Cue a separate, non-role voice for B. After sync, call only the role probe for A. The role patch runs on a copy, but its nested call reads the live mix. The live mix has no sending subject for the role callback, so the read for B can pass enter() as an ordinary nested read and publish B's live weight. The B handle's weightOf(B) changes from 0 to its contributing weight even though the host only made a side read.",
+   "size": "function",
+   "cause": "the projection marks the live mix as being read without marking the role read as an aside",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "src/engine/mix/aside.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "A nested probe can make a tween discard a stretch needed for history",
+   "where": "src/engine/mix/probe.ts:35 (probe)",
+   "severity": "medium",
+   "scenario": "Play a tween on a mix with history. Give it a per-subject duration callback that probes a second, history-free mix playing its own motion. Read the tween once, then retarget it and probe it as the new stretch starts. Releasing that stretch calls the duration callback before inserting the stretch. The nested probe leaves reading.horizon at Infinity, so the insertion takes the history-free branch and discards the original stretch. A subsequent read of the tween before the retarget still needs that stretch.",
+   "fix": [
+    "src/engine/mix/signals/reading.ts"
+   ],
+   "size": "function",
+   "cause": "probe and pull restore the surrounding read context without restoring the motion history horizon",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A cue made while enumerating a pull is recorded as coming after the read",
+   "where": "src/engine/mix/probe.ts:137 (pull)",
+   "severity": "medium",
+   "scenario": "On a mix with history, sync to 100 and make its first read a pull from a generator that cues a constant sum voice before yielding its first subject. The generator runs while host writes are allowed, and the pulled row includes the voice. After syncing to 200, project back to 100. The projection can omit the voice because pull set looked before asking the generator, so the cue was logged as late even though it preceded every row.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "function",
+   "cause": "the history read marker is set before subject enumeration",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Adding a booker closes the earlier projection window without history",
+   "where": "src/engine/mix/hosts.ts:97 (book)",
+   "severity": "medium",
+   "scenario": "Cue a long stateless keys voice on a sum channel and sync to 0 and 100 on a mix without history. Project at 50, then attach a booker at 100 with a finite lookahead and a clock. The next project(50) throws because registering the booker advanced transport.settled. Booking changes delivery of marks and hits, so the same voice should still project at 50.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "booker registration advances the historical cutoff",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A cached pose drops channels whose merge explicitly produced undefined",
+   "where": "src/engine/mix/held-poses.ts:65 (HeldPoses.hold)",
+   "severity": "low",
+   "scenario": "Use a custom Channel<string | undefined> without a rest to combine labels, with merge returning undefined when two labels disagree. On a gridded mix with lanes disabled, cue two patches that write different labels. A first probe writes an own label property whose value is undefined. The next probe on the held frame deletes that property, so Object.hasOwn and object spread give different answers for the same pose.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "absent fields share the marker for present undefined values",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A held probe can keep the weight a signal read before its patch stepped",
+   "where": "src/engine/mix/held-poses.ts:106 (keepable)",
+   "severity": "medium",
+   "scenario": "With a 100 ms grid and lanes disabled, cue a function patch whose step increments its state counter and whose clock-driven weight signal reads that counter through `setting.state`. Use weight 1 before the first increment and 0.5 afterward, with a constant delta of 10. At the first frame that steps the counter, the fold weighs the voice before running the step and returns 10. While the grid still holds, a pull weighs the already-stepped record at 0.5 and returns 5 without stepping again, whereas a probe keeps returning the cached 10. The grid promises to reuse the pose at that rounded time, but the two normal read paths disagree about it.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts",
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "pose cache eligibility ignores weight signals that read state advanced during the fold",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A retired motion handle hides history that its patch still has for the subject",
+   "where": "src/engine/mix/hosts.ts:437 (handleHost.read)",
+   "severity": "medium",
+   "scenario": "Follow the motion test in test/values/motion/motion.test.ts that plays one spring on two disjoint named subjects through two voices. Probe both, retire A's voice, and keep B's voice on. The test verifies that the spring's own explicit-time read for A remains defined until A is dropped. A caller using the retired A handle's `read('a', 66)` gets undefined even while the spring has the sample. The handle allows an explicit-time read after a motion leaves and documents its answer in terms of the patch's own read.",
+   "size": "line",
+   "cause": "retired handle requires a second active voice to reach the same subject",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -1161,5 +1395,24 @@
   "after": 5,
   "lines": 778
  },
- "lines": 937
+ "lines": 937,
+ "reviewAt": "b5f468caed8869646358e2b002a39c62d2523d84",
+ "fixMoves": [
+  {
+   "run": 399,
+   "after": 3,
+   "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "to": "f44ac9cc0048fdae38456882a66e1ebce1adfa8b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "f44ac9cc0048fdae38456882a66e1ebce1adfa8b",
+   "to": "b5f468caed8869646358e2b002a39c62d2523d84",
+   "kept": 0.953,
+   "lost": 1
+  }
+ ]
 }
