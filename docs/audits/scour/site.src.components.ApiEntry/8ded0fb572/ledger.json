@@ -155,6 +155,66 @@
    "at": "2026-12-11T20:10:35.959Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.2781352,
+   "minutes": 2.1350000000000002,
+   "at": "2026-12-27T10:47:18.741Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.2335311,
+   "minutes": 1.46395,
+   "at": "2026-12-27T10:48:49.504Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.2177585,
+   "minutes": 1.65805,
+   "at": "2026-12-27T10:50:34.923Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.2204717,
+   "minutes": 1.30535,
+   "at": "2026-12-27T10:51:56.833Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.2275044,
+   "minutes": 1.56205,
+   "at": "2026-12-27T10:53:31.967Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -911,10 +971,211 @@
      13
     ]
    }
+  },
+  {
+   "id": "D34",
+   "claim": "Clicking the search field again cannot retry a failed query",
+   "where": "site/src/components/Search.astro:61 (run)",
+   "severity": "medium",
+   "scenario": "Search for \"mix\" while the Pagefind request fails, leave focus in the input, then click the field again after connectivity returns. The unavailable message says to try again, and the click calls run, but the unchanged query returns before Pagefind can retry.",
+   "fix": [
+    "site/src/components/Search.astro"
+   ],
+   "size": "function",
+   "cause": "failed requests retain the query deduplication key",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A failed result fetch discards every successful search hit",
+   "where": "site/src/components/Search.astro:79 (run)",
+   "severity": "medium",
+   "scenario": "Search a term with several matches when one hit's Pagefind asset fails to load. Even if the remaining hits load, the popup replaces all of them with \"Search is unavailable\" instead of showing the hits that loaded.",
+   "fix": [
+    "site/src/components/Search.astro"
+   ],
+   "size": "function",
+   "cause": "result loading uses an all-or-nothing promise",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Clicking a search result can close the popup before the link activates",
+   "where": "site/src/components/Search.astro:110 (focusout handler)",
+   "severity": "medium",
+   "scenario": "In Safari on macOS, type a query and click a result while the input is focused. Clicking a link can blur the field without focusing the link, leaving relatedTarget null. The focusout handler removes the results during the pointer press, so the link is gone before the click can navigate.",
+   "fix": [
+    "site/src/components/Search.astro"
+   ],
+   "size": "function",
+   "cause": "focus departure is treated as an outside interaction before pointer activation",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The export filter does not announce when it finds no matches",
+   "where": "site/src/components/ApiIndex.astro:27 (api-none)",
+   "severity": "low",
+   "scenario": "With a screen reader and focus in the export filter, type a name that matches nothing. All entries disappear and the sighted user sees \"No export matches.\" The message is an ordinary paragraph outside the focused field, so a screen reader gets no status announcement.",
+   "fix": [
+    "site/src/components/ApiIndex.astro"
+   ],
+   "size": "line",
+   "cause": "dynamic filter feedback has no live status",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Restored reference filters can hide the destination of a fragment navigation",
+   "where": "site/src/components/ApiIndex.astro:156 (pageshow handler)",
+   "severity": "low",
+   "scenario": "Filter the reference to `mix`, then follow a link from another page to the reference's `#api-channel` in a navigation where the browser restores the reference search field. The initial apply or pageshow apply hides the target. Fragment recovery only runs on clicks in the current document or on hashchange, so the restored filter can leave the requested entry hidden when the document loads.",
+   "size": "function",
+   "cause": "restored filter applied without checking the navigation target",
+   "confidence": "likely",
+   "recurs": "D1",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Reverse tabbing can focus export links underneath the sticky filter",
+   "where": "site/src/components/ApiIndex.astro:141 (mark)",
+   "severity": "medium",
+   "scenario": "On the reference page, scroll the export index down and Shift+Tab from a visible export through earlier links. Native focus scrolling uses the index's scrollport and can bring the focused link just to its top, underneath the opaque sticky filter and order buttons. The script compensates for that overlay only for the link marked current by page scrolling, so the keyboard focus can be out of sight.",
+   "fix": [
+    "site/src/styles/api.css"
+   ],
+   "size": "function",
+   "cause": "focus scrolling does not reserve space for sticky controls",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Site search indexes the reference's export navigation as page content",
+   "where": "site/src/components/ApiIndex.astro:7 (Exports navigation)",
+   "severity": "low",
+   "scenario": "Search the built site for the phrase `No export matches`. The message is present in the static HTML inside the reference's Pagefind body, despite being a hidden filter status. The index also contains a second copy of every export name from the navigation, so results can quote the navigation instead of the corresponding API entry.",
+   "size": "line",
+   "cause": "export navigation inside the indexed body has no Pagefind ignore marker",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "On mobile, the rail's footer links can overlap the search results",
+   "where": "site/src/components/Rail.astro:154 (rail stacking styles)",
+   "severity": "low",
+   "scenario": "On a narrow viewport, open a long list of search results from a short rail, such as Home. The absolute results panel can extend over the GitHub and npm links. The search wrapper and footer share stacking level 1, so the later footer paints over the panel and can take taps meant for results in the same area. The open results should paint and receive taps above the rail links.",
+   "size": "line",
+   "cause": "search popup trapped below later footer stacking context",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The global slash shortcut can steal focus during speech navigation",
+   "where": "site/src/components/ApiIndex.astro:74 (keydown listener)",
+   "severity": "low",
+   "scenario": "On Reference, a speech-input reader using a mode that emits ordinary keystrokes can produce a slash while focus is on a link or the page body. The document-level handler moves focus into the export filter. The reader has no way to disable or remap the single-character shortcut, and it is active outside the filter controls.",
+   "size": "function",
+   "cause": "unrestricted single-character keyboard shortcut",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "lines": 666,
- "reviewAt": "6bdd21568c460071531868bd416688f3eef6711c",
+ "reviewAt": "69b5fa99958104247c6c0b73dd90518bbfe457d3",
  "fixMoves": [
   {
    "run": 99,
@@ -936,6 +1197,41 @@
    "from": "58de24ee82da4a426bf1d4c2a2850459ff7fdba1",
    "to": "6bdd21568c460071531868bd416688f3eef6711c",
    "changed": true
+  },
+  {
+   "run": 387,
+   "after": 13,
+   "from": "6bdd21568c460071531868bd416688f3eef6711c",
+   "to": "cba71f936db4bba7fba030e3409967e77bc13e35",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "cba71f936db4bba7fba030e3409967e77bc13e35",
+   "to": "2cde9b16c67deeba82e0ed5818a8f1abed143585",
+   "changed": false
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "2cde9b16c67deeba82e0ed5818a8f1abed143585",
+   "to": "2cde9b16c67deeba82e0ed5818a8f1abed143585",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 13,
+   "from": "2cde9b16c67deeba82e0ed5818a8f1abed143585",
+   "to": "69b5fa99958104247c6c0b73dd90518bbfe457d3",
+   "kept": 1
   }
  ]
 }
