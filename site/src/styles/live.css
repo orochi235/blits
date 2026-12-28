@@ -7,15 +7,13 @@
 .live {
   position: relative;
   margin: 1.5rem 0;
-}
-
-.live {
   background: var(--panel);
   border-radius: 6px;
 }
 
 .live-stage {
-  min-height: 8rem;
+  min-height: calc(8rem - var(--stage-control-room));
+  border-radius: 0 0 6px 6px;
   overflow: hidden;
 }
 

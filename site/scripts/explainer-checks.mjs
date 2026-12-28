@@ -379,23 +379,28 @@ export async function explainerChecks(browser, base) {
       'each comparison canvas fits a single narrow column',
     );
     const stage = page.locator('.live-output').first();
-    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-    const hint = page.locator('.stage-hint').first();
-    await hint.waitFor({ state: 'attached' });
-    assert.equal(await style(hint, 'overflow-wrap'), 'anywhere');
-    assert.ok(
-      await page
-        .locator('.stage-controls')
-        .first()
-        .evaluate((row) =>
-          [...row.querySelectorAll('button')].every(
-            (button) =>
-              button.getBoundingClientRect().top ===
-              row.firstElementChild.getBoundingClientRect().top,
-          ),
-        ),
-    );
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.setViewportSize({ width: 320, height: 844 });
+    for (const size of [16, 32]) {
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${size}px`;
+        window.dispatchEvent(new Event('blur'));
+      }, size);
+      const hint = page.getByText('Paused — focus to resume', { exact: true }).first();
+      await hint.waitFor();
+      const before = await stage.boundingBox();
+      assert.ok(await stage.evaluate((output) => {
+        const artwork = output.getBoundingClientRect();
+        const controls = output.closest('.live').querySelector('.stage-controls');
+        return [...controls.children].every((el) => {
+          const box = el.getBoundingClientRect();
+          return box.right <= artwork.right && box.bottom <= artwork.top;
+        });
+      }), 'the Live controls and hint stay above the artwork at enlarged text sizes');
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await hint.waitFor({ state: 'hidden' });
+      assert.equal((await stage.boundingBox()).y, before.y);
+    }
+    await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
     await stage.evaluate((el) => {
       el.dataset.failed = '';
     });
