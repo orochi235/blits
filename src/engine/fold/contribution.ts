@@ -464,7 +464,7 @@ export function keyed<I, O>(
 /** Converts to voice-clock units at the first departure and holds that conversion. */
 function delayedSlopes<I, O>(
   voice: Voice<I, O>,
-): NonNullable<NonNullable<Subject<unknown>['keyLeaving']>['delayed']> {
+): NonNullable<KeyLeaving['delayed']> {
   const cached: (DelayedSlope['speed'] | null | undefined)[] = [];
   return ({ at, elapsed, speed }, index) => {
     let value = cached[index];
