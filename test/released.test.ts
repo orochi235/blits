@@ -383,3 +383,33 @@ it('gives a voice back its marks and its place in the queue where the tape cues 
   const listed = m.marks(0, 1e6).filter((k) => k.voice === m.cued[0]?.id);
   expect(listed.map((k) => k.mark)).toContain('start');
 });
+
+it('releases expired score voices while a placed anchor is still playing', async () => {
+  const clock = transport({ history: { ms: 100 } });
+  const source = mix<Dot, Pose>(K, { transport: clock, lanes: false });
+  const target = mix<Dot, Pose>(K, { transport: clock, lanes: false });
+  const refs = (() => {
+    const owner = source.owns({});
+    source.cue({ patch: ramp(25), score: 'held', owner });
+    source.cue({ patch: ramp(50), score: 'held' });
+    clock.sync(0);
+    clock.sync(60);
+    return (source as M).gone.filter((v) => v.spec.score === 'held').map((v) => new WeakRef(v));
+  })();
+  expect(refs).toHaveLength(2);
+  const reader = target.cue({
+    patch: still(),
+    anchor: { start: { of: { score: 'held' }, mark: 'end' } },
+  });
+  clock.sync(61);
+  expect(reader.state).toBe('live');
+  for (let t = 100; t <= 500; t += 40) clock.sync(t);
+  expect(reader.state).toBe('live');
+  await collected(refs);
+  expect(
+    refs.flatMap((ref) => {
+      const held = ref.deref();
+      return held === undefined ? [] : [wayTo(target, held)];
+    }),
+  ).toEqual([]);
+});

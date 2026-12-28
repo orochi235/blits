@@ -10,6 +10,7 @@ import type { Voice } from '../voice/voice.js';
  */
 export class ScoreIndex<I, O> {
   cued: readonly Voice<I, O>[] | null = null;
+  cuedRevision = 0;
   by = new Map<string, Set<Voice<I, O>>>();
   gone: readonly Voice<I, O>[] | null = null;
   goneBy = new Map<string, Voice<I, O>[]>();
@@ -75,6 +76,7 @@ export function scoredJoin<I, O>(mix: Mixer<I, O>): void {
   }
   if (ix.gone !== mix.gone) {
     ix.gone = null;
+    for (const list of ix.goneBy.values()) list.length = 0;
     ix.goneBy.clear();
   }
   for (const v of mix.cued) if (v.spec.score !== undefined) hold(mix, v.spec.score);
@@ -111,7 +113,10 @@ export function scoreTouched<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, retimed
   if (ix.versions.has(score)) ix.versions.set(score, ++ix.stamp);
   if (!retimed || voice.state !== 'done') return;
   const gone = ix.goneBy.get(score);
-  if (gone !== undefined) ix.goneBy.set(score, [...gone]);
+  if (gone !== undefined) {
+    ix.goneBy.set(score, [...gone]);
+    gone.length = 0;
+  }
 }
 
 /** A stamp that changes whenever `score` is touched in `mix`. */
@@ -140,6 +145,7 @@ export function scored<I, O>(mix: Mixer<I, O>, score: string): ReadonlySet<Voice
     ix.by = new Map();
     for (const v of mix.cued) put(ix.by, v);
     ix.cued = mix.cued;
+    ix.cuedRevision++;
   }
   return ix.by.get(score) ?? noVoices;
 }
@@ -150,6 +156,7 @@ const noVoices: ReadonlySet<never> = new Set();
 export function scoredGone<I, O>(mix: Mixer<I, O>, score: string): readonly Voice<I, O>[] {
   const ix = mix.scored;
   if (ix.gone !== mix.gone) {
+    for (const list of ix.goneBy.values()) list.length = 0;
     ix.goneBy = new Map();
     for (const v of mix.gone) goneAdd(ix.goneBy, v);
     ix.gone = mix.gone;
@@ -196,7 +203,9 @@ export function scoredCut<I, O>(
   }
   for (const [score, gone] of by) {
     if (indexed) {
-      const left = (ix.goneBy.get(score) ?? []).filter((v) => !gone.has(v));
+      const was = ix.goneBy.get(score);
+      const left = was?.filter((v) => !gone.has(v)) ?? [];
+      if (was !== undefined) was.length = 0;
       if (left.length === 0) ix.goneBy.delete(score);
       else ix.goneBy.set(score, left);
     }

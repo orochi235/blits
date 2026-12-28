@@ -87,6 +87,36 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Custom marks reached after a backward start keep their first forward crossing through later reversals and clock compaction. An owner’s direction counts toward the child’s opening direction.
+
+- Score anchors release expired voices even after the anchored voice has begun playing.
+
+- An arc’s empty parts neither carry its fade nor take subjects from a replacement donor.
+
+- Owner timing reports its natural playing stretch separately from its fade-limited shown stretch.
+
+- Timing accounts for a scheduled arc fade that releases the enter before it stops.
+
+- A fade scheduled after a reversing arc leaves no longer moves its parts’ handoff marks.
+
+- Mark listings stay current when an arc is released or a part is canceled.
+
+- Nested mark reads during index settlement see marks from the voices directly.
+
+- Mark listings omit planned starts for voices scheduled to finish before they can begin.
+
+- A reduction callback can read marks and other mix state without calling itself again.
+
+- Timing uses the live transport drive to date starts and pass ends, and omits passes the mix clock never reaches.
+
+- Default timing accounts for subject fades on voices with unnamed subjects.
+
+- Timing remembers the stagger a departed subject played by.
+
+- Timing extends a subject’s stretch through a fade only if the fade begins while its passes are showing.
+
+- Timing reports a zero-length playing stretch when none of the requested subjects reach the voice.
+
 - Pass completion and fades settle in the order their edges were crossed, even when a voice or its owner turns or pauses between syncs.
 - A replacement plot supersedes earlier placements during a seek or projected replay, including placements recorded inside a grouped call.
 - Idle pauses reclaim dropped indices and expire gridded subject history while preserving earlier retained frames.

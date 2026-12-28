@@ -10,6 +10,10 @@ export class StraySubjects<I> {
     this.size--;
   }
 
+  has(subject: I): boolean {
+    return this.slots.has(subject);
+  }
+
   add(subject: I): void {
     if (this.slots.has(subject)) return;
     this.slots.set(subject, this.numbers.take(subject));

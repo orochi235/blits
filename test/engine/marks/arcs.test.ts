@@ -518,3 +518,83 @@ it('releases an inert arc on the wake frame', () => {
   m.sync(1000);
   expect(marksOf(m, 'arc').end).toBe(1000);
 });
+
+it('keeps a passed handoff when a reversing arc will leave before its fade', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const h = m.arc({
+    enter: { name: 'opening', patch: part('a', 100) },
+    active: { patch: part('b', 400) },
+    hold: 400,
+  });
+  at(m, 0);
+  at(m, 150);
+  h.rate = -1;
+  h.fade({ at: 350, over: 50 });
+  expect(marksOf(m, 'opening').end).toBe(100);
+});
+
+it('lets a scheduled fade release an enter before its clock stops', () => {
+  const m = make();
+  const arc = m.arc({
+    enter: { tags: ['opening'], patch: part('a', 300), duration: 100 },
+    hold: 300,
+  });
+  const [enter] = m.voices('opening');
+  expect(enter).toBeDefined();
+  arc.fade({ at: 50, over: 300 });
+  if (enter !== undefined) expect(m.timing(enter).plays?.to).toBe(300);
+});
+
+it('lets the active part carry a fade near an empty exit', () => {
+  const m = make();
+  const h = m.arc({
+    hold: 200,
+    blend: 100,
+    active: { patch: part('b', 200) },
+    exit: { patch: part('c', 100), duration: 0 },
+  });
+  at(m, 0);
+  at(m, 170);
+  h.fade({ over: 200 });
+  expect(at(m, 250)[1]).toBeGreaterThan(0);
+  expect(h.state).toBe('fading');
+});
+
+it('leaves the donor alone when its replacement is an empty active part', () => {
+  const m = make();
+  const donor = m.cue({ patch: part('a', 500), subjects: [r], tags: ['donor'] });
+  at(m, 0);
+  m.arc({
+    hold: 0,
+    active: { patch: spring<Row, Pose>('a', { to: 1 }), subjects: [r], replaces: 'donor' },
+    exit: { patch: part('c', 100) },
+  });
+  at(m, 20);
+  expect(donor.weightOf(r)).toBe(1);
+});
+
+it('keeps the first forward crossing after a voice that opens backward turns twice more', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const h = m.cue({ name: 'back', patch: part('a', 100), rate: -1, seek: 80, marks: { hit: 50 } });
+  at(m, 0);
+  at(m, 40);
+  h.rate = 1;
+  at(m, 60);
+  expect(marksOf(m, 'back').hit).toBe(50);
+  h.rate = -1;
+  expect(marksOf(m, 'back').hit).toBe(50);
+  at(m, 80);
+  h.rate = 1;
+  at(m, 100);
+  expect(marksOf(m, 'back').hit).toBe(50);
+});
+
+it('dates the first forward mark crossing after a backward owner turns', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const owner = m.owns({ rate: -1, seek: 100 });
+  m.cue({ owner, start: 0, name: 'nested', patch: part('a', 300), seek: 80, marks: { hit: 150 } });
+  at(m, 0);
+  at(m, 60);
+  owner.rate = 1;
+  expect(marksOf(m, 'nested').hit).toBe(90);
+});

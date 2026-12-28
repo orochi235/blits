@@ -5,6 +5,7 @@ import { ownerReads, runsThrough } from '../time/map.js';
 import { inForce, type Stint } from '../time/stints.js';
 import { pacedAt, paceUpTo } from '../time/transport/pace.js';
 import type { Voice } from '../voice/voice.js';
+import { partStop } from './arcs.js';
 
 /**
  * Part of a clock on which it runs one way, between two times on the clock it runs on: straight at
@@ -147,7 +148,12 @@ export const movedBy = (stint: Stint | undefined, by: number): number =>
  * another clock in its place, and `by` reads the one it started on that much further on, with each it
  * ran on to from there: a seek put any after it where the host said.
  */
-export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I, O> {
+export function courseOf<I, O>(
+  voice: Voice<I, O>,
+  own?: Leg,
+  by = 0,
+  mix?: Mixer<I, O>,
+): Course<I, O> {
   if (voice.owner === null) {
     const stages: Stage<I, O>[] = [];
     let from = -Infinity;
@@ -179,12 +185,13 @@ export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I,
     return { voice, stages, above: null };
   }
   const owner = voice.owner;
-  const above = courseOf(owner);
+  const above = courseOf(owner, undefined, 0, mix);
+  const stop = mix === undefined ? voice.stopsAt : partStop(mix, voice);
   const stages: Stage<I, O>[] = [];
   const stints = own === undefined ? voice.stints : null;
   if (stints === null) {
     const legs = own === undefined ? legsOf(voice, -Infinity, Infinity, by) : [own];
-    for (const s of above.stages) along(stages, s, voice, legs, s.from, s.to);
+    for (const s of above.stages) along(stages, s, voice, stop, legs, s.from, s.to);
     return { voice, stages, above };
   }
   // Every clock it was given stays in force where its owner's clock reads past where it applies from,
@@ -212,7 +219,7 @@ export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I,
         on = legsOf(st.n === voice.stint ? voice : st, -Infinity, Infinity, movedBy(st, by));
         legs.set(st, on);
       }
-      along(stages, s, voice, on, a, b);
+      along(stages, s, voice, stop, on, a, b);
     }
   }
   return { voice, stages, above };
@@ -226,12 +233,12 @@ function along<I, O>(
   out: Stage<I, O>[],
   s: Stage<I, O>,
   voice: Voice<I, O>,
+  stopsAt: number,
   legs: readonly Leg[],
   a: number,
   b: number,
 ): void {
   const owner = voice.owner as Voice<I, O>;
-  const { stopsAt } = voice;
   if (stopsAt < Number.POSITIVE_INFINITY) {
     const on = legs.find((leg) => stopsAt < leg.to) ?? (legs[legs.length - 1] as Leg);
     const held = { ...straight(stopsAt, readLeg(on, stopsAt), 0, on.turn) };

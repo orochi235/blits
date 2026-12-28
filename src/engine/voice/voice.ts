@@ -184,6 +184,8 @@ export interface Ramp {
   restEmptied?: boolean;
   /** The arc part this fade first interrupted, before later clock changes. */
   arcPart?: 0 | 1 | 2;
+  /** Natural end of a plain owner retired by this fade, before it dropped its children. */
+  ownerEnd?: number;
   /** Begun as its passes ran out, not by the host or its placement; absent from an older store. */
   ran?: boolean;
   /** Begun while the mix slept: a ramp from the next sync's time takes its place. See `Waking`. */

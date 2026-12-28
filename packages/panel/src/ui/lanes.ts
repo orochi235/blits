@@ -8,8 +8,7 @@ export interface Span {
   marks: MarkInfo[];
   /**
    * Its start, or -Infinity where that lies before what was listed. A voice canceled before it
-   * began has its end here too, and one whose cancellation is still ahead starts after it ends:
-   * neither plays.
+   * began, or set to be, has its end here too: it never plays.
    */
   from: number;
   /** Its end, or Infinity where none is known: it loops for good, or ends past the cap. */

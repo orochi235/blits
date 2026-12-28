@@ -3,7 +3,7 @@ import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
 import { settleOutstanding } from '../history/tape/outstanding.js';
 import { forkStaggers } from '../history/tape/tape.js';
 import { arcFadePart, cutMoved, retireArc } from '../marks/arcs.js';
-import { markOf } from '../marks/marks.js';
+import { markOf, ownerEnd } from '../marks/marks.js';
 import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Left, type Parting, rampThen, type Subject } from '../subject/subject.js';
@@ -28,6 +28,7 @@ import {
   starts,
   turnedBack,
 } from '../time/owner.js';
+import { startOf } from '../time/place.js';
 import { leftAt, lingers, refit } from '../time/spans.js';
 import { stalled } from '../time/stalls.js';
 import { startedAt } from '../time/started.js';
@@ -41,6 +42,7 @@ import { changed, headOf, slotOf, unlink } from './records/chain.js';
 import { begin, unkey, unmeet } from './records/held.js';
 import { isRested } from './records/record.js';
 import { unreach } from './records/unreached.js';
+import { reservedDelay } from './stagger/delay.js';
 import type { Ramp, Voice } from './voice.js';
 
 /** Fades a voice, or one subject out of it. */
@@ -140,7 +142,17 @@ export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at:
   voice.parts?.delete(subject);
   if (voice.parts?.size === 0) voice.parts = null;
   voice.parted ??= new PartedSubjects();
-  voice.parted.set(subject, { at, seq: mix.transport.seq, early: beforeRead(mix), ramp });
+  const delay =
+    voice.subjects.get(subject)?.delay ??
+    voice.staggers?.next(subject) ??
+    reservedDelay(mix.transport, voice, subject);
+  voice.parted.set(subject, {
+    at,
+    seq: mix.transport.seq,
+    early: beforeRead(mix),
+    ramp,
+    ...(delay === undefined ? {} : { delay }),
+  });
   mix.parters.add(voice);
   letGo(mix, voice, subject);
   if (release) motion.release(subject, ...releasing(mix));
@@ -565,6 +577,15 @@ function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
 export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number): void {
   if (voice.holding === null) mix.lanes?.touch(voice);
   const motion = voice.motion;
+  const out = voice.out;
+  if (
+    voice.holding !== null &&
+    voice.fitting === null &&
+    voice.arc === null &&
+    out !== null &&
+    !out.ran
+  )
+    voice.out = { ...out, ownerEnd: ownerEnd(mix, voice, startOf(voice, true), true) ?? Infinity };
   if (voice.state !== 'done') mix.due.retired(voice);
   end(voice);
   if (motion !== undefined && mix.owner !== null) {

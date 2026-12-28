@@ -3,6 +3,7 @@ import type { Handle, Stretch, SubjectTiming, Timing, TimingOptions } from '../.
 import { asPlaced, type Placed } from '../history/tape/placed.js';
 import type { Mixer } from '../mix/mixer.js';
 import { exitBeforeTurn } from '../mix/turn-exit.js';
+import { absent } from '../subject/numbers.js';
 import { fadeMsFor, passesOf, spanOf } from '../time/clock.js';
 import { mixTime } from '../time/map.js';
 import { nowSoFar } from '../time/now.js';
@@ -10,6 +11,7 @@ import { nowSoFar } from '../time/now.js';
 import { outTarget, startOf } from '../time/place.js';
 import { VoiceHandle } from '../voice/handle.js';
 import { aimsAt } from '../voice/records/chain.js';
+import { sighted } from '../voice/records/everyone.js';
 import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
 import { partEnd } from './arcs.js';
@@ -30,7 +32,8 @@ import {
   stageAt,
   straight,
 } from './course.js';
-import { hostOf, markOf } from './marks.js';
+import { hostOf, markOf, ownerEnd } from './marks.js';
+import { reachOf, stampOf } from './stamp.js';
 
 /** `mix.timing`: see `Mix.timing`. */
 export function timingOf<I, O>(
@@ -85,14 +88,17 @@ function work<I, O>(
   const other = span !== voice.span;
   const endless = beginless(voice, span);
   const { own, by } = clockFor(voice, span, now);
-  const course = courseOf(voice, own, by);
+  const course = courseOf(voice, own, by, mix);
   const { stages } = course;
 
   const opens = opening(mix, course, now);
   // An owner that opens past its start, and stands still there, never marks that start.
   const marked = Number.isFinite(voice.start) ? startOf(voice, true) : Number.POSITIVE_INFINITY;
   const begun = Number.isFinite(marked) ? marked : opens;
-  const start = hostOf(mix, begun);
+  const reach = reachOf(live.mix);
+  const stamp = (at: number): number =>
+    reach === null ? hostOf(mix, at) : stampOf(live.mix, at, reach);
+  const start = stamp(begun);
   // One that has left plays at the rate it left at, whatever its clocks have done since.
   const left = voice.state === 'done';
   const pace = paceAt(
@@ -184,6 +190,7 @@ function work<I, O>(
   let enters = Number.POSITIVE_INFINITY;
   let leaves = Number.NEGATIVE_INFINITY;
   /** When what is being taken in shows last, and when a fade of its own takes it out. */
+  let fadesDuring = false;
   let shownTo = Number.NEGATIVE_INFINITY;
   let gone = Number.POSITIVE_INFINITY;
   let from = Number.POSITIVE_INFINITY;
@@ -191,14 +198,15 @@ function work<I, O>(
   const visit = (a: number, b: number): void => {
     const lo = a > least ? a : least;
     const hi = b < exit ? b : exit;
-    if (!(hi > lo)) return;
+    if (!(hi > lo) || stamp(lo) === Infinity) return;
     if (lo < from) from = lo;
     if (hi > to) to = hi;
     for (const [x, y] of shown) {
       const shownLo = lo > x ? lo : x;
       const shownHi = Math.min(hi, y, gone);
-      if (!(shownHi > shownLo)) continue;
+      if (!(shownHi > shownLo) || stamp(shownLo) === Infinity) continue;
       if (shownLo < enters) enters = shownLo;
+      if (shownLo <= fades && fades < shownHi) fadesDuring = true;
       if (shownHi > shownTo) shownTo = shownHi;
     }
   };
@@ -207,13 +215,14 @@ function work<I, O>(
    * as far as nothing else cuts it; one begun after, as over a frozen frame, fades no pass.
    */
   const count = (): void => {
-    if (fadesOn && fades < shownTo)
+    if (fadesOn && fadesDuring)
       for (const [x, y] of shown)
         if (x <= shownTo && y > shownTo) shownTo = Math.max(shownTo, Math.min(y, gone));
     if (shownTo > leaves) leaves = shownTo;
   };
   /** Takes in the passes of subjects `soon` to `late` into the voice, leaving theirs in `from` and `to`. */
   const take = (soonest: number, latest: number): void => {
+    fadesDuring = false;
     shownTo = Number.NEGATIVE_INFINITY;
     from = Number.POSITIVE_INFINITY;
     to = Number.NEGATIVE_INFINITY;
@@ -237,12 +246,46 @@ function work<I, O>(
 
   const subjects: SubjectTiming<I>[] = [];
   if (owns) {
-    visit(least, markOf(mix, voice, 'end', true) ?? Number.POSITIVE_INFINITY);
+    visit(least, ownerEnd(mix, voice, begun, true) ?? Number.POSITIVE_INFINITY);
     count();
     first = from;
     last = to;
-  } else if (met === undefined || met.length === 0) take(voice.soonest, voice.latest);
-  else
+  } else if (met === undefined) {
+    if (voice.parts === null && voice.parted === null) take(voice.soonest, voice.latest);
+    else {
+      const takeMet = (subject: I, delay: number): void => {
+        if (voice.parted?.has(subject)) return;
+        gone = partedAt(voice, subject);
+        take(delay, delay);
+      };
+      for (const [subject, record] of live.voice.subjects.valuesById())
+        if (record.reaches) takeMet(subject, record.delay);
+      const lanes = live.mix.lanes;
+      if (lanes !== null)
+        for (let slot = 0; slot < lanes.numbers.size; slot++) {
+          const subject = lanes.numbers.subject(slot);
+          if (subject === absent) continue;
+          if (live.voice.sharing && sighted(live.voice, slot)) takeMet(subject, 0);
+          else if (
+            (typeof subject === 'object' && subject !== null) ||
+            typeof subject === 'function'
+          ) {
+            const record = live.voice.subjects.get(subject);
+            if (record?.reaches) takeMet(subject, record.delay);
+          }
+        }
+      for (const subject of live.mix.unnumbered ?? []) {
+        const record = live.voice.subjects.get(subject);
+        if (record?.reaches) takeMet(subject, record.delay);
+      }
+      for (const [subject, departure] of voice.parted ?? []) {
+        const delay = departure.delay ?? voice.subjects.get(subject)?.delay;
+        if (delay === undefined) continue;
+        gone = departure.at;
+        take(delay, delay);
+      }
+    }
+  } else
     for (const { subject, delay } of met) {
       gone = partedAt(voice, subject);
       take(delay, delay);
@@ -250,18 +293,18 @@ function work<I, O>(
       subjects.push({
         subject,
         delay,
-        from: none ? start : hostOf(mix, from),
-        to: none ? start : hostOf(mix, to),
+        from: none ? start : stamp(from),
+        to: none ? start : stamp(to),
       });
     }
 
   const reached = met === undefined || met.length > 0;
   const shows: Stretch | undefined =
-    reached && leaves > enters ? { from: hostOf(mix, enters), to: hostOf(mix, leaves) } : undefined;
+    reached && leaves > enters ? { from: stamp(enters), to: stamp(leaves) } : undefined;
   const none = !(last > first);
   const plays: Stretch = none
     ? { from: start, to: start }
-    : { from: hostOf(mix, first), to: hostOf(mix, last) };
+    : { from: stamp(first), to: stamp(last) };
   const read = shows !== undefined ? enters : none ? begun : first;
   return {
     state: shows === undefined ? 'never' : 'shows',
@@ -295,14 +338,15 @@ function delaysOf<I, O>(
   let swept = false;
   for (const subject of asked) {
     const met = voice.subjects.get(subject);
-    const parted = voice.parted?.has(subject) === true;
+    const departure = voice.parted?.get(subject);
+    const parted = departure !== undefined;
     if (
       !(
         met?.reaches ?? (parted ? aimsAt(mix, voice, subject, -Infinity) : mix.aims(voice, subject))
       )
     )
       continue;
-    let delay = voice.sharing ? undefined : met?.delay;
+    let delay = departure?.delay ?? (voice.sharing ? undefined : met?.delay);
     if (delay === undefined) {
       delay = staggers ? delayAhead(mix, voice, subject, parted ? false : hold, swept) : 0;
       swept ||= !parted;

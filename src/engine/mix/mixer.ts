@@ -147,7 +147,7 @@ import type { Share } from '../voice/records/everyone.js';
 import { held, shownOf, sinceOf, unreachedOf } from '../voice/records/held.js';
 import { Steps } from '../voice/records/relink.js';
 import type { Staggers } from '../voice/stagger/staggers.js';
-import type { StraySubjects } from '../voice/stagger/stray-subjects.js';
+import { StraySubjects } from '../voice/stagger/stray-subjects.js';
 import { none, type Voice } from '../voice/voice.js';
 import type { Watching } from './debug/tap.js';
 import { gave, historyFor, register, unregister } from './debug/watch.js';
@@ -460,6 +460,13 @@ export class Mixer<I, O> implements Mix<I, O> {
    * head stale: see `changed` in `chain.ts`.
    */
   chains = new Store<I, Subject<unknown>>();
+  /** Weakly enumerates object subjects when the mix has no lane numbering. */
+  unnumbered: StraySubjects<I> | null = null;
+
+  numberUnlaned(subject: I): void {
+    this.unnumbered ??= new StraySubjects();
+    if (!this.unnumbered.has(subject)) this.unnumbered.add(subject);
+  }
   /** How many subjects `chains` holds a chain for. */
   chained = 0;
   /** The heads `relink` is linking now, innermost last, so a callback probing one gets it as it stands. */
@@ -882,6 +889,12 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   /** What a host call under way was answered before it changed anything; null outside one. */
   private reducedHeld: boolean | null = null;
+  private reducing = false;
+
+  /** The reduction a copy created during the host callback can safely read. */
+  get reductionInRead(): boolean | undefined {
+    return this.reducing ? this.reducedNow : undefined;
+  }
 
   /**
    * Whether motion is reduced: what the host answers now, and all through a move or a cue, what it
@@ -929,12 +942,17 @@ export class Mixer<I, O> implements Mix<I, O> {
   askReduced(): boolean {
     const r = this.opts.reduce;
     if (typeof r !== 'function') return r === true;
+    if (this.reducing) return this.reducedNow;
+    const held = this.holdReduced(this.reducedNow);
+    this.reducing = true;
     const apart = this.apart;
     if (this.readDepth === 0) this.apart = true;
     this.readDepth++;
     try {
       return r();
     } finally {
+      this.reducing = false;
+      this.freeReduced(held);
       this.apart = apart;
       this.endRead();
     }

@@ -331,3 +331,61 @@ describe('a window that is a timestamp `marks` gave, after a rebase', () => {
     expect(m.marks(middle, middle)).toHaveLength(1);
   });
 });
+
+it('visits complete marks on reads from a remap during index settlement', () => {
+  const m = mix<Part, Pose>(K);
+  let withinRead = false;
+  let nested: number[] | undefined;
+  let watch = false;
+  const owner = m.owns({
+    remap: {
+      window: [0, 1000],
+      length: 1000,
+      curve: (x) => {
+        if (watch && !withinRead && nested === undefined) {
+          withinRead = true;
+          try {
+            nested = m
+              .marks(0, 1000)
+              .flatMap((mark) =>
+                mark.mark === 'start' && mark.voice !== undefined ? [mark.voice] : [],
+              );
+          } finally {
+            withinRead = false;
+          }
+        }
+        return x;
+      },
+    },
+  });
+  const child = m.cue({ owner, patch: still, start: 100 });
+  m.sync(0);
+  watch = true;
+  m.marks(0, 1000);
+  expect(nested).toContain(child.id);
+  watch = false;
+  nested = undefined;
+  const next = m.cue({ owner, patch: still, start: 200 });
+  watch = true;
+  m.marks(0, 1000);
+  expect(nested).toContain(next.id);
+});
+
+it('updates sibling marks when a pending arc exit is canceled', () => {
+  const m = mix<Part, Pose>(K);
+  const arc = m.arc({
+    hold: 1000,
+    active: { patch: still, tags: ['active'] },
+    exit: { patch: still, duration: 400, tags: ['exit'] },
+  });
+  m.sync(0);
+  m.sync(100);
+  arc.fade({ at: 1100, over: 200 });
+  const [active] = m.voices('active');
+  const [exit] = m.voices('exit');
+  const end = () =>
+    listed(m, 0, 2000).find(([id, mark]) => id === active?.id && mark === 'end')?.[2];
+  expect(end()).toBe(1000);
+  exit?.fade({ over: 0 });
+  expect(end()).toBe(1300);
+});

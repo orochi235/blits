@@ -34,9 +34,10 @@ export function marksOf(e: Watched, backMs: number): MarkInfo[] {
 const playing = new Set<string>(['live', 'frozen', 'fading']);
 
 /**
- * The voices listed in `marks` that were canceled before they began. The engine lists an end and no
- * start for one, and a start before the window is missing from `marks` too, so this asks the mix for
- * every mark until its clock reaches `to`. Where history paged out hides those, none are told apart.
+ * The voices listed in `marks` that were canceled before they began, or are set to be. The engine
+ * lists an end and no start for one, and a start before the window is missing from `marks` too, so
+ * this asks the mix for every mark until its clock reaches `to`. Where history paged out hides those,
+ * none are told apart.
  */
 function unplayedOf({ mix }: Watched, marks: readonly MarkInfo[], to: number): Set<number> {
   const never = new Set<number>();

@@ -23,6 +23,12 @@ export class Store<K, V> {
   private oneKey: K | typeof none = none;
   private oneValue: V | undefined = undefined;
 
+  /** Enumerates records whose keys are held by value. */
+  *valuesById(): IterableIterator<[K, V]> {
+    if (this.oneKey !== none) yield [this.oneKey as K, this.oneValue as V];
+    yield* this.strong;
+  }
+
   get(key: K): V | undefined {
     if (isReference(key)) return this.weak.get(key);
     return same(this.oneKey, key) ? this.oneValue : this.strong.get(key);

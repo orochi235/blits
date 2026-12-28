@@ -161,7 +161,11 @@ describe('subjects', () => {
     const t = m.timing(h, { subjects: [0, 1, 2] });
     expect(t.subjects.map((s) => s.subject)).toEqual([1, 2]);
     expect(t).toMatchObject({ plays: { from: 100, to: 700 }, elapsed: 100 });
-    expect(m.timing(h, { subjects: [0] })).toMatchObject({ state: 'never', subjects: [] });
+    expect(m.timing(h, { subjects: [0] })).toMatchObject({
+      state: 'never',
+      subjects: [],
+      plays: { from: 0, to: 0 },
+    });
   });
 
   it.each([false, true])('are asked their stagger once, and play by it (history %s)', (history) => {
@@ -1212,4 +1216,138 @@ describe('the rate a child runs at under an owner with an eased remap', () => {
     }
     expect(h.state).toBe('done');
   });
+});
+
+it('does not extend a pass for a fade begun before it', () => {
+  const m = made();
+  const h = m.cue({ patch: on(), seek: -200 });
+  h.fade({ at: 100, over: 700 });
+  expect(m.timing(h).shows).toEqual({ from: 200, to: 600 });
+});
+
+it('keeps the delay a parted subject played by', () => {
+  const m = made();
+  let calls = 0;
+  const h = m.cue({ patch: on(), stagger: () => 100 * ++calls });
+  m.sync(0);
+  m.sync(150);
+  m.probe(0);
+  h.fade({ subject: 0, over: 0 });
+  expect(m.timing(h, { subjects: [0] }).shows).toEqual({ from: 100, to: 150 });
+  expect(calls).toBe(1);
+});
+
+it('cuts default timing at the fades of subjects it met', () => {
+  const m = made();
+  const h = m.cue({ patch: on(), stagger: (s) => s * 200 });
+  m.sync(0);
+  m.sync(250);
+  m.probe(0);
+  m.probe(1);
+  h.fade({ subject: 1, over: 50 });
+  expect(m.timing(h).shows).toEqual({ from: 0, to: 400 });
+  m.sync(300);
+  expect(m.timing(h).shows).toEqual({ from: 0, to: 400 });
+  h.fade({ subject: 0, over: 0 });
+  expect(m.timing(h).shows).toEqual({ from: 0, to: 300 });
+  expect(m.timing(h).plays).toEqual({ from: 0, to: 600 });
+});
+
+it('includes met object subjects in default timing with lanes disabled', () => {
+  const m = mix<{ delay: number }, Pose>({ x: sum() }, { lanes: false });
+  const a = { delay: 0 };
+  const b = { delay: 200 };
+  const h = m.cue({
+    patch: { form: 'fn', duration: 400, writes: ['x'], at: () => ({ x: 1 }) },
+    stagger: (s) => s.delay,
+  });
+  m.sync(0);
+  m.sync(250);
+  m.probe(a);
+  m.probe(b);
+  h.fade({ subject: b, over: 50 });
+  expect(m.timing(h).shows).toEqual({ from: 0, to: 400 });
+});
+
+it('omits a pass the paused mix has never reached', () => {
+  const m = made();
+  const h = m.cue({ patch: on(), seek: -100, subjects: [0] });
+  m.sync(0);
+  m.rate = 0;
+  expect(m.timing(h)).toMatchObject({
+    state: 'never',
+    shows: undefined,
+    plays: { from: 0, to: 0 },
+    subjects: [{ subject: 0, delay: 0, from: 0, to: 0 }],
+  });
+});
+
+it('dates pending starts and pass ends by the transport drive', () => {
+  const m = made({ history: { ms: 1000, tape: createHistory } });
+  const owner = m.owns({ start: 0 });
+  const active = m.cue({ patch: on(), owner, start: 0 });
+  const pending = m.cue({ patch: on(), owner, start: 300 });
+  m.sync(0);
+  m.sync(100);
+  const stamp = (h: Handle<number>, mark: string) =>
+    m.marks(-Infinity, Infinity).find((entry) => entry.voice === h.id && entry.mark === mark)
+      ?.timestamp;
+  m.rate = -1;
+  expect(stamp(pending, 'start')).toBeUndefined();
+  expect(m.timing(pending).state).toBe('waiting');
+  expect(stamp(active, 'end')).toBeUndefined();
+  expect(m.timing(active).plays?.to).toBe(Infinity);
+  m.rate = 1;
+  expect(m.timing(pending).plays?.from).toBe(stamp(pending, 'start'));
+  expect(m.timing(active).plays?.to).toBe(stamp(active, 'end'));
+});
+
+it('lets a reducer read marks on the mix it reduces', () => {
+  let m: ReturnType<typeof made>;
+  let h: Handle<number> | undefined;
+  const reduce = () => {
+    if (h !== undefined) {
+      expect(m.timing(h).state).toBe('shows');
+      expect(m.when(0)).toBe(0);
+      m.project(0);
+    }
+    return m.marks(0, 200).some((mark) => mark.name === 'still');
+  };
+  m = made({ reduce, history: { ms: 1000, tape: createHistory } });
+  m.sync(0);
+  expect(m.marks(0, 200)).toEqual([]);
+  h = m.cue({ patch: on(), name: 'still', fade: { in: 50 } });
+  expect(m.marks(0, 200)).toContainEqual(expect.objectContaining({ voice: h.id, mark: 'start' }));
+  m.sync(0);
+});
+
+it('omits a planned start when the voice will leave first', () => {
+  for (const arc of [false, true]) {
+    const m = made();
+    m.sync(0);
+    const h = arc
+      ? m.arc({ start: 500, hold: 300, active: { patch: on() } })
+      : m.cue({ patch: on(), start: 500 });
+    h.fade({ at: 400, over: 50 });
+    const starts = () =>
+      m.marks(0, 1000).filter((mark) => mark.voice === h.id && mark.mark === 'start');
+    expect(starts()).toEqual([]);
+    m.sync(420);
+    expect(starts()).toEqual([]);
+  }
+});
+
+it('reports an owner’s natural passes separately from its scheduled fade', () => {
+  const m = made();
+  const owner = m.owns({});
+  m.cue({ owner, patch: on() });
+  m.sync(0);
+  owner.fade({ at: 100, over: 50 });
+  for (const now of [0, 125, 150]) {
+    m.sync(now);
+    expect(m.timing(owner)).toMatchObject({
+      plays: { from: 0, to: 400 },
+      shows: { from: 0, to: 150 },
+    });
+  }
 });

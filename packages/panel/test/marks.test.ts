@@ -74,8 +74,8 @@ describe('a cue canceled before it begins', () => {
       const far = m.cue({ patch: still, start: 60_000, loop: true, name: 'far' });
       far.fade({ at: 5000, over: 0 });
       m.sync(1700);
-      // Its cancellation still ahead: it would start after it ends.
-      expect(spans(e, 1000).cut).toEqual([1900, 1850]);
+      // Its cancellation still ahead: it will never start, so the mix lists no start for it.
+      expect(spans(e, 1000).cut).toEqual([1850, 1850]);
       real.fade({ over: 100 });
       m.sync(1860);
       const after = {
@@ -117,7 +117,7 @@ describe('a cue canceled before it begins', () => {
     try {
       m.sync(0);
       m.cue({ patch: still, start: 100, loop: true, name: 'cut' }).fade({ at: 50, over: 0 });
-      expect(spans(e, 1000)).toEqual({ cut: [100, 50] });
+      expect(spans(e, 1000)).toEqual({ cut: [50, 50] });
       m.sync(60);
       expect(spans(e, 1000)).toEqual({});
     } finally {
