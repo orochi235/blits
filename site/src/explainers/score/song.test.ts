@@ -9,6 +9,7 @@ import {
   K,
   type Note,
   type Pose,
+  RING,
   type SongConfig,
   SUBJECTS,
   type Syllable,
@@ -127,6 +128,10 @@ describe('the score timeline', () => {
     } finally {
       p.close();
     }
+  });
+
+  it('leaves the hall time to ring out where the song is heard', () => {
+    expect(songMs({ ...c, sound: true }) - songMs({ ...c, sound: false })).toBe(RING - 1500);
   });
 
   it('changes the last cut with tempo and answer lag', () => {

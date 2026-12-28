@@ -8,7 +8,7 @@ import {
 } from '@weasel-js/audio';
 import type { Attached, VoiceDef } from '../kit/scene';
 import { type Singers, sing, type Voice } from './instrument';
-import { type Note, OUT, type Pose, type Syllable } from './song';
+import { type Note, OUT, type Pose, RING, type Syllable } from './song';
 
 export type { Singers } from './instrument';
 
@@ -185,7 +185,7 @@ export function choir(
       else if (bookers.length === 0 && e.state() === 'running') {
         const resumedAt = m.timestamp;
         bus.inserts.add(createDelayEffect(e.context, { time: 420, feedback: 0.25, mix: 0.18 }));
-        impulse ??= impulseResponse(e.context, 6, { decayDb: 60 });
+        impulse ??= impulseResponse(e.context, RING / 1000, { decayDb: 60 });
         bus.inserts.add(createReverbEffect(e.context, { impulse, mix: 0.65 }));
         bus.mute(false);
         resume();
