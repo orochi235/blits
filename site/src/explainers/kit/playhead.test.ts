@@ -241,10 +241,12 @@ describe('where an explainer run stands', () => {
     ['alone', false],
     ['with a ledger', true],
   ])('replays no rate a debugger wrote in an earlier lap, %s', (_, ledger) => {
-    const p = new Player(
+    const p = new Player<string, Pose, object>(
       {
         ...sceneWith(),
-        ...(ledger ? { ledger: { subject: (s) => s[0] as string, channels: ['x'] } } : {}),
+        ...(ledger
+          ? { ledger: { subject: (s: string[]) => s[0] as string, channels: ['x'] as const } }
+          : {}),
       },
       {},
       { name: 'playhead-lap-rate', duration: 400 },
