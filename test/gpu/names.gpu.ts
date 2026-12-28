@@ -33,10 +33,12 @@ const packed = packOf(
 );
 if (packed === undefined || !('runner' in packed))
   throw new Error('the sample shader has no runner');
-const sample = kernel([packed.runner], channels).code;
+// biome-ignore lint/suspicious/noExportsInTest: The authored shader unit tests use the same kernel fixture.
+export const sample = kernel([packed.runner], channels).code;
 
 /** Every name `sample` declares: functions, types, variables, parameters, and fields. */
-const NAMES = [
+// biome-ignore lint/suspicious/noExportsInTest: The authored shader unit tests check the same names.
+export const NAMES = [
   ...new Set(
     [
       ...sample.matchAll(/\b(?:fn|struct|alias|const|let|var(?:<[^>]*>)?)\s+(\w+)|\b(\w+)\s*:/g),
