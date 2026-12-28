@@ -232,3 +232,24 @@ test.each([
     expect(x + w).toBeLessThan(width);
   }
 });
+
+test.each([1, 25, 300])('level bars grow up from the baseline %i px tall', (height) => {
+  const rects: number[][] = [];
+  const ctx = { fillRect: (...rect: number[]) => rects.push(rect) };
+  draw(
+    ctx as unknown as CanvasRenderingContext2D,
+    100,
+    height,
+    Float64Array.of(0.25, 1),
+    new Float64Array(2),
+  );
+  const [back, low, strip, , high] = rects as [number, number, number, number][];
+  if (!back || !low || !strip || !high) throw new Error('expected two drawn fixtures');
+  expect(back[3]).toBeGreaterThan(0);
+  expect(low[3]).toBeCloseTo(back[3] / 4);
+  expect(low[1] + low[3]).toBeCloseTo(back[1] + back[3]);
+  expect(high[1]).toBeCloseTo(back[1]);
+  expect(back[1]).toBeGreaterThanOrEqual(0);
+  expect(strip[1]).toBeGreaterThanOrEqual(back[1] + back[3]);
+  expect(strip[1] + strip[3]).toBeLessThanOrEqual(height);
+});
