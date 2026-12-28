@@ -386,8 +386,8 @@ it('truncates lane names at whole graphemes', () => {
 
 it('shades and labels the side the mix is running toward', () => {
   for (const [backward, left, width, label] of [
-    [undefined, '250', '70', '1.4 s'],
-    [true, '0', '250', '5 s'],
+    [undefined, '250', '70', '1.40s'],
+    [true, '0', '250', '5.00s'],
   ] as const) {
     const host = parse(
       renderToStaticMarkup(
