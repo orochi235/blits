@@ -225,6 +225,7 @@
 
 .live .picker-controls input[type='range'] {
   flex: 1;
+  min-width: 0;
 }
 
 .live-stage:has(.picker) {
