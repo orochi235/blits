@@ -466,7 +466,8 @@ export class Player<I, O, C> {
     const m = this.main.mix;
     const k = this.k + 1;
     const t = k * FRAME;
-    if (Number.isNaN(m.now)) return this.advance(k, t + FRAME, Number.NaN, t);
+    // The first sync, at the frame's own time, so the mix's clock reads the explainer's.
+    if (Number.isNaN(m.now)) return this.advance(k, t, Number.NaN, t);
     const target = this.stand.lead + t;
     const at = m.when(target);
     // At a rate of 0 or below no sync gets there, and the frame is sought.
@@ -506,8 +507,8 @@ export class Player<I, O, C> {
     if (!held) this.scene.beforeSync?.(t, this.config);
     if (anchored) this.clock.rebase();
     this.clock.sync(timestamp);
-    // Still where it was at a rate above 0, the mix is there because the scene rebased.
-    const stood = m.now === was && (m.rate > 0 || ran === 'untaped');
+    // A scene that rebased has left the time out, and so has one still where it was at a rate above 0.
+    const stood = ran === 'untaped' || (m.now === was && m.rate > 0);
     if (target !== undefined && !held && !stood && this.end !== null && off(m.now, target))
       this.clock.seek(target);
     const now = m.now;
