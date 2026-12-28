@@ -1,7 +1,6 @@
 import { withVoice } from '@pg/blits/blend';
 import { type Group, MAX_VOICES, type Voice } from '@pg/blits/composition';
 import { withLevelMoves } from '@pg/blits/edit';
-import { FRAME } from '@pg/blits/frame';
 import { addGroup, deleteGroup, deleteVoice, setGroup } from '@pg/blits/groupEdits';
 import { placedAnnouncements } from '@pg/blits/placed';
 import type { SeekBy } from '@pg/blits/player';
@@ -268,7 +267,7 @@ export function App() {
                 liveAhead={player.liveAhead}
                 seekBy={seekBy}
                 onSeekBy={setSeekBy}
-                onStep={(n) => scrub(player.t + n * FRAME)}
+                onStep={(n) => scrub(player.stepTime(n))}
                 clock={player.clock}
                 over={over}
                 onOver={setOver}

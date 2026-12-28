@@ -27,7 +27,7 @@ export interface TransportProps {
   seekBy: SeekBy;
   onSeekBy(s: SeekBy): void;
   /** Moves the playhead by whole frames. */
-  onStep(frames: number): void;
+  onStep(frames: -1 | 1): void;
   /** The transport's clock and frame number, shown while a scrub back goes by `transport.seek`. */
   clock: { now: number; seq: number };
   /** In live mode, how long a rate change ramps and a mute fades, ms; undefined at once. */

@@ -2,6 +2,7 @@ import type { Doubt, Handle, Mix, Patch } from '@msb235/blits';
 import { type Built, close } from './compile';
 import type { Level } from './composition';
 import { EventLog } from './events';
+import { FRAME } from './frame';
 import { movedElsewhere } from './follow';
 import { COLOR_AXES, type Mixed } from './kit';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
@@ -157,6 +158,16 @@ export class Player {
     else if (!(this.seekBy === 'seek' && this.seekBack(t))) this.replay(this.ops, t);
     this.emit();
     return ok;
+  }
+
+  /** A frame step uses retained playback times going back and the current rate as a fallback. */
+  stepTime(direction: -1 | 1): number {
+    if (direction === -1) {
+      const previous = this.ops.findLast((op) => op.kind === 'sync' && op.now < this.t);
+      if (previous !== undefined && (previous.now > 0 || !this.ops.some((op) => op.kind === 'seek' && op.now < this.t)))
+        return previous.now;
+    }
+    return this.t + direction * FRAME * (this.rate || 1);
   }
 
   /** Corrects a final playback overshoot using retained history, without dropping live changes. */
