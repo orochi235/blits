@@ -41,10 +41,16 @@ const wave = keys<Swatch, Pose>(
   {},
 );
 
-/** The logo's hues on the swatches, each change sweeping across them as it does across the logo. */
+/**
+ * The logo's hues on the swatches, each change sweeping across them as it does across the logo. The
+ * row samples the logo's diagonal, so a change that crosses the logo from side to side and one that
+ * climbs it both run along the row.
+ */
 const tint = patch<Swatch, Pose>(
   CYCLE,
-  (phase, s) => ({ color: turned(hueAt(phase * CYCLE, s.i, 0, swatches.length, 1)) }),
+  (phase, s) => ({
+    color: turned(hueAt(phase * CYCLE, s.i, s.i, swatches.length, swatches.length)),
+  }),
   { writes: ['color'] },
 );
 

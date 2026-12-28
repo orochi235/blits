@@ -735,7 +735,9 @@ it.each([
           name: 'clock',
           color: 'v1',
           spec: {
-            patch: patch<string, Pose>(0, (_p, _s, { timestamp }) => ({ x: timestamp }), { writes: ['x'] }),
+            patch: patch<string, Pose>(0, (_p, _s, { timestamp }) => ({ x: timestamp }), {
+              writes: ['x'],
+            }),
           },
         },
       ],
