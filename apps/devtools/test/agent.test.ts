@@ -58,17 +58,19 @@ afterEach(() => {
 
 /**
  * Opens a port to the relay, as the worker's `chrome.tabs.connect` does: `say` sends text down it,
- * `acks` lists the tokens the agent answered on it, and `drop` closes it.
+ * `acks` lists the tokens the agent answered on it, `events` what it told, and `drop` closes it.
  */
 function connect() {
   const bye: (() => void)[] = [];
   const down: ((text: string) => void)[] = [];
   const acks: unknown[] = [];
+  const events: { kind: string; on?: boolean }[] = [];
   const port: RelayPort = {
     name: TAB_PORT,
     postMessage(text) {
-      const m = decode<{ ack?: unknown }>(text);
+      const m = decode<{ ack?: unknown; e?: { kind: string; on?: boolean } }>(text);
       if (m?.ack !== undefined) acks.push(m.ack);
+      if (m?.e !== undefined) events.push(m.e);
     },
     onMessage: { addListener: (fn) => down.push(fn) },
     onDisconnect: { addListener: (fn) => bye.push(fn) },
@@ -76,6 +78,7 @@ function connect() {
   for (const fn of connects) fn(port);
   return {
     acks,
+    events,
     say: (text: string) => {
       for (const fn of down) fn(text);
     },
@@ -127,6 +130,33 @@ describe("the page's agent", () => {
     const next = connect();
     expect(await answers(next, 'b')).toBe(false);
   });
+});
+
+it('takes commands from its own port only', async () => {
+  await relay();
+  await attach('a');
+  const first = connect();
+  expect(await answers(first, 'a')).toBe(true);
+  const arm = encode({ c: { kind: 'circles', on: true } });
+  const armed = () => second.events.some((e) => e.kind === 'circles' && e.on === true);
+  // Still queued in the window when the next agent starts.
+  first.say(arm);
+  tokens.push('b');
+  (g[KEY] as Slot).start('b');
+  const second = connect();
+  await settle();
+  await settle();
+  expect(armed()).toBe(false);
+  expect(await answers(second, 'b')).toBe(true);
+  second.events.length = 0;
+  first.say(arm);
+  await settle();
+  await settle();
+  expect(armed()).toBe(false);
+  second.say(arm);
+  await settle();
+  await settle();
+  expect(armed()).toBe(true);
 });
 
 it('leaves the newer agent running when an earlier start arrives late', async () => {

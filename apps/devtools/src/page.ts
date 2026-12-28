@@ -28,12 +28,17 @@ function start(token: string): boolean {
       `blits DevTools: page runs a newer blits (watch/${newer}, this extension reads watch/${WATCH}); rebuild the extension`,
     );
   const a = agent();
+  // The attach sends its token down the port it opened: that port is this agent's. It takes commands
+  // and a bye from no other, since the port of the agent it replaced can have either still queued.
+  let port: unknown = null;
+  const hello = encode({ token });
   const wire: Wire = {
     send: (text) => window.postMessage({ source: TAG, up: text }, '*'),
     listen(fn) {
       const on = (ev: MessageEvent<Data>) => {
-        if (ev.source === window && ev.data?.source === TAG && typeof ev.data.down === 'string')
-          fn(ev.data.down);
+        if (ev.source !== window || ev.data?.source !== TAG || port === null) return;
+        const { down } = ev.data;
+        if (ev.data.port === port && typeof down === 'string' && down !== hello) fn(down);
       };
       addEventListener('message', on);
       return () => removeEventListener('message', on);
@@ -46,12 +51,9 @@ function start(token: string): boolean {
     a.dispose();
     throw error;
   }
-  // The attach sends its token down the port it opened: that port is this agent's, and a bye ends
-  // it only for that port, since the port of the agent this one replaced can close after it starts.
-  let port: unknown = null;
   const own = (ev: MessageEvent<Data>) => {
     if (ev.source !== window || ev.data?.source !== TAG) return;
-    if (ev.data.down === encode({ token })) {
+    if (ev.data.down === hello) {
       port = ev.data.port;
       window.postMessage({ source: TAG, up: encode({ ack: token }) }, '*');
     } else if (ev.data.bye !== undefined && ev.data.bye === port) me.end();
