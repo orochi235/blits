@@ -254,12 +254,13 @@ Owner tags:
   through a push, a second retarget, a seek, a replay, paging, and an affine member of a `vec`. Closes when the test
   'scale overshot past 0 plays on as if nothing changed' (`test/values/geometry/motion-spaces.test.ts`) also passes
   with both scales overshooting.
-- **[agent] Page the capped step batches** (2026-12-27, scour `core.fold.step-sends` D10). A seek steps each subject through the batches it was read in, but `mix.stepBatches`
-  (`src/engine/fold/step-batches.ts`) is only in memory. A seek into paged history falls back to transport frames,
-  which are not the frames a subject read now and then was stepped in. Page each subject's rows with its record. This
-  reverses "The batch history stays in memory" under "Capped fixed steps on seek" in `docs/decisions.md`, so amend
-  that; a store written before keeps the fallback and its warning. Closes when a test with a `store` probes a capped
-  fixed-step subject on some frames only, seeks back past the memory window, and reads what play read.
+- **[agent] Page the capped step batches** (2026-12-27, scour `core.fold.step-sends` D10). A seek steps each subject
+  through the batches it was read in, but `mix.stepBatches` (`src/engine/fold/step-batches.ts`) is only in memory. A
+  seek into paged history falls back to transport frames, which are not the frames a subject read now and then was
+  stepped in. Page each subject's rows with its record. This reverses "The batch history stays in memory" under
+  "Capped fixed steps on seek" in `docs/decisions.md`, so amend that; a store written before keeps the fallback and
+  its warning. Closes when a test with a `store` probes a capped fixed-step subject on some frames only, seeks back
+  past the memory window, and reads what play read.
 - **[agent] Record the inputs under a weight, not the weight they make** (2026-12-27, scour
   `apps.playground.blits.expr` D53). With `history.inputs`, `base` (`src/engine/fold/weigh.ts`) records the whole
   output of a signal marked `input`, so a weight reading a level and an `around` ball replays the old ball, though the

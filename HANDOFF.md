@@ -17,33 +17,28 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-27, latest — a triage pass, started and not yet ruled
+## 2026-12-27, latest — a triage pass, half ruled
 
-**Mike asked** (2026-12-27, about 19:00): "let's do a triage pass". It was set aside for the skulkr dashboard, below. The number it
-moves is the defects `skulkr question ls` lists as awaiting a person. **No ruling has been recorded and no code here changed.**
+**Mike asked** (2026-12-27, about 19:00): "let's do a triage pass". The number it moves is the defects
+`skulkr question ls` lists as awaiting a person. The triage drain reads the unread defects by itself (`skulkr triage ls`),
+so this pass is only what it left for a person. Mike's rule for that, from 2026-12-22: "all questions should go through
+triage and only the ones that don't have obvious answers should be kept".
 
-The triage drain reads the unread defects by itself (`skulkr triage ls`), so this pass is only what it left for a person. Mike's
-rule for that, from 2026-12-22: "all questions should go through triage and only the ones that don't have obvious answers should be
-kept". `triage ls` goes on printing defects already ruled (`core.fling`, `apps.stress.scenarios.deck` D22); trust `question ls`.
+**Ruled by the agent, where a rule or a recorded decision settled it:** `filed` in `docs/TODO.md` for
+`apps.playground.blits.timing` (all 19, one entry), `core.geometry.turns` D19, `core.voice.gone.lives` D58,
+`core.fold.step-sends` D10, `apps.playground.blits.expr` D53, and `core.voice.records.chain` D23; `fix` for
+`ScoreLanes.module` D48. No engine or playground code changed.
 
-What follows is the session's reading, **not Mike's calls**. Rule with `skulkr-rule`, reading the cited code first.
-
-- **A rule or a recorded decision seems to settle these:**
-  - `apps.playground.blits.timing`, all 19: `filed`, as one entry. "A debugger asks the engine" settles the direction; triage wrote the entry.
-  - `core.geometry.turns` D19: `filed`. `docs/decisions.md` already says what a spring past 0 does.
-  - `core.voice.gone.lives` D58: `filed`, by widening the to-do "A horizon for a paged mix" to cover departures.
-  - `core.fold.contribution` D63: `filed`, paging the step log. It reverses "Capped fixed steps on seek", so amend that entry.
-  - `apps.playground.blits.expr` D53: `filed`, recording each input under a weight. Only that keeps both documented behaviors.
-  - `core.voice.records.chain` D23: `filed`, leaving how open.
-  - `ScoreLanes.module` D48: `fix`, with touch scrolling off on group bars only while Alt is held, which keeps the recorded exception.
-- **Mike's to decide** (a number, public API, or a call recorded on purpose); triage's options are in `skulkr question ls <area>`:
+**Mike's to decide** (a number, public API, or a call recorded on purpose), none answered yet; triage's options are in
+`skulkr question ls <area>`:
   - Numbers: `apps.playground.app.docs` D32 (smallest fixed step), `apps.stress.main` D63 (largest cue desk; triage suggests 10),
-    `core.gpu.webgpu` D65 (compilations in flight), `site.src.explainers.score` D28 (length of the reverb tail).
+    `core.gpu.webgpu` D65 (compilations in flight).
   - API and types: `apps.playground.blits.kit` D102 (`muted` on a voice), `core.types.patch` D87 and D93, `quarks` D32 (report each capped step).
-  - Behavior: `apps.playground.blits.composition` D145 (would reverse the timetable design he approved), `core.types.watch` D37,
-    `core.mix.move` D62, `core.motion.motions` D32, `panel.ui.Panel` D29, `site.src.live.examples.preview-picks` D65.
+  - Behavior: `apps.playground.blits.composition` D145 (would reverse the timetable design he approved),
+    `core.mix.move` D62, `core.motion.motions` D32, `panel.ui.Panel` D29, `site.src.live.examples.preview-picks` D65,
+    `site.src.components.ApiEntry` D42 (the reference page's `/` shortcut).
 
-**Next:** rule the first list, then put the second to Mike a few at a time, each with a recommendation.
+**Next:** put those to Mike a few at a time, each with a recommendation. `core.types.history` D56 has no triage reading yet.
 
 **The skulkr dashboard, done** (Mike, same day: "nothing on any tab has gotten an update in ~10m"; "use a separate websocket though. i don't
 want to be tied to vite"). Four tabs used up the browser's six connections. Each page now holds one websocket at `api/live`. It is merged
