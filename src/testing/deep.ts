@@ -221,19 +221,28 @@ const codeOf = (fn: object): object => standsFor.get(fn) ?? fn;
 /**
  * A copy of `v` to compare against later, made before anything can change it: dates, patterns,
  * maps, sets and typed arrays copied with their contents, each object with its prototype and every
- * own property as it is defined and shared and cyclic parts kept so. A function is stood for by
+ * own property as it is defined and shared and cyclic parts kept so, memory under several shared
+ * buffers among them. A function is stood for by
  * one with a copy of its data, as `callableData` gives it. With origins, subject identity can be
  * checked against the original.
  */
 export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
   const made = new Map<object, object>();
   const pending: { source: object; out: object; kind: string }[] = [];
+  const storageOf = storages();
   const copy = (x: unknown): unknown => {
     if (!reference(x)) return x;
     const was = made.get(x);
     if (was !== undefined) return was;
     const kind = brand(x);
-    const out = typeof x === 'function' ? () => {} : shellOf(x, kind, copy);
+    // Another wrapper on memory already copied becomes one more on the copy.
+    const storage = origins === undefined ? storageOf(x, kind) : x;
+    const out =
+      typeof x === 'function'
+        ? () => {}
+        : storage === x
+          ? shellOf(x, kind, copy)
+          : structuredClone(made.get(storage) as object);
     const proto = Object.getPrototypeOf(x);
     if (Object.getPrototypeOf(out) !== proto) Object.setPrototypeOf(out, proto);
     made.set(x, out);
@@ -272,7 +281,8 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
 /**
  * Whether `a` and `b` hold the same data: values compare as `Object.is` does, dates, patterns,
  * maps, sets and typed arrays by contents in order, other objects by prototype and every own
- * property, and where one holds an object in two places the other must too. A view compares by the
+ * property, and where one holds an object in two places the other must too, as it must memory held
+ * through two shared buffers. A view compares by the
  * bytes it views, wherever they lie in its buffer, unless the buffer is held some other way too or
  * carries properties of its own: then the buffers and the view's place in them must match. Either
  * way both buffers must be shared ones or neither. A function compares by the data it carries and
@@ -294,7 +304,12 @@ export function equal(
   // The buffers met so far only through views, whose other bytes are not compared.
   const viewed = new Set<object>();
   const views: [ArrayBufferView, ArrayBufferView][] = [];
-  // How many views each side has on a buffer, apart, since the two may look at one buffer.
+  // Which storage of one side is which of the other's.
+  const storedAB = new Map<object, object>();
+  const storedBA = new Map<object, object>();
+  const storageOfA = storages();
+  const storageOfB = storages();
+  // How many views each side has on a storage, apart, since the two may look at one buffer.
   const viewedA = new Map<object, number>();
   const viewedB = new Map<object, number>();
   const count = (viewed: Map<object, number>, buffer: object) =>
@@ -305,11 +320,13 @@ export function equal(
       for (const [v, w] of views.splice(0)) {
         const a = viewOf(v);
         const b = viewOf(w);
+        const from = storageOfA(a.buffer);
+        const to = storageOfB(b.buffer);
         if (
-          ab.has(a.buffer) ||
-          ba.has(b.buffer) ||
-          (viewedA.get(a.buffer) as number) > 1 ||
-          (viewedB.get(b.buffer) as number) > 1
+          storedAB.has(from) ||
+          storedBA.has(to) ||
+          (viewedA.get(from) as number) > 1 ||
+          (viewedB.get(to) as number) > 1
         ) {
           if (a.offset !== b.offset) return false;
           pending.push([a.buffer, b.buffer]);
@@ -354,6 +371,13 @@ export function equal(
       const a = capacity(x, shared);
       const b = capacity(y, shared);
       if (a.flexible !== b.flexible || a.max !== b.max) return false;
+      if (origins === undefined) {
+        const from = storageOfA(x, kind);
+        const to = storageOfB(y, kind);
+        if ((storedAB.get(from) ?? to) !== to || (storedBA.get(to) ?? from) !== from) return false;
+        storedAB.set(from, to);
+        storedBA.set(to, from);
+      }
       if (how === 'viewed') {
         if (detached(x) !== detached(y)) return false;
         viewed.add(x);
@@ -374,8 +398,8 @@ export function equal(
         if (a.offset !== b.offset) return false;
         pending.push([a.buffer, b.buffer]);
       } else {
-        count(viewedA, a.buffer);
-        count(viewedB, b.buffer);
+        count(viewedA, storageOfA(a.buffer));
+        count(viewedB, storageOfB(b.buffer));
         views.push([x, y]);
       }
     } else if (ArrayBuffer.isView(y)) return false;
@@ -618,6 +642,28 @@ function sameStorage(a: object, b: object): boolean {
     else if (undisturbed) unseen++;
   }
   return unseen <= followed;
+}
+
+/**
+ * Answers for each object of one graph the first met on its storage: itself, except for a shared
+ * buffer on the memory of one met before. Only a graph's second shared buffer is probed.
+ */
+function storages(): (x: object, kind?: string) => object {
+  const first = new Map<object, object>();
+  return (x, kind = brand(x)) => {
+    if (kind !== '[object SharedArrayBuffer]') return x;
+    let storage = first.get(x);
+    if (storage === undefined) {
+      storage = x;
+      for (const [met, of] of first)
+        if (met === of && sameStorage(met, x)) {
+          storage = met;
+          break;
+        }
+      first.set(x, storage);
+    }
+    return storage;
+  };
 }
 
 /**

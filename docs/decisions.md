@@ -216,6 +216,9 @@ DevTools extension's are in their READMEs.
   D50). Node's small Buffers share one pool, so comparing the whole buffer blamed a patch for a scratch Buffer of its
   own. Bytes no view covers are the subject's only where it holds the buffer itself. The cost is that a write past a
   view through `view.buffer` goes unseen.
+- **To `checkPatch`, a shared buffer is its memory, not its wrapper** (2026-12-28, the scour ruling, `core.deep` D47). Two
+  `structuredClone`s of one `SharedArrayBuffer` are two objects on the same bytes, so a clone that gives each its own memory
+  splits what the state shares. The checker finds them by writing a byte, so only a state with two or more is probed.
 - **Numbers are checked where they are given, not each frame** (2026-12-08, the agent's call on the
   owner's ask for stricter input over fuzzer fixes). A constructor or `cue` refuses an option its
   docs put out of range with a `RangeError`, `blits: <constructor> <option> must be <rule>, got

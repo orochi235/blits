@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkPatch` refuses a `clone` that splits memory the state holds through two `SharedArrayBuffer` objects, as two `structuredClone`s of
+  one give. A write through one no longer showed through the other.
+
 - `checkPatch` no longer reports a subject holding a small Node `Buffer` as changed when the patch makes a scratch `Buffer` of its own.
   The two share a pool, and the whole pool was compared. A subject that holds a view but not its buffer now answers for the bytes viewed.
 

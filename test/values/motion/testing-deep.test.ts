@@ -855,3 +855,38 @@ it('blames a patch for the bytes a subject views, not the rest of their pool', (
   ])
     expect(checkPatch(writing(at(4)), { subject })).toEqual([changed]);
 });
+
+it('refuses a clone that splits or joins memory held through two shared buffers', () => {
+  const unequal = 'clone() gives a state unequal to the one it was given';
+  const fresh = (from: SharedArrayBuffer) => {
+    const to = new SharedArrayBuffer(from.byteLength);
+    new Uint8Array(to).set(new Uint8Array(from));
+    return to;
+  };
+  type Pair = [SharedArrayBuffer, SharedArrayBuffer];
+  const aliased = (): Pair => {
+    const buffer = new SharedArrayBuffer(4);
+    return [buffer, structuredClone(buffer)];
+  };
+  const split = ([a, b]: Pair): Pair => [fresh(a), fresh(b)];
+  const joined = ([a]: Pair): Pair => {
+    const buffer = fresh(a);
+    return [buffer, structuredClone(buffer)];
+  };
+  const views = ([a, b]: Pair) => ({ a: new Uint8Array(a), b: new Uint8Array(b) });
+  const check = (state: () => Pair, clone: (pair: Pair) => Pair) => [
+    ...checkPatch(cloning(state, clone), { subject: {} }),
+    ...checkPatch(
+      cloning(
+        () => views(state()),
+        ({ a, b }) => views(clone([a.buffer, b.buffer])),
+      ),
+      { subject: {} },
+    ),
+  ];
+  expect(check(aliased, split)).toEqual([unequal, unequal]);
+  expect(check(aliased, joined)).toEqual([]);
+  const apart = (): Pair => [new SharedArrayBuffer(4), new SharedArrayBuffer(4)];
+  expect(check(apart, joined)).toEqual([unequal, unequal]);
+  expect(check(apart, split)).toEqual([]);
+});
