@@ -159,9 +159,6 @@ const namesOf = (scope: Scope) => ({
   },
 });
 
-/** Every name `compileExpr` binds for the code it compiles. */
-export const EXPR_NAMES: ReadonlySet<string> = new Set(Object.keys(namesOf(scopeOf([]))));
-
 export const compileExpr = <F extends (...args: never[]) => unknown>(
   expr: Expr,
   scope: Scope,

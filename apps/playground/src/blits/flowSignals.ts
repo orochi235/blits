@@ -9,68 +9,9 @@ import {
   unwrapped,
 } from './ast';
 import type { Expr, Level } from './composition';
-import { EXPR_NAMES } from './expr';
 import type { ChannelName } from './kit';
 import { clipLabel, levelParams } from './params';
 
-const GLOBALS = new Set([
-  'Array',
-  'ArrayBuffer',
-  'BigInt',
-  'BigInt64Array',
-  'BigUint64Array',
-  'Boolean',
-  'DataView',
-  'Date',
-  'Error',
-  'EvalError',
-  'Float16Array',
-  'Float32Array',
-  'Float64Array',
-  'Function',
-  'Infinity',
-  'Int8Array',
-  'Int16Array',
-  'Int32Array',
-  'Intl',
-  'JSON',
-  'Map',
-  'Math',
-  'NaN',
-  'Number',
-  'Object',
-  'Promise',
-  'Proxy',
-  'RangeError',
-  'ReferenceError',
-  'Reflect',
-  'RegExp',
-  'Set',
-  'SharedArrayBuffer',
-  'String',
-  'Symbol',
-  'SyntaxError',
-  'TypeError',
-  'URIError',
-  'Uint8Array',
-  'Uint8ClampedArray',
-  'Uint16Array',
-  'Uint32Array',
-  'WeakMap',
-  'WeakRef',
-  'WeakSet',
-  'decodeURI',
-  'decodeURIComponent',
-  'encodeURI',
-  'encodeURIComponent',
-  'globalThis',
-  'isFinite',
-  'isNaN',
-  'parseFloat',
-  'parseInt',
-  'structuredClone',
-  'undefined',
-]);
 const OPS = new Set(['input', 'gate', 'lag', 'around', 'peak', 'share', 'slew']);
 /** A voice's fields that act on what it plays, in the order the mix asks them: who, then when, then how much. */
 export const STEPS = ['target', 'stagger', 'weight'] as const;
@@ -234,18 +175,13 @@ export class Builder {
       kind: 'signal',
       label: clip(`${op}(${parts.join(', ')})`),
     });
-    // A copied call can read the same compiler bindings and globals, but no enclosing locals.
+    // A name nothing in the whole expression binds is the compiler's or a global, which a copy reads too.
     const fragment = code.slice(n.start, n.end);
     if (
       reusable &&
       (op !== 'around' || whole || (n.arguments as AstNode[]).every(stableArgument)) &&
       parseExpression(fragment) !== null &&
-      [...freeReferences(n)].every(
-        (x) =>
-          x.type === 'Identifier' &&
-          free.has(x) &&
-          (EXPR_NAMES.has(x.name as string) || GLOBALS.has(x.name as string)),
-      )
+      [...freeReferences(n)].every((x) => x.type === 'Identifier' && free.has(x))
     )
       this.code.set(id, fragment);
     for (const input of inputs) this.edge(input, id);
@@ -321,7 +257,11 @@ export class Builder {
         const free = freeReferences(parsed.root);
         const whole =
           !failed && this.signal(parsed.root, parsed.source, `${path}:0`, free, reusable, true);
-        if (whole) return whole;
+        if (whole) {
+          if (reusable && field === 'weight' && !this.code.has(whole))
+            this.code.set(whole, expr.code);
+          return whole;
+        }
         inputs = this.inputs(parsed.root, parsed.source, `${path}:e`, free, reusable);
       } catch {
         this.discard(path);

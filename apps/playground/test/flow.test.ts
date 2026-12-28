@@ -536,8 +536,24 @@ it('draws the level edge for a name made by concatenating string literals', () =
   expect(edges(c)).toContainEqual(['level:master gain', 'step:voice:v:weight', '']);
 });
 
-it('offers a signal using the browser structuredClone global', () => {
-  const code = 'gate(level("gain"), structuredClone({ on: 0.8, off: 0.2 }))';
+it.each([
+  'gate(level("gain"), structuredClone({ on: 0.8, off: 0.2 }))',
+  'gate(s => { console.debug(s.index); return 1; }, 0.5)',
+  'input(() => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1))',
+])('offers a signal that reads a global (%s)', (code) => {
+  expect(flowOf(comp([voice({ weight: { code } })])).code.get('sig:voice:v:weight:0')).toBe(code);
+});
+
+it('offers a global by a name of its own, but not one the expression binds', () => {
+  const sources = (code: string) =>
+    [...flowOf(comp([voice({ weight: { code } })])).code.keys()].filter((id) => id.startsWith('sig:'));
+  expect(sources('(s, set) => gate(() => console.now, 0.5)(s, set)')).toHaveLength(1);
+  expect(sources('((console) => gate(() => console.now, 0.5))({ now: 1 })')).toEqual([]);
+  expect(sources('((gain) => gate(() => gain, 0.5))(1)')).toEqual([]);
+});
+
+it('offers a whole weight drawn as a signal, whatever its fragments read', () => {
+  const code = 'gate(() => (this === undefined ? 1 : 0), 0.5)';
   expect(flowOf(comp([voice({ weight: { code } })])).code.get('sig:voice:v:weight:0')).toBe(code);
 });
 
