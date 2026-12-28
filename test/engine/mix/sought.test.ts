@@ -360,5 +360,8 @@ it.each([false, true])(
     expect(pose()).toBe(after);
     m.seek(100);
     expect(pose()).toBe(before);
+    h.seek(0);
+    m.sync(510);
+    expect(pose()).toBeCloseTo(0.25 + (110 % 7) * 1e-4, 10);
   },
 );

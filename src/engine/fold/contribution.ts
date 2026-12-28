@@ -246,15 +246,23 @@ export function contribution<I, O>(
         setting.dt = this.capped(now - held.since);
       }
       const tick = stepOf(this, voice);
-      const missed =
-        catchUpOf(this, voice) === 'frames' ? framesBetween(this, held.stepped, to) : none;
+      const frames = catchUpOf(this, voice) === 'frames';
       const interval = voice.spec.stepMs ?? this.opts.stepMs;
       if (tick !== undefined && sought) ahead(this, voice, subject, held, snaps, tick, to);
       if (sought) own(voice, held);
       if (tick === undefined && interval !== undefined && interval > 0 && sought)
         this.tick(voice, subject, held, interval, to, true);
+      const reducedBatch =
+        tick === undefined &&
+        interval !== undefined &&
+        interval > 0 &&
+        history !== undefined &&
+        !this.projecting
+          ? beginBatches(this, held)
+          : undefined;
+      const missed = frames ? framesBetween(this, held.stepped, to) : none;
       if (tick === undefined && missed.length > 0) {
-        stepMissed(this, voice, subject, held, missed);
+        stepMissed(this, voice, subject, held, missed, reducedBatch, interval);
         setting.dt = this.capped(to - held.stepped);
         held.steppedFrom = held.stepped;
       }
@@ -274,10 +282,6 @@ export function contribution<I, O>(
         const { seq } = this.transport;
         const outer = this.resends;
         this.resends = afresh || held.metSeq === seq ? seq : 0;
-        const batch =
-          interval !== undefined && interval > 0 && history !== undefined && !this.projecting
-            ? beginBatches(this, held)
-            : undefined;
         try {
           this.runStep(voice, subject, held, setting.dt);
         } finally {
@@ -287,7 +291,7 @@ export function contribution<I, O>(
         held.stepped = to;
         if (interval !== undefined && interval > 0) {
           held.ticks = Math.max(held.ticks, dueBy(held, interval, to));
-          if (batch !== undefined) noteBatch(this, batch, to, held.ticks, weight, true);
+          if (reducedBatch !== undefined) noteBatch(this, reducedBatch, to, held.ticks, weight, 1);
         }
       }
     } else if (sought) own(voice, held);
@@ -462,9 +466,7 @@ export function keyed<I, O>(
 }
 
 /** Converts to voice-clock units at the first departure and holds that conversion. */
-function delayedSlopes<I, O>(
-  voice: Voice<I, O>,
-): NonNullable<KeyLeaving['delayed']> {
+function delayedSlopes<I, O>(voice: Voice<I, O>): NonNullable<KeyLeaving['delayed']> {
   const cached: (DelayedSlope['speed'] | null | undefined)[] = [];
   return ({ at, elapsed, speed }, index) => {
     let value = cached[index];
@@ -495,6 +497,8 @@ function stepMissed<I, O>(
   subject: I,
   held: Subject<unknown>,
   missed: readonly number[],
+  reducedBatch: StepBatches | undefined,
+  interval: number | undefined,
 ): void {
   const setting = voice.setting;
   const { timestamp, elapsed, pass } = setting;
@@ -510,6 +514,11 @@ function stepMissed<I, O>(
       setting.defer(at, held.delay);
       mix.runStep(voice, subject, held, dt);
       held.stepped = at;
+      if (interval !== undefined && interval > 0) {
+        held.ticks = Math.max(held.ticks, dueBy(held, interval, at));
+        if (reducedBatch !== undefined)
+          noteBatch(mix, reducedBatch, at, held.ticks, setting.weight, 2);
+      }
     }
   } finally {
     setting.timestamp = timestamp;
@@ -708,7 +717,9 @@ export function tick<I, O>(
         const start = rows[row + Batch.First] as number;
         stamp = rows[row + Batch.At] as number;
         const seq = rows[row + Batch.Seq] as number;
-        reduced = rows[row + Batch.Reduced] === 1;
+        const mode = rows[row + Batch.Reduced];
+        reduced = mode !== 0;
+        if (mode === 2) stamp = start;
         setting.weight =
           start === 0 && !reduced ? frameWeight : (rows[row + Batch.Weight] as number);
         row += BATCH_WIDTH;

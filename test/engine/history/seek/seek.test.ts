@@ -1760,7 +1760,7 @@ it('restores one reduced callback in place of its fixed ticks', () => {
     dt === Infinity ? 100 : 1,
   );
   reduced = true;
-  m.sync(40);
+  m.sync(43);
   expect(count()).toBe(100);
   reduced = false;
   m.sync(50);

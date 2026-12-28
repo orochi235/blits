@@ -10,6 +10,7 @@ export enum Batch {
   First,
   Last,
   Weight,
+  /** Zero for fixed ticks, one for a reduced read, two for its catch-up frame. */
   Reduced,
 }
 
@@ -78,7 +79,7 @@ export function noteBatch<I, O>(
   first: number,
   last: number,
   weight: number,
-  reduced = false,
+  reduced: 0 | 1 | 2 = 0,
 ): void {
   log.weight = reduced || (log.weight !== undefined && log.weight !== weight) ? null : weight;
   const { rows } = log;
@@ -92,7 +93,7 @@ export function noteBatch<I, O>(
     rows[prev + Batch.Weight] === weight
   )
     rows[prev + Batch.Last] = last;
-  else rows.push(mix.seq, mix.sampled, first, last, weight, reduced ? 1 : 0);
+  else rows.push(mix.seq, mix.sampled, first, last, weight, reduced);
 }
 
 interface PackedGeneration {
