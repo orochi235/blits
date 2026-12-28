@@ -334,6 +334,13 @@ pre.api-sig {
   .page .api-rows td.api-row-doc {
     display: block;
   }
+  .api-row-name code,
+  .api-row-type code {
+    overflow-wrap: anywhere;
+  }
+  .api-row-name code {
+    white-space: normal;
+  }
   .api-row-type code {
     display: inline;
   }
