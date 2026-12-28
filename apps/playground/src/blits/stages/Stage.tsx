@@ -145,6 +145,7 @@ export function Stage({
   };
   const selected = picked === null ? undefined : subjects[picked];
   return (
+    // biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: the canvas implements its own keyboard navigation
     <canvas
       ref={canvas}
       className={s.stage}
