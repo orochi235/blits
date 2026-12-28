@@ -55,6 +55,7 @@ export function Stage({
   places = null,
 }: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const ink = useRef<CanvasRenderingContext2D | null>(null);
   const press = useRef<{ id: number; hit: number | null } | null>(null);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const pointCallback = useRef(onPoint);
@@ -126,9 +127,14 @@ export function Stage({
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
     if (pick) {
+      if (stage.kind === 'letters' && !ink.current) {
+        const sample = document.createElement('canvas');
+        sample.width = sample.height = 1;
+        ink.current = sample.getContext('2d', { willReadFrequently: true });
+      }
       press.current = {
         id: e.pointerId,
-        hit: pickAt(stage, subjects, x, y, r.width, r.height, places, columns),
+        hit: pickAt(stage, subjects, x, y, r.width, r.height, places, columns, ink.current),
       };
     }
     pointer.current = { x: e.clientX, y: e.clientY };

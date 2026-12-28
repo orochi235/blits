@@ -144,9 +144,11 @@ function paint(
   ctx.restore();
 }
 
+const notchDepth = (r: number) => Math.min(1, r);
+
 const dot: Shape = (ctx, r) => {
   if (!(r > 0)) return;
-  const tick = Math.min(1, r);
+  const tick = notchDepth(r);
   const edge = Math.asin(tick / r);
   // The notch is part of the dot's outline, so filling it leaves earlier marks intact.
   ctx.beginPath();
@@ -180,6 +182,11 @@ export function drawDots(
 
 const fontFor = (r: number) => `700 ${r * 1.8}px Georgia, serif`;
 
+function letter(ctx: CanvasRenderingContext2D, subject: Subject) {
+  ctx.direction = subject.rtl ? 'rtl' : 'ltr';
+  ctx.fillText(subject.char ?? '', 0, 0);
+}
+
 export function drawLetters(
   ctx: CanvasRenderingContext2D,
   subjects: readonly Subject[],
@@ -201,14 +208,13 @@ export function drawLetters(
   ctx.font = fontFor(base);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const letter: Shape = (c, r, i) => {
+  const shape: Shape = (c, r, i) => {
     if (r !== base) c.font = fontFor(r);
-    c.direction = subjects[i]?.rtl ? 'rtl' : 'ltr';
-    c.fillText(subjects[i]?.char ?? '', 0, 0);
+    letter(c, subjects[i] as Subject);
   };
   for (let i = 0; i < n; i++) {
     const p = placed(frame, subjects[i] as Subject, i, places);
-    paint(ctx, p, cols, i, i === picked, palette, letter, axes, under);
+    paint(ctx, p, cols, i, i === picked, palette, shape, axes, under);
   }
 }
 
@@ -225,19 +231,44 @@ export function pickAt(
   h: number,
   places: Float64Array | null = null,
   columns?: Columns,
+  ink?: CanvasRenderingContext2D | null,
 ): number | null {
   const grid = stage.kind === 'dots' ? stage : null;
   const frame = frameOf(grid, subjects.length, w, h);
   let best: number | null = null;
   let bestD = Number.POSITIVE_INFINITY;
+  let bestPaints = false;
   for (let i = subjects.length - 1; i >= 0; i--) {
-    const p = placed(frame, subjects[i] as Subject, i, places);
-    const d = Math.hypot(p.x - x, p.y - y);
+    const subject = subjects[i] as Subject;
+    const p = placed(frame, subject, i, places);
+    const dx = x - p.x;
+    const dy = y - p.y;
+    const d = Math.hypot(dx, dy);
     const radius = radiusOf(p.size, columns?.scale[i]);
-    if (radius > 0 && d <= radius && (columns?.opacity[i] ?? 1) > 0) return i;
-    if (d < bestD && d < p.size * 1.5) {
+    const paints = radius > 0 && (columns?.opacity[i] ?? 1) > 0 &&
+      (grid !== null || Boolean(subject.char?.trim()));
+    if (paints) {
+      const turn = ((columns?.turn[i] ?? 0) * Math.PI) / 180;
+      if (grid) {
+        const localX = dx * Math.cos(turn) + dy * Math.sin(turn);
+        const localY = dy * Math.cos(turn) - dx * Math.sin(turn);
+        if (d <= radius && (localX <= 0 || Math.abs(localY) >= notchDepth(radius))) return i;
+      } else if (ink) {
+        ink.setTransform(1, 0, 0, 1, 0, 0);
+        ink.clearRect(0, 0, 1, 1);
+        ink.translate(0.5 - dx, 0.5 - dy);
+        ink.rotate(turn);
+        ink.font = fontFor(radius);
+        ink.textAlign = 'center';
+        ink.textBaseline = 'middle';
+        letter(ink, subject);
+        if (ink.getImageData(0, 0, 1, 1).data[3]) return i;
+      }
+    }
+    if ((d < bestD || (d === bestD && paints && !bestPaints)) && d < p.size * 1.5) {
       bestD = d;
       best = i;
+      bestPaints = paints;
     }
   }
   return best;
