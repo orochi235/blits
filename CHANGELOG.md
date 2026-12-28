@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A mix made on a transport from inside a read of that transport's mixes throws.** A patch that made one on the transport it plays
+  on changed the transport's mixes and score partway through the read, where dropping a mix there already threw.
+
 - **`project(m.now)` reads what `probe` does, whatever left the transport in that frame.** After a mix, or one beside it, was
   dropped, it read the frame as history kept it, from before a `mute({ over: 0 })` made since. For a mix that a new call after a
   seek back took off with the branch it joined on, it threw that the mix is not on the transport.

@@ -156,7 +156,7 @@ import { book, laneHost } from './hosts.js';
 import { nextFrame } from './move.js';
 import { moved, place, plot, put } from './plot.js';
 import { probe, pull } from './probe.js';
-import { refuseInRead } from './refuse.js';
+import { refuseInAnyRead, refuseInRead } from './refuse.js';
 import { noteSent, sift } from './sent-frames.js';
 import { around } from './signals/around.js';
 import { blended, blendOf, laneRead, type RoleKey, shareKept } from './signals/blend.js';
@@ -1335,6 +1335,10 @@ export function made<I, O, H>(
   lanes: typeof Lanes | null,
   initialize?: (mix: Mixer<I, O>) => void,
 ): Mix<I, O, H> {
+  // Joining changes the transport's roster and score, as dropping a mix from it does. Asked here and
+  // not as a mix joins: a read makes copies, and a seek puts a mix back.
+  const on = opts.transport as Transport | undefined;
+  if (on !== undefined) refuseInAnyRead(on.members, 'make a mix on its transport');
   const { history, added } = historyFor(opts);
   const m = new Mixer<I, O>(kit, added ? { ...opts, history } : opts, lanes);
   initialize?.(m);

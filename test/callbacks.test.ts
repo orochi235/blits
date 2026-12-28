@@ -536,6 +536,33 @@ describe('a callback that throws', () => {
     expect(voices.map((h) => h.state)).toEqual(['fading', 'fading']);
   });
 
+  it('refuses a mix made on its own transport, and leaves the transport as it was', () => {
+    const t = transport({ history: { ms: 1000, tape, store: memoryStore() } });
+    const [p] = parts(1) as [Part];
+    const keyOf = (d: Part) => String(d.id);
+    let apart: Mix<Part, Pose> | undefined;
+    const m = mix<Part, Pose>(K(), { transport: t, keyOf, name: 'm' });
+    t.sync(0);
+    m.cue({
+      patch: patch<Part, Pose>(
+        400,
+        () => {
+          apart ??= mix<Part, Pose>(K());
+          mix<Part, Pose>(K(), { transport: t, keyOf, name: 'late' });
+          return { a: 1 };
+        },
+        { writes: ['a'] },
+      ),
+    });
+    t.sync(16);
+    for (const read of [() => m.probe(p), () => m.project(16).probe(p), () => m.project(50).probe(p)])
+      expect(read).toThrow(/cannot make a mix on its transport inside a patch/);
+    expect(apart).toBeDefined();
+    expect((t as unknown as Mixer<Part, Pose>['transport']).members).toHaveLength(1);
+    // The name the refused one asked for is still free.
+    expect(t.has(mix<Part, Pose>(K(), { transport: t, keyOf, name: 'late' }))).toBe(true);
+  });
+
   it('out of `reduce` in a cue leaves no voice behind', () => {
     let throws = false;
     const m = mix<Part, Pose>(K(), {
