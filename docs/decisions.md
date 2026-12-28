@@ -1174,3 +1174,20 @@ Mike, 2026-12-27. Each GPU side runs up to two pipeline compilations and keeps o
 ### Subject registration during a GPU fold
 
 A fold belongs to one subject registration. A host callback that replaces it abandons that fold and the next attempt uses the latest list and fields. Repeated replacement fails after a bounded number of attempts so the host can fix the callback and retry.
+
+### Held function-patch frames lend zero velocity
+
+A staggered subject before its first pass or after its last pass lends zero velocity while its edge frame is held. Without a freeze or remap, a patch that uses `setting.elapsed` can still compute a changing value beyond its span. Velocity reads follow the documented hold.
+
+### Paced paths carry eased travel past their ends
+
+A paced Bézier extends along its endpoint tangent by the remaining eased distance. Adding collinear handles to a paced line preserves its overshoot and undershoot.
+
+### A release callback reads the stretch that precedes its change
+
+While a motion is working out a change, a nested read can see earlier changes. The in-progress change and any queued changes after it wait until the callback returns.
+
+### Penner bounce fits preserve intermediate contacts
+
+Each bounce contact is a fixed breakpoint of the linear fit, with its exact phase and
+height. Error tolerance alone allowed the fitted bounce to miss the surface.

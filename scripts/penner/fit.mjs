@@ -6,7 +6,7 @@
 // Run: node scripts/penner/fit.mjs
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { penner } from './reference.mjs';
+import { contacts, penner } from './reference.mjs';
 
 const BEZIER_TOL = 0.003;
 const LINEAR_TOL = 0.001;
@@ -143,7 +143,7 @@ function fitBezier(f) {
   return { p, error: worst(f, bezierAt(...p)) };
 }
 
-function fitLinear(f) {
+function fitLinear(f, corners = []) {
   const round = (v) => Math.round(v * 1e6) / 1e6;
   const points = [[0, round(f(0))]];
   // The line from 0 strays by a jump there however short it is, so splitting it only makes it steeper.
@@ -162,12 +162,16 @@ function fitLinear(f) {
       split(a, worstAt, depth + 1);
       split(worstAt, b, depth + 1);
     } else {
-      const x = round(b);
+      const x = corners.includes(b) ? b : round(b);
       // A point next to a jump can round onto an endpoint. Keep the exact endpoint's value.
       if (x > 0 && (x < 1 || b === 1)) points.push([x, round(fb)]);
     }
   };
-  split(0, 1, 0);
+  let start = 0;
+  for (const end of [...corners, 1]) {
+    split(start, end, 0);
+    start = end;
+  }
   const g = (u) => {
     let i = 1;
     while (i < points.length - 1 && points[i][0] < u) i++;
@@ -189,7 +193,7 @@ for (const [name, f] of Object.entries(penner)) {
     rows.push(`${name.padEnd(17)} bezier ${b.error.toFixed(5)}`);
     continue;
   }
-  const l = fitLinear(f);
+  const l = fitLinear(f, contacts[name]);
   const [[x0, y0], [x1, y1]] = l.points;
   checkStart(name, f, (y1 - y0) / (x1 - x0));
   out.push(`  ${name}: { linear: [${l.points.map(([x, y]) => `[${y}, ${x}]`).join(', ')}] },`);

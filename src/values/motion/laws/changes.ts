@@ -8,6 +8,7 @@ import {
   dueBy,
   insertStretch,
   land,
+  releasing,
   retimedOf,
   stretchThen,
   wakeOrder,
@@ -146,6 +147,7 @@ export function peekStretch<I>(
     let k = 0;
     for (; k < due.length && (due[k] as Due).a >= seg.at; k++) {
       const { a, change } = due[k] as Due;
+      if (releasing.has(change)) return seg;
       seg = motions.applied(subject, seg, change, a);
     }
     // One landing before the stretch playing at `t` reshapes the run from there on.
@@ -292,12 +294,14 @@ export function applied<I>(
   remember = false,
 ): Segment {
   const landing = landings.take(this.n);
+  releasing.add(change);
   try {
     this.evaluateSegment(seg, at, landing.x, landing.v);
     const to = change.to ?? seg.to;
     const next = released(this, subject, change, at, seg.ms, to, landing, remember);
     return formed(this, seg, next, change);
   } finally {
+    releasing.delete(change);
     landings.give();
   }
 }
@@ -314,6 +318,7 @@ function appliedLatest<I>(
   // Read before the release, whose callbacks may change the run.
   const seg = motions.space?.form === undefined ? undefined : motions.latest(s);
   const landing = landings.take(n);
+  releasing.add(change);
   try {
     motions.evaluateLatest(s, at, landing.x, landing.v);
     const runs = motions.runs;
@@ -323,6 +328,7 @@ function appliedLatest<I>(
     const next = released(motions, subject, change, at, ms, to, landing, true);
     return seg === undefined ? next : formed(motions, seg, next, change);
   } finally {
+    releasing.delete(change);
     landings.give();
   }
 }
@@ -387,11 +393,12 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
   while (start < list.length) {
     const change = list[start] as Change;
     const a = change.at;
-    if (a === undefined || a > t) break;
+    if (a === undefined || a > t || releasing.has(change)) break;
     if (change.dozing === true) {
       start++;
       continue;
     }
+    const revision = this.revisions[s];
     const latest =
       this.older?.[s] === undefined || a >= (this.runs[this.base(s) + RunField.AT] as number);
     // Released before it leaves the queue, so a callback that throws leaves it waiting.
@@ -399,9 +406,19 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
       ? appliedLatest(this, subject, s, change, a)
       : this.applied(subject, this.playing(s, a), change, a, true);
     start = 0;
-    // A callback the release ran may have read this subject, which landed the change already.
-    if (!list.includes(change)) continue;
-    this.insert(s, seg);
+    // A nested sample may have landed an earlier change while the host supplied parameters.
+    if (this.revisions[s] !== revision || !list.includes(change)) continue;
+    let inserted: boolean;
+    releasing.add(change);
+    try {
+      inserted = this.insert(s, seg);
+    } finally {
+      releasing.delete(change);
+    }
+    if (!inserted) {
+      if (this.revisions[s] !== revision) continue;
+      break;
+    }
     // Or put a different change ahead of this one.
     const index = list.indexOf(change);
     if (index >= 0) list.splice(index, 1);
@@ -412,7 +429,7 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
   }
 }
 
-export function insert<I>(this: Motions<I>, s: number, seg: Segment): void {
+export function insert<I>(this: Motions<I>, s: number, seg: Segment): boolean {
   const list = this.older?.[s];
   const after = seg.at >= (this.runs[this.base(s) + RunField.AT] as number);
   // With nothing older kept and no horizon, `advance`'s prune would let the stretch this replaces
@@ -425,23 +442,29 @@ export function insert<I>(this: Motions<I>, s: number, seg: Segment): void {
     reading.horizon === Number.POSITIVE_INFINITY
   ) {
     this.write(s, seg);
-    return;
+    return true;
   }
   const now = this.latest(s);
   if (after && list !== undefined) {
     list.push(now);
     this.write(s, seg);
-    return;
+    return true;
   }
   // Do not replace the run or consume the queued change before every release succeeds.
+  const revision = this.revisions[s];
   const chain = [...(list ?? []), now];
-  insertStretch(
-    this,
-    this.numbers.subject(s),
-    chain,
-    seg,
-    !this.alone || reading.horizon !== Number.POSITIVE_INFINITY,
-  );
+  if (
+    !insertStretch(
+      this,
+      this.numbers.subject(s),
+      chain,
+      seg,
+      !this.alone || reading.horizon !== Number.POSITIVE_INFINITY,
+      true,
+    ) ||
+    this.revisions[s] !== revision
+  )
+    return false;
   const last = chain.pop() as Segment;
   if (chain.length > 0) {
     this.older ??= [];
@@ -452,4 +475,6 @@ export function insert<I>(this: Motions<I>, s: number, seg: Segment): void {
     this.flag(s, OLDER, false);
   }
   if (last !== now) this.write(s, last);
+  else this.revisions[s] = (revision ?? 0) + 1;
+  return true;
 }

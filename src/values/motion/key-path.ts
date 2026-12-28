@@ -35,6 +35,8 @@ interface Span {
   /** Its length so far at each of `SAMPLES + 1` evenly spaced parameters; null where it runs straight. */
   lengths: Float64Array | null;
   len: number;
+  start?: Float64Array;
+  end?: Float64Array;
 }
 
 /** A vector track's stops as a path, built once at `keys()`. */
@@ -158,7 +160,30 @@ function curved(
     lengths[i] = (lengths[i - 1] as number) + distance(prev, at);
     prev = Float64Array.from(at);
   }
-  return { c1, c2, lengths, len: lengths[SAMPLES] as number };
+  return {
+    c1,
+    c2,
+    lengths,
+    len: lengths[SAMPLES] as number,
+    start: unitToward(a, c1, c2, b),
+    end: unitToward(b, c2, c1, a, -1),
+  };
+}
+
+/** The normalized direction of the first noncoincident control point. */
+function unitToward(
+  at: ArrayLike<number>,
+  first: ArrayLike<number>,
+  second: ArrayLike<number>,
+  last: ArrayLike<number>,
+  sign = 1,
+): Float64Array {
+  for (const point of [first, second, last]) {
+    const length = distance(at, point);
+    if (length > 0)
+      return Float64Array.from(at, (x, i) => (sign * ((point[i] as number) - x)) / length);
+  }
+  return new Float64Array(at.length);
 }
 
 /** The cubic Bézier from `a` through `c1`, `c2` to `b` at parameter `t`, into `out`. */
@@ -219,7 +244,14 @@ export function alongSpan(
     return out;
   }
   const t = path.pace === undefined ? eased : paramAt(span.lengths, eased * span.len);
-  cubic(a, span.c1, span.c2, b, t, out);
+  if (path.pace !== undefined && (eased < 0 || eased > 1)) {
+    const start = eased < 0;
+    const edge = start ? a : b;
+    const direction = (start ? span.start : span.end) as Float64Array;
+    const extra = (start ? eased : eased - 1) * span.len;
+    for (let i = 0; i < out.length; i++)
+      out[i] = (edge[i] as number) + (direction[i] as number) * extra;
+  } else cubic(a, span.c1, span.c2, b, t, out);
   return out;
 }
 

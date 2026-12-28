@@ -99,6 +99,30 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - History replays cues made by a pull iterator before sampling its rows.
 - A new placement refreshes spatial finders immediately, including on a paused mix.
 - Retired motion handles can read retained samples at explicit times for subjects their voices reached.
+- Penner bounce easings reach their intermediate contacts exactly.
+
+- A retarget released during a nested sample starts from the updated predecessor, including when rebuilding retained history.
+
+- CPU and GPU waves take their scheduled jump even when the computed cycle is rounded just short of it.
+
+- Backward velocity reads sample the entering side of a remap jump or loop seam, including the callback state and the rotation used for quaternion velocity.
+
+- Reading a motion from its retarget callback no longer recursively releases the same retarget.
+
+- After a seek, landsIn accounts for retained changes that playback has yet to reach.
+
+- An unread spring rewound into its stagger keeps its handle from reporting that it has landed.
+
+- Landing queries recognize stationary tweens and final linear plateaus, and agree with the sampled step at rounded boundaries.
+
+- Paced Bézier paths extend along their endpoint tangents when the easing overshoots or undershoots.
+
+- Current-frame velocity reads include subjects held at their start during reverse playback.
+
+- Velocity reads use pass zero before a frozen start and give zero after a staggered subject finishes its passes.
+
+- Sibling waves inheriting options from an unplayed patch each take their own snapshot.
+
 - GPU keys use the voice clock for stops and easing jumps, and leave continuous segments on the CPU when f32 would change their values beyond tolerance.
 
 - GPU angle keys use CPU folding when a held easing level rounds across the half-turn cut.

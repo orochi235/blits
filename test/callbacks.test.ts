@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import { slew } from '../src/engine/mix/signals/follow.js';
+import { reading } from '../src/engine/mix/signals/reading.js';
 import { transport } from '../src/engine/time/transport/transport.js';
 import type { Voice } from '../src/engine/voice/voice.js';
+import { setting } from '../src/testing.js';
 import type { Easing, Mix, MixOptions } from '../src/types.js';
 import { glide, motionOf, spring, tween } from '../src/values/motion/motion.js';
 import { keys, patch } from '../src/values/motion/patch.js';
@@ -769,6 +771,69 @@ describe('a callback inside a read', () => {
       expect(heard).toEqual([]);
     });
 });
+
+it('reads the predecessor from a retarget’s own duration callback', () => {
+  const subject = {};
+  let measuring = false;
+  let measured: number[] = [];
+  const p = tween<object, { x: number }>('x', {
+    from: 0,
+    to: 100,
+    ease: 'linear',
+    ms: () => {
+      if (measuring) measured = [90, 100, 110].map((at) => p.read(subject, at)?.value as number);
+      return 1000;
+    },
+  });
+  const m = mix<object, { x: number }>(kit({ x: sum() }));
+  m.sync(0);
+  m.cue({ patch: p });
+  m.probe(subject);
+  measuring = true;
+  p.to(subject, 200, 100);
+  p.to(subject, 300, 105);
+  expect(p.read(subject, 100)?.value).toBeCloseTo(10);
+  expect(measured).toEqual([9, 10, 11]);
+  m.sync(100);
+  expect(m.probe(subject).x).toBeCloseTo(10);
+  expect(measured).toEqual([9, 10, 11]);
+});
+
+it.each([false, true])(
+  'releases a retarget again after a nested sample commits its predecessor (older: %s)',
+  (older) => {
+    const subject = {};
+    let armed = false;
+    const sample = (elapsed: number) => p.at(0, subject, setting({ elapsed })).x;
+    const p = tween<object, { x: number }>('x', {
+      from: 0,
+      to: 100,
+      ease: 'linear',
+      ms: () => {
+        if (armed) {
+          armed = false;
+          p.set(subject, 50, 100);
+          expect(sample(150)).toBeCloseTo(52.5);
+        }
+        return 1000;
+      },
+    });
+    const horizon = reading.horizon;
+    if (older) reading.horizon = Number.NEGATIVE_INFINITY;
+    try {
+      sample(0);
+      if (older) {
+        p.to(subject, 150, 300);
+        sample(300);
+      }
+      p.to(subject, 200, 200);
+      armed = true;
+      expect(sample(200)).toBeCloseTo(55);
+    } finally {
+      reading.horizon = horizon;
+    }
+  },
+);
 
 describe('an easing asked by a motion patch’s own read', () => {
   it.each(['cue', 'seek', 'rate', 'to'])('may not change a mix that plays it: %s', (call) => {

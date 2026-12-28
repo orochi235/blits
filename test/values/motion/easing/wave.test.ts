@@ -289,6 +289,19 @@ it('reads a copy’s options once for each copy, when it is first cued or called
   expect(read(later, 0).x).toBe(5);
 });
 
+it('takes separate snapshots for sibling waves that inherit unplayed options', () => {
+  const parent = {
+    ...wave<unknown, Bob>(1000, { depth: { x: 1 } }),
+    wave: { shape: 'square' as const, depth: { x: 2 } },
+  };
+  const first = Object.assign(Object.create(parent), { duration: 200 });
+  const second = Object.assign(Object.create(parent), { duration: 300 });
+  expect(read(first, 0).x).toBe(2);
+  parent.wave.depth.x = 5;
+  expect(read(second, 0).x).toBe(5);
+  expect(read(first, 0).x).toBe(2);
+});
+
 it('reads its options by name, a class’s getters too, for `wave` and for a copy alike', () => {
   class Options {
     depth = { x: 2 };
@@ -322,6 +335,17 @@ it('refuses a kit channel its map only inherits, for `wave` and for a copy alike
   const copy = { ...wave<unknown, { x: number }>(1000, { depth: { x: 1 } }), wave: options };
   expect(() => mix<unknown, { x: number }>(kit({ x: pulse })).cue({ patch: copy })).toThrow(says);
   expect(() => copy.at(0, {}, undefined as never)).toThrow(says);
+});
+
+it.each(['square', 'saw'] as const)('takes the scheduled %s jump in either direction', (shape) => {
+  for (const start of [0.1, 0.3, 0.7, 0.9]) {
+    for (const cycles of [-7, -1, 1, 7]) {
+      for (const midpoint of [-1.5, -0.5, 0.5, 1.5]) {
+        const p = wave<unknown, Bob>(1000, { shape, cycles, phase: start, depth: { x: 2 } });
+        expect(read(p, (midpoint - start) / cycles).x).toBe(-2);
+      }
+    }
+  }
 });
 
 it('turns a backward square at its midpoint, where the GPU turns it', () => {

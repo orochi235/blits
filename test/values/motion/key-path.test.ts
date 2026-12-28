@@ -29,6 +29,19 @@ describe('keys traveling a path', () => {
     expect(at(1)).toEqual([0, 100]);
   });
 
+  it.each(['stop', 'path'] as const)(
+    'extends paced curves along their endpoint tangents under %s pacing',
+    (pace) => {
+      const line = [
+        { at: 0, delta: { p: [0, 0] }, handles: { p: { out: [30, 0] } } },
+        { at: 1, delta: { p: [100, 0] }, handles: { p: { in: [-30, 0] } } },
+      ];
+      const opts = { pace, ease: { linear: [0, -0.2, 1.2, 1] } };
+      expect(evalKeys<Pose>(line, ['p'], 1 / 3, 1000, opts).p).toEqual([-20, 0]);
+      expect(evalKeys<Pose>(line, ['p'], 2 / 3, 1000, opts).p).toEqual([120, 0]);
+    },
+  );
+
   it('runs straight where a segment has no handles', () => {
     const line = evalKeys<Pose>(
       [

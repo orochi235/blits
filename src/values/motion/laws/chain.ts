@@ -2,6 +2,9 @@ import type { absent } from '../../../engine/subject/numbers.js';
 import type { Motions } from '../motions.js';
 import type { Change, Segment } from './stretch.js';
 
+/** Changes whose callbacks are working out the stretch they release. */
+export const releasing = new WeakSet<Change>();
+
 /** Inserts a stretch and releases the stretches after it from their new predecessors. */
 export function insertStretch<I>(
   motions: Motions<I>,
@@ -9,7 +12,8 @@ export function insertStretch<I>(
   chain: Segment[],
   segment: Segment,
   remember = false,
-): void {
+  committing = false,
+): boolean {
   // The initial pose stands outside the editable timeline and supplies its first predecessor.
   const first = chain[0]?.change === undefined ? 1 : 0;
   let i = chain.length;
@@ -19,9 +23,15 @@ export function insertStretch<I>(
   for (let j = i + 1; j < chain.length; j++) {
     const was = chain[j] as Segment;
     if (was.change === undefined) continue;
+    if (releasing.has(was.change)) {
+      if (committing) return false;
+      chain.length = j;
+      break;
+    }
     const next = motions.applied(subject, chain[j - 1] as Segment, was.change, was.at);
     chain[j] = by === undefined ? next : { ...next, prior: { by, segment: was } };
   }
+  return true;
 }
 
 /** Selects the version of a stretch that a frame could have seen. */
@@ -105,6 +115,7 @@ export function land<I>(
 ): Segment {
   for (let k = from; k < due.length; k++) {
     const { a, change } = due[k] as Due;
+    if (releasing.has(change)) break;
     const seg = motions.applied(subject, playingIn(chain, a), change, a);
     insertStretch(motions, subject, chain, seg);
   }

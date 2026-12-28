@@ -128,10 +128,12 @@ export function pointsOf(c: Curve): readonly number[] | undefined {
   return piecewise.get(c);
 }
 
-/** The first progress at which a stepped easing has reached its final plateau. */
+const plateaus = shared<Curve, number>('curve-plateau@1');
+
+/** The first progress at which an easing stays at 1 through the end of a tween. */
 export function lastStepOf(c: Curve | undefined): number {
   const data = c === undefined ? undefined : packed.get(c);
-  if (data?.[0] !== CURVES.steps) return 1;
+  if (data?.[0] !== CURVES.steps) return c === undefined ? 1 : (plateaus.get(c) ?? 1);
   const n = data[1] as number;
   return (n + (data[3] as number) - (data[2] as number)) / n;
 }
@@ -183,6 +185,25 @@ const SPAN = 1e-4;
 
 /** The nearest a curve known only as a function is read, looking for a corner or a jump. */
 const NEAREST = 1e-10;
+
+/** A curve's value on the side below `u`, at a jump, or its ordinary value elsewhere. */
+export function valueBelow(c: Curve, u: number): number {
+  const data = packed.get(c);
+  if (data?.[0] === CURVES.points) {
+    const from = data[1] as number;
+    const end = from + 2 * (data[2] as number);
+    for (let i = from; i < end; i += 2) {
+      const at = data[i] as number;
+      if (at === u) return data[i + 1] as number;
+      if (at > u) break;
+    }
+  } else if (data?.[0] === CURVES.steps && u > 0) {
+    const n = data[1] as number;
+    const k = Math.round(u * n);
+    if (k / n === u) return (k - 1 + (data[2] as number)) / (n + (data[3] as number));
+  }
+  return c(u);
+}
 
 /**
  * A curve's slope at `u` of 0..1, on the side it runs on to: above `u`, or below with `back`, and at
@@ -409,6 +430,12 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
   for (let i = 0; i < n; i++) points.push(xs[i] as number, ys[i] as number);
   packed.set(made, [CURVES.points, CURVE_WIDTH, n, 0, 0, ...points]);
   piecewise.set(made, xs);
+  if (ys[n - 1] === 1) {
+    let first = n - 1;
+    while (first > 0 && ys[first - 1] === 1) first--;
+    if (first < n - 1 || xs[first] === xs[first - 1] || xs[n - 1] === 1)
+      plateaus.set(made, xs[first] as number);
+  }
   const initial = made(0);
   starts.set(
     made,

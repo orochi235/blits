@@ -5,6 +5,7 @@ import { standingAt } from '../../../../src/engine/history/tape/project.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
 import type { Easing, Handle, Mix, Patch } from '../../../../src/index.js';
+import { quat } from '../../../../src/values/geometry/rotation.js';
 import { readOf } from '../../../../src/values/motion/easing/velocity.js';
 import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
@@ -646,19 +647,19 @@ it('keeps the value read apart from a velocity written into the same array', () 
   expect(h.read(a)).toEqual({ value: [3, 4], velocity: [1, 2] });
 });
 
-it('lends none from a remapped subject past its passes, while a later one plays on', () => {
+it.each([undefined, {}])('lends none from a subject past its passes with remap %j', (remap) => {
   const m = mix<Part, Pose>(K);
   const a = { id: 'a' };
   const b = { id: 'b' };
   const h = m.cue({
-    patch: patch<Part, Pose>(1000, (_u, _s, { elapsed }) => ({ x: elapsed }), {
+    patch: patch<Part, Pose>(1000, (u) => ({ x: 1000 * u }), {
       writes: ['x'],
       velocity: () => ({ x: 1000 }),
     }),
     subjects: [a, b],
     stagger: (s) => (s === a ? 0 : 500),
     tags: ['k'],
-    remap: {},
+    ...(remap === undefined ? {} : { remap }),
   });
   frame(m, 0, a, b);
   frame(m, 1100, a, b);
@@ -881,6 +882,7 @@ describe('a function patch at an edge its clock runs back from', () => {
     h.read(a);
     expect(seen).toEqual([
       ['at', 0.2, 2, 20],
+      ['at', 0.6, 1, 60],
       ['velocity', 0.6, 1, 60],
     ]);
   });
@@ -900,7 +902,91 @@ describe('a function patch at an edge its clock runs back from', () => {
     frame(m, 300, a, b);
     expect(h.read(a)).toEqual({ value: 0, velocity: 0 });
     expect(h.read(b)?.velocity).toBe(100);
+    frame(m, 301, a, b);
+    expect(h.read(a)).toEqual({ value: 0, velocity: 0 });
   });
+});
+
+it('prepares the entering pass’s keep entries at a backward loop seam', () => {
+  const key = {};
+  const subject = { id: 'seam' };
+  const m = mix<Part, Pose>(K);
+  const moving = patch<Part, Pose>(
+    1000,
+    (u, _s, { keep }) => {
+      keep(key, () => ({ rate: 0 })).rate = 200 * u;
+      return { x: 100 * u * u };
+    },
+    {
+      writes: ['x'],
+      velocity: (_u, _s, { keep }) => ({ x: keep(key, () => ({ rate: 0 })).rate }),
+    },
+  );
+  m.sync(0);
+  const h = m.cue({ patch: moving, loop: true, rate: -1, seek: 1000 });
+  m.probe(subject);
+  expect(h.read(subject)).toEqual({ value: 0, velocity: 200 });
+});
+
+it('expresses the entering quaternion velocity at the rotation shown at a backward seam', () => {
+  type Rotation = { q: number[] };
+  const m = mix<Part, Rotation>(kit<Rotation>({ q: quat() as never }));
+  const subject = { id: 'spin' };
+  const halfTurn = Math.PI / 2;
+  const moving = patch<Part, Rotation>(
+    1000,
+    (u) => ({
+      q: [Math.sin(halfTurn * u), 0, 0, Math.cos(halfTurn * u)],
+    }),
+    {
+      writes: ['q'],
+      velocity: (u) => ({
+        q: [halfTurn * Math.cos(halfTurn * u), 0, 0, -halfTurn * Math.sin(halfTurn * u)],
+      }),
+    },
+  );
+  m.sync(0);
+  const h = m.cue({ patch: moving, loop: true, rate: -1, seek: 1000, tags: ['spin'] });
+  m.probe(subject);
+  const reading = h.read(subject);
+  expect(reading?.value).toEqual([0, 0, 0, 1]);
+  expect((reading?.velocity as number[] | undefined)?.[0]).toBeCloseTo(halfTurn);
+  const rate = m.velocity(subject, { channel: 'q', tag: 'spin' }) as number[];
+  expect(rate[0]).toBeCloseTo(-halfTurn);
+});
+
+it('reads the velocity of the side a backward remap enters at a jump', () => {
+  const m = mix<Part, Pose>(K);
+  const subject = { id: 'jump' };
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, (u) => ({ x: 100 * u * u }), {
+      writes: ['x'],
+      velocity: (u) => ({ x: 200 * u }),
+    }),
+    rate: -1,
+    seek: 500,
+    remap: { curve: { linear: [0, [0.25, 0.5], [0.75, 0.5], 1] } },
+  });
+  m.probe(subject);
+  expect(h.read(subject)).toEqual({ value: 56.25, velocity: 25 });
+});
+
+it('reads a frozen first frame in pass zero even before zero', () => {
+  const m = mix<Part, Pose>(K);
+  const subject = { id: 'first' };
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, (u) => ({ x: u }), {
+      writes: ['x'],
+      velocity: (_u, _s, { pass }) => (pass === 0 ? { x: 1 } : {}),
+    }),
+    subjects: [subject],
+    seek: 500,
+    rate: -1,
+    freeze: 'before',
+  });
+  frame(m, 0, subject);
+  expect(h.read(subject, -1)).toEqual({ value: 0, velocity: 0 });
 });
 
 describe('a read of a function patch with state', () => {
