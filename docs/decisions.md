@@ -1227,3 +1227,7 @@ Reads and copies made inside the callback use the prior frame’s answer until t
 ### An empty arc part contributes no takeover or blend
 
 It leaves a replacement donor playing, and a fade is carried by a part that has a playable segment (scour `core.marks.arcs` D88 and D90).
+
+## The engine keeps the same-frame cut for archived announcements
+
+A seek to a mix drop rewinds to before the drop. An announcement made later in that frame leaves the live clock and stays out of prepared history. The engine filters its archived row by announcement order and frame. Stores keep their frame-based cut API.

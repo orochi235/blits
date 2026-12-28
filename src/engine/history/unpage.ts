@@ -166,20 +166,27 @@ export function cut(
   const pager = transport.pager;
   if (pager === null) return;
   pager.store.cut(seq);
+  for (const [order, frame] of pager.withdrawn) if (frame > seq) pager.withdrawn.delete(order);
+  const keepMark = (mark: { seq: number; order: number }) => {
+    const kept = stays(mark);
+    if (!kept && mark.seq === seq) pager.withdrawn.set(mark.order, seq);
+    return kept;
+  };
   for (const load of pager.pending) {
     load.through = Math.min(load.through, seq);
-    load.records = load.records.filter((r) => r.seq <= seq);
     load.canceled ||= load.seq === undefined ? load.t > transport.now : load.seq > seq;
   }
   for (const bySlot of Object.values(pager.markGaps))
     for (const [slot, gone] of bySlot) {
-      const kept = gone.filter(stays);
+      const kept = gone.filter(keepMark);
       if (kept.length > 0) bySlot.set(slot, kept);
       else bySlot.delete(slot);
     }
   if (pager.frame !== null && pager.frame.seq > seq) pager.frame = { at: transport.now, seq };
+  const keepRow = (r: Paged) => r.seq <= seq && pager.keepsRow(r);
+  for (const load of pager.pending) load.records = load.records.filter(keepRow);
   const loaded = pager.loaded;
-  if (loaded !== null) loaded.records = loaded.records.filter((r) => r.seq <= seq);
+  if (loaded !== null) loaded.records = loaded.records.filter(keepRow);
 }
 
 /** Puts records a store gave back into memory ahead of what it still holds, as if never paged. */

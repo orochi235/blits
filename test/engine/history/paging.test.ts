@@ -984,3 +984,48 @@ it('exposes only the latest row when a prepared frame is paged again', async () 
     clock.pager?.loaded?.records.filter((r) => r.stream === 'sent' || r.stream === 'mark'),
   ).toEqual([reset, timed]);
 });
+
+it.each([false, true])(
+  'keeps a same-frame announcement cut across an in-flight load: %s',
+  async (inFlight) => {
+    const disk = memoryStore();
+    let delayed = false;
+    let resume: (() => void) | undefined;
+    const store = {
+      ...disk,
+      async load(at: number) {
+        const snapshot = disk.load(at);
+        if (delayed)
+          await new Promise<void>((resolve) => {
+            resume = resolve;
+          });
+        return snapshot;
+      },
+    };
+    const t = transport({ history: { ms: 40, tape, store } });
+    const a = mix<string, P>(K, { name: 'remaining', transport: t }) as Mixer<string, P>;
+    const b = mix<string, P>(K, { name: 'dropped', transport: t });
+    t.sync(100);
+    t.sync(150);
+    const frame = a.seq;
+    t.announce('before', { at: 120, score: 'scene' });
+    t.drop(b);
+    t.announce('after', { at: 120, score: 'scene' });
+    t.sync(200);
+    t.sync(250);
+    const names = (rows: Iterable<{ stream: string; data: unknown }>) =>
+      [...rows].filter((r) => r.stream === 'mark').map((r) => (r.data as { name: string }).name);
+    expect(names(store.held.values())).toEqual(['before', 'after']);
+    await t.prepare({ frame });
+    delayed = inFlight;
+    const loading = inFlight ? t.prepare(120) : undefined;
+    t.seek({ frame });
+    expect(a.transport.announced.map((mark) => mark.name)).toEqual(['before']);
+    if (inFlight) {
+      expect(resume).toBeDefined();
+      resume?.();
+      await loading;
+    } else await t.prepare(120);
+    expect(names(a.transport.pager?.loaded?.records ?? [])).toEqual(['before']);
+  },
+);

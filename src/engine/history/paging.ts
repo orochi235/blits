@@ -109,6 +109,12 @@ export class Pager {
   order = 0;
   /** Announced marks paged but kept in memory, each the end of what some query could pick. */
   readonly marks = new WeakSet<Announced>();
+  /** Same-frame announcements withdrawn by a seek the store can cut only by frame. */
+  readonly withdrawn = new Map<number, number>();
+
+  keepsRow(row: Paged): boolean {
+    return row.stream !== 'mark' || this.withdrawn.get(row.subject as number) !== row.seq;
+  }
   /**
    * The announced marks only the store has, by the slot that announced them, in order of host time:
    * those on a named score, and those only their own mix sees.
@@ -350,7 +356,7 @@ export async function prepare(
     if (pager.loaded !== null && pager.loaded.t <= t && !loadedExpired(transport, pager.loaded))
       return;
     const rows = merged(
-      records.filter((r) => r.seq <= pending.through),
+      records.filter((r) => r.seq <= pending.through && pager.keepsRow(r)),
       pending.records,
     );
     pager.loaded = prepared(t, transport.now, transport.u, rows);

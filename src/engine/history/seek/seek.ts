@@ -542,7 +542,11 @@ function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, u
     a.seq < seq || (a.seq === seq && (stopped === undefined || stopped.knew(a.order)));
   transport.undrop(seq, t === frame.at);
   // What history kept after the frame is let go; the tape holds the calls that made it.
-  transport.announced = transport.announced.filter(stays);
+  transport.announced = transport.announced.filter((mark) => {
+    const kept = stays(mark);
+    if (!kept && mark.seq === seq) transport.pager?.withdrawn.set(mark.order, seq);
+    return kept;
+  });
   unfixAhead(transport.announced, u);
   transport.frames.set(transport.frames.all().filter((f) => f.seq <= seq));
   if (transport.pacedSeq > seq) {
