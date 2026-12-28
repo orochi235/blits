@@ -27,8 +27,10 @@ then a bloom placed on the owner's clock where the rise ends.
 The quarks driver reads each shell's pose every frame and emits into one particle system
 (`src/sky.ts`). The Tone driver reads the same pose a little ahead and schedules the whistle on an
 oscillator the shell borrows from a pool of six, and hands each hit to `take` before it comes, at
-its time on the audio clock (`src/sound.ts`). A hit names only a bang or a crackle; `take` reads
+its time on the audio clock (`src/hits.ts`, `src/sound.ts`). A hit names only a bang or a crackle; `take` reads
 the shell off the hit's `subjects` and pans the sound by where it is and sizes a bang by its stars.
+On a frame after a stall the bang sounds late, with the burst that frame draws, while its bloom still
+plays; the crackles missed do not (`src/hits.ts`).
 A shell launched while all six whistles are in the air rises silently and still bangs.
 `src/launch.ts` gives a shell's whistle back to the pool as its rise ends, faded to silence, but
 keeps its sparks attached for the show's 30 s of history, so a seek back into it bursts again and

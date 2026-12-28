@@ -896,3 +896,11 @@ frames and retains the existing warning for missing frame times.
   none, and neither does a rate a seek restores.
 - **One shuttle ramp has one duration, in host time** (2026-12-23, the agent's call): the mix's ramp takes
   host ms and the reel's takes mix ms, so the reel is given the mix time its mix covers meanwhile.
+
+## Fireworks
+
+- **A bang a stall missed sounds with the burst the late frame draws** (2026-12-28, the agent's call, scour
+  `apps.fireworks` D23), over the Tone driver's default of dropping a hit seen more than 50 ms late. The two are in
+  step on that frame, and a burst in silence is not. It sounds only while its bloom still plays: one that ended inside
+  the stall draws no burst. Crackles keep the 50 ms, so a stall does not pile the missed ones onto one instant. The
+  driver refuses an infinite `late`, so the page gives it 20 s, more than a bloom lasts at the slowest speed it sets.
