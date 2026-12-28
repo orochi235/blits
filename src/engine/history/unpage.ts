@@ -19,7 +19,10 @@ export function cover(transport: Transport, t: number, seq?: number): boolean {
   return true;
 }
 
-export function restore(transport: Transport, loaded: NonNullable<Pager['loaded']>): void {
+export function restore(
+  transport: Transport,
+  loaded: Pick<NonNullable<Pager['loaded']>, 't' | 'records'>,
+): void {
   unpage(transport, loaded.records);
   const pager = transport.pager as Pager;
   pager.loaded = null;

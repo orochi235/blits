@@ -56,13 +56,44 @@ interface GoneMark {
   order: number;
 }
 
+interface Prepared {
+  t: number;
+  now: number;
+  u: number;
+  records: Paged[];
+  append(record: Paged): void;
+}
+
+function prepared(t: number, now: number, u: number, records: Paged[]): Prepared {
+  let writes: Paged[] = [];
+  return {
+    t,
+    now,
+    u,
+    get records() {
+      if (writes.length > 0) {
+        records = merged(records, writes);
+        writes = [];
+      }
+      return records;
+    },
+    set records(rows) {
+      records = rows;
+      writes = [];
+    },
+    append(record) {
+      writes.push(record);
+    },
+  };
+}
+
 /** A transport's history store: what left memory, and what `prepare` loaded back. */
 export class Pager {
   /**
    * What the last `prepare` loaded at mix time `now` and host time `u`, and every record paged since, until a seek or
    * read takes it, or more than memory's length of mix time or of host time passes.
    */
-  loaded: { t: number; now: number; u: number; records: Paged[] } | null = null;
+  loaded: Prepared | null = null;
   /** The latest record paged, which a miss names. */
   last: { mix: string; stream: PagedStream } | null = null;
   /** The latest numbered frame paged, including one at the time memory still reaches. */
@@ -163,7 +194,7 @@ export function page(transport: Transport, records: Paged[], reach: number): voi
   pager.store.page(records);
   const loaded = pager.loaded;
   for (const r of records) {
-    loaded?.records.push(r);
+    loaded?.append(r);
     for (const pending of pager.pending) pending.records.push(r);
     if (r.stream === 'frame' && (pager.frame === null || r.seq > pager.frame.seq))
       pager.frame = { at: r.at, seq: r.seq };
@@ -318,15 +349,11 @@ export async function prepare(
     if (pending.canceled) throw new HistoryMiss('', 'history', t, seq);
     if (pager.loaded !== null && pager.loaded.t <= t && !loadedExpired(transport, pager.loaded))
       return;
-    pager.loaded = {
-      t,
-      now: transport.now,
-      u: transport.u,
-      records: merged(
-        records.filter((r) => r.seq <= pending.through),
-        pending.records,
-      ),
-    };
+    const rows = merged(
+      records.filter((r) => r.seq <= pending.through),
+      pending.records,
+    );
+    pager.loaded = prepared(t, transport.now, transport.u, rows);
   } finally {
     pager.pending.delete(pending);
   }
@@ -334,7 +361,6 @@ export async function prepare(
 
 /** A store may include writes that arrived while it loaded. Keep one record per key and frame. */
 function merged(records: readonly Paged[], pending: readonly Paged[]): Paged[] {
-  if (pending.length === 0) return [...records];
   const byKey = new Map<string, Paged>();
   for (const list of [records, pending])
     for (const r of list)

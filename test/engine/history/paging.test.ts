@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
-import { HistoryMiss } from '../../../src/engine/history/paging.js';
+import { HistoryMiss, page } from '../../../src/engine/history/paging.js';
 import { projectAll } from '../../../src/engine/history/tape/project.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { before } from '../../../src/engine/history/unpage-voice.js';
@@ -13,7 +13,7 @@ import { outTarget } from '../../../src/engine/time/place.js';
 import { markAt } from '../../../src/engine/time/transport/pace.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
-import type { Handle, HistoryOptions, Mix, MixOptions, Patch } from '../../../src/types.js';
+import type { Handle, HistoryOptions, Mix, MixOptions, Paged, Patch } from '../../../src/types.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 import { memoryStore } from '../../store.js';
@@ -956,3 +956,31 @@ it.each([true, false])(
     expect(m.probe('a').x).toBe(15);
   },
 );
+
+it('exposes only the latest row when a prepared frame is paged again', async () => {
+  const m = mix<string, P>(K, { history: { ms: 100, tape, store: memoryStore() } }) as Mixer<
+    string,
+    P
+  >;
+  m.sync(0);
+  m.sync(200);
+  const clock = m.transport;
+  const positive: Paged = {
+    mix: '',
+    stream: 'sent',
+    voice: 1,
+    subject: 'a',
+    at: 0,
+    seq: 1,
+    data: { n: 3 },
+  };
+  const mark: Paged = { mix: '', stream: 'mark', subject: 1, at: 0, seq: 1, data: { at: 5 } };
+  page(clock, [positive, mark], 100);
+  await m.prepare(0);
+  const reset = { ...positive, data: { reset: true } };
+  const timed = { ...mark, data: { at: 5, t: 2 } };
+  page(clock, [reset, timed], 100);
+  expect(
+    clock.pager?.loaded?.records.filter((r) => r.stream === 'sent' || r.stream === 'mark'),
+  ).toEqual([reset, timed]);
+});
