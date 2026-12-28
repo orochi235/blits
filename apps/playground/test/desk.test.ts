@@ -153,10 +153,12 @@ describe('MixerDesk', () => {
   const own = [
     [document, 'fonts'],
     [textPrototype, 'getComputedTextLength'],
+    [globalThis, 'ResizeObserver'],
   ] as const;
   const before = own.map(([on, key]) => Object.getOwnPropertyDescriptor(on, key));
   let measured = 200;
   let fonts: EventTarget;
+  let resized: Set<() => void>;
   let container: HTMLElement;
   let root: Root;
   beforeEach(() => {
@@ -167,6 +169,19 @@ describe('MixerDesk', () => {
     Object.defineProperty(textPrototype, 'getComputedTextLength', {
       configurable: true,
       value: () => measured,
+    });
+    resized = new Set();
+    Object.defineProperty(globalThis, 'ResizeObserver', {
+      configurable: true,
+      value: class {
+        constructor(private readonly heard: () => void) {}
+        observe() {
+          resized.add(this.heard);
+        }
+        disconnect() {
+          resized.delete(this.heard);
+        }
+      },
     });
     container = document.body.appendChild(document.createElement('div'));
     root = createRoot(container);
@@ -218,5 +233,17 @@ describe('MixerDesk', () => {
     const drawn = labels.map((t) => t.lastChild?.textContent);
     for (const text of ['glow', 'color(linearLight)', '-12000.0, -12000.0', '100.00'])
       expect(drawn).toContain(text);
+  });
+
+  it('fits a label once a desk mounted hidden is shown', async () => {
+    measured = 0;
+    await show(deskFor(crossfade));
+    const label = container.querySelector('text[transform]');
+    expect(label?.hasAttribute('textLength')).toBe(false);
+    measured = 200;
+    for (const heard of resized) heard();
+    expect(label?.hasAttribute('textLength')).toBe(true);
+    await act(async () => root.render(null));
+    expect(resized.size).toBe(0);
   });
 });

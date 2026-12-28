@@ -18,6 +18,20 @@ const unit = (v: number) => Math.min(1, Math.max(0, v));
 const colorOf = (hue: number | undefined) =>
   hue === undefined ? 'var(--wzl-fg-muted)' : hueColor(hue);
 
+/** How long `label` runs unsqueezed; 0 where it cannot be measured, as in a hidden desk. */
+function lengthOf(label: SVGTextElement): number {
+  try {
+    return label.getComputedTextLength?.() ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+function fit(label: SVGTextElement, room: number) {
+  label.removeAttribute('textLength');
+  if (lengthOf(label) > room) label.setAttribute('textLength', String(room));
+}
+
 /** Text squeezed to `room` px where it is wider. Every visible label on the desk is one, so none runs
  *  into its neighbor; a name may be clipped first, a number or a rule never. */
 function FittedText({
@@ -27,19 +41,27 @@ function FittedText({
   ...props
 }: ComponentProps<'text'> & { text: string; room: number; title?: string }) {
   const ref = useRef<SVGTextElement>(null);
+  const roomNow = useRef(room);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `text` is measured off the element
+  useLayoutEffect(() => {
+    roomNow.current = room;
+    if (ref.current) fit(ref.current, room);
+  }, [text, room]);
+  // Apart from the fit above, so a live number's new text does not subscribe again.
   useLayoutEffect(() => {
     const label = ref.current;
-    if (!label?.getComputedTextLength) return;
-    const fit = () => {
-      label.removeAttribute('textLength');
-      if (text.length > 0 && label.getComputedTextLength() > room)
-        label.setAttribute('textLength', String(room));
-    };
-    fit();
+    if (!label) return;
+    const refit = () => fit(label, roomNow.current);
     const fonts = document.fonts;
-    fonts?.addEventListener('loadingdone', fit);
-    return () => fonts?.removeEventListener('loadingdone', fit);
-  }, [text, room]);
+    fonts?.addEventListener('loadingdone', refit);
+    // A hidden desk measures nothing; its svg gains a size as it is shown.
+    const shown = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refit);
+    if (label.ownerSVGElement) shown?.observe(label.ownerSVGElement);
+    return () => {
+      fonts?.removeEventListener('loadingdone', refit);
+      shown?.disconnect();
+    };
+  }, []);
   return (
     <text {...props} ref={ref} lengthAdjust="spacingAndGlyphs">
       {title !== undefined && <title>{title}</title>}
