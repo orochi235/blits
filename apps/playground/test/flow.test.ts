@@ -1,9 +1,11 @@
+import { compile } from '@pg/blits/compile';
 import type { Composition, Voice } from '@pg/blits/composition';
 import { flowOf, foldOf, itemOf } from '@pg/blits/flow';
 import { KIT } from '@pg/blits/kit';
 import crossfade from '@pg/blits/presets/crossfade';
 import pointerGlow from '@pg/blits/presets/pointer-glow';
 import staggerWave from '@pg/blits/presets/stagger-wave';
+import { subjectsOf } from '@pg/blits/stage';
 import { stampWeights } from '@pg/blits/stamps';
 import { writesOf } from '@pg/blits/writes';
 import { describe, expect, it } from 'vitest';
@@ -347,6 +349,35 @@ describe('foldOf', () => {
     const fold = foldOf(flowOf(staggerWave), 'offset');
     expect(fold.nodes.find((n) => n.kind === 'rest')?.detail).toBe('[0, 0]');
   });
+});
+
+it('folds a channel from the rest of the kit the composition compiles with', () => {
+  const patch = { kind: 'keys' as const, period: 1000 };
+  const c: Composition = {
+    ...comp(
+      Array.from({ length: 5 }, (_, i) =>
+        voice({
+          id: `v${i}`,
+          name: `v${i}`,
+          patch: {
+            ...patch,
+            stops: [{ at: 0, delta: { color: 0xff0000, scale: 2, offset: [1, 1] } }],
+          },
+        }),
+      ),
+    ),
+    rules: {
+      scale: { rule: 'last' },
+      offset: { rule: 'max' },
+      color: { rule: 'overlay', type: 'ink' },
+    },
+  };
+  const mixed = compile(c, subjectsOf(c.stage), { listed: false }).mix.pose();
+  const rest = (ch: 'scale' | 'offset' | 'color') =>
+    foldOf(flowOf(c), ch).nodes.find((n) => n.kind === 'rest')?.detail;
+  expect(rest('scale')).toBeUndefined();
+  expect(rest('offset')).toBe(`[${(mixed.offset as number[]).join(', ')}]`);
+  expect(rest('color')).toBe(`[${(mixed.color as unknown as number[]).join(', ')}]`);
 });
 
 it('rejects weight source that only parses in sloppy mode', () => {

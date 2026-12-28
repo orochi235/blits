@@ -3,7 +3,7 @@ import type { Flow, FlowNode } from '@pg/widgets/FlowDiagram/types';
 import type { Composition, Expr } from './composition';
 import { type Scope, scopeOf } from './expr';
 import { itemOf } from './flow';
-import { kitOf, type Mixed } from './kit';
+import { kitFor, type Mixed } from './kit';
 import { valueAt } from './moves';
 import { compilePlace, writePlaces } from './place';
 import { Pointer, usesAround, xyOf } from './pointer';
@@ -63,7 +63,7 @@ function previewScopeOf(
   }));
   const scope = { ...scopeOf(levels), subjects };
   if (!usesAround(comp, ...extra)) return scope;
-  const layer = mix<Subject, Mixed>(kitOf(comp.rules), { name: 'flow delays', listed: false });
+  const layer = mix<Subject, Mixed>(kitFor(comp), { name: 'flow delays', listed: false });
   layer.close();
   const xy = xyOf(subjects);
   const place = comp.place ? compilePlace(comp.place, scope) : null;
@@ -95,11 +95,11 @@ const ms = (n: number) => `${Math.round(n)} ms`;
 
 /** `flow` with each voice's stagger step drawn as its stage, every subject shaded by its delay,
  *  and the delays' spread as a parameter beside it. */
-export function stampDelays(
-  flow: Flow,
+export function stampDelays<F extends Flow>(
+  flow: F,
   comp: Composition,
   overrides?: ReadonlyMap<string, number>,
-): Flow {
+): F {
   const scope = previewScopeOf(comp, overrides);
   const voices = new Map(comp.voices.map((v) => [`step:voice:${v.id}:stagger`, v]));
   let moved = false;

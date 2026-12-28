@@ -1,9 +1,8 @@
-import type { Kit } from '@msb235/blits';
 import type { Flow } from '@pg/widgets/FlowDiagram/types';
 import { blendOf, stopOf } from './blend';
 import { type Composition, isExpr } from './composition';
 import { Builder, type SignalFlow, STEPS } from './flowSignals';
-import { CHANNELS, type ChannelName, DEFAULT_RULES, KIT, type Mixed } from './kit';
+import { CHANNELS, type ChannelName, DEFAULT_RULES, kitFor } from './kit';
 import { outlineOf } from './outline';
 import { groupParams, voiceParams } from './params';
 import { subjectsOf } from './stage';
@@ -127,8 +126,12 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
     }
   }
   const rules = { ...DEFAULT_RULES, ...comp.rules };
+  const kit = kitFor(comp);
+  const rests = new Map<ChannelName, string>();
   for (const ch of CHANNELS) {
     if (!written.has(ch)) continue;
+    const { rest } = kit[ch];
+    if (rest !== undefined) rests.set(ch, restText(rest));
     const rule = ch === 'color' ? undefined : rules[ch];
     b.node({
       id: `ch:${ch}`,
@@ -147,14 +150,14 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
     detail: `× ${subjects} ${comp.stage.kind === 'dots' ? 'dots' : 'letters'}`,
   });
   for (const ch of CHANNELS) if (written.has(ch)) b.edge(`ch:${ch}`, 'pose');
-  return { nodes: [...b.nodes.values()], edges: [...b.edges.values()], code: b.code };
+  return { nodes: [...b.nodes.values()], edges: [...b.edges.values()], code: b.code, rests };
 }
 
 const restText = (rest: unknown) => (Array.isArray(rest) ? `[${rest.join(', ')}]` : String(rest));
 
 /** What reaches one channel: its ancestors in `flow`, plus the rest it folds
  *  from when it has one. Empty when nothing writes the channel. */
-export function foldOf(flow: Flow, ch: ChannelName, kit: Kit<Mixed> = KIT): Flow {
+export function foldOf(flow: Flow & Pick<SignalFlow, 'rests'>, ch: ChannelName): Flow {
   const root = `ch:${ch}`;
   if (!flow.nodes.some((n) => n.id === root)) return { nodes: [], edges: [] };
   const keep = new Set([root]);
@@ -169,10 +172,10 @@ export function foldOf(flow: Flow, ch: ChannelName, kit: Kit<Mixed> = KIT): Flow
   }
   const nodes = flow.nodes.filter((n) => keep.has(n.id));
   const edges = flow.edges.filter((e) => keep.has(e.from) && keep.has(e.to));
-  const rest = kit[ch].rest;
+  const rest = flow.rests.get(ch);
   if (rest !== undefined) {
     const id = `rest:${ch}`;
-    nodes.push({ id, kind: 'rest', label: 'rest', detail: restText(rest) });
+    nodes.push({ id, kind: 'rest', label: 'rest', detail: rest });
     edges.push({ id: `${id}->${root}`, from: id, to: root });
   }
   return { nodes, edges };

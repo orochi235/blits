@@ -6,7 +6,7 @@ import { MAX_GROUPS, MAX_VOICES } from '@pg/blits/composition';
 import { groupsFull } from '@pg/blits/edit';
 import { joinGroup } from '@pg/blits/groupEdits';
 import { underSpan } from '@pg/blits/groups';
-import { kitOf } from '@pg/blits/kit';
+import { kitFor } from '@pg/blits/kit';
 import type { Player } from '@pg/blits/player';
 import type { Subject } from '@pg/blits/stage';
 import { Button, MenuButton, type MenuButtonItem } from '@weasel-js/ui';
@@ -149,7 +149,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
         <PatchPanel
           key={`${p.opened} ${voice.id} patch`}
           voice={voice}
-          kit={kitOf(p.comp.rules)}
+          kit={kitFor(p.comp)}
           errors={p.player.built.errors}
           elapsed={handle?.elapsed}
           rate={handle?.rate}

@@ -15,7 +15,7 @@ import { cueAll, type Voices } from './cueGroups';
 import { AHEAD } from './events';
 import { type Faults, type Scope, scopeOf } from './expr';
 import { FRAME } from './frame';
-import { colorAxesOf, kitOf, type Mixed } from './kit';
+import { colorAxesOf, kitFor, type Mixed } from './kit';
 import { compilePlace, type Placing } from './place';
 import { Pointer, usesAround, xyOf } from './pointer';
 import type { FieldError } from './spec';
@@ -85,7 +85,7 @@ export function compile(
 ): Built {
   const scope = scopeOf(c.levels);
   const base = opts.name ?? (c.title || 'composition');
-  const kit = kitOf(c.rules, Math.max(4, c.voices.length));
+  const kit = kitFor(c);
   const errors: FieldError[] = [];
   const faults = new Map<string, Faults>();
 

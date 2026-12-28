@@ -10,6 +10,7 @@ import {
 } from './ast';
 import type { Expr, Level } from './composition';
 import { EXPR_NAMES } from './expr';
+import type { ChannelName } from './kit';
 import { clipLabel, levelParams } from './params';
 
 const GLOBALS = new Set([
@@ -155,6 +156,8 @@ function argText(n: AstNode, code: string): string {
  *  reads only what `compileExpr` binds, or a whole `weight`. */
 export interface SignalFlow extends Flow {
   code: ReadonlyMap<string, string>;
+  /** What each written channel folds from in the composition's kit, as text; absent for no rest. */
+  rests: ReadonlyMap<ChannelName, string>;
 }
 
 export const edgeId = (from: string, to: string, label?: string, port?: string): string =>

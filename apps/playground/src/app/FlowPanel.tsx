@@ -1,6 +1,6 @@
 import type { Composition } from '@pg/blits/composition';
 import { flowOf, foldOf } from '@pg/blits/flow';
-import { type ChannelName, kitOf } from '@pg/blits/kit';
+import type { ChannelName } from '@pg/blits/kit';
 import type { Player } from '@pg/blits/player';
 import { stampDelays, stampWeights } from '@pg/blits/stamps';
 import { FlowDiagram } from '@pg/widgets/FlowDiagram';
@@ -33,10 +33,7 @@ export function FlowPanel({ comp, faulted, player, selected, onVoice }: FlowPane
   const key = flowKey(built);
   if (kept.current.key !== key) kept.current = { key, flow: built };
   const flow = kept.current.flow;
-  const shown = useMemo(
-    () => (fold ? foldOf(flow, fold, kitOf(comp.rules)) : flow),
-    [flow, fold, comp.rules],
-  );
+  const shown = useMemo(() => (fold ? foldOf(flow, fold) : flow), [flow, fold]);
   const { samples } = useSyncExternalStore(player.subscribe, player.getSnapshot);
   const weights = samples.at(-1)?.weights;
   const lit = weights ? stampWeights(shown, weights) : shown;
