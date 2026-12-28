@@ -564,7 +564,8 @@ export interface Mix<I, O, H = unknown> {
    * Given `{ frame }`, a number `seq` read, it moves to the end of that frame instead, which is how
    * a host reaches an earlier one of several frames rate 0 held at one mix time, for as long as
    * `history.ms` of mix time keeps them. The frame has to be one history still holds: not let go
-   * with age, and not after a moment an earlier seek went back to. With a store, one older than memory needs `prepare({ frame })` or `prepare` of its mix time first.
+   * with age, and not after a moment an earlier seek went back to. With a store, use
+   * `prepare({ frame })` first for a numbered frame older than memory.
    */
   seek(to: number | { readonly frame: number }): void;
   /**
