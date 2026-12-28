@@ -115,7 +115,7 @@ export default function Role() {
       duration={DURATION}
       aspect={0.66}
       minHeight={285}
-      caption="Voice A hands over to voice B, and both write the same gain the whole way. In one role the light holds steady. Piled up, it holds steady with Sum, flares with Multiply, or dips with Max."
+      caption="Voice A hands over to voice B, and both write the same gain the whole way. In one role the light holds steady. Piled up, it holds steady with Sum, flares with Multiply at any gain below 1, and dips with Max at any gain above 0."
       draw={(ctx, frame, size, ink, c) => {
         const { folded, piled } = curvesFor(c);
         const rest = (channels[c.channel] ?? mul)().rest ?? 0;
