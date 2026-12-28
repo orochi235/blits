@@ -334,7 +334,7 @@ describe('a handle whose voice has left', () => {
     });
 });
 
-it('ignores parked motion writes and done reads at explicit times', () => {
+it('ignores parked motion writes and reads retained motion samples after retirement', () => {
   const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
   m.sync(0);
   m.sync(40);
@@ -349,7 +349,7 @@ it('ignores parked motion writes and done reads at explicit times', () => {
   m.sync(120);
   expect(m.probe(a).x).toBe(1);
   h.fade({ over: 0 });
-  expect(h.read(a, 0)).toBeUndefined();
+  expect(h.read(a, 0)).toEqual(motion.read(a, 0));
 });
 
 it('reports the initial ramp rate while its anchor is unresolved', () => {

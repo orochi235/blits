@@ -531,24 +531,35 @@ export function crossing<I, O>(
  * was given and its controls now; Infinity where it never will. Like `crossing` with `ran`, it looks
  * no further back than a seek of the voice or of one above it.
  */
-export function nextForward<I, O>(voice: Voice<I, O>, elapsed: number, from: number): number {
-  return nextRun(voice, elapsed, from, 1);
+export function nextForward<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  from: number,
+  to = Infinity,
+): number {
+  return nextRun(voice, elapsed, from, to, 1);
 }
 
 /** As `nextForward`, running back. A clock that stood at `elapsed` runs back through it as it turns back there. */
-export function nextBackward<I, O>(voice: Voice<I, O>, elapsed: number, from: number): number {
-  return nextRun(voice, elapsed, from, -1);
+export function nextBackward<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  from: number,
+  to = Infinity,
+): number {
+  return nextRun(voice, elapsed, from, to, -1);
 }
 
 function nextRun<I, O>(
   voice: Voice<I, O>,
   elapsed: number,
   from: number,
+  to: number,
   direction: number,
 ): number {
   let lo = from;
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) lo = Math.max(lo, v.rebuiltAt);
-  return search(voice, elapsed, direction, lo, Infinity, FIRST_RUN, Infinity);
+  return search(voice, elapsed, direction, lo, to, FIRST_RUN, Infinity);
 }
 
 /** The first mix time from `from` on an owner takes what it holds through its local time `t`, either way; Infinity for none. */

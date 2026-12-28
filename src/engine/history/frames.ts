@@ -105,6 +105,11 @@ export class Frames {
     return out;
   }
 
+  /** Last held frame before the newest run of equal clock readings. */
+  get beforeRun(): number {
+    return this.run > this.head ? (this.list[this.run - 1] as Frame).seq : -Infinity;
+  }
+
   /** The earliest retained frame at an exact mix time. */
   firstAt(t: number): Frame | undefined {
     if (this.list.at(-1)?.at === t) return this.list[Math.max(this.head, this.run)];

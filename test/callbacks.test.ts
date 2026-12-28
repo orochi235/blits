@@ -1341,3 +1341,47 @@ describe('known and not yet fixed', () => {
     expect(v.state).toBe('live');
   });
 });
+
+for (const retryAt of [50, 70]) {
+  for (const [history, nested] of [
+    [false, false],
+    [true, false],
+    [true, true],
+  ] as const) {
+    it(`retries a retiring child's fit at ${retryAt}, history ${history}, nested ${nested}`, () => {
+      const run = (throws: boolean) => {
+        const m = mix<Part, Pose>(K(), history ? past : undefined);
+        let armed = false;
+        let accepted = 0;
+        m.sync(0);
+        const outer = nested ? m.span({ order: 'together' }) : undefined;
+        const span = m.span({
+          owner: outer,
+          order: 'together',
+          fit: (_span, _kids, plan) => {
+            if (armed) {
+              if (throws) {
+                throws = false;
+                boom();
+              }
+              accepted++;
+              return { ...plan, rate: plan.rate.map(() => 2) };
+            }
+            return plan;
+          },
+        });
+        m.cue({ patch: line(40), owner: span });
+        const survivor = m.cue({ patch: line(200), owner: span });
+        m.sync(10);
+        armed = true;
+        if (throws) expect(() => m.sync(50)).toThrow('boom');
+        else m.sync(50);
+        m.sync(retryAt);
+        return { accepted, rate: survivor.rate, elapsed: survivor.elapsed };
+      };
+      const expected = run(false);
+      expect(expected.accepted).toBeGreaterThan(0);
+      expect(run(true)).toEqual(expected);
+    });
+  }
+}

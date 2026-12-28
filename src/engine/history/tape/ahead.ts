@@ -1,7 +1,7 @@
 import { markOf, voiceMarks } from '../../marks/marks.js';
 import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { place, repin } from '../../time/place.js';
+import { placeTogether, repin } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
 import { held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
@@ -54,7 +54,7 @@ export function playAhead(
       }
       if (!carries(c) && !(frame.size > 0 && resting(c))) continue;
       // Placed now, as the next move would place them, while a target that has just left is here.
-      for (const m of c.members) if (m.anchored > 0) place(m);
+      placeTogether(c.members);
       const next = restage(c);
       for (const [mix, copy] of copies) {
         // A copy the tape dropped on the way stands where it was dropped; a stage would join it.

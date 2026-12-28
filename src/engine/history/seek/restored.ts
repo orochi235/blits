@@ -1,6 +1,6 @@
 import type { Subject } from '../../subject/subject.js';
 import type { Cut } from './cut.js';
-import type { Leavings, Paused } from './leavings.js';
+import { type Leavings, type Paused, passedPaused } from './leavings.js';
 import { isReference, Store } from './store.js';
 
 /**
@@ -208,8 +208,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     let kept = 0;
     for (const e of later) {
       const held = this.went.get(e.subject) === e;
-      const past =
-        !(e.at >= reach) || (paused !== undefined && e.at === paused.at && e.seq < paused.seq);
+      const past = !(e.at >= reach) || passedPaused(paused, e.at, e.seq);
       if (held && !past) later[kept++] = e;
       else if (held) this.went.delete(e.subject);
     }

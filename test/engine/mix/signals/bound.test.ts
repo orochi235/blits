@@ -677,8 +677,8 @@ it.each([true, false])(
       expect(m.probe(a).gain).toBe(2);
       if (occupied) m.drop(b);
       expect(m.place(c)).toBe(1);
-      // An explicit drop after the read opens a new frame, so the finder answers again.
-      expect(m.probe(c).gain).toBe(occupied ? 2 : 1);
+      // Placing the new holder opens a finder frame whether the index was occupied at the read.
+      expect(m.probe(c).gain).toBe(2);
       m.sync(16);
       expect(m.probe(c).gain).toBe(2);
       m.close();

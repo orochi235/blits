@@ -1736,3 +1736,77 @@ describe('a projection across a cue a seek parked', () => {
     expect(asked).toBe(0);
   });
 });
+
+it('replays a cue made by a pull iterator before its first row', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const subject = { id: 'a' };
+  const x = new Float64Array(1);
+  m.sync(0);
+  m.sync(100);
+  function* subjects() {
+    m.cue({ patch: patch<Part, Pose>(1000, () => ({ x: 3 }), { writes: ['x'] }) });
+    yield subject;
+  }
+  m.pull(subjects(), { x });
+  expect(x[0]).toBe(3);
+  m.sync(200);
+  expect(m.project(100).probe(subject).x).toBe(3);
+});
+
+for (const shared of [false, true]) {
+  it(`projects through gain writes and booker registration, shared transport ${shared}`, () => {
+    const clock = transport();
+    const m = mix<Part, Pose>(K, shared ? { transport: clock } : undefined);
+    if (shared) mix<Part, Pose>(K, { transport: clock });
+    const subject = { id: 'a' };
+    m.cue({ patch: patch<Part, Pose>(1000, () => ({ x: 4 }), { writes: ['x'] }) });
+    const driver = shared ? clock : m;
+    driver.sync(0);
+    driver.sync(100);
+    expect(m.project(50).probe(subject).x).toBe(4);
+    m.gain = 0.5;
+    expect(m.project(50).probe(subject).x).toBe(2);
+    m.book({ clock: () => 100, ahead: 100, late: 0, take: () => undefined });
+    expect(m.project(50).probe(subject).x).toBe(2);
+  });
+}
+
+it('requires history after a gain write moves a channel without rest across its band', () => {
+  type Discrete = { x?: number };
+  const m = mix<Part, Discrete>(kit<Discrete>({ x: last() }));
+  const subject = { id: 'a' };
+  m.cue({ patch: patch<Part, Discrete>(1000, () => ({ x: 4 }), { writes: ['x'] }) });
+  m.sync(0);
+  m.probe(subject);
+  m.sync(100);
+  expect(m.project(50).probe(subject).x).toBe(4);
+  m.gain = 0;
+  expect(() => m.project(50)).toThrow(/history/);
+});
+
+for (const lanes of [false, true]) {
+  it(`keeps nested role reads off live subjects, lanes ${lanes}`, () => {
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    const m = mix<Part, Pose>(K, { lanes });
+    const h = m.cue({ patch: wave, subjects: [b] });
+    m.cue({
+      patch: patch<Part, Pose>(
+        1000,
+        () => {
+          m.atRest(b);
+          m.pull([b], { x: new Float64Array(1) });
+          return { x: m.probe(b).x };
+        },
+        { writes: ['x'] },
+      ),
+      role: 'side',
+      subjects: [a],
+    });
+    m.sync(0);
+    m.sync(100);
+    expect(h.weightOf(b)).toBe(0);
+    expect(m.probe(a, undefined, { role: 'side' }).x).toBeCloseTo(10);
+    expect(h.weightOf(b)).toBe(0);
+  });
+}

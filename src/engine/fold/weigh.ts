@@ -332,12 +332,19 @@ export function base<I, O>(
         return read.value;
     }
   }
+  const steadyStep = voice.patch.step !== undefined && !signal.input && voice.blend === null;
+  if (steadyStep && held.stepWeightAt === now && held.probed === now && held.seeks === voice.seeks)
+    return held.stepWeight;
   const was = held.replay && last(held.replay, now, true);
   const base = was
     ? was.value
     : voice.blend === null
       ? signal(subject, voice.setting as Setting)
       : this.blended(voice, subject, held, slot);
+  if (steadyStep) {
+    held.stepWeightAt = now;
+    held.stepWeight = base;
+  }
   if (this.keepsInputs && !was && signal.input) recordInput(this, voice, subject, held, base);
   // Callers multiply the voice's weight in: a product returned from here is a fresh heap number
   // each read, 16 B (bench `signal` row, 2026-11-09).

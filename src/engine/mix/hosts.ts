@@ -94,7 +94,7 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
   };
   const b = new Book(host, opts);
   mix.bookers = [...(mix.bookers ?? []), b];
-  mix.stir();
+  mix.stir(false);
   return b;
 }
 
@@ -440,17 +440,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     read: (voice, subject, at) => {
       mix.readDepth++;
       try {
-        if (voice.motion !== undefined) {
-          if (!mix.aims(voice, subject)) return undefined;
-          if (
-            voice.state === 'done' &&
-            !mix.cued.some(
-              (other) =>
-                other.motion === voice.motion && other.state !== 'done' && mix.aims(other, subject),
-            )
-          )
-            return undefined;
-        }
+        if (voice.motion !== undefined && !mix.aims(voice, subject)) return undefined;
         return readOf(mix, voice, subject, voice.patch.writes[0] as never, at);
       } finally {
         mix.endRead();

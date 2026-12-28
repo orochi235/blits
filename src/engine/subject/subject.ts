@@ -160,6 +160,9 @@ export interface Subject<S> {
   delta: Record<string, unknown> | null;
   /** Weight supplied to a function patch when it made its cached delta, NaN where none. */
   deltaWeight?: number;
+  /** The clock-driven signal base read before a patch stepped at this time. */
+  stepWeight: number;
+  stepWeightAt: number;
   /** The phase `delta` was read at, to read it again once its voice's scratch has moved on. */
   phase: number;
   /** The voice's `seeks` when `delta` was read, so a seek later in the frame reads it again. */

@@ -95,11 +95,12 @@ export function pull<I, O>(
   mix: Mixer<I, O>,
   subjects: Iterable<I>,
   into: Columns<O>,
+  hostRead: boolean,
   read?: PullRead<I>,
 ): void {
   const nested = mix.pullDepth++ > 0;
   try {
-    pullBatch(mix, subjects, into, nested, read);
+    pullBatch(mix, subjects, into, nested, hostRead, read);
   } finally {
     mix.pullDepth--;
   }
@@ -140,6 +141,7 @@ function pullBatch<I, O>(
   subjects: Iterable<I>,
   into: Columns<O>,
   nested: boolean,
+  hostRead: boolean,
   read?: PullRead<I>,
 ): void {
   const columns = columnsOf(mix, into);
@@ -168,6 +170,7 @@ function pullBatch<I, O>(
     throw new RangeError(
       `blits: pull's array for ${tightest} has room for ${room} subjects, and was given more`,
     );
+  if (hostRead && size > 0) mix.looked = true;
   // The columns are kept as one, so one subject read aside keeps none of them.
   const aside = mix.aside;
   let inside = false;

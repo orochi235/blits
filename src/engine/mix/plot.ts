@@ -1,7 +1,7 @@
 import type { PlotOptions } from '../../types.js';
 import { production } from '../../warn.js';
 import { beforeRead } from '../history/seek/cut.js';
-import { type PlacedIn, Places } from '../history/seek/places.js';
+import { matchesPlace, type PlacedIn, Places, placementCall } from '../history/seek/places.js';
 import { calling, record } from '../history/tape/tape.js';
 import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
@@ -43,18 +43,29 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
   refuseInRead(this, 'place');
   this.attached();
   const places = placesOf(this);
-  if (this.transport.tape !== undefined) places.prune(this.transport.keepsFrom());
+  if (this.transport.tape !== undefined) prunePlaces(this);
+  const group = calling.get(this.transport);
+  const occurrence = group?.placeCursor ?? 0;
+  if (group !== undefined) group.placeCursor = occurrence + 1;
+  const recorded = group?.placements?.[occurrence];
   const existing = places.at.get(subject);
   if (existing !== undefined) return existing;
+  const repeated = matchesPlace(recorded, this.slot, subject) ? recorded : undefined;
+  if (repeated?.replaced !== undefined) return repeated.replaced;
   let i: number;
   if (this.opts.history === undefined || Number.isNaN(this.sampled)) i = places.place(subject);
   else {
-    const by: PlacedIn = calling.get(this.transport) ?? { made: undefined };
+    const by = repeated ?? placementCall(this.slot, subject, group);
+    if (group !== undefined && !this.replaying) {
+      group.placements ??= [];
+      group.placements[occurrence] = by;
+    }
     const when = placedAt(this, by);
     i = this.replaying
       ? places.replayPlace(subject, undefined, when, this.transport.keepsFrom())
       : places.place(subject, when);
     const made = record(this, 'place', (stage) => {
+      if (by.replaced !== undefined) return;
       const target = stage.mix(this);
       if (target === undefined) return;
       const to = placesOf(target);
@@ -64,17 +75,21 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
       const reach = target.transport.now - (live.now - live.keepsFrom());
       if (target.projecting) target.places = to.withPlace(subject, i, by, reach);
       else to.replayPlace(subject, i, placedAt(target, by), reach);
-      target.placeRevision++;
-      target.lanes?.refill();
-      target.stir();
+      changed(target);
     });
     if (made !== undefined) by.made = made;
   }
-  this.placeRevision++;
-  // A paused sync needs to open the next finder frame even when mix time stands still.
-  this.lanes?.refill();
-  this.stir();
+  changed(this);
   return i;
+}
+
+/** Prunes indices with the same exact-clock cutoff on a move, a host call, or an idle pause. */
+export function prunePlaces<I, O>(mix: Mixer<I, O>, idle = false): void {
+  const { transport, places } = mix;
+  if (places === null || transport.pager !== null) return;
+  const paused = transport.pausedFrame();
+  if (idle) places.pruneHeld(transport.keepsFrom(), paused);
+  else places.prune(transport.keepsFrom(), paused);
 }
 
 /** A placement made on `mix` now, in the call `by`, by the frame and clock its history is kept by. */
@@ -112,8 +127,16 @@ export function put<I, O>(this: Mixer<I, O>, subject: I, x: number, y = 0, z = 0
   this.attached();
   const places = this.places;
   const i = places === null ? undefined : places.at.get(subject);
-  if (places === null || i === undefined)
+  if (places === null || i === undefined) {
+    const group = this.replaying ? calling.get(this.transport) : undefined;
+    if (
+      group?.placements?.some(
+        (call) => call?.replaced !== undefined && matchesPlace(call, this.slot, subject),
+      )
+    )
+      return;
     throw new Error('blits: put takes a subject with an index: place or plot it first');
+  }
   if (!places.hasRoom(i))
     throw new RangeError(
       `blits: put's subject is at index ${i}, past the positions plot was given: plot again with room for it`,

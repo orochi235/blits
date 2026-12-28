@@ -9,6 +9,7 @@ import { outrunsFade } from '../marks/marks.js';
 import { scoredLeft, scoredRemove } from '../marks/scored.js';
 import { elapsedWith, rampTurn } from '../time/clock.js';
 import { sampleOf } from '../time/grid.js';
+import { nextBackward, nextForward } from '../time/map.js';
 import { localAt } from '../time/origin.js';
 import {
   descendants,
@@ -19,12 +20,12 @@ import {
   ownerReading,
   starts,
 } from '../time/owner.js';
-import { place, repin, startAt, startOf } from '../time/place.js';
+import { place, placeTogether, startAt, startOf } from '../time/place.js';
 import { unfit } from '../time/span-clock.js';
-import { type Fitting, lapse, lapses } from '../time/spans.js';
+import { type Fitting, lapse, lapses, retryFits } from '../time/spans.js';
 import { holdStart, startedAt } from '../time/started.js';
 import { restate, shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
-import { landAnnounced, stampAnnounced } from '../time/transport/announce.js';
+import { stampAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, risenAt, schedule } from '../voice/due.js';
 import { beginFade, coasted, part, release, retire, rouse, stay } from '../voice/fade.js';
@@ -37,9 +38,9 @@ import { unplay } from '../voice/stagger/strays.js';
 import type { Voice } from '../voice/voice.js';
 import { forgetEarly } from './debug/early-reads.js';
 import type { Mixer } from './mixer.js';
+import { prunePlaces } from './plot.js';
 import { unjoin } from './signals/blend.js';
 import { reading } from './signals/reading.js';
-import { exitBeforeTurn } from './turn-exit.js';
 
 /** Numbers every mix's frames apart, so a blend's read is never taken for another mix's or frame's. */
 let frames = 0;
@@ -51,27 +52,45 @@ export function nextFrame(): number {
 
 /** Whether a sync that leaves the mix clock where it was still has something to land. */
 export function waits<I, O>(mix: Mixer<I, O>): boolean {
-  return mix.stirred || mix.anchored > 0 || (mix.pins !== null && mix.pins.size > 0);
+  return mix.stirred || mix.owesFit || mix.anchored > 0 || (mix.pins !== null && mix.pins.size > 0);
 }
 
 /** Moves the mix clock to `now`: voices start, finite loops end, and fades finish. */
 export function move<I, O>(mix: Mixer<I, O>, now: number): void {
-  mix.moving = true;
-  // Counted as a read: what it runs of the host's (`reduce`, a weight signal, a patch's `pack`
-  // paging a record out) may read the mix but not change it.
-  mix.readDepth++;
+  moveTogether([mix], now);
+}
+
+/** Prepare every mix and resolve shared placements before any of their voices are visited. */
+export function moveTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number): void {
+  for (const mix of mixes) {
+    mix.moving = true;
+    mix.readDepth++;
+  }
   try {
-    moveTo(mix, now);
+    // A throwing reduce callback leaves every mix at its previous time.
+    for (const mix of mixes) mix.reducedNow = mix.askReduced();
+    for (const mix of mixes) prepareMove(mix, clock);
+    for (const mix of mixes) retryFits(mix);
+    placeTogether(mixes);
+    const shared = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
+    let changedMarks = false;
+    for (const mix of mixes) {
+      const before = mix.markIx.moves;
+      visitMove(mix, mix.sampled);
+      if (shared && mix.markIx.moves !== before) changedMarks = true;
+    }
+    // A retirement can change the score a still-pending anchor reads. Refresh its placement
+    // after all members have visited, so the frame's published marks have the same answer.
+    if (changedMarks) placeTogether(mixes);
   } finally {
-    mix.moving = false;
-    mix.endRead();
+    for (const mix of mixes) {
+      mix.moving = false;
+      mix.endRead();
+    }
   }
 }
 
-function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
-  // Asked while the mix stands whole at its last time, so a read inside it sees that, and a throw
-  // leaves the next sync the whole move to make.
-  mix.reducedNow = mix.askReduced();
+function prepareMove<I, O>(mix: Mixer<I, O>, clock: number): void {
   // The time the mix samples at, which a grid rounds; the clock itself is set exact.
   const now = sampleOf(mix, clock);
   // Its own, not whether the clock reads NaN: a mix moved before it has already set the shared clock.
@@ -89,10 +108,9 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
   }
   mix.frame = nextFrame();
   if (mix.waking) wake(mix, now);
-  if (mix.pins !== null && mix.pins.size > 0) repin(mix);
-  if (mix.anchored > 0) place(mix);
-  if (mix.transport.history !== undefined && placesLast(mix))
-    landAnnounced(mix.transport, mix.transport.keepsFrom());
+}
+
+function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.
   const rewound = !mix.projecting && now < mix.movedTo;
   if (rewound) mix.due.clear();
@@ -135,13 +153,6 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
   else effects.defer(() => forget(mix));
   mix.named.sweep();
   mix.goneIx.named.sweep();
-}
-
-/** Whether no later mix on the transport is still to place its anchors on the marks it holds. */
-function placesLast<I, O>(mix: Mixer<I, O>): boolean {
-  const members = mix.transport.members as readonly unknown[];
-  const i = members.indexOf(mix);
-  return i < 0 || i === members.length - 1;
 }
 
 /** Takes the span children waiting their turn, then lets go of spans and arcs that are over. */
@@ -280,6 +291,22 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     if (voice.freezesBefore) openWaiting(mix, voice);
   }
   if (shifts(voice)) unfit(mix, voice, now);
+  const owner = voice.owner;
+  const aboveBends = owner?.bendsClock === true;
+  const turns = voice.turns;
+  if (voice.holding !== null) {
+    // The owner is visited before its children. A child reads this flag even after the owner's
+    // turn has been entered into its clock, so there is no search up the chain to qualify it.
+    const ramp = voice.ramp;
+    voice.bendsClock =
+      aboveBends ||
+      turns ||
+      (ramp !== null &&
+        ramp.to === 0 &&
+        ramp.from !== 0 &&
+        (owner === null ? mix.movedTo : ownerReading(owner, mix.movedTo)) <
+          voice.anchorNow + ramp.over);
+  }
   const t = localAt(voice, now);
   const willStart = voice.state === 'pending' && starts(voice, t, now);
   if (
@@ -305,16 +332,43 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
       if (!Number.isNaN(left)) retire(mix, voice, left);
     }
   }
-  if (voice.state === 'live' && voice.out === null && voice.turns) {
-    const exit = exitBeforeTurn(voice, now);
-    if (exit !== undefined && exit.at < voice.outAt) {
-      voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
-      beginFade(
-        mix,
-        voice,
-        { back: exit.back, ran: true, stays: voice.owner !== null && mix.holdsQuiet },
-        Math.max(startOf(voice), exit.at),
-      );
+  let exit = Infinity;
+  if (
+    voice.state !== 'pending' &&
+    voice.state !== 'done' &&
+    voice.holding === null &&
+    (turns || aboveBends)
+  ) {
+    // A turning clock can have been outside its passes earlier in the frame, through any owner.
+    const from = willStart ? Math.max(mix.movedTo, startedAt(voice, now)) : mix.movedTo;
+    if (from < now) {
+      const end = voice.edge(false);
+      const startEdge = voice.edge(true);
+      const forward = Number.isFinite(end) ? nextForward(voice, end, from, now) : Infinity;
+      const backward = Number.isFinite(startEdge)
+        ? nextBackward(voice, startEdge, from, now)
+        : Infinity;
+      exit = Math.min(forward, backward);
+      if (exit < voice.outAt && voice.out === null) {
+        voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
+        const forwardFade = voice.freezesAfter ? Infinity : forward;
+        const backwardFade = voice.freezesBefore ? Infinity : backward;
+        const fade = Math.min(forwardFade, backwardFade);
+        if (fade < voice.outAt) {
+          const back = backwardFade < forwardFade;
+          beginFade(
+            mix,
+            voice,
+            {
+              back,
+              ran: true,
+              opening: !back && owner !== null && heading(owner, fade, true) < 0,
+              stays: owner !== null && mix.holdsQuiet,
+            },
+            fade,
+          );
+        }
+      }
     }
   }
   // After it starts, so a fade due by now on a voice that started since the last frame begins.
@@ -327,10 +381,14 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     beginFade(
       mix,
       voice,
-      { over: Number.isNaN(voice.outOver) ? undefined : voice.outOver, authored: voice.outSet },
+      {
+        over: Number.isNaN(voice.outOver) ? undefined : voice.outOver,
+        authored: voice.outSet,
+        deferEnd: true,
+      },
       Math.max(startedAt(voice, now), voice.outAt),
     );
-  if (voice.state !== 'pending') {
+  if (voice.state !== 'pending' && voice.state !== 'done') {
     if (voice.turns) turn(mix, voice, now);
     if (voice.state === 'live' && voice.out !== null && !voice.quietAt(now)) rouse(mix, voice, now);
     // Its passes run out at its end running forward, and at its start running back. A clock
@@ -350,8 +408,17 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     const over = back
       ? (atStart || (voice.skipped && !voice.rateWritten && voice.holding === null)) && !holds
       : voice.spent(at, false);
+    if (over || exit <= now) {
+      const out = voice.out;
+      const fadeEnd =
+        out === null ? Infinity : out.at + (out.rest ? (out.deadline ?? Infinity) : out.over);
+      if (
+        fadeEnd >= now ||
+        fadeEnd >= (exit <= now ? exit : Math.max(startOf(voice), Math.min(now, voice.endsAt(now))))
+      )
+        voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
+    }
     if (over) {
-      voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
       // The fade starts when its passes ran out, not at the frame that noticed, so it plays
       // the same at any frame rate and a read at another time can find it.
       if (voice.state === 'live' && voice.out === null) {
@@ -670,11 +737,8 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
 export function forget<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
   if (history && !mix.projecting) {
-    const paused = mix.transport.frames.firstAt(mix.sampled);
-    // Kept by the transport's clock, as its frames are, which a grid rounds `sampled` below.
-    const { transport, places } = mix;
-    if (places !== null && transport.pager === null)
-      places.prune(transport.keepsFrom(), transport.frames.firstAt(transport.now));
+    prunePlaces(mix);
+    const paused = mix.sampledPause();
     const reach = mix.sampled - history.ms;
     expireLeavings(mix, reach, paused);
     pruneHostTouches(mix, reach);
@@ -688,7 +752,8 @@ export function forget<I, O>(mix: Mixer<I, O>): void {
 export function forgetHeld<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
   if (history === undefined) return;
-  expireLeavings(mix, mix.sampled - history.ms, mix.transport.frames.firstAt(mix.sampled));
+  prunePlaces(mix, true);
+  expireLeavings(mix, mix.sampled - history.ms, mix.sampledPause());
   forgetGone(mix);
 }
 

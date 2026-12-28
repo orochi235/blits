@@ -7,11 +7,13 @@ import { enter, leave, saveRead } from './aside.js';
 import { readEarly } from './debug/early-reads.js';
 import { copyHeld, HeldPoses } from './held-poses.js';
 import type { Mixer } from './mixer.js';
-import { reading, readLive } from './signals/reading.js';
+import { reading, readLive, roleCopy } from './signals/reading.js';
 import { stampRest } from './signals/rests.js';
 import { outdate } from './touch.js';
 
 export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: ProbeOptions): O {
+  const copy = roleCopy(this);
+  if (copy !== undefined) return copy.probe(subject, out, opts);
   if (opts !== undefined) {
     if (opts.role !== undefined) opts.roleWeights?.clear();
     else if (opts.roleWeights !== undefined)
@@ -136,10 +138,14 @@ function roleOf<I, O>(
 }
 
 export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Columns<O>): void {
+  const copy = roleCopy(this);
+  if (copy !== undefined) {
+    copy.pull(subjects, into);
+    return;
+  }
   const { watching } = this;
   const read = this.readDepth === 0 && reading.mix === null ? watching?.pulled : undefined;
   const restore = saveRead(this);
-  if (restore === undefined) this.looked = true;
   const { kept, horizon } = reading;
   const outer = reading.mix;
   const resume = reading.copies !== null && !this.projecting ? readLive() : null;
@@ -147,7 +153,7 @@ export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Colum
   const sentSubject = this.sending.subject;
   reading.mix = this;
   try {
-    pullAll(this, subjects, into, read);
+    pullAll(this, subjects, into, restore === undefined, read);
   } finally {
     restore?.();
     reading.kept = kept;

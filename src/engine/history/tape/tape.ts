@@ -8,7 +8,7 @@ import type { Pace } from '../../time/transport/pace.js';
 import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { beforeRead, replayedBeforeRead } from '../seek/cut.js';
-import type { PlacedIn } from '../seek/places.js';
+import type { PlaceGroup } from '../seek/places.js';
 import { branchAhead, branchStarted, forkBranch, selectBranch } from './stagger-branches.js';
 
 /**
@@ -102,7 +102,7 @@ const walking = new Set<Tape>();
  * Transports running a `Mix.call` callback, whose calls are the call's own, not taped apart, each with
  * that call, for the placements it makes.
  */
-export const calling = new Map<Transport, PlacedIn>();
+export const calling = new Map<Transport, PlaceGroup>();
 
 /** Queues a live driver call until the debugger releases the transport. */
 export const deferHeldCall = new WeakMap<

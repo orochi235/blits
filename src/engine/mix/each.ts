@@ -1,8 +1,8 @@
 import { sampleOf } from '../time/grid.js';
-import { repin } from '../time/place.js';
+import { landAnnounced } from '../time/transport/announce.js';
 import { departureReach } from '../voice/gone/departed.js';
 import type { Mixer } from './mixer.js';
-import { move, waits } from './move.js';
+import { moveTogether, waits } from './move.js';
 
 /**
  * Moves each of a transport's mixes that `moves` picks to mix time `now`. Every pinned start is
@@ -13,11 +13,23 @@ export function moveEach<I, O>(
   now: number,
   moves: (mix: Mixer<I, O>) => boolean = () => true,
 ): void {
-  const going = mixes.filter(moves);
-  for (const m of going)
-    if (m.pins !== null && m.pins.size > 0 && !Number.isNaN(m.now)) repin(m, sampleOf(m, now));
-  for (const m of going) move(m, now);
-  passDepartures(mixes, now);
+  const transport = mixes[0]?.transport;
+  if (transport === undefined) return;
+  let asking = now;
+  const going: Mixer<I, O>[] = [];
+  for (const mix of mixes) {
+    asking = Math.min(asking, sampleOf(mix, now));
+    if (moves(mix)) going.push(mix);
+  }
+  const outer = transport.askingAt;
+  transport.askingAt = asking;
+  try {
+    moveTogether(going, now);
+    passDepartures(mixes, asking);
+    landAnnounced(transport, now, asking);
+  } finally {
+    transport.askingAt = outer;
+  }
 }
 
 /** Whether a frame lands what waits: any but one where host time moved with nothing holding the mix clock. */
@@ -47,5 +59,5 @@ function shows<I, O>(mix: Mixer<I, O>, was: number, now: number): boolean {
 
 /** Advance the departure cutoff after every mix has placed for the frame. */
 export function passDepartures<I, O>(mixes: readonly Mixer<I, O>[], now: number): void {
-  for (const m of mixes) m.departed.pass(departureReach(m, sampleOf(m, now)));
+  for (const m of mixes) m.departed.pass(departureReach(m, now));
 }

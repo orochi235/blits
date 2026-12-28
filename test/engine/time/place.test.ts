@@ -173,7 +173,7 @@ describe('a within finder', () => {
   }
 });
 
-it('refreshes a newly placed subject through the finder on the next paused sync', () => {
+it('refreshes a newly placed subject through the finder before the next paused sync', () => {
   const m = mix<Dot, Pose>(K, { lanes: false });
   const a = { id: 0 };
   const b = { id: 1 };
@@ -195,7 +195,7 @@ it('refreshes a newly placed subject through the finder on the next paused sync'
   expect(m.probe(a).gain).toBe(1.5);
   expect(m.probe(b).gain).toBe(1);
   slots.push(m.place(b));
-  expect(m.probe(b).gain).toBe(1);
+  expect(m.probe(b).gain).toBe(1.5);
   m.sync(100);
   expect(m.now).toBe(0);
   expect(m.probe(b).gain).toBe(1.5);

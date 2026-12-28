@@ -256,3 +256,49 @@ it('uses the known member of an unresolved all branch to bound an any join', () 
     100,
   );
 });
+
+for (const reverse of [false, true]) {
+  it(`places first-frame pins before followers, reversed members ${reverse}`, () => {
+    const t = transport();
+    const first = mix<Row, Pose>(K, { transport: t });
+    const second = mix<Row, Pose>(K, { transport: t });
+    const [a, b] = reverse ? [second, first] : [first, second];
+    t.rate = 2;
+    b.cue({ patch: part('a', 1000), name: 'source', score: 'S', start: 75 });
+    const follower = a.cue({
+      patch: part('b', 1000),
+      anchor: { start: { of: { score: 'S', name: 'source' }, mark: 'start' } },
+    });
+    t.sync(100);
+    expect(follower.elapsed).toBe(50);
+  });
+
+  it(`settles an anchor chain across mixes before any visit, reversed members ${reverse}`, () => {
+    const t = transport({ history: { ms: 1000, tape } });
+    const first = mix<Row, Pose>(K, { transport: t });
+    const second = mix<Row, Pose>(K, { transport: t, grid: 10 });
+    const [a, b] = reverse ? [second, first] : [first, second];
+    t.sync(0);
+    const cue = (m: typeof a, name: string, target: string, announced = false) =>
+      m.cue({
+        patch: part('a', 1000),
+        name,
+        score: 'S',
+        anchor: {
+          start: announced
+            ? { with: { score: 'S', name: target } }
+            : { of: { score: 'S', name: target }, mark: 'start' },
+        },
+      });
+    const follower = cue(a, 'follower', 'middle');
+    cue(b, 'middle', 'source');
+    cue(a, 'source', 'ready', true);
+    t.announce('ready', { score: 'S', at: 30 });
+    expect(a.timing(follower).shows?.from).toBe(30);
+    t.sync(40);
+    expect(follower.elapsed).toBe(10);
+    t.seek(0);
+    t.seek(40);
+    expect(follower.elapsed).toBe(10);
+  });
+}

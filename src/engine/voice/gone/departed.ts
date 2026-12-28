@@ -2,8 +2,8 @@ import type { Mark, MarkName, Query } from '../../../types.js';
 import { markOf, voiceMarks } from '../../marks/marks.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { type CueLayer, cueLayer, matchesCueLayer } from '../../time/cue-layer.js';
+import { earliestSample } from '../../time/grid.js';
 import { mixTime } from '../../time/map.js';
-import { nowSoFar } from '../../time/now.js';
 import { ownerReading } from '../../time/origin.js';
 
 import { none, type Voice } from '../voice.js';
@@ -97,7 +97,9 @@ export class DepartedIndex {
   }
 
   add<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
-    const reach = departureReach(mix, nowSoFar(mix));
+    const transport = mix.transport;
+    const asking = transport.askingAt ?? earliestSample(transport.members, transport.now);
+    const reach = departureReach(mix, Number.isNaN(asking) ? Number.NEGATIVE_INFINITY : asking);
     const owner = voice.owner;
     // Nothing can be cued beside a voice whose owner has gone, so only a query naming its score can
     // still ask for it.

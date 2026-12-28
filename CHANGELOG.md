@@ -87,6 +87,18 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Pass completion and fades settle in the order their edges were crossed, even when a voice or its owner turns or pauses between syncs.
+- A replacement plot supersedes earlier placements during a seek or projected replay, including placements recorded inside a grouped call.
+- Idle pauses reclaim dropped indices and expire gridded subject history while preserving earlier retained frames.
+- Probe and pull use the same clock-driven signal weight for a stepping patch until its sampling time changes.
+- A sync retries the span fit owed by a child that retired before a fit callback threw.
+- Shared announcements and departure marks age from the earliest sampling mix even when the final member holds its frame.
+- Cross-mix anchors and first-frame pins settle before voices start, including on gridded mixes and in replay.
+- Nested probe, pull and rest reads during a role probe use the isolated mix and leave live subject records alone.
+- Booker registration and gain changes on rest-based channels preserve exact past projections without history.
+- History replays cues made by a pull iterator before sampling its rows.
+- A new placement refreshes spatial finders immediately, including on a paused mix.
+- Retired motion handles can read retained samples at explicit times for subjects their voices reached.
 - GPU keys use the voice clock for stops and easing jumps, and leave continuous segments on the CPU when f32 would change their values beyond tolerance.
 
 - GPU angle keys use CPU folding when a held easing level rounds across the half-turn cut.

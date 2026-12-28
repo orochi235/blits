@@ -8,6 +8,42 @@ import { isReference, Store } from './store.js';
 export interface PlacedIn {
   /** Where the tape recorded it; undefined until it has, and where it keeps no such call. */
   made: Made | undefined;
+  /** The original index, set when a plot replaces this individual placement. */
+  replaced?: number;
+}
+
+export interface PlacementCall extends PlacedIn {
+  readonly slot: number;
+  readonly ref: ReturnType<typeof reference<unknown>>;
+}
+
+export interface PlaceGroup extends PlacedIn {
+  placements?: PlacementCall[];
+  placeCursor?: number;
+}
+
+export function placementCall<I>(slot: number, subject: I, group?: PlaceGroup): PlacementCall {
+  const call = {
+    slot,
+    ref: reference(subject),
+    get made() {
+      return group?.made ?? this.ownStamp;
+    },
+    set made(stamp) {
+      this.ownStamp = stamp;
+    },
+    ownStamp: undefined as Made | undefined,
+  };
+  return call;
+}
+
+export function matchesPlace(
+  call: PlacementCall | undefined,
+  slot: number,
+  subject: unknown,
+): boolean {
+  if (call === undefined || call.slot !== slot) return false;
+  return call.ref instanceof WeakRef ? call.ref.deref() === subject : call.ref.subject === subject;
 }
 
 /** The frame and mix time of a place or drop, on the transport's own clock, as frames are kept by. */
@@ -59,7 +95,7 @@ function subjectOf<I>(place: Parked<I>): I | typeof collected {
 
 /** Whether the tape can still make the call, on the branch it stands on or another. */
 function playable({ by }: { by: PlacedIn }): boolean {
-  return by.made !== undefined && by.made.evicted !== true;
+  return by.replaced === undefined && by.made !== undefined && by.made.evicted !== true;
 }
 
 /** The latest change to one subject or index at a version, if that stage has seen one. */
@@ -127,6 +163,11 @@ export class Places<I> extends Grid {
   private parked: Parked<I>[] = [];
   /** Placements the current history window can rewind. */
   private placed: Placed<I>[] = [];
+  private prunedAt: number | undefined;
+
+  get hasParked(): boolean {
+    return this.parked.length > 0;
+  }
   /** Counts placements, so a call's can be told in the order it made them. */
   private made = 0;
   /** Rewound indices reserved for the calls that placed them, while the tape can make those again. */
@@ -164,6 +205,8 @@ export class Places<I> extends Grid {
     this.free = [];
     this.unpositioned.clear();
     this.parked = [];
+    for (const placement of this.placed)
+      for (const { by } of placement.calls) by.replaced = placement.i;
     this.placed = [];
     this.unplaced.clear();
     this.viewed = null;
@@ -411,7 +454,12 @@ export class Places<I> extends Grid {
    * Frees the indices held for drops made before mix time `reach`, which no seek back reaches, and
    * those reserved for calls no seek forward makes again.
    */
+  pruneHeld(reach: number, paused?: { at: number; seq: number }): void {
+    if (paused !== undefined && this.prunedAt !== paused.seq) this.prune(reach, paused);
+  }
+
   prune(reach: number, paused?: { at: number; seq: number }): void {
+    this.prunedAt = paused?.seq;
     const past = (p: Parked<I>): boolean =>
       p.t < reach || (paused !== undefined && p.t === paused.at && p.seq < paused.seq);
     if (this.parked.length > 0)

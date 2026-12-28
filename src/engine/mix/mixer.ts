@@ -397,10 +397,10 @@ export class Mixer<I, O> implements Mix<I, O> {
   stirFns: (() => void)[] | null = null;
 
   /** Records a change to the mix's voices or controls. */
-  stir(): void {
+  stir(settles = true): void {
     this.stirs++;
     // A change a sync makes follows from the clock; one a host makes does not.
-    if (!this.moving) this.transport.settle();
+    if (settles && !this.moving) this.transport.settle();
     this.queueWake();
   }
 
@@ -645,6 +645,19 @@ export class Mixer<I, O> implements Mix<I, O> {
   unbooked: Voice<I, O>[] = [];
   /** Every owner still in the mix, null until one is cued. */
   owners: Voice<I, O>[] | null = null;
+  owesFit = false;
+  private readonly pausedSample = { at: 0, seq: 0, before: 0 };
+
+  /** The current paused run on this mix's sampling clock, bounded by retained frame numbers. */
+  sampledPause(at = this.sampled): Readonly<typeof this.pausedSample> | undefined {
+    const frame = this.transport.pausedFrame();
+    if (frame === undefined) return undefined;
+    const paused = this.pausedSample;
+    paused.at = at;
+    paused.seq = frame.seq;
+    paused.before = this.transport.frames.beforeRun;
+    return paused;
+  }
   /** With a history store, the key each subject is paged under; null without one. */
   keys: Keys | null = null;
   /** With a history store, the voices it paged out whose handles are still held; null without one. */

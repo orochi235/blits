@@ -294,6 +294,7 @@ export function beginFade<I, O>(
     opening?: boolean;
     stays?: boolean;
     authored?: boolean;
+    deferEnd?: boolean;
     ran?: boolean;
   },
   at?: number,
@@ -345,7 +346,11 @@ export function beginFade<I, O>(
   else mix.lanes?.refill();
   if (voice.out.waking) doze(mix, voice);
   const end = from + over;
-  if (opts.at !== 'rest' && (over === 0 || (opts.authored && mix.sampled >= end))) {
+  if (
+    !opts.deferEnd &&
+    opts.at !== 'rest' &&
+    (over === 0 || (opts.authored && mix.sampled >= end))
+  ) {
     if (opts.stays) stay(mix, voice, end);
     else if (voice.arc !== null) retireArc(mix, voice, end);
     else retire(mix, voice, end);
@@ -362,9 +367,12 @@ export function stay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): vo
   mix.lanes?.refill();
   const owner = voice.owner as Voice<I, O>;
   if (owner.state === 'done') return;
-  const now = nowSoFar(mix);
-  if (keeps(owner, now) || lingers(owner, at)) {
-    if (owner.fitting !== null && !voice.skipped) refit(mix, owner, at);
+  // At an instantaneous natural exit this child has just stopped playing, even if its clock
+  // comes back before the frame ends.
+  const crossed = voice.out?.ran === true && voice.out.over === 0;
+  const now = crossed ? at : nowSoFar(mix);
+  if (keeps(owner, now, crossed ? voice : undefined) || lingers(owner, at)) {
+    if (owner.fitting !== null && !voice.skipped) refit(mix, owner, at, false, true);
   } else release(mix, owner, at);
 }
 
@@ -616,7 +624,7 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
     ) {
       const historical = voice.out?.authored === true;
       leftAt(span, voice, voice.doneAt, historical);
-      refit(mix, span, voice.doneAt, historical);
+      refit(mix, span, voice.doneAt, historical, true);
     }
   }
 }

@@ -28,8 +28,16 @@ import {
 import { placedBy, staggersOf } from './span-staggers.js';
 import { entered, type Standing, standing, unlisted } from './stints.js';
 
+interface OwedFit {
+  readonly from: number;
+  readonly historical: boolean;
+  readonly sample: number;
+  readonly seq: number;
+}
+
 /** What a span keeps beside its owner: its claim, its fit, and how the last fit came out. */
 export class Fitting {
+  owed: OwedFit | undefined;
   readonly budget: number;
   readonly parentPriority: SpanSpec<unknown>['parentPriority'];
   readonly claim: Omit<SpanClaim, 'left'>;
@@ -103,19 +111,55 @@ export function refit<I, O>(
   span: Voice<I, O>,
   from = mix.sampled,
   historical = false,
+  retirement = false,
+  sample = mix.sampled,
+  seq = mix.transport.seq,
 ): void {
   if (span.state === 'done') return;
-  inFitFrame(from === mix.sampled ? mix.transport.seq : Number.NaN, () =>
-    fit(mix, span, from, historical),
+  inFitFrame(from === sample ? seq : Number.NaN, () =>
+    fit(mix, span, from, historical, retirement, sample, seq),
   );
 }
 
-function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical: boolean): void {
+/** Finish fits interrupted after their child's retirement before visiting another child. */
+export function retryFits<I, O>(mix: Mixer<I, O>): void {
+  if (!mix.owesFit) return;
+  for (const span of mix.owners ?? []) {
+    const owed = span.fitting?.owed;
+    if (owed !== undefined)
+      refit(mix, span, owed.from, owed.historical, true, owed.sample, owed.seq);
+  }
+  mix.owesFit = false;
+}
+
+function fit<I, O>(
+  mix: Mixer<I, O>,
+  span: Voice<I, O>,
+  from: number,
+  historical: boolean,
+  retirement: boolean,
+  sample: number,
+  seq: number,
+): void {
   const fitting = span.fitting as Fitting;
   const local = clockOf(span, from, historical);
-  if (ranBackOver(mix, span, local)) return;
-  const by = from < mix.sampled ? local : Number.NEGATIVE_INFINITY;
-  const { kids, waiting, seen, claim, claims, plan, fell } = planFit(mix, span, local, by);
+  if (ranBackOver(mix, span, local)) {
+    fitting.owed = undefined;
+    return;
+  }
+  const by = from < sample ? local : Number.NEGATIVE_INFINITY;
+  let result: ReturnType<typeof planFit<I, O>>;
+  try {
+    result = planFit(mix, span, local, by);
+  } catch (error) {
+    if (retirement) {
+      fitting.owed = { from, historical, sample, seq };
+      mix.owesFit = true;
+    }
+    throw error;
+  }
+  fitting.owed = undefined;
+  const { kids, waiting, seen, claim, claims, plan, fell } = result;
   // Only once the fit has answered: after one that throws, the next sync still finds the floor moved.
   for (const [c, floor] of seen) c.floorSeen = floor;
   const { at } = layout(claim, claims, plan);
@@ -203,7 +247,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     fitting.end = end;
     cutMoved(mix, span);
     noted(mix, span);
-    if (span.owner?.fitting) refit(mix, span.owner, from, historical);
+    if (span.owner?.fitting) refit(mix, span.owner, from, historical, retirement, sample, seq);
   } else if (
     report.length !== was.length ||
     report.over !== was.over ||

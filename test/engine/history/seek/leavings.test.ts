@@ -84,7 +84,7 @@ it('hands on what a paused frame lets go of, as it lists it, and retries where t
     left(b, 100, 5),
   ];
   const l = Leavings.from(entries) as Leavings<unknown>;
-  const paused = { at: 100, seq: 5 };
+  const paused = { at: 100, seq: 5, before: 1 };
   const listed: Left<unknown>[] = [];
   l.outgoing(50, paused, (e) => listed.push(e));
   expect(listed).toEqual(entries.slice(0, 4));

@@ -1,3 +1,4 @@
+import { passedPaused } from '../../history/seek/leavings.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Voice } from '../voice.js';
 import { Filed } from './filed.js';
@@ -129,10 +130,9 @@ export function expireGone<I, O>(
   page?: (mix: Mixer<I, O>, v: Voice<I, O>, reach: number) => boolean,
 ): void {
   const ix = goneIndex(mix);
-  const paused = mix.transport.rate === 0 ? mix.transport.frames.firstAt(mix.sampled) : undefined;
+  const paused = mix.transport.rate === 0 ? mix.sampledPause() : undefined;
   const expired = (v: Voice<I, O>): boolean =>
-    v.reachedTo < reach ||
-    (paused !== undefined && v.reachedTo === paused.at && v.doneSeq < paused.seq);
+    v.reachedTo < reach || passedPaused(paused, v.reachedTo, v.doneSeq);
   if (!Number.isFinite(ix.slack)) {
     keepGone(mix, (v) => !expired(v) || (page !== undefined && !page(mix, v, reach)));
     return;

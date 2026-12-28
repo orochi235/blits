@@ -12,6 +12,7 @@ export const reading = {
   /** False while a projection reads: a patch must not commit anything then. */
   live: true,
   /** Each live mix's stand-in while a projection reads its own spatial inputs. */
+  roleCopies: null as ReadonlyMap<object, Mixer<unknown, unknown>> | null,
   copies: null as ReadonlyMap<object, Mixer<unknown, unknown>> | null,
   /** The mix whose probe or pull is reading, whose notes a follower keeps; null outside one. */
   mix: null as { frame: number } | null,
@@ -75,4 +76,9 @@ export function readLive(): () => void {
   return () => {
     Object.assign(reading, { live, copies, ahead, aheadRuns, traceRuns, back, retimed });
   };
+}
+
+/** A callback in a live role read sees the isolated mix at the same time. */
+export function roleCopy<I, O>(mix: Mixer<I, O>): Mixer<I, O> | undefined {
+  return reading.roleCopies?.get(mix) as Mixer<I, O> | undefined;
 }

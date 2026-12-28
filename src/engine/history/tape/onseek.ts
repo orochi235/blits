@@ -5,7 +5,7 @@ import { dozing } from '../../time/transport/doze.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { beforeRead } from '../seek/cut.js';
-import type { PlacedIn } from '../seek/places.js';
+import type { PlaceGroup } from '../seek/places.js';
 import { calling, deferHeldCall, forkStaggers, record } from './tape.js';
 
 /**
@@ -67,7 +67,7 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
   // What `fn` calls on the mix is the call's own, made again with it, so it is not recorded apart.
   const outer = calling.get(transport);
   const was = outer !== undefined;
-  const by: PlacedIn = outer ?? { made: undefined };
+  const by: PlaceGroup = outer ?? { made: undefined };
   if (!was) forkStaggers(this);
   const before = new Set(
     transport.tape === undefined || was ? [] : transport.members.filter(beforeRead),
@@ -101,7 +101,7 @@ function recordCall<I, O>(
   to: number,
   sleeping: readonly Mixer<unknown, unknown>[],
   before: ReadonlySet<Mixer<unknown, unknown>>,
-  by: PlacedIn,
+  by: PlaceGroup,
 ): void {
   const transport = mix.transport;
   const made = record(
@@ -116,6 +116,7 @@ function recordCall<I, O>(
       transport.nextId = to > from ? from : top;
       transport.idsTo = to;
       transport.idsTop = top;
+      by.placeCursor = 0;
       calling.set(transport, by);
       try {
         fn();

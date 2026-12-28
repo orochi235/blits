@@ -367,3 +367,27 @@ it('releases the old gone index as soon as a seek restores an empty gone list', 
   expect(m.goneIx.of).toBe(m.gone);
   expect(m.goneIx.general).toHaveLength(0);
 });
+
+for (const reverse of [false, true]) {
+  it(`keeps a departed next mark for the earliest sampling member, reversed ${reverse}`, () => {
+    const t = transport();
+    const gridded = () => mix<Row, Pose>(K, { transport: t, grid: 100 });
+    const exact = () => mix<Row, Pose>(K, { transport: t });
+    const first = reverse ? gridded() : exact();
+    const second = reverse ? exact() : gridded();
+    const [a, b] = reverse ? [second, first] : [first, second];
+    a.cue({ patch: hold(120), name: 'source', score: 'shared' });
+    t.sync(0);
+    t.sync(150);
+    const h = b.cue({
+      patch: hold(100),
+      anchor: { start: { of: { score: 'shared', name: 'source', resolver: 'next' }, mark: 'end' } },
+    });
+    t.sync(150);
+    expect(
+      b.marks(100, 150).find((mark) => mark.voice === h.id && mark.mark === 'start')?.timestamp,
+    ).toBe(120);
+    t.sync(200);
+    expect(h.elapsed).toBe(80);
+  });
+}

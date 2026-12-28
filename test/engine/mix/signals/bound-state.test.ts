@@ -126,9 +126,13 @@ it('does not stamp an index merely because it fits the finder buffer', () => {
   m.sync(16);
   m.probe(a);
   const later = { seed: 65, x: 0, y: 0 };
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining('found index 65'));
+  index = 0;
   expect(m.place(later)).toBe(65);
   expect(m.probe(later).gain).toBe(1);
-  expect(warn).toHaveBeenCalledWith(expect.stringContaining('found index 65'));
+  index = 65;
+  m.sync(32);
+  expect(m.probe(later).gain).toBe(1.5);
   warn.mockRestore();
 });
 

@@ -260,6 +260,7 @@ const tables: Record<string, string[]> = {
     'engine/history/seek/places.ts: bySubject',
     'engine/history/seek/places.ts: parked',
     'engine/history/seek/places.ts: placed',
+    'engine/history/seek/places.ts: placements',
     'engine/history/seek/places.ts: unplaced',
     'engine/history/seek/restored.ts: at',
     'engine/history/seek/restored.ts: later',

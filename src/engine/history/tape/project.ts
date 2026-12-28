@@ -225,10 +225,12 @@ export function projectAll(
     const outer = reading.mix;
     const kept = reading.kept;
     const spatial = reading.copies;
+    const roles = reading.roleCopies;
     const runs = reading.aheadRuns;
     reading.mix = copy;
     reading.aheadRuns = copy.transport.aheadRuns;
     reading.copies = byStage.get(copy.transport) ?? copies;
+    reading.roleCopies = live === 'engine' && options?.role !== undefined ? reading.copies : null;
     try {
       return options === undefined ? copy.fold(subject, out) : copy.probe(subject, out, options);
     } finally {
@@ -236,6 +238,7 @@ export function projectAll(
       reading.kept = kept;
       reading.aheadRuns = runs;
       reading.copies = spatial;
+      reading.roleCopies = roles;
     }
   };
   const firstRuns: NonNullable<typeof reading.traceRuns> = reading.traceRuns ?? new Map();
@@ -388,6 +391,7 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       (v) => within(cut, v.cuedSeq, cuedEarly(v)) && !within(cut, v.doneSeq, doneEarly(v)),
     ),
   );
+  c.owesFit = false;
   // A child that played after the cut no longer counts toward its copied owner's completion.
   const unplayed = new Set<number>();
   // Not pinned again: the controls kept give each start where the mix's rate had moved it.
@@ -401,6 +405,11 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
         (subject) => recall(mix, v, subject, t, cut, c, copy),
         controlsAt(log, cut),
       );
+      const fitting = copy.fitting;
+      if (fitting?.owed !== undefined) {
+        if (within(cut, fitting.owed.seq, false)) c.owesFit = true;
+        else fitting.owed = undefined;
+      }
       if (!begunEarly(v)) noteBegun(copy, false);
       if (copy.reopen(cut.seq - (cut.strict ? 1 : 0))) unplayed.add(copy.id);
       if (then !== undefined) copy.setting.host = then;

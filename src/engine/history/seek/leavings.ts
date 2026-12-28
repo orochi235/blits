@@ -4,7 +4,11 @@ import { type Cut, within } from './cut.js';
 import { Store } from './store.js';
 
 /** Where a paused mix stands: its mix time, and the oldest frame held there. */
-export type Paused = { readonly at: number; readonly seq: number };
+export type Paused = { readonly at: number; readonly seq: number; readonly before: number };
+
+export function passedPaused(paused: Paused | undefined, at: number, seq: number): boolean {
+  return paused !== undefined && at === paused.at && seq > paused.before && seq < paused.seq;
+}
 
 /**
  * Under history, the records subjects left a voice with, while a seek or a read back may reach
@@ -45,13 +49,13 @@ export class Leavings<I> {
 
   /** Where, from `head` on, those that left at `paused.at` begin. */
   private pausedFrom(paused: Paused, head: number): number {
-    return Math.max(head, lastIndex(this.list, paused.at, false, head) + 1);
+    return Math.max(head, lastIndex(this.list, paused.at, (e) => e.seq <= paused.before, head) + 1);
   }
 
   /** Whether the entry at `i` left at `paused.at`, in a frame before the oldest still held there. */
   private pausedOut(paused: Paused, i: number): boolean {
     const e = this.list[i];
-    return e !== undefined && e.at === paused.at && e.seq < paused.seq;
+    return e !== undefined && passedPaused(paused, e.at, e.seq);
   }
 
   /** Visits the records that are about to expire, without changing the live lists. */

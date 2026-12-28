@@ -889,7 +889,7 @@ it('lets go of the subjects read before the first sync once the mix samples', ()
   m.close();
 });
 
-it('knows a mix’s early reads until it samples itself, though a sibling moved before it', () => {
+it('keeps every member’s early reads when a reduce callback interrupts a shared sync', () => {
   const t = transport();
   const first = mix<Part, Pose>(K, { transport: t });
   let fail = true;
@@ -904,7 +904,7 @@ it('knows a mix’s early reads until it samples itself, though a sibling moved 
   second.probe(a);
   expect(() => t.sync(0)).toThrow('reduce failed');
   const known = () => [first, second].map((m) => entryOf(m).knows?.(a));
-  expect(known()).toEqual([false, true]);
+  expect(known()).toEqual([true, true]);
   fail = false;
   t.sync(16);
   expect(known()).toEqual([false, false]);
