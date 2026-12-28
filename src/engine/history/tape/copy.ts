@@ -40,7 +40,11 @@ export function copyMix<I, O>(
     {
       ...mix.opts,
       reduce: mix.reductionInRead ?? mix.opts.reduce,
-      name, history: undefined, lanes: false, grid: undefined, transport: on,
+      name,
+      history: undefined,
+      lanes: false,
+      grid: undefined,
+      transport: on,
     },
     null,
   );

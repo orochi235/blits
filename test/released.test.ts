@@ -406,8 +406,10 @@ it('releases expired score voices while a placed anchor is still playing', async
   for (let t = 100; t <= 500; t += 40) clock.sync(t);
   expect(reader.state).toBe('live');
   await collected(refs);
-  expect(refs.flatMap((ref) => {
-    const held = ref.deref();
-    return held === undefined ? [] : [wayTo(target, held)];
-  })).toEqual([]);
+  expect(
+    refs.flatMap((ref) => {
+      const held = ref.deref();
+      return held === undefined ? [] : [wayTo(target, held)];
+    }),
+  ).toEqual([]);
 });

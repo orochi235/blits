@@ -600,7 +600,8 @@ function misreads(
       const ran = wayOf(run, way);
       if (ran === null) continue;
       // One that stops within rounding of a time would be found to have got there.
-      if (misdated(from < played ? cut : now, shortOf(ran[0]), past(ran[1]), from, ask.first)) return true;
+      if (misdated(from < played ? cut : now, shortOf(ran[0]), past(ran[1]), from, ask.first))
+        return true;
     }
     if (!jumps || !lands || !((next.first - last) * way > 0)) continue;
     const passed = to + 1 < played ? cut : now;

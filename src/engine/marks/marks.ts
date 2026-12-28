@@ -5,7 +5,7 @@ import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
 import { crossing, nextForward, openedAt, originOf } from '../time/map.js';
 
 import { clockAt, ownerReadingAt } from '../time/origin.js';
-import { ownerReading, turnedBack } from '../time/owner.js';
+import { turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
 import { climbedBy } from '../time/stalls.js';
 import { inPass, type Listed } from '../time/transport/book-items.js';

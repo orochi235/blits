@@ -51,8 +51,10 @@ function segments(arc: Arc, hold: number): ([number, number] | null)[] {
 /** Whether the same bounds used for blending leave any time for this part to play. */
 export function playsPart(arc: Arc, hold: number, part: number): boolean {
   const coast = arc.enter + hold;
-  return arc.has[part] === true &&
-    playsSegment(segmentStart(arc, coast, part), segmentEnd(arc, coast, part));
+  return (
+    arc.has[part] === true &&
+    playsSegment(segmentStart(arc, coast, part), segmentEnd(arc, coast, part))
+  );
 }
 
 /** The parts an arc plays on a hold of `hold`; the enter alone, for good, through a fade that carries no more. */

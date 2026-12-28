@@ -1,9 +1,9 @@
 import { refuse } from '../../refuse.js';
 import type { Handle, Stretch, SubjectTiming, Timing, TimingOptions } from '../../types.js';
 import { asPlaced, type Placed } from '../history/tape/placed.js';
-import { absent } from '../subject/numbers.js';
 import type { Mixer } from '../mix/mixer.js';
 import { exitBeforeTurn } from '../mix/turn-exit.js';
+import { absent } from '../subject/numbers.js';
 import { fadeMsFor, passesOf, spanOf } from '../time/clock.js';
 import { mixTime } from '../time/map.js';
 import { nowSoFar } from '../time/now.js';

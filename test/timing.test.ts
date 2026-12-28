@@ -1271,7 +1271,8 @@ it('dates pending starts and pass ends by the transport drive', () => {
   m.sync(0);
   m.sync(100);
   const stamp = (h: Handle<number>, mark: string) =>
-    m.marks(-Infinity, Infinity).find((entry) => entry.voice === h.id && entry.mark === mark)?.timestamp;
+    m.marks(-Infinity, Infinity).find((entry) => entry.voice === h.id && entry.mark === mark)
+      ?.timestamp;
   m.rate = -1;
   expect(stamp(pending, 'start')).toBeUndefined();
   expect(m.timing(pending).state).toBe('waiting');
@@ -1309,7 +1310,8 @@ it('omits a planned start when the voice will leave first', () => {
       ? m.arc({ start: 500, hold: 300, active: { patch: on() } })
       : m.cue({ patch: on(), start: 500 });
     h.fade({ at: 400, over: 50 });
-    const starts = () => m.marks(0, 1000).filter((mark) => mark.voice === h.id && mark.mark === 'start');
+    const starts = () =>
+      m.marks(0, 1000).filter((mark) => mark.voice === h.id && mark.mark === 'start');
     expect(starts()).toEqual([]);
     m.sync(420);
     expect(starts()).toEqual([]);
