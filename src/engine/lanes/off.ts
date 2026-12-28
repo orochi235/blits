@@ -117,6 +117,7 @@ function rebuildBounds<I, O>(lanes: Lanes<I, O>): void {
   lanes.offAll = lanes.offWide;
   if (lanes.offAll) return;
   for (const v of lanes.offBounds) {
+    if (!v.linked) continue;
     const b = v.bound as Bound<I, O>;
     const reads = b.reads;
     if (reads === null || v.out?.rest === true) {

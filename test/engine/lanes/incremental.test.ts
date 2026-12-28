@@ -160,3 +160,31 @@ it.each([false, true])('clears compacted event reach, named %s', (named) => {
   expect(m.lanes?.offNamed).toHaveLength(0);
   expect(m.lanes?.whole).toBe(true);
 });
+
+it.each([false, true])('queries a future finder only when linked, frozen %s', (frozen) => {
+  const { m, parts } = scene();
+  const subject = parts[0] as object;
+  let ready = frozen;
+  let calls = 0;
+  m.cue({
+    patch: stateful,
+    weight: () => 1,
+    start: 50,
+    ...(frozen ? { freeze: 'before' } : {}),
+    within: {
+      find(out) {
+        calls++;
+        if (!ready) throw new Error('finder not ready');
+        out[0] = 0;
+        return 1;
+      },
+    },
+  });
+  m.sync(10);
+  expect(m.probe(subject).y).toBe(frozen ? 3 : 0);
+  expect(calls > 0).toBe(frozen);
+  ready = true;
+  m.sync(50);
+  expect(m.probe(subject).y).toBe(3);
+  expect(calls).toBeGreaterThan(0);
+});

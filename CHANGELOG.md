@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Future bounded cues query their finder only once they can contribute, including while frozen before their start.
+
 - Expired event voices release their off-lane reach when queued retirements are compacted.
 
 - Packed keys crowds return the authored value at an exact interior stop.
