@@ -480,12 +480,16 @@ export function gate<I, O>(this: Lanes<I, O>, ch: Laned, slot: number): boolean 
   const lane = this.folding as Lane<I, O>;
   const rec = this.rec as Subject<unknown>;
   const i = lane.chans.indexOf(ch);
-  const bands = rec.bands ?? new Uint8Array(lane.chans.length);
-  rec.bands = bands;
-  const band = bands[i];
+  const band = rec.bands?.[i] ?? 0;
   const on = this.host.passes(band === 0 ? undefined : band === 1, w);
   const next = on ? 1 : 2;
   if (band !== next) {
+    if (!this.meeting) {
+      this.late.push(slot);
+      return false;
+    }
+    const bands = rec.bands ?? new Uint8Array(lane.chans.length);
+    rec.bands = bands;
     // A channel `writes` names twice crosses in every place it has: `indexOf` finds only the first.
     for (let j = i; j < bands.length; j++) if (lane.chans[j] === ch) bands[j] = next;
     this.host.banded(rec, slot);

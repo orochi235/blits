@@ -1,6 +1,7 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
 import { kit, mul, sum, vec } from '../../../src/engine/fold/channels.js';
-import { Row } from '../../../src/engine/lanes/lane.js';
+import { Per, Row } from '../../../src/engine/lanes/lane.js';
 import { Owed } from '../../../src/engine/lanes/subjects/owed.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
@@ -30,6 +31,7 @@ it('retries a keys fill that threw at the current time', () => {
   const { m, parts, read } = scene(true);
   let failing = false;
   m.cue({
+    weight: () => 1,
     patch: keys<Part, Pose>(100, [
       { at: 0, delta: { x: 0 } },
       {
@@ -49,6 +51,8 @@ it('retries a keys fill that threw at the current time', () => {
   read(10);
   failing = true;
   expect(() => read(20)).toThrow('easing failed');
+  expect(m.lanes?.holding).toBe(false);
+  expect(m.lanes?.subjects.every((subject) => subject === undefined)).toBe(true);
   expect(m.probe(parts[0] as Part).x).toBeCloseTo(20);
 });
 
@@ -955,4 +959,338 @@ it('travels a lane role by the interpolation of a vector member changed after it
   const general = rolePull(false, make(), at);
   expect(general).toEqual(new Array(16).fill(2));
   expect(rolePull(true, make(), at)).toEqual(general);
+});
+
+it.each([false, true])('lands exactly on a named interior key, lanes %s', (lanes) => {
+  const { m, parts, read } = scene(lanes);
+  for (const part of parts)
+    m.cue({
+      subjects: [part],
+      patch: keys<Part, Pose>(100, [
+        { at: 0, delta: { x: 0 } },
+        { at: 0.5, delta: { x: 10 }, ease: { linear: [0, 0.5] } },
+        { at: 1, delta: { x: 20 } },
+      ]),
+    });
+  read(0);
+  read(10);
+  if (lanes) expect(m.lanes?.crowds.some((crowd) => !crowd.idle)).toBe(true);
+  expect(read(50)).toEqual([10, 10, 10]);
+});
+
+it.each(['ball', 'finder'] as const)('marks a newly numbered subject within a %s', (kind) => {
+  type XY = Pose & { y: number };
+  const runs = [false, true].map((lanes) => {
+    const parts = [{ id: 0 }, { id: 1 }, { id: 2 }];
+    const first = parts[0] as Part;
+    const target = parts[1] as Part;
+    const m = mix<Part, XY>(kit({ x: sum(), y: sum() }), { lanes });
+    const weight = level(1);
+    m.plot(parts, new Float64Array([0, 0, 10, 0, 0, 0]));
+    m.cue({ patch: keys(1000, [{ at: 0, delta: { x: 1 } }]), weight });
+    m.cue({
+      patch: patch<Part, XY>(1000, () => ({ y: 8 }), { writes: ['y'], state: () => 0 }),
+      weight: (part) => Number(part === target),
+      within:
+        kind === 'ball'
+          ? { x: 10, r: 1 }
+          : {
+              find: (out) => {
+                out[0] = 1;
+                return 1;
+              },
+            },
+    });
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      m.probe(first);
+      m.probe(parts[2] as Part);
+    }
+    m.sync(30);
+    m.probe(first);
+    const firstRead = m.probe(target).y;
+    weight.set(0.5);
+    return [firstRead, m.probe(target).y];
+  });
+  expect(runs).toEqual([
+    [8, 8],
+    [8, 8],
+  ]);
+});
+
+it.each(['crowd', 'wide'] as const)(
+  'folds a bare %s tween into the current buffer after a nested probe grows it',
+  (kind) => {
+    const parts = Array.from({ length: 64 }, (_, id) => ({ id }));
+    const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
+    let grow = false;
+    const authored = tween('x', {
+      from: 0,
+      to: 100,
+      ms: 100,
+      ease(u) {
+        if (grow) {
+          grow = false;
+          m.probe({ id: 64 });
+        }
+        return u;
+      },
+    });
+    if (kind === 'crowd') {
+      for (const part of parts) m.cue({ subjects: [part], patch: authored });
+    } else m.cue({ patch: authored });
+    const x = new Float64Array(parts.length);
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      m.pull(parts, { x });
+    }
+    expect(m.lanes?.cap).toBe(64);
+    grow = true;
+    m.sync(30);
+    expect(m.probe(parts[0] as Part).x).toBeCloseTo(30);
+    expect(m.lanes?.cap).toBeGreaterThan(64);
+  },
+);
+
+it.each([
+  'lane retirement',
+  'lane requalification',
+  'crowd retirement',
+  'crowd requalification',
+] as const)('retries qualification after a throwing %s', (kind) => {
+  const { m, parts, read } = scene(true);
+  const first = parts[0] as Part;
+  let failing = false;
+  const motion = tween('x', { from: 0, to: 100, ms: 100, ease: 'linear' });
+  m.cue({
+    patch: motion,
+    ...(kind.startsWith('crowd') ? { subjects: [first] } : {}),
+  });
+  m.cue({ patch: keys(100, [{ at: 0, delta: { x: 1 } }]) });
+  for (const t of [0, 10, 20, 30]) read(t);
+  const lanes = m.lanes;
+  if (lanes === null) throw new Error('missing lanes');
+  const voice = m.cued[0];
+  if (voice === undefined) throw new Error('missing voice');
+  const seat = lanes.seatFor(voice);
+  const position = seat ? seat.crowd : lanes.byId.get(voice.id);
+  if (position === undefined) throw new Error('missing position');
+  const fix = position.fix.bind(position);
+  position.fix = (p) => {
+    if (failing) {
+      failing = false;
+      throw new Error('retirement easing failed');
+    }
+    fix(p);
+  };
+  const idle = m.chain(first).slot * Per.SLOT + Per.IDLE;
+  const idleBefore = lanes.per[idle] as number;
+  if (seat !== undefined) {
+    seat.crowd.idle = true;
+    lanes.per[idle] = idleBefore + 1;
+  }
+  if (kind !== 'lane requalification') {
+    voice.state = 'done';
+    lanes.touch(voice);
+  }
+  if (kind === 'lane requalification')
+    m.cue({
+      subjects: [first],
+      patch: patch<Part, Pose>(100, () => ({ x: 3 }), { writes: ['x'], state: () => 0 }),
+    });
+  if (kind === 'crowd requalification') {
+    lanes.qualifiedVersion = Number.NaN;
+  }
+  failing = true;
+  expect(() => lanes.begin(m.sampled, m.version)).toThrow('retirement easing failed');
+  expect(lanes.qualifiedVersion).toBeNaN();
+  if (seat !== undefined) expect(lanes.per[idle]).toBe(idleBefore + 1);
+  lanes.begin(m.sampled, m.version);
+  if (seat !== undefined) expect(lanes.per[idle]).toBe(idleBefore);
+  const run = voice.motion as NonNullable<typeof voice.motion>;
+  expect(m.lanes?.motionSeats.has(run)).toBe(false);
+  expect(m.lanes?.motionLanes.has(run)).toBe(false);
+});
+
+it.each(['crowd', 'wide', 'role'] as const)(
+  'reads host easing after each subject weight in a %s',
+  (kind) => {
+    const runs = [false, true].map((lanes) => {
+      const { m, parts, read } = scene(lanes);
+      let exponent = 0;
+      const authored = keys<Part, Pose>(100, [
+        { at: 0, delta: { x: 0 } },
+        { at: 1, delta: { x: 100 }, ease: (u) => u ** exponent },
+      ]);
+      function weight(part: Part) {
+        exponent = part.id + 1;
+        return 1;
+      }
+      if (kind === 'crowd') {
+        for (const part of parts) m.cue({ patch: authored, subjects: [part], weight });
+      } else m.cue({ patch: authored, weight, ...(kind === 'role' ? { role: 'r' } : {}) });
+      read(0);
+      read(10);
+      return read(50);
+    });
+    expect(runs).toEqual([
+      [50, 25, 12.5],
+      [50, 25, 12.5],
+    ]);
+  },
+);
+
+it.each([false, true])('keeps state on the subject whose patch threw, lanes %s', (lanes) => {
+  const { m, parts, read } = scene(lanes);
+  let armed = false;
+  let thrown = false;
+  const key = {};
+  m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      (_phase, subject, setting) => {
+        if (!armed) return { x: 0 };
+        const kept = setting.keep(key, () => ({ id: subject.id }));
+        if (!thrown && subject === parts[0]) {
+          thrown = true;
+          throw new Error('kept before throwing');
+        }
+        return { x: kept.id };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  read(0);
+  read(10);
+  armed = true;
+  m.sync(20);
+  expect(() => m.probe(parts[0] as Part)).toThrow('kept before throwing');
+  expect(m.probe(parts[1] as Part).x).toBe(1);
+});
+
+it('keeps the first held sample when a reverse tween refills', () => {
+  const outputs = [false, true].map((lanes) => {
+    const { m, parts, read } = scene(lanes);
+    const target = parts[1] as Part;
+    const tweened = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    const h = m.cue({
+      patch: tweened,
+      freeze: 'after',
+      stagger: (part) => (part === target ? 200 : 0),
+    });
+    tweened.to(target, 100, -50);
+    for (const t of [0, 100, 200, 210, 220]) read(t);
+    h.rate = -1;
+    for (const t of [230, 250, 270, 290]) read(t);
+    m.sync(300);
+    const x = m.probe(target).x;
+    tweened.to(target, 200, 5);
+    return [x, m.probe(target).x];
+  });
+  expect(outputs).toEqual([
+    [50, 50],
+    [50, 50],
+  ]);
+});
+
+it.each([false, true])(
+  'keeps the last successful signal timestamp after keys easing throws, named %s',
+  (named) => {
+    const runs = [false, true].map((lanes) => {
+      const { m, parts, read } = scene(lanes);
+      const first = parts[0] as Part;
+      let failing = false;
+      const authored = keys<Part, Pose>(100, [
+        { at: 0, delta: { x: 100 } },
+        {
+          at: 1,
+          delta: { x: 100 },
+          ease(u) {
+            if (failing) {
+              failing = false;
+              throw new Error('keys easing failed');
+            }
+            return u;
+          },
+        },
+      ]);
+      const weight = (_: Part, setting: { dt: number }) => Math.max(0.01, setting.dt / 100);
+      if (named) {
+        for (const part of parts) m.cue({ patch: authored, subjects: [part], weight });
+      } else m.cue({ patch: authored, weight });
+      read(0);
+      read(10);
+      failing = true;
+      m.sync(20);
+      expect(() => m.probe(first)).toThrow('keys easing failed');
+      m.sync(30);
+      return m.probe(first).x;
+    });
+    expect(runs).toEqual([20, 20]);
+  },
+);
+
+it.each(['motion', 'keys', 'crowd', 'fn'] as const)(
+  'skips speculative %s samples when measuring dt',
+  (kind) => {
+    for (const skipped of [1, 3]) {
+      const runs = [false, true].map((lanes) => {
+        const { m, parts, read } = scene(lanes);
+        const first = parts[0] as Part;
+        const second = parts[1] as Part;
+        const value = 100;
+        const authored =
+          kind === 'motion'
+            ? tween<Part, Pose>('x', { from: value, to: value, ms: 100 })
+            : kind === 'fn'
+              ? patch<Part, Pose>(100, (_u, _s, setting) => ({ x: setting.dt }), { writes: ['x'] })
+              : keys<Part, Pose>(100, [{ at: 0, delta: { x: value } }]);
+        const weight = (_: Part, setting: { dt: number }) => Math.max(0.01, setting.dt / value);
+        const spec = kind === 'fn' ? { patch: authored } : { patch: authored, weight };
+        if (kind === 'crowd') {
+          for (const part of parts) m.cue({ ...spec, subjects: [part], rate: 0 });
+        } else m.cue({ ...spec, rate: 0 });
+        const zero = level(0);
+        m.cue({ patch: keys(100, [{ at: 0, delta: { x: 0 } }]), weight: zero });
+        for (const t of [0, 10, 20]) read(t);
+        for (let i = 1; i <= skipped; i++) {
+          m.sync(20 + 10 * i);
+          m.probe(second);
+          zero.set(i);
+          m.probe(second);
+        }
+        m.sync(30 + 10 * skipped);
+        return m.probe(first).x;
+      });
+      const expected = (skipped + 1) * 10;
+      expect(runs).toEqual([expected, expected]);
+    }
+  },
+);
+
+it('keeps a skipped signal clock through projection and seek', () => {
+  const runs = [false, true].map((lanes) => {
+    const first = { id: 0 };
+    const parts = [first, { id: 1 }, { id: 2 }];
+    const m = mix<Part, Pose>(K, { lanes, history: { ms: 500, tape }, keyOf: (part) => part.id });
+    m.cue({
+      patch: keys(100, [{ at: 0, delta: { x: 100 } }]),
+      weight: (_, setting) => Math.max(0.01, setting.dt / 100),
+    });
+    const x = new Float64Array(parts.length);
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      m.pull(parts, { x });
+    }
+    m.sync(30);
+    m.probe(parts[1] as Part);
+    const projected = m.project(40).probe(first).x;
+    m.sync(40);
+    m.probe(first);
+    m.seek(30);
+    m.sync(50);
+    return [projected, m.probe(first).x];
+  });
+  expect(runs[1]).toEqual(runs[0]);
+  expect(runs[0]?.[0]).toBe(20);
 });

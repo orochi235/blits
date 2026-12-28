@@ -62,6 +62,7 @@ function rebuild<I, O>(
   held.ticks = 0;
   held.stepped = held.since < now ? held.since : now;
   held.probed = Number.NaN;
+  held.provisional = false;
   // Its steps count from 0 again, so a seek back to here holds back none of them, or those it holds.
   if (mix.opts.history !== undefined && !mix.projecting) {
     logSend(mix, voice, subject, held, rebuildMark(voice.rebuilds));
@@ -149,6 +150,7 @@ export function contribution<I, O>(
   ) {
     held.stepped = sample.stepped;
     held.probed = sample.probed;
+    held.provisional = false;
     held.steppedFrom = Number.NaN;
     held.delta = null;
   }
@@ -165,13 +167,11 @@ export function contribution<I, O>(
 
   // A signal that keeps state makes its voice stateful, as a patch that does: a lane would call
   // it for subjects no probe asked about.
-  const keptAtWeigh = reading.kept;
-  const weight = outside ? 0 : this.weigh(voice, subject, now, held);
+  const weight = outside ? 0 : weighKeeping(this, voice, subject, now, held);
   if (recorded) recordInput(this, voice, subject, held, 0);
-  if (reading.kept !== keptAtWeigh) stateful(this, voice, subject);
   setting.weight = weight;
   held.weight = weight;
-  if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject, held);
+  if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject);
 
   if (
     held.probed === now &&
@@ -185,11 +185,12 @@ export function contribution<I, O>(
       return null;
     }
     if (voice.holder !== held && voice.scratch.length > 0) this.keyed(voice, subject, held);
+    held.provisional = false;
     this.w = weight;
     return held.delta;
   }
 
-  const keptBefore = reading.kept;
+  let keptBefore = reading.kept;
   const history = this.opts.history;
   // Read aside, or inside the fold that finds this very base, what the subject leaves from may lack a
   // voice still being read under it.
@@ -313,12 +314,14 @@ export function contribution<I, O>(
       remap === null
         ? phaseOf(elapsed, duration, voice.passes)
         : sourcePhase(source, voice.patch.duration);
-    delta = functionDelta(voice, subject, phase);
+    delta = functionDelta(this, voice, subject, phase, keptBefore);
+    keptBefore = reading.kept;
     held.deltaWeight = weight;
   }
   if (!provisional) {
     held.delta = delta;
     held.probed = now;
+    held.provisional = false;
     held.seeks = voice.seeks;
     if (history !== undefined) remember(this, voice, subject, held);
   }
@@ -877,13 +880,8 @@ export function isRest<I, O>(
   return true;
 }
 
-/** Keeps a record a bounded voice off lanes gave a weight other than 0: see `Bound.reads`. */
-function noteRead<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  subject: I,
-  held: Subject<unknown>,
-): void {
+/** Notes the number of a subject a bounded voice off lanes gave a nonzero weight. */
+function noteRead<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
   const b = voice.bound;
   if (b === null || b.reads === null || mix.projecting) return;
   const slot = slotOf(mix, subject);
@@ -895,12 +893,11 @@ function noteRead<I, O>(
   const reads = b.reads;
   const lanes = mix.lanes;
   if (lanes !== null && reads.size >= 2 * b.sweptReads + 64) {
-    for (const [record, number] of reads)
-      if (!trackedRead(lanes, voice, record, number)) reads.delete(record);
+    for (const number of reads) if (!trackedRead(lanes, voice, number)) reads.delete(number);
     b.sweptReads = reads.size;
   }
   // The caller just read a nonzero contribution, even if the record still holds its old weight.
-  reads.set(held, slot);
+  reads.add(slot);
 }
 
 function sameDeltaWeight<I, O>(
@@ -911,14 +908,35 @@ function sameDeltaWeight<I, O>(
   return voice.built !== null || voice.motion !== undefined || held.deltaWeight === weight;
 }
 
+function weighKeeping<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  now: number,
+  held: Subject<unknown>,
+): number {
+  const kept = reading.kept;
+  try {
+    return mix.weigh(voice, subject, now, held);
+  } finally {
+    if (reading.kept !== kept) stateful(mix, voice, subject);
+  }
+}
+
 function functionDelta<I, O>(
+  mix: Mixer<I, O>,
   voice: Voice<I, O>,
   subject: I,
   phase: number,
+  kept = reading.kept,
 ): Record<string, unknown> {
-  const delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
-  if (voice.unchecked) checkWrites(voice, delta);
-  return delta;
+  try {
+    const delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
+    if (voice.unchecked) checkWrites(voice, delta);
+    return delta;
+  } finally {
+    if (reading.kept !== kept) stateful(mix, voice, subject);
+  }
 }
 
 /** `contribution`, or for a dry fold a subject already probed this frame, without advancing it. */
@@ -945,21 +963,20 @@ export function read<I, O>(
       placeSetting(this, voice, held, subject);
       const weight = outsideBound(this, voice, subject, held)
         ? 0
-        : this.weigh(voice, subject, now, held);
+        : weighKeeping(this, voice, subject, now, held);
       this.w = weight;
-      if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject, held);
+      if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject);
       if (!sameDeltaWeight(voice, held, weight)) {
         if (silent(voice, weight)) return voice.spec.role === undefined ? null : NOTHING;
         voice.setting.weight = weight;
         this.sending.voice = voice;
         this.sending.subject = subject;
-        const keptBefore = reading.kept;
         const delta = functionDelta(
+          this,
           voice,
           subject,
           voice.remap === null ? phase : sourcePhase(source, voice.patch.duration),
         );
-        if (reading.kept !== keptBefore) stateful(this, voice, subject);
         this.w = weight;
         return delta;
       }

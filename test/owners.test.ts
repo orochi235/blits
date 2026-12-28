@@ -280,7 +280,6 @@ const tables: Record<string, string[]> = {
   'the voice or plan holding it, which goes with it': [
     'engine/mix/signals/blend.ts: members',
     'engine/mix/signals/blend.ts: reads',
-    'engine/mix/signals/bound.ts: reads',
     'engine/subject/named.ts: list',
     'engine/subject/named.ts: places',
     'engine/time/span-plan.ts: kids',

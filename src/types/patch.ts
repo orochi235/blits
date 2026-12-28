@@ -139,8 +139,8 @@ export interface Setting<S = unknown, H = unknown> {
    * since the previous sync only for a subject sampled every frame. Under reduced motion it is
    * Infinity, even with {@link MixOptions.maxDt | `maxDt`} set. Otherwise the gap is capped by
    * `maxDt` when set. Inside a {@link Patch.step | `step`} under `stepMs`, it is `stepMs`,
-   * and `timestamp` is the end of that interval. A lane samples a subject for one frame after its
-   * last probe. A read by {@link Mix.project | `project`} is one sample, so its gap is not the gap a frame of play has.
+   * and `timestamp` is the end of that interval. A lane fill counts as a sample only when a probe reads
+   * the subject. A read by {@link Mix.project | `project`} is one sample, so its gap is not the gap a frame of play has.
    */
   readonly dt: number;
   /**

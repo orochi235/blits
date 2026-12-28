@@ -110,6 +110,42 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A failed GPU fold releases the watch borrowed by a detached mirror of a shared motion.
 
 - Shader table reads on the CPU round coordinates to f32 before choosing a texel, matching WGSL.
+- A motion only the GPU engine folds keeps moving in production until every subject lands: `inert` and a handle's `landed` and
+  `landsIn` count subjects the CPU has never read.
+
+- Weight signals and function patches measure dt from the last probe of their subject, including when a lane filled a skipped frame.
+
+- Wide tween lanes preserve the enclosing contribution when an easing’s nested probe grows the lane table.
+
+- A failed keys easing leaves its weight signal’s last successful sample time intact.
+
+- Replacement bands change only when their subject is read.
+
+- Tween lane refills preserve the first held sample when a staggered subject is before its start.
+
+- Projecting an unread motion subject leaves its first live stretch to its first live probe.
+
+- State kept by a throwing patch or weight callback belongs to the subject whose read created it.
+
+- Array callback patches receive the same lane assignment and outline reason whether a probe occurs between cues.
+
+- Keys lanes evaluate host easing after each subject’s weight callback.
+
+- Qualification retries a failed motion sample and releases the retired lane or crowd seat once the sample succeeds.
+
+- Bounded voices let abandoned subjects be collected even when their patch state refers to them or a wide voice is active.
+
+- A nested probe that grows the lane table preserves the enclosing tween contribution.
+
+- A failed lane fill releases its temporary references to subjects.
+
+- A subject first probed inside a bound keeps its bounded contribution on same-frame refills.
+
+- Future bounded cues query their finder only once they can contribute, including while frozen before their start.
+
+- Expired event voices release their off-lane reach when queued retirements are compacted.
+
+- Packed keys crowds return the authored value at an exact interior stop.
 
 - Bounded voices release collected subject records while an unbounded general voice remains active.
 

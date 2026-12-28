@@ -487,6 +487,8 @@ it('keeps future changes pending while a staggered arc shows its first frame', a
   side.channel('y');
   await side.ready;
   expect(side.channel('y')).not.toBeNull();
+  // A fold does not number a subject; a probe does.
+  m.probe(cell);
   const motion = motionOf<C>(active);
   const slot = motion?.known(cell);
   if (motion === undefined || slot === undefined) throw new Error('motion was not met');

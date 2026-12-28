@@ -20,6 +20,7 @@ export function number<I, O>(this: Lanes<I, O>, subject: I): number {
   this.per[slot * Per.SLOT + Per.LANE_PROBE] = 0;
   this.per[slot * Per.SLOT + Per.GENERAL_PROBE] = 0;
   this.per[slot * Per.SLOT + Per.LANE_FILL] = 0;
+  this.per[slot * Per.SLOT + Per.LANE_TIME] = Number.NaN;
   if (this.filling) this.late.push(slot);
   markSubject(this, slot, subject);
   return slot;

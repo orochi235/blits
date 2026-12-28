@@ -26,10 +26,8 @@ export function sampleThen<I>(
   loan?: Loan<I>,
   coverage: Coverage | null = null,
 ): number {
-  const run =
-    loan === undefined
-      ? (motions.runThen(subject, cut) ?? motions.freshRun(subject, false))
-      : motions.freshRun(subject, false, loan);
+  const prior = loan === undefined ? motions.runThen(subject, cut) : undefined;
+  const run = prior ?? motions.freshRun(subject, false, loan);
   const by = (change: Change) => madeBy(motions, change, cut);
   // Each committed stretch already contains the law and bounds in force when it was made.
   const chain = run.stretches
@@ -39,9 +37,9 @@ export function sampleThen<I>(
     chain.push(motions.freshRun(subject, false, loan).stretches[0] as Segment);
   const due: Due[] = [];
   const changes =
-    loan === undefined
-      ? run.pending
-      : (reading.ahead?.get(motions)?.get(subject) as readonly Change[] | undefined);
+    prior === undefined
+      ? (reading.ahead?.get(motions)?.get(subject) as readonly Change[] | undefined)
+      : prior.pending;
   for (const change of changes ?? []) {
     const a = change.at ?? t;
     if (a <= t && change.dozing !== true && by(change)) due.push({ a, change });

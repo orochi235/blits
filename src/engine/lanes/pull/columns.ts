@@ -86,6 +86,7 @@ export function pullRun<I, O>(
       lanes.distinct++;
     per[o + Per.LANE_PROBE] = ++lanes.probes;
     per[o + Per.LANE_FILL] = fills;
+    per[o + Per.LANE_TIME] = now;
     if (holds) subjects[slot] = subject;
     readSubjects?.push(subject);
     if (slot !== first + (n - start)) {

@@ -1,4 +1,5 @@
 import { recount } from '../../fold/roles/roster.js';
+import { readTime } from '../../fold/weigh.js';
 import { copySample } from '../../mix/debug/clone.js';
 import { Mixer } from '../../mix/mixer.js';
 import { ownBlends } from '../../mix/signals/blend.js';
@@ -340,10 +341,10 @@ function carry<I, O>(
     (!live.reaches && voice.parted?.has(subject) === true && copy.parts?.has(subject) === true)
   )
     return undefined;
-  const probed = live.probed;
+  const probed = readTime(mix, live, subject);
   const h = handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
   if (voice.sharing) h.probed = probed;
-  if (current && probed === mix.sampled && live.delta !== null) {
+  if (current && probed === live.probed && probed === mix.sampled && live.delta !== null) {
     h.probed = probed;
     // A keys voice's delta holds its scratch, which another subject's read may have written over
     // since: read again then, from the stops.

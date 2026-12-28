@@ -7,7 +7,7 @@ import { noteControls, noted, recordBands, remember } from '../history/history.j
 import { leap } from '../history/seek/leaps.js';
 import { fixedSteps } from '../history/tape/doubt.js';
 import { record, taping } from '../history/tape/tape.js';
-import { Arg } from '../lanes/lane.js';
+import { Arg, Per } from '../lanes/lane.js';
 import type { LaneHost, Lanes } from '../lanes/lanes.js';
 import { release } from '../marks/arcs.js';
 import { listed } from '../marks/listed.js';
@@ -151,13 +151,15 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       mix.sending.subject = subject;
     },
     signal: (voice, subject, held, slot) => {
-      const arg = (mix.lanes as Lanes<I, O>).arg;
+      const lanes = mix.lanes as Lanes<I, O>;
+      const arg = lanes.arg;
       // A blend member after the first takes the read already made, with no setting to fill.
       const read = voice.blend === null ? UNREAD : mix.laneRead(voice, slot);
       if (read !== UNREAD) {
         arg[Arg.WEIGHT] = read * voice.weight;
         return;
       }
+      confirmSample(lanes, held, slot);
       mix.primeLaned(voice, held, arg);
       const kept = reading.kept;
       const inputs = reading.inputs;
@@ -183,6 +185,12 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     after: (voice, subject, held) => remember(mix, voice, subject, held),
     kept: (voice, subject) => stateful(mix, voice, subject),
   };
+}
+
+/** A subject read the sample its lane made before its next callback. */
+function confirmSample<I, O>(lanes: Lanes<I, O>, held: Subject<unknown>, slot: number): void {
+  if (held.provisional && lanes.per[slot * Per.SLOT + Per.LANE_TIME] === held.probed)
+    held.provisional = false;
 }
 
 /**

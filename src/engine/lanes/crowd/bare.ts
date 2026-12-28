@@ -112,11 +112,11 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
       hot[h + Hot.FLAGS] = f | Flag.READY;
       hot[h + Hot.LANDED] = Number.POSITIVE_INFINITY;
     }
-    const values = ch.values;
     const base = slot * n;
     const x = h + Hot.X0;
     const g = x + 2 * n;
     if (landed) {
+      const values = ch.values;
       if (sum)
         for (let a = 0; a < n; a++)
           values[base + a] = (values[base + a] as number) + (hot[g + a] as number) * w;
@@ -127,6 +127,8 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
     }
     const u = progress(elapsed, hot[h + Hot.AT] as number, hot[h + Hot.MS] as number);
     const share = left(c.eases[p] as Curve, u);
+    // A probe from the easing can grow and replace the channel's buffer.
+    const values = ch.values;
     if (u >= 1 && (hot[h + Hot.RATE] as number) > 0) hot[h + Hot.LANDED] = now;
     if (sum) {
       for (let a = 0; a < n; a++)
@@ -185,7 +187,8 @@ export function unbareLane<I, O>(lane: Lane<I, O>, p: number): void {
   const runs = run.runs;
   const n = run.n;
   const b = run.base(data[o + Row.MSLOT] as number);
-  const elapsed = lane.bareElapsed - (data[o + Row.DELAY] as number);
+  // A bare sample before the subject's start held the first frame.
+  const elapsed = Math.max(0, lane.bareElapsed - (data[o + Row.DELAY] as number));
   const share = left(
     run.ease as Curve,
     progress(elapsed, runs[b + RunField.AT] as number, runs[b + RunField.MS] as number),

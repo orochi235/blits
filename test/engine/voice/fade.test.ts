@@ -229,13 +229,12 @@ it('removes a parted subject from a bounded voice’s read index', () => {
   expect(m.probe(a).x).toBe(2);
   const v = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>);
   expect(v?.laned).toBe(false);
-  const held = v?.subjects.get(a);
-  expect(held).toBeDefined();
-  if (held === undefined) throw new Error('missing subject record');
-  expect(v?.bound?.reads?.has(held)).toBe(true);
+  expect(v?.subjects.get(a)).toBeDefined();
+  const slot = (m as Mixer<Part, Pose>).chain(a).slot;
+  expect(v?.bound?.reads?.has(slot)).toBe(true);
   h.fade({ subject: a, over: 0 });
   m.drop(a);
-  expect(v?.bound?.reads?.has(held)).toBe(false);
+  expect(v?.bound?.reads?.has(slot)).toBe(false);
   m.close();
 });
 

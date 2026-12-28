@@ -1,4 +1,4 @@
-import type { Curve } from '../../../values/motion/easing/easing.js';
+import { type Curve, isHostCurve } from '../../../values/motion/easing/easing.js';
 import { fraction, locate, shift } from '../../../values/motion/key-segment.js';
 import type { Built } from '../../../values/motion/patch.js';
 import { foldAxes, foldNumber, lerpNumber, type Numeric } from '../../fold/channels.js';
@@ -49,7 +49,11 @@ function timingOf(built: Built): number {
   for (const track of built.tracks) {
     if (track === undefined) return ++timed;
     key += `|${exact(track.delay)}`;
-    for (const pt of track.all) key += `,${exact(pt.at)}:${easeId(pt.ease)}`;
+    for (const pt of track.all) {
+      // A host easing must run even when a row is read again at the same phase.
+      if (isHostCurve(pt.ease)) return Number.NaN;
+      key += `,${exact(pt.at)}:${easeId(pt.ease)}`;
+    }
   }
   let id = timings.get(key);
   if (id === undefined) {
@@ -161,8 +165,9 @@ export class KeyRows {
       if (k === -2) continue;
       const values = ch.values;
       const base = slot * axes;
-      if (k === -1 || k === n) {
-        const at = first + (k === -1 ? 0 : n - 1) * stride + 1;
+      if (k < 0) {
+        // Direct stops are encoded from -3 down, leaving -2 for an empty track.
+        const at = first + (-3 - k) * stride + 1;
         foldAxes(ch.op, values, base, d, at, axes, w);
         continue;
       }
@@ -195,12 +200,16 @@ export class KeyRows {
       const first = o + 2;
       o = first + n * stride;
       const k = locate(d, first, stride, n, ph);
-      this.found[i] = k;
+      this.found[i] = k === -1 ? -3 : k === n ? -2 - n : k;
       if (k >= 0 && k < n) {
         const b = first + k * stride;
-        const u = fraction(ph, d[b - stride] as number, d[b] as number);
-        const ease = this.eases[e + k];
-        this.easedAt[i] = ease ? ease(u) : u;
+        const at = d[b] as number;
+        if (ph === at) this.found[i] = -3 - k;
+        else {
+          const u = fraction(ph, d[b - stride] as number, at);
+          const ease = this.eases[e + k];
+          this.easedAt[i] = ease ? ease(u) : u;
+        }
       }
       e += n;
     }

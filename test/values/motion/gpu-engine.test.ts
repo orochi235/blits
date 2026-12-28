@@ -5,7 +5,7 @@ import { MAX_ROLES } from '../../../src/gpu/kernel.js';
 import { Reasons } from '../../../src/gpu/reasons.js';
 import { shaderPatch } from '../../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../../src/gpu/webgpu.js';
-import { keys, kit, level, mix, patch, slew, spring, sum } from '../../../src/index.js';
+import { keys, kit, level, mix, patch, slew, spring, sum, tween } from '../../../src/index.js';
 import { motionOf } from '../../../src/values/motion/motion.js';
 import { fakeDevice } from '../../gpu-device.js';
 
@@ -83,6 +83,7 @@ describe('gpu engine', () => {
     expect(mixerOf(m).unheld).toBeNull();
     expect(mixerOf(m).unmet).toBeNull();
     expect(mixerOf(m).unseen).toBeNull();
+    expect(mixerOf(m).folds).toBeNull();
   });
 
   it('folds nothing again while the mix stands still, and folds at the first change', async () => {
@@ -139,6 +140,43 @@ describe('gpu engine', () => {
       m.close();
       // With the engine closed, the CPU reads it as the stock mixer would.
       expect(mixerOf(m).unseen).toBeNull();
+    }
+  });
+
+  it('keeps a motion it alone folds moving until every subject lands, in production', async () => {
+    // Development's twin check probes the CPU, which production never does.
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      const d = stub();
+      const cells = [{ x: 0 }, { x: 1 }];
+      const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: d.device }) });
+      m.sync(0);
+      const s = tween<C, P>('y', { from: 0, to: (c) => c.x, ms: 100 });
+      const h = m.cue({ patch: s, subjects: cells });
+      const side = gpuOf(m);
+      side.subjects(cells, () => ({}));
+      side.channel('y');
+      await side.ready;
+      const folds = (t: number) => {
+        const was = d.dispatched();
+        m.sync(t);
+        expect(side.channel('y')).not.toBeNull();
+        return d.dispatched() - was;
+      };
+      for (const t of [16, 32, 48, 64, 80]) {
+        expect(folds(t)).toBe(1);
+        expect(h.landed).toBe(false);
+        expect(h.landsIn).toBe(100 - t);
+        expect(m.inert).toBe(false);
+      }
+      expect(motionOf<C>(s)?.known(cells[1] as C)).toBeUndefined();
+      folds(100);
+      expect(h.landed).toBe(true);
+      expect(h.landsIn).toBe(0);
+      expect(m.inert).toBe(true);
+      expect(folds(116)).toBe(0);
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 

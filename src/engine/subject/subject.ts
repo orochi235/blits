@@ -154,6 +154,8 @@ export interface Subject<S> {
   ticks: number;
   /** The `now` this subject was last probed at, so twelve probes in a frame step once. */
   probed: number;
+  /** Whether `probed` came from a lane fill and needs a subject’s probe to count toward `dt`. */
+  provisional: boolean;
   /** The last delta computed this frame, handed back to a repeat probe unchanged. */
   delta: Record<string, unknown> | null;
   /** Weight supplied to a function patch when it made its cached delta, NaN where none. */

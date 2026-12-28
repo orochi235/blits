@@ -5,7 +5,6 @@ import { unbandAt } from '../../lanes/keys/fill.js';
 import { keepProbed, type Lane, Per, Row } from '../../lanes/lane.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import { absent } from '../../subject/numbers.js';
-import type { Subject } from '../../subject/subject.js';
 import type { Cued } from '../../time/anchor.js';
 import type { Voice } from '../../voice/voice.js';
 import type { Mixer } from '../mixer.js';
@@ -61,11 +60,11 @@ export class Bound<I, O> {
   checks: boolean;
   frames = 0;
   /**
-   * Off lanes, every record the general path gave a weight other than 0, with its subject's number:
+   * Off lanes, the numbers of subjects the general path gave a weight other than 0:
    * with the subjects within, all a read can change. Null where reads it cannot see may have, as on
    * a lane, or where nothing marks from it, as with no lanes.
    */
-  reads: Map<Subject<unknown>, number> | null = null;
+  reads: Set<number> | null = null;
   /** How many reads remained after the last growth-triggered sweep. */
   sweptReads = 0;
 
@@ -124,7 +123,7 @@ export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     spec.from !== 'current' &&
     voice.patch.step === undefined
   )
-    voice.bound.reads = new Map();
+    voice.bound.reads = new Set();
 }
 
 /** A projection owns its membership cache, optionally carrying the live frame's sampled membership. */
@@ -335,8 +334,11 @@ export function runBounded<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, b: Bound<
     const o = p * Row.STRIDE;
     keepProbed(data, o, per, slot * Per.SLOT, fills);
     if (data[o + Row.WEIGHT] !== 0) {
+      if (unbandAt(lanes, lane.records[p], slot)) {
+        lit(b, slot, fills);
+        continue;
+      }
       data[o + Row.WEIGHT] = 0;
-      unbandAt(lanes, lane.records[p], slot);
     }
     if (data[o + Row.PROBED] !== 0) lit(b, slot, fills);
   }
@@ -368,8 +370,6 @@ export function leave<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, p: number, slo
   const data = lane.data;
   const o = p * Row.STRIDE;
   keepProbed(data, o, lanes.per, slot * Per.SLOT, lanes.fills);
-  if (data[o + Row.WEIGHT] !== 0) {
+  if (data[o + Row.WEIGHT] !== 0 && !unbandAt(lanes, lane.records[p], slot))
     data[o + Row.WEIGHT] = 0;
-    unbandAt(lanes, lane.records[p], slot);
-  }
 }

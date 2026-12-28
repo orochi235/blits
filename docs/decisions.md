@@ -1087,3 +1087,20 @@ is one undo step.
 
 The recording limit gives the new take priority. Thinning keeps the endpoints when the budget
 permits and drops samples with the smallest changes first, starting with redundant samples.
+- **Array callback qualification uses fitting writers for both full and incremental passes**
+  (2026-12-28, scour `core.lanes.qualify` D16 and D20). A fitting writer can support a
+  callback on a channel closed by a third voice. A named callback on a crowd needs support
+  of its own. Probing between cues gives the same lane decisions and reasons as cueing them together.
+
+- **A projection owns the first stretch it samples for an unread motion subject**
+  (2026-12-28, scour `core.lanes.keys` D20). Its stages and repeated probes share that stretch.
+  The subject’s first live read still takes the starting values in effect when it runs.
+
+- **A replacement band changes at its subject's read** (2026-12-28, scour
+  `core.lanes.keys` D19). A fill leaves crossings for the general fold to apply and record
+  when the subject is actually read.
+
+- **A lane callback’s sample time counts toward `dt` when its subject is read**
+  (2026-12-28, scour `core.lanes.crowd.rows` D15). A fill can reuse a sample that
+  a probe takes from it. If the subject skips that frame, its next callback counts
+  from the previous probe.
