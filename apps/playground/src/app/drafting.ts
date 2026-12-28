@@ -94,7 +94,7 @@ export function createBursts<T>(to: Recorder<T>): Bursts<T> {
   const source = (): Press | undefined => {
     if (leaving) return undefined;
     if (stepped && stepped.event.eventPhase !== Event.NONE) return stepped.press;
-    return held.findLast((p) => typeof p.by === 'number') ?? press;
+    return held.filter((p) => typeof p.by === 'number').at(-1) ?? press;
   };
 
   const begin = (p: Press) => {
