@@ -107,6 +107,7 @@ export function loop(
   let id: number | null = null;
   // Whether the first frame has been painted, before which there is nothing to paint again.
   let shown = false;
+  let standDue = false;
   // A sync or an input under way, which paints once when it is done.
   let busy = 0;
   const rebase = () => {
@@ -117,11 +118,11 @@ export function loop(
     cancelAnimationFrame(id);
     id = null;
   };
-  const request = (draw: FrameRequestCallback = tick) => {
+  const request = () => {
     if (stopped || id !== null) return;
     id = requestAnimationFrame((now) => {
       id = null;
-      if (!stopped) draw(now);
+      if (!stopped) tick(now);
     });
   };
   const frame = (now: number) => {
@@ -138,10 +139,9 @@ export function loop(
   const repaint = () => {
     if (shown && !stopped && busy === 0) paint();
   };
-  /** A frame at the time the clock already stands at, so a paused demo shows what a call changed. */
   const playing = () => mode === 'live' || (mode === 'away' && ramping);
+  /** A frame at the time the clock already stands at, so a paused demo shows what a call changed. */
   const stand = () => {
-    if (playing()) return;
     busy++;
     try {
       for (const c of clocks) {
@@ -174,15 +174,17 @@ export function loop(
         ramping = true;
       }
     }
-    if ((playing() && !asleep) || !shown) request();
+    if ((playing() && !asleep) || !shown || standDue) request();
     else clear();
   };
   const tick = (now: number) => {
+    const wasDue = standDue;
+    standDue = false;
     if (!playing()) {
       if (!shown) {
         const at = clocks[0]?.timestamp;
         frame(held && at !== undefined && Number.isFinite(at) ? at : now);
-      }
+      } else if (wasDue) stand();
       schedule();
       return;
     }
@@ -219,12 +221,13 @@ export function loop(
     schedule();
   });
   const woken = () => {
-    if (busy > 0 || stopped) return;
+    if (stopped) return;
     if (asleep) {
       asleep = false;
       rebase();
-      schedule();
-    } else if (shown && !playing()) request(stand);
+    } else if (shown && !playing()) standDue = true;
+    else return;
+    schedule();
   };
   const offs = clocks.flatMap((c) => [c.onWake(woken), c.onSeek(repaint)]);
   schedule();

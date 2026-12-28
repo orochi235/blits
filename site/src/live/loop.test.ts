@@ -487,3 +487,40 @@ it('rebases a sleeping clock when blur wakes it to settle', () => {
   stop();
   m.close();
 });
+
+it('plays on when resumed before a paused redraw', () => {
+  const { m, h } = looping();
+  const { stop } = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+  );
+  step(16);
+  setHeld(root, true);
+  h.seek(500);
+  setHeld(root, false);
+  step(100);
+  step(132);
+  expect(h.elapsed).toBe(532);
+  stop();
+  m.close();
+});
+
+it('wakes a sleeping clock from a wrapped input', () => {
+  const m = mix<Dot, { x: number }>(DOT);
+  const stage = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+  );
+  step(16);
+  expect(queue.size).toBe(0);
+  stage.act(() => m.cue({ patch: sweep, subjects: [{ i: 0 }], loop: true }));
+  step(32);
+  step(48);
+  expect(m.now).toBe(32);
+  stage.stop();
+  m.close();
+});
