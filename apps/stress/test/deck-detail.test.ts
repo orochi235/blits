@@ -215,10 +215,11 @@ function completion() {
   return { promise, resolve };
 }
 
-/** A handle whose state and promise the test sets, and the watcher over it. */
+/** A handle whose state and promise the test sets, due to end at mix time 1000, and its watcher. */
 function watched(state: Handle<never>['state'], done: Promise<void>) {
   const handle = { id: 42, state, done };
-  return { handle, watch: doneWatch([handle as Handle<never>]) };
+  const watch = doneWatch([handle as Handle<never>], [1000]);
+  return { handle, watch: { ...watch, scan: (f: number, now = 0) => watch.scan(f, now) } };
 }
 
 test('duplicate done findings identify the frame the duplicate resolved', async () => {
@@ -279,4 +280,106 @@ test('a done whose voice a seek back revived before its handler ran is not early
   await null;
   watch.scan(2);
   expect(watch.findings()).toEqual([]);
+});
+
+test('a voice whose done promise keeps changing fails within one grace window', async () => {
+  const { handle, watch } = watched('done', completion().promise);
+  let f = 0;
+  watch.scan(f);
+  while (watch.outstanding() && f < 500) {
+    handle.done = completion().promise;
+    watch.scan(++f);
+    await null;
+  }
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 61, what: expect.stringContaining('its done never resolved') },
+  ]);
+});
+
+test('replacements after a resolved ending share one further window', async () => {
+  const original = completion();
+  const { handle, watch } = watched('done', original.promise);
+  watch.scan(0);
+  original.resolve();
+  await null;
+  expect(watch.outstanding()).toBe(false);
+  let f = 0;
+  do {
+    handle.done = completion().promise;
+    watch.scan(++f);
+    await null;
+  } while (watch.outstanding() && f < 500);
+  expect(f).toBe(62);
+});
+
+test('a handler that runs after its voice was revived leaves the next ending alone', async () => {
+  const old = completion();
+  const next = completion();
+  const { handle, watch } = watched('done', old.promise);
+  watch.scan(1);
+  old.resolve();
+  handle.state = 'live';
+  handle.done = next.promise;
+  watch.scan(2);
+  await null;
+  handle.state = 'done';
+  watch.scan(3);
+  next.resolve();
+  await null;
+  watch.scan(4);
+  expect(watch.findings()).toEqual([]);
+  expect(watch.outstanding()).toBe(false);
+  expect(watch.stats().resolutions).toBe(2);
+});
+
+test('an ending a seek back revives before it resolved is still judged', async () => {
+  const { handle, watch } = watched('done', completion().promise);
+  watch.scan(1);
+  handle.state = 'live';
+  handle.done = completion().promise;
+  watch.scan(30);
+  expect(watch.outstanding()).toBe(true);
+  expect(watch.findings()).toEqual([]);
+  watch.scan(62);
+  expect(watch.outstanding()).toBe(false);
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 62, what: expect.stringContaining('its done never resolved') },
+  ]);
+});
+
+test('a promise that resolved at one ending fails when a later ending shows it again', async () => {
+  const first = completion();
+  const { handle, watch } = watched('done', first.promise);
+  watch.scan(1);
+  first.resolve();
+  await null;
+  handle.state = 'live';
+  const second = completion();
+  handle.done = second.promise;
+  watch.scan(2);
+  handle.state = 'done';
+  handle.done = first.promise;
+  second.resolve();
+  watch.scan(3);
+  await null;
+  watch.scan(4);
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 3, what: expect.stringContaining('resolved at an earlier ending') },
+  ]);
+  expect(watch.stats().resolutions).toBe(2);
+});
+
+test('a voice still live past its scheduled end fails, unless the mix goes back in time', () => {
+  const { watch } = watched('live', completion().promise);
+  watch.scan(0, 1000);
+  expect(watch.outstanding()).toBe(false);
+  for (let f = 1; f <= 50; f++) watch.scan(f, 1000 + f);
+  watch.scan(51, 500);
+  expect(watch.outstanding()).toBe(false);
+  let f = 51;
+  do watch.scan(++f, 2000);
+  while (watch.outstanding());
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 113, what: expect.stringContaining('still live 61 frames after') },
+  ]);
 });

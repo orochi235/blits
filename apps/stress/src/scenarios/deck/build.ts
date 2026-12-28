@@ -31,6 +31,12 @@ export interface Build {
   start: number;
 }
 
+/** The mix time a build's voice ends at, with the rest of its slide's. */
+export function slideEnd(b: Build): number {
+  return (b.slide + 1) * SLIDE_MS;
+}
+
+/** The mix time a build's entrance has played out at. */
 export function buildEnd(b: Build): number {
   return b.start + b.ms;
 }

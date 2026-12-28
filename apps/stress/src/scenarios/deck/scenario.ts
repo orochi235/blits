@@ -1,6 +1,6 @@
 import { rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
-import { build, buildEnd, FRAME_MS, readInto, where } from './build';
+import { build, buildEnd, FRAME_MS, readInto, slideEnd, where } from './build';
 import { doneWatch } from './done';
 import { presenter, type Target } from './script';
 import { draw } from './view';
@@ -39,7 +39,7 @@ export const deck: Make = ({ seed, size, lanes }) => {
     throw new RangeError(`deck size must be greater than 0 and at most ${MAX_DECK_SIZE}`);
   const d = build(seed, size, lanes);
   const pres = presenter(seed, d);
-  const watch = doneWatch(d.handles);
+  const watch = doneWatch(d.handles, d.builds.map(slideEnd));
   const width = d.elems.length * 2;
   const pick = rng(seed + 0x2545f491);
   const kept: Checkpoint[] = [];
@@ -91,17 +91,17 @@ export const deck: Make = ({ seed, size, lanes }) => {
 
   /** Runs outside the step measurement, so the promise checker's pass over the deck is not timed. */
   function verify(f: number): void {
-    watch.scan(f);
+    watch.scan(f, d.m.now);
     record(f);
   }
 
-  /** Plays on with no presses until every build already done has resolved or used up its grace. */
+  /** Plays on with no presses until every build due to end, or ended, has done so and resolved, or used up its grace. */
   async function settleDone(): Promise<void> {
     // Handlers the last frame queued run first, so a done that has resolved costs no further frame.
     await null;
     while (watch.outstanding()) {
       advance(frame + 1);
-      watch.scan(frame);
+      watch.scan(frame, d.m.now);
       await null;
     }
   }
