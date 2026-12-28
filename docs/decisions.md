@@ -696,6 +696,9 @@ DevTools extension's are in their READMEs.
 - **A code pane names an error's line only while its text is the text the error was found in** (2026-12-23, the agent's
   call, scour `apps.playground.widgets.CodePane` D11). An uncommitted edit keeps the message and drops the line and its
   gutter mark, rather than follow the line through the edit, which could only guess.
+- **A plot draws no playhead that is outside its span** (2026-12-27, the agent's call, scour `apps.playground.widgets` D8),
+  over pinning it to the nearer edge, where it reads as a time the playhead is not at. The panel's plan still pins its own,
+  since it shades the time ahead from there.
 - **The panel's plan gives a cue canceled before it began ticks and no bar** (2026-12-23, scour `panel.ui.Plots~b1`
   D37). The engine lists such a voice's end and no start, which in a window of marks looks the same as a start before
   the window, so the page side asks the mix for the earlier marks and sends `unplayed` with each of the voice's own.

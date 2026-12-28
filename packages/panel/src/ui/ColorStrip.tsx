@@ -1,6 +1,6 @@
 import { modelToPlot } from '@weasel-js/ui';
 import { useId } from 'react';
-import { timeSpan } from './path.js';
+import { inSpan, timeSpan } from './path.js';
 
 export interface ColorStripProps {
   label: string;
@@ -90,7 +90,7 @@ export function ColorStrip({
   const visible = cellsOf(times, colors, x, width);
   const layers = visible.reduce((n, cell) => Math.max(n, cell.colors.length - 1), 0);
   const height = SHOWN + layers * (LAYER + GAP);
-  const px = x(Math.min(xMax, Math.max(xMin, playhead)));
+  const px = inSpan(playhead, [xMin, xMax]) ? x(playhead) : null;
   const row = (j: number) =>
     j === 0 ? { y: 0, h: SHOWN } : { y: SHOWN + (j - 1) * (LAYER + GAP) + GAP, h: LAYER };
   const bands = Array.from({ length: layers + 1 }, (_, j) => ({
@@ -130,7 +130,7 @@ export function ColorStrip({
             {b.layer}
           </text>
         ))}
-        <line className="bp-strip-playhead" x1={px} x2={px} y1={0} y2={height} />
+        {px !== null && <line className="bp-strip-playhead" x1={px} x2={px} y1={0} y2={height} />}
       </svg>
     </figure>
   );

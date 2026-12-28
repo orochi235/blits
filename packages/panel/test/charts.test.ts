@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { MarkInfo } from '../src/protocol.js';
 import { ChannelPlot } from '../src/ui/ChannelPlot.js';
-import { cellsOf } from '../src/ui/ColorStrip.js';
+import { ColorStrip, cellsOf } from '../src/ui/ColorStrip.js';
 import { hueColor, voiceHue } from '../src/ui/hue.js';
 import { Plan } from '../src/ui/Plan.js';
 
@@ -267,4 +267,27 @@ it('gives a voice canceled before it began its ticks and no bar', () => {
     expect(host.querySelector('[aria-label^="cut:"]')).toBeNull();
     expect(host.querySelector('.bp-plan-tick[x1="50"] title')?.textContent).toContain('cut end');
   }
+});
+
+it('draws the playhead only inside the span a plot shows, its ends included', () => {
+  const at = (playhead: number) => {
+    const shared = { label: 'x', times: [0, 1000], range: [200, 800] as const, playhead };
+    const plots = [
+      createElement(ChannelPlot, { ...shared, series: [{ id: 'x', hue: 0, values: [0, 1] }] }),
+      createElement(ColorStrip, { ...shared, colors: [['red'], ['blue']] }),
+    ];
+    return plots.map(
+      (plot) =>
+        /<line class="bp-(?:plot|strip)-playhead" x1="([^"]+)"/.exec(
+          renderToStaticMarkup(plot),
+        )?.[1],
+    );
+  };
+  expect([199, 200, 500, 800, 801].map(at)).toEqual([
+    [undefined, undefined],
+    ['0', '0'],
+    ['160', '160'],
+    ['320', '320'],
+    [undefined, undefined],
+  ]);
 });
