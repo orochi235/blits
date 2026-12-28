@@ -146,8 +146,8 @@ function fnRead<I, O>(
   const held = voice.subjects.get(subject);
   if (!mix.aims(voice, subject) || held?.reaches === false) return undefined;
   const now = nowFor(mix, voice);
-  let raw = at ?? frameOf(mix, voice, subject);
-  const first = at === undefined && handoff && Number.isNaN(raw) && unframed(mix, voice, subject);
+  let raw = at ?? frameOf(mix, voice, subject, true);
+  const first = at === undefined && handoff && (Number.isNaN(raw) || (raw < 0 && !voice.beginless)) && unframed(mix, voice, subject);
   if (first) raw = voice.elapsedAt(now);
   else if (patch.state !== undefined && (held === undefined || unmet(held))) return undefined;
   if (Number.isNaN(raw)) return undefined;

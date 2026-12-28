@@ -900,6 +900,8 @@ describe('a function patch at an edge its clock runs back from', () => {
     frame(m, 300, a, b);
     expect(h.read(a)).toEqual({ value: 0, velocity: 0 });
     expect(h.read(b)?.velocity).toBe(100);
+    frame(m, 301, a, b);
+    expect(h.read(a)).toEqual({ value: 0, velocity: 0 });
   });
 });
 

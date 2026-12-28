@@ -404,22 +404,22 @@ export function cuedById<I, O>(mix: Mixer<I, O>, id: number): Voice<I, O> | unde
  * `read` with no time; NaN until the voice has started and met the subject, and while the
  * subject's own time is still short of its stagger. A retired voice's patch no longer asks.
  */
-export function frameOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
+export function frameOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, before = false): number {
   const held = voice.subjects.get(subject);
   if (held === undefined) {
-    if (voice.sharing && probedSlot(voice, slotOf(mix, subject))) return timeIn(mix, voice, 0);
+    if (voice.sharing && probedSlot(voice, slotOf(mix, subject))) return timeIn(mix, voice, 0, before);
     const delay = mix.unheld?.(voice, subject);
-    return delay === undefined ? Number.NaN : timeIn(mix, voice, delay);
+    return delay === undefined ? Number.NaN : timeIn(mix, voice, delay, before);
   }
   if (!held.reaches || unmet(held)) return Number.NaN;
-  return timeIn(mix, voice, held.delay);
+  return timeIn(mix, voice, held.delay, before);
 }
 
 /** The voice time at the latest frame of a subject staggered by `delay`; NaN before it has any. */
-function timeIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, delay: number): number {
+function timeIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, delay: number, before: boolean): number {
   if (Number.isNaN(mix.sampled) || voice.unstarted(mix.sampled)) return Number.NaN;
   const t = voice.elapsedAt(mix.sampled) - delay;
-  return t < 0 && !voice.beginless ? Number.NaN : t;
+  return t < 0 && !voice.beginless && !before ? Number.NaN : t;
 }
 
 function firstTime<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) {
