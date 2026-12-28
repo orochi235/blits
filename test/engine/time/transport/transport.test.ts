@@ -1086,3 +1086,37 @@ it('samples a changed owner weight on a rebased frame even when mix time stands'
   expect(t.now).toBe(100);
   expect(m.probe('row').chars).toBe(4);
 });
+
+it('releases drops between expired pause frames even with an older frame retained', () => {
+  const t = transport({ history: { ms: 100 } }) as Transport;
+  const old = mix<string, Row>(ROWS, { transport: t, name: 'old' });
+  old.cue({ patch: patch<string, Row>(500, () => ({ chars: 8 }), { writes: ['chars'] }), subjects: ['row'] });
+  t.sync(0);
+  const frame = t.seq;
+  t.sync(50);
+  t.rate = 0;
+  t.drop(old);
+  for (let at = 60; at < 2000; at += 10) {
+    t.sync(at);
+    t.drop(mix(ROWS, { transport: t }));
+  }
+  expect(t.dropped.length).toBeLessThan(40);
+  expect(t.frames.first?.seq).toBe(frame);
+  expect(t.project({ frame }).of(old).probe('row').chars).toBe(8);
+});
+
+it('keeps mixes whose drops can still replay during an expired pause', () => {
+  const t = transport({ history: { ms: 100, tape } }) as Transport;
+  t.sync(0);
+  const frame = t.seq;
+  t.sync(50);
+  t.rate = 0;
+  const m = mix(ROWS, { transport: t });
+  t.sync(60);
+  t.drop(m);
+  for (let at = 70; at < 500; at += 10) t.sync(at);
+  expect(t.dropped.some(({ mix }) => mix === m)).toBe(true);
+  t.seek({ frame });
+  t.sync(t.timestamp + 100);
+  expect(t.has(m)).toBe(false);
+});

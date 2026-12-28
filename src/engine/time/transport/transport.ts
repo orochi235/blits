@@ -90,6 +90,7 @@ import type {
 const groupDrives = new WeakMap<NonNullable<Transport['drive']>, object>();
 
 type Member = Mixer<unknown, unknown>;
+const joinedIn = new WeakMap<Member, number>();
 
 /**
  * One frame on the transport: its number, the mix time it stood at and the host time it was made
@@ -131,7 +132,14 @@ export class Transport implements TransportApi {
   /** The mixes on it, in the order they joined. */
   members: Member[] = [];
   /** Under history, mixes dropped while a seek back may still reach them, by when. */
-  dropped: { mix: Member; at: number; seq: number; before: number }[] = [];
+  dropped: {
+    mix: Member;
+    at: number;
+    joined: number;
+    seq: number;
+    before: number;
+    tapedThrough: number;
+  }[] = [];
   /** On a dropped mix's stopped copy, the slots of the mixes on the transport at the drop; else null. */
   heard: ReadonlySet<number> | null = null;
   /**
@@ -308,6 +316,7 @@ export class Transport implements TransportApi {
       const reverse = Math.min(this.rate, this.ramping?.to ?? 0);
       if (reverse < 0) steerable(this, reverse);
     }
+    if (slot === undefined && this.history !== undefined) joinedIn.set(mix, this.seq);
     mix.slot = slot ?? noteJoin(this, mix) ?? this.slots++;
     const i = this.members.findIndex((m) => m.slot > mix.slot);
     if (i < 0) this.members.push(mix);
@@ -340,11 +349,20 @@ export class Transport implements TransportApi {
   private dropAt(m: Member, timestamp: number): void {
     takeOff(this, m, timestamp);
     if (this.history !== undefined) {
-      const before = replayBefore(this) ?? madeTo(this.tape);
-      this.dropped.push({ mix: m, at: this.now, seq: this.seq, before });
+      const replayed = replayBefore(this);
+      const before = replayed ?? madeTo(this.tape);
+      const dropped = {
+        mix: m,
+        at: this.now,
+        joined: joinedIn.get(m) ?? this.seq,
+        seq: this.seq,
+        before,
+        tapedThrough: Number.NEGATIVE_INFINITY,
+      };
+      this.dropped.push(dropped);
       // A host call under a debugger hold behind the tape's end is not taped, so it may have
       // dropped the mix already.
-      record(this, 'drop', (stage) => {
+      const made = record(this, 'drop', (stage) => {
         // One made in a `Mix.call` made again since stands for the one dropped then.
         const now = latestOf(m);
         const to = now === undefined ? undefined : stage.mix(now);
@@ -352,6 +370,9 @@ export class Transport implements TransportApi {
         if (to !== undefined && on.members.includes(to as Member))
           on.drop(to as unknown as Mix<unknown, unknown, unknown>);
       });
+      dropped.tapedThrough =
+        made?.k ??
+        (replayed !== undefined || calling.has(this) ? above(before) : Number.NEGATIVE_INFINITY);
     } else {
       this.settle();
       // Nothing puts it back, and it keeps its own copy.
@@ -843,7 +864,14 @@ export class Transport implements TransportApi {
     this.frames.shed(reach);
     if (history !== undefined && this.dropped.length > 0) {
       const first = this.pager === null ? (this.frames.first?.seq ?? 0) : 0;
-      this.dropped = this.dropped.filter((d) => d.at >= reach && d.seq >= first);
+      const tapeFloor = this.tape?.timestampAt(0) ?? Number.POSITIVE_INFINITY;
+      this.dropped = this.dropped.filter(
+        (d) =>
+          d.at >= reach &&
+          (d.tapedThrough >= tapeFloor ||
+            (d.seq >= first &&
+              (this.pager !== null || d.joined <= first || this.frames.landsBetween(d.joined, d.seq + 1)))),
+      );
     }
     // A rebase or jump logs a clock as a rate change does, and history lets go of it the same way.
     if (history !== undefined) this.pace?.shed(reach);

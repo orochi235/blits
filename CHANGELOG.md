@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Release drops from expired held frames once neither a retained frame nor the tape needs them.
+
 - Refresh owner weights on the frame that resumes from a rebase.
 
 - Run grouped negative rates and ramps through the reverse drive and let forward replay pass those calls.
