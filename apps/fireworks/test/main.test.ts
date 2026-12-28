@@ -12,12 +12,13 @@ const audio = vi.hoisted(() => {
     }),
     resume: () => resume(),
     sounds: 0,
+    suspend: vi.fn(async () => {}),
   };
 });
 
 vi.mock('tone', () => ({
   start: () => audio.started,
-  getContext: () => ({ rawContext: { suspend: async () => {}, resume: async () => {} } }),
+  getContext: () => ({ rawContext: { suspend: audio.suspend, resume: async () => {} } }),
 }));
 vi.mock('@msb235/blits-panel', () => ({ mount: () => {} }));
 vi.mock('@msb235/blits-tone', () => ({
@@ -110,6 +111,18 @@ describe('the fireworks page', () => {
     window.dispatchEvent(new Event('blur'));
     page.frame(performance.now());
     expect(rate.valueAsNumber).toBe(0.5);
+    vi.unstubAllGlobals();
+  });
+
+  it('suspends the audio when the tab was hidden while it resumed', async () => {
+    const page = await load();
+    audio.suspend.mockClear();
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    page.start();
+    audio.resume();
+    await vi.waitFor(() => expect(document.getElementById('start')?.hidden).toBe(true));
+    expect(audio.suspend).toHaveBeenCalledOnce();
+    hidden.mockRestore();
     vi.unstubAllGlobals();
   });
 });

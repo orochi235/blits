@@ -82,6 +82,8 @@ start.addEventListener('click', async () => {
       void audio.resume();
     }
   });
+  // It can have been hidden while the audio context resumed, before anything listened.
+  if (document.hidden) void audio.suspend();
   const sounds = createSounds();
   const sound = driveSound<Shell, Pose, Sound>(m, hitsOf(m, sounds));
 
