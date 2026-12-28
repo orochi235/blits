@@ -7,6 +7,7 @@ const stub = (reached: number[]) => {
     reachedTo,
     doneAt: reachedTo,
     named: null,
+    staggers: null,
     spec: {},
     ref: { voice: {} },
   }));
