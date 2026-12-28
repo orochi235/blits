@@ -9,7 +9,7 @@ import { partsOf } from './signals.js';
 /** Each `around` signal's ball, which a voice it weighs is bounded to as if cued `within` it. */
 export interface SpatialInput {
   ball: Ball;
-  mix: { placeRevision: number };
+  mix: { placeRevision: number; places: { axes: number } | null };
 }
 
 const balls = new WeakMap<object, SpatialInput>();
@@ -35,6 +35,11 @@ export function eachBall(weight: unknown, fn: (ball: Ball, input: SpatialInput) 
   }
 }
 
+/** Coordinates beyond the source's plotted dimensions do not change its reads. */
+function axis(input: SpatialInput, key: 'y' | 'z', dimension: number): number {
+  return (input.mix.places?.axes ?? 0) >= dimension ? (input.ball[key] ?? 0) : 0;
+}
+
 /** Tracks the same geometry changes in a cached blend selector as a lane fill. */
 export function watchBalls(weight: unknown): ((remember?: boolean) => boolean) | undefined {
   const seen: {
@@ -50,8 +55,8 @@ export function watchBalls(weight: unknown): ((remember?: boolean) => boolean) |
     seen.push({
       input,
       x: ball.x,
-      y: ball.y ?? 0,
-      z: ball.z ?? 0,
+      y: axis(input, 'y', 2),
+      z: axis(input, 'z', 3),
       r: ball.r,
       revision: mix.placeRevision,
     });
@@ -61,7 +66,9 @@ export function watchBalls(weight: unknown): ((remember?: boolean) => boolean) |
     let moved = false;
     for (const before of seen) {
       const { ball, mix } = before.input;
-      const { x, y = 0, z = 0, r } = ball;
+      const { x, r } = ball;
+      const y = axis(before.input, 'y', 2);
+      const z = axis(before.input, 'z', 3);
       if (
         same(before.x, x) &&
         same(before.y, y) &&
@@ -88,10 +95,11 @@ export function snapBalls<I, O>(lanes: Lanes<I, O>): void {
   if (lanes.ballsAt.length < 5 * list.length) lanes.ballsAt = new Float64Array(5 * list.length);
   const at = lanes.ballsAt;
   for (let i = 0; i < list.length; i++) {
-    const { ball: b, mix } = list[i] as SpatialInput;
+    const input = list[i] as SpatialInput;
+    const { ball: b, mix } = input;
     at[5 * i] = b.x;
-    at[5 * i + 1] = b.y ?? 0;
-    at[5 * i + 2] = b.z ?? 0;
+    at[5 * i + 1] = axis(input, 'y', 2);
+    at[5 * i + 2] = axis(input, 'z', 3);
     at[5 * i + 3] = b.r;
     at[5 * i + 4] = mix.placeRevision;
   }
@@ -105,11 +113,12 @@ export function ballsStand<I, O>(lanes: Lanes<I, O>): boolean {
   const list = lanes.balls;
   const at = lanes.ballsAt;
   for (let i = 0; i < list.length; i++) {
-    const { ball: b, mix } = list[i] as SpatialInput;
+    const input = list[i] as SpatialInput;
+    const { ball: b, mix } = input;
     if (
       !same(at[5 * i] as number, b.x) ||
-      !same(at[5 * i + 1] as number, b.y ?? 0) ||
-      !same(at[5 * i + 2] as number, b.z ?? 0) ||
+      !same(at[5 * i + 1] as number, axis(input, 'y', 2)) ||
+      !same(at[5 * i + 2] as number, axis(input, 'z', 3)) ||
       !same(at[5 * i + 3] as number, b.r) ||
       at[5 * i + 4] !== mix.placeRevision
     )

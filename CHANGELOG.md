@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Moving a ball along an axis its source ignores leaves cached spatial reads valid.
+
 - A retired blend releases its selector cache even when the host retains a voice handle.
 
 - Current-time projections reuse the blend selector and finder results already sampled live.

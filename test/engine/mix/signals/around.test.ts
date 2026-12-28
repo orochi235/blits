@@ -544,3 +544,28 @@ it.each([true, false])('keeps the center weight when an around ball shrinks to z
   expect(m.probe(center).gain).toBe(1.5);
   expect(m.probe(near).gain).toBe(1);
 });
+
+it.each([true, false])('ignores ball motion along axes absent from its source, lanes %s', (lanes) => {
+  for (const axes of [1, 2, 3] as const) {
+    const m = plain<Dot, { x: number }>(kit({ x: sum() }), { lanes });
+    const dot = { x: 0, y: 0, seed: 0 };
+    m.plot([dot], new Float64Array(axes), { axes });
+    const ball = { x: 0, y: 0, z: 0, r: 2 };
+    const near = m.around(ball);
+    let reads = 0;
+    const selector = input((s: Dot, setting: Parameters<Signal<Dot>>[1]) => {
+      reads++;
+      return near(s, setting);
+    }, [near]);
+    m.blend(
+      [keys(1000, [{ at: 0, delta: { x: 0 } }]), keys(1000, [{ at: 0, delta: { x: 10 } }])],
+      selector,
+    );
+    m.sync(0);
+    expect(m.probe(dot).x).toBe(10);
+    const before = reads;
+    ball.z = 1;
+    expect(m.probe(dot).x).toBe(axes === 3 ? 5 : 10);
+    expect(reads - before).toBe(axes === 3 ? 1 : 0);
+  }
+});
