@@ -114,7 +114,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A held step wakes the remaining mixes when a wake listener drops its own mix.
 
-- Bound diagnostics check a placed unit subject keyed by `undefined`.
+- Bound diagnostics check a placed unit subject keyed by `undefined` and sample the full ring when its buffer grows.
 
 - An around selector gives the first blend member its full share outside the ball.
 
