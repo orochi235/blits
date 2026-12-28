@@ -321,6 +321,8 @@ export class Transport implements TransportApi {
       if (reverse < 0) steerable(this, reverse);
     }
     if (slot === undefined && this.history !== undefined) joinedIn.set(mix, this.seq);
+    if (slot === undefined && this.syncing && this.replaying)
+      (this.replayJoins ??= new Map()).set(mix, this.now);
     mix.slot = slot ?? noteJoin(this, mix) ?? this.slots++;
     const i = this.members.findIndex((m) => m.slot > mix.slot);
     if (i < 0) this.members.push(mix);
@@ -643,6 +645,7 @@ export class Transport implements TransportApi {
       this.book();
     } finally {
       this.syncing = false;
+      this.replayJoins = null;
       // A replay may have dropped some of them, or put others back.
       for (const m of members) m.syncing = false;
       for (const m of this.members) m.syncing = false;
@@ -679,9 +682,22 @@ export class Transport implements TransportApi {
 
   /** Counts what the sync played into each mix, up to its drop and capped by its maxDt. */
   played(before: number, members: readonly Member[]): void {
-    for (const m of this.members) countPlayed(m, this.now - before);
+    const joins = this.replayJoins;
+    if (joins === null) {
+      for (const m of this.members) countPlayed(m, this.now - before);
+    } else {
+      for (const m of this.members)
+        if (!joins.has(m)) countPlayed(m, this.now - before);
+      for (const [m, joined] of joins) {
+        const dt = m.now - Math.max(before, joined);
+        if (dt > 0) countPlayed(m, dt);
+      }
+    }
     for (const m of members) if (m.dropped && m.now > before) countPlayed(m, m.now - before);
   }
+
+  /** Mixes made by calls replayed during this sync, including any since dropped. */
+  private replayJoins: Map<Member, number> | null = null;
 
   /** True while a sync runs, whose changes are its frame's and wake no one. */
   syncing = false;
