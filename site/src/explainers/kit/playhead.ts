@@ -145,11 +145,12 @@ export class Playhead<I, O, C> {
     return f;
   }
 
-  /** Calls `fn` when a debugger seeks the mix, until the function returned. */
+  /** Calls `fn` when a debugger wakes the mix, as `Player.onWoken` says, until the returned function runs. */
   onWoken(fn: () => void): () => void {
     return this.player.onWoken(fn);
   }
 
+  /** Calls `fn` when a debugger seeks the mix, until the returned function runs. */
   onSought(fn: () => void): () => void {
     return this.player.onSought(fn);
   }
