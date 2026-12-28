@@ -1090,3 +1090,20 @@ describe('a click no pointer made, as assistive technology sends', () => {
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
 });
+
+/** Whether pressing `value` on `el` leaves the browser its default: the page scrolling. */
+const scrolls = (el: Element | null, value: string) => {
+  const e = new KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true });
+  act(() => el?.dispatchEvent(e));
+  return !e.defaultPrevented;
+};
+
+it('keeps the page still for every key that scrubs the ruler', () => {
+  const onScrub = vi.fn();
+  const svg = mount({ onScrub, playhead: 1000 });
+  const ruler = control(svg, 'playhead');
+  for (const k of ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'])
+    expect(scrolls(ruler, k)).toBe(false);
+  expect(scrolls(ruler, 'PageDown')).toBe(true);
+  expect(onScrub.mock.calls.flat()).toEqual([900, 1100, 900, 1100, 0, 4000]);
+});

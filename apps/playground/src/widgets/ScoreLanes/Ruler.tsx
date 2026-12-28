@@ -35,7 +35,9 @@ export function Ruler(p: RulerProps) {
       return;
     }
     const dt = nudge(e);
-    if (dt !== null) onScrub(Math.min(duration, Math.max(0, playhead + dt)));
+    if (dt === null) return;
+    e.preventDefault();
+    onScrub(Math.min(duration, Math.max(0, playhead + dt)));
   };
   const ticks = clearTicks(
     rulerTicks(duration, WIDTH - p.labelW),
