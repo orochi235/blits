@@ -74,6 +74,7 @@ export function Blend() {
       schema={blendConfig}
       duration={BLEND_DURATION}
       aspect={0.46}
+      minHeight={224}
       caption={
         <>
           Three poses of one row, cued with <code>mix.blend</code> and a signal that sweeps from 0
