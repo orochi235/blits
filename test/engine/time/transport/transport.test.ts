@@ -1090,7 +1090,10 @@ it('samples a changed owner weight on a rebased frame even when mix time stands'
 it('releases drops between expired pause frames even with an older frame retained', () => {
   const t = transport({ history: { ms: 100 } }) as Transport;
   const old = mix<string, Row>(ROWS, { transport: t, name: 'old' });
-  old.cue({ patch: patch<string, Row>(500, () => ({ chars: 8 }), { writes: ['chars'] }), subjects: ['row'] });
+  old.cue({
+    patch: patch<string, Row>(500, () => ({ chars: 8 }), { writes: ['chars'] }),
+    subjects: ['row'],
+  });
   t.sync(0);
   const frame = t.seq;
   t.sync(50);

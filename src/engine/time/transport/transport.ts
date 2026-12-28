@@ -5,6 +5,7 @@ import { hasLeavings } from '../../history/leave-expiry.js';
 import { Pager, pageTransport, prepare } from '../../history/paging.js';
 import type { SeekEffects } from '../../history/seek/effects.js';
 import { seek } from '../../history/seek/entry.js';
+import type { PlaceGroup } from '../../history/seek/places.js';
 import type { Store } from '../../history/seek/store.js';
 import { listen } from '../../history/tape/onseek.js';
 import type { Outstanding } from '../../history/tape/outstanding.js';
@@ -20,8 +21,8 @@ import {
   type ReadStop,
   record,
   replay,
-  replayBefore,
   replayingTape,
+  replayPosition,
   tapeOf,
 } from '../../history/tape/tape.js';
 import type { AheadRuns } from '../../history/then.js';
@@ -138,8 +139,11 @@ export class Transport implements TransportApi {
     joined: number;
     seq: number;
     before: number;
-    tapedThrough: number;
+    stamp: number | undefined;
+    group: PlaceGroup | undefined;
   }[] = [];
+  /** The last interior frame cut the drop list was checked against. */
+  private dropCuts = -1;
   /** On a dropped mix's stopped copy, the slots of the mixes on the transport at the drop; else null. */
   heard: ReadonlySet<number> | null = null;
   /**
@@ -349,15 +353,16 @@ export class Transport implements TransportApi {
   private dropAt(m: Member, timestamp: number): void {
     takeOff(this, m, timestamp);
     if (this.history !== undefined) {
-      const replayed = replayBefore(this);
-      const before = replayed ?? madeTo(this.tape);
+      const replayed = replayPosition(this);
+      const before = replayed?.before ?? madeTo(this.tape);
       const dropped = {
         mix: m,
         at: this.now,
         joined: joinedIn.get(m) ?? this.seq,
         seq: this.seq,
         before,
-        tapedThrough: Number.NEGATIVE_INFINITY,
+        stamp: replayed?.stamp,
+        group: calling.get(this),
       };
       this.dropped.push(dropped);
       // A host call under a debugger hold behind the tape's end is not taped, so it may have
@@ -370,9 +375,7 @@ export class Transport implements TransportApi {
         if (to !== undefined && on.members.includes(to as Member))
           on.drop(to as unknown as Mix<unknown, unknown, unknown>);
       });
-      dropped.tapedThrough =
-        made?.k ??
-        (replayed !== undefined || calling.has(this) ? above(before) : Number.NEGATIVE_INFINITY);
+      dropped.stamp ??= made?.k;
     } else {
       this.settle();
       // Nothing puts it back, and it keeps its own copy.
@@ -890,12 +893,15 @@ export class Transport implements TransportApi {
     if (history !== undefined && this.dropped.length > 0) {
       const first = this.pager === null ? (this.frames.first?.seq ?? 0) : 0;
       const tapeFloor = this.tape?.timestampAt(0) ?? Number.POSITIVE_INFINITY;
+      const middleCut = this.dropCuts !== this.frames.cuts;
+      this.dropCuts = this.frames.cuts;
       this.dropped = this.dropped.filter(
         (d) =>
           d.at >= reach &&
-          (d.tapedThrough >= tapeFloor ||
+          ((d.stamp ?? d.group?.made?.k ?? Number.NEGATIVE_INFINITY) >= tapeFloor ||
             (d.seq >= first &&
               (this.pager !== null ||
+                (!middleCut && d.stamp === undefined && d.group === undefined) ||
                 d.joined <= first ||
                 this.frames.landsBetween(d.joined, d.seq + 1)))),
       );

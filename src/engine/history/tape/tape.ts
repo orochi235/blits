@@ -52,15 +52,18 @@ interface ReplayCall {
   stage: Stage;
   at: number;
   before: number;
+  stamp: number;
   reads?: ReplayReads;
   failure?: { error: unknown };
 }
 
 const playing = new Ambient<ReplayCall | undefined>(undefined);
 
-/** The tape position before the current replayed call. */
-export function replayBefore(transport: Transport): number | undefined {
-  return transport.replaying ? playing.now?.before : undefined;
+/** The stamps on either side of the current replayed call. */
+export function replayPosition(
+  transport: Transport,
+): Pick<ReplayCall, 'before' | 'stamp'> | undefined {
+  return transport.replaying ? playing.now : undefined;
 }
 
 /** Refuses a recorded call a read ahead's copies cannot take. */
@@ -505,7 +508,7 @@ export function replay(
         }
       }
       const beforeReplay = transport.replaying;
-      const call: ReplayCall = { stage: on, at: s.at, before: madeTo(tape), reads };
+      const call: ReplayCall = { stage: on, at: s.at, before: madeTo(tape), stamp: k, reads };
       transport.replaying = true;
       try {
         playing.within(call, () => tape.redo());
