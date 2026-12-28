@@ -362,10 +362,12 @@ it('keeps visible cancellation ticks without consuming a bar row', () => {
       ),
     );
   const legacy = [mark(50, 1, 'end', 'cut'), mark(100, 1, 'start', 'cut')];
-  const current = [mark(50, 1, 'out', 'cut'), mark(100, 1, 'end', 'cut')].map((m) => ({
-    ...m,
-    unplayed: true,
-  }));
+  const current = [mark(50, 1, 'out', 'cut'), mark(100, 1, 'end', 'cut')].map(
+    (m): MarkInfo => ({
+      ...m,
+      unplayed: true,
+    }),
+  );
   for (const cut of [legacy, current]) {
     const alone = paint(cut);
     expect(alone.querySelector('.bp-plan-tick title')?.textContent).toContain('cut');

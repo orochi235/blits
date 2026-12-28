@@ -613,7 +613,9 @@ it('waits for its own cancel reply across two delayed connections', async () => 
   try {
     await first.pick();
     delayed = true;
-    second.source.send({ kind: 'arm', on: true, viewer: 'another viewer', seq: 1 });
+    await act(async () =>
+      second.source.send({ kind: 'arm', on: true, viewer: 'another viewer', seq: 1 }),
+    );
     await first.pick();
     expect(pick?.getAttribute('aria-pressed')).toBe('false');
     await act(async () => replies.shift()?.());
