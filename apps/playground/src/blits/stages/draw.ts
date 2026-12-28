@@ -51,7 +51,12 @@ function frameOf(grid: { cols: number; rows: number } | null, n: number, w: numb
     y: y.pad,
     dx: single ? 40 : grid.cols === 1 ? y.step : x.step,
     dy: single ? 40 : grid.rows === 1 ? x.step : y.step,
-    size: Math.min(x.pad, y.pad, pitch / 2, Math.max(3, Math.min(x.step || 40, y.step || 40) * 0.28)),
+    size: Math.min(
+      x.pad,
+      y.pad,
+      pitch / 2,
+      Math.max(3, Math.min(x.step || 40, y.step || 40) * 0.28),
+    ),
   };
 }
 
@@ -209,6 +214,7 @@ export function drawLetters(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const shape: Shape = (c, r, i) => {
+    if (!(r > 0)) return;
     if (r !== base) c.font = fontFor(r);
     letter(c, subjects[i] as Subject);
   };
@@ -245,7 +251,9 @@ export function pickAt(
     const dy = y - p.y;
     const d = Math.hypot(dx, dy);
     const radius = radiusOf(p.size, columns?.scale[i]);
-    const paints = radius > 0 && (columns?.opacity[i] ?? 1) > 0 &&
+    const paints =
+      radius > 0 &&
+      (columns?.opacity[i] ?? 1) > 0 &&
       (grid !== null || Boolean(subject.char?.trim()));
     if (paints) {
       const turn = ((columns?.turn[i] ?? 0) * Math.PI) / 180;

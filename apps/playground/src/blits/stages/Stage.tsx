@@ -148,15 +148,25 @@ export function Stage({
     <canvas
       ref={canvas}
       className={s.stage}
-      role="group"
+      role="application"
       tabIndex={0}
-      aria-label={selected ? `Stage, subject ${selected.index + 1}${selected.char ? `: ${selected.char}` : ''}` : 'Stage'}
+      aria-label={
+        selected
+          ? `Stage, subject ${selected.index + 1}${selected.char ? `: ${selected.char}` : ''}`
+          : 'Stage'
+      }
       onKeyDown={(e) => {
         let next: number | null;
         switch (e.key) {
-          case 'Escape': next = null; break;
-          case 'Home': next = subjects[0]?.index ?? null; break;
-          case 'End': next = subjects.at(-1)?.index ?? null; break;
+          case 'Escape':
+            next = null;
+            break;
+          case 'Home':
+            next = subjects[0]?.index ?? null;
+            break;
+          case 'End':
+            next = subjects.at(-1)?.index ?? null;
+            break;
           case 'ArrowLeft':
           case 'ArrowRight':
           case 'ArrowUp':
@@ -165,12 +175,16 @@ export function Stage({
               next = subjects[0]?.index ?? null;
               break;
             }
-            const col = selected.col + (e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0);
+            const col =
+              selected.col + (e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0);
             const row = selected.row + (e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0);
-            next = subjects.find((subject) => subject.col === col && subject.row === row)?.index ?? picked;
+            next =
+              subjects.find((subject) => subject.col === col && subject.row === row)?.index ??
+              picked;
             break;
           }
-          default: return;
+          default:
+            return;
         }
         e.preventDefault();
         if (next !== picked) onPick(next);
@@ -185,9 +199,12 @@ export function Stage({
         press.current = null;
         const rect = e.currentTarget.getBoundingClientRect();
         if (
-          e.clientX >= rect.left && e.clientX < rect.right &&
-          e.clientY >= rect.top && e.clientY < rect.bottom
-        ) onPick(pending.hit);
+          e.clientX >= rect.left &&
+          e.clientX < rect.right &&
+          e.clientY >= rect.top &&
+          e.clientY < rect.bottom
+        )
+          onPick(pending.hit);
       }}
       onPointerCancel={(e) => {
         pointer.current = null;

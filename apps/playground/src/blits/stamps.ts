@@ -72,7 +72,11 @@ function previewOf(comp: Composition, ...extra: Expr[]) {
 }
 
 /** What the stagger gives each subject on the stage, in milliseconds. */
-export function delaysOf(comp: Composition, code: string, opts: { target?: Expr } = {}): Grid | null {
+export function delaysOf(
+  comp: Composition,
+  code: string,
+  opts: { target?: Expr } = {},
+): Grid | null {
   const stagger = { code };
   const preview = previewOf(comp, stagger, ...(opts.target ? [opts.target] : []));
   const delays = compileDelays({ stagger, ...opts }, preview.scope);
@@ -80,16 +84,25 @@ export function delaysOf(comp: Composition, code: string, opts: { target?: Expr 
   return gridOf(comp, preview.subjects, delays(preview.subjects));
 }
 
-function gridOf(comp: Composition, subjects: readonly Subject[], values: number[] | null): Grid | null {
+function gridOf(
+  comp: Composition,
+  subjects: readonly Subject[],
+  values: number[] | null,
+): Grid | null {
   if (values === null) return null;
   const cols = comp.stage.kind === 'dots' ? comp.stage.cols : subjects.length;
   const rows = comp.stage.kind === 'dots' ? comp.stage.rows : 1;
-  return { cols, rows, values: comp.stage.kind === 'letters'
-    ? subjects.reduce<number[]>((screen, s) => {
-        screen[s.col] = values[s.index] as number;
-        return screen;
-      }, [])
-    : values };
+  return {
+    cols,
+    rows,
+    values:
+      comp.stage.kind === 'letters'
+        ? subjects.reduce<number[]>((screen, s) => {
+            screen[s.col] = values[s.index] as number;
+            return screen;
+          }, [])
+        : values,
+  };
 }
 
 const ms = (n: number) => `${Math.round(n)} ms`;
@@ -102,9 +115,11 @@ export function stampDelays(
   overrides?: ReadonlyMap<string, number>,
 ): Flow {
   const preview = previewOf(comp);
-  const delays = new Map(comp.voices.filter((v) => v.stagger !== undefined).map((v) => [
-    `step:voice:${v.id}:stagger`, compileDelays(v, preview.scope),
-  ]));
+  const delays = new Map(
+    comp.voices
+      .filter((v) => v.stagger !== undefined)
+      .map((v) => [`step:voice:${v.id}:stagger`, compileDelays(v, preview.scope)]),
+  );
   preview.stage(overrides);
   let moved = false;
   const nodes = flow.nodes.map((n): FlowNode => {

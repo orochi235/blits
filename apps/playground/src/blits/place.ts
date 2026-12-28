@@ -1,6 +1,5 @@
 import type { Expr } from './composition';
-import { compileExpr, type Faults, type Scope } from './expr';
-import { messageOf } from './spec';
+import { compileExpr, type Faults, message, type Scope } from './expr';
 import type { Subject } from './stage';
 
 /** Where a subject stands at score ms `t`, in dots: `[column, row]`. */
@@ -40,7 +39,7 @@ export function writePlaces(
       }
     } catch (err) {
       faults.count++;
-      faults.first ??= messageOf(err);
+      faults.first ??= message(err);
     }
     xy[s.index * 2] = col;
     xy[s.index * 2 + 1] = row;

@@ -11,6 +11,7 @@ import { Pointer } from '@pg/blits/pointer';
 import { mixedStop, specOf } from '@pg/blits/spec';
 import type { Subject } from '@pg/blits/stage';
 import { describe, expect, it } from 'vitest';
+import { carried } from '../../../src/engine/mix/signals/around';
 import { comp, play, same, subjects, voice } from './helpers';
 
 describe('mixOptionsOf', () => {
@@ -955,6 +956,50 @@ it('invalidates the same frame when an inline pointer radius moves with lanes en
     expect(read()).toBeCloseTo(0.5);
     expect(built.pointer.circles.size).toBe(1);
     expect(built.faults.get('glow')?.count ?? 0).toBe(0);
+  } finally {
+    close(built);
+  }
+});
+
+it('does not reuse the curve of a pointer shape before its steps changed', () => {
+  const dot = subjects[0] as Subject;
+  const m = mix<Subject, Mixed>(KIT);
+  m.plot([dot], new Float64Array([0, 0]));
+  const sample = new Pointer(0.6, 0).aroundIn(m);
+  const shape = { steps: 2 };
+  expect(sample(1, { ease: shape })(dot, undefined as never)).toBe(0);
+  shape.steps = 4;
+  expect(sample(1, { ease: shape })(dot, undefined as never)).toBe(0.25);
+  expect(sample(1, { ease: { steps: 4 } })(dot, undefined as never)).toBe(0.25);
+});
+
+it('carries the bound of a direct custom curve and faults a composite as a whole', () => {
+  const c = comp([]);
+  c.voices = [
+    voice({
+      id: 'pointer',
+      patch: { kind: 'keys', period: 100, stops: [] },
+      weight: { code: 'around(1)' },
+    }),
+  ];
+  const built = compile(c, subjects, { listed: false });
+  try {
+    const direct = compileNumberSignal(
+      { code: 'around(1, { ease: u => u * u })' },
+      built.scope,
+      'weight',
+    );
+    if ('error' in direct) throw new Error(direct.error);
+    expect(carried(direct.fn, built.mix)?.r).toBe(1);
+
+    const composite = compileNumberSignal(
+      { code: 's => 1 - around(10, { ease: () => { throw Error("curve"); } })(s)' },
+      built.scope,
+      'weight',
+    );
+    if ('error' in composite) throw new Error(composite.error);
+    expect(composite.fn(subjects[0] as Subject, undefined as never)).toBe(0);
+    expect(composite.faults.first).toBe('curve');
   } finally {
     close(built);
   }

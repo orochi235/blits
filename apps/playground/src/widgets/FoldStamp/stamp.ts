@@ -45,13 +45,7 @@ const RADIUS = 10 / 128;
 /** A stamp of `rule` as a standalone SVG document: one curve per voice value, the output against
  *  what the fold holds so far, drawn through the kit's own channel. */
 export function stampSvg(options: StampOptions): string {
-  const {
-  size = 128,
-  weight = 1,
-  line = 'glowing',
-  encode = 'hue',
-  ramp = 'cool',
-  } = options;
+  const { size = 128, weight = 1, line = 'glowing', encode = 'hue', ramp = 'cool' } = options;
   const look = LINES[line];
   const hue = encode === 'hue' || encode === 'both';
   const fade = encode === 'opacity' || encode === 'both';

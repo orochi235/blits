@@ -7,7 +7,14 @@ import { movedElsewhere } from './follow';
 import { FRAME } from './frame';
 import { COLOR_AXES, type Mixed } from './kit';
 import { rememberAnnouncements } from './placed';
-import { type Columns, columnsFor, type FrameSample, sampleOf, scratchFor, tryPull } from './playerColumns';
+import {
+  type Columns,
+  columnsFor,
+  type FrameSample,
+  sampleOf,
+  scratchFor,
+  tryPull,
+} from './playerColumns';
 import { type Act, coalesceHold, cutBranch, type Op, prefixThrough } from './playerOps';
 import { namesAround } from './pointer';
 import type { Subject } from './stage';

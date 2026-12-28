@@ -79,7 +79,8 @@ export function readoutOf(
   pose: ReadPose,
   under = packedColor(BASE_COLOR),
 ): Pick<DeskBus, 'value' | 'swatch'> {
-  if (ch === 'offset') return { value: `${fixed(pose.offset?.[0], 1)}, ${fixed(pose.offset?.[1], 1)}` };
+  if (ch === 'offset')
+    return { value: `${fixed(pose.offset?.[0], 1)}, ${fixed(pose.offset?.[1], 1)}` };
   if (ch === 'color') {
     const c = pose.color;
     if (!c) return { value: 'none' };

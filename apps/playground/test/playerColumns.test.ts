@@ -84,3 +84,39 @@ it('retains every overlapping ordered color voice', () => {
   expect(built.mix.probe(picked).color[1]).toBe(5);
   close(built);
 });
+
+it('samples a mean offset only while its writer contributes', () => {
+  const c = comp([
+    voice({
+      id: 'offset',
+      start: 100,
+      loop: 1,
+      patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { offset: [4, 2] } }] },
+    }),
+    voice({
+      id: 'scale',
+      patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { scale: 2 } }] },
+    }),
+  ]);
+  c.rules = { offset: { rule: 'mean' } };
+  const built = compile(c, subjects, { listed: false, solos: true });
+  try {
+    for (const [at, offset] of [
+      [0, undefined],
+      [150, [4, 2]],
+      [250, undefined],
+    ] as const) {
+      built.transport.sync(at);
+      const sample = sampleOf(built, picked, (_id, error) => {
+        throw new Error(error);
+      });
+      expect(sample.full?.offset).toEqual(offset);
+      expect(sample.full?.scale).toBe(2);
+      expect(sample.solos.get('scale')).toMatchObject({ scale: 2 });
+      expect(sample.solos.get('scale')?.offset).toBeUndefined();
+      expect(sample.weights.get('scale')).toBe(1);
+    }
+  } finally {
+    close(built);
+  }
+});

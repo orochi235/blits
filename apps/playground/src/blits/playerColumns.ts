@@ -26,7 +26,7 @@ export function columnsFor(n: number, colorAxes = COLOR_AXES): Columns {
 
 /** A staging frame owns one buffer per channel for as long as it is reused. */
 class ScratchColumns implements Readonly<Columns> {
-  declare private readonly scratchBrand: void;
+  declare private readonly scratchBrand: undefined;
   readonly offset: Float64Array;
   readonly turn: Float64Array;
   readonly scale: Float64Array;

@@ -159,10 +159,8 @@ interface GroupBase {
   marks?: Record<string, number>;
 }
 
-export type Group = GroupBase & (
-  | { kind: 'owner'; span?: never }
-  | { kind: 'span'; span?: SpanSettings }
-);
+export type Group = GroupBase &
+  ({ kind: 'owner'; span?: never } | { kind: 'span'; span?: SpanSettings });
 
 export const FIT_PRESETS = {
   default: [{ kind: 'condense' }, { kind: 'shed' }],

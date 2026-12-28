@@ -8,7 +8,9 @@ type Failed = { error: string };
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** One subject's pose at a past mix time, as `project` reads it from history, with how sure it is. */
-export type ReadBack = { at: number; pose: ReadPose; doubts: { [K in keyof Mixed]: Doubt } } | Failed;
+export type ReadBack =
+  | { at: number; pose: ReadPose; doubts: { [K in keyof Mixed]: Doubt } }
+  | Failed;
 
 export function readBack(mix: Mix<Subject, Mixed>, subject: Subject, at: number): ReadBack {
   try {

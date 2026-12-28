@@ -85,3 +85,27 @@ describe('restOf', () => {
     expect(restOf(p.built.mix, s)).toEqual({ atRest: true, inert: true });
   });
 });
+
+it.each(['mix', 'transport'] as const)('shows exact jumps on the %s grid', (gridOf) => {
+  const p = player();
+  p.built[gridOf].grid = 100;
+  const t = traceAhead(p.built.mix, s, 350);
+  if ('error' in t) throw new Error(t.error);
+  const run = t.runs.turn;
+  expect(run.exact).toBe(true);
+  const at = Array.from(run.at);
+  const jump = at.indexOf(100);
+  expect(at.slice(jump, jump + 2)).toEqual([100, 100]);
+  expect(run.value[jump]).toBe(0);
+  expect(run.value[jump + 1]).toBeCloseTo(9);
+});
+
+it('reads the other channels when a mean offset has no writer', () => {
+  const withoutOffset = { ...c, rules: { offset: { rule: 'mean' as const } } };
+  const p = new Player(() => compile(withoutOffset, subjects), subjects);
+  play(p, 10 * FRAME);
+  const read = readBack(p.built.mix, s, p.built.mix.now);
+  if ('error' in read) throw new Error(read.error);
+  expect(read.pose.offset).toBeUndefined();
+  expect(read.pose.turn).toBeGreaterThan(0);
+});

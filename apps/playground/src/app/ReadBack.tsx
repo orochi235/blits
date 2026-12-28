@@ -11,7 +11,8 @@ import { docOf } from './docs';
 import { ms } from './ms';
 
 const AHEAD = 1000;
-const fixed = (n: number | undefined) => (n !== undefined && Number.isFinite(n) ? n.toFixed(3).padStart(9) : '        –');
+const fixed = (n: number | undefined) =>
+  n !== undefined && Number.isFinite(n) ? n.toFixed(3).padStart(9) : '        –';
 const shown = (pose: ReadPose, ch: keyof ReadPose) => {
   const v = pose[ch];
   return Array.isArray(v) ? v.map(fixed).join(' ') : fixed(v);

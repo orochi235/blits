@@ -20,9 +20,10 @@ export function compileDelays(
   }
   const stagger = compileExpr<(s: Subject) => unknown>(v.stagger, scope, 0);
   if ('error' in stagger) return () => null;
-  return (subjects) => subjects.map((s) => {
-    if (target && target.fn(s) !== true) return Number.NaN;
-    const d = stagger.fn(s);
-    return typeof d === 'number' && Number.isFinite(d) ? d : 0;
-  });
+  return (subjects) =>
+    subjects.map((s) => {
+      if (target && target.fn(s) !== true) return Number.NaN;
+      const d = stagger.fn(s);
+      return typeof d === 'number' && Number.isFinite(d) ? d : 0;
+    });
 }
