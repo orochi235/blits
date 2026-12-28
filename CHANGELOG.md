@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A CPU fold after a seek can resume a newer GPU weight clock from its restored step.
+
 - WebGPU rewinds its sample clocks to the mix grid before seek listeners can fold.
 
 - WebGPU fallback warnings distinguish channel names with commas and warn once across write orders.

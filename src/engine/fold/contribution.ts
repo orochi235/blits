@@ -17,6 +17,7 @@ import type { Subject } from '../subject/subject.js';
 import { passAt, phaseOf, silent, stepOf } from '../time/clock.js';
 import { endReached } from '../time/map.js';
 import { clockSpeed } from '../time/owner.js';
+import { sampledAt } from '../time/sample-clock.js';
 import { slotOf } from '../voice/records/chain.js';
 import { originate, patchKeeps, voiceKeeps, waits } from '../voice/records/held.js';
 import { isRested } from '../voice/records/record.js';
@@ -27,7 +28,7 @@ import { type Key, restsAt } from './fold.js';
 import { batchEnds, noteBatch } from './step-batches.js';
 import { logSend, rebuildMark, trimSendLog } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
-import { outsideBound, Primed, placeSetting } from './weigh.js';
+import { outsideBound, Primed, placeSetting, readTime } from './weigh.js';
 
 /**
  * A record after a seek that rebuilds: fresh state, stepped again from where the voice's clock now
@@ -155,8 +156,9 @@ export function contribution<I, O>(
   if (
     sample !== undefined &&
     sample.stepped <= now &&
-    sample.probed <= now &&
-    (Number.isNaN(held.probed) || sample.probed > held.probed)
+    !(sample.probed > now) &&
+    (Number.isNaN(held.stepped) ||
+      sampledAt(sample.stepped, sample.probed) > sampledAt(held.stepped, readTime(this, held, subject)))
   ) {
     held.stepped = sample.stepped;
     held.probed = sample.probed;

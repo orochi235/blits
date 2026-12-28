@@ -1,4 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
+import { sampledAt } from '../engine/time/sample-clock.js';
 import { clockOf } from '../engine/voice/records/everyone.js';
 import { heldBack } from '../engine/voice/records/held.js';
 import { SampleSetting } from '../engine/voice/sample-setting.js';
@@ -73,8 +74,8 @@ function cpuClock(
 ): TimeSample | undefined {
   if (!cpu?.reaches || Number.isNaN(cpu.stepped)) return undefined;
   if (Number.isNaN(stepped)) return cpu;
-  const latest = Number.isNaN(probed) ? stepped : probed;
-  const cpuLatest = Number.isNaN(cpu.probed) ? cpu.stepped : cpu.probed;
+  const latest = sampledAt(stepped, probed);
+  const cpuLatest = sampledAt(cpu.stepped, cpu.probed);
   return cpuLatest > latest ? cpu : undefined;
 }
 

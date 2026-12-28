@@ -356,9 +356,9 @@ it('imports the CPU clock of a subject added to an active GPU voice', () => {
   expect(frame(true, false)?.gpu.slice(0, 2)).toEqual([40, 20]);
 });
 
-it('hands later GPU weight samples back to an existing CPU record', async () => {
+it.each([false, true])('hands GPU samples to an existing CPU record after a seek: %s', async (seek) => {
   const d = fakeDevice();
-  const m = mix<C, P>(K, { engine: gpu(d), lanes: false });
+  const m = mix<C, P>(K, { engine: gpu(d), lanes: false, history: { ms: 1000, tape } });
   const side = gpuOf(m);
   const cell = FOUR[0] as C;
   let dt = Number.NaN;
@@ -381,10 +381,11 @@ it('hands later GPU weight samples back to an existing CPU record', async () => 
     expect(side.channel('y')).not.toBeNull();
   }
   m.sync(80);
+  if (seek) m.seek(75);
   m.cue({ patch: patch<C, P>(1000, () => ({ y: 0 }), { writes: ['y'] }) });
   expect(side.channel('y')).toBeNull();
   m.probe(cell);
-  expect(dt).toBe(20);
+  expect(dt).toBe(seek ? 15 : 20);
   m.close();
 });
 
