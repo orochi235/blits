@@ -49,6 +49,33 @@ describe('onSeek', () => {
     expect(heard).toEqual(['t 200', 'a 200', 'b 200', 't 300', 'b 300']);
   });
 
+  it('skips a mix dropped before its turn to hear a seek', () => {
+    const t = transport({ history });
+    const m = mix(K, { transport: t });
+    const heard: Sought[] = [];
+    m.onSeek((s) => heard.push(s));
+    t.onSeek(() => t.drop(m));
+    t.sync(0);
+    t.sync(100);
+    t.seek(0);
+    expect(heard).toEqual([]);
+  });
+
+  it('takes seek listeners before delivering wakes from the seek', () => {
+    const t = transport({ history });
+    const m = mix(K, { transport: t });
+    const heard: string[] = [];
+    t.sync(0);
+    t.sync(100);
+    m.onWake(() => {
+      heard.push('wake');
+      m.onSeek(() => heard.push('existing mix'));
+      mix(K, { transport: t }).onSeek(() => heard.push('new mix'));
+    });
+    t.seek(0);
+    expect(heard).toEqual(['wake']);
+  });
+
   it('takes off only its own registration, however often it is called', () => {
     const { m } = played(400);
     let heard = 0;

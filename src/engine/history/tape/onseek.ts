@@ -37,26 +37,30 @@ export function onSeek<I, O>(this: Mixer<I, O>, fn: (s: Sought) => void): () => 
 }
 
 /**
- * Tells the transport's listeners where a seek landed, then each mix's on it, until one seeks
- * again, whose own news is the latest.
+ * Captures the listeners when a seek lands, before any wakes. The transport hears first, then
+ * mixes still attached at their turn. A nested seek supersedes this delivery.
  */
-export function told(transport: Transport, s: Sought): void {
+export function seekListeners(transport: Transport, s: Sought): () => void {
   const n = transport.seeks;
-  // Every list is taken first: a listener added on the way, to any mix, waits for the next seek.
-  const fns = [...transport.seekFns];
-  for (const m of transport.members) if (m.seekFns !== null) fns.push(...m.seekFns);
-  for (const fn of fns) {
-    const was = transport.hosting;
-    transport.hosting = true;
-    try {
-      fn(s);
-    } catch (err) {
-      throwLater(err);
-    } finally {
-      transport.hosting = was;
+  const fns: { mix: Mixer<unknown, unknown> | null; fn: (s: Sought) => void }[] =
+    transport.seekFns.map((fn) => ({ mix: null, fn }));
+  for (const mix of transport.members)
+    for (const fn of mix.seekFns ?? []) fns.push({ mix, fn });
+  return () => {
+    for (const { mix, fn } of fns) {
+      if (transport.seeks !== n) return;
+      if (mix?.dropped) continue;
+      const was = transport.hosting;
+      transport.hosting = true;
+      try {
+        fn(s);
+      } catch (err) {
+        throwLater(err);
+      } finally {
+        transport.hosting = was;
+      }
     }
-    if (transport.seeks !== n) return;
-  }
+  };
 }
 
 /** As `Mix.call`. */
