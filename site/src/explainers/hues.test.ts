@@ -1,6 +1,7 @@
 import { transport } from '@msb235/blits';
 import { expect, it } from 'vitest';
 import { shareLogoClock, watchLogoClock } from './hues';
+import type { Attached } from './kit/scene';
 
 it('disconnects only the Home player currently sharing a transport with the logo', () => {
   const first = transport();
@@ -13,6 +14,20 @@ it('disconnects only the Home player currently sharing a transport with the logo
   current.close();
   unwatch();
   expect(clocks).toEqual([undefined, first, second, undefined]);
+});
+
+it('tells the logo of each move the player makes, playing on or jumping', () => {
+  const player: Attached = shareLogoClock(transport(), () => 0);
+  let moves = 0;
+  const unwatch = watchLogoClock((clock) => clock?.onMove(() => moves++));
+  try {
+    player.moving?.(true);
+    player.moving?.(false);
+    expect(moves).toBe(2);
+  } finally {
+    unwatch();
+    player.close();
+  }
 });
 
 it('takes a clock back where a logo fails to follow it', () => {

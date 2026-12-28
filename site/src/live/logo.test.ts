@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
-import { type Transport, transport } from '@msb235/blits';
+import { kit, patch, sum, type Transport, transport } from '@msb235/blits';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { logoAt, shareLogoClock } from '../explainers/hues';
+import { Player } from '../explainers/kit/player';
+import { FRAME } from '../explainers/kit/scene';
 import { SETTLE } from '../explainers/kit/settle-ms';
 import { fakeClock } from './test-clock';
 
@@ -350,12 +352,46 @@ it('stops drawing while Home’s clock stands still, and goes on when the player
     const sign = last();
     const still = sign.draws;
     expect(still).toBe(1);
-    shared.moving(true);
+    shared.moving();
     clock.sync(100);
     vi.advanceTimersByTime(100);
     expect(sign.draws).toBeGreaterThan(still);
   } finally {
     shared.close();
+  }
+});
+
+it('follows a paused scrub forward onto a frame Home has not played', () => {
+  const rise = patch<string, { x: number }>(1000, (p) => ({ x: p }), { writes: ['x'] });
+  const player = new Player(
+    {
+      kit: kit<{ x: number }>({ x: sum() }),
+      subjects: () => ['s'],
+      voices: () => [{ name: 'rise', color: 'v1', spec: { patch: rise, subjects: ['s'] } }],
+      ledger: { subject: () => 's', channels: ['x'] },
+      attach(_mix, _config, _handles, clock) {
+        if (clock === undefined) throw new Error('expected a shared clock');
+        return shareLogoClock(clock, () => 0);
+      },
+    },
+    {},
+    { name: 'logo-scrub', duration: 1000 },
+  );
+  try {
+    player.at(0, true);
+    start();
+    vi.advanceTimersByTime(500);
+    player.halt();
+    vi.advanceTimersByTime(500);
+    const sign = last();
+    const still = sign.draws;
+    vi.advanceTimersByTime(500);
+    expect(sign.draws).toBe(still);
+    player.seek(10 * FRAME);
+    vi.advanceTimersByTime(100);
+    expect(sign.draws).toBeGreaterThan(still);
+  } finally {
+    player.close();
   }
 });
 

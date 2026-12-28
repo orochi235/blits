@@ -17,7 +17,10 @@ let logo: () => number = zero;
 type LogoClock = {
   transport: Transport;
   elapsed: () => number;
-  /** Calls `fn` each time the player is about to move the clock on, until the function returned. */
+  /**
+   * Calls `fn` each time the player may be about to move the clock, playing or not, until the
+   * function it returns is called.
+   */
   onMove(fn: () => void): () => void;
 };
 let clock: LogoClock | undefined;
@@ -36,13 +39,14 @@ export function followLogo(at: () => number): () => void {
 
 /**
  * Connects the Home explainer and the logo to the same clock for the player's lifetime: `close`
- * disconnects it, and `moving` is the player's word that it is about to move the clock on, which
- * wakes a logo resting on a clock that stood still.
+ * disconnects it, and `moving` is the player's word that its clock may be about to move, playing on
+ * or jumping, which wakes a logo resting on a clock that stood still. A jump forward past what has
+ * played only syncs the clock, so nothing else tells the logo of it.
  */
 export function shareLogoClock(
   transport: Transport,
   elapsed: () => number,
-): { close(): void; moving(playing: boolean): void } {
+): { close(): void; moving(): void } {
   const moves = new Set<() => void>();
   const attached: LogoClock = {
     transport,
@@ -71,8 +75,8 @@ export function shareLogoClock(
   }
   return {
     close,
-    moving(playing) {
-      if (playing) for (const fn of [...moves]) fn();
+    moving() {
+      for (const fn of [...moves]) fn();
     },
   };
 }
