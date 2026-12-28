@@ -77,6 +77,12 @@ export interface Frame<I, O> {
   /** The poses as the run played them, which a settle leaves alone: what a plot of the run marks. */
   played: O[];
   voices: VoiceDef<I, O>[];
+  /**
+   * The folded pose per subject `ms` of mix time before this frame, as the mix's clock is running: on
+   * a boomerang's way back that is later in the run. Read back from the mix, so it is what the run
+   * plays there; undefined outside the run, or past what history holds. Asked while the frame shows.
+   */
+  past(ms: number): O[] | undefined;
   /** Per voice, the ledger subject's pose with that voice alone in the mix. */
   alone: O[];
   handles: Handle[];

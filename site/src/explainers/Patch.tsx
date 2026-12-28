@@ -1,10 +1,10 @@
-import type { Easing, Handle, Setting } from '@msb235/blits';
+import type { Easing, Setting } from '@msb235/blits';
 import { curve, keys, kit, patch, sum } from '@msb235/blits';
 import { f } from '@weasel-js/labkit';
 import { label, lamp } from './kit/draw';
 import { Explainer } from './kit/Explainer';
 import type { Ink } from './kit/ink';
-import type { Scene } from './kit/scene';
+import type { Frame, Scene } from './kit/scene';
 
 interface Pose {
   fn: number;
@@ -197,20 +197,12 @@ const GHOSTS = 10;
 
 const phaseAt = (time: number) => (((time % DURATION) + DURATION) % DURATION) / DURATION;
 
-/** Sample the authored patch at evenly spaced points behind the voice's playhead. */
-function trailOf(
-  handle: Handle | undefined,
-  sample: (phase: number) => number | undefined,
-): number[] {
-  const elapsed = handle?.elapsed;
-  if (elapsed === undefined || !Number.isFinite(elapsed)) return [];
-  const direction = (handle?.rate ?? 1) < 0 ? -1 : 1;
-  const trail: number[] = [];
+/** The poses the mix showed at evenly spaced times just before `frame`, the oldest first. */
+function trailOf(frame: Frame<typeof subject, Pose>): Pose[] {
+  const trail: Pose[] = [];
   for (let i = GHOSTS; i > 0; i--) {
-    const at = elapsed - direction * i * (TRAIL_MS / GHOSTS);
-    if (at < 0) continue;
-    const value = sample(phaseAt(at));
-    if (value !== undefined) trail.push(value);
+    const pose = frame.past((i * TRAIL_MS) / GHOSTS)?.[0];
+    if (pose !== undefined) trail.push(pose);
   }
   return trail;
 }
@@ -227,7 +219,7 @@ function rail(
     name: string;
     color: string;
     value: number | undefined;
-    past: readonly number[];
+    past: readonly (number | undefined)[];
     fade: number;
   },
 ) {
@@ -257,8 +249,10 @@ function rail(
   }
   const r = Math.min(9, box.h * 0.3);
   ctx.fillStyle = opts.color;
-  opts.past.forEach((value, i) => {
-    ctx.globalAlpha = (0.28 * opts.fade * (i + 1)) / GHOSTS;
+  opts.past.forEach((value, i, { length }) => {
+    if (value === undefined) return;
+    // Faintest for the oldest a full trail has, so a trail cut short still ends bright at the puck.
+    ctx.globalAlpha = (0.28 * opts.fade * (GHOSTS - length + i + 1)) / GHOSTS;
     ctx.beginPath();
     ctx.arc(px(value), cy, r * 0.8, 0, Math.PI * 2);
     ctx.fill();
@@ -305,19 +299,20 @@ export default function Patch() {
         const fade = frame.fade ?? 1;
         const fnValue = (u: number) => fnPatch.at(u, subject, stub).fn;
         const keysValue = (u: number) => kp.at(u, subject, stub).keys;
+        const trail = trailOf(frame);
         const railH = Math.max(28, Math.min(44, size.w * 0.055));
         rail(ctx, { x: pad, y: pad, w: size.w - 2 * pad, h: railH }, ink, {
           name: 'fn',
           color: ink.voice('v1'),
           value: pose?.fn,
-          past: trailOf(frame.handles[0], fnValue),
+          past: trail.map((p) => p.fn),
           fade,
         });
         rail(ctx, { x: pad, y: 2.4 * pad + railH, w: size.w - 2 * pad, h: railH }, ink, {
           name: 'keys',
           color: ink.voice('v2'),
           value: pose?.keys,
-          past: trailOf(frame.handles[1], keysValue),
+          past: trail.map((p) => p.keys),
           fade,
         });
 

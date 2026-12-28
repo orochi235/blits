@@ -88,6 +88,8 @@ export class Player<I, O, C> {
   /** The frame shown, as a count of `FRAME`s from 0; -1 before the first. */
   private k = -1;
   private stand: Stand = { lead: 0, t: 0 };
+  /** Which way the mix's clock last ran: at rate 0 it keeps the direction it had. */
+  private way: 1 | -1 = 1;
   private needsRebase = true;
   private closed = false;
   /** True while this player is the one calling the mix, so a wake it causes is not a debugger's. */
@@ -439,12 +441,16 @@ export class Player<I, O, C> {
       : [];
     // Copies, so a frame kept stays as it was when later frames are played.
     const poses = this.poses.slice();
+    const { now, rate } = this.main.mix;
+    if (rate !== 0) this.way = rate < 0 ? -1 : 1;
+    const { way } = this;
     return {
       t: Math.max(0, this.k) * FRAME,
-      now: this.main.mix.now,
+      now,
       subjects: this.subjects,
       poses,
       played: poses,
+      past: (ms) => this.posesAt(now - way * ms),
       voices: this.voices,
       alone: this.alone.slice(),
       handles: this.main.handles,
@@ -453,6 +459,16 @@ export class Player<I, O, C> {
       history: this.history.slice(-Math.max(HISTORY, Math.ceil((this.end ?? 0) / FRAME) + 1)),
       hidden: this.hidden,
     };
+  }
+
+  /** The folded pose per subject at mix time `at`, where that is in the run and history holds it. */
+  private posesAt(at: number): O[] | undefined {
+    const m = this.main.mix;
+    const start = this.nows.find((kept) => kept !== undefined)?.now;
+    if (this.end === null || start === undefined || !(at >= m.horizon)) return undefined;
+    if (at < start - 1e-6 || at > this.stand.lead + this.end + 1e-6) return undefined;
+    const then = m.project(at);
+    return this.subjects.map((s) => then.probe(s, {} as O));
   }
 
   /** Whether a debugger holds the mix's clock, so a call made on it waits, and a seek does not land. */
