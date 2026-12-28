@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Watch subscriptions preserve frame delivery across failed syncs and advances made while unwatched.
+
 - Bound diagnostics sample weight with patch state and the engine’s reduced-motion timing.
 
 - A debugger hold schedules grid and tape deadlines at its playback rate and wakes hosts when that rate changes.

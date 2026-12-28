@@ -179,6 +179,8 @@ export class Transport implements TransportApi {
   pace: Pace | null = null;
   /** Takes the host's syncs while a debugger watches a mix on it or holds it; null otherwise. */
   debug: Debugging | null = null;
+  /** The frame visit, including visits begun with no debugger attached. */
+  visit = 0;
   /** A debugger holds the clock at rate 0, so mix time stands still however host time runs. */
   heldStill = false;
   /** The latest mix time a voice any mix on it let go of from `gone` had left at. */
@@ -522,6 +524,11 @@ export class Transport implements TransportApi {
     else this.debug.sync(timestamp);
   }
 
+  begins(back?: number): void {
+    if (this.debug === null) this.visit++;
+    else this.debug.begins(back);
+  }
+
   /**
    * Advances after the sync entry has accepted the host time and caller. A debugger's hold gives its
    * own `timestamp`, and the host's as `host`.
@@ -551,7 +558,7 @@ export class Transport implements TransportApi {
         throw error;
       }
       if (!Number.isNaN(before) && this.now > before) this.played(before, members);
-      this.debug?.begins();
+      this.begins();
       // Inside the sync, so it wakes no one and no sleep puts it off again; before the bookers, so a
       // rate one of their callbacks sets is the last word.
       this.unheld();
@@ -592,7 +599,7 @@ export class Transport implements TransportApi {
         this.u = stood.u;
         this.last = back;
       }
-      this.debug?.begins();
+      this.begins();
     }
     for (const m of this.members) m.stirred = true;
   }

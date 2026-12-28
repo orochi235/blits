@@ -60,11 +60,6 @@ export class FrameDelivery {
   handed = Number.NaN;
   private backlog: Queued[] = [];
 
-  /** A mix is watched again: only a frame being handed over now stays closed to its new watchers. */
-  watchedAgain(): void {
-    if (this.sending === null) this.handed = Number.NaN;
-  }
-
   /** Who begins a frame read now. */
   get begins(): Begun {
     return this.sending === null ? 'host' : this.sending === 'host' ? 'watcher' : 'echo';

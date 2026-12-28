@@ -1197,3 +1197,49 @@ describe('a watcher that syncs and reads twice each time it is called', () => {
     m.close();
   });
 });
+
+it('hands the replacement watcher a frame begun with no watcher attached', () => {
+  const m = mix<Part, Pose>(K);
+  const e = entryOf(m);
+  const seen: number[] = [];
+  const stop = e.watch(() => {
+    stop();
+    m.sync(50);
+    e.watch((frame) => seen.push(frame.now));
+    m.probe(a);
+  });
+  m.sync(0);
+  m.probe(a);
+  m.sync(100);
+  expect(seen).toEqual([50]);
+  m.close();
+});
+
+it('keeps a delivered visit closed across resubscription after a failed sync', () => {
+  const t = transport();
+  let fail = false;
+  const m = mix<Part, Pose>(K, {
+    transport: t,
+    reduce: () => {
+      if (fail) throw new Error('reduce failed');
+      return false;
+    },
+  });
+  const sibling = mix<Part, Pose>(K, { transport: t });
+  const seen: number[] = [];
+  const e = entryOf(m);
+  const stop = e.watch((frame) => seen.push(frame.now));
+  entryOf(sibling).watch(() => {});
+  t.sync(0);
+  m.probe(a);
+  fail = true;
+  expect(() => t.sync(100)).toThrow('reduce failed');
+  stop();
+  e.watch((frame) => seen.push(frame.now));
+  m.probe(a);
+  fail = false;
+  t.sync(100);
+  expect(seen).toEqual([0]);
+  m.close();
+  sibling.close();
+});

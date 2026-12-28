@@ -517,7 +517,7 @@ DevTools extension's are in their READMEs.
   next, or a watcher that syncs and reads each time would never let the sync end. That holds for every frame it completes, not only
   the last (2026-12-28, scour `core.mix.debug.clone` D96). Of the frames begun while a watcher-begun one is handed over, only the newest
   waits, or a watcher that begins two each time would double them at every move. One the host began or read in is never left out,
-  nor one begun while the host's is handed over.
+  nor one begun while the host's is handed over. The transport counts visits even when unwatched, and subscribers cannot reopen a visit already handed over.
 
 - **A host callback under a debugger's hold makes host calls** (2026-12-23, scour `core.mix.debug.watch` D131). The transport marks a
   booker's or an `onSeek` listener's call as it makes it (`Transport.hosting`), so only the hold's own syncs, seeks and
