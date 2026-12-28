@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A voice remapped by a Bézier reads the speed it leaves a vertical point at.** Where the curve turned back there, its velocity had
+  one sign both ways, wrong for one of them.
+
 - **A retarget under a function easing that starts at rest no longer steps back first.** For one like `u => u ** 1.1`, which settles to
   a speed of 0 slowly, blits took it to start at a speed and bent the way against it.
 

@@ -45,42 +45,47 @@ export function straight(c: Curve | undefined): boolean {
   return c === undefined || curveData(c)?.[0] === CURVES.straight;
 }
 
+/** One coordinate of a bezier from 0 to 1 past `p1` and `p2`, as its cubic's three factors. */
+function cubic(p1: number, p2: number): readonly [a: number, b: number, c: number] {
+  const c = 3 * p1;
+  const b = 3 * (p2 - p1) - c;
+  return [1 - c - b, b, c];
+}
+
+/** Where along a bezier, `t` of 0..1, its x is at `u` between 0 and 1, by x's three factors. */
+function bezierAt(ax: number, bx: number, cx: number, u: number): number {
+  let lo = 0;
+  let hi = 1;
+  let t = u;
+  for (let i = 0; i < 8; i++) {
+    const err = ((ax * t + bx) * t + cx) * t - u;
+    if (err === 0) return t;
+    if (err < 0) lo = t;
+    else hi = t;
+    const next = t - err / ((3 * ax * t + 2 * bx) * t + cx);
+    if (!(next > lo && next < hi)) break;
+    // The parameter error controls y, even where x has almost no slope.
+    if (Math.abs(next - t) <= 1e-8) return next;
+    t = next;
+  }
+  while (hi - lo > 1e-8) {
+    const mid = (lo + hi) / 2;
+    if (((ax * mid + bx) * mid + cx) * mid < u) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
 /** A CSS `cubic-bezier`: solves x(t) = u for t, then reads y(t). */
 function bezier(x1: number, y1: number, x2: number, y2: number): Curve {
-  const cx = 3 * x1;
-  const bx = 3 * (x2 - x1) - cx;
-  const ax = 1 - cx - bx;
-  const cy = 3 * y1;
-  const by = 3 * (y2 - y1) - cy;
-  const ay = 1 - cy - by;
-  const x = (t: number) => ((ax * t + bx) * t + cx) * t;
-  const dx = (t: number) => (3 * ax * t + 2 * bx) * t + cx;
-  const y = (t: number) => ((ay * t + by) * t + cy) * t;
+  const [ax, bx, cx] = cubic(x1, x2);
+  const [ay, by, cy] = cubic(y1, y2);
   const made = pack(
     (u) => {
       if (u <= 0) return 0;
       if (u >= 1) return 1;
-      let lo = 0;
-      let hi = 1;
-      let t = u;
-      for (let i = 0; i < 8; i++) {
-        const err = x(t) - u;
-        if (err === 0) return y(t);
-        if (err < 0) lo = t;
-        else hi = t;
-        const next = t - err / dx(t);
-        if (!(next > lo && next < hi)) break;
-        // The parameter error controls y, even where x has almost no slope.
-        if (Math.abs(next - t) <= 1e-8) return y(next);
-        t = next;
-      }
-      while (hi - lo > 1e-8) {
-        const mid = (lo + hi) / 2;
-        if (x(mid) < u) lo = mid;
-        else hi = mid;
-      }
-      t = (lo + hi) / 2;
-      return y(t);
+      const t = bezierAt(ax, bx, cx, u);
+      return ((ay * t + by) * t + cy) * t;
     },
     CURVES.bezier,
     x1,
@@ -173,7 +178,7 @@ export function startSlope(c: Curve): number {
   return slope;
 }
 
-/** How far from a point a curve known only as a function, or a bezier, is read for its slope there. */
+/** How far from a point a curve known only as a function, or a vertical bezier, is read for its slope there. */
 const SPAN = 1e-4;
 
 /** The nearest a curve known only as a function is read, looking for a corner or a jump. */
@@ -182,7 +187,8 @@ export const NEAREST = 1e-10;
 /**
  * A curve's slope at `u` of 0..1, on the side it runs on to: above `u`, or below with `back`, and at
  * either end the side inside. A jump adds nothing. A `steps` or `linear` easing gives its own slope,
- * so a corner or a jump nearby does not show; any other curve is differenced. `null` is a straight one.
+ * so a corner or a jump nearby does not show, and a bezier its own but where it is vertical; any other
+ * curve is differenced. `null` is a straight one.
  * Exactly 0 only along a flat stretch, for a plain function, not where it comes to rest at a point.
  */
 export function slopeAt(c: Curve | null, u: number, back = false): number {
@@ -190,11 +196,6 @@ export function slopeAt(c: Curve | null, u: number, back = false): number {
   if (c === null || data?.[0] === CURVES.straight) return 1;
   if (data?.[0] === CURVES.steps) return 0;
   if (data?.[0] === CURVES.points) return pointsSlope(data, u, u >= 1 || (back && u > 0));
-  if (data !== undefined && (u <= 0 || u >= 1)) {
-    const [, x1, y1, x2, y2] = data as [number, number, number, number, number];
-    const end = u <= 0 ? bezierStart(x1, y1, x2, y2) : bezierStart(1 - x2, 1 - y2, 1 - x1, 1 - y1);
-    if (Number.isFinite(end)) return end;
-  }
   if (data === undefined) {
     if (u <= 0 && c(0) === 0) {
       const start = startSlope(c);
@@ -203,9 +204,29 @@ export function slopeAt(c: Curve | null, u: number, back = false): number {
     }
     return sideSlope(c, u, back);
   }
-  const lo = Math.max(0, u - SPAN);
-  const hi = Math.min(1, u + SPAN);
-  return (c(hi) - c(lo)) / (hi - lo);
+  return bezierSlope(c, data, u, back);
+}
+
+/**
+ * A bezier's slope at `u`, from its control points. Where it is vertical, or so near it that the solved
+ * place on the curve is too rough to divide by, a finite one: over a short span on the side asked.
+ */
+function bezierSlope(c: Curve, data: readonly number[], u: number, back: boolean): number {
+  const [, x1, y1, x2, y2] = data as [number, number, number, number, number];
+  if (u <= 0 || u >= 1) {
+    const end = u <= 0 ? bezierStart(x1, y1, x2, y2) : bezierStart(1 - x2, 1 - y2, 1 - x1, 1 - y1);
+    if (Number.isFinite(end)) return end;
+  } else {
+    const [ax, bx, cx] = cubic(x1, x2);
+    const t = bezierAt(ax, bx, cx, u);
+    const dx = (3 * ax * t + 2 * bx) * t + cx;
+    if (dx > 1e-5) {
+      const [ay, by, cy] = cubic(y1, y2);
+      return ((3 * ay * t + 2 * by) * t + cy) / dx;
+    }
+  }
+  const far = u >= 1 || (back && u > 0) ? Math.max(0, u - SPAN) : Math.min(1, u + SPAN);
+  return (c(far) - c(u)) / (far - u);
 }
 
 /** The slope where a curve that then goes on by `change` rests at a point: next to 0, as only a flat one's is 0. */

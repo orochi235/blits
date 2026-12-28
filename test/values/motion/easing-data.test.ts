@@ -188,6 +188,23 @@ it('gives a curve’s slope on the side asked, at and beside a corner, a jump an
   expect(slopeAt((u) => u * u, 0.5)).toBeCloseTo(1, 9);
 });
 
+it('gives a Bézier’s slope on the side asked where it is vertical', () => {
+  const cusp = curve({ bezier: [1, 1.5, 0, 0.5] });
+  expect(slopeAt(cusp, 0.5)).toBeLessThan(-1);
+  expect(slopeAt(cusp, 0.5, true)).toBeGreaterThan(1);
+  expect(slopeAt(cusp, 0.6)).toBeCloseTo(slopeAt(cusp, 0.6, true), 9);
+  const upright = curve({ bezier: [1, 0, 0, 1] });
+  for (const back of [false, true]) {
+    expect(slopeAt(upright, 0.5, back)).toBeGreaterThan(10);
+    expect(slopeAt(upright, 0.5, back)).toBeLessThan(Infinity);
+    expect(slopeAt(curve({ bezier: [0, 1, 0, 1] }), 0, back)).toBeGreaterThan(10);
+    expect(slopeAt(curve({ bezier: [1, 0, 1, 0] }), 1, back)).toBeLessThan(Infinity);
+  }
+  for (const c of [curve('ease'), curve('ease-in-out'), curve({ bezier: [0.3, -0.6, 0.6, 1.6] })])
+    for (const u of [0.01, 0.2, 0.5, 0.8, 0.99])
+      expect(slopeAt(c, u), `${u}`).toBeCloseTo((c(u + 1e-5) - c(u - 1e-5)) / 2e-5, 2);
+});
+
 describe('a function easing’s slope', () => {
   const agree = (f: (u: number) => number, packed: Easing, at: number[]) => {
     const own = curve(packed);
