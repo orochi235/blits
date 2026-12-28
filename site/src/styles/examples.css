@@ -54,6 +54,10 @@
   cursor: pointer;
 }
 
+.live .physics:focus-visible {
+  outline-offset: -2px;
+}
+
 .live .physics-tidy {
   position: absolute;
   top: calc(var(--stage-control-room) + 0.75rem);
