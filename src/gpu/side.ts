@@ -20,7 +20,7 @@ import { StackWarnings } from './stack-warnings.js';
 import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { submit } from './submit.js';
 import { Timings } from './timings.js';
-import { contributes, Twins } from './twins.js';
+import { Twins, takesOf } from './twins.js';
 import { type GpuBuffer, type GpuDevice, storageLimit } from './webgpu.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
@@ -47,6 +47,10 @@ export class GpuSide<I> {
   private list: readonly I[] = [];
   private fieldsOf: (subject: I) => Record<string, number> = () => ({});
   private off = false;
+  /** How many `refresh` calls are under way, one inside another where a callback asks for a channel. */
+  private folding = 0;
+  /** Set where a callback closed the side inside a fold, to whether its buffers are destroyed. */
+  private closing: boolean | null = null;
   /** The mix's frame, change count and input count the last fold was for: good until one moves. */
   private frame = Number.NaN;
   private stirs = Number.NaN;
@@ -93,13 +97,13 @@ export class GpuSide<I> {
       },
       (voice, row) => this.reads.sample(voice, row),
     );
-    this.buffers = new Buffers(device);
+    this.buffers = new Buffers(device, () => this.off);
     this.readback = new Readback(device);
     // Before `reads` follows a seek back, as it reads the answers made again.
     const answering = mix.onSeek((s) => {
       if (s.back) {
         this.answers.detach();
-        this.answers.back();
+        this.answers.back(s.frame);
         this.hosted.back(mix, s.at);
       }
     });
@@ -136,19 +140,28 @@ export class GpuSide<I> {
 
   private lost(): void {
     if (this.off) return;
-    this.release(false);
+    this.end(false);
     this.kernels.ready = Promise.reject(new Error('blits: the GPU device was lost'));
     this.kernels.ready.catch(() => {});
   }
 
   /** Destroys the GPU buffers and lets go of the patches and the mix; the side folds nothing after. */
   close(): void {
-    if (!this.off) this.release(true);
+    if (!this.off) this.end(true);
   }
 
-  /** Stops folding, and lets go of every mirror's watch and the mix's hooks. */
-  private release(destroy: boolean): void {
+  /**
+   * Folds nothing from here on. A fold under way still unwinds through code that writes to what
+   * `release` clears, so that waits until the fold is out.
+   */
+  private end(destroy: boolean): void {
     this.off = true;
+    if (this.folding > 0) this.closing = destroy;
+    else this.release(destroy);
+  }
+
+  /** Lets go of every mirror's watch, buffer and the mix's hooks. */
+  private release(destroy: boolean): void {
     this.readback.close(destroy);
     this.twins.close(destroy);
     this.stackWarnings.close(destroy);
@@ -279,6 +292,7 @@ export class GpuSide<I> {
     this.inputs = reading.inputs;
     this.outputs = new Map();
     this.mix.readDepth++;
+    this.folding++;
     try {
       this.readback.turn(this.mix.frame, this.mix.seq);
       this.waiting = false;
@@ -289,12 +303,18 @@ export class GpuSide<I> {
       this.stale = true;
       throw error;
     } finally {
+      this.folding--;
+      if (this.folding === 0 && this.closing !== null) {
+        this.release(this.closing);
+        this.closing = null;
+      }
       this.mix.endRead();
     }
     if (this.off) return;
     if (this.outputs.size === 0) {
       this.readback.forget();
       this.mirrors.clear();
+      this.timings.unplace();
       this.hosted.clearRows();
       this.hosted.prune(this.mix);
     }
@@ -307,6 +327,8 @@ export class GpuSide<I> {
     const n = this.list.length;
     if (n === 0) return;
     const e = eligibility(mix, this.answers, this.reads.refused);
+    // Each stage from here that calls the host can come back with the side closed.
+    if (this.off) return;
     const codes = codesOf(mix);
     const limit = storageLimit(this.device);
     if (limit < 16) {
@@ -318,6 +340,7 @@ export class GpuSide<I> {
       this.dispatch(repacked);
       return;
     }
+    if (this.off) return;
     this.why.note(e.reasons);
     if (e.channels.size === 0) return;
     const runners = runnersOf(e.voices as Voice<I, unknown>[], codes);
@@ -361,6 +384,7 @@ export class GpuSide<I> {
         hosted: this.hosted,
         hosting: choice.hosting,
       });
+      if (this.off) return;
       if (prepared === 'unfit') {
         if (!repacked) {
           this.dispatch(true);
@@ -418,13 +442,14 @@ export class GpuSide<I> {
               const voice = voices[i];
               const weigh = weighs[i];
               const runner = c.runners[i];
-              return (
-                voice !== undefined &&
-                weigh !== undefined &&
-                runner !== undefined &&
-                table.rows[i * ROW + Col.SHADER] === c.index.get(runner.key) &&
-                contributes(mix, voice, picks, weigh, this.answers, this.reads.of(voice))
-              );
+              if (
+                voice === undefined ||
+                weigh === undefined ||
+                runner === undefined ||
+                table.rows[i * ROW + Col.SHADER] !== c.index.get(runner.key)
+              )
+                return null;
+              return takesOf(mix, voice, picks, weigh, this.answers, this.reads.of(voice));
             },
             () => this.answers.preview(voices, () => mix.project(mix.now)),
           )
@@ -433,13 +458,15 @@ export class GpuSide<I> {
       (v) =>
         v.holding === null &&
         v.linked &&
-        idle(v) &&
+        idle(v, this.answers) &&
         (v.patch.writes as readonly string[]).some((name) => (gives ?? channels).has(name)),
     );
     for (const v of silent) this.answers.of(v);
+    if (this.off) return;
     this.buffers.subjects(this.list, this.fieldsOf, k.fields, mix.fieldRevision);
     if (this.off) return;
     const placed = place();
+    if (this.off) return;
     const out = submit(
       {
         device: this.device,

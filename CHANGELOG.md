@@ -537,6 +537,49 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - **An undamped spring still at one moment of its swing lands there.** Where its distance and speed come within `settle` together at a single phase, or several axes do, `solveSpring`'s `landsIn` could round past it and answer Infinity.
 
+- A voice eased by a Bézier that stands still partway, such as `bezier: [1, 0, 0, 1]`, stays on the CPU, with a reason
+  saying so. Rounding its progress to f32 moved it as far as 0.002 near its middle on the GPU.
+
+- A `linear` easing with a plateau whose ends round to one f32 folds on the GPU. It was kept on the CPU as a changed
+  curve, though its outputs agree.
+
+- On the GPU, a folded additive pose held in a role opposite a color no longer turns to it the other way round. The
+  check that keeps such a pair on the CPU read the pose as having no color.
+
+- Two opposite angles held in one role at weights a hair apart, such as 0.5 and 0.50000001, turn on the GPU as on the
+  CPU. f32 took the two weights as equal, and the angle came out half a turn away. Their channel now stays on the CPU,
+  with a reason saying so.
+
+- The GPU engine lets go of a large stagger’s staged buffer once its voice is over, where a seek back and a new call
+  left the cue behind, or the voice ended while every channel was on the CPU. It was kept until the subject list
+  changed.
+
+- The GPU engine’s development check names a runner that disagrees with its patch’s JS only where the runner’s voice
+  alone gave the value, at full weight. Two errors that canceled, or one at a tiny weight, passed the check for good,
+  and a right runner folded beside a wrong one was named too. A mismatch several voices share is now reported as one
+  of theirs.
+
+- The GPU engine’s development check confirms a wrong shader on a paused mix once a seek moves its voice, and no
+  longer blames a right one held at rate 0 on a jump while the mix runs. It went by the mix’s time, not by where the
+  voice was.
+
+- A voice at weight 0 with a stagger over no named list ends on the GPU when it does on the CPU. The GPU met its
+  subjects without moving its end by their delays, so raising the weight late could find it gone. Its channels now
+  stay on the CPU, with a reason saying so.
+
+- A voice sought back before its cue and played again asks its `target` afresh, on the GPU and the CPU. It could take
+  the answer the GPU engine kept from before the seek, even after the engine closed or its device was lost.
+
+- A subject the CPU met decides the GPU engine’s answers for it, wherever it was met. A probe made inside `target` or
+  `stagger`, or while the subject was off the list, gave the CPU one answer and the GPU folded by another.
+
+- A seek back over a drop restores what a voice’s `target` said of the subject before it, where only the GPU folded
+  the voice. The answer given after the drop was kept, so a subject the voice had reached could be missing.
+
+- Closing a GPU engine from inside a callback it called, such as a spring’s `from`, a retarget’s `ms` or a shader’s
+  `at`, leaves nothing behind. The fold under way went on to dispatch, make buffers, or attach a watch to the patch
+  after the close.
+
 ## 3.1.1
 
 ### Fixed

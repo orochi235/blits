@@ -149,6 +149,51 @@ describe('packing a keys patch', () => {
     expect(pack(eased(doubled))).toHaveProperty('values');
     expect(pack(tweened(doubled))).toHaveProperty('values');
   });
+  it('packs a linear easing whose inputs round together where its outputs there agree', () => {
+    const why = 'its linear easing rounds to a different curve in f32';
+    const tweened = (linear: readonly (readonly [number, number])[]) =>
+      pack(tween<unknown, O>('v', { from: 0, to: 1, ms: 1000, ease: { linear } }));
+    const near = 0.50000001;
+    const flat = [
+      [0, 0],
+      [0, 0.5],
+      [0, near],
+      [1, 1],
+    ] as const;
+    expect(tweened(flat)).toHaveProperty('values');
+    expect(tweened([...flat.slice(0, 3), [0, 0.50000002], [1, 1]])).toHaveProperty('values');
+    // A steep ramp becomes a jump, and three points lose the one between.
+    expect(
+      tweened([
+        [0, 0],
+        [0, 0.5],
+        [1, near],
+        [1, 1],
+      ]),
+    ).toEqual({ why });
+    expect(
+      tweened([
+        [0, 0],
+        [0, 0.5],
+        [1, near],
+        [0, 0.50000002],
+        [1, 1],
+      ]),
+    ).toEqual({ why });
+    // The first and last segments run on to 0 and 1, where a slight slope over so little is large.
+    expect(
+      tweened([
+        [0, 0.5],
+        [1e-6, near],
+      ]),
+    ).toEqual({ why });
+    expect(
+      tweened([
+        [0, 0.5],
+        [0, near],
+      ]),
+    ).toHaveProperty('values');
+  });
   it('leaves a bezier on the CPU where rounding its control points to f32 bends the curve', () => {
     const why = 'its bezier easing rounds to a different curve in f32';
     const eased = (ease: Easing) =>
@@ -160,8 +205,9 @@ describe('packing a keys patch', () => {
     const bent: Easing = { bezier: [0.99999999, 0, 0, 1] };
     expect(pack(eased(bent))).toEqual({ why });
     expect(pack(tweened(bent))).toEqual({ why });
-    // As flat, but f32 holds its control points exactly.
-    expect(pack(tweened({ bezier: [1, 0, 0, 1] }))).toHaveProperty('values');
+    // f32 holds its control points exactly, but not the progress it is read at, and it is as flat.
+    expect(pack(tweened({ bezier: [1, 0, 0, 1] }))).toEqual({ why });
+    expect(pack(tweened({ bezier: [0.87, 0, 0.13, 1] }))).toHaveProperty('values');
     for (const ease of [...Object.keys(named), ...Object.keys(penner)] as Easing[])
       expect(pack(tweened(ease)), String(ease)).toHaveProperty('values');
   });

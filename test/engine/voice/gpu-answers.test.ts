@@ -305,8 +305,8 @@ it('uses a restored CPU record before the GPU target answer from after a drop', 
   const voice = raw.cued[0] as Voice<C, unknown>;
   const answers = new Answers<C>(raw as never);
   const met = new Met(raw as never, () => answers);
-  const stop = m.onSeek(({ back }) => {
-    if (back) answers.back();
+  const stop = m.onSeek(({ back, frame: at }) => {
+    if (back) answers.back(at);
   });
   answers.register([subject]);
   m.sync(100);

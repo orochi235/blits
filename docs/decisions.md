@@ -104,6 +104,10 @@ DevTools extension's are in their READMEs.
   asked rather than asking again. A subject dropped and met again live is asked again, as the docs
   promise, and its replay gets that second answer. Not until the voice ends: a long voice would
   keep an entry for every subject ever dropped.
+- **A GPU voice keeps its `target` answers over a drop for as long as history reaches** (2026-12-28, scour
+  `core.gpu.answers` D44). A seek back gives each registered subject the answer that stood at the frame sought, and lets go
+  of any made after it. One dropped before that frame and not met again by then is asked afresh. A record the CPU holds
+  still decides, and delays still come from the voice's kept `stagger` answers.
 - **What a seek back keeps of a subject that left after its moment goes by what the subject had then** (2026-12-22, the
   agent's call, scour `core.history.seek.restored` D24 and D26). A record it had stays until it is read or dropped, however long
   that is: the seek undid the drop, so it is the subject's record now, and letting it expire would start the subject afresh.
@@ -341,8 +345,13 @@ DevTools extension's are in their READMEs.
   - **A Bézier whose f32-packed curve strays from its f64 one runs on the CPU** (`core.gpu.wgsl.authored` D42):
     eligibility samples the packed curve against the exact one at the twin check's tolerances (`src/gpu/twins.ts`,
     1e-4 relative, 1e-3 absolute) and refuses it past them, rather than run a curve that is not the one asked for.
+    The kernel reads its progress in f32 too, so each sample is compared over every input that rounds to it (2026-12-28,
+    scour `core.gpu.timings` D38): `[1, 0, 0, 1]` packs exactly and stands still at its middle, where half an f32 step of
+    progress moves it 2e-3. A jump in a `linear` or `steps` easing is not held to this, as it moves by a step at most.
     A `linear` easing goes by the same rule, a segment at a time (2026-12-22, `core.gpu.wgsl.authored` D54), so a doubled
     input is still a jump the GPU takes.
+    Two inputs that round together go by it as well (2026-12-28, scour `core.gpu.timings` D47): a plateau between them stays
+    on the GPU, and a steep ramp, which packing makes a jump, does not.
   - **A mix forgets the primitive subjects read before its first sync once it first samples** (`core.mix.probe` D36):
     the set grew for the mix's whole life, and from the first sample the debugger's `knows` reads the chains.
 - **The kernel's `Subject` and `Out` structs name their members as the author did** (2026-12-22, the agent's call, scour
@@ -359,6 +368,23 @@ DevTools extension's are in their READMEs.
   `keys` patches' stops, once. Values moving through the opposite point, those a shader or a motion makes for each subject,
   and a third color folded with what two before it made are not asked about, and stay on the GPU: the CPU cannot know them
   without folding the channel itself.
+  Two angles exactly opposite turn by which weighs more, so their weights are asked too (2026-12-28, scour
+  `core.gpu.timings` D36): each fold compares the pair's weights now, and the channel stays on the CPU while f32 orders them
+  otherwise than `meanTurn`, which calls two within 1e-9 of their sum equal. A weight read per subject has no one order,
+  so such a pair stays on the CPU whatever it reads. Equal weights, and any plainly apart, fold on the GPU.
+- **A voice at weight 0 keeps its channel on the CPU where the subjects it meets decide its end** (2026-12-28, scour
+  `core.gpu.answers` D47): an unnamed stagger on a voice that ends, or one that gives a negative delay. The CPU meets a
+  subject at any weight and moves the end by its delay, which a GPU fold does not. Moving it from the fold would have made
+  the end depend on which subjects are registered. It is the refusal the same voice has at any other weight.
+- **A twin check is done with a runner only on a subject whose whole value that runner gave, at weight 1** (2026-12-28,
+  scour `core.gpu.timings` D41, D43 and D45). A fold several runners share says nothing certain of any one: errors can
+  cancel, and a faint one passes. Its agreement leaves each check open, and its mismatch is reported once for that set of
+  runners as one of theirs. Voices that always overlap, or never reach weight 1, are sampled every fold, which costs only
+  development builds.
+- **A twin mismatch is confirmed only once every voice it took from is evaluated somewhere else** (2026-12-28, scour
+  `core.gpu.timings` D40): at another phase and pass in f32, or another time for a motion. The mix's time said nothing of
+  it: a voice sought while the mix is paused has moved, and one held at rate 0 while the mix runs has not. If nothing
+  moves, the check stays open and says nothing, since what looks like a wrong shader may be one rounding across a jump.
 - **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge**
   (2026-12-22, the agent's call, scour `core.gpu.wgsl.authored` D52 and D58), both worked out in f64: one more number an
   axis for a spring or glide, two for a bounded glide. The shader had them from the release and goal rounded apart, which can

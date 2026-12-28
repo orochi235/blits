@@ -1,14 +1,15 @@
 import type { Mixer } from '../engine/mix/mixer.js';
 import { type RoleKey, roleKey } from '../engine/mix/signals/blend.js';
 import { reading } from '../engine/mix/signals/reading.js';
+import { envelope, weighed } from '../engine/time/clock.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { remapped } from '../values/motion/easing/remap.js';
 import { type Answers, delayWindow, MAX_DELAY_SPREAD, varies } from './answers.js';
 import { overRoom } from './bounds.js';
-import { facing } from './facing.js';
+import { facing, misordered } from './facing.js';
 import { IDENT } from './kernel.js';
 import { type ChannelLookup, gpuCurve, packOf } from './runner.js';
-import { weightWhy } from './weight.js';
+import { baseOf, ownedOf, perSubject, weightWhy } from './weight.js';
 import { type ChannelCode, codeFor } from './wgsl/channels.js';
 
 /** What can go on the GPU this frame, and why the rest cannot. */
@@ -48,11 +49,26 @@ export function codesOf<I, O>(mix: Mixer<I, O>): ChannelLookup {
 }
 
 /**
- * Whether a voice's own weight is the number 0 and the CPU does nothing for it at that weight. A
- * role member still places its role, a voice fading to rest is still asked, and a stepping patch,
- * a `from: 'current'` voice, an owner's child and a parting one keep state at weight 0.
+ * Why the subjects a voice meets decide where it ends, or null where they do not. A stagger over no
+ * named list is asked as subjects are met, at any weight, and its delays raise `latest` and lower
+ * `soonest`, which move an end the voice has, only where a host reads subjects.
  */
-export function idle<I, O>(voice: Voice<I, O>): boolean {
+function endsByMeeting<I, O>(voice: Voice<I, O>, answers: Answers<I>): string | null {
+  if (voice.named !== null || voice.spec.stagger === undefined) return null;
+  // Said before asking, which for a large list costs a call per subject and a store of answers.
+  if (Number.isFinite(voice.span))
+    return 'its stagger is asked as subjects are met, so when it ends depends on which were read';
+  if (voice.beginless || delayWindow(answers.of(voice as Voice<I, unknown>)).min >= 0) return null;
+  return 'its stagger is asked as subjects are met and gives some a negative delay, so where it ends running back depends on which were read';
+}
+
+/**
+ * Whether a voice's own weight is the number 0 and the CPU does nothing for it at that weight. A
+ * role member still places its role, a voice fading to rest is still asked, a stepping patch,
+ * a `from: 'current'` voice, an owner's child and a parting one keep state at weight 0, and a voice
+ * whose end the subjects it meets decide still meets them.
+ */
+export function idle<I, O>(voice: Voice<I, O>, answers: Answers<I>): boolean {
   return (
     typeof voice.spec.weight !== 'function' &&
     voice.weight === 0 &&
@@ -63,7 +79,8 @@ export function idle<I, O>(voice: Voice<I, O>): boolean {
     voice.spec.from !== 'current' &&
     voice.owner === null &&
     voice.parts === null &&
-    voice.parted === null
+    voice.parted === null &&
+    endsByMeeting(voice, answers) === null
   );
 }
 
@@ -109,10 +126,8 @@ function why<I, O>(
   const cannot = unstageable(mix, voice, codes, refused);
   if (cannot !== null) return cannot;
   if (!varies(voice as Voice<unknown, unknown>)) return null;
-  // Asked as met, its delays raise `latest` and lower `soonest` only where a host reads subjects.
-  // Said before asking, which for a large list costs a call per subject and a store of answers.
-  if (voice.named === null && voice.spec.stagger !== undefined && Number.isFinite(voice.span))
-    return 'its stagger is asked as subjects are met, so when it ends depends on which were read';
+  const ends = endsByMeeting(voice, answers);
+  if (ends !== null) return ends;
   const answer = answers.of(voice as Voice<I, unknown>);
   if (!answer.finite) return 'its stagger gives a subject a delay that is not a finite number';
   const delays = answer.delays;
@@ -122,13 +137,11 @@ function why<I, O>(
     return 'its stagger gives a subject a delay outside the GPU float range';
   if (max - min > MAX_DELAY_SPREAD)
     return 'its stagger delay spread exceeds 2^24 ms, where the GPU loses whole milliseconds';
-  return staggered(voice, delays);
+  return staggered(voice);
 }
 
 /** Why a voice that staggers its subjects cannot run on the GPU, or null where it can. */
-function staggered<I, O>(voice: Voice<I, O>, delays: Float64Array): string | null {
-  if (voice.named === null && !voice.beginless && delays.some((d) => d < 0))
-    return 'its stagger is asked as subjects are met and gives some a negative delay, so where it ends running back depends on which were read';
+function staggered<I, O>(voice: Voice<I, O>): string | null {
   if ((voice.fade.in ?? 0) > 0) {
     const curve = gpuCurve(voice.ease);
     // A fade in eases by the voice's easing.
@@ -185,7 +198,7 @@ export function eligibility<I, O>(
   const codes = codesOf(mix);
   for (const name of mix.names) if (!codes.has(name)) kept.add(name);
   // An owner writes nothing itself: its weight and clock reach the GPU through its children's rows.
-  const playing = mix.cued.filter((v) => v.holding === null && v.linked && !idle(v));
+  const playing = mix.cued.filter((v) => v.holding === null && v.linked && !idle(v, answers));
   const fit = new Set<Voice<I, O>>();
   for (const voice of playing) {
     const reason = why(mix, voice, codes, answers, refused);
@@ -196,7 +209,7 @@ export function eligibility<I, O>(
     if (reason === null) fit.add(voice);
     else reasons.push({ voice, why: reason });
   }
-  keepMeetings(mix, playing, codes, kept, reasons);
+  keepMeetings(mix, answers, playing, codes, kept, reasons);
   // A channel no playing voice writes folds to its rest, which the GPU gives as well as any.
   for (const name of codes.keys()) channels.add(name);
   for (const name of kept) channels.delete(name);
@@ -215,6 +228,36 @@ interface Meeting {
   readonly name: string;
   readonly members: readonly Voice<unknown, unknown>[];
   readonly why: string;
+  /** Set where they meet otherwise only at some weights: asked of the pair each fold. */
+  readonly tied?: true;
+}
+
+/**
+ * Whether f32 puts two members' weights now in another order than the CPU. A weight read per subject
+ * has no one order to ask about, so it counts as one.
+ */
+function outOfOrder<I, O>(
+  mix: Mixer<I, O>,
+  answers: Answers<I>,
+  a: Voice<I, O>,
+  b: Voice<I, O>,
+): boolean {
+  if (perSubject(a) || perSubject(b)) return true;
+  let multiplied = false;
+  const weigh = (v: Voice<I, O>) => {
+    const owned = ownedOf(mix, v);
+    const staggers =
+      varies(v as Voice<unknown, unknown>) && answers.of(v as Voice<I, unknown>).delays !== null;
+    const fadeIn = v.fade.in ?? 0;
+    // The kernel multiplies each subject's fade in, and the mix's gain after it.
+    if (staggers && fadeIn > 0 && !mix.reducedNow && mix.gained !== 1) multiplied = true;
+    const fade = staggers
+      ? envelope(0, v.out, v.ease, mix.reducedNow, mix.sampled, 0, v.back, v.stalls)
+      : mix.envelope(v, mix.sampled, mix.shownOf(v, mix.sinceOf(v, 0)));
+    return weighed(baseOf(v), fade * owned, 1) * mix.gained;
+  };
+  const [x, y] = [weigh(a), weigh(b)];
+  return misordered(x, y, multiplied);
 }
 
 /** Each mix's playing role members when last asked, and what `meetingsOf` found among them. */
@@ -251,20 +294,36 @@ function meetingsOf<I, O>(
           members: at,
           why: `its role blends ${name} from three or more angles, which meet at their mean direction on the CPU`,
         });
-      else if (at.some((b, i) => at.slice(0, i).some((a) => facing(a.patch, b.patch, name, code))))
-        found.push({
-          name,
-          members: at,
-          why: `its role blends ${name} between ${angles ? 'angles' : 'hues'} facing each other, which f32 rounding can turn the other way round`,
-        });
+      else {
+        const ways = at.flatMap((b, i) =>
+          at.slice(0, i).map((a) => facing(a.patch, b.patch, name, code)),
+        );
+        if (ways.includes('apart'))
+          found.push({
+            name,
+            members: at,
+            why: `its role blends ${name} between ${angles ? 'angles' : 'hues'} facing each other, which f32 rounding can turn the other way round`,
+          });
+        else if (ways.includes('tied'))
+          found.push({
+            name,
+            members: at,
+            why: `its role blends ${name} between angles facing each other, whose weights f32 may not put in the CPU's order`,
+            tied: true,
+          });
+      }
     }
   });
   return found;
 }
 
-/** Keeps on the CPU each channel `meetingsOf` finds, asking again only when a role's members change. */
+/**
+ * Keeps on the CPU each channel `meetingsOf` finds, asking again only when a role's members change,
+ * and one tied by weight only while its weights are out of order.
+ */
 function keepMeetings<I, O>(
   mix: Mixer<I, O>,
+  answers: Answers<I>,
   playing: readonly Voice<I, O>[],
   codes: ChannelLookup,
   kept: Set<string>,
@@ -291,7 +350,12 @@ function keepMeetings<I, O>(
     met.set(mix, last);
   }
   const found = last.found.filter(({ name }) => !kept.has(name));
-  for (const { name, members, why } of found) {
+  for (const { name, members, why, tied } of found) {
+    if (tied) {
+      // Only two angles tie: three or more meet at their mean direction, found above.
+      const [a, b] = members as unknown as [Voice<I, O>, Voice<I, O>];
+      if (!outOfOrder(mix, answers, a, b)) continue;
+    }
     kept.add(name);
     for (const voice of members as unknown as readonly Voice<I, O>[])
       reasons.push({ voice, channels: [name], why });

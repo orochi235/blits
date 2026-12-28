@@ -8,6 +8,7 @@ import { Timings } from '../src/gpu/timings.js';
 import { perSubject } from '../src/gpu/weight.js';
 import { codeFor } from '../src/gpu/wgsl/channels.js';
 import {
+  add,
   angle,
   color,
   ink,
@@ -25,6 +26,7 @@ import {
   tween,
   vec,
 } from '../src/index.js';
+import { asColor } from '../src/values/color/blend-modes.js';
 import { type C, cells, elig, K, type P, wave } from './gpu-fixtures.js';
 
 describe('gpu eligibility', () => {
@@ -306,6 +308,24 @@ describe('gpu eligibility', () => {
       [350, 20],
     ] as const)
       expect(folds(angle(), a, b), `${a}, ${b}`).toBe('gpu');
+    const weighted = (a: number, b: number) => {
+      const m = mix<C, H>({ h: angle() } as unknown as Kit<H>);
+      const first = m.cue({ patch: held(0), role: 'r', subjects: cells, weight: a });
+      m.cue({ patch: held(180), role: 'r', subjects: cells, weight: b });
+      m.sync(0);
+      return { m, first, on: () => (elig(m).channels.has('h') ? 'gpu' : elig(m).reasons[0]?.why) };
+    };
+    // Unequal on the CPU and tied in f32, and tied on the CPU to its 1e-9 and unequal in f32.
+    expect(weighted(0.5, 0.50000001).on()).toMatch(turns);
+    const edge = 0.5 + 2 ** -25;
+    expect(weighted(edge - 1e-11, edge + 1e-11).on()).toMatch(turns);
+    expect(weighted(0.5, 0.5).on()).toBe('gpu');
+    expect(weighted(0.5, 0.500001).on()).toBe('gpu');
+    // The weights are asked again as they change.
+    const moved = weighted(0.25, 0.5);
+    expect(moved.on()).toBe('gpu');
+    moved.first.weight = 0.50000001;
+    expect(moved.on()).toMatch(turns);
     const hues = /blends h between hues facing each other/;
     for (const h of [ink(screen()), ink(overlay())])
       for (const off of [1e-10, -1e-10]) {
@@ -317,6 +337,15 @@ describe('gpu eligibility', () => {
         expect(folds(h, b ?? [], a ?? [])).toMatch(hues);
       }
     expect(folds(ink(screen()), [0.65, 0.1, 0.1, 1], [0.65, -0.1, -0.09, 1])).toBe('gpu');
+    // A folded additive pose is a color once converted, its fourth number a mode's tag.
+    const pose = [0.2, 0.4, 0.1, -3];
+    const [L = 0, A = 0, B = 0] = asColor(pose);
+    for (const off of [1e-10, -1e-10]) {
+      const across = [L, -A, -B + off, 1];
+      expect(folds(ink(add()), pose, across)).toMatch(hues);
+      expect(folds(ink(add()), across, pose)).toMatch(hues);
+    }
+    expect(folds(ink(add()), pose, [L, A, -B, 1])).toBe('gpu');
     // Gray has no hue to face.
     expect(folds(ink(screen()), [0.65, 0.1, 0.1, 1], [0.65, 0, 0, 1])).toBe('gpu');
   });

@@ -1,10 +1,12 @@
+import { createHistory } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { watched } from '../src/engine/mix/debug/watch.js';
 import { Buffers } from '../src/gpu/buffers.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { Usage } from '../src/gpu/webgpu.js';
-import { keys, kit, mix, patch, sum } from '../src/index.js';
+import { keys, kit, mix, patch, spring, sum, tween } from '../src/index.js';
+import { motionOf } from '../src/values/motion/motion.js';
 import { fakeDevice } from './gpu-device.js';
 
 const K = kit<{ x: number }>({ x: sum() });
@@ -287,3 +289,98 @@ it('stages large named timing codes only for eligible voices and releases them w
   side.close();
   m.close();
 });
+
+it('releases the stagger codes of a voice whose cue the tape no longer reaches', () => {
+  const fake = fakeDevice();
+  const list = Array.from({ length: 33_000 }, (_, i) => i);
+  const m = mix<number, { x: number }>(K, {
+    engine: gpu(fake),
+    history: { ms: 10_000, tape: createHistory },
+  });
+  gpuOf(m).subjects(list, () => ({}));
+  const cue = () => {
+    const stock = keys<number, { x: number }>(100, [{ at: 0, delta: { x: 1 } }]);
+    m.cue({ patch: stock, subjects: list, stagger: (i) => i % 4 });
+  };
+  let host = 0;
+  m.sync(host);
+  for (const at of [30, 20, 10]) {
+    // Each cue comes before the one parked ahead of it, so the tape branches there.
+    host += at;
+    m.sync(host);
+    cue();
+    host += 10;
+    m.sync(host);
+    m.seek(0);
+  }
+  // A cue is staged before the tape drops what it branches from, which the next fold lets go of.
+  gpuOf(m).channel('x');
+  // Parked with its cue still ahead, the last keeps its codes; those branched away from do not.
+  expect(fake.made('codes') - fake.destroyed.filter((name) => name === 'codes').length).toBe(1);
+  m.close();
+});
+
+it('releases the stagger codes of a voice that ends while no channel folds', () => {
+  const fake = fakeDevice();
+  const list = Array.from({ length: 33_000 }, (_, i) => i);
+  const m = mix<number, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  side.subjects(list, () => ({}));
+  m.sync(0);
+  const stock = keys<number, { x: number }>(100, [{ at: 0, delta: { x: 1 } }]);
+  m.cue({ patch: stock, subjects: list, stagger: (i) => i % 4, loop: false });
+  m.cue({ patch: patch(100, () => ({ x: 1 }), { writes: ['x'] }) });
+  m.sync(16);
+  expect(side.channel('x')).toBeNull();
+  expect(fake.destroyed).not.toContain('codes');
+  m.sync(300);
+  expect(side.channel('x')).toBeNull();
+  expect(fake.destroyed).toContain('codes');
+  m.close();
+});
+
+for (const where of ["a spring's from", "a due retarget's ms", "a hosted shader's at"])
+  it(`leaves nothing made or held behind where ${where} closes the side inside a fold`, async () => {
+    const fake = fakeDevice({ compile: 'held' });
+    const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+    const side = gpuOf(m);
+    const cell = {};
+    let close = false;
+    const closes = <T>(value: T): T => {
+      if (close) side.close();
+      return value;
+    };
+    const s = spring<object, { x: number }>('x', { from: () => closes(0), to: 1 });
+    const t = tween<object, { x: number }>('x', { from: 0, to: 1, ms: () => closes(500) });
+    side.subjects([cell], () => ({}));
+    m.sync(0);
+    const first = where.includes('ms') ? t : spring<object, { x: number }>('x', { to: 1 });
+    m.cue({ patch: first });
+    side.channel('x');
+    fake.compiled();
+    await side.ready;
+    expect(side.channel('x')).not.toBeNull();
+    if (where.includes('ms')) t.to(cell, 5);
+    else if (where.includes('from')) m.cue({ patch: s });
+    else
+      m.cue({
+        patch: shaderPatch<object, { x: number }>(1000, {
+          wgsl: 'out.x = 1.0;',
+          at: () => closes({ x: 1 }),
+          writes: ['x'],
+        }),
+      });
+    const logged = fake.log.length;
+    close = true;
+    m.sync(16);
+    expect(side.channel('x')).toBeNull();
+    expect(fake.log.slice(logged).filter((l) => /dispatch|submit|write/.test(l))).toEqual([]);
+    const { hosted, buffers } = side as unknown as {
+      hosted: { placed: unknown[]; length: number };
+      buffers: Pick<Buffers, 'of'>;
+    };
+    expect([hosted.placed.length, hosted.length]).toEqual([0, 0]);
+    expect(buffers.of('out')).toBeUndefined();
+    for (const p of [s, t, first]) expect(motionOf(p)?.listener).toBeNull();
+    m.close();
+  });

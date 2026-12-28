@@ -23,7 +23,11 @@ export class Buffers {
     revision: number;
   } | null = null;
 
-  constructor(private readonly device: GpuDevice) {}
+  constructor(
+    private readonly device: GpuDevice,
+    /** Whether the side has closed, which one closed inside a fold has before `close` is called. */
+    private readonly off: () => boolean = () => false,
+  ) {}
 
   /** The buffer called `name`, or undefined before the first `sized`. */
   of(name: Name): GpuBuffer | undefined {
@@ -55,7 +59,7 @@ export class Buffers {
     fields: readonly string[],
     revision: number,
   ): void {
-    if (this.closed) return;
+    if (this.closed || this.off()) return;
     const u = this.uploaded;
     if (
       u !== null &&
@@ -68,7 +72,7 @@ export class Buffers {
     const data = new Float32Array(list.length * width);
     for (const [i, subject] of list.entries()) {
       const f = fieldsOf(subject);
-      if (this.closed) return;
+      if (this.closed || this.off()) return;
       fields.forEach((name, j) => {
         const value = f[name];
         data[i * width + j] = typeof value === 'number' ? value : 0;
