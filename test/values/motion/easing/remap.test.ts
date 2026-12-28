@@ -423,6 +423,26 @@ it('tells an owner standing still by the side its clock runs on to, under a func
   }
 });
 
+it('never turns an owner’s children’s clock back where its curve ends a rounding off 0 or 1', () => {
+  const day = 86_400_000;
+  const over = remapFor({ window: [0, day], curve: (u) => u * 1.0000000005 }, 0, true);
+  const under = remapFor({ window: [0, day], curve: (u) => u + (1 - u) * -5e-10 }, 0, true);
+  for (const r of [over, under])
+    for (const edge of [0, day]) {
+      let last = Number.NEGATIVE_INFINITY;
+      for (let d = -0.1; d <= 0.1; d += 0.005) {
+        const at = childTime(r, edge + d);
+        expect(at, `${edge + d}`).toBeGreaterThanOrEqual(last);
+        last = at;
+      }
+    }
+  // A child starting just past the window is met only past the pass, and one just before it only before.
+  for (const backs of [false, true]) {
+    expect(ownTime(over, day + 0.02, backs)).toBeCloseTo(day + 0.02, 5);
+    expect(ownTime(under, -0.02, backs)).toBeCloseTo(-0.02, 5);
+  }
+});
+
 it('has an owner’s children stand to the end of a hold, and never run back off it, under a smooth release', () => {
   for (const p of [2, 3]) {
     const r = remapFor(

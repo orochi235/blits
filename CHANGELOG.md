@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **An owner's children never step back at the end of a remap whose curve ends a rounding off 0 or 1.** Over a long window the overshoot
+  could reach a child that starts just past it.
+
 - **An owner remapped by a smooth function stands still to the end of a hold.** Just before the release its children's clock read as
   running back, so `describe` and a child waiting on it said it moved.
 

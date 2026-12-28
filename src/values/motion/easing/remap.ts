@@ -98,12 +98,14 @@ function slope(r: Remapped): number {
 
 /**
  * What an owner's children read when its own clock reads `t`: along the curve within the window,
- * and on at its average speed before it starts and after it ends.
+ * and on at its average speed before it starts and after it ends. A curve let end a rounding off 0 or
+ * 1 is held to the window, or the clock would turn back where it goes on.
  */
 export function childTime(r: Remapped, t: number): number {
   if (t <= 0) return t === 0 ? r.from : r.from + t * slope(r);
   if (t >= r.length) return r.to + (t - r.length) * slope(r);
-  return sourceOf(r, t / r.length);
+  const s = sourceOf(r, t / r.length);
+  return s < r.from ? r.from : s > r.to ? r.to : s;
 }
 
 /**
