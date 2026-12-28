@@ -345,12 +345,16 @@ export function PatchPanel({
               const stop = stopOfKey(editor.key.easing);
               const channel = editor.track.label as ChannelName;
               const own = p.easeBy?.[channel];
+              const shared = stop && Object.keys(stop.delta).filter((ch) => ch !== channel);
               return (
                 <KeyEditor
                   editor={editor}
                   curve={
                     stop && {
                       value: stop.ease,
+                      description: shared?.length
+                        ? `Shared with ${shared.join(', ')} at this stop. Set a channel’s own ease under per channel. It applies where a stop has no ease.`
+                        : '',
                       inherit:
                         own === undefined
                           ? `patch (${easeName(p.ease)})`

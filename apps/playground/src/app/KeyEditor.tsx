@@ -12,7 +12,7 @@ export function KeyEditor({
   curve,
 }: {
   editor: KeyEditorCtx;
-  curve?: { value: Ease | undefined; inherit: string; onChange(value: Ease | undefined): void };
+  curve?: { value: Ease | undefined; inherit: string; description: string; onChange(value: Ease | undefined): void };
 }) {
   const ch = track.label as ChannelName;
   const set = (value: unknown) => commit({ ...k, value });
