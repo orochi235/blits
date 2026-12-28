@@ -1,7 +1,7 @@
-import { fadeToRest, type Settling } from '../../../../site/src/live/settle';
 import type { Composition } from '@pg/blits/composition';
 import type { Player } from '@pg/blits/player';
 import { type RefObject, useCallback, useEffect, useState } from 'react';
+import { fadeToRest, type Settling } from '../../../../site/src/live/settle';
 
 /** Whether `el` holds more than it shows and scrolls down to it, as Space does once it has focus. */
 const scrollsDown = (el: Element): boolean =>
@@ -48,9 +48,8 @@ export function usePlayback(
       if (focused || !settled) id = requestAnimationFrame(step);
     };
     const start = () => {
-      if (id !== null) return;
       player.rebase();
-      id = requestAnimationFrame(step);
+      if (id === null) id = requestAnimationFrame(step);
     };
     const stop = () => {
       if (id === null) return;
