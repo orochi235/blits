@@ -84,7 +84,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   second as if the voice left it from rest, and the voice then really left it from that wrong pose.
 
 - **A spring on an `affine` whose x and y scales have both overshot past 0 plays on through a `to` or `push`.** The matrix then reads as a
-  half turn, so the spring turned half a revolution on its way to the same target.
+  half turn, so the spring turned half a revolution on its way to the same target, or back from a scale of 0.
+
+- **An `affine` going to or from a scale of 0 holds its rotation.** A matrix scaled to 0 has none, and was read as unturned or a half turn,
+  so a turned subject also spun as a `lerp`, `tween` or `spring` shrank it to nothing or grew it back.
 
 - **A seek into paged history takes the fixed steps play took under `maxDt`.** For a subject not read every frame, it stepped at each
   transport frame instead, so a stepped patch came back in a state play never reached. A store now holds the frames each capped step was

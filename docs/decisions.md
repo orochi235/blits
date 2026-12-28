@@ -155,7 +155,10 @@ DevTools extension's are in their READMEs.
     scales overshot, the numbers are those of a half turn, so the stretch let go of says which form
     it was in (2026-12-27, scour `core.geometry.turns` D19). The new one keeps that form only toward
     a target of the same hand within a quarter turn of the last, a push included. Kept toward any
-    target, a spring sent back from a mirrored one would spin half a turn. A tween
+    target, a spring sent back from a mirrored one would spin half a turn. The turn is measured from the last
+    target, not from the rotation shown. A target scaled to 0 on one axis is of either hand, and one scaled to
+    0 on both has no rotation: a motion or `lerp` to or from it holds the other end's. In a `vec`, only the first
+    24 affines carry a form; any past those start from what their matrix shows. A tween
     therefore matches `lerp`, which always takes the first form, except where the second is nearer,
     as from a mirrored transform; a rotation with unit scales always keeps the first.
   - Motions on `quat`, `affine` and `ink` stay off crowds and the GPU, as `ink`'s already did, and a

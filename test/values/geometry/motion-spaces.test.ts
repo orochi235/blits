@@ -552,6 +552,59 @@ describe('a retarget in a space', () => {
       });
     });
 
+  for (const rotate of [0, 1, 2.5])
+    for (const [name, gone] of [
+      ['nothing', { scale: 0 }],
+      ['a line along x', { scaleX: 0.05, scaleY: 0 }],
+      ['a line along y', { scaleX: 0, scaleY: 0.05 }],
+    ] as const)
+      it(`on an affine turned ${rotate}, sent back while overshot past ${name}, comes back through 0`, () => {
+        const s = spring<Part, Pose, number[]>('m', {
+          from: matrix({ rotate }),
+          to: matrix({ ...gone, rotate }),
+          stiffness: 170,
+          damping: 2,
+          settle: 0,
+        });
+        const m = mix<Part, Pose>(K, { name: 'gone and back' });
+        m.cue({ patch: s });
+        // How far the x axis strays from the line it lay along, and the least it reaches along it.
+        let off = 0;
+        let least = 1;
+        for (let t = 0; t <= 480; t += 8) {
+          if (t === 200) s.to(a, matrix({ rotate }), 200);
+          m.sync(t);
+          const [x, y] = m.probe(a).m as unknown as [number, number];
+          if (t < 200) continue;
+          off = Math.max(off, Math.abs(-Math.sin(rotate) * x + Math.cos(rotate) * y));
+          least = Math.min(least, Math.cos(rotate) * x + Math.sin(rotate) * y);
+        }
+        expect(least).toBeLessThan(-0.1);
+        expect(off).toBeLessThan(1e-6);
+      });
+
+  for (const [name, from, to] of [
+    ['shrinks to nothing', { rotate: 2.5 }, { rotate: 2.5, scale: 0 }],
+    ['grows from nothing', { rotate: 2.5, scale: 0 }, { rotate: 2.5 }],
+  ] as const)
+    it(`on a turned affine that ${name} does not turn it, nor does its lerp`, () => {
+      const turned = (v: ArrayLike<number>) =>
+        Math.sin(2.5) * (v[0] as number) - Math.cos(2.5) * (v[1] as number);
+      const half = affine().lerp?.(matrix(from), matrix(to), 0.5) as ArrayLike<number>;
+      near(Array.from(half), matrix({ rotate: 2.5, scale: 0.5 }), 9);
+      for (const patch of [
+        tween<Part, Pose, number[]>('m', { from: matrix(from), to: matrix(to), ms: 200 }),
+        spring<Part, Pose, number[]>('m', { from: matrix(from), to: matrix(to) }),
+      ]) {
+        const m = mix<Part, Pose>(K, { name });
+        m.cue({ patch });
+        for (let t = 0; t <= 400; t += 16) {
+          m.sync(t);
+          expect(turned(m.probe(a).m)).toBeCloseTo(0, 9);
+        }
+      }
+    });
+
   it('on an affine sent back from a mirrored target takes the nearer way, as before', () => {
     const s = spring<Part, Pose, number[]>('m', {
       from: matrix({}),

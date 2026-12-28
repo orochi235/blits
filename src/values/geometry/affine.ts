@@ -1,7 +1,7 @@
 import { doubles, keepsEnds, type Vec, vouch } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
 import { movesIn, type Space } from '../motion/laws/spaces.js';
-import { closedParts, compose, formOfParts, parts } from './parts.js';
+import { closedParts, compose, drawsNothing, formOfParts, parts } from './parts.js';
 import { shortWay } from './turns.js';
 
 type M = Vec<6>;
@@ -40,6 +40,9 @@ function between(out: number[], a: ArrayLike<number>, b: ArrayLike<number>, u: n
   if (u === 1) return copy(out, b);
   parts(pa, a);
   parts(pb, b);
+  // A transform that draws nothing has no rotation, so the other end's is held.
+  if (drawsNothing(pb)) pb[2] = pa[2] as number;
+  else if (drawsNothing(pa)) pa[2] = pb[2] as number;
   for (let i = 0; i < 6; i++) {
     const from = pa[i] as number;
     const by = (pb[i] as number) - from;

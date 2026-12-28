@@ -30,6 +30,13 @@ export function parts<T extends Out>(out: T, m: ArrayLike<number>, i = 0, flatAn
   return out;
 }
 
+/**
+ * Whether `p` are the parts of a matrix that draws nothing, as one scaled to 0 does. It has no
+ * rotation: the one `parts` answers with is read off the signs of its zeros.
+ */
+export const drawsNothing = (p: ArrayLike<number>): boolean =>
+  p[3] === 0 && p[4] === 0 && p[5] === 0;
+
 /** The matrix with `parts` `[x, y, rotate, shear, scaleX, scaleY]`, written into `out`. */
 export function compose<T extends Out>(out: T, p: ArrayLike<number>): T {
   const angle = p[2] as number;
@@ -188,6 +195,10 @@ function solveParts(
   } else if (form === DRIFT) goal.set(start);
   else {
     parts(goal, to, g);
+    // Drawing nothing at one end, it holds the other's rotation, as the lerp does. The second form's
+    // is half a turn on.
+    if (drawsNothing(goal)) goal[2] = (start[2] as number) + (flips !== 0 ? Math.PI : 0);
+    else if (drawsNothing(start) && drawsNothing(velocity)) start[2] = goal[2] as number;
     nearer(start, velocity, goal, flips !== 0);
   }
   return closed(
@@ -255,10 +266,14 @@ export function closedParts(
   }
 }
 
+/** Whether a turn is at most a quarter one, taken the short way. */
+const quarter = (turn: number): boolean =>
+  Math.abs(shortWay(turn, 2 * Math.PI)) <= Math.PI / 2 + 1e-9;
+
 /**
  * The form a stretch of a 2D transform hands on as it is let go of at `t`: 1 where its x scale is
  * past 0 and it is still bound for much the same place, a target of the same hand within a quarter
- * turn of its last. It then plays on through 0 as it was going. Toward any other target the matrix
+ * turn of its last, either of which may draw nothing. It then plays on through 0 as it was going. Toward any other target the matrix
  * alone picks the form, as for a value the host gave: the nearer one is the shorter way there.
  */
 export function formOfParts(
@@ -288,9 +303,13 @@ export function formOfParts(
     // A flat matrix is read by the way its x axis is growing, so its rate says which it is.
     if (!(sx < 0 || (sx === 0 && (rate[4] as number) < 0))) return 0;
     parts(aim, next, ng);
-    const turn = shortWay((aim[2] as number) - (last[2] as number), 2 * Math.PI);
-    const sameHand = Math.sign(aim[5] as number) === Math.sign(last[5] as number);
-    return sameHand && Math.abs(turn) <= Math.PI / 2 ? 1 : 0;
+    if (drawsNothing(aim)) return 1;
+    const turn = (aim[2] as number) - (last[2] as number);
+    // A target flat across x is of either hand, and one flat along x is as much its other form.
+    const hands = (aim[5] as number) * (last[5] as number);
+    const flat = aim[4] === 0 || last[4] === 0;
+    const near = (hands >= 0 && quarter(turn)) || (flat && hands <= 0 && quarter(turn + Math.PI));
+    return near ? 1 : 0;
   } finally {
     scratch.give();
   }
