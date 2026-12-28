@@ -366,14 +366,21 @@ function clonedView(v: ArrayBufferView, s: Scratch): unknown {
   }
   const outBuffer =
     had === none ? (copiedBuffer(buffer, s) as ArrayBufferLike) : (had as ArrayBufferLike);
-  const out =
-    name === undefined
-      ? new DataView(outBuffer, dataViewOffset.call(v), dataViewLength.call(v))
-      : new (typedArrayKinds[name] as TypedArrayConstructor)(
-          outBuffer,
-          typedArrayOffset.call(v),
-          typedArrayLength.call(v),
-        );
+  let out: unknown;
+  try {
+    out =
+      name === undefined
+        ? new DataView(outBuffer, dataViewOffset.call(v), dataViewLength.call(v))
+        : new (typedArrayKinds[name] as TypedArrayConstructor)(
+            outBuffer,
+            typedArrayOffset.call(v),
+            typedArrayLength.call(v),
+          );
+  } catch (error) {
+    // Its buffer was transferred away, so there is nothing to look at.
+    if (!s.loose) throw error;
+    return v;
+  }
   meet(s, v, out);
   return out;
 }
@@ -438,11 +445,17 @@ function flexibleBuffer(buffer: ArrayBufferLike): boolean {
 
 function viewCopy(v: ArrayBufferView): unknown {
   const name = typedArrayName.call(v);
-  if (name !== undefined) {
-    const kind = typedArrayKinds[name] as TypedArrayConstructor;
-    return new kind(v);
+  try {
+    if (name !== undefined) {
+      const kind = typedArrayKinds[name] as TypedArrayConstructor;
+      return new kind(v);
+    }
+    return new DataView(new Uint8Array(dataViewBytes(v)).buffer);
+  } catch (error) {
+    // One whose buffer was transferred away has nothing to copy. Out of memory is the host's to hear.
+    if (error instanceof TypeError) return v;
+    throw error;
   }
-  return new DataView(new Uint8Array(dataViewBytes(v)).buffer);
 }
 
 /** The visible bytes of a DataView, using its native fields even in a different realm. */

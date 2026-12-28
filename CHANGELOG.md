@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A watched pose holding a view whose buffer was transferred away keeps its other fields.** The snapshot came out empty. The view is
+  kept as it is, and a pose or sample made of one no longer throws.
+
 - **A class instance in a pose keeps its class.** One nested in a record or array came back as a plain object without its methods,
   and so did one held whole by a channel when read by `project(m.now)` or kept as a sample. Each is now kept by reference, as the
   guide says, so a patch should return a new instance rather than change one it returned.

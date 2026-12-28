@@ -189,6 +189,22 @@ describe('clone copies what structuredClone copies', () => {
     expect(out).not.toHaveProperty('bad');
   });
 
+  it('keeps a detached view as it is, beside the other fields of a watched pose', () => {
+    for (const make of [
+      (b: ArrayBuffer) => new Uint8Array(b),
+      (b: ArrayBuffer) => new DataView(b),
+    ]) {
+      const buffer = new ArrayBuffer(4);
+      const gone = make(buffer);
+      structuredClone(buffer, { transfer: [buffer] });
+      const out = copyPose({ x: 1, gone, nested: { gone } });
+      expect(out.x).toBe(1);
+      expect(out.gone).toBe(gone);
+      expect(out.nested.gone).toBe(gone);
+      for (const by of [copy, copySample, arrayCopy]) expect(by(gone)).toBe(gone);
+    }
+  });
+
   it('keeps an object met twice as one across a getter that clones', () => {
     const child = { x: 1 };
     const o = {
