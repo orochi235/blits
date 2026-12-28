@@ -31,6 +31,37 @@ function ends(p: Player<string, Pose, object>): number[] {
 }
 
 describe('the explainer player', () => {
+  it('changes the ledger subject on the same held run', () => {
+    const run: Scene<string, Pose, object> = {
+      ...scene,
+      subjects: () => ['s', 'other'],
+      ledger: { subject: () => 's', channels: ['x'] },
+    };
+    const selected = {
+      ...run,
+      ledger: { ...run.ledger, subject: () => 'other', channels: ['x'] as const },
+    };
+    const p = new Player(run, {}, { name: 'select ledger', duration: 500 });
+    const fresh = new Player(selected, {}, { name: 'other ledger', duration: 500 });
+    try {
+      const frame = p.seek(150).frame;
+      p.turn(0);
+      const mix = mixOf(p);
+      const { now, seq, rate } = mix;
+      const other = p.setLedgerSubject(frame, 'other');
+      const expected = fresh.seek(150).frame;
+      expect(other.alone).toEqual(expected.alone);
+      expect(other.weights).toEqual(expected.weights);
+      expect(other.history).toBe(frame.history);
+      expect(mixOf(p)).toBe(mix);
+      expect(mix).toMatchObject({ now, seq, rate });
+      expect(p.seek(50).frame.weights).toEqual(fresh.seek(50).frame.weights);
+    } finally {
+      p.close();
+      fresh.close();
+    }
+  });
+
   it('ignores writes to the handle for an absent solo voice', () => {
     inert.weight = 1;
     inert.rate = 2;

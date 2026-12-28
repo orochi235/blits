@@ -98,7 +98,7 @@ describe('a dashed trace', () => {
   const traced = (
     points: [number, number][],
     t: number,
-    more: { unread?: { from: number; to: number }[] } = {},
+    more: { step?: boolean; unread?: { from: number; to: number }[] } = {},
   ) => {
     const { ctx, calls } = recorder();
     trace(ctx, box, ink, [{ color: 'red', points, dash: [6, 3], ...more }], { t, span: 400 });
@@ -136,6 +136,59 @@ describe('a dashed trace', () => {
     const [a] = traced(points, 200);
     const [b] = traced(points, 237);
     expect(a?.offset).toBe(b?.offset);
+  });
+
+  it('holds through an unread window with no samples in it', () => {
+    const strokes = traced(
+      [
+        [0, 0],
+        [100, 1],
+      ],
+      400,
+      { unread: [{ from: 30, to: 70 }] },
+    );
+    expect(strokes.map((s) => [(s.args[0] as Path).points, s.dash, s.offset])).toEqual([
+      [
+        [
+          [0, 200],
+          [30, 200],
+        ],
+        [6, 3],
+        0,
+      ],
+      [
+        [
+          [30, 200],
+          [100, 200],
+        ],
+        [1.5, 3.5],
+        30,
+      ],
+      [
+        [
+          [100, 200],
+          [100, 0],
+        ],
+        [6, 3],
+        100,
+      ],
+    ]);
+  });
+
+  it('holds a step until the time it was sampled', () => {
+    const strokes = traced(
+      [
+        [0, 0],
+        [100, 1],
+      ],
+      400,
+      { step: true },
+    );
+    expect((strokes[0]?.args[0] as Path | undefined)?.points).toEqual([
+      [0, 200],
+      [100, 200],
+      [100, 0],
+    ]);
   });
 
   it('dots an unread stretch and takes its own dashes up again after it', () => {

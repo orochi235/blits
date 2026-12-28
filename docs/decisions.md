@@ -786,7 +786,8 @@ runs at the precision of its runtime.
 - **An explainer's transport defaults to boomerang** (2026-10-28).
 - **An explainer settles to rest on blur over the frame it stopped on** (2026-11-08): its own mix
   (`site/src/explainers/kit/settle.ts`) fades the held poses to rest over 400 ms while explainer time
-  holds, so the run its player replays never holds a fade.
+  holds. The run mixes display the ramp through their gain, including in the panel. The player
+  records at full gain, so the run it replays never holds a fade.
 - **An explainer plays a long frame, and only a pause stops its time** (2026-12-27, scour `site.src.explainers.kit.scene`
   D42, D43, D44, D46, D49, D50), reversing the halt after a frame longer than 1 s (2026-12-11). That halt kept a slow
   frame from aging a loop's opening out of history. The frame is now split at each end of the run it crosses, so the mix
@@ -797,6 +798,8 @@ runs at the precision of its runtime.
 - **The score's sound takes up what its mix still holds** (2026-12-27, scour `site.src.explainers.score` D32). Turned
   on, resumed, or played on after a scrub in the middle of a chord or a sung note, it sounds what is left of it, as the
   stage shows it lit. What was struck at an onset already past, a count-in click or a bark, does not sound again.
+- **The Mix ledger follows the viewer’s selection** (2026-12-28): picking a subject reads the held run
+  again and the selection persists across seeks.
 - **A plot of an explainer's run marks played values; only the stage's pucks, dots and lamps settle** (2026-12-27,
   scour `site.src.explainers.Home~b1` D34, D49, D50). A settled frame carries the poses as `played` beside the settled
   `poses`. D34 had put the fading weight in as the trace's last sample, which rewrote a recorded value at its recorded

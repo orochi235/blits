@@ -72,6 +72,7 @@ export class Player<I, O, C> {
   /** The clock's sequence after each visible frame. */
   private readonly seqs: (number | undefined)[] = [];
   private readonly subjects: I[];
+  private ledgerSubject: I | undefined;
   private readonly voices: VoiceDef<I, O>[];
   private readonly events: SceneEvent<I, O>[];
   /** The events not known to be behind the mix, which each frame looks through; a move back opens all. */
@@ -144,6 +145,7 @@ export class Player<I, O, C> {
     };
     this.voices = scene.voices(config);
     this.subjects = scene.subjects(config);
+    this.ledgerSubject = scene.ledger?.subject(this.subjects);
     const play = (voices: VoiceDef<I, O>[], name: string): Played<I, O> => {
       const m = mix<I, O>(scene.kit, { ...options, name, listed });
       this.cleanup.push(() => m.close());
@@ -220,6 +222,7 @@ export class Player<I, O, C> {
   at(t: number, playing = false): Frame<I, O> {
     if (!Number.isFinite(t))
       throw new RangeError(`explainer player: at() takes a finite time in ms, not ${t}`);
+    this.setGain(1);
     if (this.sought) {
       const now = this.main.mix.now;
       if (!Number.isNaN(now)) {
@@ -296,6 +299,7 @@ export class Player<I, O, C> {
    * model a hidden tab by skipping some syncs while leaving host time running.
    */
   sync(timestamp: number): { frame: Frame<I, O>; t: number } {
+    this.setGain(1);
     if (this.k < 0) this.at(0);
     const m = this.main.mix;
     this.catchUp();
@@ -324,6 +328,7 @@ export class Player<I, O, C> {
 
   /** Switches live contributions on the main and solo mixes while keeping their clocks. */
   setVoiceEnabled(name: string, on: boolean): Frame<I, O> {
+    this.setGain(1);
     this.own = true;
     try {
       this.switch(name, on);
@@ -489,16 +494,88 @@ export class Player<I, O, C> {
     const now = this.main.mix.now;
     if (Number.isNaN(now)) return null;
     if (!this.sought && (kept === undefined || Math.abs(now - kept.now) <= 0.5)) return null;
+    this.setGain(1);
     this.attached?.moving?.(false);
     this.follow(now);
     return this.frame();
   }
 
-  private frame(): Frame<I, O> {
+  private setGain(gain: number): void {
+    if (this.main.mix.gain === gain) return;
+    const own = this.own;
+    this.own = true;
+    try {
+      this.main.mix.gain = gain;
+      for (const solo of this.solos) solo.mix.gain = gain;
+    } finally {
+      this.own = own;
+    }
+  }
+
+  /** Keeps the held fold, including the panel's view of it, at the ramp's current gain. */
+  settled(frame: Frame<I, O>, gain: number): Frame<I, O> {
+    if (this.closed || this.k < 0) return frame;
+    this.setGain(gain);
+    if (gain === 1) return frame;
+    const kept = this.hidden ? this.lastNow(this.k, true) : undefined;
+    if (this.hidden && kept === undefined) return frame;
+    const poses = this.poses;
+    const alone = this.alone;
+    try {
+      this.poses = poses.slice();
+      this.alone = alone.slice();
+      // A faded fold must not record band crossings or write state into the run.
+      const seq = kept ? this.seqs[kept.k] : this.main.mix.seq;
+      this.read((kept?.k ?? this.k) * FRAME, true, seq);
+      return {
+        ...frame,
+        fade: gain,
+        poses: this.poses,
+        alone: this.alone,
+        // Projections keep their weights to themselves. Gain multiplies the sampled weights.
+        weights: frame.weights.map((weight) => weight * gain),
+        past: (ms) => this.atPlayedGain(() => frame.past(ms)),
+      };
+    } finally {
+      this.poses = poses;
+      this.alone = alone;
+    }
+  }
+
+  /** Reads played values during a held fade, then restores the gain the panel displays. */
+  atPlayedGain<T>(read: () => T): T {
+    const gain = this.main.mix.gain;
+    if (gain === 1 || this.closed) return read();
+    const own = this.own;
+    this.own = true;
+    try {
+      this.main.mix.gain = 1;
+      return read();
+    } finally {
+      this.main.mix.gain = gain;
+      this.own = own;
+    }
+  }
+
+  /** Changes what the ledger reads without moving the run or rewriting its history. */
+  setLedgerSubject(frame: Frame<I, O>, subject: I): Frame<I, O> {
+    if (this.closed || subject === this.ledgerSubject) return frame;
+    this.setGain(1);
+    this.ledgerSubject = subject;
+    const kept = this.hidden ? this.lastNow(this.k, true) : undefined;
+    if (this.k >= 0 && (!this.hidden || kept)) this.readSolos(kept && this.seqs[kept.k]);
+    return { ...frame, alone: this.alone.slice(), weights: this.weights() };
+  }
+
+  private weights(): number[] {
     const ledger = this.scene.ledger;
-    const weights = ledger
-      ? this.main.handles.map((h) => h.weightOf(ledger.subject(this.subjects)))
-      : [];
+    if (!ledger) return [];
+    const focus = this.ledgerSubject as I;
+    return this.main.handles.map((h) => h.weightOf(focus));
+  }
+
+  private frame(): Frame<I, O> {
+    const weights = this.weights();
     // Copies, so a frame kept stays as it was when later frames are played.
     const poses = this.poses.slice();
     const { now, rate } = this.main.mix;
@@ -883,13 +960,15 @@ export class Player<I, O, C> {
       // Never asked about by then: the empty pose a fresh run shows.
       this.poses[i] = {} as O;
     });
-    if (scene.ledger) {
-      const focus = scene.ledger.subject(this.subjects);
-      this.solos.forEach((solo, i) => {
-        const source = frame === undefined ? solo.mix : solo.mix.project({ frame });
-        this.alone[i] = source.probe(focus, {} as O);
-      });
-    }
+    if (scene.ledger) this.readSolos(frame);
+  }
+
+  private readSolos(frame?: number): void {
+    const focus = this.ledgerSubject as I;
+    this.solos.forEach((solo, i) => {
+      const source = frame === undefined ? solo.mix : solo.mix.project({ frame });
+      this.alone[i] = source.probe(focus, {} as O);
+    });
   }
 
   private timeAt(now: number, lead: number, frame: number): number {

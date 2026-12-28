@@ -57,6 +57,10 @@ export class Playhead<I, O, C> {
     return { ...frame, t: this.time };
   }
 
+  settled(frame: Frame<I, O>, gain: number): Frame<I, O> {
+    return this.player.settled(frame, gain);
+  }
+
   /** Switches the voices called `name` where this stands, and returns the frame there. */
   setVoiceEnabled(name: string, on: boolean): Frame<I, O> {
     return this.shown(this.player.setVoiceEnabled(name, on));

@@ -272,6 +272,7 @@ function rail(
 export default function Patch() {
   return (
     <Explainer
+      drawAtPlayedGain
       scene={scene}
       schema={config}
       duration={DURATION}
