@@ -3,7 +3,7 @@ import { lchPair } from '../values/color/lch.js';
 import { meanTurn, shortWay } from '../values/geometry/turns.js';
 import { builtOf } from '../values/motion/patch.js';
 import { widthOf } from './runners/keys.js';
-import { angleStop, stopOf } from './runners/keys-pack.js';
+import { angleStop, hueStop, stopOf } from './runners/keys-pack.js';
 import { differs, RELATIVE } from './twins.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
@@ -103,7 +103,7 @@ export function facing(a: object, b: object, name: string, code: ChannelCode): b
       stopsOf(a, name, code).some((x) =>
         ys.some((y) =>
           turn === undefined
-            ? huesPart(x, y)
+            ? huesPart(hueStop(x, code), hueStop(y, code))
             : Array.from(x).some((from, i) => anglesPart(from, y[i] as number, turn)),
         ),
       );

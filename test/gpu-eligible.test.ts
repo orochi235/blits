@@ -8,6 +8,7 @@ import { Timings } from '../src/gpu/timings.js';
 import { perSubject } from '../src/gpu/weight.js';
 import { codeFor } from '../src/gpu/wgsl/channels.js';
 import {
+  add,
   angle,
   color,
   ink,
@@ -25,6 +26,7 @@ import {
   tween,
   vec,
 } from '../src/index.js';
+import { asColor } from '../src/values/color/blend-modes.js';
 import { type C, cells, elig, K, type P, wave } from './gpu-fixtures.js';
 
 describe('gpu eligibility', () => {
@@ -317,6 +319,15 @@ describe('gpu eligibility', () => {
         expect(folds(h, b ?? [], a ?? [])).toMatch(hues);
       }
     expect(folds(ink(screen()), [0.65, 0.1, 0.1, 1], [0.65, -0.1, -0.09, 1])).toBe('gpu');
+    // A folded additive pose is a color once converted, its fourth number a mode's tag.
+    const pose = [0.2, 0.4, 0.1, -3];
+    const [L = 0, A = 0, B = 0] = asColor(pose);
+    for (const off of [1e-10, -1e-10]) {
+      const across = [L, -A, -B + off, 1];
+      expect(folds(ink(add()), pose, across)).toMatch(hues);
+      expect(folds(ink(add()), across, pose)).toMatch(hues);
+    }
+    expect(folds(ink(add()), pose, [L, A, -B, 1])).toBe('gpu');
     // Gray has no hue to face.
     expect(folds(ink(screen()), [0.65, 0.1, 0.1, 1], [0.65, 0, 0, 1])).toBe('gpu');
   });

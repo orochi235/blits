@@ -445,6 +445,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A `linear` easing with a plateau whose ends round to one f32 folds on the GPU. It was kept on the CPU as a changed
   curve, though its outputs agree.
 
+- On the GPU, a folded additive pose held in a role opposite a color no longer turns to it the other way round. The
+  check that keeps such a pair on the CPU read the pose as having no color.
+
 ## 3.1.1
 
 ### Fixed

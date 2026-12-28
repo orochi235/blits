@@ -36,6 +36,11 @@ export function stopOf(
   return numbersOf(v, width, code.oneAxisVector);
 }
 
+/** A stop from `stopOf` as the color its hue is read from: a free blend's folded pose is not one yet. */
+export function hueStop(stop: ArrayLike<number>, code: ChannelCode): ArrayLike<number> {
+  return code.keyHue === 'free' ? asColor(Array.from(stop)) : stop;
+}
+
 /** Match constructor-supplied lerps across otherwise distinct kit instances. */
 function sameLerp(
   patch: Patch<unknown, Record<string, unknown>, unknown>,
@@ -99,7 +104,7 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
     const width = widthOf(code);
     values.push(track.delay, track.all.length);
     const pair = code.keyHue === undefined ? undefined : new Float64Array(8);
-    let prior: number[] | undefined;
+    let prior: ArrayLike<number> | undefined;
     let angles: number[] | undefined;
     let phase = -Infinity;
     for (const [k, pt] of track.all.entries()) {
@@ -133,7 +138,7 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
         angles = stop;
       }
       if (pair !== undefined) {
-        const current = code.keyHue === 'free' ? asColor(stop) : stop;
+        const current = hueStop(stop, code);
         if (prior !== undefined) lchPair(prior, 0, current, 0, pair);
         values.push(Math.sign((pair[6] as number) - (pair[2] as number)));
         prior = current;
