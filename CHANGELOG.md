@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A debugger hold coalesces consecutive deferred rebases, keeping their order around other clock calls.
+
 - Bounded voices release collected subject records while an unbounded general voice remains active.
 
 - Blend selectors keep their state through member rebuilds and share it with surviving projected members.

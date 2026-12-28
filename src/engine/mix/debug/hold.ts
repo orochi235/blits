@@ -57,9 +57,12 @@ export function hold(t: Transport): Hold {
     });
     tell();
   };
-  const defer = (fn: () => void) => {
+  let lastWasRebase = false;
+  const defer = (fn: () => void, kind?: 'rebase') => {
     if (t.replaying || (quiet && !t.hosting) || freed) return false;
-    queue.push(fn);
+    const rebase = kind === 'rebase';
+    if (!rebase || !lastWasRebase) queue.push(fn);
+    lastWasRebase = rebase;
     return true;
   };
   /**

@@ -1022,7 +1022,7 @@ export class Transport implements TransportApi {
 
   rebase(): void {
     refuseInAnyRead(this.members, 'rebase');
-    if (this.replaying || deferHeldCall.get(this)?.(() => this.rebase())) return;
+    if (this.replaying || deferHeldCall.get(this)?.(() => this.rebase(), 'rebase')) return;
     this.groupedRebase ||= calling.has(this);
     this.rebasing = true;
     this.settle();

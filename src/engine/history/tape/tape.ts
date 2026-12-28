@@ -105,7 +105,7 @@ const walking = new Set<Tape>();
 export const calling = new Map<Transport, PlacedIn>();
 
 /** Queues a live driver call until the debugger releases the transport. */
-export const deferHeldCall = new WeakMap<Transport, (run: () => void) => boolean>();
+export const deferHeldCall = new WeakMap<Transport, (run: () => void, kind?: 'rebase') => boolean>();
 
 /** When a debugger is holding the clock, its seeks and calls made behind the tape are not taped. */
 export const muteHeldTape = new WeakMap<Transport, () => boolean>();
