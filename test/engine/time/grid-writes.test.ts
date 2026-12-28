@@ -410,7 +410,10 @@ it('revisits frozen voices when removing the transport grid moves the sample bac
   const t = transport();
   const m = on(t, { grid: 100 });
   t.sync(0);
-  const h = m.cue({ patch: patch<Dot, Pose>(50, () => ({ x: 1 }), { writes: ['x'] }), freeze: 'after' });
+  const h = m.cue({
+    patch: patch<Dot, Pose>(50, () => ({ x: 1 }), { writes: ['x'] }),
+    freeze: 'after',
+  });
   t.sync(60);
   t.grid = 100;
   t.sync(60);
