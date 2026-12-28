@@ -13,19 +13,19 @@ import Badge from './Badge.astro';
     </div>
   </div>
   <div class="api-index-links">
-  {words.filter((w) => entriesFor(w.slug).length > 0).map((w) => (
-    <div class="api-index-group" data-word={w.slug}>
-      <h2>{w.title}</h2>
-      <ul>
-        {entriesFor(w.slug).map((e) => (
-          <li data-name={e.name.toLowerCase()}>
-            <a href={`#api-${e.name}`}><Badge kind={e.kind} />{e.name}</a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  ))}
-  <p class="api-none" role="status"></p>
+    {words.filter((w) => entriesFor(w.slug).length > 0).map((w) => (
+      <div class="api-index-group" data-word={w.slug}>
+        <h2>{w.title}</h2>
+        <ul>
+          {entriesFor(w.slug).map((e) => (
+            <li data-name={e.name.toLowerCase()}>
+              <a href={`#api-${e.name}`}><Badge kind={e.kind} />{e.name}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+    <p class="api-none" role="status"></p>
   </div>
 </nav>
 
@@ -48,7 +48,8 @@ import Badge from './Badge.astro';
       group.hidden = !group.querySelector('.api-entry:not([hidden])');
     }
     const none = index?.querySelector<HTMLElement>('.api-none');
-    if (none) none.textContent = index?.querySelector('li:not([hidden])') ? '' : 'No export matches.';
+    const message = index?.querySelector('li:not([hidden])') ? '' : 'No export matches.';
+    if (none && none.textContent !== message) none.textContent = message;
     mark();
   }
 
