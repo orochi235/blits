@@ -68,7 +68,7 @@ export class Player<I, O, C> {
   private readonly main: Played<I, O>;
   /** One single-voice mix per voice, played in step, so the ledger can itemize the fold. */
   private readonly solos: Played<I, O>[];
-  private readonly clock: Pick<Mix<I, O>, 'sync' | 'seek' | 'onSeek' | 'rebase' | 'rate'>;
+  private readonly clock: Pick<Mix<I, O>, 'sync' | 'seek' | 'onSeek' | 'rebase' | 'rate' | 'when'>;
   /** The clock's sequence after each visible frame. */
   private readonly seqs: (number | undefined)[] = [];
   private readonly subjects: I[];
@@ -99,6 +99,11 @@ export class Player<I, O, C> {
    * the seek until it lets go; until it does, the player follows the mix rather than queue more.
    */
   private stalled = false;
+  /**
+   * Set where something else woke the main mix, until a sync moves it: a debugger that held it and
+   * let go rebased it, so the next sync leaves its time where it stood.
+   */
+  private woken = false;
   /** The main mix as a debugger sees it, which says whether one holds its clock; none for an unlisted run. */
   private readonly watch: Watched | undefined;
   /**
@@ -170,6 +175,11 @@ export class Player<I, O, C> {
           this.reopen();
         }),
       );
+      this.cleanup.push(
+        this.main.mix.onWake(() => {
+          if (!this.own) this.woken = true;
+        }),
+      );
       for (const name of opts.off ?? []) this.switch(name, false);
       this.watch = watched()
         .entries()
@@ -231,14 +241,20 @@ export class Player<I, O, C> {
     return this.frame();
   }
 
-  /** Seeks to a visible score time, including the fraction between samples. */
+  /**
+   * Seeks to a visible score time, including the fraction between samples. `preserveRate` plays on
+   * from there at the rate it has now. A seek back writes that rate even where it lands on the same
+   * one: with no write, the rates recorded further on would play again. A seek ahead plays there
+   * frame by frame whatever the mix's rate is, and writes none on the way: that would cut off the
+   * calls the tape holds ahead, such as a voice switched off there.
+   */
   seek(t: number, preserveRate = false): { frame: Frame<I, O>; t: number } {
     const m = this.main.mix;
-    const rate = m.rate;
+    const { rate, now } = m;
     try {
       return this.seekFrame(t);
     } finally {
-      if (preserveRate && m.rate !== rate) this.clock.rate = rate;
+      if (preserveRate && (m.now < now || m.rate !== rate)) this.turn(rate);
     }
   }
 
@@ -279,10 +295,7 @@ export class Player<I, O, C> {
   sync(timestamp: number): { frame: Frame<I, O>; t: number } {
     if (this.k < 0) this.at(0);
     const m = this.main.mix;
-    if (this.sought && Number.isFinite(m.now)) {
-      this.attached?.moving?.(false);
-      this.follow(m.now);
-    }
+    this.catchUp();
     this.own = true;
     try {
       if (this.needsRebase && this.hidden && !this.held && Number.isFinite(m.timestamp)) {
@@ -296,7 +309,7 @@ export class Player<I, O, C> {
       const anchored = this.needsRebase && previous !== undefined;
       const predicted = anchored ? previous.now : m.time(timestamp);
       const planned = Number.isFinite(predicted) ? predicted - this.stand.lead : 0;
-      if (!anchored) this.attached?.moving?.(true);
+      if (!anchored) this.attached?.moving?.(m.rate > 0 && !this.held);
       const k = Math.max(this.k, frameOf(planned));
       this.advance(k, timestamp, predicted, planned, anchored);
       this.needsRebase = false;
@@ -342,6 +355,50 @@ export class Player<I, O, C> {
     return on;
   }
 
+  /** Follows the main mix where something else sought it since the last frame. */
+  private catchUp(): void {
+    const now = this.main.mix.now;
+    if (!this.sought || !Number.isFinite(now)) return;
+    this.attached?.moving?.(false);
+    this.follow(now);
+  }
+
+  /** Whether the next sync counts the time since the last one, which it does not after a pause or a seek. */
+  get anchored(): boolean {
+    return this.k >= 0 && !this.needsRebase;
+  }
+
+  /** The frame timestamp the mix last synced at. */
+  get timestamp(): number {
+    return this.main.mix.timestamp;
+  }
+
+  /** Explainer ms where the mix stands, not held within the run. */
+  place(): number {
+    this.catchUp();
+    return this.main.mix.now - this.stand.lead;
+  }
+
+  /** The frame timestamp the mix reaches explainer time `t` at, ahead of it; Infinity where it never does. */
+  when(t: number): number {
+    this.catchUp();
+    return this.clock.when(this.stand.lead + t);
+  }
+
+  /**
+   * Whether the mix ran back to the earliest moment it keeps, where its rate reads 0 as a pause's
+   * does.
+   */
+  get spent(): boolean {
+    const m = this.main.mix;
+    return m.rate === 0 && m.now <= m.horizon + 1e-6;
+  }
+
+  /** Whether a debugger holds the mix's clock, or just let it go, so a sync may leave it where it stands. */
+  get holding(): boolean {
+    return this.held || this.woken;
+  }
+
   /** The main mix's rate: below 0 while it plays back over its tape. */
   get rate(): number {
     return this.main.mix.rate;
@@ -369,7 +426,9 @@ export class Player<I, O, C> {
       this.attached?.moving?.(false);
       if (this.needsRebase) this.clock.rebase();
       this.needsRebase = false;
+      const was = m.now;
       this.clock.sync(now);
+      if (m.now !== was && !this.held) this.woken = false;
       this.follow(m.now);
     } finally {
       this.own = false;
@@ -506,6 +565,7 @@ export class Player<I, O, C> {
     if (!held) this.scene.beforeSync?.(t, this.config);
     if (anchored) this.clock.rebase();
     this.clock.sync(timestamp);
+    if (m.now !== was && !held) this.woken = false;
     // Still where it was at a rate above 0, the mix is there because the scene rebased.
     const stood = m.now === was && (m.rate > 0 || ran === 'untaped');
     if (target !== undefined && !held && !stood && this.end !== null && off(m.now, target))
@@ -654,7 +714,8 @@ export class Player<I, O, C> {
    * taking that as the frame's start would drop the part-frame it ran on every frame it is followed.
    */
   private follow(now: number): false {
-    let { lead } = this.stand;
+    // Run back to before every frame it keeps, it is under the first one's.
+    let lead = this.nows.find((kept) => kept !== undefined)?.lead ?? this.stand.lead;
     const seq = this.main.mix.seq;
     for (let j = this.seqs.length - 1; j >= 0; j--) {
       const kept = this.nows[j];

@@ -633,6 +633,16 @@ DevTools extension's are in their READMEs.
 - **An explainer settles to rest on blur over the frame it stopped on** (2026-11-08): its own mix
   (`site/src/explainers/kit/settle.ts`) fades the held poses to rest over 400 ms while explainer time
   holds, so the run its player replays never holds a fade.
+- **An explainer plays a long frame, and only a pause stops its time** (2026-12-27, scour `site.src.explainers.kit.scene`
+  D42, D43, D44, D46, D49, D50), reversing the halt after a frame longer than 1 s (2026-12-11). That halt kept a slow
+  frame from aging a loop's opening out of history. The frame is now split at each end of the run it crosses, so the mix
+  never runs past one, and a slow frame shows where the mix's clock stands.
+- **An explainer goes the way its mix's rate says** (2026-12-27, scour `site.src.explainers.kit.scene` D41, D47). A rate
+  below 0 plays it back, 0 holds it on either leg, and one above 0 plays it forward from where it stands. The kit turns
+  the rate only at an end of the run, or where a viewer switches off the boomerang on its way back.
+- **The score's sound takes up what its mix still holds** (2026-12-27, scour `site.src.explainers.score` D32). Turned
+  on, resumed, or played on after a scrub in the middle of a chord or a sung note, it sounds what is left of it, as the
+  stage shows it lit. What was struck at an onset already past, a count-in click or a bark, does not sound again.
 - **The logo draws through blinken, paler in dark mode than the old vendored copy** (2026-12-11): Mike
   compared both and prefers it.
 - **The logo runs at 30 frames a second and stops after 30 s idle** (2026-12-02, the agent's call).

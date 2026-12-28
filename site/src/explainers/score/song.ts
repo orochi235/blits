@@ -225,8 +225,10 @@ function notesOf(l: Line, s: Syllable, c: SongConfig): number[] {
   return [midiOf(s.step, c) + s.alter, ...s.harmony.map((n) => midiOf(n, c))];
 }
 
-/** How long the reverb rings on after the last note, in ms. */
+/** How long the song rests after its last note, in ms. */
 const TAIL = 1500;
+/** How long the hall rings on after a note, which the song with sound on waits out instead. */
+export const RING = 6000;
 export const OUT = 120;
 
 /** Where the song starts, in ms. */
@@ -244,14 +246,14 @@ function cutFrame(c: Timing): number {
 
 const cutTime = (c: Timing): number => (cutFrame(c) + 1) * FRAME;
 
-/** How long the song runs at this config, its last note's ring included. */
-export function songMs(c: Timing): number {
+/** How long the song runs at this config, its last note's ring included where there is sound. */
+export function songMs(c: Timing & { sound?: boolean }): number {
   const beat = 60_000 / c.tempo;
   const sung = LINES.filter((l) => l.part !== 'chords');
   const answers = sung.filter((l) => l.part === 'chorus').length;
   const beats = sung.reduce((n, l) => n + l.beats, 0) + answers * c.lag;
   const saved = Math.max(0, cutEnd(c) - cutTime(c));
-  return OPEN + beats * beat + sung.length * OUT - saved + TAIL;
+  return OPEN + beats * beat + sung.length * OUT - saved + (c.sound ? RING : TAIL);
 }
 
 /** Where line 2 starts after the first answer. */

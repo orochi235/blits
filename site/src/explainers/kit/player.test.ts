@@ -432,6 +432,36 @@ describe('the explainer player', () => {
     p.close();
   });
 
+  it('tells an attachment the mix stopped at rate 0 and under a hold, and that it runs again', () => {
+    const heard: boolean[] = [];
+    const p = new Player(
+      { ...scene, attach: () => ({ moving: (on) => heard.push(on), close: () => undefined }) },
+      {},
+      { name: 'player-freeze', duration: 5000 },
+    );
+    let now = 0;
+    const play = () => {
+      for (let i = 0; i < 3; i++) {
+        now += 16;
+        p.sync(now);
+      }
+      return heard.at(-1);
+    };
+    expect(play()).toBe(true);
+    mixOf(p).rate = 0;
+    expect(play()).toBe(false);
+    mixOf(p).rate = 1;
+    expect(play()).toBe(true);
+    const hold = watched()
+      .entries()
+      .find((entry) => entry.name === 'player-freeze')
+      ?.hold();
+    expect(play()).toBe(false);
+    hold?.free();
+    expect(play()).toBe(true);
+    p.close();
+  });
+
   it("hears a debugger's seek and not its own", () => {
     const p = new Player(scene, {}, { name: 'player-on-sought', duration: 1000 });
     let heard = 0;
