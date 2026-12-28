@@ -475,8 +475,9 @@ DevTools extension's are in their READMEs.
 - **A debugger takes a transport's calls from inside the engine** (2026-12-23, scour `core.mix.debug.watch` D123, D124).
   `Transport.sync` hands the timestamp to `Transport.debug` where one watches or holds it, and `seek`, `ramp`, `rebase` and `setGrid` ask
   the hold whether to wait. Assigning over the public methods, as before, missed a method the host had bound earlier and threw
-  away a wrapper of the host's own. The cost is one null check a sync. `probe`, `pull` and `drain` are still swapped on a
-  watched mix, since an unwatched one pays nothing for them.
+  away a wrapper of the host's own. The cost is one null check a sync. `probe`, `pull` and `drain` hand over
+  what they gave the host the same way (Mike, 2026-12-27, scour `core.types.history` D56), at one null check a read; they were
+  swapped on a watched mix before.
 
 - **The engine says where a watched frame begins** (2026-12-23, scour `core.mix.debug.watch` D110, D114, D120, D129). A
   transport counts a visit for its debugger at one place in a sync, after the mixes move and before the bookers, and one in a seek, before any

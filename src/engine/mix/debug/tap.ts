@@ -2,7 +2,6 @@ import type { Handle, Sent, WatchedFrame } from '../../../types.js';
 import type { PullRead } from '../../lanes/pull/pull.js';
 import type { Debugging, Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
-import { reading } from '../signals/reading.js';
 import { copyPose, copySent, FrameDelivery } from './frame.js';
 
 type Any = Mixer<unknown, unknown>;
@@ -96,22 +95,11 @@ function flushEach(t: Transport, before = Number.POSITIVE_INFINITY): void {
   for (const m of members) flush(m, before);
 }
 
-/**
- * Sets `key` on `on` itself, and returns what puts back the function it had. That stays an own
- * property: deleting one added before another drops the mix into dictionary mode for good, which
- * slows every later call on it.
- */
-function swap(on: object, key: string, fn: unknown): () => void {
-  const o = on as Record<string, unknown>;
-  const was = o[key];
-  o[key] = fn;
-  return () => {
-    o[key] = was;
-  };
-}
-
-function proto(o: object): Record<string, unknown> {
-  return Object.getPrototypeOf(o) as Record<string, unknown>;
+/** Hears what the engine's own `probe`, `pull` and `drain` give the host, from outside any other read. */
+export interface Watching<I> {
+  probed(subject: I, pose: unknown, role: string | undefined): void;
+  readonly pulled: PullRead<I>;
+  drained(events: readonly unknown[]): void;
 }
 
 interface Tap {
@@ -130,7 +118,6 @@ interface Tap {
   wasAt: number;
   seenSeq: number;
   wasSeq: number;
-  untap: () => void;
 }
 
 export const taps = new WeakMap<object, Tap>();
@@ -162,69 +149,46 @@ const collected = new FinalizationRegistry<{ transport: WeakRef<Transport>; mix:
   },
 );
 
+function watchingOf(mix: Any): Watching<unknown> {
+  return {
+    probed: (subject, pose, role) =>
+      recordFrame(
+        mix,
+        (frame) =>
+          frame.probed.push({
+            subject,
+            pose: copyPose(pose),
+            order: readsIn(frame),
+            ...(role === undefined ? {} : { role }),
+          }),
+        [subject],
+      ),
+    pulled: (read, resolved, staged) => {
+      const columns = Object.fromEntries(
+        resolved.map(({ key, out, axes }, c) => [
+          key,
+          written(staged?.[c] ?? out, read.length * axes),
+        ]),
+      );
+      const axes = Object.fromEntries(resolved.map(({ key, axes }) => [key, axes]));
+      const arrays = Object.fromEntries(resolved.map(({ key, array }) => [key, array]));
+      recordFrame(
+        mix,
+        (frame) =>
+          frame.pulled.push({ subjects: [...read], columns, axes, arrays, order: readsIn(frame) }),
+        read,
+      );
+    },
+    drained: (events) =>
+      recordFrame(mix, (frame) => {
+        for (const e of events) frame.sent.push(copySent(e as Sent<unknown, unknown>));
+      }),
+  };
+}
+
 export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => void): () => void {
   let t = taps.get(mix);
   if (t === undefined) {
-    const p = proto(mix);
-    const probe = p.probe as Any['probe'];
-    const pull = p.pull as (
-      subjects: Iterable<unknown>,
-      into: Record<string, Float64Array>,
-      read?: PullRead<unknown>,
-    ) => void;
-    const drain = p.drain as Any['drain'];
-    const puts = [
-      swap(mix, 'probe', (subject: unknown, out?: unknown, opts?: Parameters<Any['probe']>[2]) => {
-        if (mix.readDepth > 0 || reading.mix !== null) return probe.call(mix, subject, out, opts);
-        const pose = probe.call(mix, subject, out, opts);
-        const role = opts?.role;
-        recordFrame(
-          mix,
-          (frame) =>
-            frame.probed.push({
-              subject,
-              pose: copyPose(pose),
-              order: readsIn(frame),
-              ...(role === undefined ? {} : { role }),
-            }),
-          [subject],
-        );
-        return pose;
-      }),
-      swap(mix, 'pull', (subjects: Iterable<unknown>, into: Record<string, Float64Array>) => {
-        if (mix.readDepth > 0 || reading.mix !== null) return pull.call(mix, subjects, into);
-        pull.call(mix, subjects, into, (read, resolved, staged) => {
-          const columns = Object.fromEntries(
-            resolved.map(({ key, out, axes }, c) => [
-              key,
-              written(staged?.[c] ?? out, read.length * axes),
-            ]),
-          );
-          const axes = Object.fromEntries(resolved.map(({ key, axes }) => [key, axes]));
-          const arrays = Object.fromEntries(resolved.map(({ key, array }) => [key, array]));
-          recordFrame(
-            mix,
-            (frame) =>
-              frame.pulled.push({
-                subjects: [...read],
-                columns,
-                axes,
-                arrays,
-                order: readsIn(frame),
-              }),
-            read,
-          );
-        });
-      }),
-      swap(mix, 'drain', (tag?: string) => {
-        const out = drain.call(mix, tag);
-        if (out.length > 0)
-          recordFrame(mix, (frame) => {
-            for (const e of out) frame.sent.push(copySent(e as Sent<unknown, unknown>));
-          });
-        return out;
-      }),
-    ];
     t = {
       fns: new Map(),
       frame: null,
@@ -237,11 +201,9 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       wasAt: Number.NaN,
       seenSeq: Number.NaN,
       wasSeq: Number.NaN,
-      untap: () => {
-        for (const put of puts) put();
-      },
     };
     taps.set(mix, t);
+    mix.watching = watchingOf(mix);
     collected.register(mix, { transport: new WeakRef(mix.transport), mix: t.ref }, t);
     ctlOf(mix.transport).tapped++;
     fit(mix.transport);
@@ -305,12 +267,12 @@ function age(mix: Any, visit: number): void {
   if (t.seen.size > 0 && !recent(visit, t.seenAt)) t.seen.clear();
 }
 
-/** Puts back what watching `mix` swapped, whoever is still watching. */
+/** Stops the engine handing `mix`'s reads over, whoever is still watching. */
 export function untap(mix: Any): void {
   const own = taps.get(mix);
   if (own === undefined) return;
   own.fns.clear();
-  own.untap();
+  mix.watching = null;
   taps.delete(mix);
   collected.unregister(own);
   const ctl = ctlOf(mix.transport);

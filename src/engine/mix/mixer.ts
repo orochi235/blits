@@ -147,6 +147,7 @@ import { Steps } from '../voice/records/relink.js';
 import type { Staggers } from '../voice/stagger/staggers.js';
 import type { StraySubjects } from '../voice/stagger/stray-subjects.js';
 import { none, type Voice } from '../voice/voice.js';
+import type { Watching } from './debug/tap.js';
 import { gave, historyFor, register, unregister } from './debug/watch.js';
 import { describe } from './describe.js';
 import { setGain } from './gain.js';
@@ -307,6 +308,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   stirred = false;
   /** What `gain` reads: the host's multiplier on every voice's weight, never taped. */
   gained = 1;
+  /** What a debugger has the host's reads handed to, by `tap`; null while none watches. */
+  watching: Watching<I> | null = null;
   /** The gpu side's: told at each `reorigin`, with its `now`. Null with no gpu engine attached. */
   reorigined: ((voice: Voice<I, O>, now: number) => void) | null = null;
   /**
@@ -1177,7 +1180,9 @@ export class Mixer<I, O> implements Mix<I, O> {
         return false;
       });
     }
-    return out.sort((a, b) => a.timestamp - b.timestamp) as Sent<I, E>[];
+    out.sort((a, b) => a.timestamp - b.timestamp);
+    if (out.length > 0) this.watching?.drained(out);
+    return out as Sent<I, E>[];
   }
 
   /**

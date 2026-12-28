@@ -282,12 +282,6 @@ Owner tags:
   channel `Channel<V>`; name the wrong pose in the changelog. A yes to "Should a pose stop promising rest in every
   channel?" would change what `Kit` asks, so check that first. Closes when `kit<{ x: number }>` refuses `mean()` and a
   custom channel with no rest, and the companions typecheck.
-- **[agent] Record a watched mix's reads from inside `probe`, `pull`, and `drain`** (Mike, 2026-12-27, scour
-  `core.types.history` D56). `tap` (`src/engine/mix/debug/tap.ts`) swaps the three methods on the mix, so a host that
-  kept `mix.probe.bind(mix)` from before watching began reads unseen, though `Watched.watch` says those reads are
-  recorded. Put a hook in the engine's own three, null when unwatched, as `sync` and `seek` have since `bcea27ab5`.
-  Amend the recorded choice of the swap. Closes when a test that binds all three before `watch` sees their reads, and
-  the unwatched read rows are no slower beyond noise on the fleet.
 
 ## Speed
 

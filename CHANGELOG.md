@@ -80,6 +80,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
   rest, so where the span's budget ran on past it, or its coast fell in that same frame, `played` never settled, nor `done` for a
   span that does not freeze.
+- **A debugger sees reads made through a method bound before it began watching.** `Watched.watch` swapped `probe`, `pull` and `drain` on
+  the mix, so `const probe = mix.probe.bind(mix)` went unrecorded, and a wrapper of the host's own was put aside while watched.
 
 - **A motion change made by a release's own callback, on a patch sampled on no mix, lands on the stretch playing at its time.** The
   stretch before the release was let go of first, so a `set` made in `ms` for an earlier time headed for the later target.

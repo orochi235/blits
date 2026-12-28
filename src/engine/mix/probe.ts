@@ -1,7 +1,7 @@
 import type { Columns, ProbeOptions } from '../../types.js';
 import { laneOwnerWeights } from '../fold/weigh.js';
 import { projectAll, projectStopped } from '../history/tape/project.js';
-import { type PullRead, pull as pullAll } from '../lanes/pull/pull.js';
+import { pull as pullAll } from '../lanes/pull/pull.js';
 import type { Subject } from '../subject/subject.js';
 import { enter, leave, saveRead } from './aside.js';
 import { readEarly } from './debug/early-reads.js';
@@ -17,6 +17,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     else if (opts.roleWeights !== undefined)
       throw new Error('blits: a probe takes roleWeights only with the role they are for');
   }
+  // A watcher sees the host's own reads, not those made inside another.
+  const watched = this.watching !== null && this.readDepth === 0 && reading.mix === null;
   // A live role probe with a role to read is served by copies; one with none, or before the first
   // sync, is its rest pose, read below inside the same read frame as every other probe.
   const copied =
@@ -27,7 +29,9 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
       : projectAll(this.transport, this.now, undefined, undefined, opts, true).of<I, O, unknown>(
           this,
         );
-    return projection.probe(subject, out);
+    const alone = projection.probe(subject, out);
+    if (watched) this.watching?.probed(subject, alone, opts.role);
+    return alone;
   }
   const restore = saveRead(this);
   // A callback's read is not the host's: a change made after it still shows in this frame.
@@ -46,38 +50,38 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     restore === undefined &&
     !this.projecting &&
     ((this.clock.grids?.current.grid ?? 0) > 0 || (this.grids?.current.grid ?? 0) > 0);
+  let pose: O;
   this.readDepth++;
   try {
     if (opts?.role !== undefined) {
       const head = this.projecting ? this.linked(subject) : null;
-      return roleOf(this, subject, out ?? this.pose(), head, opts.role, opts.roleWeights);
+      pose = roleOf(this, subject, out ?? this.pose(), head, opts.role, opts.roleWeights);
+    } else {
+      const head = this.linked(subject);
+      if (holds && this.heldPoses === null) this.heldPoses = new HeldPoses();
+      // Lanes serve a laned subject's held frame from their last fill already.
+      const poses = holds && head !== null && !this.linkedLaned ? this.heldPoses : null;
+      const epoch = poses === null ? -1 : poses.epochOf(this);
+      const held = poses === null ? undefined : poses.at(head as Subject<unknown>, epoch);
+      if (held !== undefined) pose = copyHeld(this, held, out ?? this.pose());
+      else {
+        const laned = this.linkedLaned;
+        const folded = this.foldWith(subject, out ?? this.pose(), head, laned, false);
+        pose = (
+          this.bounded.length === 0 ? folded : this.clamp(folded as Record<string, unknown>)
+        ) as O;
+        if (poses !== null && !Number.isNaN(this.sampled))
+          poses.hold(this, head as Subject<unknown>, pose as Record<string, unknown>, epoch);
+      }
+      if (!this.aside) this.keep(subject, pose, out, head);
+      // Read from inside a move, a voice it has yet to reach still stands where the last frame left it.
+      else if (this.moving) outdate(this, head);
+      if (head === null && Number.isNaN(this.sampled) && !this.projecting) readEarly(this, subject);
+      // Kept where lanes serve it too: a later fill, after an input changed, is not this pose. An
+      // aside's pose is none the host was given, so `atRest` folds afresh rather than answer from it.
+      if (!this.aside) stampRest(this, subject, pose);
+      if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);
     }
-    const head = this.linked(subject);
-    let pose: O;
-    if (holds && this.heldPoses === null) this.heldPoses = new HeldPoses();
-    // Lanes serve a laned subject's held frame from their last fill already.
-    const poses = holds && head !== null && !this.linkedLaned ? this.heldPoses : null;
-    const epoch = poses === null ? -1 : poses.epochOf(this);
-    const held = poses === null ? undefined : poses.at(head as Subject<unknown>, epoch);
-    if (held !== undefined) pose = copyHeld(this, held, out ?? this.pose());
-    else {
-      const laned = this.linkedLaned;
-      const folded = this.foldWith(subject, out ?? this.pose(), head, laned, false);
-      pose = (
-        this.bounded.length === 0 ? folded : this.clamp(folded as Record<string, unknown>)
-      ) as O;
-      if (poses !== null && !Number.isNaN(this.sampled))
-        poses.hold(this, head as Subject<unknown>, pose as Record<string, unknown>, epoch);
-    }
-    if (!this.aside) this.keep(subject, pose, out, head);
-    // Read from inside a move, a voice it has yet to reach still stands where the last frame left it.
-    else if (this.moving) outdate(this, head);
-    if (head === null && Number.isNaN(this.sampled) && !this.projecting) readEarly(this, subject);
-    // Kept where lanes serve it too: a later fill, after an input changed, is not this pose. An
-    // aside's pose is none the host was given, so `atRest` folds afresh rather than answer from it.
-    if (!this.aside) stampRest(this, subject, pose);
-    if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);
-    return pose;
   } finally {
     // `endRead` called on every probe cost `tween` 10,000×1 16 B a probe on some machines, ~160 kB
     // a frame (`bench/runs/2026-12-08-probe-endread-guarded.tsv`): call it only with a wake to give.
@@ -94,6 +98,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     reading.mix = outer;
     if (resume !== null) resume();
   }
+  if (watched) this.watching?.probed(subject, pose, opts?.role);
+  return pose;
 }
 
 /**
@@ -127,12 +133,9 @@ function roleOf<I, O>(
   return (mix.bounded.length === 0 ? pose : mix.clamp(pose as Record<string, unknown>)) as O;
 }
 
-export function pull<I, O>(
-  this: Mixer<I, O>,
-  subjects: Iterable<I>,
-  into: Columns<O>,
-  read?: PullRead<I>,
-): void {
+export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Columns<O>): void {
+  const { watching } = this;
+  const read = this.readDepth === 0 && reading.mix === null ? watching?.pulled : undefined;
   const restore = saveRead(this);
   if (restore === undefined) this.looked = true;
   const { kept, horizon } = reading;

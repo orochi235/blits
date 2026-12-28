@@ -980,3 +980,78 @@ describe('where a watched frame begins', () => {
     other.close();
   });
 });
+
+describe('a method the host bound before watching began', () => {
+  const sends = patch<Part, Pose>(
+    100,
+    (_p, _s, { send }) => {
+      send('hit');
+      return { x: 1 };
+    },
+    { writes: ['x'] },
+  );
+  const watchedBound = (wrap: boolean) => {
+    const m = mix<Part, Pose>(K, { name: 'bound', history: { ms: 1000, tape } });
+    m.cue({ patch: sends, start: 0 });
+    const probe = m.probe.bind(m);
+    const pull = m.pull.bind(m);
+    const drain = m.drain.bind(m);
+    let wrapped = 0;
+    const own: typeof m.probe = (...args) => {
+      wrapped++;
+      return probe(...args);
+    };
+    if (wrap) m.probe = own;
+    const frames: WatchedFrame<Part, Pose>[] = [];
+    const stop = entryOf(m).watch((f) => frames.push(f as WatchedFrame<Part, Pose>));
+    return { m, probe, pull, drain, frames, stop, own, count: () => wrapped };
+  };
+
+  it('has its reads recorded, each once', () => {
+    const { m, probe, pull, drain, frames, stop } = watchedBound(false);
+    m.sync(0);
+    probe(a);
+    pull([b], { x: new Float64Array(1) });
+    expect(drain().length).toBeGreaterThan(0);
+    m.sync(16);
+    expect(frames).toHaveLength(1);
+    expect(frames[0]?.probed.map((r) => r.subject)).toEqual([a]);
+    expect(frames[0]?.pulled.map((r) => r.subjects)).toEqual([[b]]);
+    expect(frames[0]?.sent.length).toBeGreaterThan(0);
+    stop();
+    probe(a);
+    m.sync(32);
+    expect(frames).toHaveLength(1);
+    m.close();
+  });
+
+  it('has them recorded paused, after a seek back, and by role', () => {
+    const { m, probe, frames, stop } = watchedBound(false);
+    for (let t = 0; t <= 64; t += 16) {
+      m.sync(t);
+      probe(a);
+    }
+    m.seek(16);
+    probe(b);
+    m.rate = 0;
+    m.sync(80);
+    probe(a, undefined, { role: 'none' });
+    m.sync(96);
+    expect(frames.at(-2)?.probed.map((r) => r.subject)).toEqual([b]);
+    expect(frames.at(-1)?.probed.map((r) => [r.subject, r.role])).toEqual([[a, 'none']]);
+    stop();
+    m.close();
+  });
+
+  it('keeps a wrapper of the host’s own while watched and after', () => {
+    const { m, frames, stop, own, count } = watchedBound(true);
+    m.sync(0);
+    m.probe(a);
+    m.sync(16);
+    expect(count()).toBe(1);
+    expect(frames[0]?.probed).toHaveLength(1);
+    stop();
+    expect(m.probe).toBe(own);
+    m.close();
+  });
+});

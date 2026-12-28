@@ -436,6 +436,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   restScratch: { back: 'scratch', copy: 'blank' },
   // Kept for one epoch of the counts above it, which a seek moves.
   heldPoses: { back: 'derived', copy: 'blank', stale: true },
+  watching: { back: 'host', copy: 'blank' },
 };
 
 /** Every own field of a `Transport`. */

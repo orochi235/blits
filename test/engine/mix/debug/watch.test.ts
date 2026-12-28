@@ -306,17 +306,17 @@ describe('watching', () => {
     second();
   });
 
-  it('puts the methods back once the last watcher stops', () => {
+  it('leaves the host its own methods, and stops handing reads over with the last watcher', () => {
     const m = mix<Part, Pose>(K);
     const e = entryOf(m);
     const one = e.watch(() => {});
     const two = e.watch(() => {});
-    expect(Object.hasOwn(m, 'probe')).toBe(true);
+    const watching = () => (m as unknown as { watching: object | null }).watching;
+    for (const k of ['probe', 'pull', 'drain']) expect(Object.hasOwn(m, k)).toBe(false);
     one();
-    expect(Object.hasOwn(m, 'probe')).toBe(true);
+    expect(watching()).not.toBeNull();
     two();
-    for (const k of ['probe', 'pull', 'drain'])
-      expect(m[k as 'probe']).toBe(Object.getPrototypeOf(m)[k]);
+    expect(watching()).toBeNull();
     expect(debugOf(m)).toBeNull();
   });
 
