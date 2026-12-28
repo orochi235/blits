@@ -9,8 +9,8 @@ import { taps } from '../../../../src/engine/mix/debug/tap.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
-import type { Cloned, Mix, Watched, WatchedFrame } from '../../../../src/types.js';
-import { patch } from '../../../../src/values/motion/patch.js';
+import type { Channel, Cloned, Mix, Watched, WatchedFrame } from '../../../../src/types.js';
+import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
   x: number;
@@ -478,6 +478,48 @@ it('leaves out a column the host pulled no array for, and types it as possibly a
   const y: Float64Array = columns.y;
   expect(y).toBeUndefined();
   m.close();
+});
+
+it('reads a class instance in a pose with its class, live, projected, by role and on a retarget', () => {
+  class Tint {
+    constructor(readonly hue: number) {}
+    shifted(by: number) {
+      return new Tint(this.hue + by);
+    }
+  }
+  type Painted = { tint?: Tint; paint: { tint: Tint; n: number } };
+  const paint: Channel<Painted['paint']> = {
+    rest: { tint: new Tint(1), n: 0 },
+    merge: (_a, b) => b,
+    scale: (v) => v,
+    lerp: (a, b, u) => (u < 0.5 ? a : b),
+  };
+  const m = mix<Part, Painted>(
+    kit<Painted>({ tint: last(), paint }),
+    { history: { ms: 1000, tape } },
+  );
+  const hues = (pose: Painted) => [pose.tint?.shifted(1).hue, pose.paint.tint.shifted(1).hue];
+  expect(hues(m.probe(a))).toEqual([undefined, 2]);
+  const painted = (hue: number) =>
+    patch<Part, Painted>(1000, () => ({ tint: new Tint(hue), paint: { tint: new Tint(hue), n: 1 } }), {
+      writes: ['tint', 'paint'],
+    });
+  m.cue({ patch: painted(5), role: 'ink' });
+  m.sync(0);
+  m.sync(100);
+  expect(hues(m.probe(a))).toEqual([6, 6]);
+  expect(hues(m.project(m.now).probe(a))).toEqual([6, 6]);
+  expect(hues(m.project(150).probe(a))).toEqual([6, 6]);
+  expect(hues(m.project(50).probe(a))).toEqual([6, 6]);
+  expect(hues(m.probe(a, undefined, { role: 'ink' }))).toEqual([6, 6]);
+  const later = { tint: new Tint(8), paint: { tint: new Tint(8), n: 1 } };
+  m.cue({ patch: keys<Part, Painted>(100, [{ at: 1, delta: later }]), from: 'current' });
+  m.sync(110);
+  expect(hues(m.probe(a))).toEqual([6, 6]);
+  m.sync(190);
+  expect(hues(m.probe(a))[1]).toBe(9);
+  m.seek(100);
+  expect(hues(m.probe(a))).toEqual([6, 6]);
 });
 
 it("types a method of a watched pose's channel value as possibly absent, as its copy loses it", () => {

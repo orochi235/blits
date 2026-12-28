@@ -317,3 +317,46 @@ describe('a copy a fold may write into', () => {
     expect(copySample([nested])).toEqual([nested]);
   });
 });
+
+describe('an engine copy of a class instance', () => {
+  class Tint {
+    #hue: number;
+    constructor(hue: number) {
+      this.#hue = hue;
+    }
+    get hue() {
+      return this.#hue;
+    }
+  }
+  class Stamp extends Date {}
+  class Tally extends Map<string, number> {}
+
+  for (const [name, by] of [
+    ['copy', copy],
+    ['copySample', copySample],
+  ] as const)
+    it(`keeps it by reference at any depth, by ${name}`, () => {
+      for (const kept of [new Tint(3), new Stamp(5), new Tally([['a', 1]])]) {
+        expect(by(kept)).toBe(kept);
+        const given = { in: kept, list: [kept], map: new Map([['k', kept]]), set: new Set([kept]) };
+        const made = by(given) as typeof given;
+        expect(made).not.toBe(given);
+        expect(made.map).not.toBe(given.map);
+        expect([made.in, made.list[0], made.map.get('k'), ...made.set]).toEqual(
+          Array(4).fill(kept),
+        );
+        for (const one of [made.in, made.list[0], made.map.get('k'), ...made.set])
+          expect(one).toBe(kept);
+      }
+    });
+
+  it('still copies what structuredClone keeps the class of', () => {
+    const given = [new Date(1), /a/g, new RangeError('r'), new Map([[1, 2]]), new Set([1])];
+    const made = copySample(given) as typeof given;
+    expect(made).toEqual(given);
+    for (const [i, one] of made.entries()) {
+      expect(one).not.toBe(given[i]);
+      expect(Object.getPrototypeOf(one)).toBe(Object.getPrototypeOf(given[i]));
+    }
+  });
+});

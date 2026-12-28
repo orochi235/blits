@@ -206,6 +206,12 @@ DevTools extension's are in their READMEs.
   methods, getters that change their answer or other values as they are read, or properties added to
   arrays and buffers is not owed, though what the code does with them today stays. Nor is a mutation
   `checkPatch` misses in those, in private state, or in weak collections.
+- **The engine's own copies keep a class instance by reference at any depth** (2026-12-28, scour `core.mix.debug.clone` D97, D98).
+  `structuredClone` gives back a plain object without the class, so a pose typed to hold the instance lost its methods, nested or as
+  a kept sample. The other choices lose more: rebuilding one with `Object.create` breaks its private fields, and refusing it breaks
+  kits that work. A patch that changes an instance it returned changes what history holds, which the guide warns of. An instance of a
+  subclass of a built-in, such as `Date`, counts too. Arrays and buffer views are copied whatever their class, since a fold writes
+  into them. A debugger's snapshot still flattens an instance, as `Cloned` says, so it does not change under the watcher.
 - **`checkPatch` counts a function's own data as state, but not its code** (2026-12-21, the fixing agent's call). A
   function's methods, accessors and `prototype`, and everything on a class, are code a state may name and share:
   `Array` has writable methods and a configurable accessor, so counting those refuses a patch for naming it. A value such as a `count` on a callback still counts. A patch that swaps a shared function's method goes unseen.

@@ -26,17 +26,21 @@ export function clonePose<T>(v: T): T {
   return withScratch(v, true);
 }
 
-/** The engine's own copy: `clonePose`, with shared memory copied apart. */
+/**
+ * The engine's own copy: `clonePose`, with shared memory copied apart, and an object `structuredClone`
+ * would strip of its class kept by reference, at any depth.
+ */
 function engineCopy<T>(v: T): T {
-  return withScratch(v, true, true);
+  return withScratch(v, true, true, true);
 }
 
-function withScratch<T>(v: T, loose: boolean, isolate = false): T {
+function withScratch<T>(v: T, loose: boolean, isolate = false, keeps = false): T {
   // A getter that clones while this one runs gets lists of its own.
   const s = scratch.busy ? fresh() : scratch;
   s.busy = true;
   s.loose = loose;
   s.isolate = isolate;
+  s.keeps = keeps;
   try {
     const quick = copied(v, 2, s);
     if (quick !== slow) return quick as T;
@@ -74,6 +78,8 @@ interface Scratch {
   /** Whether it retains what `structuredClone` refuses, and takes symbol keys, which that leaves out. */
   loose: boolean;
   isolate: boolean;
+  /** Whether an instance of a class not built in is kept by reference: see `builtIn`. */
+  keeps: boolean;
   readGetter: boolean;
 }
 
@@ -85,6 +91,7 @@ const fresh = (): Scratch => ({
   busy: false,
   loose: false,
   isolate: false,
+  keeps: false,
   readGetter: false,
 });
 
@@ -119,19 +126,18 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
   const had = met(s, v);
   if (had !== none) return had;
   if (ArrayBuffer.isView(v)) return clonedView(v, s);
-  if (s.isolate && isShared(v)) {
-    const out = separateBuffer(v);
-    meet(s, v, out);
-    return out;
-  }
-  if (v instanceof Date || isBuffer(v)) return copiedNative(v, s);
+  const array = Array.isArray(v);
+  const plain = !array && plainObject(v);
+  if (s.keeps && !array && !plain && !builtIn(v)) return v;
+  if (isBuffer(v)) return copiedBuffer(v, s);
+  if (v instanceof Date) return copiedNative(v, s);
   if (depth <= 0 && canRestart) return slow;
 
-  if (Array.isArray(v)) {
+  if (array) {
     if (canRestart && Object.getPrototypeOf(v) !== Array.prototype) return slow;
     return properties(v, new Array(v.length), depth, s);
   }
-  if (plainObject(v)) return properties(v, {}, depth, s);
+  if (plain) return properties(v, {}, depth, s);
   if (canRestart) return slow;
   // Map and Set can point back into the part of the graph already copied.
   if (v instanceof Map) {
@@ -148,6 +154,34 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
     return out;
   }
   return copiedNative(v, s);
+}
+
+function copiedBuffer(v: ArrayBufferLike, s: Scratch): unknown {
+  if (!s.isolate || !isShared(v)) return copiedNative(v, s);
+  const out = separateBuffer(v);
+  meet(s, v, out);
+  return out;
+}
+
+/** By prototype, what `builtIn` answered. */
+const builtIns = new WeakMap<object, boolean>();
+
+/**
+ * Whether `v` is an instance of a class the runtime defines, which `structuredClone` copies as one
+ * or refuses. One of a class or subclass written in JavaScript comes back without its class. Told by the prototype alone, so no getter of `v` runs.
+ */
+function builtIn(v: object): boolean {
+  const proto = Object.getPrototypeOf(v) as object | null;
+  if (proto === null) return true;
+  let known = builtIns.get(proto);
+  if (known === undefined) {
+    const made = Object.getOwnPropertyDescriptor(proto, 'constructor')?.value as unknown;
+    known =
+      typeof made === 'function' &&
+      /\{\s*\[native code\]\s*\}$/.test(Function.prototype.toString.call(made));
+    builtIns.set(proto, known);
+  }
+  return known;
 }
 
 function copiedNative(v: unknown, s: Scratch): unknown {
@@ -331,7 +365,7 @@ function clonedView(v: ArrayBufferView, s: Scratch): unknown {
     }
   }
   const outBuffer =
-    had === none ? (copied(buffer, 0, s) as ArrayBufferLike) : (had as ArrayBufferLike);
+    had === none ? (copiedBuffer(buffer, s) as ArrayBufferLike) : (had as ArrayBufferLike);
   const out =
     name === undefined
       ? new DataView(outBuffer, dataViewOffset.call(v), dataViewLength.call(v))

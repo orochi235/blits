@@ -66,8 +66,10 @@ Keep state plain where you can: numbers and arrays clone and pack for free.
 | Value | How it is copied |
 |---|---|
 | A patch's state, and what `setting.keep` holds | As `structuredClone` would, or by the patch's own [`clone`](Patch.clone) |
-| A pose's values while voices are combined | Arrays, plain objects and buffer views are copied. Anything else is kept by reference, or copied by the channel's [`copy`](Channel.copy) |
+| A pose's values while voices are combined | Arrays, plain objects and buffer views are copied. Anything else is kept by reference, or copied by the channel's [`copy`](Channel.copy). Inside an array or plain object, a `Date`, `Map`, `Set` or other value `structuredClone` copies whole is copied, and an instance of your own class is kept by reference |
 | Samples kept for velocity, retargets and history | Copied where blits can, else kept by reference. The channel's `copy` isn't asked |
 | Debugger snapshots | As `structuredClone` would, with the symbol keys of plain objects and arrays, keeping by reference what it refuses |
+
+A class instance kept by reference is the one your patch returned, so a mix may still hold it frames later. Return a new instance rather than changing one you returned before.
 
 Copies may differ from `structuredClone`'s for proxies, objects from another realm, objects whose built-in methods were replaced, getters whose answer changes or that change other values, and properties added to arrays and buffers. Don't rely on what blits does with those. `checkPatch` may miss a change that shows only through one of them, in private fields, or in a weak collection.
