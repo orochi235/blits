@@ -87,14 +87,14 @@ it('names every series whose line is under the pointer, in a shadow root too', a
   document.body.append(shadow.host);
   const host = shadow.appendChild(document.createElement('div'));
   const root = createRoot(host);
-  try {
-    await act(async () =>
+  const render = (last: number) =>
+    act(async () =>
       root.render(
         createElement(ChannelPlot, {
           label: 'x',
           times: [0, 1000],
           series: [
-            { id: 'solo', label: 'fade', hue: 0, values: [0, 1] },
+            { id: 'solo', label: 'fade', hue: 0, values: [0, last] },
             { id: 'cross', hue: 90, values: [1, 0] },
             { id: 'mix', hue: 0, values: [0, 1], thick: true },
           ],
@@ -102,6 +102,8 @@ it('names every series whose line is under the pointer, in a shadow root too', a
         }),
       ),
     );
+  try {
+    await render(1);
     const traces = [...host.querySelectorAll('g[clip-path] > path')];
     const titles = () => traces.map((p) => p.querySelector('title')?.textContent);
     // Topmost first, as a browser answers.
@@ -115,8 +117,20 @@ it('names every series whose line is under the pointer, in a shadow root too', a
     expect(titles()).toEqual(['fade\nmix', 'cross', 'fade\nmix']);
     await move(2, 1, 0);
     expect(titles()).toEqual(Array(3).fill('fade\ncross\nmix'));
-    await move(1);
+    let hits = 0;
+    shadow.elementsFromPoint = () => {
+      hits++;
+      return traces.slice(1);
+    };
+    await render(2);
+    expect(titles()).toEqual(['fade', 'cross\nmix', 'cross\nmix']);
+    await act(async () =>
+      traces[1]?.dispatchEvent(new PointerEvent('pointerout', { bubbles: true })),
+    );
     expect(titles()).toEqual(['fade', 'cross', 'mix']);
+    hits = 0;
+    await render(3);
+    expect(hits).toBe(0);
   } finally {
     await act(async () => root.unmount());
     shadow.host.remove();

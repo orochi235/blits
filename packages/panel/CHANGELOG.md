@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- Trace titles follow the lines under a stationary pointer as the plot redraws.
+
 - Pick and circles presses remain pending until their own replies. Closing a panel ends any pick it still owns, including after a lost cancel.
 
 - A subject row still under the pointer transfers its outline when a panel changes sources.
