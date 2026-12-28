@@ -15,9 +15,9 @@ const scrollsDown = (el: Element): boolean =>
 export function usePlayback(
   player: Player,
   comp: RefObject<Composition>,
-  opts: { loop: boolean; scrubbing?: boolean; tick(): void },
+  opts: { loop: boolean; scrubbing?: boolean; onLap?(length: number): void; tick(): void },
 ) {
-  const { loop, tick, scrubbing } = opts;
+  const { loop, tick, scrubbing, onLap } = opts;
   const [playing, setPlaying] = useState(true);
 
   useEffect(() => {
@@ -35,6 +35,7 @@ export function usePlayback(
           setPlaying(false);
           return;
         }
+        onLap?.(end);
         player.lap(end);
       }
       tick();
@@ -58,7 +59,7 @@ export function usePlayback(
       window.removeEventListener('blur', stop);
       window.removeEventListener('focus', start);
     };
-  }, [playing, scrubbing, loop, player, tick, comp]);
+  }, [playing, scrubbing, loop, player, tick, comp, onLap]);
 
   const play = useCallback(
     (on: boolean) => {

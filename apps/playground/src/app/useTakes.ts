@@ -1,16 +1,18 @@
-import type { Move } from '@pg/blits/composition';
-import { createTake } from '@pg/blits/moves';
+import { createTake, type Take } from '@pg/blits/moves';
 import type { Player } from '@pg/blits/player';
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 /**
  * Records slider moves against the score while `on`: each call notes level `name` at `v` at the
  * score's ms, and the call that ends a drag (`done`) answers the drag's take, to lay over the
  * level's moves as one edit; null while not recording or for a take that caught nothing.
  */
-export function useTakes(player: Player, on: boolean) {
+export function useTakes(player: Player) {
   const takes = useRef(new Map<string, ReturnType<typeof createTake>>());
-  return (name: string, v: number, done: boolean): Move[] | null => {
+  const lap = useCallback((length: number) => {
+    for (const take of takes.current.values()) take.lap(length);
+  }, []);
+  const record = (name: string, v: number, done: boolean, on: boolean): Take | null => {
     let take = takes.current.get(name);
     if (on) {
       if (!take) {
@@ -21,6 +23,7 @@ export function useTakes(player: Player, on: boolean) {
     }
     if (!done) return null;
     takes.current.delete(name);
-    return take && take.moves.length > 0 ? take.moves : null;
+    return take?.passes.some((pass) => pass.length > 0) ? take.passes : null;
   };
+  return { lap, record };
 }

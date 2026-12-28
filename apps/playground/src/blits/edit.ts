@@ -10,10 +10,9 @@ import {
   MAX_PLACE,
   MAX_ROWS,
   MAX_TEXT,
-  type Move,
   type StageSpec,
 } from './composition';
-import { movesOk, withoutMoves, withTake } from './moves';
+import { movesOk, type Take, withoutMoves, withTake } from './moves';
 import { sameJson } from './same';
 import { lettersIn } from './stage';
 
@@ -90,7 +89,7 @@ export function withLevels(c: Composition, levels: readonly Level[]): Compositio
 export function withLevelMoves(
   c: Composition,
   name: string,
-  take: readonly Move[] | null,
+  take: Take | null,
 ): Composition {
   const levels = c.levels.map((l) =>
     l.name !== name ? l : take === null ? withoutMoves(l) : withTake(l, take),

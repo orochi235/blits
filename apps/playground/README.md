@@ -476,7 +476,9 @@ owner or a span; deleting a group moves what it held up to its parent.
   for that level changes or the level goes away.
 - **Recording level moves.** With the transport's record switch on, a slider dragged while the
   score plays records its moves into the level's `moves` (`{ at, value }` at score ms, at most
-  `MAX_MOVES`), each drag one undo step that replaces what it recorded across. The Player sets each
+  `MAX_MOVES`), each drag one undo step that replaces what it recorded across. A backward scrub starts a new
+  pass, and later passes win where they overlap. A loop records the held value across the seam.
+  The Player sets each
   level from its moves before every sync and seek, holding a value until the next move and the
   level's own value before the first, except while a slider holds it; the drag that records lets
   go at its end. A level's "clear moves" button drops them (`src/blits/moves.ts`).

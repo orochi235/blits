@@ -1038,3 +1038,9 @@ frames and retains the existing warning for missing frame times.
 ### The center of an around ball keeps its weight at radius zero
 
 The center takes `ease(1)` as the radius shrinks to zero. Only a subject exactly at the center receives that weight from a point ball.
+
+### A level drag keeps what it recorded on each pass
+
+A backward scrub starts a new pass. A loop carries the held value through the end of the old lap
+and the beginning of the new one. Later passes replace earlier moves where they overlap. The drag
+is one undo step.

@@ -20,24 +20,35 @@ export const movesOk = (moves: readonly Move[]): boolean =>
   moves.length <= MAX_MOVES &&
   moves.every((m, i) => m.at >= 0 && (i === 0 || (moves[i - 1] as Move).at < m.at));
 
-/**
- * One take of a slider's moves recorded as the score plays: each sample at the score's ms, a
- * later sample in the same ms replacing the one before, and samples past `MAX_MOVES` dropped.
- */
+/** A take's contiguous passes in recording order. Each pass is in score time order. */
+export type Take = readonly (readonly Move[])[];
+
 export function createTake() {
-  const moves: Move[] = [];
+  let moves: Move[] = [];
+  const passes = [moves];
+  const next = () => {
+    moves = [];
+    passes.push(moves);
+  };
+  const add = (at: number, value: number): void => {
+    if (!Number.isFinite(at) || !Number.isFinite(value) || at < 0) return;
+    const last = moves.at(-1);
+    if (last?.at === at) {
+      last.value = value;
+      return;
+    }
+    if (last && last.at > at) next();
+    if (moves.length < MAX_MOVES) moves.push({ at, value });
+  };
   return {
-    moves,
-    add(at: number, value: number): void {
-      if (!Number.isFinite(at) || !Number.isFinite(value) || at < 0) return;
+    passes,
+    add,
+    lap(length: number): void {
       const last = moves.at(-1);
-      if (last && at <= last.at) {
-        // The score looped or was scrubbed back mid-take: keep the take in time order.
-        if (at < last.at) return;
-        last.value = value;
-        return;
-      }
-      if (moves.length < MAX_MOVES) moves.push({ at, value });
+      if (!last) return;
+      add(length, last.value);
+      next();
+      add(0, last.value);
     },
   };
 }
@@ -46,7 +57,11 @@ export function createTake() {
  * `level` with a take laid over its moves: the take replaces whatever it recorded over, from its
  * first move to its last, and the merge keeps the earliest `MAX_MOVES`.
  */
-export function withTake(level: Level, take: readonly Move[]): Level {
+export function withTake(level: Level, take: Take): Level {
+  return take.reduce((result, pass) => overlaid(result, pass), level);
+}
+
+function overlaid(level: Level, take: readonly Move[]): Level {
   if (take.length === 0) return level;
   const from = (take[0] as Move).at;
   const to = (take.at(-1) as Move).at;

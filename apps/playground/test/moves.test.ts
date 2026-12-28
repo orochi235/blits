@@ -29,14 +29,27 @@ describe('recorded level moves', () => {
     take.add(150, 0.3);
     take.add(120, 0.9);
     take.add(400, 0.4);
-    expect(take.moves).toEqual([
-      { at: 150, value: 0.3 },
+    expect(take.passes).toEqual([
+      [{ at: 150, value: 0.3 }],
+      [{ at: 120, value: 0.9 }, { at: 400, value: 0.4 }],
+    ]);
+    expect(withTake(level, take.passes).moves).toEqual([
+      { at: 100, value: 0.5 },
+      { at: 120, value: 0.9 },
       { at: 400, value: 0.4 },
     ]);
-    expect(withTake(level, take.moves).moves).toEqual([
-      { at: 100, value: 0.5 },
-      { at: 150, value: 0.3 },
-      { at: 400, value: 0.4 },
+  });
+
+  it('keeps the held value across several laps, with the last pass winning', () => {
+    const take = createTake();
+    take.add(350, 0.75);
+    take.lap(500);
+    take.add(125, 0.25);
+    take.lap(500);
+    take.add(50, 0.4);
+    const recorded = withTake(level, take.passes);
+    expect([0, 50, 125, 300, 500].map((at) => valueAt(recorded, at))).toEqual([
+      0.25, 0.4, 0.25, 0.25, 0.25,
     ]);
   });
 
