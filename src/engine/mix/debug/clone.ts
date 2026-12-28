@@ -26,6 +26,11 @@ export function clonePose<T>(v: T): T {
   return withScratch(v, true);
 }
 
+/** Fallback for an output the native clone refuses, with shared buffers isolated. */
+export function cloneOutput(v: unknown): unknown {
+  return withScratch(v, true, true);
+}
+
 /**
  * The engine's own copy: `clonePose`, with shared memory copied apart, and an object `structuredClone`
  * would strip of its class kept by reference, at any depth.
@@ -153,6 +158,8 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
     for (const item of Set.prototype.values.call(v)) out.add(copied(item, depth - 1, s));
     return out;
   }
+  // An output snapshot flattens user classes even when a member is callable.
+  if (s.loose && s.isolate && !s.keeps && !builtIn(v)) return properties(v, {}, depth, s);
   return copiedNative(v, s);
 }
 

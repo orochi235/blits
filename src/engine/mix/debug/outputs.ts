@@ -1,4 +1,4 @@
-import { clone, copySample, isolateShared } from './clone.js';
+import { clone, cloneOutput, isolateShared } from './clone.js';
 
 export { Baseline } from './baseline.js';
 
@@ -8,7 +8,7 @@ export function snapshot(v: unknown): unknown {
     return isolateShared(clone(v));
   } catch {
     // Kept live, a reused output would compare equal to itself on every frame.
-    return copySample(v);
+    return cloneOutput(v);
   }
 }
 

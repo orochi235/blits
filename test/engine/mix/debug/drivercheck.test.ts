@@ -1086,3 +1086,23 @@ it('preserves references from an appended entry and a sibling back into a reused
   expect((first as typeof b).nested).toBe(appended);
   expect(second.selected).toBe(appended);
 });
+
+it('snapshots enumerable class fields next to a callable in driver output', () => {
+  class Box {
+    constructor(readonly value: number) {}
+  }
+  const callback = () => 0;
+  const problems = checkDriver({
+    tape,
+    frames: 4,
+    restores: false,
+    make(opts) {
+      return {
+        mix: mixFor(opts),
+        frame() {},
+        output: () => ({ callback, box: new Box(opts.transport ? 1 : 0) }),
+      };
+    },
+  });
+  expect(problems).toEqual([expect.stringMatching(/^on a shared transport it puts out /)]);
+});
