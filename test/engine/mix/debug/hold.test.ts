@@ -1037,3 +1037,27 @@ it.each([false, true])('wakes a sibling when the first stepped mix drops itself,
   first.close();
   second.close();
 });
+
+it.each([false, true])('schedules held grid boundaries in host time, shared %s', (shared) => {
+  const t = transport();
+  const m = mix<object, Pose>(K, shared ? { transport: t } : {});
+  const clock = shared ? t : m;
+  m.cue({ patch: patch<object, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] }) });
+  clock.grid = 100;
+  clock.sync(0);
+  const h = entryOf(m).hold();
+  const wakes: number[] = [];
+  const stop = clock.onWake(() => wakes.push(h.rate));
+  try {
+    for (const rate of [0.5, 1, 2]) {
+      h.rate = rate;
+      expect(m.next(0)).toBe(100 / rate);
+      expect(clock.next(0)).toBe(100 / rate);
+    }
+    expect(wakes).toEqual([0.5, 1, 2]);
+  } finally {
+    stop();
+    h.free();
+    m.close();
+  }
+});

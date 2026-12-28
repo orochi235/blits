@@ -153,7 +153,11 @@ function writeGrid(
 export function nextFrameAt(mix: Any, timestamp: number): number {
   // No frame reaches a dropped mix.
   if (mix.dropped) return Number.POSITIVE_INFINITY;
-  return byReplay(mix.transport, nextStepAt(mix.transport, mix.grids, timestamp), timestamp);
+  const t = mix.transport;
+  const held = t.debug?.held;
+  const line = held?.lineAt(timestamp) ?? timestamp;
+  const at = byReplay(t, nextStepAt(t, mix.grids, line), line);
+  return held?.deadline(at, line, timestamp) ?? at;
 }
 
 /** `at`, or the host timestamp from `timestamp` on at which `t` plays a recorded call again if sooner. */
@@ -184,6 +188,13 @@ function nextStepAt(t: Transport, own: GridLine | null, timestamp: number): numb
  * none while another does. With no mix, the transport's own clock on its own grid.
  */
 export function nextFrameOn(t: Transport, timestamp: number): number {
+  const held = t.debug?.held;
+  const line = held?.lineAt(timestamp) ?? timestamp;
+  const at = nextTransportStep(t, line);
+  return held?.deadline(at, line, timestamp) ?? at;
+}
+
+function nextTransportStep(t: Transport, timestamp: number): number {
   if (t.members.length === 0) return byReplay(t, nextStepAt(t, null, timestamp), timestamp);
   let next = Number.POSITIVE_INFINITY;
   let resting = Number.POSITIVE_INFINITY;

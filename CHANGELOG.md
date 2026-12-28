@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A debugger hold schedules grid and tape deadlines at its playback rate and wakes hosts when that rate changes.
+
 - Moving a ball along an axis its source ignores leaves cached spatial reads valid.
 
 - A retired blend releases its selector cache even when the host retains a voice handle.

@@ -10,6 +10,8 @@ type Frame = WatchedFrame<unknown, unknown>;
 export interface Held {
   readonly active: boolean;
   sync(ts: number): void;
+  lineAt(timestamp: number): number;
+  deadline(at: number, line: number, timestamp: number): number;
   free(): void;
 }
 

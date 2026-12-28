@@ -103,6 +103,10 @@ export interface Frame {
 
 /** What a debugger watching or holding a transport does with its syncs, and hears of its frames. */
 export interface Debugging {
+  readonly held: {
+    lineAt(timestamp: number): number;
+    deadline(at: number, line: number, timestamp: number): number;
+  } | null;
   /** Takes a sync the transport has accepted, and calls `syncChecked` for it. */
   sync(timestamp: number): void;
   /** Hands watchers the frame before `move`, a seek or step, and counts all `move` does as one frame. */

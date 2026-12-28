@@ -137,13 +137,21 @@ export function hold(t: Transport): Hold {
       });
   };
 
+  const lineAt = (ts: number) => {
+    const gap = rate !== 0 && ts > t.hostLast ? (ts - t.hostLast) * rate : 0;
+    return Number.isNaN(t.last) ? ts : t.last + gap;
+  };
   c.held = {
     get active() {
       return !freed;
     },
     sync(ts) {
-      const gap = rate !== 0 && ts > t.hostLast ? (ts - t.hostLast) * rate : 0;
-      at(Number.isNaN(t.last) ? ts : t.last + gap, ts);
+      at(lineAt(ts), ts);
+    },
+    lineAt,
+    deadline(at, line, timestamp) {
+      if (at <= line || Number.isNaN(t.last)) return timestamp;
+      return rate === 0 ? Number.POSITIVE_INFINITY : Math.max(timestamp, t.hostLast + (at - t.last) / rate);
     },
     free: () => handle.free(),
   };
@@ -178,12 +186,12 @@ export function hold(t: Transport): Hold {
       refuseInAnyRead(t.members, 'set the hold rate');
       if (!(r >= 0 && r < Number.POSITIVE_INFINITY))
         throw new RangeError(`blits: a hold's rate is a finite number, 0 or more, not ${r}`);
+      if (rate === r) return;
       rate = r;
-      if (t.heldStill !== (r === 0)) {
-        t.heldStill = r === 0;
-        // Not a stir, which lasts until mix time moves, and under a hold at rate 0 it never does.
-        for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();
-      }
+      t.heldStill = r === 0;
+      t.woke();
+      // Not a stir, which lasts until mix time moves, and under a hold at rate 0 it never does.
+      for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();
     },
     seek(to) {
       live();
