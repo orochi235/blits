@@ -33,6 +33,17 @@ describe('fades', () => {
     m.close();
   });
 
+  it('immediately excludes a subject from the frozen frame before a scheduled start', () => {
+    const m = mix<Part, Pose>(K);
+    const a = part();
+    const b = part();
+    const h = m.cue({ patch: one(), start: 500, freeze: 'before' });
+    h.fade({ subject: a, over: 0 });
+    m.sync(0);
+    expect(m.probe(b).x).toBe(1);
+    expect(m.probe(a).x).toBe(0);
+  });
+
   it('restores automatic scheduling after reversing a scheduled fade', () => {
     const m = mix<Part, Pose>(K);
     const a = part();

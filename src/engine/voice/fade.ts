@@ -76,14 +76,9 @@ export function fadeSubject<I, O>(
   mix.stir();
   const ms = fadeMsFor(mix, over ?? voice.fade.out ?? 0);
   const at = nowFor(mix, voice);
-  // Before the first sync, a voice no anchor has placed yet has shown nothing: the subject goes at
-  // once, since a ramp stamped at its unknown start would never begin.
-  if (!Number.isFinite(at)) {
+  // An immediate fade belongs to the mix's current frame, even before the voice starts.
+  if (ms === 0 || !Number.isFinite(at)) {
     part(mix, voice, subject, nowSoFar(mix));
-    return;
-  }
-  if (ms === 0) {
-    part(mix, voice, subject, at);
     return;
   }
   voice.parts ??= new Map();
