@@ -11,6 +11,8 @@ section here.
 - A write that starts at a jump, such as a voice just cued or a loop's boundary, steps to the new value. On a native
   `AudioParam` it could bend or lose the ramp already playing up to it.
 - Making a driver no longer adds a seek listener to the mix, which one refused inside a patch left behind.
+- `cancel` called inside a patch is refused whole. It detached the targets and left the booked notes to play, and a
+  second `cancel` did nothing.
 
 ## 0.14.2
 

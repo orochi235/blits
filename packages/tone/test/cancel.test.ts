@@ -1,5 +1,5 @@
-import { kit, mix } from '@msb235/blits';
-import { describe, expect, it } from 'vitest';
+import { kit, mix, patch, sum } from '@msb235/blits';
+import { describe, expect, it, vi } from 'vitest';
 import { channels, drive, Tone } from './audio.js';
 
 type Pose = { detune: number; volume: number; gain: number };
@@ -50,5 +50,51 @@ describe('a cancelled driver', () => {
       48000,
     );
     expect(String(error)).toMatch(/cancelled/);
+  });
+});
+
+describe('a cancel refused inside a patch', () => {
+  it('changes nothing, and a cancel after the read ends the driver', () => {
+    const m = mix<string, { x: number }>(kit({ x: sum() }));
+    const target = {
+      cancelAndHoldAtTime: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
+      setValueAtTime: vi.fn(),
+    };
+    const retracted = vi.fn(() => d.cancel());
+    const d = drive(m, {
+      clock: () => 0,
+      take: (item) => ('hit' in item ? { cancel: retracted } : undefined),
+    });
+    d.attach('a', { x: target });
+    let refused: unknown;
+    m.cue({
+      patch: patch(
+        1000,
+        () => {
+          try {
+            d.cancel();
+          } catch (e) {
+            refused = e;
+          }
+          return { x: 1 };
+        },
+        { writes: ['x'] },
+      ),
+      hits: [{ at: 50, event: 'note' }],
+    });
+    m.sync(0);
+    m.probe('a');
+    expect(String(refused)).toMatch(/inside a patch/);
+    expect(retracted).not.toHaveBeenCalled();
+    d.write();
+    expect(target.setValueAtTime).toHaveBeenCalled();
+
+    d.cancel();
+    expect(retracted).toHaveBeenCalledTimes(1);
+    target.cancelAndHoldAtTime.mockClear();
+    d.write();
+    expect(target.cancelAndHoldAtTime).not.toHaveBeenCalled();
+    expect(() => drive(m, { clock: () => 0 }).attach('a', { x: target })).not.toThrow();
   });
 });

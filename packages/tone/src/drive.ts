@@ -315,6 +315,10 @@ export function drive<I, O, E = unknown>(
 
     cancel() {
       if (done) return;
+      // Refused inside a read, before anything here changes, so a later call can try again.
+      booker.cancel();
+      // A `take`'s own `cancel` can have called this again.
+      if (done) return;
       done = true;
       const bindings = [...bound.values()];
       bound.clear();
@@ -324,7 +328,6 @@ export function drive<I, O, E = unknown>(
         time = seconds();
       });
       for (const b of bindings) release(b, time, attempts);
-      attempts.run(() => booker.cancel());
       attempts.rethrow();
     },
   };
