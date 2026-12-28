@@ -2,6 +2,8 @@
  "area": "site.src.explainers.score",
  "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
  "files": [
+  "site/src/explainers/score/cut.ts",
+  "site/src/explainers/score/instrument.ts",
   "site/src/explainers/score/sing.ts",
   "site/src/explainers/score/song.ts",
   "site/src/explainers/score/stage.ts"
@@ -82,6 +84,66 @@
    "at": "2026-12-11T17:42:32.498Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2324795,
+   "minutes": 1.9888000000000001,
+   "at": "2026-12-27T23:04:02.768Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3322374,
+   "minutes": 2.8404166666666666,
+   "at": "2026-12-27T23:07:06.424Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2498101,
+   "minutes": 1.9240833333333334,
+   "at": "2026-12-27T23:09:11.849Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4211089,
+   "minutes": 3.060233333333333,
+   "at": "2026-12-27T23:12:22.775Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2939159,
+   "minutes": 2.323716666666667,
+   "at": "2026-12-27T23:14:53.338Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -292,17 +354,18 @@
    "sightings": [
     1,
     2,
-    3,
-    7
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     7
+     3
     ]
-   }
+   },
+   "late": [
+    7
+   ]
   },
   {
    "id": "D10",
@@ -661,10 +724,209 @@
      7
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "A live cut shortens the score by a different amount than the duration and lyric filters predict",
+   "where": "site/src/explainers/score/cut.ts:15 (cutEvents)",
+   "severity": "medium",
+   "scenario": "Set a finite cut and play across it on a frame that lands late, for example after a main-thread hitch. The after-sync handler calls fade at the accepted mix time, while songMs and the line 2 subject and hit filters use the nominal cut frame. The answer and all later lines shift late relative to the displayed score end, shortening the tail, and line 2 stops taking syllables before its actual fade. They should use the same cut boundary.",
+   "fix": [
+    "site/src/explainers/score/song.ts",
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/score/cut.ts"
+   ],
+   "size": "design",
+   "cause": "nominal cut time and accepted mix time diverge",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The lead ball lands on an unsung syllable during a cut fade",
+   "where": "site/src/explainers/score/stage.ts:94 (stage)",
+   "severity": "low",
+   "scenario": "At tempo 160 cut line 2 at 8650 ms. The first word \"Or\" is the only syllable in the cut voice. During the fade the stage still targets the next word \"else\" in the full lyric layout, so the ball moves toward a word the voice will never sing. The ball should end on the last syllable the cut voice actually sings.",
+   "fix": [
+    "site/src/explainers/score/stage.ts",
+    "site/src/explainers/score/song.ts"
+   ],
+   "size": "function",
+   "cause": "ball destination comes from unfiltered lyric layout",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The score clears its reverb while the final chorus is still ringing",
+   "where": "site/src/explainers/score/song.ts:229 (songMs)",
+   "severity": "low",
+   "scenario": "Enable sound and play through the final chorus. The score leaves 1500 ms after the last voice ends, but the audio attachment uses a six-second reverb impulse and mutes the bus and clears its inserts when playback ends or laps. That truncates the final ring advertised by songMs. The enabled effect and the time reserved for the tail should agree.",
+   "fix": [
+    "site/src/explainers/score/sing.ts"
+   ],
+   "size": "function",
+   "cause": "the score tail and the audio effect have independent lengths",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Freezing the mix leaves the current syllable playing on the audio clock",
+   "where": "site/src/explainers/score/sing.ts:114 (choir)",
+   "severity": "medium",
+   "scenario": "With sound enabled, set the score mix's rate to zero while a held chorus syllable is sounding. The stage freezes, but the already sounding notes keep playing to their previously scheduled ends and the bus continues ringing. The attachment only hushes on moving(false), while Player.sync still calls moving(true) for this rate-zero case. The audio should respond to the mix freeze as it does to a playback pause.",
+   "fix": [
+    "site/src/explainers/score/sing.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "the attachment only checks mix rate when launching a hit",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A delayed frame after a cut can leave the cut note sounding",
+   "where": "site/src/explainers/score/sing.ts:126 (choir)",
+   "severity": "medium",
+   "scenario": "Cut line 2 while its backing chord is sounding, then leave a 50 ms gap before the next sync. The cut callback runs after the preceding sync, so the booker first sees the newly issued out mark 50 ms late. The 30 ms limit skips the mark, and the backing chord can continue into the answer for the remainder of its original hold. A late stop must still release the chord.",
+   "fix": [
+    "site/src/explainers/score/cut.ts"
+   ],
+   "size": "function",
+   "cause": "stop marks share the note-on lateness cutoff",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Audio releases depend on a separate browser timer instead of the mix's clock",
+   "where": "site/src/explainers/score/sing.ts:92 (choir / stopAt)",
+   "severity": "medium",
+   "scenario": "A natural out mark is booked ahead, then the main thread stalls over its scheduled time. The audio context continues progressing but the browser timer cannot issue the release until the thread returns. The release drifts from the mix's booked out mark, and the explainer uses a separate timing loop where CLAUDE.md requires timing through blits.",
+   "size": "function",
+   "cause": "timer-polled audio release",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Enabling sound mid-line leaves its backing chord silent for the rest of the line",
+   "where": "site/src/explainers/score/sing.ts:132 (choir)",
+   "severity": "medium",
+   "scenario": "With chords enabled, turn Sound on halfway through the first lead line. The replacement player resumes at the displayed position. That line's backing chord has one hit at its start and spans eight beats, so the new booker never starts it, even though the stage still shows it sounding. Sound should pick up the remaining part of the active chord when forward playback resumes.",
+   "size": "design",
+   "cause": "forward resumption only schedules new onsets",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "site/src/explainers/score/sing.ts",
+    "site/src/explainers/score/instrument.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "A cut's audio fade runs at the wrong speed when the panel changes playback rate",
+   "where": "site/src/explainers/score/sing.ts:96 (stopAt)",
+   "severity": "low",
+   "scenario": "Set the score mix to half speed in the debug panel and play through a cut with the backing chord sounding. The visual fade spans 120 mix milliseconds, which takes 240 real milliseconds, but the audio stops with a 120 real millisecond release. The chord ends while its stage voice is still fading.",
+   "size": "function",
+   "cause": "fixed audio release uses mix milliseconds as audio milliseconds",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "lines": 661,
- "reviewAt": "4bdd3dd842663140c924086199417e75bd403cc2",
+ "reviewAt": "7071568156da664eb30cee5ef1c321457ef307f4",
  "fixMoves": [
   {
    "run": 88,
@@ -679,6 +941,22 @@
    "from": "69d51fb757800946ff0f91e0d5904eddfa7bce82",
    "to": "4bdd3dd842663140c924086199417e75bd403cc2",
    "changed": true
+  },
+  {
+   "run": 363,
+   "after": 7,
+   "from": "4bdd3dd842663140c924086199417e75bd403cc2",
+   "to": "6d845d65edafcf2056ca683b734c17e4bed9a469",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "6d845d65edafcf2056ca683b734c17e4bed9a469",
+   "to": "7071568156da664eb30cee5ef1c321457ef307f4",
+   "kept": 1,
+   "gained": 2
   }
  ]
 }
