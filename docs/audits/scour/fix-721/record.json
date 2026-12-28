@@ -1,0 +1,236 @@
+{
+ "run": 721,
+ "areas": [
+  {
+   "area": "panel.ui.Panel",
+   "ledgerCommit": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dd824e1b11003626bd05bac7e76141997b6124db",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts",
+        "packages/panel/src/protocol.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts",
+        "packages/panel/src/protocol.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts",
+        "packages/panel/src/protocol.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/place.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/place.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/place.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/panel/test/swap.test.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/panel/test/swap.test.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/panel/test/scrub.test.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/panel/test/place.test.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/panel/test/place.test.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Clock.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/panel.css"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/time.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed c2b3da97f6 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c2b3da97f6"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed c2b3da97f6 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c2b3da97f6"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 929693bce4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "929693bce4"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 20aaf9e6b0 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "20aaf9e6b0"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 7d34a580cb (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "7d34a580cb"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed f9aa471a0c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f9aa471a0c"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 9bca36c7ae (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9bca36c7ae"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed a63a9373b0 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a63a9373b0"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 844862a6dd (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "844862a6dd"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 844862a6dd (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "844862a6dd"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed f62b726c18 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f62b726c18"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 86be47789e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "86be47789e"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 2587d56b37 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2587d56b37"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed d1c60e801e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d1c60e801e"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 6ee754c677 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "6ee754c677"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour721-panel.ui.Panel-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 484,
+       "total": 484
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.534932,
+     "minutes": 53.554833333333335
+    }
+   ]
+  }
+ ],
+ "commit": "dd824e1b11003626bd05bac7e76141997b6124db",
+ "on": "main",
+ "started": "2026-12-28T00:10:49.797Z"
+}

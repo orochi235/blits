@@ -4,9 +4,8 @@
  "files": [
   "packages/panel/src/ui/Clock.tsx",
   "packages/panel/src/ui/Panel.tsx",
-  "packages/panel/src/ui/Side.tsx",
+  "packages/panel/src/ui/panel.css",
   "packages/panel/src/ui/place.ts",
-  "packages/panel/src/ui/state.ts",
   "packages/panel/src/ui/time.ts"
  ],
  "occasions": [
@@ -98,6 +97,66 @@
    "at": "2026-12-25T23:20:46.487Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.322349,
+   "minutes": 2.8146833333333334,
+   "at": "2026-12-27T23:15:00.249Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.39854760000000006,
+   "minutes": 3.6763500000000002,
+   "at": "2026-12-27T23:18:52.733Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2705646,
+   "minutes": 2.1977166666666665,
+   "at": "2026-12-27T23:21:14.831Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3163175,
+   "minutes": 2.9895666666666667,
+   "at": "2026-12-27T23:24:22.271Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2531534,
+   "minutes": 2.2075,
+   "at": "2026-12-27T23:26:40.571Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -474,6 +533,429 @@
      8
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Removing the Turkish dotted-I mark leaves canonically equivalent filter text unmatched",
+   "where": "packages/panel/src/ui/Panel.tsx:27 (folded)",
+   "severity": "low",
+   "scenario": "A subject labeled `İ\\u0301` and a search for `í` should match under the filter's documented dotted-I treatment. The label becomes decomposed `i\\u0301` after dot removal, while the search remains composed `í`, so the subject is hidden.",
+   "fix": [
+    "packages/panel/test/swap.test.ts"
+   ],
+   "size": "line",
+   "cause": "normalization precedes removal of a combining mark",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A renewed connection can keep the previous page's scrub range",
+   "where": "packages/panel/src/ui/Panel.tsx:119 (Panel subscription)",
+   "severity": "medium",
+   "scenario": "Keep a mounted Panel on a wireSource and refresh it after reconnecting to an older agent whose held reading omits frontier. If both page snapshots pick the same numeric mix ID, the previous page's 60-second maximum survives a new held snapshot at 2 seconds. The range offers times the replacement page never visited. The renewal clears the pending seek but leaves the old frontier and any queued clock reading intact.",
+   "fix": [
+    "packages/panel/test/scrub.test.ts"
+   ],
+   "size": "function",
+   "cause": "renewal leaves clock state from the previous connection",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A failed source subscription leaks the panel's arm listener",
+   "where": "packages/panel/src/ui/Panel.tsx:91 (Panel subscription effect)",
+   "severity": "medium",
+   "scenario": "Mount a Panel on a wireSource whose first hello throws while the wire is disconnected, as exercised by the wire tests. The effect has already registered its arm listener with follow. Because the effect throws before returning its cleanup, the listener and React dispatch stay retained as long as the source stays alive, including after a later remount.",
+   "fix": [
+    "packages/panel/test/swap.test.ts"
+   ],
+   "size": "function",
+   "cause": "subscription setup has no rollback",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Reparenting the host can leave the floating panel out of the top layer",
+   "where": "packages/panel/src/ui/place.ts:122 (usePlace)",
+   "severity": "medium",
+   "scenario": "After the pill has been measured, move its shadow host synchronously under a same-size container with a transform. Removing the host closes its popover, and reattaching can leave the pill's measured size unchanged. With no resize or scroll, again never reopens it, so the panel stays out of the top layer and can move or be covered with its new host.",
+   "fix": [
+    "packages/panel/test/place.test.ts"
+   ],
+   "size": "function",
+   "cause": "reattachment is detected only through size or viewport events",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The non-popover placement fallback misses layout shifts that come without a scroll or resize, leaving the floating panel misplaced",
+   "where": "packages/panel/src/ui/place.ts:131 (usePlace)",
+   "severity": "medium",
+   "scenario": "In a browser without popovers, embed the floating panel in a transformed container and expand a banner above that container. The fixed containing block moves down while the panel's box size and viewport stay the same. No observer remeasures the origin, so the window can move partially or completely below the viewport until a later interaction.",
+   "fix": [
+    "packages/panel/test/place.test.ts"
+   ],
+   "size": "design",
+   "cause": "element size observation does not track containing-block position",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Panning a zoomed viewport can keep showing the same half of the floating window",
+   "where": "packages/panel/src/ui/place.ts:159 (usePlace)",
+   "severity": "medium",
+   "scenario": "On a 400 px layout viewport, put the pill at x=200, open it as a 400 px window, then zoom until 200 px are visible. Opening retains x=200 in kept. At every visual viewport offset from 0 through 200, onScreen clamps that stored x to the viewport's left edge. As the reader pans, the window moves with them, so panning never exposes the right half. The saved pill position needs to be bounded for the open window in the layout viewport before placing it within the zoomed view.",
+   "fix": [
+    "packages/panel/test/place.test.ts"
+   ],
+   "size": "function",
+   "cause": "visual clamping starts from a position outside the layout bounds",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A paused mix without a tape advertises playback that cannot run",
+   "where": "packages/panel/src/ui/Panel.tsx:227 (Notes)",
+   "severity": "low",
+   "scenario": "Sync a mix with no history, set its own rate to zero, and hold it in the panel. The note says “playback available while held,” but changing the hold rate only scales the host sync gaps, so the zero-rate mix still cannot advance. Its step control is disabled and it has no tape to seek on.",
+   "fix": [
+    "packages/panel/src/agent.ts",
+    "packages/panel/src/protocol.ts"
+   ],
+   "size": "design",
+   "cause": "the note treats a failed step capability check as proof playback remains available",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Resizing the floating window makes the collapsed pill keep the window's dimensions",
+   "where": "packages/panel/src/ui/Panel.tsx:144 (Panel)",
+   "severity": "medium",
+   "scenario": "Resize the floating window with its native resize grip, then click Collapse. The browser writes the new width and height inline. React reuses the outer div for the pill, and its style prop only manages position and viewport width. The pill therefore keeps the inline window dimensions instead of shrinking to its controls. Switching the same panel to docked mode can also retain those dimensions.",
+   "fix": [
+    "packages/panel/src/ui/panel.css"
+   ],
+   "size": "function",
+   "cause": "native resize dimensions persist on the shared root",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A scaled host can put the floating panel offscreen in the fixed-position fallback",
+   "where": "packages/panel/src/ui/place.ts:83 (originOf)",
+   "severity": "medium",
+   "scenario": "In a browser without popovers, mount a pill inside a host at x=800 with transform-origin at its left edge and scale(2). A requested left of 16 renders at 832, so originOf infers 816 and usePlace changes left to -800. The pill then renders at -800 instead of 16, beyond reach.",
+   "size": "design",
+   "cause": "viewport coordinates are converted by translation alone",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A portaled top-bar control can start dragging the floating panel",
+   "where": "packages/panel/src/ui/place.ts:189 (usePlace)",
+   "severity": "medium",
+   "scenario": "A host supplies a custom menu via the bar prop whose options render in a React portal. A pointer press on an option bubbles to the panel bar through React. The option is outside the bar in the DOM, so the control check misses it and the bar captures its pointer. Moving that pointer moves the panel and interferes with using the menu.",
+   "size": "line",
+   "cause": "React events from outside the drag surface are treated as surface presses",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The mix picker describes a nonzero submillisecond grid as zero milliseconds",
+   "where": "packages/panel/src/ui/time.ts:21 (gridText)",
+   "severity": "low",
+   "scenario": "Inspect a mix with grid set to 0.001 ms, as in test/engine/time/grid.test.ts. The mix picker displays “grid 0 ms · 1000000/s” even though the grid is enabled and has a positive interval.",
+   "size": "function",
+   "cause": "grid intervals are rounded to whole milliseconds",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A failed seek send leaves the scrubber showing a time the page never reached",
+   "where": "packages/panel/src/ui/Clock.tsx:57 (useScrub)",
+   "severity": "medium",
+   "scenario": "A panel uses wireSource over a Wire backed by a WebSocket. The page clock is held, the adapter starts replacing the socket, and the user drags the scrubber while the new socket is still connecting. WebSocket.send throws, but the panel already committed the pending seek. Further held readings on the same Source cannot clear it because the page never received the command to acknowledge.",
+   "size": "function",
+   "cause": "optimistic seek survives a synchronous send failure",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A floating panel shown over a modal dialog can be visible but unusable",
+   "where": "packages/panel/src/ui/Panel.tsx:167 (Panel)",
+   "severity": "medium",
+   "scenario": "With a native modal dialog already open, mount the debugger in its usual host under the document root. Its manual popover can appear over the dialog, but the host is outside the modal’s subtree and remains inert. The debugger’s buttons cannot receive clicks or keyboard focus even though they are painted above the app. The closed pill has the same problem.",
+   "fix": [
+    "packages/panel/src/ui/place.ts",
+    "packages/panel/src/mount.tsx"
+   ],
+   "size": "design",
+   "cause": "visual top-layer placement leaves the debugger in the inert tree",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The picked mix's grid menu can change other mixes when the clock is held",
+   "where": "packages/panel/src/ui/Clock.tsx:182 (GridSelect)",
+   "severity": "medium",
+   "scenario": "Put two mixes on a transport with a shared 100 ms grid and no member overrides. Pick one and select 12/s. While free, the command tries a member override and the shared grid stays at 100 ms. While held, the same control instead writes the transport grid and retimes both mixes, including the unpicked one. The control presents both operations as an edit to the picked mix's grid.",
+   "fix": [
+    "packages/panel/src/agent.ts",
+    "packages/panel/src/protocol.ts"
+   ],
+   "size": "design",
+   "cause": "one grid control hides different write scopes",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A newer panel offers grid edits for older mixes that cannot accept them",
+   "where": "packages/panel/src/ui/Clock.tsx:180 (GridSelect)",
+   "severity": "low",
+   "scenario": "Open the panel on a free mix from a release before grids. The current agent reports grid 0 for the old mix, so the selector offers every rate and sends the user's choice. The agent's free-clock grid path requires a grid property on the mix and ignores the command, so the menu jumps back to “no grid”. The menu should be disabled for that mix.",
+   "fix": [
+    "packages/panel/src/agent.ts",
+    "packages/panel/src/protocol.ts"
+   ],
+   "size": "design",
+   "cause": "a readable default grid is treated as proof of write support",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The floating pill and toolbar block pinch zoom that starts on their controls",
+   "where": "packages/panel/src/ui/panel.css:37 (.bp-pill), packages/panel/src/ui/panel.css:63 (.bp-bar)",
+   "severity": "low",
+   "scenario": "On a touch page with zoom enabled, begin a pinch on the pill's time and scrub control, or on two controls in the open bar. Both surfaces declare touch-action none, so the browser cannot start pinch zoom even where the drag handler explicitly ignores controls. Pinching over those controls should still zoom the page.",
+   "fix": [
+    "packages/panel/src/ui/place.ts"
+   ],
+   "size": "function",
+   "cause": "drag surfaces suppress every touch gesture across their controls",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A mobile keyboard can cover the floating panel's scrollable results",
+   "where": "packages/panel/src/ui/panel.css:48 (.bp-window)",
+   "severity": "medium",
+   "scenario": "On a phone whose keyboard resizes only the visual viewport, open the 420 px window and focus the subject search. With less than 420 px visible, 100dvh can still reflect the viewport before the keyboard opened. Placement can move the window but never reduces its height. The sidebar still scrolls to the bottom of its full-height pane, so the last search results can remain behind the keyboard even at the scroll limit.",
+   "fix": [
+    "packages/panel/src/ui/place.ts"
+   ],
+   "size": "function",
+   "cause": "window height uses the layout viewport while placement uses the visual viewport",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A renewed wire can leave the previous page's held clock active",
+   "where": "packages/panel/src/ui/Panel.tsx:119 (Panel)",
+   "severity": "medium",
+   "scenario": "In a host using the documented wireSource and Panel pairing, refresh the source in place as the remote page is replaced while its clock is held. Until the asynchronous hello gets a snapshot, the old mix picker, plots and enabled clock controls are still presented as live. A hold reading already queued before renewal can even paint after renewal. If the replacement is delayed or fails to answer, that state persists and the controls still send commands over the renewed wire.",
+   "size": "function",
+   "cause": "renewal clears only the optimistic seek, leaving reducer state and queued readings intact",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "carried": {
@@ -551,7 +1033,7 @@
   "after": 6,
   "lines": 943
  },
- "reviewAt": "a64f983d3cc1e454cf6dfee66d1d45fcc726c964",
+ "reviewAt": "e6856ffd296d0d87570914d072dcdd72d113eac9",
  "drifts": [
   {
    "after": 0,
@@ -576,6 +1058,12 @@
    "kept": 0.975,
    "gained": 6,
    "lost": 1
+  },
+  {
+   "after": 8,
+   "from": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+   "to": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+   "kept": 0.999
   }
  ],
  "lines": 904,
@@ -586,6 +1074,42 @@
    "from": "64a0553b8cf6dbf6711517e84ac3225ce548e6e2",
    "to": "3715f81850a4138f81a14d1cc742e2ed9a9207fc",
    "changed": true
+  },
+  {
+   "run": 552,
+   "after": 8,
+   "from": "a64f983d3cc1e454cf6dfee66d1d45fcc726c964",
+   "to": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+   "to": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+   "to": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+   "to": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+   "changed": false
   }
  ]
 }
