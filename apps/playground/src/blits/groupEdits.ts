@@ -103,7 +103,7 @@ export function tryDeleteVoice(c: Composition, id: string): Attempt {
   return refused === null ? { comp: next, refused } : { comp: c, refused };
 }
 
-/** Group `id` removed; what it held moves up to its parent. Refused where an anchor would break. */
+/** Group `id` removed, promoting its children only where blends and anchors remain valid. */
 export function tryDeleteGroup(c: Composition, id: string): Attempt {
   const g = c.groups?.find((x) => x.id === id);
   if (!g) return { comp: c, refused: null };
@@ -111,6 +111,10 @@ export function tryDeleteGroup(c: Composition, id: string): Attempt {
   const up = <T extends Member>(x: T) => (x.owner === id ? placedUnder(x, parent) : x);
   const groups = (c.groups ?? []).filter((x) => x.id !== id).map(up);
   const next = { ...c, voices: c.voices.map(up), groups };
+  for (const v of c.voices) {
+    const fault = v.owner === id ? newBlendFault(c, next, v.role) : null;
+    if (fault !== null) return { comp: c, refused: fault };
+  }
   const refused = anchorsFault(c, next);
   return refused === null ? { comp: inCueOrder(next), refused } : { comp: c, refused };
 }
