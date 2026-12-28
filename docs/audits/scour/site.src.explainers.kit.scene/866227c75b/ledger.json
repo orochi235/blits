@@ -1,0 +1,2325 @@
+{
+ "area": "site.src.explainers.kit.scene",
+ "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+ "files": [
+  "site/src/explainers/kit/Ledger.tsx",
+  "site/src/explainers/kit/Timeline.tsx",
+  "site/src/explainers/kit/courses.ts",
+  "site/src/explainers/kit/draw.ts",
+  "site/src/explainers/kit/ink.ts",
+  "site/src/explainers/kit/ledger-rows.ts",
+  "site/src/explainers/kit/prefs.ts",
+  "site/src/explainers/kit/scene.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3653504,
+   "minutes": 2.916783333333333,
+   "at": "2026-12-28T03:23:17.839Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.47185250000000006,
+   "minutes": 3.961666666666667,
+   "at": "2026-12-28T03:27:30.321Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3476822,
+   "minutes": 3.1484833333333335,
+   "at": "2026-12-28T03:31:13.120Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3891624,
+   "minutes": 3.2169833333333333,
+   "at": "2026-12-28T03:34:55.243Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.35662130000000003,
+   "minutes": 2.977783333333333,
+   "at": "2026-12-28T03:38:11.787Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A secondary mouse press scrubs and pauses the explainer",
+   "where": "site/src/explainers/kit/Timeline.tsx:90 (Timeline)",
+   "severity": "medium",
+   "scenario": "Right-click an idle timeline to open the browser context menu → pointerdown captures the mouse and seeks, which also pauses playback. Scrubbing should start with the primary button.",
+   "size": "line",
+   "cause": "missing pointer button check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D32",
+     "sightings": [
+      4,
+      5
+     ],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The timeline playhead and slider value can go past the end after a debugger seek",
+   "where": "site/src/explainers/kit/Timeline.tsx:55 (Timeline)",
+   "severity": "medium",
+   "scenario": "Use the panel to seek a paused explainer past its declared duration → the playhead follows the debugger time and the timeline uses it directly for both CSS and ARIA. The marker can leave the strip and the slider announces a value above its maximum.",
+   "size": "function",
+   "cause": "unbounded display time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D35",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D6",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Zero-weight voices draw a filled strip as though they contribute",
+   "where": "site/src/explainers/kit/Timeline.tsx:47 (Timeline)",
+   "severity": "low",
+   "scenario": "Set a voice's weight to 0 in the Channel explainer or inspect the Score before a delayed voice enters → the weight area still fills the bottom tenth of its lane. The weight band should collapse to zero at zero weight.",
+   "size": "line",
+   "cause": "positive inset on a baseline-filled area",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D36",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D7",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Timeline drags map pointer coordinates against a different box from the one used to draw the tracks.",
+   "where": "site/src/explainers/kit/Timeline.tsx:59 (msAt)",
+   "severity": "low",
+   "scenario": "Click exactly at the left or right edge of a track. The wrapper has one-pixel side borders, so its bounding rectangle maps the track's first and last pixels slightly inside the duration. The pointer and drawn time disagree, and clicking the end of the graph can miss the final frame.",
+   "size": "function",
+   "cause": "border-box coordinates used for content-box graphics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D13",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Timeline gradients can omit the final color of a run",
+   "where": "site/src/explainers/kit/Timeline.tsx:132 (Timeline)",
+   "severity": "low",
+   "scenario": "Pass 122 color samples across a run whose color changes on its last sample → stops uses a stride of two and ends on index 120, so the gradient extends that preceding color to the end instead of showing index 121. This can hide a color-only cue near the end.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/track.ts"
+   ],
+   "size": "function",
+   "cause": "gradient decimation does not retain the final sample",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D41",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D15",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The timeline drag mixes events from different pointers",
+   "where": "site/src/explainers/kit/Timeline.tsx:84 (Timeline)",
+   "severity": "medium",
+   "scenario": "Drag with one finger, then place a second finger on the timeline. The second finger moves the playhead and lifting it clears the shared held flag. The first finger still has capture but can no longer scrub until pressed again. A drag should follow its owning pointer until that pointer ends or loses capture.",
+   "size": "function",
+   "cause": "drag state omits the active pointer ID",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D6",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D4",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Announced slider time can exceed the slider maximum at End",
+   "where": "site/src/explainers/kit/Timeline.tsx:70 (Timeline)",
+   "severity": "low",
+   "scenario": "Use a score tempo or chorus delay that produces a duration ending in a fraction of a millisecond greater than one half, then press End. The timeline reports the fractional duration as aria-valuemax but rounds aria-valuenow up past it. The accessible value should remain in the published range.",
+   "size": "line",
+   "cause": "asymmetric rounding of slider value and range",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D9",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Timeline tracks drop explicit CSS voice colors.",
+   "where": "site/src/explainers/kit/Timeline.tsx:111 (Timeline)",
+   "severity": "low",
+   "scenario": "Define a voice with color '#c00', which VoiceDef supports → the timeline sets data-color but the stylesheet only maps v1 through v5 to --track, so its weight and curve use the generic gray. Tracks should preserve explicit colors.",
+   "fix": [
+    "site/src/styles/timeline.css"
+   ],
+   "size": "line",
+   "cause": "track color passed only through slot-based selectors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D24",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D24",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The timeline slider fails to support both pairs of arrow keys.",
+   "where": "site/src/explainers/kit/Timeline.tsx:73 (Timeline)",
+   "severity": "low",
+   "scenario": "Focus the Time slider and press ArrowUp or ArrowDown → the page can scroll instead of moving the playhead. A slider should increment on Up and Right, and decrement on Down and Left.",
+   "size": "line",
+   "cause": "key map covers only horizontal arrows",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D48",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D25",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D25",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A timeline drag can stop short of the pointer's release position",
+   "where": "site/src/explainers/kit/Timeline.tsx:102 (Timeline)",
+   "severity": "low",
+   "scenario": "Flick the timeline toward its end and release when the pointerup coordinates are farther along than the last delivered pointermove → the playhead stays at the last move. The release handler clears the drag without seeking to the release coordinate.",
+   "size": "line",
+   "cause": "release position is discarded",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D51",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A touch scrub can lose the drag when pointer capture moves from a track to the slider",
+   "where": "site/src/explainers/kit/Timeline.tsx:132 (Timeline)",
+   "severity": "medium",
+   "scenario": "Start a horizontal touch drag on a track SVG. Touch gives that hit element implicit pointer capture. Crossing the slop threshold transfers capture to the outer slider, and the old target's bubbling lostpointercapture clears the slider's active pointer. The time jumps at the threshold and then stops following the finger.",
+   "size": "line",
+   "cause": "descendant capture loss mistaken for slider capture loss",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D11",
+    "sightings": [
+     1,
+     2,
+     3,
+     5,
+     6
+    ],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D58",
+     "sightings": [
+      7,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Number-line tick generation can draw several labels at exactly the same position",
+   "where": "site/src/explainers/kit/draw.ts:87 (numberLine)",
+   "severity": "low",
+   "scenario": "Use the 400 px wide axis and the documented clamped placement function place(v) = v * 2 over 0–10, as in draw.test.ts. The ticks 6, 8, and 10 all clamp to the right edge. Their labels are painted on top of one another. Tick spacing needs to account for the placed coordinates.",
+   "size": "function",
+   "cause": "tick selection measures spacing before placement and clamping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D12",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D62",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Canvas color lookup can return inherited properties instead of CSS colors",
+   "where": "site/src/explainers/kit/ink.ts:41 (readInk)",
+   "severity": "low",
+   "scenario": "Resolve the non-slot color string `constructor` or `__proto__` → the accessor returns an inherited function or object despite its string return type. The accessor promises to pass through every non-slot string.",
+   "size": "line",
+   "cause": "unchecked prototype lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D4",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Ledger columns can show inherited object members for values a voice never wrote",
+   "where": "site/src/explainers/kit/Ledger.tsx:69 (Ledger)",
+   "severity": "low",
+   "scenario": "Declare a channel named `constructor`, then show a voice that writes another channel → the empty solo pose resolves the inherited Object constructor, so the cell shows a function or passes it to the formatter. An absent channel should show the missing-value placeholder.",
+   "size": "function",
+   "cause": "prototype lookup on pose records",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D9",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The ledger displays live weights alongside poses faded toward rest.",
+   "where": "site/src/explainers/kit/Ledger.tsx:66 (Ledger)",
+   "severity": "medium",
+   "scenario": "Leave the window while the Home explainer is playing with Pulse active. The settled view scales the solo and folded poses toward rest but keeps the original handles. The ledger still shows Pulse at full weight as its displayed contribution falls to zero. Weight and contribution should describe the same state.",
+   "fix": [
+    "site/src/explainers/kit/settle.ts",
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "design",
+   "cause": "displayed weights read from handles outside the settled view",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D12",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Ledger formatting can call inherited Object methods as formatters",
+   "where": "site/src/explainers/kit/Ledger.tsx:18 (Ledger)",
+   "severity": "low",
+   "scenario": "Give the ledger a channel named toString and pass a format object that customizes another channel. Lookup finds Object.prototype.toString and renders \"[object Undefined]\" instead of formatting the channel value.",
+   "size": "line",
+   "cause": "formatter lookup includes inherited properties",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D19",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.scene",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D1",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Ledger toggle rows discard additional voices with the same name",
+   "where": "site/src/explainers/kit/Ledger.tsx:93 (rows)",
+   "severity": "low",
+   "scenario": "Cue two distinct voices called Accent and give Accent an enabled switch. Only the first voice gets a row, and both voices are excluded from the ordinary rows, so the folded result includes a contribution the ledger does not itemize.",
+   "size": "function",
+   "cause": "nonunique display name used as a voice identifier",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/Ledger.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D20",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.scene",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D2",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The ledger ignores literal CSS voice colors",
+   "where": "site/src/explainers/kit/Ledger.tsx:54 (Ledger)",
+   "severity": "low",
+   "scenario": "Set a voice color to #e34, which VoiceDef.color documents as valid. Both swatch paths only emit data-color, and the stylesheet recognizes v1 through v5. The swatch shows the default ink color instead of the declared color.",
+   "size": "function",
+   "cause": "swatch styling handles voice slots only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.scene",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D8",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A nonlinear number line draws the rest marker and the bar origin in the wrong place",
+   "where": "site/src/explainers/kit/draw.ts:50 (numberLine)",
+   "severity": "low",
+   "scenario": "Draw a number line from 0 to 10 with rest 2, a placement function that doubles its input, and a row valued at 2. The rest marker and bar origin appear at 2 on the axis, while the same value's dot appears at 4, so a row at rest shows a nonzero bar.",
+   "size": "function",
+   "cause": "the placement transform only applies to row endpoints",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D10",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A shallow number-line panel overlaps its rows with the axis labels",
+   "where": "site/src/explainers/kit/draw.ts:31 (numberLine)",
+   "severity": "medium",
+   "scenario": "Open State in a 320 px wide viewport. Its number-line section is about 55 px high. Subtracting the fixed 18 px top and 28 px bottom leaves 9 px for two rows, less than the height of even one value label or bar, so the rows overlap. The plot needs row space that accounts for the text and bar sizes.",
+   "fix": [
+    "site/src/explainers/State.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed margins and row marks with no minimum row height",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D11",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A large number-line domain can freeze the canvas and page",
+   "where": "site/src/explainers/kit/draw.ts:40 (numberLine)",
+   "severity": "low",
+   "scenario": "Draw a number line over a range of one billion numeric units → the helper creates and labels one tick per integer on the UI thread, even though the canvas has room for a handful. On a domain beginning at 2 ** 53 the increment can also stop changing the loop counter. Bound the tick count and choose spacing from the span.",
+   "size": "function",
+   "cause": "unbounded unit-step tick generation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D21",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Dashed traces lose their dash cadence on sloped series",
+   "where": "site/src/explainers/kit/draw.ts:173 (trace)",
+   "severity": "low",
+   "scenario": "Draw a dashed trace with regularly timed samples and steeply alternating values → each segment starts a new dash pattern whose offset accounts only for horizontal travel. Since the stroke uses distance along each sloping segment, the phase jumps at joins instead of maintaining a continuous cadence.",
+   "size": "function",
+   "cause": "dash phase uses projected time instead of path length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D22",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "ticksFor can return more ticks than its stated maximum",
+   "where": "site/src/explainers/kit/draw.ts:33 (ticksFor)",
+   "severity": "low",
+   "scenario": "In the Catch-up explainer, a 256 px number line displaying 0 through 6 requests at most three ticks. The helper uses a step of 2 and draws four ticks (0, 2, 4, 6).",
+   "size": "function",
+   "cause": "step selection counts intervals instead of tick positions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D19",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "After a debugger seek, the ledger combines cached poses with weights from a different frame",
+   "where": "site/src/explainers/kit/Ledger.tsx:71 (Ledger)",
+   "severity": "low",
+   "scenario": "In the Voice explainer, move the mix backward with the debugger while the page is unfocused and the requested playback is still on. The explainer holds its previous pose frame while the separate settle animation triggers renders. The ledger reads weightOf from the sought live handle, where the seek clears the probe weight, while its solo and folded cells still show the cached poses. The ledger should show weights and values from the same displayed frame.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "held frames contain live handles instead of sampled ledger weights",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D22",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Large negative overshoots clip the State explainer's numeric readout.",
+   "where": "site/src/explainers/kit/draw.ts:127 (numberLine)",
+   "severity": "medium",
+   "scenario": "In State, set the unprobed gap to about 2900 ms and leave maxDt uncapped. The first Euler step back throws the spring far to the right, and the ensuing swing drives it below -100. The readout then needs at least eight characters at 12 px monospace, but starts only 54 px from the canvas edge, cutting off the last digits.",
+   "size": "function",
+   "cause": "fixed right gutter independent of formatted width",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D23",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Number-line ticks are drawn at different positions than the values they represent.",
+   "where": "site/src/explainers/kit/draw.ts:85 (numberLine)",
+   "severity": "low",
+   "scenario": "Use the existing draw.test.ts configuration with a 0–10 scale, rest and row value 2, and place(v) = v * 2. The rest marker and dot are drawn at the coordinate for 4 while the tick for 2 stays at the untransformed coordinate. The axis labels should identify the coordinates at which the scale places values.",
+   "size": "function",
+   "cause": "ticks bypass the scale transform",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D27",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Number-line tick generation produces more ticks than the requested maximum",
+   "where": "site/src/explainers/kit/draw.ts:34 (ticksFor)",
+   "severity": "low",
+   "scenario": "In the Channel explainer with a 296 px stage, the 160 px plot requests at most four ticks over −1 to 3. The helper keeps step 1 and draws five ticks, contrary to its documented limit. The step selection counts intervals instead of tick positions.",
+   "fix": [
+    "site/src/explainers/kit/draw.test.ts"
+   ],
+   "size": "function",
+   "cause": "the tick limit is applied to intervals, with both endpoints included",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D53",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The Home tint track displays hue changes before and after they occur",
+   "where": "site/src/explainers/kit/Timeline.tsx:161 (Timeline)",
+   "severity": "low",
+   "scenario": "With Home's tint starting at phase zero, the ledger's subject begins its first color turn at 3140 ms and finishes at 3460 ms. The 24-second run's 1441 color samples are reduced to gradient stops 400 ms apart, so the gradient interpolates between stops at 2800, 3200, and 3600 ms. Scrubbing to 3000 ms shows a tint in the timeline that the swatch has yet to reach, and at 3500 ms the gradient is still changing after the swatch has finished.",
+   "size": "line",
+   "cause": "uniform gradient stop thinning drops the boundaries of short transitions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D28",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Dashed traces show false gaps at sharp turns within a dash",
+   "where": "site/src/explainers/kit/draw.ts:224 (trace)",
+   "severity": "low",
+   "scenario": "Select square input in the Signal explainer and watch the dashed Gated trace. When the phase puts an on-to-off corner inside the painted part of the dash, the almost vertical transition and the neighboring horizontal segment are stroked as separate paths with butt caps. Their outer corner has an unpainted wedge even though this portion of the dash should join through the turn.",
+   "size": "function",
+   "cause": "a new stroked path per segment discards stroke joins",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D29",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A small diagonal finger movement can discard a timeline tap",
+   "where": "site/src/explainers/kit/Timeline.tsx:124 (Timeline)",
+   "severity": "low",
+   "scenario": "Touch a track and release 6 px to the right and 6 px down. The move stays inside the 8 px slop on both axes, so it never starts a drag or triggers the vertical-swipe branch. The release measures about 8.5 px using Euclidean distance, so it drops the tap and never seeks. A press that stays within the slop used to classify the gesture should still seek on release.",
+   "size": "line",
+   "cause": "movement and release use different distance metrics for the same slop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D30",
+    "sightings": [
+     1,
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Screen readers cannot read the Score timeline's track names",
+   "where": "site/src/explainers/kit/Timeline.tsx:69 (Timeline)",
+   "severity": "low",
+   "scenario": "Open the Score explainer with a screen reader and expand its tracks. The lead, chorus, and chords labels sit inside a role=slider subtree whose descendants are presentational. The explicit accessible name is just Time, and Score has no ledger that exposes those track names separately. The time control and the expanded track labels should both be available.",
+   "size": "design",
+   "cause": "track labels nested inside a slider role",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D31",
+    "sightings": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A late-starting voice can plot its constant color instead of its changing color",
+   "where": "site/src/explainers/kit/courses.ts:86 (coursesOver)",
+   "severity": "low",
+   "scenario": "Use the delayed last-channel pattern from the player tests for a voice with two color(last()) ledger channels. The first paints constant red while active and the second changes hue. The first channel's samples include undefined before the voice starts and red afterward, so it passes the variation test and wins by channel order. The band should select the second channel, whose color changes while the voice paints.",
+   "size": "line",
+   "cause": "missing color samples count as a distinct paint color",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D32",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Timeline sampling publishes temporary mixes to the debug registry.",
+   "where": "site/src/explainers/kit/courses.ts:34 (coursesOver)",
+   "severity": "medium",
+   "scenario": "Open the debugger and adjust a control on Home. The track rebuild constructs a preview main mix and three solos. Player creates them without passing `listed: false` to `mix`, so registry listeners receive add and gone notifications for each preview mix during the render. These offline samples are documented as invisible to the debugger.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "line",
+   "cause": "preview's listed option stops at the Player constructor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D33",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A shortened final sample biases which channel value fills a gap.",
+   "where": "site/src/explainers/kit/courses.ts:152 (held)",
+   "severity": "low",
+   "scenario": "Use the gap scene in player.test.ts with both the last event and the duration at four FRAMEs minus 5 ms. The last sample has the value 1 and is plotted at the duration, so the sample at two FRAMEs is closer in plotted time to 1 than to the initial 0. The gap still gets 0 because held compares array indices and treats the two distances as tied.",
+   "size": "function",
+   "cause": "nearest sample measured by index instead of time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D34",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The timeline depicts a switched-off Home voice at full weight.",
+   "where": "site/src/explainers/kit/courses.ts:103 (tracksOf)",
+   "severity": "medium",
+   "scenario": "Open Home's tracks and switch off Tint in the voice ledger. The live mix and ledger stop showing Tint's contribution, but its played track continues to display a full-weight color band. Track generation takes only the scene configuration, while the ledger switch changes the live handles and separate switch state. The graph should account for the voice being off.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/Timeline.tsx"
+   ],
+   "size": "design",
+   "cause": "timeline courses ignore live voice-switch state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D35",
+    "sightings": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A short color change that was sampled can still vanish from the timeline's color band",
+   "where": "site/src/explainers/kit/Timeline.tsx:161 (Timeline)",
+   "severity": "low",
+   "scenario": "A color-only voice in a two-second scene paints red except for a one-frame blue flash at 500 ms, like a one-frame change on the constant-color scene in kit/player.test.ts. The course contains the blue sample at index 30. With 121 samples, the current stride keeps index 30, but moving the flash one frame later to index 31 removes it from the gradient entirely. The timeline should show the sampled flash at either time.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/track.ts"
+   ],
+   "size": "function",
+   "cause": "uniform gradient stop decimation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D36",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Lamp halos are drawn smaller on high-density displays",
+   "where": "site/src/explainers/kit/draw.ts:276 (lamp)",
+   "severity": "low",
+   "scenario": "Open the Channel explainer at the same CSS width on a 1x and 2x display. Explainer scales the canvas transform by pixel ratio, which preserves the size of the lamp's circle, but canvas shadowBlur ignores that transform. The same blur covers fewer CSS pixels on the 2x display, so the glow that indicates the lamp's level shrinks relative to its circle.",
+   "size": "line",
+   "cause": "shadow blur sized in logical pixels",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D37",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Played color bands paint translucent colors twice, so they show darker or more opaque than they should",
+   "where": "site/src/explainers/kit/Timeline.tsx:172 (Timeline)",
+   "severity": "low",
+   "scenario": "Give the color-only test scene a half-coverage fill and scrub midway through the timeline. The played half draws the same translucent gradient over the ahead gradient, which still covers the whole track at 45% opacity. The played half should paint the sampled color at its original coverage, but the second copy makes it more opaque.",
+   "fix": [
+    "site/src/styles/timeline.css"
+   ],
+   "size": "line",
+   "cause": "overlapping ahead and played color bands",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D38",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The number-line axis collapses or reverses when the viewport is narrow",
+   "where": "site/src/explainers/kit/draw.ts:66 (numberLine)",
+   "severity": "low",
+   "scenario": "Open the Channel explainer in a 168 CSS px viewport, for example by zooming a narrow browser window. The mobile page padding and the stage width measurement leave a 136 px canvas. Both ends of the axis land at x=72, so distinct values and ticks share one position. At 160 CSS px the stage is 128 px wide and the axis runs backward, showing greater values to the left. The scale should reserve positive width so it can still distinguish and order values.",
+   "size": "function",
+   "cause": "fixed side gutters consume the entire plot width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D39",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The timeline slider's key handler intercepts Ctrl+Home and Ctrl+End, which belong to the document",
+   "where": "site/src/explainers/kit/Timeline.tsx:79 (Timeline)",
+   "severity": "low",
+   "scenario": "With the timeline focused on a long documentation page, press Ctrl+Home or Ctrl+End to navigate to the start or end of the page. The slider cancels the browser default and asks the explainer to pause and seek instead. The unmodified Home and End keys already provide slider navigation.",
+   "size": "line",
+   "cause": "the key handler ignores navigation modifiers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D40",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The timeline can merge distinct voices that share only a display name",
+   "where": "site/src/explainers/kit/courses.ts:102 (tracksOf)",
+   "severity": "medium",
+   "scenario": "Cue two voices named Accent with different patches and no explicit track → the timeline shows a single maximum-weight band and drops both channel curves. Each voice should have its own track unless the scene assigns both to the same track.",
+   "fix": [
+    "site/src/explainers/kit/Timeline.tsx"
+   ],
+   "size": "function",
+   "cause": "grouping by display name",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D2",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Numeric tracks keep an old value across gaps even when a later sample is closer",
+   "where": "site/src/explainers/kit/courses.ts:124 (held)",
+   "severity": "low",
+   "scenario": "A channel writes 0, omits three samples, and then writes 1 → even the sample immediately before 1 is filled with 0, despite the helper's nearest-sample rule. The curve shifts the transition later.",
+   "size": "function",
+   "cause": "forward fill ignores the next sample",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D34",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D3",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The track sampler omits the terminal frame of runs that end between frame ticks",
+   "where": "site/src/explainers/kit/courses.ts:29 (coursesOver)",
+   "severity": "medium",
+   "scenario": "Set a run to 1005 ms with a voice transition at 1002 ms → seeking to End plays the next frame and shows the transition, but the track stops at 1000 ms and never samples it. The track should cover the terminal state that End displays.",
+   "size": "function",
+   "cause": "floor-only sampling disagrees with end seek",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D8",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Voices with a constant color have no color band.",
+   "where": "site/src/explainers/kit/courses.ts:74 (coursesOver)",
+   "severity": "low",
+   "scenario": "Use a single full-weight voice that paints a fixed red color across the entire run. Every sample has the same CSS color, so the course omits both the color channel and the band. A color-only track should display its authored color throughout the run.",
+   "size": "function",
+   "cause": "color detection requires distinct sample strings",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D38",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D11",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Track samples can be plotted at times the player never reached.",
+   "where": "site/src/explainers/kit/courses.ts:41 (coursesOver)",
+   "severity": "medium",
+   "scenario": "A scene event pauses the mix with `mix.rate = 0` midway through the run. Player.at can return the earlier frame when sync leaves the mix there, but the sampler still labels its weights and channels with the requested later time. The timeline draws repeated observations across times at which they were never taken.",
+   "size": "function",
+   "cause": "sample coordinates come from requested time instead of returned frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D40",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D14",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Long runs can throw while choosing or drawing a numeric channel",
+   "where": "site/src/explainers/kit/courses.ts:65 (coursesOver)",
+   "severity": "low",
+   "scenario": "Build an explainer with a 40-minute run and a sampled numeric channel → the roughly 144,001 samples become individual Math.max and Math.min arguments, exceeding the argument limit in browsers such as Chrome. The timeline should reduce the samples without a variadic call. Timeline also sends the array to spread, which repeats the variadic extrema calls.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/track.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded sample arrays are spread into function arguments",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D42",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D16",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Turning every Home voice off still replays the entire run to draw a placeholder",
+   "where": "site/src/explainers/kit/courses.ts:95 (tracksOf)",
+   "severity": "low",
+   "scenario": "Uncheck the final active Home voice → tracksOf constructs a sampling player and loops across the entire run with no handles before returning a static scrub track. This blocks the render doing work that cannot affect the result.",
+   "size": "line",
+   "cause": "the no-voice shortcut runs after sampling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D43",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D17",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Track sampling briefly publishes mixes intended to stay private",
+   "where": "site/src/explainers/kit/courses.ts:31 (coursesOver)",
+   "severity": "low",
+   "scenario": "Change a control with the debug panel subscribed to mix changes → building the new timeline constructs a supposedly unlisted Player, but mix creation synchronously publishes each sampling mix before Player closes it. Debug subscribers receive add and gone notifications for the main sampling mix and every solo, despite the documented guarantee that sampling mixes stay off the list from the start.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "design",
+   "cause": "unlisted sampling constructs ordinary registered mixes and then unregisters them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D44",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D18",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A diagonal touch scrub on the timeline can be canceled by page scrolling",
+   "where": "site/src/explainers/kit/Timeline.tsx:120 (Timeline)",
+   "severity": "medium",
+   "scenario": "On a phone, start a scrub on an explainer's time slider, move sideways enough to begin seeking, then drift vertically as you continue dragging. The handler captures the pointer, but the slider permits native vertical panning and capture cannot prevent the browser from canceling the gesture for scrolling. The playhead stops at an intermediate value instead of following the accepted drag to release.",
+   "fix": [
+    "site/src/styles/timeline.css"
+   ],
+   "size": "design",
+   "cause": "native panning remains enabled on a scrub surface",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D49",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Offline track sampling writes host inputs on the live scene",
+   "where": "site/src/explainers/kit/courses.ts:45 (coursesOver)",
+   "severity": "medium",
+   "scenario": "Build tracks and then start a live Player with the same Scene, as Explainer does. With the mutable gap scene in site/src/explainers/kit/player.test.ts:850, preview events leave the captured value at 1, so the live player's initial patch reads 1 instead of its initial 0. Signal's host level is also shared across the preview and live run. Each run needs independent state for its host inputs.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "design",
+   "cause": "preview and live player share scene closures",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D50",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The offline sampler runs the explainer on a frame-index clock",
+   "where": "site/src/explainers/kit/courses.ts:44 (coursesOver)",
+   "severity": "medium",
+   "scenario": "Load an explainer with plotted voices, such as Voice. It builds the plot by driving the explainer player with a second sequence of times calculated from a frame index. The site's demo clock rule requires the plot's run to be driven by the mix clock, and the frame-index stepping exception is for the stress benchmark.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "preview owns a frame-index clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D51",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The number line clips row names at narrow widths",
+   "where": "site/src/explainers/kit/draw.ts:112 (numberLine)",
+   "severity": "low",
+   "scenario": "Open State in a zoomed browser window where the stage is 170 CSS pixels wide. The right-aligned “Unprobed” label gets only 49.2 pixels from its anchor to the canvas edge and can extend off the left side. The label should fit in the left gutter so it still identifies the row.",
+   "size": "function",
+   "cause": "label width unconstrained by the left gutter",
+   "confidence": "likely",
+   "fix": [
+    "site/src/explainers/kit/draw.ts"
+   ],
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D52",
+    "sightings": [
+     7,
+     8,
+     9,
+     11
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D53",
+   "claim": "Toggling Pulse shifts the Home timeline's Tint band out of phase",
+   "where": "site/src/explainers/kit/courses.ts:35 (coursesOver)",
+   "severity": "medium",
+   "scenario": "Play the Home explainer until the logo phase has advanced, then toggle Pulse. Explainer rebuilds the tracks, and the sampling Player cues Tint with a fresh logoAt() offset. The live Player keeps its original Tint cue and only changes Pulse. Scrubbing the same time now shows a Tint band sampled at a different hue phase from the swatches and ledger.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/Home.tsx"
+   ],
+   "size": "design",
+   "cause": "preview cues are regenerated from the current logo phase",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D53",
+    "sightings": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A second mouse button can keep the timeline scrubbing after the primary button is released",
+   "where": "site/src/explainers/kit/Timeline.tsx:108 (Timeline)",
+   "severity": "low",
+   "scenario": "Start a scrub with the left mouse button, press the right button too, then release the left while keeping the right held. The browser delivers pointerup only when the last button is released. Moving with only the right held still seeks, and releasing it can seek again. The scrub should end when the initiating button is released.",
+   "size": "function",
+   "cause": "drag state tracks the pointer ID without checking its pressed buttons",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/Timeline.tsx"
+   ],
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D54",
+    "sightings": [
+     8,
+     9,
+     11
+    ]
+   },
+   "firstOccasion": 4
+  },
+  {
+   "id": "D55",
+   "claim": "The timeline's accessible track description omits the channel labels",
+   "where": "site/src/explainers/kit/Timeline.tsx:199 (Timeline)",
+   "severity": "low",
+   "scenario": "Open the Home explainer's tracks and focus Time with a screen reader. The slider description reads the track names, but leaves out the channel each track displays, such as Tint's color. The visible channel labels are descendants of the ARIA slider, whose descendants are presentational. The description should include the channel labels shown alongside each voice.",
+   "size": "line",
+   "cause": "slider description copies only track names",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D55",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Course previews can plot a future frame at the end of a run",
+   "where": "site/src/explainers/kit/courses.ts:46 (coursesOver)",
+   "severity": "medium",
+   "scenario": "Sample the 1005 ms run in the terminal-course test, whose last event is scheduled at 1005 ms. The preview advances through the 1016.67 ms frame, applies the event, and plots that result at 1005 ms. Seeking the same player to 1005 ms instead selects the 1000 ms frame before the event and keeps the old weight. The preview should match the state the end of the slider can show.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "the preview relabels the following frame as the endpoint",
+   "confidence": "sure",
+   "recurs": "D45",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D56",
+    "sightings": [
+     10
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D57",
+   "claim": "A two-finger gesture on the timeline can seek and pause playback",
+   "where": "site/src/explainers/kit/Timeline.tsx:98 (Timeline)",
+   "severity": "low",
+   "scenario": "While the explainer plays, put two fingers on the slider to start a pinch and lift the first before moving either outside the slop. The handler ignores the second contact, then treats the first release as a single-finger tap. The seek moves the playhead and pauses playback even though the user used a multi-touch gesture.",
+   "size": "function",
+   "cause": "tap eligibility survives a second touch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D57",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The Blend slider announces an empty list of tracks",
+   "where": "site/src/explainers/kit/Timeline.tsx:68 (Timeline)",
+   "severity": "low",
+   "scenario": "With tracks expanded on the Blend explainer, focus the Time slider. Its event-only scene gets a placeholder track with an empty name, so the accessible description is just “Tracks” with no entries. Suppress the description when there are no named tracks.",
+   "size": "line",
+   "cause": "counting the scrub placeholder as a named track",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D58",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A scene that slows its mix leaves the rest of the timeline unplotted",
+   "where": "site/src/explainers/kit/courses.ts:33 (coursesOver)",
+   "severity": "medium",
+   "scenario": "In a 1000 ms scene with a looping voice, an after-sync event at 100 ms sets `m.rate = 0.5`. The live mix can still play to 1000 ms of score time. The sampler makes only 60 frame requests after the initial sample. When a slow sync reaches the same score frame again, `Player.step()` follows that frame and returns, spending a request without adding a sample. The tracks therefore end around 550 ms, leaving playable time blank.",
+   "size": "function",
+   "cause": "bounding host frame requests by the number of score frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D59",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A number line with one integer value draws no tick or marker",
+   "where": "site/src/explainers/kit/draw.ts:69 (numberLine)",
+   "severity": "low",
+   "scenario": "Plot a flat set of rows whose minimum, maximum and values are all 1, using `from: 1, to: 1`. The tick generator correctly returns the single tick at 1, but the coordinate calculation divides zero by zero. Canvas ignores the resulting non-finite positions, so the one tick, row bars and markers disappear. All should share one finite axis position.",
+   "size": "line",
+   "cause": "unhandled zero-width domain",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D60",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Switching a voice from the keyboard drops focus from its checkbox",
+   "where": "site/src/explainers/kit/ledger-rows.ts:26 (rows)",
+   "severity": "medium",
+   "scenario": "Tab to Pulse on the Home explainer and press Space → its row changes from a voice-index key to an off-name key. React replaces the focused checkbox, so a second Space cannot turn Pulse back on without refocusing it.",
+   "size": "function",
+   "cause": "switch row identity depends on playback state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D5",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "The explainer kit uses an independent demo clock.",
+   "where": "site/src/explainers/kit/scene.ts:3 (FRAME)",
+   "severity": "medium",
+   "scenario": "Open a kit explainer that hides frames or rebases its mix. The kit advances a separate 60 Hz explainer frame counter and exposes separate explainer and mix times, so the time shown and used to schedule events can diverge from the mix clock. CLAUDE.md requires the mix or transport to own demo time.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/courses.ts",
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/players.ts"
+   ],
+   "size": "design",
+   "cause": "independent frame-based timebase",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Ledger",
+      "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+      "id": "D10",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Scene options accept a listing choice the kit always overrides",
+   "where": "site/src/explainers/kit/scene.ts:37 (Scene.options)",
+   "severity": "low",
+   "scenario": "Return `{ listed: false }` from a scene's options to hide its mixes from the panel. The declared type accepts the engine's listing option, but Player always spreads its own listing choice afterward, so an interactive run still registers every mix. The scene API should reject the option if listing belongs to the player.",
+   "size": "design",
+   "cause": "kit-owned listing flag remains in the scene's options type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D108",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D84",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D53",
+      "sightings": [
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Explainers can remount with stale preferences after another tab changes them",
+   "where": "site/src/explainers/kit/prefs.ts:8 (readPref)",
+   "severity": "medium",
+   "scenario": "Mount and unmount the preference consumer using the React root lifecycle in prefs.test.ts. With no preference subscribers left in that document, change the repeat setting in another tab and mount the consumer again in the same document. No storage listener was installed during the change, so the explainer uses the old cached repeat setting until another change invalidates it or the document reloads.",
+   "fix": [
+    "site/src/explainers/kit/prefs.ts"
+   ],
+   "size": "design",
+   "cause": "cache outlives storage subscription",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.kit.prefs",
+    "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D65",
+   "claim": "Unsubscribing one preference registration can silence another with the same callback",
+   "where": "site/src/explainers/kit/prefs.ts:35 (onPrefs)",
+   "severity": "low",
+   "scenario": "Two registrations use the same refresh function through the exported onPrefs API. Dispose the first, then write a preference in this tab. The second registration no longer receives writes because teardown removed the shared Set entry, although its separate cross-tab listener still runs.",
+   "fix": [
+    "site/src/explainers/kit/prefs.ts"
+   ],
+   "size": "function",
+   "cause": "subscriptions keyed by callback identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.prefs",
+    "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+    "id": "D2",
+    "sightings": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A same-tab iframe clearing sessionStorage discards an in-memory preference",
+   "where": "site/src/explainers/kit/prefs.ts:31 (onPrefs)",
+   "severity": "low",
+   "scenario": "With origin storage full, change Repeat in an explainer. The setter updates the mounted explainers from memory even though setItem fails. Clear sessionStorage from a same-origin frame sharing the tab's session storage. Its storage event has a null key, so it clears the localStorage preference cache and the explainer falls back to the older stored Repeat setting. A session-storage event should leave the preference alone.",
+   "size": "function",
+   "cause": "cache invalidation ignores the storage area",
+   "confidence": "sure",
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.kit.prefs",
+    "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+    "id": "D8",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 4,
+   "fix": [
+    "site/src/explainers/kit/prefs.ts"
+   ]
+  },
+  {
+   "id": "D67",
+   "claim": "The timeline preview's offline sampling cannot follow the same seek path as the displayed mix, so its tracks can differ from what the mix shows",
+   "where": "site/src/explainers/kit/courses.ts:34 (coursesOver)",
+   "severity": "medium",
+   "scenario": "Sample the rate-zero scene from the paused-course test in player.test.ts. The after-sync event pauses the mix at 100 ms, and the timeline preview stops adding samples there. The listed player can still scrub ahead because Player.advance seeks to the requested sample time when sync cannot get there. The preview deliberately constructs a player whose unlisted mode disables history and skips that seek path, leaving most of the scrub range without weight data. CLAUDE.md requires explainer mixes to have history.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "unlisted previews disable history and seek fallback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Grouped tracks combine weights from different times when their courses have different sample grids",
+   "where": "site/src/explainers/kit/courses.ts:131 (tracksOf)",
+   "severity": "low",
+   "scenario": "Pass two courses for the same named track. The first has times [0, 500, 1000] and weights [0, 0, 0]. The second has times [0, 250, 500, 750, 1000] and weights [0, 0, 0, 1, 0]. The resulting track is flat because the merge only visits the first three indexes of the second course. The weight of 1 should show at 750 ms. The normal coursesOver call shares an array of times across voices, but tracksOf accepts individually sampled courses and promises to combine them by time.",
+   "fix": [
+    "site/src/explainers/kit/courses.ts"
+   ],
+   "size": "function",
+   "cause": "merging by array index on the first course's grid",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The color preview can choose a constant channel over one that turns on and off",
+   "where": "site/src/explainers/kit/courses.ts:87 (coursesOver)",
+   "severity": "low",
+   "scenario": "A color-only patch writes a constant blue base and includes a red highlight only for part of its loop. With two color(last()) ledger channels ordered base then highlight, the highlight has red samples and missing samples. The timeline would draw the missing samples transparent, but channel selection ignores them and chooses the constant blue base. The highlight is the channel whose displayed color changes.",
+   "fix": [
+    "site/src/explainers/kit/courses.ts"
+   ],
+   "size": "line",
+   "cause": "missing colors are filtered for selection and rendered as transparent",
+   "confidence": "sure",
+   "recurs": "D32",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A color band continues past the last sample when the scene stops early",
+   "where": "site/src/explainers/kit/Timeline.tsx:150 (Timeline)",
+   "severity": "low",
+   "scenario": "A color scene uses the after-sync rate-zero event from the paused-course test to stop at 100 ms of a 1 s run. The course ends at 100 ms and its weight area ends there. The color gradient fills the full track rectangle, and SVG extends the last stop's color through the remaining 900 ms. That draws a color for times the run never reached.",
+   "fix": [
+    "site/src/explainers/kit/Timeline.tsx"
+   ],
+   "size": "function",
+   "cause": "gradient rectangle spans the run instead of the color samples",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "The scene recorder is documented as probe-driven but also runs on hidden frames",
+   "where": "site/src/explainers/kit/scene.ts:47 (Scene.record)",
+   "severity": "low",
+   "scenario": "Hide Tab's `syncing` returns false during the configured hidden interval. The player calls `record` on those sample frames with the previous poses and an unchanged mix clock, even though it skips both sync and probes. A recorder following the declared after-probe contract can count those stale samples as new observations. Document that hidden frames also record held values.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "line",
+   "cause": "the hook documentation omits hidden-frame recording",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "The attachment hook promises setup on mixes that skip it",
+   "where": "site/src/explainers/kit/scene.ts:55 (Scene.attach)",
+   "severity": "low",
+   "scenario": "Use the declared hook to install a weight-driving clock subscription when building a scene, just as Home attaches a clock subscriber. The live player calls the hook, but the unlisted player that builds timeline courses skips it entirely. The timeline can then sample a different run from the stage. The hook documentation should state that attachments are live-only so state that must also drive the preview is set up through the scene's sampling hooks.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "line",
+   "cause": "the documented lifecycle omits the preview exception",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.explainers.kit.ink",
+  "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+  "reviewAt": "8132b1068ee256756637e1f612ef8a903ecbb381",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2973484,
+    "minutes": 2.0382166666666666,
+    "at": "2026-12-11T20:55:06.644Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.4136652,
+    "minutes": 2.4091666666666667,
+    "at": "2026-12-11T20:57:32.055Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.41315319999999994,
+    "minutes": 3.2815666666666665,
+    "at": "2026-12-11T21:00:49.567Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.5205554,
+    "minutes": 2.49965,
+    "at": "2026-12-11T21:03:39.738Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.4393456,
+    "minutes": 1.9835999999999998,
+    "at": "2026-12-11T21:05:43.461Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.45123879999999994,
+    "minutes": 2.177633333333333,
+    "at": "2026-12-11T21:07:55.425Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.3909169,
+    "minutes": 2.3303166666666666,
+    "at": "2026-12-27T11:00:31.796Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.3134486,
+    "minutes": 1.9108166666666666,
+    "at": "2026-12-27T11:02:32.630Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.3390305,
+    "minutes": 2.473866666666667,
+    "at": "2026-12-27T11:05:05.311Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.3029332,
+    "minutes": 1.9944666666666666,
+    "at": "2026-12-27T11:07:10.543Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.31524040000000003,
+    "minutes": 2.242183333333333,
+    "at": "2026-12-27T11:09:32.731Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.4011938,
+    "minutes": 2.5205166666666665,
+    "at": "2026-12-27T11:12:05.926Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   }
+  ],
+  "after": 6,
+  "lines": 772,
+  "kept": 0.978
+ },
+ "lines": 1000
+}

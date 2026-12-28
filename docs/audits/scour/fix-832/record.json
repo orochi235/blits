@@ -1,0 +1,310 @@
+{
+ "run": 832,
+ "areas": [
+  {
+   "area": "site.src.explainers.kit.scene",
+   "ledgerCommit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d02ef46619157d2d4f22bfba43f943d8bf338f16",
+     "defects": [
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx",
+        "site/src/explainers/kit/player.ts",
+        "site/src/explainers/Home.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/courses.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/courses.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/courses.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": true,
+       "files": [
+        "site/src/explainers/kit/prefs.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/prefs.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/prefs.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/draw.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/draw.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Offline preview stops when the mix pauses (scour) | fixed d86710c66",
+       "sha": "d86710c66"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Color band extends past the last sample (scour) | fixed d86710c66",
+       "sha": "d86710c66"
+      },
+      {
+       "id": "D53",
+       "verdict": "not a defect",
+       "line": "[D53] Toggling Pulse shifts Tint’s phase (scour) | not a defect (no longer applies). Home already captures Tint’s phase when the scene is built, and toggles reuse the sampled courses.",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Preview sampling writes to the live scene (scour) | fixed 42fbfbb70",
+       "sha": "42fbfbb70"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Slider announces an empty track list (scour) | fixed 76073c0c6",
+       "sha": "76073c0c6"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Slider description omits channel labels (scour) | fixed 76073c0c6",
+       "sha": "76073c0c6"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Two-finger gesture triggers a seek (scour) | fixed dd6ebffb2",
+       "sha": "dd6ebffb2"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Secondary button keeps a scrub active (scour) | fixed 921c0ab1a",
+       "sha": "921c0ab1a"
+      },
+      {
+       "id": "D59",
+       "verdict": "not a defect",
+       "line": "[D59] Slow playback leaves the timeline unplotted (scour) | not a defect (no longer applies). Both 0.5× and 0.25× reached the full duration before the fix.",
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Constant color wins over an on-off highlight (scour) | fixed af2ee2542",
+       "sha": "af2ee2542"
+      },
+      {
+       "id": "D68",
+       "verdict": "not a defect",
+       "line": "[D68] Grouped tracks merge mismatched sample grids by index (scour) | not a defect (input the types exclude). Every caller supplies courses from one sampling run, which shares a single time grid across voices.",
+       "sha": null
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Remount reads a stale preference (scour) | fixed a186cfeaf",
+       "sha": "a186cfeaf"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Clearing session storage discards an in-memory preference (scour) | fixed a186cfeaf",
+       "sha": "a186cfeaf"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Unsubscribing silences another registration (scour) | fixed a186cfeaf",
+       "sha": "a186cfeaf"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Singleton number line loses its tick and marker (scour) | fixed a76050d0f. Verified with a throwaway test.",
+       "sha": "a76050d0f"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Narrow number line clips row labels (scour) | fixed f7b9644a4",
+       "sha": "f7b9644a4"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour832-site.src.explainers.kit.scene-b1",
+     "verify": {
+      "ok": true,
+      "files": 14,
+      "testFiles": {
+       "failed": 0,
+       "passed": 16,
+       "total": 16
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.49503559999999996,
+     "minutes": 6.346566666666667
+    },
+    {
+     "n": 2,
+     "on": "d01c7e911d1e5f5f8c29d2f8a48f2323934d4a5e",
+     "defects": [
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/scene.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/scene.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/timeline.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Hidden samples record held values (scour) | fixed `aa1ae5607`",
+       "sha": null
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Timeline previews skip scene attachments (scour) | fixed `8adebc447`",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Page scrolling interrupts accepted diagonal scrubs (scour) | fixed `f985ac38c`",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour832-site.src.explainers.kit.scene-b2",
+     "verify": {
+      "ok": true,
+      "files": 14,
+      "testFiles": {
+       "failed": 0,
+       "passed": 16,
+       "total": 16
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.40544159999999996,
+     "minutes": 6.433633333333334
+    }
+   ]
+  }
+ ],
+ "commit": "d02ef46619157d2d4f22bfba43f943d8bf338f16",
+ "on": "main",
+ "started": "2026-12-28T18:20:58.115Z"
+}
