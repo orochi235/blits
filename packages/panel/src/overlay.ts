@@ -104,3 +104,42 @@ function watch(): () => void {
     dialogs.disconnect();
   };
 }
+
+/** Watches the document's native modal state, including dialogs removed without closing. */
+export function watchModal(changed: (blocked: boolean) => void): () => void {
+  const modal = () => document.querySelector('dialog:modal');
+  let top: Element | null;
+  try {
+    top = modal();
+  } catch {
+    // This browser has no :modal selector.
+    return () => {};
+  }
+  changed(top !== null);
+  const update = () => {
+    const blocked = top !== null;
+    top = modal();
+    if (blocked !== (top !== null)) changed(top !== null);
+  };
+  const containsDialog = (node: Node) =>
+    node instanceof Element &&
+    (node.matches('dialog[open]') || node.querySelector('dialog[open]') !== null);
+  const watch = new MutationObserver((records) => {
+    if (
+      top?.isConnected === false ||
+      records.some((record) =>
+        record.type === 'attributes'
+          ? record.target.nodeName === 'DIALOG'
+          : Array.from(record.addedNodes).some(containsDialog),
+      )
+    )
+      update();
+  });
+  watch.observe(document, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['open'],
+  });
+  return () => watch.disconnect();
+}

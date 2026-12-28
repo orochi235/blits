@@ -1,4 +1,13 @@
-import { type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import type { Command, Event, HoldInfo, MixInfo, Source } from '../protocol.js';
 import { Samples } from '../store.js';
 import { ask, disarm, follow, heard, leave, unarmed } from './arm.js';
@@ -49,8 +58,11 @@ export interface PanelProps {
   bar?: ReactNode;
 }
 
+export const ModalBlocked = createContext(false);
+
 /** The panel: a pill in a corner that opens into a window over the page, or docked, the window alone. */
 export function Panel({ source, docked = false, bar }: PanelProps) {
+  const blocked = useContext(ModalBlocked);
   const [s, dispatch] = useReducer(reduce, initial);
   const samples = useRef(new Samples());
   const { place, style, move, drag, ref } = usePlace();
@@ -69,7 +81,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     move(open);
   };
   /** Whether the sidebar shows, and with it the pick button. */
-  const open = docked || place.open;
+  const open = !blocked && (docked || place.open);
   /** Again where the page is heard to have taken an arm after all: the off for it was lost. */
   const armed = s.arm.owners.has(viewer);
   useLayoutEffect(() => {
@@ -182,6 +194,12 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const mix = s.mixes.find((m) => m.id === s.mix);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
+  if (blocked)
+    return (
+      <div key="modal" ref={ref} popover="manual" className="bp-pill" style={style} role="status">
+        blits unavailable while a modal dialog is open
+      </div>
+    );
   if (!open)
     return (
       <div ref={ref} popover="manual" className="bp-pill" style={style} onPointerDown={drag}>

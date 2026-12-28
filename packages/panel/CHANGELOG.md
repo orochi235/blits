@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- The mounted debugger shows why its controls are unavailable while a native modal dialog blocks them.
+
 - Trace titles follow the lines under a stationary pointer as the plot redraws.
 
 - Pick and circles presses remain pending until their own replies. Closing a panel ends any pick it still owns, including after a lost cancel.

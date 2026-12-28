@@ -3,8 +3,9 @@ import { createHistory } from '@weasel-js/history';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { createRoot } from 'react-dom/client';
 import { type AgentOptions, agent } from './agent.js';
+import { watchModal } from './overlay.js';
 import { panelStyles } from './styles.js';
-import { Panel } from './ui/Panel.js';
+import { ModalBlocked, Panel } from './ui/Panel.js';
 
 export interface MountOptions extends Omit<AgentOptions, 'ignore'> {
   /**
@@ -101,11 +102,16 @@ export function mount(opts: MountOptions = {}): () => void {
     cleanup.push(() => page.dispose());
     const root = createRoot(mountPoint);
     cleanup.push(() => root.unmount());
-    root.render(
-      <ThemeProvider selection={{ mode: 'auto' }} className="bp-root">
-        <Panel source={page} />
-      </ThemeProvider>,
-    );
+    const render = (blocked: boolean) =>
+      root.render(
+        <ThemeProvider selection={{ mode: 'auto' }} className="bp-root">
+          <ModalBlocked.Provider value={blocked}>
+            <Panel source={page} />
+          </ModalBlocked.Provider>
+        </ThemeProvider>,
+      );
+    render(false);
+    cleanup.push(watchModal(render));
   } catch (error) {
     try {
       dispose();
