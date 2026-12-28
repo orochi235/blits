@@ -55,8 +55,9 @@ export interface Scene<I, O, C> {
     config: C,
   ): number[];
   /**
-   * Called with the main mix once the player makes it, for a scene that acts on the mix's clock
-   * beside drawing, such as booking sounds. `moving` hears, before each move, whether the mix's clock
+   * Called once with a live player's main mix for side effects such as booking sounds. Unlisted
+   * timeline previews skip this hook. Use sampling hooks such as `beforeSync` and `events` for state
+   * that drives both runs. `moving` hears, before each move, whether the mix's clock
    * runs forward in time: false for a jump (a seek, a scrub, a step back), and while the mix plays
    * back, stands at rate 0, or may be held by a debugger. `close` runs as the player closes.
    */
