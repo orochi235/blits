@@ -35,6 +35,13 @@ vi.mock('../live/guides/scrubbing.ts', () => {
   throw new Error('chunk missing');
 });
 
+vi.mock('../live/guides/react.ts', () => ({
+  default(root: HTMLElement) {
+    root.dataset.pending = '';
+    return () => root.replaceChildren();
+  },
+}));
+
 const startup = vi.hoisted(() => ({ fail: true }));
 
 vi.mock('../live/guides/in-order.ts', () => ({
@@ -143,6 +150,27 @@ it('follows the latest visibility and motion preference, and preserves the playb
   expect(stage().style.minHeight).toBe('');
 });
 
+it.each(['commit', 'failure', 'stop'])('preserves a restarting stage until %s', async (outcome) => {
+  await render('guides/react.ts');
+  await loaded();
+  show(true);
+  vi.spyOn(stage(), 'getBoundingClientRect').mockReturnValue({ height: 260 } as DOMRect);
+  show(false);
+  show(true);
+  expect(stage().style.minHeight).toBe('260px');
+  const output = stage().querySelector<HTMLElement>('.live-output') as HTMLElement;
+  if (outcome === 'stop') show(false);
+  else {
+    await act(async () => {
+      if (outcome === 'commit') delete output.dataset.pending;
+      else output.dataset.failed = '';
+      await vi.waitFor(() => expect(stage().style.minHeight).toBe(''));
+    });
+  }
+  expect(stage().style.minHeight).toBe(outcome === 'stop' ? '260px' : '');
+  if (outcome === 'stop') expect(output.hasAttribute('data-pending')).toBe(false);
+});
+
 it('stops the old file while loading, rejects stale imports, and shows a load error', async () => {
   await render('guides/frame-loop.ts');
   await loaded();
@@ -159,7 +187,18 @@ it('stops the old file while loading, rejects stale imports, and shows a load er
   await render('guides/scrubbing.ts');
   await loaded();
   expect(stage().textContent).toContain('This demo could not load.');
+  expect(button().textContent).toBe('Run again');
+  act(() => button().click());
   expect(button().getAttribute('aria-disabled')).toBe('true');
+  expect(stage().textContent).toContain('This demo could not load.');
+  await loaded();
+  expect(stage().textContent).toContain('Reload the page');
+  expect(button().getAttribute('aria-disabled')).toBe('false');
+
+  act(() => button().click());
+  await render('guides/frame-loop.ts');
+  await loaded();
+  expect(stage().textContent).toBe('frame loop');
 });
 
 it('waits for a separate Play request for each file under reduced motion', async () => {
@@ -213,4 +252,25 @@ it('focuses Run again if the keyboard Play request fails', async () => {
   act(() => play.click());
   expect(button().textContent).toBe('Run again');
   expect(document.activeElement).toBe(button());
+});
+
+it('runs the demo after its download succeeds on retry', async () => {
+  await render('guides/scrubbing.ts');
+  await loaded();
+  show(true);
+  expect(button().textContent).toBe('Run again');
+
+  vi.doMock('../live/guides/scrubbing.ts', () => ({
+    default(root: HTMLElement) {
+      root.textContent = 'scrubbing';
+      return () => root.replaceChildren();
+    },
+  }));
+  try {
+    act(() => button().click());
+    await loaded();
+    expect(stage().textContent).toBe('scrubbing');
+  } finally {
+    vi.doUnmock('../live/guides/scrubbing.ts');
+  }
 });

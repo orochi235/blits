@@ -8,6 +8,30 @@ export async function referenceChecks(browser, root, viewport) {
     assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex');
     assert.equal(await page.locator('link[rel="canonical"]').count(), 0);
 
+    for (const [query, on] of [
+      ['?panel=off', false],
+      ['?panel', true],
+      ['', true],
+    ]) {
+      await page.goto(`${root}${query}`);
+      await page.evaluate(
+        ({ query, on }) => {
+          const key = 'blits-site:panel';
+          if (on && query) localStorage.removeItem(key);
+          else localStorage.setItem(key, 'on');
+          window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+        },
+        { query, on },
+      );
+      const panel = page.locator('[data-blits-panel]');
+      await panel.waitFor({ state: on ? 'attached' : 'detached' });
+      assert.equal(
+        await page.evaluate(() => localStorage.getItem('blits-site:panel')),
+        on ? 'on' : null,
+      );
+      await page.evaluate(() => localStorage.removeItem('blits-site:panel'));
+    }
+
     let imports = 0;
     await page.route('**/pagefind/pagefind.js*', async (route) => {
       if (++imports === 1) {
@@ -17,14 +41,18 @@ export async function referenceChecks(browser, root, viewport) {
       await route.fulfill({
         contentType: 'text/javascript',
         body: `
+          const broken = ${imports === 2 || imports === 4};
           export async function options() {}
           export async function debouncedSearch(q) {
-            if (q === 'index error') throw new Error('index');
-            return { results: [{ async data() {
-              if (q === 'result error') throw new Error('result');
+            if (broken && q === 'index error') throw new Error('index');
+            const hits = [{ async data() {
+              if (broken && q === 'result error') throw new Error('result');
               if (q.startsWith('wait')) await new Promise((resolve) => { window.finishSearch = resolve; });
               return { url: '#example', meta: { title: q }, excerpt: 'Example' };
-            }}] };
+            }}];
+            if (q === 'overlap') hits.push(...Array.from({ length: 7 }, () => hits[0]));
+            if (q === 'partial') hits.unshift({ async data() { throw new Error('one hit'); } });
+            return { results: hits };
           }
         `,
       });
@@ -37,8 +65,8 @@ export async function referenceChecks(browser, root, viewport) {
     const unavailable = results.getByText('Search is unavailable. Try again.');
     await input.fill('offline');
     await unavailable.waitFor();
-    await input.fill('retry');
-    await results.getByRole('link', { name: 'retry' }).waitFor();
+    await input.click();
+    await results.getByRole('link', { name: 'offline' }).waitFor();
     const field = await input.boundingBox();
     const popup = await results.boundingBox();
     assert.ok(
@@ -53,12 +81,31 @@ export async function referenceChecks(browser, root, viewport) {
     await results.waitFor({ state: 'hidden' });
 
     for (const bad of ['index error', 'result error']) {
+      if (bad === 'result error') await page.reload();
       await input.fill('good');
       await results.getByRole('link', { name: 'good' }).waitFor();
       await input.fill(bad);
       await unavailable.waitFor();
       assert.equal(await result.count(), 0);
+      await input.click();
+      await results.getByRole('link', { name: bad }).waitFor();
     }
+    await input.fill('overlap');
+    await results.getByRole('link', { name: 'overlap' }).last().waitFor();
+    assert.ok(
+      await page
+        .locator('.rail .out a')
+        .first()
+        .evaluate((link) => {
+          const box = link.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+          return Boolean(hit?.closest('.search .results'));
+        }),
+      'open mobile results receive taps over the rail footer',
+    );
+
+    await input.fill('partial');
+    await results.getByRole('link', { name: 'partial' }).waitFor();
     for (const [name, dismiss] of [
       ['clear', () => input.fill('')],
       ['escape', () => input.press('Escape')],
@@ -108,6 +155,18 @@ export async function referenceChecks(browser, root, viewport) {
         ),
       'the reference sort focus outline stays inside its button',
     );
+    const exports = page.locator('.api-index a');
+    await exports.nth(35).focus();
+    for (let i = 34; i >= 30; i--) {
+      await page.keyboard.press('Shift+Tab');
+      assert.ok(
+        await exports.nth(i).evaluate((link) => {
+          const top = document.querySelector('.api-index-controls').getBoundingClientRect().bottom;
+          return link === document.activeElement && link.getBoundingClientRect().top >= top - 1;
+        }),
+        'the focused export stays below the controls',
+      );
+    }
     const contrast = await page.evaluate(() => {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 1;
@@ -134,6 +193,21 @@ export async function referenceChecks(browser, root, viewport) {
       contrast.length > 0 && Math.min(...contrast) >= 4.5,
       'reference text meets 4.5:1 contrast',
     );
+    const fenced = page.locator('.api-doc > .code:has(> pre > code)').first();
+    await fenced.scrollIntoViewIfNeeded();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator.clipboard, 'writeText', {
+        value: async (text) => {
+          window.copiedExample = text;
+        },
+      });
+    });
+    await fenced.getByRole('button', { name: 'Copy', exact: true }).click();
+    await fenced.getByRole('status').filter({ hasText: 'Copied' }).waitFor();
+    assert.equal(
+      await page.evaluate(() => window.copiedExample),
+      await fenced.locator('pre').innerText(),
+    );
     await page.setViewportSize(viewport);
     const filter = page.locator('.api-filter');
     await filter.fill('offlane');
@@ -145,16 +219,18 @@ export async function referenceChecks(browser, root, viewport) {
     assert.ok(await offLane.filter({ hasText: 'travels a path' }).count());
     assert.ok(await offLane.filter({ hasText: 'runs through a remap' }).count());
     await filter.fill('no export will match this');
+    await page
+      .locator('.api-none[role=status]')
+      .filter({ hasText: 'No export matches.' })
+      .waitFor();
     assert.equal(await page.locator('.api-index a[aria-current="location"]').count(), 0);
 
     await filter.fill('mix');
     const link = page.locator('#api-mix .tk-ref[href="#api-Kit"]').first();
     await link.focus();
-    for (const key of ['Control+/', 'Meta+/']) {
-      await link.press(key);
-      assert.equal(await link.evaluate((el) => el === document.activeElement), true);
-    }
     await link.press('/');
+    assert.equal(await link.evaluate((el) => el === document.activeElement), true);
+    await link.press('ControlOrMeta+k');
     assert.equal(await filter.evaluate((el) => el === document.activeElement), true);
     assert.equal(await page.locator('#api-Kit').isVisible(), false);
     await link.click();
