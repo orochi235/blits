@@ -64,16 +64,11 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
       const reach = target.transport.now - (live.now - live.keepsFrom());
       if (target.projecting) target.places = to.withPlace(subject, i, by, reach);
       else to.replayPlace(subject, i, placedAt(target, by), reach);
-      target.placeRevision++;
-      target.lanes?.refill();
-      target.stir();
+      changed(target);
     });
     if (made !== undefined) by.made = made;
   }
-  this.placeRevision++;
-  // A paused sync needs to open the next finder frame even when mix time stands still.
-  this.lanes?.refill();
-  this.stir();
+  changed(this);
   return i;
 }
 

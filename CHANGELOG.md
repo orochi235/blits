@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A new placement refreshes spatial finders immediately, including on a paused mix.
+
 - Retired motion handles can read retained samples at explicit times for subjects their voices reached.
 
 - A debugger hold coalesces consecutive deferred rebases, keeping their order around other clock calls.
