@@ -370,8 +370,10 @@ export interface Hold {
    */
   seek(to: number | { readonly frame: number }): void;
   /**
-   * Plays the mixes `ms` of mix time further on, in one frame. With a tape it can seek forward
-   * when the underlying clock cannot advance that far, as when its own rate is 0.
+   * Plays the mixes `ms` of mix time further on. A step that moves the clock counts as one watched
+   * frame unless a callback begins another. The engine can play several frames along the way, so
+   * `seq` can advance by more than one. With a tape it can seek forward when the underlying clock
+   * cannot advance that far, as when its own rate is 0.
    */
   step(ms: number): void;
   /**

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Document that a held step can advance several engine frames within one watched visit.
+
 - Document that watched snapshots of shared buffers and their views still share bytes with the host.
 
 - Document that watch delivery closes a frame before a move, even if the move throws.
