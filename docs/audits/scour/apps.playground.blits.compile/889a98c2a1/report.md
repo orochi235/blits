@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.playground.blits.compile` (6 files, 461
 `889a98c2a1`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (4.8%). The next defect should cost about $1.05. `skulkr scour report apps.playground.blits.compile` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: the next defect would cost about $0.43, over the limit of $0.41 (4× the $0.10 going rate). The next defect should cost about $0.43. `skulkr ledger report apps.playground.blits.compile` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,9 +15,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        7 |   7 |        7 |   7 |   0 |          – |      – |        – | $0.35 |    $0.05 |     2.2 |
-|   2 | codex  |        6 |   1 |        8 |   3 |   5 |        8.4 |    0.5 |     5.3% | $0.31 |    $0.08 |     3.9 |
-|   3 | codex  |        5 |   0 |        8 |   1 |   4 |        8.1 |    0.1 |     1.1% | $0.34 |    $0.13 |     2.8 |
+|   1 | codex  |        7 |   5 |        7 |   7 |   0 |          – |      – |        – | $0.35 |    $0.05 |     2.2 |
+|   2 | codex  |        6 |   1 |        8 |   4 |   4 |        9.0 |    1.0 |    11.1% | $0.31 |    $0.08 |     3.9 |
+|   3 | codex  |        5 |   0 |        8 |   2 |   4 |        8.3 |    0.3 |     4.2% | $0.34 |    $0.13 |     2.8 |
+|   4 | codex  |        3 |   3 |       11 |   5 |   4 |       13.3 |    2.3 |    17.2% | $0.47 |    $0.13 |     2.9 |
+|   5 | codex  |        2 |   1 |       12 |   5 |   5 |       14.0 |    2.0 |    15.9% | $0.42 |    $0.16 |     2.6 |
+|   6 | codex  |        5 |   1 |       13 |   3 |   7 |       13.5 |    0.5 |     6.0% | $0.39 |    $0.18 |     2.1 |
+|   7 | codex  |        3 |   0 |       13 |   3 |   5 |       13.8 |    0.8 |     6.7% | $0.42 |    $0.21 |     2.3 |
 
 ## Estimates
 
@@ -26,8 +30,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       15 |       15.6 |    0.6 |     4.8% |       – |
-| all sources | Chao2     |         6 |       15 |        3.0 |    0.6 |     4.8% |       – |
+| codex       | Chao2     |         4 |        5 |        5.0 |    0.0 |     4.6% |       – |
+| all sources | Chao2     |        15 |       18 |        7.0 |    0.6 |     4.4% |       – |
 
 ## Defects
 
@@ -35,7 +39,7 @@ Each source's column counts the occasions that found the defect.
 
 | id  | defect                                                                                         | where                                                    | first | codex | severity |
 |-----|------------------------------------------------------------------------------------------------|----------------------------------------------------------|------:|------:|----------|
-| D1  | Enabling solos duplicates named-score announcements in the full mix                            | apps/playground/src/blits/compile.ts:87 (compile)        |     1 |     3 | medium   |
+| D1  | Enabling solos duplicates named-score announcements in the full mix                            | apps/playground/src/blits/compile.ts:87 (compile)        |     1 |     1 | medium   |
 | D2  | A solo can satisfy a named-score query with a copy of the querying voice                       | apps/playground/src/blits/compile.ts:91 (compile)        |     – |     0 | medium   |
 | D3  | The letters stage renders combining accents in separate cells                                  | apps/playground/src/blits/stage.ts:16 (subjectsOf)       |     – |     0 | medium   |
 | D4  | An empty event tag applies different filters to booking and draining.                          | apps/playground/src/blits/events.ts:43 (EventLog.attach) |     – |     0 | low      |
@@ -77,3 +81,8 @@ Each source's column counts the occasions that found the defect.
 | D40 | An authored score can collide with a generated solo score.                                     | apps/playground/src/blits/compile.ts:140 (soloScoresOf)  |     – |     0 | medium   |
 | D41 | Solo copies of named announcements appear in the full mix's event log.                         | apps/playground/src/blits/compile.ts:94 (compile)        |     – |     0 | medium   |
 | D42 | Read-only compiles announce temporary mixes to panel subscribers.                              | apps/playground/src/blits/compile.ts:130 (compile)       |     – |     0 | medium   |
+| D43 | Editing the stage resets the booker's clock jump                                               | apps/playground/src/blits/events.ts:36 (EventLog)        |     4 |     3 | medium   |
+| D44 | Bidirectional formatting marks take up visible stage columns                                   | apps/playground/src/blits/stage.ts:61 (subjectsOf)       |     4 |     4 | medium   |
+| D45 | Glide bounds reject valid per-subject expressions                                              | apps/playground/src/blits/spec.ts:324 (patchOf)          |     4 |     3 | medium   |
+| D46 | Changing the event tag erases the running event log                                            | apps/playground/src/blits/events.ts:66 (EventLog.retag)  |     5 |     2 | medium   |
+| D47 | Non-unit booker rates schedule ahead at the wrong clock time                                   | apps/playground/src/blits/events.ts:48 (EventLog.attach) |     6 |     1 | medium   |
