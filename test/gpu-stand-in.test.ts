@@ -385,8 +385,14 @@ it('supplies the capped time since a hosted subject last sampled', async () => {
   expect(gaps).toEqual([0, 0, 10, 10, Infinity, Infinity]);
 });
 
-it('hosts one-axis vectors and ignores inherited channel values', async () => {
+it('hosts one-axis vectors and reads inherited channel getters', async () => {
   type Values = { rotation: [number]; optional: number; empty: [] };
+  class Layer {
+    rotation: [number] = [45];
+    get optional(): number {
+      return 2;
+    }
+  }
   const d = fakeDevice({ compile: 'held' });
   const m = mix<C, Values>(
     kit<Values>({ rotation: vec([angle()]), optional: sum(), empty: vec(0, sum()) }),
@@ -406,7 +412,7 @@ it('hosts one-axis vectors and ignores inherited channel values', async () => {
       at: (_, cell) =>
         cell.x === 0
           ? { rotation: [45], optional: 2 }
-          : Object.assign(Object.create({ optional: {} }) as Partial<Values>, { rotation: [45] }),
+          : new Layer(),
       writes: ['rotation', 'optional'],
     }),
   });
@@ -414,7 +420,7 @@ it('hosts one-axis vectors and ignores inherited channel values', async () => {
   expect(side.channel('rotation')).not.toBeNull();
   expect(side.channel('optional')).not.toBeNull();
   expect(side.channel('empty')).toBeNull();
-  expect(Array.from(d.written('persub') as Float32Array)).toEqual([1, 45, 1, 2, 1, 45, 0, 0]);
+  expect(Array.from(d.written('persub') as Float32Array)).toEqual([1, 45, 1, 2, 1, 45, 1, 2]);
 });
 
 it('folds when an uninitialized motion cannot reach any registered subject', async () => {
