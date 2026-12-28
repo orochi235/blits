@@ -1752,3 +1752,33 @@ it('replays a cue made by a pull iterator before its first row', () => {
   m.sync(200);
   expect(m.project(100).probe(subject).x).toBe(3);
 });
+
+for (const shared of [false, true]) {
+  it(`projects through gain writes and booker registration, shared transport ${shared}`, () => {
+    const clock = transport();
+    const m = mix<Part, Pose>(K, shared ? { transport: clock } : undefined);
+    if (shared) mix<Part, Pose>(K, { transport: clock });
+    const subject = { id: 'a' };
+    m.cue({ patch: patch<Part, Pose>(1000, () => ({ x: 4 }), { writes: ['x'] }) });
+    const driver = shared ? clock : m;
+    driver.sync(0);
+    driver.sync(100);
+    expect(m.project(50).probe(subject).x).toBe(4);
+    m.gain = 0.5;
+    expect(m.project(50).probe(subject).x).toBe(2);
+    m.book({ clock: () => 100, ahead: 100, late: 0, take: () => undefined });
+    expect(m.project(50).probe(subject).x).toBe(2);
+  });
+}
+
+it('requires history after a gain write moves a channel without rest across its band', () => {
+  const m = mix<Part, Pose>(kit<Pose>({ x: last(), gain: mul() }));
+  const subject = { id: 'a' };
+  m.cue({ patch: patch<Part, Pose>(1000, () => ({ x: 4 }), { writes: ['x'] }) });
+  m.sync(0);
+  m.probe(subject);
+  m.sync(100);
+  expect(m.project(50).probe(subject).x).toBe(4);
+  m.gain = 0;
+  expect(() => m.project(50)).toThrow(/history/);
+});

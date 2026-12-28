@@ -394,10 +394,10 @@ export class Mixer<I, O> implements Mix<I, O> {
   stirFns: (() => void)[] | null = null;
 
   /** Records a change to the mix's voices or controls. */
-  stir(): void {
+  stir(settles = true): void {
     this.stirs++;
     // A change a sync makes follows from the clock; one a host makes does not.
-    if (!this.moving) this.transport.settle();
+    if (settles && !this.moving) this.transport.settle();
     this.queueWake();
   }
 

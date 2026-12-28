@@ -94,7 +94,7 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
   };
   const b = new Book(host, opts);
   mix.bookers = [...(mix.bookers ?? []), b];
-  mix.stir();
+  mix.stir(false);
   return b;
 }
 

@@ -21,5 +21,13 @@ export function setGain<I, O>(mix: Mixer<I, O>, g: number): void {
     for (const voice of mix.cued) lanes.voiceChanged(voice);
     lanes.refill();
   }
-  mix.stir();
+  // Restless channels can remember crossing their visibility band at an earlier weight.
+  mix.stir(
+    mix.opts.history === undefined &&
+      mix.cued.some(
+        (voice) =>
+          voice.state !== 'done' &&
+          voice.slots.some((slot) => mix.channels[slot]?.rest === undefined && !mix.means[slot]),
+      ),
+  );
 }

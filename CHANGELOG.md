@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Booker registration and gain changes on rest-based channels preserve exact past projections without history.
+
 - History replays cues made by a pull iterator before sampling its rows.
 
 - A new placement refreshes spatial finders immediately, including on a paused mix.
