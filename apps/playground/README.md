@@ -324,7 +324,7 @@ clips and group headers alike.
 The diagrams' Flow tab draws the composition's signal flow, top to bottom: levels, the signal ops and
 expressions they feed, the groups and voices, each group feeding what it holds, the channels each voice writes with the rule each
 folds by (its `kind` in the composition's kit), and the pose. A `stagger`, `target` or `weight` a voice sets as an
-expression is a step on the voice's way to its channels, in that order (when, then who, then how much), with the
+expression is a step on the voice's way to its channels, in the order `target`, `stagger`, `weight` (who, then when, then how much), with the
 expression feeding into it; a group's `weight` is a step on the way to what it holds. In the Both tab a group drawn
 as a box takes its steps' inputs itself. Named nodes wear a title bar; clicking it folds the node to the bar. `flowOf` in `src/blits/flow.ts` builds it from
 `describe()` of the composition's mix, compiled afresh (`src/blits/outline.ts`), for who holds what, what each voice writes and
