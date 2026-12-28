@@ -225,6 +225,21 @@ describe('landing queries through clock and subject changes', () => {
     expect(h.landsIn).toBe(0);
   });
 
+  it('bounds the wait for a drift by the next retained stop after seeking back', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 1000 } });
+    const p = spring<Part, Pose>('x', { from: 0, to: 0, velocity: 1, stiffness: 0, damping: 0 });
+    m.sync(0);
+    const h = m.cue({ patch: p, subjects: [a] });
+    m.probe(a);
+    p.push(a, 0, 200);
+    p.push(a, 0, 300);
+    m.sync(350);
+    m.probe(a);
+    h.seek(100, { state: 'keep' });
+    expect(h.landed).toBe(false);
+    expect(h.landsIn).toBe(100);
+  });
+
   it('rechecks a spring if it moves out of its settle tolerance', () => {
     const m = mix<Part, Pose>(K);
     const p = spring<Part, Pose>('x', { from: 0, to: 1, stiffness: 100, damping: 0.01, settle: 1 });

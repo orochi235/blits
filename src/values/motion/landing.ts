@@ -1,3 +1,4 @@
+import { lastIndex } from '../../engine/history/sorted.js';
 import { absent } from '../../engine/subject/numbers.js';
 import { lastStepOf } from './easing/easing.js';
 import { arrived, progress } from './easing/tweened.js';
@@ -76,7 +77,11 @@ export function motionLandsIn<I>(
     if (flags & RunFlag.PENDING) return 0;
     const left = segmentLandsIn(motion, motion.playing(s, t), t);
     if (Number.isNaN(left)) return 0;
-    most = Math.max(most, left);
+    const latest = runs[motion.base(s) + RunField.AT] as number;
+    const older = motion.older?.[s];
+    const next = latest <= t ? undefined : older?.[lastIndex(older, t, true, 0) + 1];
+    const untilChange = latest > t ? (next?.at ?? latest) - t : Number.POSITIVE_INFINITY;
+    most = Math.max(most, Math.min(left, untilChange));
   }
   return most;
 }
