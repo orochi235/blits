@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Isolated weight reads and spatial cutoff diagnostics count elapsed time from the same origin as probes.
+
 - Vector rest reads honor custom equality on scalar, wide, and nested members.
 
 - Packed vector folds initialize custom member accumulators with the member’s copier.

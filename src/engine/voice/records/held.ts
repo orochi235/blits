@@ -325,7 +325,7 @@ export function unkey<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): v
 export function meet<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
-  held: Subject<unknown>,
+  held: Pick<Subject<unknown>, 'since' | 'stepped' | 'ticks'>,
   now: number,
 ): boolean {
   const since = held.since;

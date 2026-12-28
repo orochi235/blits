@@ -13,7 +13,7 @@ import { leastRead } from '../time/history-range.js';
 import { nowFor } from '../time/now.js';
 import { ownersWeight, ownWeight } from '../time/owner.js';
 import { slotOf } from '../voice/records/chain.js';
-import { heldBack } from '../voice/records/held.js';
+import { heldBack, meet } from '../voice/records/held.js';
 import { keepAside, SampleSetting, stateFrom, unsent } from '../voice/sample-setting.js';
 import type { VoiceSetting } from '../voice/setting.js';
 import { delayAhead } from '../voice/stagger/delay.js';
@@ -142,6 +142,25 @@ export function frameGap(held: Subject<unknown>, now: number): number {
       ? from
       : held.stepped)
   );
+}
+
+/** Where this frame's weight signal counts from before an isolated read. */
+function probeFrom<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown> | undefined,
+  now: number,
+  since: number,
+): number {
+  if (held === undefined) {
+    const clock = { since, stepped: since, ticks: 0 };
+    meet(mix, voice, clock, now);
+    return clock.stepped;
+  }
+  if (voice.patch.step === undefined && held.probed < now) return readTime(mix, held, subject);
+  if (held.probed === now || held.stepped === now) return now - frameGap(held, now);
+  return held.stepped > now && heldBack(voice, held.stepped, now) ? now : held.stepped;
 }
 
 /** A gap as a `dt`: Infinity under reduced motion, and no more than `maxDt`. */
@@ -385,7 +404,15 @@ export function weightAhead<I, O>(
   const owned = ownersWeight(voice, now, mix.reducedNow, (o) =>
     ownerBaseAhead(mix, o, subject, now),
   );
-  const base = baseAhead(mix, voice, subject, held, setting, held?.stepped ?? since) * voice.weight;
+  const base =
+    baseAhead(
+      mix,
+      voice,
+      subject,
+      held,
+      setting,
+      probeFrom(mix, voice, subject, held, now, since),
+    ) * voice.weight;
   const shown = held?.shown ?? mix.shownOf(voice, since);
   const fade = mix.envelope(voice, now, shown) * owned;
   return weighed(base, fade, mix.parting(voice, subject, now, shown)) * mix.gained;
@@ -425,7 +452,15 @@ export function diagnosticWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, sub
     }
     return state;
   });
-  return baseAhead(mix, voice, subject, held, setting, held?.stepped ?? mix.sinceOf(voice, delay));
+  const since = held?.since ?? mix.sinceOf(voice, delay);
+  return baseAhead(
+    mix,
+    voice,
+    subject,
+    held,
+    setting,
+    probeFrom(mix, voice, subject, held, now, since),
+  );
 }
 
 /** `ownerBase` without a record made or stepped: this frame's read where there is one. */

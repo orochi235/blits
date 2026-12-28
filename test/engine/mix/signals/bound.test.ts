@@ -721,3 +721,27 @@ it('sweeps collected bounded records while an unbounded general voice is active'
   expect(bound?.reads?.size).toBeLessThan(180);
   m.close();
 });
+
+it('counts a cutoff diagnostic from the last confirmed stepless probe', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const [dot] = grid() as [Dot, ...Dot[]];
+  m.plot([dot], Float64Array.of(0, 0), { cell: 1 });
+  m.cue({
+    patch: patch<Dot, Pose>(1000, () => ({ gain: 2 }), { writes: ['gain'] }),
+    weight: (_, setting) => Number(setting.dt > 15),
+    within: { x: 0, r: 1 },
+  });
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    for (let t = 0; t <= 60; t += 10) {
+      m.sync(t);
+      m.probe(dot);
+    }
+    m.plot([dot], Float64Array.of(1.1, 0), { cell: 1 });
+    m.sync(70);
+    m.probe(dot);
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    warn.mockRestore();
+  }
+});
