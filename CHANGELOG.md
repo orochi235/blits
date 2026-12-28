@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU weight clocks ignore CPU lane fills that the subject did not read.
+
 - Seeking into a gap after a subject drop resets its GPU clock to count from its origin.
 
 - Development WebGPU stack diagnostics keep one map pending and handle mapped-range failures.

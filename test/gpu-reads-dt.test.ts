@@ -6,7 +6,7 @@ import { Answers } from '../src/gpu/answers.js';
 import { gpu, gpuOf, mixerOf } from '../src/gpu/engine.js';
 import { Met } from '../src/gpu/met.js';
 import { Reads } from '../src/gpu/reads.js';
-import { type MixOptions, mix, patch, type VoiceSpec } from '../src/index.js';
+import { keys, type MixOptions, mix, patch, type VoiceSpec } from '../src/index.js';
 import type { Signal } from '../src/types.js';
 import { fakeDevice } from './gpu-device.js';
 import { type C, K, type P, wave } from './gpu-fixtures.js';
@@ -457,4 +457,16 @@ it('counts from since when seeking between a drop and the next GPU read', () => 
   }
   m.seek(55);
   expect(frame(true, false)?.gpu[1]).toBe(50);
+});
+
+it('resumes GPU weight from the last lane sample each subject actually read', () => {
+  const { m, frame } = both({ lanes: true }, {
+    patch: keys<C, P>(1000, [{ at: 0, delta: { y: 1 } }]),
+  });
+  m.sync(20);
+  m.pull(FOUR, { y: new Float64Array(FOUR.length) });
+  m.sync(30);
+  m.probe(FOUR[1] as C);
+  m.sync(40);
+  expect(frame(true, false)?.gpu.slice(0, 2)).toEqual([20, 10]);
 });

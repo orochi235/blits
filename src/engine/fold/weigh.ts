@@ -117,10 +117,17 @@ export function primeLaned<I, O>(
 /** The last sampled time that a probe actually read. */
 export function readTime<I, O>(mix: Mixer<I, O>, held: Subject<unknown>, subject: I): number {
   if (!held.provisional) return held.probed;
-  const slot = slotOf(mix, subject);
-  return mix.lanes?.per[slot * Per.SLOT + Per.LANE_TIME] === held.probed
-    ? held.probed
-    : held.stepped;
+  return confirmedAt(mix, slotOf(mix, subject), held.probed, held.stepped);
+}
+
+/** A provisional lane stamp counts only when the subject actually read that frame. */
+export function confirmedAt<I, O>(
+  mix: Mixer<I, O>,
+  slot: number,
+  probed: number,
+  stepped: number,
+): number {
+  return mix.lanes?.per[slot * Per.SLOT + Per.LANE_TIME] === probed ? probed : stepped;
 }
 
 /**
