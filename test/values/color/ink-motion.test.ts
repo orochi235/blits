@@ -509,3 +509,95 @@ describe('a tween on ink() retargeted', () => {
     expect(vector.after).toEqual(vector.before);
   });
 });
+
+describe('a motion on a packed ink() from a pose that blended two hues', () => {
+  const blended = ink().merge(
+    RED.map((x) => x / 2),
+    BLUE.map((x) => x / 2),
+  );
+  const from = [0, ...blended];
+  const to = [2, ...blended];
+  const a = { id: 'a' };
+  const shown = (pose: number[]) => toHex(pose.slice(1));
+  const motions = {
+    tween: () => tween<Part, Pose, number[]>('tint', { from, to, ms: 100, ease: 'linear' }),
+    spring: () => spring<Part, Pose, number[]>('tint', { from, to }),
+    glide: () => glide<Part, Pose, number[]>('tint', { from, velocity: [5, 0, 0, 0, 0, 0] }),
+  };
+
+  it.each(['tween', 'spring', 'glide'] as const)('holds its chroma through a %s', (kind) => {
+    expect(Math.hypot(blended[1] as number, blended[2] as number)).toBeLessThan(
+      (blended[3] as number) * 0.9,
+    );
+    const m = made(vec([sum(), ink()]), false);
+    m.cue({ patch: motions[kind]() });
+    for (const t of [0, 1, 50, 99]) {
+      m.sync(t);
+      const pose = m.probe(a).tint;
+      expect(shown(pose)).toBe(toHex(blended));
+      for (let i = 0; i < 5; i++) expect(pose[i + 1]).toBeCloseTo(blended[i] as number, 12);
+    }
+    m.close();
+  });
+
+  it('carries its chroma and its speed through a retarget', () => {
+    const m = made(vec([sum(), ink()]), false);
+    const s = spring<Part, Pose, number[]>('tint', { from, to: [2, ...wide(CYAN)], settle: 0 });
+    m.cue({ patch: s });
+    m.sync(0);
+    m.probe(a);
+    m.sync(80);
+    m.probe(a);
+    const before = s.read(a) as { value: number[]; velocity: number[] };
+    s.to(a, [1, ...wide(BLUE)]);
+    m.probe(a);
+    const after = s.read(a) as { value: number[]; velocity: number[] };
+    for (let i = 0; i < 6; i++) {
+      expect(after.value[i]).toBeCloseTo(before.value[i] as number, 10);
+      expect(after.velocity[i]).toBeCloseTo(before.velocity[i] as number, 9);
+    }
+    m.close();
+  });
+
+  it('takes the target’s hue where its own canceled, at the chroma it holds', () => {
+    const m = made(vec([sum(), ink()]), false);
+    const t = tween<Part, Pose, number[]>('tint', {
+      from: [0, 0.5, 0, 0, 0.2, 1],
+      to: [0, 0.5, 0.1, 0, 0.1, 1],
+      ms: 100,
+      ease: 'linear',
+    });
+    m.cue({ patch: t });
+    m.sync(0);
+    m.probe(a);
+    m.sync(50);
+    const pose = m.probe(a).tint;
+    for (const [i, x] of [0, 0.5, 0.05, 0, 0.15, 1].entries()) expect(pose[i]).toBeCloseTo(x, 12);
+    m.close();
+  });
+
+  it('shows a chroma above 0 where a spring runs past gray', () => {
+    const m = made(vec([sum(), ink()]), false);
+    const s = spring<Part, Pose, number[]>('tint', {
+      from: [0, ...wide(RED)],
+      to: [0, ...wide(oklab(0x808080))],
+      stiffness: 100,
+      damping: 2,
+      settle: 0,
+    });
+    m.cue({ patch: s });
+    m.sync(0);
+    m.probe(a);
+    m.sync(300);
+    m.probe(a);
+    const at = (t: number) => s.read(a, t) as { value: number[]; velocity: number[] };
+    const { value, velocity } = at(300);
+    const [, , x, y, C] = value as [number, number, number, number, number, number];
+    expect(x * (RED[1] as number)).toBeLessThan(0);
+    expect(C).toBeCloseTo(Math.hypot(x, y), 12);
+    expect(C).toBeGreaterThan(0.01);
+    const slope = (((at(300.01).value[4] as number) - C) / 0.01) * 1000;
+    expect(velocity[4]).toBeCloseTo(slope, 2);
+    m.close();
+  });
+});

@@ -43,8 +43,8 @@ function chroma(A: number, B: number, v: ArrayLike<number>, k: number, s: number
  * Two premultiplied colors, `n` numbers each read from `x` at `i` and `y` at `j`, into `out` as
  * `[L, C, h, w]` each, `y`'s hue the short way round from `x`'s. Four numbers are OKLab's
  * `[w·L, w·a, w·b, w]`; five are ink's `[w·L, w·a, w·b, w·C, w]`, whose chroma is their own. A
- * color with no coverage takes the other end's. A motion can start with negative coverage after
- * an overshoot, where its signed coverage still carries its premultiplied color.
+ * color with no coverage takes the other end's. A `signed` pair, as a motion's is, can start with
+ * negative coverage after an overshoot, which still carries its premultiplied color.
  */
 export function lchPair(
   x: ArrayLike<number>,
@@ -54,12 +54,12 @@ export function lchPair(
   out: Float64Array,
   xn = 4,
   yn = 4,
-  space: 'fold' | 'motion' = 'fold',
+  signed = false,
 ): void {
   const xw = x[i + xn - 1] ?? 0;
   const yw = y[j + yn - 1] ?? 0;
-  const ownsX = space === 'motion' ? xw !== 0 : xw > 0;
-  const ownsY = space === 'motion' ? yw !== 0 : yw > 0;
+  const ownsX = signed ? xw !== 0 : xw > 0;
+  const ownsY = signed ? yw !== 0 : yw > 0;
   const ys = ownsY ? 1 / yw : 0;
   const yL = (y[j] ?? 0) * ys;
   const yA = (y[j + 1] ?? 0) * ys;
@@ -68,8 +68,8 @@ export function lchPair(
   const xL = ownsX ? (x[i] ?? 0) * xs : yL;
   const xA = ownsX ? (x[i + 1] ?? 0) * xs : yA;
   const xB = ownsX ? (x[i + 2] ?? 0) * xs : yB;
-  const yc = chroma(yA, yB, y, j + 3, ys, space === 'fold' ? yn : 4);
-  const xc = ownsX ? chroma(xA, xB, x, i + 3, xs, space === 'fold' ? xn : 4) : yc;
+  const yc = chroma(yA, yB, y, j + 3, ys, yn);
+  const xc = ownsX ? chroma(xA, xB, x, i + 3, xs, xn) : yc;
   const toL = ownsY ? yL : xL;
   const toA = ownsY ? yA : xA;
   const toB = ownsY ? yB : xB;
@@ -86,18 +86,59 @@ export function lchPair(
 }
 
 const scratch = new Loans(() => ({
-  pair: new Float64Array(8),
-  rates: new Float64Array(4),
-  rest: new Float64Array(4),
-  xs: new Float64Array(4),
-  vs: new Float64Array(4),
+  pair: new Float64Array(10),
+  rates: new Float64Array(5),
+  rest: new Float64Array(5),
+  xs: new Float64Array(5),
+  vs: new Float64Array(5),
 }));
 
+/**
+ * A motion's two ends into `out` on `width` axes each: `[L, r, h, w]`, `r` the length of `(a, b)`,
+ * and for ink's five numbers the chroma it holds after them. Hues that blended shorten `(a, b)` but
+ * not the chroma shown, so the two travel apart. An `(a, b)` that canceled takes the other end's hue.
+ */
+function motionPair(
+  width: number,
+  x0: ArrayLike<number>,
+  x: number,
+  to: ArrayLike<number>,
+  g: number,
+  out: Float64Array,
+): void {
+  lchPair(x0, x, to, g, out, width, width, true);
+  if (width === 4) return;
+  const xw = out[3] as number;
+  const L = out[4] as number;
+  const h = out[6] as number;
+  const yw = out[7] as number;
+  const from = xw !== 0;
+  const by = from ? 1 / xw : yw !== 0 ? 1 / yw : 0;
+  const v = from ? x0 : to;
+  const i = from ? x : g;
+  out[1] = radius(v, i, by);
+  out[4] = (v[i + 3] as number) * by;
+  out[5] = L;
+  out[6] = yw !== 0 ? radius(to, g, 1 / yw) : (out[1] as number);
+  out[7] = h;
+  out[8] = yw;
+  out[9] = yw !== 0 ? (to[g + 3] as number) / yw : (out[4] as number);
+}
+
+/** The length of the `(a, b)` after `i` in `v`, its coverage divided out by `s`. */
+function radius(v: ArrayLike<number>, i: number, s: number): number {
+  const a = (v[i + 1] as number) * s;
+  const b = (v[i + 2] as number) * s;
+  return Math.sqrt(a * a + b * b);
+}
+
 /** Set the starting direction without letting a nearly gray start borrow the target hue. */
-function startHue(pair: Float64Array, hue: number): void {
-  shortWay(hue, GRAY, pair[6] as number, pair[5] as number);
+function startHue(pair: Float64Array, hue: number, width: number): void {
+  const r = pair[width + 1] as number;
+  const C = width === 4 ? r : r < CANCEL ? 0 : (pair[width + 4] as number);
+  shortWay(hue, GRAY, pair[width + 2] as number, C);
   pair[2] = hue;
-  pair[6] = hue + (HUES[1] as number);
+  pair[width + 2] = hue + (HUES[1] as number);
 }
 
 /** Convert a premultiplied velocity to polar rates, preserving the direction at launch. */
@@ -120,12 +161,10 @@ function startRates(
     const b = (v0[v + 2] as number) / dw;
     pair[0] = (v0[v] as number) / dw;
     pair[1] = Math.hypot(a, b);
-    if (pair[1] > 0) startHue(pair, Math.atan2(b, a));
-    if (pair[7] === 0) {
-      pair[4] = pair[0] as number;
-      pair[5] = pair[1] as number;
-      pair[6] = pair[2] as number;
-    }
+    if (width === 5) pair[4] = (v0[v + 3] as number) / dw;
+    if (pair[1] > 0) startHue(pair, Math.atan2(b, a), width);
+    if (pair[width + 3] === 0)
+      for (let i = 0; i < width; i++) if (i !== 3) pair[width + i] = pair[i] as number;
   }
   if (w === 0) return;
   const a = (x0[x + 1] as number) / w;
@@ -135,14 +174,16 @@ function startRates(
   const chroma = Math.hypot(a, b);
   rates[0] = ((v0[v] as number) - dw * (pair[0] as number)) / w;
   pair[1] = chroma;
-  if (chroma > 0) {
-    startHue(pair, Math.atan2(b, a));
+  if (width === 5) rates[4] = ((v0[v + 3] as number) - dw * (pair[4] as number)) / w;
+  // What is left of five numbers' `(a, b)` once it canceled is roundoff, with no direction to keep.
+  if (width === 5 ? chroma >= CANCEL : chroma > 0) {
+    startHue(pair, Math.atan2(b, a), width);
     const cos = a / chroma;
     const sin = b / chroma;
     rates[1] = da * cos + db * sin;
     rates[2] = (db * cos - da * sin) / chroma;
   } else if (da !== 0 || db !== 0) {
-    startHue(pair, Math.atan2(db, da));
+    startHue(pair, Math.atan2(db, da), width);
     rates[1] = Math.hypot(da, db);
   }
 }
@@ -159,20 +200,22 @@ function releaseHue(
   value: number[],
   velocity: number[],
 ): number[] {
-  const pair = new Float64Array(8);
-  const rates = new Float64Array(4);
-  lchPair(value, 0, value, 0, pair, width, width, 'motion');
+  const pair = new Float64Array(2 * width);
+  const rates = new Float64Array(width);
+  motionPair(width, value, 0, value, 0, pair);
   startRates(pair, rates, value, 0, velocity, 0, width);
   const kept = velocityFor(law, Array.from(rates));
   if (kept.every((rate, i) => rate === rates[i])) return velocity;
-  const [dL, dC, dh, dw] = kept as [number, number, number, number];
+  const [dL, dC, dh, dw, dHeld = 0] = kept as [number, number, number, number, number?];
   const [L, C, h, w] = Array.from(pair.subarray(0, 4)) as [number, number, number, number];
   const a = Math.cos(h);
   const b = Math.sin(h);
   const dA = (dC * a - C * dh * b) * w + C * a * dw;
   const dB = (dC * b + C * dh * a) * w + C * b * dw;
   const light = dL * w + L * dw;
-  return width === 4 ? [light, dA, dB, dw] : [light, dA, dB, dC * w + C * dw, dw];
+  return width === 4
+    ? [light, dA, dB, dw]
+    : [light, dA, dB, dHeld * w + (pair[4] as number) * dw, dw];
 }
 
 /** Hue motion on the compact OKLab and packed ink forms, respectively. */
@@ -181,13 +224,13 @@ export const closedInk: ClosedIn = (...args) => solveLch(5, ...args);
 
 /**
  * `closed` for a stretch of a color traveling round the hue, as `ink` does: its ends and velocity,
- * premultiplied OKLab as the patch keeps them, moved into `[L, C, h, w]`, solved there axis by
- * axis, and the position and
- * velocity moved back into `xo` and `vo`. A tween that has made no progress stands at its start's
- * own numbers, whatever hue a gray start borrows once it moves. A spring heads round the hue the short way from where
+ * premultiplied OKLab as the patch keeps them, moved into `[L, C, h, w]`, with the chroma an ink pose
+ * holds as a fifth axis, solved there axis by axis, and the position and velocity moved back into
+ * `xo` and `vo`. A tween that has made no progress stands at its start's own numbers, whatever hue
+ * a gray start borrows once it moves. A spring heads round the hue the short way from where
  * the stretch starts, so a retarget bends the path rather than restarting it, and one that
- * overshoots its target overshoots in hue too. A glide comes to rest `v·τ` along each of the four,
- * so it coasts round the hue rather than off along a tangent.
+ * overshoots its target overshoots in hue too. A glide comes to rest `v·τ` along each
+ * axis, so it coasts round the hue rather than off along a tangent.
  */
 function solveLch(
   width: number,
@@ -210,13 +253,13 @@ function solveLch(
   // An easing can probe another hue-space motion before this stretch has read its ends.
   const { pair: p, rates, rest, xs, vs } = scratch.take();
   try {
-    lchPair(x0, x, to, g, p, width, width, 'motion');
+    motionPair(width, x0, x, to, g, p);
     if (law[0] !== EASED) startRates(p, rates, x0, x, v0, v, width);
     let goal: Float64Array = p;
-    let o = 4;
+    let o = width;
     if (law[0] === COAST) {
       const tau = law[2] as number;
-      for (let i = 0; i < 4; i++) rest[i] = (p[i] as number) + (rates[i] as number) * tau;
+      for (let i = 0; i < width; i++) rest[i] = (p[i] as number) + (rates[i] as number) * tau;
       goal = rest;
       o = 0;
     }
@@ -224,7 +267,7 @@ function solveLch(
     const landed = closed(
       law,
       ease,
-      4,
+      width,
       at,
       ms,
       p,
@@ -242,7 +285,7 @@ function solveLch(
       measure,
     );
     const still = drift ? law[1] !== 0 && rates.every((rate) => rate === 0) : landed;
-    if (measure === undefined && still && o === 4) {
+    if (measure === undefined && still && o === width) {
       for (let i = 0; i < width; i++) {
         xo[i] = to[g + i] as number;
         vo[i] = 0;
@@ -270,10 +313,11 @@ function solveLch(
     vo[2] = (rC * sin + nC * rh * cos) * nw + b * rw;
     vo[width - 1] = rw;
     if (width === 5) {
-      // Past gray the way turns to the opposite hue, at a chroma still above 0.
-      const sign = nC < 0 ? -1 : 1;
-      xo[3] = sign * nC * nw;
-      vo[3] = sign * (rC * nw + nC * rw);
+      // Past gray the way turns to the opposite hue, which the chroma shown there does not go below 0 for.
+      const held = xs[4] as number;
+      const sign = held < 0 ? -1 : 1;
+      xo[3] = sign * held * nw;
+      vo[3] = sign * ((vs[4] as number) * nw + held * rw);
     }
     if (law[0] === EASED && left(ease as Curve, progress(t, at, ms)) === 1)
       for (let i = 0; i < width; i++) xo[i] = x0[x + i] as number;

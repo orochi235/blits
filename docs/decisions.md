@@ -656,6 +656,10 @@ DevTools extension's are in their READMEs.
 
 ## Color
 
+- **A motion on a packed `ink()` moves its hue vector and its chroma apart** (2026-12-28, the scour ruling, `core.color.color`
+  D26). Hues that blend shorten `(a, b)` but not the chroma shown, so a pose holds both, and solving one radius for the two
+  dulled a blended color on the first frame. Stretching `(a, b)` to the chroma at release would change the pose's say in the
+  hue before it moves, so five numbers solve on five axes.
 - **Laying several poses rounds once** (2026-12-21, the agent's call, scour `site.src.live.examples.number-rules` D23):
   `layHex(poses, under)` keeps linear light between poses, clipped to sRGB after each as `OVER_WGSL` clips, and `toHex`
   keeps its one pose and its hex `under`. A `toHex` over a `toHex` rounds between the two.

@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A motion on a `vec` with an `ink()` member keeps the chroma of a pose that blended two hues. A tween, spring or glide from one dropped to a
+  duller color on its first frame. The chroma now moves on its own axis, with its own speed.
+
 - An ease or a spring that runs past gray on `ink()` holds a chroma above 0. It held one below 0, which took color away from the other
   voices.
 
