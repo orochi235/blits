@@ -55,7 +55,7 @@ beforeEach(() => {
     at = useComposition(first);
     return createElement(DiagramTabs, {
       comp: at.comp,
-      opened: at.opened,
+      opening: at.opening,
       faulted: new Set<string>(),
       player,
       selected: null,
@@ -118,4 +118,38 @@ it('keeps where nodes were dragged to the composition they were dragged in, acro
 
   act(() => at.history.undo());
   expect(placed()).toEqual({ x: 40, y: 50 });
+});
+
+it("finds an opening's layout on a redo into it, and past an opening of what was showing", () => {
+  const drag = (x: number) => act(() => props().onMove?.([{ id: 'voice:flash', x, y: 5 }]));
+  tab('Both');
+  act(() => host.querySelector<HTMLElement>('[role="switch"], input[type="checkbox"]')?.click());
+  drag(10);
+  act(() => at.open(second));
+  drag(20);
+  act(() => at.history.undo());
+  expect(placed()).toEqual({ x: 10, y: 5 });
+  act(() => at.history.redo());
+  expect(placed()).toEqual({ x: 20, y: 5 });
+
+  // No step of its own, so an undo and a redo come back to the opening before it.
+  act(() => at.open(second));
+  expect(placed()).toBeUndefined();
+  act(() => at.history.undo());
+  expect(placed()).toEqual({ x: 10, y: 5 });
+  act(() => at.history.redo());
+  expect(placed()).toEqual({ x: 20, y: 5 });
+});
+
+it('keeps one opening object through edits, and makes one for each open', () => {
+  const start = at.opening;
+  act(() => at.set({ ...at.comp, length: 3000 }));
+  expect(at.opening).toBe(start);
+  act(() => at.open(second));
+  const next = at.opening;
+  expect(next).not.toBe(start);
+  act(() => at.open(second));
+  expect(at.opening).not.toBe(next);
+  act(() => at.history.undo());
+  expect(at.opening).toBe(start);
 });

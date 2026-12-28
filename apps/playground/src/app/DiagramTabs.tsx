@@ -7,13 +7,14 @@ import { DeskPanel } from './DeskPanel';
 import s from './DiagramTabs.module.css';
 import { FlowPanel } from './FlowPanel';
 import { TimingPanel } from './TimingPanel';
+import type { Opening } from './useComposition';
 
 type DiagramTab = 'flow' | 'timing' | 'both' | 'desk';
 
 export interface DiagramTabsProps {
   comp: Composition;
-  /** `useComposition`'s `opened`: what the diagrams keep starts over with it, since another composition may use the same ids. */
-  opened: number;
+  /** `useComposition`'s `opening`: what the diagrams keep starts over with it, since another composition may use the same ids. */
+  opening: Opening;
   accent?: string;
   /** Ids of voices and groups that failed to compile. */
   faulted: ReadonlySet<string>;
@@ -29,7 +30,7 @@ const NONE: Positions = new Map();
 /** The composition drawn four ways, beside the stage: Flow, Timing, Both, and Desk. */
 export function DiagramTabs({
   comp,
-  opened,
+  opening,
   accent,
   faulted,
   player,
@@ -38,12 +39,18 @@ export function DiagramTabs({
   onComp,
 }: DiagramTabsProps) {
   const [tab, setTab] = useState<DiagramTab>('flow');
-  // By opening, so an undo back across one finds the nodes where they were dragged in it.
-  const [dragged, setDragged] = useState<ReadonlyMap<number, Positions>>(new Map());
+  const opened = opening.id;
+  // By opening, so an undo back across one finds the nodes where they were dragged in it, for as long as the
+  // undo history holds the opening. Each move wraps the one map again, to draw it.
+  const [{ dragged }, setDragged] = useState(() => ({
+    dragged: new WeakMap<Opening, Positions>(),
+  }));
   const place = useCallback(
-    (moved: (was: Positions) => Positions) =>
-      setDragged((was) => new Map(was).set(opened, moved(was.get(opened) ?? NONE))),
-    [opened],
+    (moved: (was: Positions) => Positions) => {
+      dragged.set(opening, moved(dragged.get(opening) ?? NONE));
+      setDragged({ dragged });
+    },
+    [dragged, opening],
   );
   const shared = { comp, faulted, selected, onVoice };
   return (
@@ -67,7 +74,7 @@ export function DiagramTabs({
             opened={opened}
             player={player}
             onComp={onComp}
-            positions={dragged.get(opened) ?? NONE}
+            positions={dragged.get(opening) ?? NONE}
             onPlace={place}
           />
         </TabPanel>

@@ -64,10 +64,18 @@ interface Refusal {
   why: string;
 }
 
-/** The composition showing, and which opening it came from: an edit keeps the opening's number. */
+/**
+ * One opening of a composition, the same object for as long as an undo step can return to it, so what a
+ * view keeps by it, in a `WeakMap`, goes with the last step that could.
+ */
+export interface Opening {
+  readonly id: number;
+}
+
+/** The composition showing, and which opening it came from: an edit keeps the opening. */
 interface Opened {
   comp: Composition;
-  opening: number;
+  opening: Opening;
 }
 
 /**
@@ -76,21 +84,21 @@ interface Opened {
  * thing asked to open did not, and null once anything else is asked for.
  */
 function createCompositionEdits(
-  comp: Composition,
+  start: Opened,
   emit: (x: Opened) => void,
   onRefusal: (r: Refusal | null) => void,
 ) {
-  const edits = createEdits<Opened>({ comp, opening: 0 }, emit, {
+  const edits = createEdits<Opened>(start, emit, {
     same: (a, b) => a.opening === b.opening && sameJson(a.comp, b.comp),
   });
   const bursts = createBursts(edits);
-  let openings = 0;
+  let openings = start.opening.id;
   let requests = 0;
   const show = openAsEdit({
     settle: bursts.settle,
     set(c) {
       const now = edits.now();
-      const opening = ++openings;
+      const opening = { id: ++openings };
       // Opening what is already showing changes nothing to undo, but still starts its views over.
       if (sameJson(c, now.comp)) edits.replace({ comp: now.comp, opening });
       else bursts.set({ comp: c, opening });
@@ -120,10 +128,11 @@ function createCompositionEdits(
 }
 
 export function useComposition(initial: Composition) {
-  const [{ comp, opening }, show] = useState<Opened>(() => ({ comp: kept(initial), opening: 0 }));
+  const [now, show] = useState<Opened>(() => ({ comp: kept(initial), opening: { id: 0 } }));
+  const { comp, opening } = now;
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [{ set, open, requestFile, refuseLink, bursts, source }] = useState(() =>
-    createCompositionEdits(comp, show, setRefusal),
+    createCompositionEdits(now, show, setRefusal),
   );
   useEffect(() => bursts.listen(), [bursts]);
   // A shared link opens as an edit, so undo brings back the work it replaced, and leaves the
@@ -160,7 +169,9 @@ export function useComposition(initial: Composition) {
      * Which `open` of a link, a file or a preset `comp` came from, for views kept beside one (the
      * score's folds) to start over by. Undo and redo across an opening change it too.
      */
-    opened: opening,
+    opened: opening.id,
+    /** The opening `opened` numbers, for what a view keeps for each and finds again on an undo back to it. */
+    opening,
     /** For the controls that pass through values on the way to one, or commit a burst of them. */
     drafts: bursts satisfies Drafts,
     /** For `useTrialHistory`: the lab's Undo and Redo step it. */

@@ -37,7 +37,7 @@ import { selectLink, VoiceColumn } from './VoiceColumn';
 const NOTICE_MS = 3000;
 
 export function App() {
-  const { comp, set, open, requestFile, opened, drafts, history, share, refused } =
+  const { comp, set, open, requestFile, opened, opening, drafts, history, share, refused } =
     useComposition(DEFAULT);
   const compRef = useRef(comp);
   compRef.current = comp;
@@ -267,7 +267,7 @@ export function App() {
           diagrams={
             <DiagramTabs
               comp={comp}
-              opened={opened}
+              opening={opening}
               accent={accent}
               faulted={faulted}
               player={player}
