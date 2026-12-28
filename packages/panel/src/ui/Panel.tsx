@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { Command, HoldInfo, MixInfo, Source } from '../protocol.js';
 import { Samples } from '../store.js';
-import { ask, disarm, follow, heard, leave } from './arm.js';
+import { ask, disarm, follow, heard, leave, unarmed } from './arm.js';
 import { Clock, GridSelect, RateSelect, steppable, useScrub } from './Clock.js';
 import { Plots } from './Plots.js';
 import { usePlace } from './place.js';
@@ -97,13 +97,27 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     const later = () => {
       if (queued === 0) queued = requestAnimationFrame(draw);
     };
-    // A new source starts from nothing: what the last one sent, its samples above all, is not its.
-    samples.current.reset();
-    dispatch({ kind: 'forget' });
-    observe(initial.hold);
     let mix: number | null = null;
     let subject: number | null = null;
-    const unfollow = follow(source, (arm) => dispatch({ kind: 'arm', arm }));
+    let armNow = unarmed;
+    const unfollow = follow(source, (arm) => {
+      armNow = arm;
+      dispatch({ kind: 'arm', arm });
+    });
+    /**
+     * Starts from nothing, as for a new source: what the last page sent, its samples above all, is not
+     * this one's, though both number their mixes alike.
+     */
+    const anew = () => {
+      hold = null;
+      frontier = initial.frontier;
+      mix = null;
+      subject = null;
+      samples.current.reset();
+      dispatch({ kind: 'forget', arm: armNow });
+      observe(initial.hold);
+    };
+    anew();
     const off = source.subscribe((e) => {
       if (e.kind === 'picked') {
         // The samples of another pick are not this one's, whether or not a reset follows.
@@ -132,9 +146,9 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         if (observe(hold)) dispatch({ kind: 'hold', hold, frontier });
         later();
       } else if (e.kind === 'renewed') {
-        // A seek still unanswered may have been lost with the connection.
-        observe(initial.hold);
+        // The page may be another now, and a seek still unanswered may have been lost with the connection.
         heard(source, e);
+        anew();
       } else {
         if (e.kind === 'arming') heard(source, e);
         dispatch(e);

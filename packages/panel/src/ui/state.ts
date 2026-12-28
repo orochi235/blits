@@ -36,13 +36,13 @@ export const initial: State = {
   drawn: 0,
 };
 
-/** `forget`: what came from a source the panel no longer shows. */
+/** `forget`: all that came from a page the panel no longer shows. `arm` is the source's own, which is kept. */
 export type Action =
   | Exclude<Event, { kind: 'hold' }>
   | { kind: 'hold'; hold: HoldInfo; frontier: number }
   | { kind: 'arm'; arm: Arm }
   | { kind: 'drawn' }
-  | { kind: 'forget' };
+  | { kind: 'forget'; arm: Arm };
 
 export function reduce(s: State, a: Action): State {
   switch (a.kind) {
@@ -85,7 +85,7 @@ export function reduce(s: State, a: Action): State {
     case 'drawn':
       return { ...s, drawn: s.drawn + 1 };
     case 'forget':
-      return { ...initial, drawn: s.drawn + 1 };
+      return { ...initial, arm: a.arm, drawn: s.drawn + 1 };
     default:
       // An agent newer than this panel may send kinds it does not know.
       return s;

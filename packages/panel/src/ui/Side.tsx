@@ -1,4 +1,5 @@
 import { type PointerEvent, useCallback, useEffect, useRef } from 'react';
+import { throwLater } from '../deliver.js';
 import type { Command, Source, SubjectInfo, VoiceInfo } from '../protocol.js';
 import type { State } from './state.js';
 
@@ -20,14 +21,23 @@ export function useOutline(
       const active = hovers.current;
       if (active.size === 0) return;
       const shown = [...active.keys()].at(-1);
-      for (const [pointer, id] of [...active]) if (gone(pointer, id)) active.delete(pointer);
-      if (active.has(shown as number)) return;
-      source.send({ kind: 'outline', subject: [...active.values()].at(-1) ?? null, viewer });
+      const left = [...active].filter(([pointer, id]) => !gone(pointer, id));
+      // First, so that one that could not be sent is tried again.
+      if (left.at(-1)?.[0] !== shown)
+        source.send({ kind: 'outline', subject: left.at(-1)?.[1] ?? null, viewer });
+      hovers.current = new Map(left);
     },
     [source, viewer],
   );
-  // A row removed from under a pointer sends no leave.
-  useEffect(() => drop((_, id) => !listed.some((x) => x.id === id)));
+  // A row removed from under a pointer sends no leave. Thrown from an effect, an error would take the
+  // panel down, and a renewal that could not reach the page empties the list with the wire still down.
+  useEffect(() => {
+    try {
+      drop((_, id) => !listed.some((x) => x.id === id));
+    } catch (error) {
+      throwLater(error);
+    }
+  });
   useEffect(() => () => drop(() => true), [drop]);
   return (pointer, id) => {
     if (id === null) return drop((p) => p === pointer);

@@ -433,3 +433,43 @@ it('shows nothing asked for where the source throws as it is sent', async () => 
     window.removeEventListener('error', caught);
   }
 });
+
+it('keeps nothing of the page before a renewal, answered or not', async () => {
+  const { source, emit } = slow();
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(Panel, { source, docked: true })));
+  // An agent too old to send `frontier`, whose next page numbers its mix alike.
+  const page = (now: number) => {
+    emit({
+      kind: 'mixes',
+      mixes: [{ id: 1, name: 'show', release: '', channels: [], history: null }],
+    });
+    emit({ kind: 'picked', mix: 1, subject: null });
+    emit({ kind: 'hold', hold: { state: 'held', rate: 0, now, reach: 0 } });
+  };
+  try {
+    await act(async () => {
+      page(60_000);
+      await frame();
+    });
+    const scrub = host.querySelector('.bp-scrub') as HTMLInputElement;
+    const picker = host.querySelector('select[aria-label="mix"]') as HTMLSelectElement;
+    const hold = host.querySelector('.bp-bar button') as HTMLButtonElement;
+    expect([scrub.max, scrub.disabled, picker.value]).toEqual(['60000', false, '1']);
+    await act(async () => {
+      emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 61_000, reach: 0 } });
+      emit({ kind: 'renewed' });
+      await frame();
+    });
+    expect([picker.value, picker.options.length]).toEqual(['', 1]);
+    expect([scrub.disabled, hold.disabled]).toEqual([true, true]);
+    await act(async () => {
+      page(2000);
+      await frame();
+    });
+    expect([scrub.max, scrub.disabled]).toEqual(['2000', false]);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

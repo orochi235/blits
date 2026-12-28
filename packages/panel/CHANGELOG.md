@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- Refreshing a `wireSource` empties the panel until the page answers. It kept the last page's mixes, plots and clock controls, and a page
+  whose mix had the same id could be offered the scrub range of the one before.
 - A seek or a press of the pick button that the source throws on, as a `Wire` over a socket still connecting does, leaves the scrub bar and the
   button as they were. Both showed what was asked for until the connection was renewed.
 - The window is no higher than the page an on-screen keyboard leaves showing, so its lists scroll to their ends above it.
