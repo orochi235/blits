@@ -15,9 +15,12 @@ section here.
 
 ### Fixed
 
+- Under pinch zoom, panning reaches all of a window opened from a pill near the page's edge. The window moved with the view, showing the
+  same half of itself.
 - A page that moves the panel's host to another place in one step leaves the panel over everything else. It fell out of the top layer
   until the next scroll or resize.
-- A pinch that starts on the pill or the window's top bar, or on a control in either, zooms the page.
+- A pinch that starts on the pill or the window's top bar, or on a button in either, zooms the page. Chromium itself zooms
+  from no slider, so there a pinch on the scrub bar still does not.
 - Collapsing the window, or docking it, after its corner was dragged to resize it gives the pill, or the docked panel, its own size. It
   kept the window's. Opened again, the window has the size it was left at.
 - The mix list names a grid under 10 ms, and a rate under 0.1 a second, to two digits: `grid 8.3 ms · 120/s`. A grid under

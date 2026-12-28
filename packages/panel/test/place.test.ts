@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Source } from '../src/protocol.js';
 import { Panel } from '../src/ui/Panel.js';
-import { onScreen } from '../src/ui/place.js';
+import { onScreen, shownAt } from '../src/ui/place.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -53,6 +53,13 @@ describe('where the floating panel sits', () => {
     const zoomed = { x: 500, y: 200, w: 300, h: 200 };
     expect(onScreen(16, 16, { w: 120, h: 40 }, zoomed)).toEqual({ x: 500, y: 200 });
     expect(onScreen(400, 100, { w: 640, h: 420 }, zoomed)).toEqual({ x: 400, y: 100 });
+  });
+
+  it('stays still as a zoomed-in reader pans across a window that opened past the edge', () => {
+    const layout = { w: 400, h: 800 };
+    const at = (x: number) =>
+      shownAt(200, 16, { w: 400, h: 420 }, layout, { x, y: 0, w: 200, h: 400 });
+    expect([0, 100, 200].map((x) => at(x).x)).toEqual([0, 0, 0]);
   });
 
   it('moves back on screen when the viewport narrows under it', async () => {
