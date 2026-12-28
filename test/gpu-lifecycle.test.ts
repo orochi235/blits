@@ -516,3 +516,43 @@ it('forgets first stretches cached before mirror construction threw', async () =
   expect(calls).toBe(2);
   m.close();
 });
+
+it.each(['stagger', 'silence'])(
+  'initializes a GPU motion when a subject first reads after %s',
+  async (when) => {
+    const fake = fakeDevice();
+    const m = mix<{ x: number }, { x: number }>(K, { engine: gpu(fake) });
+    const side = gpuOf(m);
+    const a = { x: 0 };
+    const b = { x: 10 };
+    const starts: number[] = [];
+    const patch = spring<{ x: number }, { x: number }>('x', {
+      from: (subject) => {
+        starts.push(subject.x);
+        return subject.x;
+      },
+      to: 100,
+    });
+    side.subjects([a, b], () => ({}));
+    m.sync(0);
+    const voice = m.cue({
+      patch,
+      subjects: [a, b],
+      ...(when === 'stagger'
+        ? { stagger: (subject: { x: number }) => (subject === b ? 300 : 0) }
+        : { weight: (subject: { x: number }) => (subject === b && b.x === 10 ? 0 : 1) }),
+    });
+    side.channel('x');
+    await side.ready;
+    expect(side.channel('x')).not.toBeNull();
+    expect(starts).toEqual([0]);
+    b.x = 40;
+    m.sync(300);
+    expect(side.channel('x')).not.toBeNull();
+    expect(starts).toEqual([0, 40]);
+    voice.seek(0);
+    side.channel('x');
+    expect(starts).toEqual([0, 40]);
+    m.close();
+  },
+);

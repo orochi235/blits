@@ -93,6 +93,7 @@ export class Mirrors {
     list: readonly I[],
     delays: Float64Array | null,
     reach: Uint32Array | null = null,
+    readable?: (row: number) => boolean,
   ): Mirror<I> {
     if (list !== this.list) {
       this.clear();
@@ -115,7 +116,7 @@ export class Mirrors {
       }
       sides.add(this);
       // Only a successful construction takes the watch from the previous mirror.
-      m = new Mirror(p.motions, list, packed, delays, reach);
+      m = new Mirror(p.motions, list, packed, delays, reach, readable);
       for (const [v, other] of this.by)
         if (other.motions === p.motions) {
           if (v !== voice && this.asked.has(v)) warnOnce(p.motions, SHARED, 'shared motions');

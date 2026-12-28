@@ -6,6 +6,7 @@ import { warnOnce } from '../warn.js';
 import { Anchors, SECOND_TIME } from './anchors.js';
 import { Numbering } from './numbering.js';
 import { putRun, rangesOf, runWidth, spliced } from './run-row.js';
+import { reaches } from './unread.js';
 
 /** The warning where two voices fold one motion patch, each taking its one watch from the other. */
 export const SHARED =
@@ -13,6 +14,29 @@ export const SHARED =
 
 const PENDING = RunFlag.PENDING;
 const OLDER = RunFlag.OLDER;
+
+export interface MotionRead {
+  readonly holds?: boolean;
+  readonly first?: boolean;
+  readonly unread?: (row: number) => boolean;
+  readonly delayAnchor?: number;
+}
+
+/** The time a row shows, NaN while hidden, and 0 for a held first frame. */
+export function timeAt(
+  t: number,
+  delays: Float64Array | null,
+  row: number,
+  read: MotionRead,
+): number {
+  if (read.first) return 0;
+  if (delays === null) return t;
+  const x = t - (delays[row] as number);
+  return x >= 0 || Number.isNaN(x) ? x : read.holds ? 0 : Number.NaN;
+}
+
+export const readableAt = (at: number, row: number, read: MotionRead): boolean =>
+  !Number.isNaN(at) && !read.unread?.(row);
 
 /**
  * A motion voice's runs as the GPU reads them: each registered subject's run, in registration
@@ -34,6 +58,7 @@ export class Mirror<I> {
   /** Subject numbers whose run or pending changes moved, or that were given up, since the last `prepare`. */
   private readonly touched = new Set<number>();
   private readonly firsts = new Set<number>();
+  private readonly waiting = new Set<number>();
   /** Subject numbers with a change still to come or an earlier stretch kept, met every frame. */
   private due = new Set<number>();
   /** Rows written since the last `take`. */
@@ -63,9 +88,10 @@ export class Mirror<I> {
     /** Each registered subject's delay, in registration order; null where the voice does not stagger. */
     readonly delays: Float64Array | null = null,
     readonly reach: Uint32Array | null = null,
+    readable?: (row: number) => boolean,
   ) {
     this.vals = packed;
-    this.numbering = this.number();
+    this.numbering = this.number(readable);
     this.watch();
   }
 
@@ -76,9 +102,9 @@ export class Mirror<I> {
   }
 
   /** Matches every registered subject to its number, and sets every row to be written. */
-  private number(): Numbering<I> {
+  private number(readable?: (row: number) => boolean): Numbering<I> {
     const m = this.motions;
-    const numbering = new Numbering(m, this.list, this.reach);
+    const numbering = new Numbering(m, this.list, this.reach, readable);
     this.numbering = numbering;
     this.due = new Set();
     for (const s of numbering.slots)
@@ -87,6 +113,7 @@ export class Mirror<I> {
     this.rows = new Float32Array(this.list.length * this.stride);
     this.touched.clear();
     this.firsts.clear();
+    this.waiting.clear();
     this.rewrite = true;
     this.all = true;
     return numbering;
@@ -144,6 +171,7 @@ export class Mirror<I> {
   dirtyRows(): number[] {
     if (this.all) return Array.from(this.list, (_, i) => i);
     const rows = new Set(this.dirty);
+    for (const row of this.waiting) rows.add(row);
     if (this.moved !== null)
       for (let row = this.moved[0]; row < this.moved[1]; row++) rows.add(row);
     for (const s of this.touched) this.numbering.inspect(s, rows);
@@ -160,18 +188,10 @@ export class Mirror<I> {
    * commits at 0 where `holds`, as a sample of a voice holding its first frame does. A row
    * `unread` says the CPU would not sample this frame, unreached or silent, commits nothing.
    */
-  prepare(
-    t: number,
-    horizon: number,
-    opts: {
-      holds?: boolean;
-      first?: boolean;
-      unread?: (row: number) => boolean;
-      delayAnchor?: number;
-    } = {},
-  ): void {
-    const { holds = false, first = false, unread, delayAnchor = 0 } = opts;
-    const atRow = (row: number) => (first ? 0 : this.at(row, t, holds));
+  prepare(t: number, horizon: number, opts: MotionRead = {}): void {
+    const { delayAnchor = 0 } = opts;
+    const atRow = (row: number) => timeAt(t, this.delays, row, opts);
+    const readable = (row: number) => readableAt(atRow(row), row, opts);
     const anchored = t - delayAnchor;
     if (this.delayAnchor !== delayAnchor) {
       this.delayAnchor = delayAnchor;
@@ -182,7 +202,7 @@ export class Mirror<I> {
     try {
       if (m.listener !== this.listen) {
         warnOnce(m, SHARED, 'shared motions');
-        this.number();
+        this.number(readable);
         this.watch();
       } else this.recheck();
       const step = this.anchors.step(anchored, this.list.length);
@@ -195,6 +215,12 @@ export class Mirror<I> {
         this.moved = m === null ? step : [Math.min(m[0], step[0]), Math.max(m[1], step[1])];
       }
       if (this.rewrite) for (let row = 0; row < this.list.length; row++) this.firsts.add(row);
+      for (const row of this.waiting) {
+        if (!readable(row)) continue;
+        this.firsts.add(row);
+        this.dirty.add(row);
+        this.waiting.delete(row);
+      }
       const work = new Set(this.due);
       const was = reading.horizon;
       const live = !Number.isNaN(t) && reading.live;
@@ -211,7 +237,10 @@ export class Mirror<I> {
           }
           if (this.firsts.size > 0) {
             const row = this.firsts.values().next().value as number;
-            if ((this.numbering.slots[row] as number) < 0) this.numbering.unmetAt(row);
+            if ((this.numbering.slots[row] as number) < 0 && reaches(this.reach, row)) {
+              if (readable(row)) this.numbering.unmetAt(row);
+              else this.waiting.add(row);
+            }
             this.firsts.delete(row);
             continue;
           }
@@ -221,7 +250,7 @@ export class Mirror<I> {
           if (rows !== undefined && live) {
             for (const row of rows) {
               const at = atRow(row);
-              if (Number.isNaN(at) || unread?.(row)) continue;
+              if (!readableAt(at, row, opts)) continue;
               reading.horizon = horizon - (this.delays?.[row] ?? 0);
               if (!m.quiet(s, at)) {
                 m.advance(s, at);
@@ -259,14 +288,6 @@ export class Mirror<I> {
     }
   }
 
-  /** Row `row`'s time at voice time `t`; NaN before its start, or 0 there where `holds`. */
-  private at(row: number, t: number, holds: boolean): number {
-    const d = this.delays;
-    if (d === null) return t;
-    const x = t - (d[row] as number);
-    return x >= 0 || Number.isNaN(x) ? x : holds ? 0 : Number.NaN;
-  }
-
   /** The voice's numbers this frame, its time counted from each anchor, at offsets 0 and SECOND_TIME; a new array when it moved. */
   values(): Float32Array {
     return this.vals;
@@ -276,7 +297,7 @@ export class Mirror<I> {
     const m = this.motions;
     const s = this.numbering.slots[row] as number;
     if (s < 0) {
-      const u = this.numbering.unmetAt(row);
+      const u = this.numbering.initial(row);
       if (u !== undefined) this.put(row, u.run.flags, u.run.stretches[0] as Segment);
       return;
     }

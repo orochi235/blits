@@ -4,7 +4,7 @@ import { type Answers, delayAnchorOf, varies } from './answers.js';
 import { Col, ROW } from './columns.js';
 import type { Room } from './eligible.js';
 import { type Hosted, slotsOf } from './hosted.js';
-import type { Mirror } from './mirror.js';
+import { type Mirror, type MotionRead, readableAt, timeAt } from './mirror.js';
 import type { Mirrors } from './mirrors.js';
 import type { Reads } from './reads.js';
 import type { Entry, Placement, Regions } from './region.js';
@@ -118,7 +118,30 @@ export function prepare<I>(
     const u = v as Voice<I, unknown>;
     const answer = varies(u as Voice<unknown, unknown>) ? answers.of(u) : null;
     const delays = answer?.delays ?? null;
-    const m = all.of(v, packed.perSubject, packed.values, list, delays, answer?.reach ?? null);
+    const now = mix.sampled;
+    const unread = unreadOf(mix, u, answers, timings, reads.preciseOf(u), weighs[k] as Weighs);
+    const holds = v.holdsFirstAt(now);
+    const unstarted = v.unstarted(now);
+    const t =
+      delays === null ? elapsedOf(v, now) : unstarted && !holds ? Number.NaN : v.rawAt(now, 0);
+    const opts: MotionRead =
+      delays === null
+        ? { unread }
+        : {
+            holds,
+            first: unstarted && holds && !v.readsHeldClock,
+            unread,
+            delayAnchor: answer === null ? 0 : delayAnchorOf(answer, v.duration),
+          };
+    const m = all.of(
+      v,
+      packed.perSubject,
+      packed.values,
+      list,
+      delays,
+      answer?.reach ?? null,
+      (row) => readableAt(timeAt(t, delays, row, opts), row, opts),
+    );
     if (m.stride === 0) {
       empty.add(k);
       mirrors.push(undefined);
@@ -127,21 +150,7 @@ export function prepare<I>(
     mirrors.push(m as Mirror<unknown>);
     commit.push(() => {
       // A host reading only these buffers never samples. Commit only once the fold can run.
-      const now = mix.sampled;
-      const horizon = mix.horizonFor(v, 0, now);
-      const unread = unreadOf(mix, u, answers, timings, reads.preciseOf(u), weighs[k] as Weighs);
-      if (delays === null) m.prepare(elapsedOf(v, now), horizon, { unread });
-      else {
-        const holds = v.holdsFirstAt(now);
-        const t = v.unstarted(now) && !holds ? Number.NaN : v.rawAt(now, 0);
-        const delayAnchor = answer === null ? 0 : delayAnchorOf(answer, v.duration);
-        m.prepare(t, horizon, {
-          holds,
-          first: v.unstarted(now) && holds && !v.readsHeldClock,
-          unread,
-          delayAnchor,
-        });
-      }
+      m.prepare(t, mix.horizonFor(v, 0, now), opts);
       entries[k] = { owner: v, values: m.values() };
     });
     return { owner: v, values: packed.values };
