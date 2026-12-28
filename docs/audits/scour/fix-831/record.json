@@ -1,0 +1,338 @@
+{
+ "run": 831,
+ "areas": [
+  {
+   "area": "core.types.history",
+   "ledgerCommit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d02ef46619157d2d4f22bfba43f943d8bf338f16",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/types/history.ts",
+        "src/types/mix.ts",
+        "src/types/transport.ts",
+        "src/engine/history/paging.ts",
+        "src/engine/fold/catch-up.ts",
+        "src/engine/history/unpage.ts",
+        "packages/rapier/src/store.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/types/history.ts",
+        "src/engine/history/host-touches.ts",
+        "src/engine/history/unpage-voice.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts",
+        "src/engine/history/unpage.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/watch.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/types/history.ts",
+        "src/engine/mix/debug/watch.ts",
+        "src/engine/history/paging.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/watch.ts",
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/watch.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/watch.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/joined.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts",
+        "packages/panel/src/samples.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Numbered archive loads lose earlier snapshots (scour) — fixed 72c8a5f77",
+       "sha": "72c8a5f77"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Paged host touches omit their reserved voice ID in the contract (scour) — fixed 0d777af1a",
+       "sha": "0d777af1a"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Frame catch-up omits its transport history prerequisite (scour) — fixed c7128e481",
+       "sha": "c7128e481"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Projection docs omit prepared history hydration (scour) — fixed bc45d3031",
+       "sha": "bc45d3031"
+      },
+      {
+       "id": "D59",
+       "verdict": "not a defect",
+       "line": "[D59] Registry calls unsubscribed listeners during dispatch (scour) — not a defect (no longer applies). Commit 77fda519a checks membership before each callback.",
+       "sha": null
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Registry defaults share an archive across independent clocks (scour) — fixed ae156982c",
+       "sha": "ae156982c"
+      },
+      {
+       "id": "D58",
+       "verdict": "not a defect",
+       "line": "[D58] `sampledAt` misses taped grid changes (scour) — not a defect (no longer applies). Commit 7b167e98b uses the projected grid, and the existing regression passed.",
+       "sha": null
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] A dropped mix reports its former transport’s hold (scour) — fixed 04aaabaaa",
+       "sha": "04aaabaaa"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Watched bounds omit around balls before spatial indexing (scour) — fixed fcdf29427",
+       "sha": "fcdf29427"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Same-timestamp frames conflate transport joins (scour) — fixed 7c692e801",
+       "sha": "7c692e801"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Watched reads share the first read’s sample time (scour) — fixed c8157b029. Each watched read now reads the cached sample time.",
+       "sha": "c8157b029"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Older debugger entries lack required grid controls (scour) — fixed 550f44071",
+       "sha": "550f44071"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour831-core.types.history-b1",
+     "verify": {
+      "ok": true,
+      "files": 34,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.8474629,
+     "minutes": 8.710616666666667
+    },
+    {
+     "n": 2,
+     "on": "18235ef9e5fdc9888c26907552ea3296bc8e0a49",
+     "defects": [
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/clone.ts",
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "docs/decisions.md",
+        "src/engine/mix/debug/clone.ts",
+        "test/engine/mix/debug/tap.test.ts",
+        "test/engine/mix/debug/clone.test.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "test/engine/mix/debug/tap.test.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": true,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Watch delivery before a failed sync (scour) — fixed `4c2bfc00b`.",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Shared bytes in watched snapshots (scour) — fixed `4fbc8b630`. Verified with a throwaway test.",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "not a defect",
+       "line": "[D50] Symbol keys in watched snapshots (scour) — not a defect (no longer applies). The runtime already preserves them. Added typed array-property coverage in `a8361d767`.",
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Nullable callback fields in `Cloned` (scour) — fixed `b87e14cb8`.",
+       "sha": null
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] `SharedArrayBuffer` methods in `Cloned` (scour) — fixed `a8b5bcbf3`.",
+       "sha": null
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Native subclass members in `Cloned` (scour) — fixed `a8b5bcbf3`.",
+       "sha": null
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Engine frames within a held step (scour) — fixed `21bab9cb5`. Verified with a throwaway assertion.",
+       "sha": null
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Zero step before first sync (scour) — fixed `12eb58c4a`. The existing test already covers this case.",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour831-core.types.history-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 34,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.7168252,
+     "minutes": 5.6047
+    }
+   ]
+  }
+ ],
+ "commit": "d02ef46619157d2d4f22bfba43f943d8bf338f16",
+ "on": "main",
+ "started": "2026-12-28T18:19:30.082Z"
+}
