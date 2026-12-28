@@ -2,13 +2,12 @@
  "area": "core.gpu.timings",
  "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
  "files": [
-  "src/gpu/hosted.ts",
-  "src/gpu/lay.ts",
+  "src/gpu/facing.ts",
   "src/gpu/levels.ts",
-  "src/gpu/mirrors.ts",
   "src/gpu/origins.ts",
-  "src/gpu/prepare.ts",
-  "src/gpu/timings.ts"
+  "src/gpu/strays.ts",
+  "src/gpu/timings.ts",
+  "src/gpu/twins.ts"
  ],
  "occasions": [
   {
@@ -85,6 +84,66 @@
    "minutes": 3.6565666666666665,
    "at": "2026-12-09T02:03:47.074Z",
    "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3937162,
+   "minutes": 3.1014666666666666,
+   "at": "2026-12-27T14:28:07.985Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3869417,
+   "minutes": 3.1533333333333333,
+   "at": "2026-12-27T14:31:47.853Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4332462,
+   "minutes": 2.973383333333333,
+   "at": "2026-12-27T14:35:17.141Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4164076,
+   "minutes": 2.7413333333333334,
+   "at": "2026-12-27T14:38:16.145Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.34750519999999996,
+   "minutes": 2.8192666666666666,
+   "at": "2026-12-27T14:41:31.438Z",
+   "matcher": "claude-opus-5-6",
    "findings": 6
   }
  ],
@@ -247,19 +306,19 @@
    "sightings": [
     1,
     2,
-    3,
-    5,
-    7
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     5,
-     7
+     3
     ]
-   }
+   },
+   "late": [
+    5,
+    7
+   ]
   },
   {
    "id": "D7",
@@ -760,16 +819,743 @@
      7
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "Small subject lists leave most subjects out of the twin check",
+   "where": "src/gpu/twins.ts:28 (sample)",
+   "severity": "medium",
+   "scenario": "Register four subjects and have a shader disagree with its CPU patch on subject 3 → the four candidate picks all round to 0, so only subject 0 is checked. Lists of up to sixteen should check every subject.",
+   "fix": [
+    "src/gpu/twins.ts"
+   ],
+   "size": "line",
+   "cause": "fixed sample denominator",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.kernel",
+      "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.side",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D1",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The twin check misses non-finite disagreements",
+   "where": "src/gpu/twins.ts:53 (compare)",
+   "severity": "medium",
+   "scenario": "A shader returns NaN for a subject whose CPU patch returns 1 → the absolute difference is NaN and the comparison is false. A CPU infinity also makes the tolerance infinite, hiding a finite GPU result. The check should warn when the CPU and GPU disagree in these cases.",
+   "fix": [
+    "src/gpu/twins.ts"
+   ],
+   "size": "line",
+   "cause": "tolerance applied to non-finite values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D55",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.kernel",
+      "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.side",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D2",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Twin checks conflate discrepancies from different runners",
+   "where": "src/gpu/twins.ts:41 (compare)",
+   "severity": "medium",
+   "scenario": "First fold two new shader runners writing separate channels, with both GPU results disagreeing with their CPU patches → both warnings use the first runner as the deduplication key, so only the first discrepancy is reported. If only the second runner disagrees, the warning also consumes the first runner's warning identity.",
+   "fix": [
+    "src/gpu/twins.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "every discrepancy in a fold shares one runner identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.kernel",
+      "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+      "id": "D23",
+      "sightings": [
+       1,
+       2,
+       3
+      ],
+      "from": {
+       "area": "core.gpu.side",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D9",
+       "sightings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A refused twin map permanently consumes the runner's check",
+   "where": "src/gpu/twins.ts:87 (Twins.after)",
+   "severity": "low",
+   "scenario": "The staging map for a runner's first fold rejects while the GPU side survives, for instance after a staging allocation failure. The callback drops the sample and later folds never retry because the runner was marked checked at submission. The next successful fold and readback should be able to check the runner.",
+   "size": "function",
+   "cause": "runners are marked checked before comparison completes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D57",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.kernel",
+      "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+      "id": "D24",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.side",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D14",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Development twin sampling runs unrelated CPU patch side effects.",
+   "where": "src/gpu/twins.ts:35 (sample)",
+   "severity": "medium",
+   "scenario": "Fold an eligible GPU shader on x while a stateful CPU patch on y reaches the same subjects. Ask only for channel('x') → the first GPU twin check runs ordinary probe calls over the full pose, stepping the CPU patch on the sampled subjects even though the caller never requested a CPU read. Those extra state changes are absent in production and affect subsequent CPU reads.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "diagnostics sample through the live full-pose probe path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D58",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.kernel",
+      "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+      "id": "D25",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.side",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D20",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Twin checks leave their staging buffers alive after close",
+   "where": "src/gpu/twins.ts:78 (compare)",
+   "severity": "medium",
+   "scenario": "In development, close a mix immediately after its first GPU fold while the twin map is pending, as can happen when unmounting a view while its shared GPU is busy. The comparison buffer is outside the Readback ring and has no close path, so it stays allocated until the map settles and the comparison can still warn after teardown.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/twins.ts"
+   ],
+   "size": "design",
+   "cause": "pending twin copies have no teardown hook",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D59",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.kernel",
+      "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+      "id": "D26",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.side",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D22",
+       "sightings": [
+        4,
+        5,
+        6,
+        7,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The twin check keeps a key for every shader it has ever checked, so its memory grows without bound",
+   "where": "src/gpu/twins.ts:128 (Twins.after)",
+   "severity": "low",
+   "scenario": "A long-lived mix in a development shader editor creates a new shaderPatch for each edited shader, folds it, and replaces it on the next edit. Every construction assigns a new runner key, and every completed check adds that key to checked forever. Kernel eviction and releasing the patch do not reclaim these entries.",
+   "size": "design",
+   "cause": "strong history of checked runner keys",
+   "confidence": "sure",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D60",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D29",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.kernel",
+      "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+      "id": "D27",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.side",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D23",
+       "sightings": [
+        4,
+        5,
+        6,
+        7,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A runner's twin check can run and pass before the runner has contributed any values, so it is never really checked",
+   "where": "src/gpu/twins.ts:126 (Twins.after)",
+   "severity": "medium",
+   "scenario": "Cue a shader patch whose two implementations disagree and give it a level signal initially set to zero. The function-valued weight keeps the runner eligible, but the first fold compares only matching channel rest values. Once level.set(1) exposes the disagreement, checked suppresses every later comparison of that runner.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/twins.ts"
+   ],
+   "size": "design",
+   "cause": "successful mapping marks runners checked without evidence they contributed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D61",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D30",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.kernel",
+      "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+      "id": "D28",
+      "sightings": [
+       3
+      ],
+      "from": {
+       "area": "core.gpu.side",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D34",
+       "sightings": [
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The twin check falsely warns when f32 timing crosses a supported discontinuity.",
+   "where": "src/gpu/twins.ts:60 (differs)",
+   "severity": "low",
+   "scenario": "Cue an ordinary square-wave patch of duration 1000 ms and arrange for its first checked frame to be at elapsed 499.999999 ms, just before the half-period jump. CPU evaluation stays below phase 0.5 while the GPU table rounds to 0.5 and evaluates the other side. The twin check reports a runner disagreement even though docs/schema.html explicitly allows the adjacent f32 timing result at discontinuities.",
+   "size": "design",
+   "cause": "value-only comparison cannot account for jumps between adjacent phase values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D62",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D31",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.kernel",
+      "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+      "id": "D30",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Once one output of a runner has been twin-checked, later checks of that runner's other outputs are skipped",
+   "where": "src/gpu/twins.ts:173 (Twins.after)",
+   "severity": "low",
+   "scenario": "Cue a shader patch writing x and y, with matching JS and WGSL for x and a discrepancy for y. While a JS-only voice also writes y, the GPU can fold x and the twin comparison sees only x. Once the JS-only voice leaves and y can fold, the same shader runner is already checked and the discrepancy on y goes unreported.",
+   "size": "design",
+   "cause": "check completion is keyed by runner without recording compared outputs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D63",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D32",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.kernel",
+      "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+      "id": "D33",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.side",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D38",
+       "sightings": [
+        9
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Rounded weights can change the result for held opposite angles that pass eligibility",
+   "where": "src/gpu/facing.ts:44 (anglesPart)",
+   "severity": "medium",
+   "scenario": "Cue two held angle() keys patches at 0° and 180° in one role, with weights 0.5 and 0.50000001 respectively. CPU meanTurn resolves toward the heavier 180° member and returns about +90°. Both weights pack to 0.5, so the GPU takes the equal-weight cancellation branch and returns -90°. All three synthetic weight pairs pass, so the held stops remain GPU eligible.",
+   "size": "design",
+   "cause": "representative weights omit ties introduced by f32 packing",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/wgsl/channels.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "Packing can move a linear easing jump across a sampled phase without detection",
+   "where": "src/gpu/strays.ts:46 (pointsStray)",
+   "severity": "medium",
+   "scenario": "Use a keys segment with ease { linear: [0, [0, 0.7], [1, 0.7], 1] } and sample it at phase 0.69999999. The CPU is still on the zero plateau. The packed phase and the packed jump location are both 0.699999988079071, so the GPU takes the one plateau. The comparison skips the duplicated input, and both flat segments individually pass. This admits a packed curve whose error exceeds the eligibility tolerance.",
+   "size": "function",
+   "cause": "duplicate inputs bypass jump-location checks",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An exactly packable Bézier can amplify phase rounding beyond the GPU tolerance",
+   "where": "src/gpu/strays.ts:19 (bezierStrays)",
+   "severity": "medium",
+   "scenario": "Ease a numeric keys segment from 0 to 1 with { bezier: [1, 0, 0, 1] }. At phase 0.49999999, x(t) = 0.5 + 4(t - 0.5)^3, so the CPU output is about 0.497964. The GPU phase rounds to 0.5 and the shader returns 0.5. That exceeds the twin tolerance, but eligibility returns false for straying as soon as it sees that the four control coordinates pack exactly.",
+   "size": "function",
+   "cause": "comparison omits input rounding near a stationary x",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   },
+   "fix": [
+    "src/gpu/runner.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "Abandoned history branches retain staged timing buffers",
+   "where": "src/gpu/timings.ts:308 (pruneSent)",
+   "severity": "medium",
+   "scenario": "Register 32,768 subjects and cue a named stagger in that order with a few repeated delays so stage allocates a dedicated codes buffer. Seek back before the cue and make a new host call that branches the tape. The abandoned voice remains parked with state pending even after its handle becomes over. With no active block to compare levels against, pruneSent keeps its buffer. Repeating the cue and branch accumulates buffers and strongly held voices until registration changes or the side closes.",
+   "size": "function",
+   "cause": "buffer lifetime checks the raw done state instead of the lifecycle phase",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A paused mix cannot confirm a persistent twin mismatch",
+   "where": "src/gpu/twins.ts:178 (Twins.before)",
+   "severity": "low",
+   "scenario": "Pause a GPU mix at a phase where a shader and its JS implementation disagree, before the first check at that phase. After the first readback records the mismatch, update a positive handle weight and fold again at the same mix time. Even a sequence of distinct paused frames and fresh folds can never confirm the mismatch, because failedAt equals now throughout. A persistent discrepancy across fresh paused folds should still produce a diagnostic.",
+   "size": "design",
+   "cause": "mix timestamp used as fold identity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/gpu/side.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "An aggregate twin mismatch can retire checks for correct runners",
+   "where": "src/gpu/twins.ts:118 (compare)",
+   "severity": "medium",
+   "scenario": "Run two distinct shader runners writing the same sum channel, each with positive weight. One returns 2 on GPU and 1 in JS, while the other correctly returns 1 on both. The folded channel differs on two sampled frames, so compare emits the same runner-disagreement message for both checks and marks both complete. A later independent mismatch from the second runner is then skipped, even though the first comparison only established a folded-channel mismatch.",
+   "size": "design",
+   "cause": "aggregate channel result treated as evidence against each contributor",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "src/gpu/side.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Moving angle keys can go the opposite way round inside a role",
+   "where": "src/gpu/facing.ts:100 (facing)",
+   "severity": "medium",
+   "scenario": "Give two equal-weight keys voices the same role on a degree angle. Over 1000 ms let one move from 10° to 30° and hold the other at 199.999999°. Both endpoint pairs pass the check. At 500 ms the CPU takes the positive arc from 20° and meets at about 110°. The GPU has rounded the held value to 200°, treats the pair as exactly opposite and averages the wrapped values to -70°.",
+   "size": "design",
+   "cause": "role eligibility tests only authored stops",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A barely weighted shader can pass its twin check before its error becomes visible",
+   "where": "src/gpu/twins.ts:119 (compare)",
+   "severity": "low",
+   "scenario": "On a sum channel, cue a shader that returns 1 in JS and 9 in WGSL with a level signal initially at 0.0001. The first fold contributes and is sampled, but its difference of 0.0008 is within the twin tolerance and completes the runner check. Set the level to 1 and fold again. The outputs now differ by 8 and the check never samples them.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "permanent approval from a fold that attenuates the runner's error",
+   "confidence": "sure",
+   "recurs": "D33",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The facing check reads folded ink stops as transparent colors",
+   "where": "src/gpu/facing.ts:56 (huesPart)",
+   "severity": "medium",
+   "scenario": "Hold the folded additive pose `[0.2, 0.4, 0.1, -3]` from the color GPU tests in one keys voice on `ink(add())`. In a second voice in the same role, hold an opaque OKLab color on either side of the first pose's converted antipode, with the perturbations small enough to pack identically. CPU role travel converts the folded pose through `asColor` and takes opposite directions in the two cases. The GPU also converts the pose but receives the same packed inputs in both cases. Eligibility reads the negative mode tag as coverage and sees zero hue separation in both cases, so at least one pair turns the wrong way on the GPU.",
+   "size": "function",
+   "cause": "mode tag treated as coverage",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "src/gpu/runners/keys-pack.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "Opposite shader errors from two runners can cancel out, so both pass their twin checks",
+   "where": "src/gpu/twins.ts:113 (compareMapped)",
+   "severity": "medium",
+   "scenario": "Cue two shader patches in separate roles that sum into one channel. Both JS callbacks return 2, while their shaders return 1 and 3 respectively. With both at full weight the CPU and GPU folds both produce 4, so the shared comparison permanently completes both runner checks. Drop either voice and the surviving runner produces a persistent discrepancy that the completed check never revisits.",
+   "size": "design",
+   "cause": "aggregate agreement is cached as per-runner agreement",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The final staggered voice's GPU timing buffers can survive its retirement",
+   "where": "src/gpu/timings.ts:306 (Timings.pruneSent)",
+   "severity": "low",
+   "scenario": "Register 40,000 subjects and play one finite named stagger with a few repeating delays, so its level codes get their own GPU buffer. After the voice ends, keep the mix and subject registration alive and continue reading the channel. With no eligible channels, dispatch returns before placing timings, and no new cue stages codes. The retired voice's buffer remains in sent and its timing block remains in by until another qualifying cue or fold, a registration change, or close.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "retirement cleanup tied to successful timing placement or staging",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A flat easing segment can be rejected as a changed curve when its endpoints round together",
+   "where": "src/gpu/strays.ts:48 (pointsStray)",
+   "severity": "low",
+   "scenario": "Use a keys easing of { linear: [[0, 0], [0, 0.5], [0, 0.50000002], [1, 1]] }. The middle segment is a plateau, so merging its identical outputs at 0.5 preserves the plateau and changes the subsequent ramp by less than 0.00000005. The GPU evaluator handles doubled inputs, but eligibility rejects this curve before comparing outputs even though the change is far below tolerance.",
+   "size": "line",
+   "cause": "coincident packed inputs treated as a jump regardless of output",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "lines": 946,
- "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "reviewAt": "2adb51625bcfdf7bf09faf10979ed36641730d20",
  "fixMoves": [
   {
    "run": 163,
    "after": 3,
    "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
    "to": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
+   "changed": true
+  },
+  {
+   "run": 254,
+   "after": 7,
+   "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "to": "494838108b4fbb431569f3a697c51bfd24a0203c",
+   "changed": true
+  },
+  {
+   "run": 313,
+   "after": 7,
+   "from": "494838108b4fbb431569f3a697c51bfd24a0203c",
+   "to": "2adb51625bcfdf7bf09faf10979ed36641730d20",
    "changed": true
   }
  ],

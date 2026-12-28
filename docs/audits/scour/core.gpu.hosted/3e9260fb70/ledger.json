@@ -40,6 +40,66 @@
    "at": "2026-12-09T01:32:51.104Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5465137,
+   "minutes": 2.8453166666666667,
+   "at": "2026-12-27T11:54:52.705Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3616244,
+   "minutes": 1.8738166666666667,
+   "at": "2026-12-27T11:56:49.762Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2813722,
+   "minutes": 1.3275833333333333,
+   "at": "2026-12-27T11:58:12.805Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3587412,
+   "minutes": 1.9700833333333334,
+   "at": "2026-12-27T12:00:16.219Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.375615,
+   "minutes": 2.065233333333333,
+   "at": "2026-12-27T12:02:25.778Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -291,15 +351,11 @@
    "cause": "watch installed before fallible initialization",
    "confidence": "sure",
    "sightings": [
-    1,
-    2,
-    3
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     2,
-     3
+     1
     ]
    },
    "carried": {
@@ -316,7 +372,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    2,
+    3
+   ]
   },
   {
    "id": "D9",
@@ -969,6 +1029,369 @@
      6
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "The dt passed to a hosted shader patch leaves out frames where the voice was probed at zero weight",
+   "where": "src/gpu/hosted.ts:176 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "While a new shader compiles, fold it through a cached kernel with a per-subject weight of 1 at mix time 0, 0 at 16, and 1 at 32. A CPU probe on each of those frames records the silent probe at 16 and gives the patch dt = 16 at 32. The hosted path skips the silent subject before recording its read time and gives dt = 32 with no cap.",
+   "size": "function",
+   "cause": "silent rows bypass the probe clock update",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     8
+    ]
+   },
+   "fix": [
+    "src/gpu/hosted.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "The motion registry grows for the life of the GPU side while the subject list stays stable",
+   "where": "src/gpu/mirrors.ts:88 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register a fixed object pool once and repeatedly cue fresh short-lived motion patches over it. After their voices and patches are collected, their WeakRef entries remain in the side's Set. The only sweep is in relist, so normal frame preparation with a fixed subject list accumulates an entry per patch indefinitely.",
+   "size": "function",
+   "cause": "weak reference entries are swept only on registration changes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/gpu/mirrors.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "Closing after a failed shared motion fold can leave a motion watch attached",
+   "where": "src/gpu/mirrors.ts:94 (Mirrors.of), src/gpu/mirrors.ts:151 (Mirrors.clear)",
+   "severity": "medium",
+   "scenario": "Cue the same bounded glide in two ordinary voices and schedule a push on a numbered subject. Make its bounds callback throw at release. The earlier mirror leaves the registry when the later one is built. During the placement callbacks the earlier mirror retakes the watch, then the release throws before the later mirror can take it back. Closing the GPU side detaches only the later mirror, leaving the externally retained patch listening to the earlier mirror and retaining its registered subjects.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "a placed mirror can own a watch after leaving the teardown registry",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A mirror constructor that fails can leave an unregistered subject cached on the patch",
+   "where": "src/gpu/mirrors.ts:85 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register two subjects for a fresh spring whose from callback succeeds for the first subject and throws for the second. Numbering caches the first stretch before construction fails. Close the GPU side or unregister the subjects immediately after catching the error. The motion was never added to the registry consulted by relist, so the still-live patch retains the first subject and can reuse its stale initial stretch on a later registration.",
+   "size": "function",
+   "cause": "first-stretch cache ownership is registered after fallible initialization",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Hosted dt ignores recent CPU probes of a voice with shared records",
+   "where": "src/gpu/hosted.ts:186 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "With lanes enabled, cue a stateless, non-staggered shader on a sum channel. Probe a numbered subject on the CPU at mix time 16, then fold that subject through a cached stand-in at 32 while the new kernel compiles. For a voice that began at 0 and is still sharing records, the CPU's probe time is in its per-subject stamps. The hosted path looks only in voice.subjects and gives dt = 32 instead of 16 with no cap.",
+   "fix": [
+    "src/engine/voice/records/everyone.ts"
+   ],
+   "size": "function",
+   "cause": "CPU clock lookup omits shared subject stamps",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Seeking back across a drop cannot restore the hosted subject clock",
+   "where": "src/gpu/hosted.ts:252 (Hosted.drop)",
+   "severity": "medium",
+   "scenario": "With history enabled, host a shader for a registered subject at mix times 16 and 32 without probing it on the CPU. Drop the subject later, then seek back to the frame at 32 while the same stand-in is available. A restored stateless read should count its dt from the retained step at 16. Hosted.drop erased the record, so the hosted callback counts from the voice's original start instead.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/reads.ts"
+   ],
+   "size": "design",
+   "cause": "hosted drop deletes timing without a rewind record",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An unusable wide stand-in can throw before a viable narrow one is tried",
+   "where": "src/gpu/prepare.ts:140 (prepare)",
+   "severity": "medium",
+   "scenario": "Use the wide and narrow cached kernels from test/gpu-stand-in.test.ts's nine-role case. If a hosted y callback throws when asked for a subject, prepare calls it for the wide choice before checking that choice's role count. The read of x throws even though the wide choice cannot dispatch and the narrower choice can fold x without hosting any y voice.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "hosted callbacks run before table acceptance",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "CPU probes cannot inherit the sampling clock of a patch sampled on the stand-in, so a CPU probe after a hosted fold gets the wrong dt",
+   "where": "src/gpu/hosted.ts:215 (Hosted.commit)",
+   "severity": "medium",
+   "scenario": "Sample a shader on a stand-in at 20 and 40 ms, then probe the subject on the CPU for the first time at 60 ms, as a host can do after a stand-in stops supplying the channel. The hosted patch clock says the next dt is 20 ms, but the CPU has no record of those reads and counts from the cue. The GPU sample hook transfers only weight-signal clocks, so using a constant weight isolates the discrepancy.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/met.ts"
+   ],
+   "size": "design",
+   "cause": "hosted sample times are only shared in the CPU-to-hosted direction",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Removing a subject from one GPU mix evicts another mix's shared first stretch",
+   "where": "src/gpu/mirrors.ts:143 (Mirrors.relist)",
+   "severity": "medium",
+   "scenario": "Cue the same spring on two mixes using the same subject, with a from initializer that reads the subject's current position. Both GPU mixes fold without a CPU probe, so the spring still has only a cached first stretch. Change the position field and unregister the subject on the first mix. This deletes the spring's cached stretch globally and the second mix rebuilds it from the new position even though its registration and voice never changed. Its subject should retain the first stretch.",
+   "size": "design",
+   "cause": "registration cleanup ignores other sides using a shared motion",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The native values budget rules out shaders whose hosted rows fit",
+   "where": "src/gpu/prepare.ts:52 (roomOf)",
+   "severity": "low",
+   "scenario": "Use a compiled stand-in on a device with a 128 MiB storage binding limit and cue two new authored shaders writing the same channel on a small subject list. Each binds a 72 MiB lookup table. Admission removes the channel when the second native table makes their combined values exceed the limit. The stand-in needs only the masks and a few per-subject values because the JS callbacks already hold the tables, so it could still fold the channel.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/eligible.ts"
+   ],
+   "size": "design",
+   "cause": "admission charges native storage before considering hosted placement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The hosted shader skips the subject-specific host lookup",
+   "where": "src/gpu/hosted.ts:167 (Hosted.values)",
+   "severity": "low",
+   "scenario": "Use the subject-specific Mixer.hostFor pattern from test/rest.test.ts with a GPU shader whose JS callback reads the active flag from setting.host and whose WGSL reads the corresponding subject field. CPU probes resolve the host for each subject. A stand-in reads the shared voice setting before looping, so it uses an undefined or previously sampled subject's host and can throw or write the wrong value.",
+   "size": "line",
+   "cause": "hosted callback setup bypasses hostFor",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A motion initializer can attach a watch after the GPU side closes",
+   "where": "src/gpu/mirrors.ts:85 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "A spring's from callback closes its GPU side when the first GPU fold meets a registered subject. Mirror construction calls the initializer before installing its watch and before Mirrors registers it. Close therefore misses the new mirror, and construction then attaches a listener to a patch the host may retain and reuse. The closed side should leave that patch unwatched.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "function",
+   "cause": "mirror published after callback-triggered teardown",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Closing during a due motion release can allocate GPU buffers after teardown",
+   "where": "src/gpu/prepare.ts:174 (prepare's place callback)",
+   "severity": "medium",
+   "scenario": "An already folded tween has a due retarget whose ms callback closes its GPU side. The callback runs in Mirror.prepare during place(), after the side's final off check. The dispatch then enters submit on the closed buffer manager and can allocate new GPU buffers and attempt to bind a missing subject buffer. Close should prevent further allocation and dispatch.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "final close check precedes motion callbacks",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Stand-ins that cannot fit still call initializers for previously unseen motion subjects",
+   "where": "src/gpu/prepare.ts:90 (prepare)",
+   "severity": "medium",
+   "scenario": "Use the buffer-limit stand-in case from gpu-stand-in.test.ts, then register an additional subject the spring has never met before requesting the over-limit fold. Mirror construction calls the spring's from or to initializer and caches its first run before Hosted.place can reject the frame's layout. If the initializer throws, it also aborts candidate selection before the capacity check. An over-limit stand-in should leave the subject's initialization until a read that can use it.",
+   "fix": [
+    "src/gpu/mirrors.ts",
+    "src/gpu/mirror.ts"
+   ],
+   "size": "design",
+   "cause": "mirror construction precedes candidate capacity checks",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Closing from a hosted shader callback leaves hosted rows retained",
+   "where": "src/gpu/hosted.ts:146 (Hosted.place)",
+   "severity": "low",
+   "scenario": "In the stand-in path, the JS shader calls side.close() from at. Close clears hosted state, but Hosted.values then stages the read and Hosted.place saves the full per-subject output array again. The side exits before submission and subsequent close calls do nothing, so a host retaining the closed side still retains those rows. The callback-triggered close should release them.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "staged data republished after clear",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "carried": {
@@ -1010,5 +1433,23 @@
   ],
   "after": 3
  },
- "lines": 556
+ "lines": 556,
+ "reviewAt": "5076bd5f1d1b8ee5b0fe104869488a07d6cbec41",
+ "fixMoves": [
+  {
+   "run": 210,
+   "after": 3,
+   "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "to": "ef9efa08ad4a8f1aa74a2461e7f47fdc587733d5",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "ef9efa08ad4a8f1aa74a2461e7f47fdc587733d5",
+   "to": "5076bd5f1d1b8ee5b0fe104869488a07d6cbec41",
+   "kept": 0.924
+  }
+ ]
 }
