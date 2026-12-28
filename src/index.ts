@@ -201,6 +201,8 @@ export { curve } from './values/motion/easing/easing.js';
 export type { PennerName } from './values/motion/easing/penner.js';
 export { penner } from './values/motion/easing/penner.js';
 export { remapLength, sourceAt } from './values/motion/easing/remap.js';
+export type { RemapStretch } from './values/motion/easing/stretches.js';
+export { remapStretches } from './values/motion/easing/stretches.js';
 export type { WaveOptions, WaveShape } from './values/motion/easing/wave.js';
 export { wave, waveAt } from './values/motion/easing/wave.js';
 export type { KeyFace } from './values/motion/key-face.js';
