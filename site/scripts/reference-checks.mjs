@@ -33,11 +33,13 @@ export async function referenceChecks(browser, root, viewport) {
           export async function options() {}
           export async function debouncedSearch(q) {
             if (broken && q === 'index error') throw new Error('index');
-            return { results: [{ async data() {
+            const hits = [{ async data() {
               if (broken && q === 'result error') throw new Error('result');
               if (q.startsWith('wait')) await new Promise((resolve) => { window.finishSearch = resolve; });
               return { url: '#example', meta: { title: q }, excerpt: 'Example' };
-            }}] };
+            }}];
+            if (q === 'partial') hits.unshift({ async data() { throw new Error('one hit'); } });
+            return { results: hits };
           }
         `,
       });
@@ -75,6 +77,8 @@ export async function referenceChecks(browser, root, viewport) {
       await input.click();
       await results.getByRole('link', { name: bad }).waitFor();
     }
+    await input.fill('partial');
+    await results.getByRole('link', { name: 'partial' }).waitFor();
     for (const [name, dismiss] of [
       ['clear', () => input.fill('')],
       ['escape', () => input.press('Escape')],

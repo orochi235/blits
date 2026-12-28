@@ -87,11 +87,13 @@
     try {
       const found = await pagefind.debouncedSearch(q);
       if (found === null || request !== revision) return;
-      const hits = await Promise.all(found.results.slice(0, 8).map((r) => r.data()));
+      const hits = await Promise.allSettled(found.results.slice(0, 8).map((r) => r.data()));
       if (request !== revision) return;
       if (!out) return;
       const list = document.createElement('ol');
-      for (const hit of hits) {
+      for (const result of hits) {
+        if (result.status === 'rejected') continue;
+        const hit = result.value;
         const url = new URL(hit.url, location.href);
         if (url.origin !== location.origin || !['http:', 'https:'].includes(url.protocol)) continue;
         const item = document.createElement('li');
@@ -105,7 +107,8 @@
       }
       const count = list.childElementCount;
       if (count === 0) {
-        note('Nothing found.');
+        if (hits.some((result) => result.status === 'rejected')) fail(request, true);
+        else note('Nothing found.');
         return;
       }
       out.replaceChildren(list);
