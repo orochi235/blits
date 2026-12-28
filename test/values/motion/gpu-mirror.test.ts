@@ -11,7 +11,8 @@ import { spanned } from '../../../src/gpu/mirrors.js';
 import { motionPack } from '../../../src/gpu/runners/motion.js';
 import { Timings } from '../../../src/gpu/timings.js';
 import { unreadOf } from '../../../src/gpu/unread.js';
-import { glide, kit, mix, spring, sum, tween, vec } from '../../../src/index.js';
+import { angle, glide, kit, mix, spring, sum, tween, vec } from '../../../src/index.js';
+import { shortWay } from '../../../src/values/geometry/turns.js';
 import { motionOf } from '../../../src/values/motion/motion.js';
 import type { Motions } from '../../../src/values/motion/motions.js';
 
@@ -631,3 +632,42 @@ it('prunes obsolete current versions while the motion sample clock is on a grid'
   expect(motions.prior?.[slot]).toBeUndefined();
   m.close();
 });
+
+it.each([360, 2 * Math.PI])(
+  'packs the release and goal of held angles for a turn of %s',
+  (turn) => {
+    const subjects = cells(4);
+    const held = (c: C) => ((c.id < 2 ? 3 : -3) + (c.id % 2) * 8) * (turn / 2);
+    const m = mix<C, P>(kit({ x: angle({ turn }) }));
+    try {
+      m.sync(0);
+      for (const make of [
+        () => tween<C, P>('x', { from: held, to: held, ms: 1000 }),
+        () => spring<C, P>('x', { from: held, to: held }),
+        () => glide<C, P>('x', { from: held, to: held }),
+      ]) {
+        const p = make();
+        m.cue({ patch: p, subjects, weight: 0.5 });
+        const motions = motionOf<C>(p) as Motions<C>;
+        const packed = motionPack(p, codesOf(mixerOf(m)));
+        if (packed === undefined || 'why' in packed) throw new Error('motion did not pack');
+        const mirror = new Mirror(motions, subjects, packed.values);
+        try {
+          mirror.prepare(0, Number.POSITIVE_INFINITY);
+          for (const [i, c] of subjects.entries()) {
+            const row = i * mirror.stride;
+            const expected = shortWay(held(c), turn) / 2;
+            for (const axis of [3, 5]) {
+              const wrapped = shortWay(mirror.rows[row + axis] ?? 0, Math.fround(turn));
+              expect(wrapped / 2).toBeCloseTo(expected, 4);
+            }
+          }
+        } finally {
+          mirror.detach();
+        }
+      }
+    } finally {
+      m.close();
+    }
+  },
+);

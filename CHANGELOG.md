@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU motion rows preserve the side of a half-turn cut for an angle held at its release or goal.
+
 - Cached GPU kernels respect device buffer limits, including development overflow flags when reused in production.
 
 - GPU folds restart when a host callback registers replacement subjects, keeping fields and rows aligned.
