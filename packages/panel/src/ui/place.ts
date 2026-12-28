@@ -186,6 +186,8 @@ export function usePlace() {
   const drag = (ev: ReactPointerEvent) => {
     if (ev.button !== 0 || dragging.current !== null) return;
     const target = ev.currentTarget as HTMLElement;
+    // React bubbles a press in a host's portal up to here, though it was not on this surface.
+    if (!target.contains(ev.target as Node)) return;
     const control =
       ev.target instanceof Element
         ? ev.target.closest(

@@ -15,6 +15,7 @@ section here.
 
 ### Fixed
 
+- A press in a menu or dialog that a host's `bar` controls open through a React portal no longer drags the panel.
 - Switching mixes ends the outline of a subject hovered in the panel's list that the new mix does not know. The box stayed
   over it until the next hover.
 - With circles on and no circle to draw, as after a switch to a mix with no bounded voice, the panel puts nothing over the page

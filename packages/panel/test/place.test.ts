@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, createElement } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Source } from '../src/protocol.js';
@@ -268,6 +269,28 @@ it('can drag again after its previous capture surface was removed', async () => 
       pointer(bar, 'pointermove', 2, 120);
     });
     expect((host.querySelector('.bp-window') as HTMLElement).style.left).toBe('116px');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it('leaves a press in a portal the host opened from the bar to the host', async () => {
+  localStorage.setItem('blits-panel:place', JSON.stringify({ x: 16, y: 16, open: true }));
+  const menu = document.body.appendChild(document.createElement('div'));
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  const option = createElement('div', { role: 'option' }, 'Reload');
+  await act(async () =>
+    root.render(createElement(Panel, { source: quiet, bar: createPortal(option, menu) })),
+  );
+  try {
+    const capture = vi.spyOn(host.querySelector('.bp-bar') as HTMLElement, 'setPointerCapture');
+    await act(async () => {
+      menu.firstElementChild?.dispatchEvent(
+        new PointerEvent('pointerdown', { pointerId: 1, bubbles: true }),
+      );
+    });
+    expect(capture).not.toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
   }
