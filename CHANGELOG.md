@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU folds release packed voice owners when subject registration changes or no channel folds.
+
 - A failed GPU fold releases the watch borrowed by a detached mirror of a shared motion.
 
 - Shader table reads on the CPU round coordinates to f32 before choosing a texel, matching WGSL.

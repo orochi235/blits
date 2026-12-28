@@ -172,7 +172,7 @@ export class GpuSide<I> {
     this.list = [];
     this.fieldsOf = () => ({});
     this.hosted.clear();
-    this.regions.clear();
+    this.clearFold();
     this.answers.detach();
     this.answers = new Answers(this.mix);
     this.timings.close(destroy);
@@ -203,6 +203,7 @@ export class GpuSide<I> {
     this.fieldsOf = fieldsOf;
     this.frame = Number.NaN;
     this.mirrors.relist(was, this.list);
+    this.clearFold();
     this.answers.register(this.list);
     this.met.relist(was, this.list);
     this.timings.clear();
@@ -313,12 +314,19 @@ export class GpuSide<I> {
     if (this.off) return;
     if (this.outputs.size === 0) {
       this.readback.forget();
-      this.mirrors.clear();
+      this.clearFold();
       this.timings.unplace();
-      this.hosted.clearRows();
       this.hosted.prune(this.mix);
     }
     this.rested = this.mix.restful();
+  }
+
+  /** Releases the last fold's rows and packed value owners. */
+  private clearFold(): void {
+    this.mirrors.clear();
+    this.hosted.clearRows();
+    this.regions.clear();
+    this.stale = true;
   }
 
   private dispatch(repacked = false): void {

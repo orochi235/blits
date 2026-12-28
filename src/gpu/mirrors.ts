@@ -142,7 +142,6 @@ export class Mirrors {
       if (motion === undefined) this.motions.delete(ref);
       else for (const subject of gone) motion.forgetFirst(subject);
     }
-    this.clear();
   }
 
   /** Lets go of every mirror. */

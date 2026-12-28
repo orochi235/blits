@@ -418,3 +418,43 @@ it('returns a shared motion watch after a retarget throws and can fold again', a
   expect(motionOf(patch)?.listener).toBeNull();
   m.close();
 });
+
+it.each(['unregisters', 'has no eligible channels'])('clears packed voice owners when a fold %s', async (how) => {
+  const fake = fakeDevice({ compile: 'held' });
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  const cell = {};
+  const fields = () => ({});
+  const shader = shaderPatch<object, { x: number }, { value: number }>(100, {
+    wgsl: 'out.x = params.value;',
+    params: { value: 'f32' },
+    at: (_u, _c, _s, p) => ({ x: p.value }),
+    writes: ['x'],
+  }).with({ value: 1 });
+  const patchOnCpu = patch<object, { x: number }>(1000, () => ({ x: 2 }), { writes: ['x'] });
+  side.subjects([cell], fields);
+  m.sync(0);
+  const voice = m.cue({ patch: shader });
+  side.channel('x');
+  fake.compiled();
+  await side.ready;
+  expect(side.channel('x')).not.toBeNull();
+  const { regions } = side as unknown as { regions: { length: number } };
+  expect(regions.length).toBeGreaterThan(0);
+  if (how === 'unregisters') side.subjects([], fields);
+  else {
+    voice.fade({ over: 0 });
+    const blocker = m.cue({
+      patch: patchOnCpu,
+    });
+    m.sync(1000);
+    expect(side.channel('x')).toBeNull();
+    blocker.fade({ over: 0 });
+  }
+  expect(regions.length).toBe(0);
+  side.subjects([cell], fields);
+  m.cue({ patch: shader });
+  expect(side.channel('x')).not.toBeNull();
+  expect(regions.length).toBeGreaterThan(0);
+  m.close();
+});
