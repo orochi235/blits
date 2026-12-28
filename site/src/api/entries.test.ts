@@ -19,7 +19,7 @@ const fixture = vi.hoisted(() => {
       signatures: [
         {
           name: 'color',
-          comment: { ...category('channel'), summary: [{ kind: 'text', text: 'Makes a color.' }] },
+          comment: { ...category('channel'), summary: [{ kind: 'text', text: 'Makes a color.' }, { kind: 'code', text: '`channel`' }] },
           parameters: [
             {
               name: 'opts',
@@ -33,7 +33,7 @@ const fixture = vi.hoisted(() => {
           name: 'color',
           comment: {
             ...category('channel'),
-            summary: [{ kind: 'text', text: 'Wraps a channel.' }],
+            summary: [{ kind: 'text', text: 'Wraps a channel.' }, { kind: 'code', text: '`channel`' }],
             blockTags: [
               ...category('channel').blockTags,
               { tag: '@deprecated', content: [{ kind: 'text', text: 'Use a rule.' }] },
@@ -277,6 +277,12 @@ const named = (name: string) => entries.find((e) => e.name === name);
 const brief = (r: Row) => ({ name: r.name, type: text(r.type), deprecated: r.deprecated });
 
 describe('entries', () => {
+  it('keeps parameter names scoped to the signature comment', () => {
+    const color = named('color');
+    expect(color?.overloads?.[1]?.doc[0]?.[1]).toMatchObject({ text: '`channel`', parameter: true });
+    expect(color?.overloads?.[0]?.doc[0]?.[1]).toEqual({ kind: 'code', text: '`channel`' });
+  });
+
   it("prints every overload of a function and tables each overload's parameters once", () => {
     const color = named('color');
     expect(text(color?.signature ?? [])).toBe(

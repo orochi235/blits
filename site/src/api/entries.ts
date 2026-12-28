@@ -22,7 +22,8 @@ import {
 } from './typedoc';
 
 /** A doc comment for display, as paragraphs. */
-export type Doc = Part[][];
+export type DocPart = Part & { parameter?: true };
+export type Doc = DocPart[][];
 
 /** One row of a field or parameter table. */
 export interface Row {
@@ -59,11 +60,13 @@ export interface Entry {
 }
 
 /** Breaks parts into paragraphs at blank lines, keeping code spans whole. */
-export function paragraphs(parts: Part[]): Doc {
-  const out: Part[][] = [[]];
+export function paragraphs(parts: Part[], scope: Signature['parameters'] = []): Doc {
+  const out: Doc = [[]];
   for (const part of parts) {
     if (part.kind !== 'text') {
-      out[out.length - 1]?.push(part);
+      const label = part.text.replace(/^`+|`+$/g, '');
+      const parameter = part.kind === 'code' && scope.some((p) => p.name === label);
+      out[out.length - 1]?.push(parameter ? { ...part, parameter: true } : part);
       continue;
     }
     part.text.split(/\n\s*\n/).forEach((text, i) => {
@@ -75,8 +78,8 @@ export function paragraphs(parts: Part[]): Doc {
 }
 
 const deprecated = (c: Comment | undefined) => !!c?.blockTags?.some((b) => b.tag === '@deprecated');
-const deprecation = (c: Comment | undefined): Doc =>
-  paragraphs(c?.blockTags?.find((b) => b.tag === '@deprecated')?.content ?? []);
+const deprecation = (c: Comment | undefined, scope?: Signature['parameters']): Doc =>
+  paragraphs(c?.blockTags?.find((b) => b.tag === '@deprecated')?.content ?? [], scope);
 
 function wordOf(c: Comment | undefined): string | undefined {
   const tag = c?.blockTags?.find((b) => b.tag === '@category');
@@ -87,24 +90,29 @@ function wordOf(c: Comment | undefined): string | undefined {
 }
 
 /** A member's rows: one for a field, one per overload for a method. */
-function member(c: Node): Row[] {
+function member(c: Node, outer?: Signature['parameters']): Row[] {
   const name = `${c.flags?.isReadonly ? 'readonly ' : ''}${c.name}${c.flags?.isOptional ? '?' : ''}`;
-  const row = (comment: Comment | undefined, type: Tok[], method: boolean): Row => ({
+  const row = (
+    comment: Comment | undefined,
+    type: Tok[],
+    method: boolean,
+    scope = outer,
+  ): Row => ({
     name,
     key: c.name,
     method,
     type,
-    doc: paragraphs(comment?.summary ?? []),
+    doc: paragraphs(comment?.summary ?? [], scope),
     deprecated: deprecated(comment),
-    deprecation: deprecation(comment),
+    deprecation: deprecation(comment, scope),
   });
   const accessor = c.getSignature ?? c.setSignature;
   if (accessor) {
     const value = c.getSignature?.type ?? c.setSignature?.parameters?.[0]?.type;
-    return [row(accessor.comment ?? c.comment, typeOf(value), false)];
+    return [row(accessor.comment ?? c.comment, typeOf(value), false, accessor.parameters)];
   }
   if (!c.signatures?.length) return [row(c.comment, typeOf(c.type), false)];
-  return c.signatures.map((sig) => row(sig.comment ?? c.comment, arrow(sig), true));
+  return c.signatures.map((sig) => row(sig.comment ?? c.comment, arrow(sig), true, sig.parameters));
 }
 
 /** A function's parameters worth a table, each overload adding those an earlier one didn't list. */
@@ -126,16 +134,16 @@ function paramsOf(sig: Signature): Row[] {
           {
             name: `${x.name}${opt}`,
             type: typeOf(x.type),
-            doc: paragraphs(x.comment.summary ?? []),
+            doc: paragraphs(x.comment.summary ?? [], sig.parameters),
             deprecated: deprecated(x.comment),
-            deprecation: deprecation(x.comment),
+            deprecation: deprecation(x.comment, sig.parameters),
           },
         ]
       : [];
     const fields = x.type?.type === 'reflection' ? (x.type.declaration?.children ?? []) : [];
     return [
       ...own,
-      ...fields.flatMap(member).map((r) => ({
+      ...fields.flatMap((field) => member(field, sig.parameters)).map((r) => ({
         ...r,
         name: r.name.startsWith('readonly ')
           ? `readonly ${x.name}.${r.name.slice(9)}`
@@ -224,9 +232,9 @@ function overloadsOf(n: Node, kind: string, split: ReadonlySet<string>): Overloa
   const comments = signatures.map((sig) => {
     const comment = sig.comment ?? n.comment;
     return {
-      doc: paragraphs(comment?.summary ?? []),
+      doc: paragraphs(comment?.summary ?? [], sig.parameters),
       deprecated: deprecated(comment),
-      deprecation: deprecation(comment),
+      deprecation: deprecation(comment, sig.parameters),
     };
   });
   const first = JSON.stringify(comments[0]);
@@ -249,11 +257,12 @@ function entry(n: Node): Entry {
     throw new Error(`site: ${n.name} is filed under ${word}, which is not a page`);
   const split = kind === 'function' ? splitParams(n.signatures ?? []) : new Set<string>();
   const overloads = overloadsOf(n, kind, split);
-  const doc = paragraphs(comment?.summary ?? []);
+  const scope = kind === 'function' ? sig?.parameters : undefined;
+  const doc = paragraphs(comment?.summary ?? [], scope);
   if (kind === 'interface') {
     const summary = JSON.stringify(doc);
     for (const s of callable(n, kind)) {
-      const details = paragraphs(s.comment?.summary ?? []);
+      const details = paragraphs(s.comment?.summary ?? [], s.parameters);
       if (JSON.stringify(details) !== summary) doc.push(...details);
     }
   }
@@ -264,11 +273,11 @@ function entry(n: Node): Entry {
     signature: signature(n, kind),
     doc: overloads === undefined ? doc : [],
     deprecated: overloads === undefined && deprecated(comment),
-    deprecation: overloads === undefined ? deprecation(comment) : [],
+    deprecation: overloads === undefined ? deprecation(comment, scope) : [],
     ...(overloads === undefined ? {} : { overloads }),
     members: membersOf(n)
       .filter((c) => !inheritedSources.has(c.id))
-      .flatMap(member),
+      .flatMap((child) => member(child)),
     params: params(callable(n, kind)).filter((row) => !split.has(paramName(row))),
   };
 }
