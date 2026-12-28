@@ -62,13 +62,16 @@ const BOOKER = resolveConfigSchema(
   }),
 );
 
-/** The most rows a list draws, newest first. */
+/** The most rows a list draws; the marks draw twice as many. */
 const SHOWN = 60;
 
 /** The last `n` of an earliest-first list, newest first. */
 export const newest = <T,>(list: readonly T[], n = SHOWN): T[] =>
   n > 0 ? list.slice(-n).reverse() : [];
-/** Keeps recent marks visible while also showing the next marks in the score. */
+/**
+ * The marks around `now`, at most `n`: those reached, newest first, then those to come, soonest
+ * first. A mark just announced stays on top, however many the score still holds.
+ */
 export function marksNear(marks: readonly Marked[], now: number, n = SHOWN * 2): Marked[] {
   const firstFuture = marks.findIndex((mark) => mark.timestamp > now);
   if (firstFuture < 0) return newest(marks, n);
