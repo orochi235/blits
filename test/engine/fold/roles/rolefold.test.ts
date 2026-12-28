@@ -237,3 +237,13 @@ it.each([
   }));
   expect(folded(channel, members)).toEqual(mixed(channel as Channel<unknown>, members, false));
 });
+
+it.each([true, false])('fills short scalar vector role contributions from rest (lanes %s)', (lanes) => {
+  const width: number = Number(3);
+  expect(mixed(vec(width, sum()) as Channel<unknown>, [{ value: [4, 5], weight: 1 }], lanes))
+    .toEqual([4, 5, 0]);
+  expect(mixed(vec([sum(), mul(), sum()]) as Channel<unknown>, [
+    { value: [4, 5], weight: 0.5 },
+    { value: [6, 7], weight: 0.5 },
+  ], lanes)).toEqual([5, 6, 0]);
+});

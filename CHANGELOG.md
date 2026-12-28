@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Roles fill short scalar vector contributions from rest, like ordinary vector folds.
+
 - Early reads hold a subject’s fade-in at the start of its fade-out, even before its first probe.
 
 - Flat vector roles preserve overlapping input buffers and use circular means for nested heading axes.
