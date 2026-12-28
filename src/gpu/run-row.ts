@@ -1,10 +1,17 @@
-import { BOUND, backsAtRest, crossingAt, EASED, speedLeft } from '../values/motion/laws/closed.js';
+import {
+  BOUND,
+  backsAtRest,
+  closed,
+  crossingAt,
+  EASED,
+  speedLeft,
+} from '../values/motion/laws/closed.js';
 import type { Form } from '../values/motion/laws/forms.js';
 import type { Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
 import { SECOND } from './anchors.js';
 import { join } from './region.js';
-import { BRANCH_SHIFT, Branch } from './wgsl/closed.js';
+import { BRANCH_SHIFT, Branch, LENGTH_SETTLED } from './wgsl/closed.js';
 import { MAX_F32 } from './wgsl/literal.js';
 
 /** The most axes a bounded glide's row carries branches for, all of them below `SECOND`. */
@@ -25,6 +32,31 @@ function clearOf(x: number, settle: number): number {
   return Math.sign(x) * Math.fround(at * (1 + 2 ** -24 + 2 ** -40));
 }
 
+// The release test uses the CPU solver; only its settle decision is kept.
+let releaseScratch = new Float64Array(0);
+function releaseSettled(law: Float64Array, n: number, seg: Segment): boolean {
+  if (releaseScratch.length < n) releaseScratch = new Float64Array(n);
+  return closed(
+    law,
+    undefined,
+    n,
+    seg.at,
+    seg.ms,
+    seg.x0,
+    0,
+    seg.v0,
+    0,
+    seg.to,
+    0,
+    seg.at,
+    releaseScratch,
+    releaseScratch,
+    seg.edges,
+    0,
+    false,
+  );
+}
+
 /**
  * Writes `seg` as a subject's run at `o` in `rows`, its release time counted from `anchor`. What
  * decides when a run turns, crosses or settles is worked out here in f64, as the CPU does, since
@@ -42,6 +74,8 @@ export function putRun<I>(
   const n = motions.n;
   const law = motions.shape.law;
   let word = flags;
+  if (law[0] !== EASED && (law[1] as number) < 0 && releaseSettled(law, n, seg))
+    word |= LENGTH_SETTLED;
   const apart = o + 3 + 3 * n;
   if (law[0] === BOUND) {
     const tau = law[2] as number;

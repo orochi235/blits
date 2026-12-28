@@ -722,3 +722,17 @@ for (const bounds of [undefined, [99990, 100010] as const]) {
     g.close();
   });
 }
+
+test('motion: the release retains a length just beyond settle', (device) =>
+  agree(
+    device,
+    'p',
+    () =>
+      spring<C, P, number[]>('p', {
+        from: (cell) => [cell.id % 2 === 0 ? 1.00000003 : 1, 0],
+        to: [0, 0],
+        settle: 1,
+        settleBy: 'length',
+      }),
+    [0],
+  ));

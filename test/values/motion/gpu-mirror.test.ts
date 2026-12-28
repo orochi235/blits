@@ -573,3 +573,26 @@ it('rewrites a prepared first GPU run after lending it replacement velocity', ()
   expect(mirror.rows[4]).toBe(5);
   expect(motions.known(a)).toBeUndefined();
 });
+
+it('packs the CPU release decision for length-settled motion', () => {
+  const list = cells(3);
+  const patch = spring<C, { p: number[] }, number[]>('p', {
+    from: (cell) => [cell.id === 0 ? 1.00000003 : 1, 0],
+    velocity: (cell) => [cell.id === 2 ? 1.00000003 : 0, 0],
+    to: [0, 0],
+    settle: 1,
+    settleBy: 'length',
+  });
+  const m = mix<C, { p: number[] }>(kit({ p: vec(2, sum()) }));
+  m.sync(0);
+  m.cue({ patch, subjects: list });
+  const packed = motionPack(patch, codesOf(mixerOf(m)));
+  if (packed === undefined || 'why' in packed) throw new Error('the spring did not pack');
+  const motions = motionOf<C>(patch) as Motions<C>;
+  const mirror = new Mirror(motions, list, packed.values);
+  mirror.prepare(0, Infinity);
+  const releaseSettled = (row: number) =>
+    ((mirror.rows[row * mirror.stride + 1] as number) & (1 << 21)) !== 0;
+  expect(list.map((_, row) => releaseSettled(row))).toEqual([false, true, false]);
+  m.close();
+});

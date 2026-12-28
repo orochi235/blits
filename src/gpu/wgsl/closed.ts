@@ -111,6 +111,9 @@ fn blits_closed_drift(k: u32, y0: f32, v0: f32, t: f32) -> vec3f {
 }`;
 
 /** Where a row's flags word carries each axis's `Branch`, two bits an axis from this bit. */
+/** A length-settled run is already at rest on release according to the CPU law. */
+export const LENGTH_SETTLED = 2 ** 21;
+
 export const BRANCH_SHIFT = 4;
 
 /** Which way `solveBound` goes on an axis, decided on the CPU in f64 as `solveBound` decides it. */
@@ -209,7 +212,10 @@ const solved =
         'fast += yd.y * yd.y;',
         'if (!length && (abs(yd.x) > settle || abs(yd.y) > settle)) { still = false; }',
         '}',
-        'if (length && (sqrt(far) > settle || sqrt(fast) > settle)) { still = false; }',
+        `if (length) {
+          if (dt == 0.0) { still = (u32(persub[r + 1u]) & ${LENGTH_SETTLED}u) != 0u; }
+          else if (sqrt(far) > settle || sqrt(fast) > settle) { still = false; }
+        }`,
         `if (still) { for (var a = 0u; a < ${n}u; a++) { x[a] = ${at.to}; } }`,
       ].join(' '),
     };
