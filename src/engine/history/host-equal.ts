@@ -84,7 +84,17 @@ function equal(
     if (a.length !== b.length) return false;
   } else {
     const proto = Object.getPrototypeOf(a);
-    if (proto !== null && proto !== Object.prototype) return output;
+    if (proto !== null && proto !== Object.prototype) {
+      if (typeof ImageData !== 'undefined' && a instanceof ImageData && b instanceof ImageData)
+        return (
+          a.width === b.width &&
+          a.height === b.height &&
+          a.colorSpace === b.colorSpace &&
+          a.pixelFormat === b.pixelFormat &&
+          equal(a.data, b.data, left, right, output)
+        );
+      return output;
+    }
   }
   const ak = Object.keys(a);
   const bk = Object.keys(b);
@@ -121,3 +131,14 @@ function isBuffer(v: object): v is Buffer {
 function isBoxed(v: object): boolean {
   return v instanceof Number || v instanceof String || v instanceof Boolean || v instanceof BigInt;
 }
+
+/** The browser type's observable image fields, without bringing DOM types into the engine. */
+declare const ImageData: new (
+  ...args: never[]
+) => {
+  readonly width: number;
+  readonly height: number;
+  readonly colorSpace: string;
+  readonly pixelFormat?: string;
+  readonly data: ArrayBufferView;
+};

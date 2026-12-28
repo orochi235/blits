@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { same } from '../../../src/engine/history/host-equal.js';
 import { cloneApart } from '../../../src/engine/mix/debug/clone.js';
@@ -136,4 +136,31 @@ describe('host fields kept for history', () => {
     }
     expect(m.project(40).assess('a').x).toBe(doubt);
   });
+});
+
+it('compares image snapshots by dimensions, format, and pixel values', () => {
+  class ImageData {
+    readonly data: Uint8ClampedArray;
+    constructor(
+      readonly width: number,
+      readonly height: number,
+      readonly colorSpace = 'srgb',
+      readonly pixelFormat = 'rgba-unorm8',
+    ) {
+      this.data = new Uint8ClampedArray(width * height * 4);
+    }
+  }
+  vi.stubGlobal('ImageData', ImageData);
+  try {
+    const image = new ImageData(1, 2);
+    const copy = new ImageData(1, 2);
+    expect(same(image, copy)).toBe(true);
+    copy.data[0] = 100;
+    expect(same(image, copy)).toBe(false);
+    expect(same(image, new ImageData(2, 1))).toBe(false);
+    expect(same(image, new ImageData(1, 2, 'display-p3'))).toBe(false);
+    expect(same(image, new ImageData(1, 2, 'srgb', 'rgba-float16'))).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

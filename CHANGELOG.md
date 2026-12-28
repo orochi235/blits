@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Unchanged `ImageData` host inputs compare by their pixel values and image metadata.
+
 - `checkDriver` detects changes to built-in output values and shared references, including within a growing log.
 
 - History journals keep the values readable by retained numbered frames, archive values removed inside a pause, and coalesce repeated writes and snapshots in a standing frame.
