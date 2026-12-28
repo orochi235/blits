@@ -1,5 +1,6 @@
 import { logoHues } from '@brand/hues.js';
 import { oklab, type Transport } from '@msb235/blits';
+import { releaseAll } from './kit/release';
 
 /** The logo's hue schedule, defined once in the brand folder, where the playground reads it too. */
 export const { GREEN, TURNS, SHADE, CYCLE, LEAVE, hueAt } = logoHues();
@@ -51,14 +52,25 @@ export function shareLogoClock(
       return () => moves.delete(fn);
     },
   };
+  const close = () => {
+    if (clock !== attached) return;
+    clock = undefined;
+    releaseAll([...listeners].map((listener) => () => listener(clock)));
+  };
   clock = attached;
-  for (const listener of listeners) listener(clock);
+  try {
+    for (const listener of listeners) listener(clock);
+  } catch (error) {
+    // The player never gets `close`, so its clock is taken back here.
+    releaseAll([
+      () => {
+        throw error;
+      },
+      close,
+    ]);
+  }
   return {
-    close() {
-      if (clock !== attached) return;
-      clock = undefined;
-      for (const listener of listeners) listener(clock);
-    },
+    close,
     moving(playing) {
       if (playing) for (const fn of [...moves]) fn();
     },
