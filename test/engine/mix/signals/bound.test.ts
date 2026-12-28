@@ -625,7 +625,7 @@ it('carries a sampled finder into a current-time projection', () => {
 it.each([false, true])(
   'uses first-read patch state and reduced dt in the cutoff diagnostic, reduced %s',
   (reduced) => {
-    const m = mix<Dot, Pose>(K, { lanes: false, reduced });
+    const m = mix<Dot, Pose>(K, { lanes: false, reduce: reduced });
     const [dot] = grid() as [Dot, ...Dot[]];
     m.plot([dot], Float64Array.of(1.1, 0));
     m.cue({
