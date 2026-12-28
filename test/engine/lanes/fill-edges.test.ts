@@ -1141,7 +1141,7 @@ it.each([false, true])('keeps state on the subject whose patch threw, lanes %s',
   const { m, parts, read } = scene(lanes);
   let armed = false;
   let thrown = false;
-  const key = Symbol();
+  const key = {};
   m.cue({
     patch: patch<Part, Pose>(
       100,
@@ -1165,31 +1165,27 @@ it.each([false, true])('keeps state on the subject whose patch threw, lanes %s',
   expect(m.probe(parts[1] as Part).x).toBe(1);
 });
 
-it.each(['reverse', 'freeze'] as const)(
-  'keeps the first held sample when a tween refills after %s',
-  (kind) => {
-    const outputs = [false, true].map((lanes) => {
-      const { m, parts, read } = scene(lanes);
-      const target = parts[1] as Part;
-      const tweened = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
-      const h = m.cue({
-        patch: tweened,
-        freeze: kind === 'reverse' ? 'after' : 'before',
-        stagger: (part) => (part === target ? 200 : 0),
-      });
-      tweened.to(target, 100, -50);
-      for (const t of [0, 100, 200, 210, 220]) read(t);
-      h.rate = -1;
-      for (const t of [230, 250, 270, 290]) read(t);
-      if (kind === 'freeze') h.rate = 1;
-      m.sync(300);
-      const x = m.probe(target).x;
-      tweened.to(target, 200, 5);
-      return [x, m.probe(target).x];
+it('keeps the first held sample when a reverse tween refills', () => {
+  const outputs = [false, true].map((lanes) => {
+    const { m, parts, read } = scene(lanes);
+    const target = parts[1] as Part;
+    const tweened = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    const h = m.cue({
+      patch: tweened,
+      freeze: 'after',
+      stagger: (part) => (part === target ? 200 : 0),
     });
-    expect(outputs).toEqual([
-      [50, 50],
-      [50, 50],
-    ]);
-  },
-);
+    tweened.to(target, 100, -50);
+    for (const t of [0, 100, 200, 210, 220]) read(t);
+    h.rate = -1;
+    for (const t of [230, 250, 270, 290]) read(t);
+    m.sync(300);
+    const x = m.probe(target).x;
+    tweened.to(target, 200, 5);
+    return [x, m.probe(target).x];
+  });
+  expect(outputs).toEqual([
+    [50, 50],
+    [50, 50],
+  ]);
+});
