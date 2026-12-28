@@ -104,6 +104,35 @@ const larger = (a: number, b: number): number => (a > b ? a : b);
 type StockNumeric = StockArithmetic & { numeric: Numeric; members?: readonly Channel<unknown>[] };
 const numerics = shared<object, StockNumeric>('numeric@2');
 type StockArithmetic = Pick<Channel<unknown>, 'merge' | 'scale' | 'lerp' | 'fold'>;
+type KindRule = StockArithmetic & {
+  bounds: Channel<unknown>['bounds'];
+  members: readonly Channel<unknown>[] | undefined;
+};
+const kindRules = shared<object, KindRule>('kind-rule@1');
+
+/** Saves the arithmetic a stock channel's kind describes at construction. */
+export function rememberKind(
+  channel: Channel<unknown>,
+  members = kindRules.get(channel)?.members,
+): void {
+  const { merge, scale, lerp, fold, bounds } = channel;
+  kindRules.set(channel, { merge, scale, lerp, fold, bounds: bounds?.slice() as KindRule['bounds'], members });
+}
+
+function currentKindRule(channel: Channel<unknown>): boolean {
+  const rule = kindRules.get(channel);
+  if (rule === undefined) return true;
+  const bounds = channel.bounds;
+  return channel.merge === rule.merge && channel.scale === rule.scale &&
+    channel.lerp === rule.lerp && channel.fold === rule.fold &&
+    bounds?.[0] === rule.bounds?.[0] && bounds?.[1] === rule.bounds?.[1] &&
+    rule.members?.every(currentKindRule) !== false;
+}
+
+/** The channel's compatibility label while its stock arithmetic still matches. */
+export function compatibleKind(channel: Channel<unknown>): string | undefined {
+  return currentKindRule(channel) ? channel.kind : undefined;
+}
 
 /**
  * The stock arithmetic of a channel `sum`, `mul`, `max` or `vec` made, or `vouch` was given, keyed
@@ -193,6 +222,7 @@ export function vouch(
   const { merge, scale, lerp, fold } = channel;
   numerics.set(channel, { numeric, merge, scale, lerp, fold, members });
   stockLerps.set(channel, channel.lerp);
+  rememberKind(channel);
 }
 
 const stockLerps = shared<object, Channel<unknown>['lerp']>('numeric-lerp@1');
@@ -407,7 +437,9 @@ export function last<V>(opts?: LastOptions<V>): Channel<V> {
   if (opts?.lerp !== undefined) return { kind: undefined, merge: (_a, b) => b, lerp: opts.lerp };
   const lerp = (a: V, b: V, u: number) => (u < 0.5 ? a : b);
   keepsEnds(lerp);
-  return { kind: 'last', merge: (_a, b) => b, lerp };
+  const channel: Channel<V> = { kind: 'last', merge: (_a, b) => b, lerp };
+  rememberKind(channel as Channel<unknown>);
+  return channel;
 }
 
 /**

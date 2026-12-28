@@ -1,7 +1,7 @@
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 import { owned } from './blank.js';
-import { isVec, keepsEnds, lerpInto, lerpNumber } from './channels.js';
+import { isVec, keepsEnds, lerpInto, lerpNumber, rememberKind } from './channels.js';
 import { take } from './take.js';
 
 /**
@@ -38,6 +38,7 @@ export function mean<V>(opts?: MeanOptions<V>): Channel<V> {
     lerp,
   };
   markMean(channel as Channel<unknown>);
+  rememberKind(channel as Channel<unknown>);
   return channel;
 }
 

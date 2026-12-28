@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Cue rejects distinct stock channels whose matching kind labels no longer describe their arithmetic.
+
 - Role vectors pick each stock last member by weight, break ties by cue order, and blend custom interpolations.
 
 - Early child reads refresh changed owner inputs using the original frame gap.

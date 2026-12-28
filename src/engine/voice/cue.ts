@@ -1,4 +1,5 @@
 import { refuse } from '../../refuse.js';
+import { compatibleKind } from '../fold/channels.js';
 import type {
   Channel,
   FadeSpec,
@@ -419,9 +420,12 @@ function sameKind(
   here: Channel<unknown>,
   what: string,
 ): void {
-  if (wanted && wanted !== here && (wanted.kind === undefined || wanted.kind !== here.kind))
+  if (wanted === undefined || wanted === here) return;
+  const kind = compatibleKind(wanted);
+  const current = compatibleKind(here);
+  if (kind === undefined || kind !== current)
     throw new Error(
-      `blits: channel ${String(channel)} is ${here.kind ?? 'a custom channel'} in this kit, but the ${what} was written for ${wanted.kind ?? 'a custom channel'}`,
+      `blits: channel ${String(channel)} is ${current ?? 'a custom channel'} in this kit, but the ${what} was written for ${kind ?? 'a custom channel'}`,
     );
 }
 

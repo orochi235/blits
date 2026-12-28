@@ -1,7 +1,7 @@
 import { shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
 import { shortWay } from '../../../values/geometry/turns.js';
-import { axesOf, numericGeometry } from '../channels.js';
+import { axesOf, numericGeometry, rememberKind } from '../channels.js';
 import { type RoleTravel, roleTravelOf } from '../roles/first.js';
 
 const memberLists = shared<object, readonly Member[]>('vec-members@1');
@@ -87,6 +87,7 @@ export function remember(channel: Channel<unknown>, list: readonly Channel<unkno
     at += axes;
   }
   memberLists.set(channel, ms);
+  rememberKind(channel, list);
 }
 
 /**
