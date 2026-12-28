@@ -1,4 +1,4 @@
-import { checkInkReplacement } from '../../../values/color/color.js';
+import { checkReplacement } from '../../../values/color/color.js';
 import {
   foldTurn,
   foldTurns,
@@ -448,7 +448,7 @@ export function foldInto<I, O>(this: Lanes<I, O>, ch: Laned, slot: number, value
       this.gate(ch, slot);
     return;
   }
-  if (ch.channel.kind === 'ink(last)') checkInkReplacement(value);
+  checkReplacement(ch.channel, value);
   if (this.into !== null) {
     gatherInto(this, this.into, ch, slot, value);
     return;

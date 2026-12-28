@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- **`color(last())` refuses a contribution of any length but four numbers.** A folded five-number `ink()` pose, or an ordered blend's stack, showed
+  its color off lanes and was cut to its first four numbers on them, which drew the ink pose transparent. `ink(last())` already refused
+  the ink pose, and now refuses the stack too. A folded `multiply()` layer has four numbers and still goes in.
+
 - **`Columns` leaves out a channel that can be null.** `pull` took a column for a channel typed `number | null`, then threw at the first
   subject whose pose held null. NaN in a column means a subject has no value, and null is a value. A channel typed only `undefined`
   is left out too. Read such a channel by `probe`.

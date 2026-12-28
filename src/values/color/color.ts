@@ -194,23 +194,37 @@ const refuse = (name: string, of: Channel<unknown>) =>
     `${name} takes sum() to average, last() to replace, or a blend mode such as multiply(), screen() or overlay() (BlendMode lists them all), not ${of.kind ?? 'a channel of its own'}`,
   );
 
-/** Replacing ink uses the four-number contribution format, not a folded five-number pose. */
-export function checkInkReplacement(value: unknown): void {
-  if (
-    (Array.isArray(value) || ArrayBuffer.isView(value)) &&
-    (value as ArrayLike<number>).length === 5
-  )
+/**
+ * Refuses a contribution to a replacing color channel of any length but the four it holds: a folded
+ * `ink()` pose has five and an ordered blend's stack more. Lanes would copy only the first four.
+ */
+export function checkReplacement(channel: Channel<unknown>, value: unknown): void {
+  const { kind } = channel;
+  if (kind !== 'color(last)' && kind !== 'ink(last)') return;
+  if (Array.isArray(value) || ArrayBuffer.isView(value))
+    checkFour(kind, (value as ArrayLike<number>).length);
+}
+
+function checkFour(kind: 'color(last)' | 'ink(last)', length: number): void {
+  if (length !== 4)
     throw new TypeError(
-      'blits: ink(last()) takes four-number color contributions, not five-number ink poses',
+      `blits: ${kind.slice(0, -1)}()) takes four-number color contributions, not ${length} numbers; a folded ink() pose or an ordered blend's stack is not one`,
     );
 }
 
 function lerpInkReplacement(a: number[], b: number[], u: number): number[] {
-  checkInkReplacement(a);
-  checkInkReplacement(b);
+  checkFour('ink(last)', a.length);
+  checkFour('ink(last)', b.length);
   return lerpLch(a, b, u);
 }
 hueLerps.set(lerpInkReplacement, true);
+
+function lerpColorReplacement(a: number[], b: number[], u: number): number[] {
+  checkFour('color(last)', a.length);
+  checkFour('color(last)', b.length);
+  return lerpLab(a, b, u);
+}
+coverageLerps.set(lerpColorReplacement, true);
 
 /** A `last` color channel, which replaces and travels by `lerp`. */
 function replacing(kind: string, lerp: Channel<number[]>['lerp']): Channel<number[]> {
@@ -249,7 +263,7 @@ export function color(of?: Channel<number> | Channel<unknown> | OrderedRule): Ch
     return channel;
   }
   const own = of as Channel<unknown>;
-  if (own.kind === 'last') return replacing('color(last)', lerpLab);
+  if (own.kind === 'last') return replacing('color(last)', lerpColorReplacement);
   const mode = modeOf(own);
   if (mode !== undefined) return blending(mode, `color(${mode})`, lerpLab, own, false);
   throw refuse('color', own);

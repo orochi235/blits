@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { kit, last, max, mul, numericOf, sum, vec } from '../../../src/engine/fold/channels.js';
+import { fold } from '../../../src/engine/fold/stack.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import type { Patch } from '../../../src/types.js';
+import { multiply } from '../../../src/values/color/blend-modes.js';
 import { color, css, ink, oklab, toHex } from '../../../src/values/color/color.js';
+import { overlay } from '../../../src/values/color/stack-rules.js';
 import { angle } from '../../../src/values/geometry/rotation.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -175,4 +179,36 @@ it.each([false, true])('clamps color coverage undershoot in keys (lanes=%s)', (l
   m.sync(50);
   expect(m.probe(part).tint).toEqual([0, 0, 0, 0]);
   m.close();
+});
+
+it.each([false, true])('a replacing color refuses any length but four (lanes=%s)', (lanes) => {
+  const gray = [0.6, 0, 0, 0, 1];
+  const stack = color(overlay()).scale?.(oklab(RED), 1) as number[];
+  const layer = color(multiply()).scale?.(oklab(RED), 1) as number[];
+  for (const make of [() => color(last()), () => ink(last())]) {
+    const k = kit<Pose>({ tint: make() });
+    const one = (tint: number[]) =>
+      keys<Part, Pose>(1000, [{ at: 0, delta: { tint } }], { kit: k });
+    const fn = (tint: number[]) => patch<Part, Pose>(1000, () => ({ tint }), { writes: ['tint'] });
+    const probed = (made: Patch<Part, Pose>) => {
+      const m = mix<Part, Pose>(k, { lanes });
+      m.cue({ patch: made });
+      try {
+        for (const t of [0, 10, 20]) {
+          m.sync(t);
+          m.probe(part);
+        }
+        return m.probe(part).tint;
+      } finally {
+        m.close();
+      }
+    };
+    for (const pose of [gray, stack]) {
+      expect(() => probed(fn(pose))).toThrow(/four-number color/);
+      expect(() => probed(one(pose))).toThrow(/four-number color/);
+      expect(() => k.tint.lerp(oklab(RED), pose, 0.5)).toThrow(/four-number color/);
+      expect(() => fold(k, [{ tint: pose }])).toThrow(/four-number color/);
+    }
+    expect(probed(fn(layer))).toEqual(layer);
+  }
 });

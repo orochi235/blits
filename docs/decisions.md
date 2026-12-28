@@ -656,6 +656,9 @@ DevTools extension's are in their READMEs.
 
 ## Color
 
+- **A replacing color channel takes four numbers and refuses any other length** (2026-12-28, the scour ruling, `core.color.color`
+  D32). A folded ink pose or stack kept whole off lanes was cut to four numbers on them. Lanes hold a fixed width, so refusing is
+  the one answer both paths can give, and `ink(last())` gave it already.
 - **A motion contributes no color while its coverage is not above 0** (2026-12-28, the scour ruling, `core.color.color` D31, D34),
   as every color channel's `lerp` gives between keys. `cover` in `coverage.ts` decides it for the general path, the lanes, a
   read ahead or back, and the GPU, where a sample becomes a contribution. The motion keeps the signed state, which `read`, a
