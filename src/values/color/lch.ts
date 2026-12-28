@@ -203,6 +203,7 @@ function solveLch(
   xo: Float64Array,
   vo: Float64Array,
   measure?: SettleMeasure,
+  _form?: number,
 ): boolean {
   // An easing can probe another hue-space motion before this stretch has read its ends.
   const { pair: p, rates, rest, xs, vs } = scratch.take();
