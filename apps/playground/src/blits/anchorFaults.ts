@@ -227,8 +227,8 @@ function mended(c: Composition, next: Composition): Composition {
   const group = (g: Group): Group => {
     const old = back.has(g.id) ? before.get(g.id) : undefined;
     if (old === undefined || 'patch' in old) return g;
-    const span = g.span && { ...g.span, fit: old.span?.fit };
-    return { ...g, weight: old.weight, ...(span ? { span } : {}) };
+    if (g.kind !== 'span' || g.span === undefined) return { ...g, weight: old.weight };
+    return { ...g, weight: old.weight, span: { ...g.span, fit: old.span?.fit } };
   };
   const blends =
     next.blends &&
