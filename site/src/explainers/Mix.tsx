@@ -86,6 +86,11 @@ function blend(ink: Ink, parts: { color: string; v: number }[]): string {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
+const ledgerView = {
+  key: 'focus',
+  subject: (s: Subject[], c: Config) => (s[c.focus] ?? s[0]) as Subject,
+} as const;
+
 function scene(c: Config): Scene<Subject, Pose, Config> {
   return {
     kit: kit<Pose>({
@@ -178,7 +183,7 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
             },
           ]
         : [],
-    ledger: { subject: (s) => (s[c.focus] ?? s[0]) as Subject, channels: ['height'] },
+    ledger: { subject: (s) => ledgerView.subject(s, c), channels: ['height'] },
   };
 }
 
@@ -186,6 +191,7 @@ export default function Mix() {
   return (
     <Explainer
       scene={scene}
+      ledgerView={ledgerView}
       schema={config}
       duration={DURATION}
       aspect={0.56}

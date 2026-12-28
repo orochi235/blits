@@ -72,6 +72,7 @@ export class Player<I, O, C> {
   /** The clock's sequence after each visible frame. */
   private readonly seqs: (number | undefined)[] = [];
   private readonly subjects: I[];
+  private ledgerSubject: I | undefined;
   private readonly voices: VoiceDef<I, O>[];
   private readonly events: SceneEvent<I, O>[];
   /** The events not known to be behind the mix, which each frame looks through; a move back opens all. */
@@ -144,6 +145,7 @@ export class Player<I, O, C> {
     };
     this.voices = scene.voices(config);
     this.subjects = scene.subjects(config);
+    this.ledgerSubject = scene.ledger?.subject(this.subjects);
     const play = (voices: VoiceDef<I, O>[], name: string): Played<I, O> => {
       const m = mix<I, O>(scene.kit, { ...options, name, listed });
       this.cleanup.push(() => m.close());
@@ -525,10 +527,19 @@ export class Player<I, O, C> {
     }
   }
 
+  /** Changes what the ledger reads without moving the run or rewriting its history. */
+  setLedgerSubject(frame: Frame<I, O>, subject: I): Frame<I, O> {
+    if (subject === this.ledgerSubject) return frame;
+    this.ledgerSubject = subject;
+    const kept = this.hidden ? this.lastNow(this.k, true) : undefined;
+    if (this.k >= 0 && (!this.hidden || kept)) this.readSolos(kept && this.seqs[kept.k]);
+    return { ...frame, alone: this.alone.slice(), weights: this.weights() };
+  }
+
   private weights(): number[] {
     const ledger = this.scene.ledger;
     if (!ledger) return [];
-    const focus = ledger.subject(this.subjects);
+    const focus = this.ledgerSubject as I;
     return this.main.handles.map((h) => h.weightOf(focus));
   }
 
@@ -918,13 +929,15 @@ export class Player<I, O, C> {
       // Never asked about by then: the empty pose a fresh run shows.
       this.poses[i] = {} as O;
     });
-    if (scene.ledger) {
-      const focus = scene.ledger.subject(this.subjects);
-      this.solos.forEach((solo, i) => {
-        const source = frame === undefined ? solo.mix : solo.mix.project({ frame });
-        this.alone[i] = source.probe(focus, {} as O);
-      });
-    }
+    if (scene.ledger) this.readSolos(frame);
+  }
+
+  private readSolos(frame?: number): void {
+    const focus = this.ledgerSubject as I;
+    this.solos.forEach((solo, i) => {
+      const source = frame === undefined ? solo.mix : solo.mix.project({ frame });
+      this.alone[i] = source.probe(focus, {} as O);
+    });
   }
 
   private timeAt(now: number, lead: number, frame: number): number {
