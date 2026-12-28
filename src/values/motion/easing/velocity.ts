@@ -161,14 +161,12 @@ function fnRead<I, O>(
   // Which side of an edge the clock leaves by, for all that is asked of the way it moves.
   const back = voice.directionAt(now) < 0;
   const past = raw > voice.span || (raw === voice.span && !back);
-  // Held on its last frame, as a remap holds a subject past its passes though a later one's stagger
-  // keeps the voice on, or running back, on its first.
-  const ended =
-    (past && (voice.freezesAfter || remap !== null)) || (raw === 0 && back && !voice.beginless);
+  // A subject held on an edge lends no speed, even while other staggered subjects play on.
+  const heldEdge = past || (!voice.beginless && (raw < 0 || (raw === 0 && back)));
   // Running back onto a loop's seam, it goes on into the pass before.
-  const seam = back && !ended && u === 0 && duration > 0 && duration < Number.POSITIVE_INFINITY;
+  const seam = back && !heldEdge && u === 0 && duration > 0 && duration < Number.POSITIVE_INFINITY;
   // How many ms of the patch's own time one ms of voice time plays: none while it is frozen.
-  let speed = !ended && elapsed === raw ? 1 : 0;
+  let speed = !heldEdge && elapsed === raw ? 1 : 0;
   if (remap !== null && speed !== 0)
     speed = !(duration > 0) ? 0 : remapSlope(remap, seam ? 1 : u, back) / duration;
   const keep = keepAside(held === undefined ? voice.ownKept : held.kept);

@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Velocity reads use pass zero before a frozen start and give zero after a staggered subject finishes its passes.
+
 - Sibling waves inheriting options from an unplayed patch each take their own snapshot.
 
 - GPU keys use the voice clock for stops and easing jumps, and leave continuous segments on the CPU when f32 would change their values beyond tolerance.

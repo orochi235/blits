@@ -646,19 +646,19 @@ it('keeps the value read apart from a velocity written into the same array', () 
   expect(h.read(a)).toEqual({ value: [3, 4], velocity: [1, 2] });
 });
 
-it('lends none from a remapped subject past its passes, while a later one plays on', () => {
+it.each([undefined, {}])('lends none from a subject past its passes with remap %j', (remap) => {
   const m = mix<Part, Pose>(K);
   const a = { id: 'a' };
   const b = { id: 'b' };
   const h = m.cue({
-    patch: patch<Part, Pose>(1000, (_u, _s, { elapsed }) => ({ x: elapsed }), {
+    patch: patch<Part, Pose>(1000, (u) => ({ x: 1000 * u }), {
       writes: ['x'],
       velocity: () => ({ x: 1000 }),
     }),
     subjects: [a, b],
     stagger: (s) => (s === a ? 0 : 500),
     tags: ['k'],
-    remap: {},
+    ...(remap === undefined ? {} : { remap }),
   });
   frame(m, 0, a, b);
   frame(m, 1100, a, b);
@@ -901,6 +901,23 @@ describe('a function patch at an edge its clock runs back from', () => {
     expect(h.read(a)).toEqual({ value: 0, velocity: 0 });
     expect(h.read(b)?.velocity).toBe(100);
   });
+});
+
+it('reads a frozen first frame in pass zero even before zero', () => {
+  const m = mix<Part, Pose>(K);
+  const subject = { id: 'first' };
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, (u) => ({ x: u }), {
+      writes: ['x'],
+      velocity: (_u, _s, { pass }) => (pass === 0 ? { x: 1 } : {}),
+    }),
+    subjects: [subject],
+    seek: 500,
+    rate: -1,
+    freeze: 'before',
+  });
+  frame(m, 0, subject);
+  expect(h.read(subject, -1)).toEqual({ value: 0, velocity: 0 });
 });
 
 describe('a read of a function patch with state', () => {
