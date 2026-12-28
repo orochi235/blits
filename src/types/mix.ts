@@ -471,7 +471,9 @@ export interface Mix<I, O, H = unknown> {
    */
   pull(subjects: Iterable<I>, into: Columns<O>): void;
   /**
-   * Reads the mix at another mix time, without moving it. At the mix's own time it reads what
+   * Reads the mix at another mix time without moving its playback clock or pose. A read back
+   * takes records loaded by `prepare` into memory, consuming the prepared page and possibly
+   * moving the history horizon back. At the mix's own time it reads what
    * `probe` does: what the host has done since the last sync lands at the next. Ahead of the mix
    * it plays what is cued forward, with the calls the tape holds after a `seek` back, and while a
    * voice could carry state (a patch that steps, a signal weight) it reads each subject asked about
@@ -499,7 +501,7 @@ export interface Mix<I, O, H = unknown> {
    */
   project(at: number | { readonly frame: number }): Projection<I, O>;
   /**
-   * Reads the mix over a window of mix time, `from` to `to`, without moving it, as `project` reads
+   * Reads the mix over a window of mix time, `from` to `to`, as `project` reads
    * one moment: `trace.of(subject, channel)` gives that channel as points joined by straight lines.
    *
    * Where the mix's own {@link Mix.grid | `grid`}, or its transport's, is on all through the window and

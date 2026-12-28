@@ -35,8 +35,9 @@ export interface TransportOptions {
 }
 
 /**
- * Every mix on a transport read at another mix time, with nothing live moved. `of` gives one
- * mix's reading. Valid until the transport is next synced or a mix on it cued.
+ * Every mix on a transport read at another mix time, without moving its playback clocks or poses. A read back takes
+ * records loaded by `prepare` into memory, consuming the prepared page and possibly moving the
+ * history horizon back. `of` gives one mix's reading. Valid until the transport is next synced or a mix on it cued.
  *
  * @category mix
  */
