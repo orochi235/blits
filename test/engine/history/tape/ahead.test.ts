@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
@@ -95,4 +96,23 @@ it('uses the pinned start under the current rate when choosing stops', () => {
   m.sync(75);
   expect(m.probe(a).x).toBe(2);
   expect(projected).toBe(2);
+});
+
+it('reports an anchor placement before a stirred sync on a held drive', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.cue({ patch: flat(1000) });
+  m.sync(0);
+  m.sync(100);
+  m.rate = -1;
+  m.rate = 0;
+  const waiting = m.cue({ patch: flat(300), anchor: { start: { with: 'go' } } });
+  expect(m.timing(waiting).state).toBe('waiting');
+  m.announce('go');
+  m.touch(a);
+  const timing = m.timing(waiting);
+  m.sync(150);
+  expect(m.now).toBe(100);
+  expect(timing.shows?.from).toBe(m.timing(waiting).shows?.from);
+  expect(timing.shows?.from).toBe(100);
+  expect(timing.state).toBe('shows');
 });

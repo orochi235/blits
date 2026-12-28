@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Timing reports anchors that the next sync will place while a reverse drive is held.
+
 - Projections use the current clock rate when choosing stops for host-pinned starts.
 
 - Projections refit waiting span children when an announcement resolves their `earliest` anchor.

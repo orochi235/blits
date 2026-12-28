@@ -1,6 +1,7 @@
 import type { Mixer } from '../../mix/mixer.js';
 import { readingEach } from '../../mix/refuse.js';
 import { misplaced, place, repin } from '../../time/place.js';
+import { heldNeedsFrame } from '../../time/transport/drive.js';
 import { heldHost } from '../../time/transport/drive-host.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Voice } from '../../voice/voice.js';
@@ -20,11 +21,8 @@ export interface Placed<I, O> {
  */
 export function asPlaced<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): Placed<I, O> {
   const { transport } = mix;
-  const { drive } = transport;
   const live = { mix, voice };
   if (mix.dropped || voice.state === 'done') return live;
-  // Held, no sync places anything by the host time a copy would read on from.
-  if (drive !== null && !Number.isNaN(heldHost(drive))) return live;
   const copies = placedCopies(transport);
   const c = copies?.get(mix as unknown as Mixer<unknown, unknown>);
   const copy = c?.cued.find((v) => v.id === voice.id);
@@ -42,6 +40,8 @@ const kept = new WeakMap<
 /** Everything a sync's placing reads that can change between two frames, by what counts each change. */
 function standing(transport: Transport): unknown[] {
   const out: unknown[] = [transport.now, transport.u, transport.nextId, transport.pace];
+  const { drive } = transport;
+  if (drive !== null) out.push(drive.clock, drive.wall, drive.u);
   for (const m of transport.members) out.push(m, m.frame, m.stirs, m.markIx.moves, m.reduced);
   return out;
 }
@@ -58,7 +58,10 @@ function placedCopies(transport: Transport): Copies | null {
     const copies = had.copies === null ? null : had.copies.deref();
     if (copies !== undefined) return copies;
   }
-  const copies = transport.members.some((m) => misplaced(m)) ? placed(transport) : null;
+  const { drive } = transport;
+  const host = drive === null ? Number.NaN : heldHost(drive);
+  const moves = Number.isNaN(host) || heldNeedsFrame(transport, host);
+  const copies = moves && transport.members.some((m) => misplaced(m)) ? placed(transport) : null;
   kept.set(transport, { stood, copies: copies === null ? null : new WeakRef(copies) });
   return copies;
 }
@@ -73,6 +76,7 @@ function placed(transport: Transport): Copies {
 /** Copies of a transport's mixes as they stand, on a transport of their own. */
 export function standingCopies(transport: Transport): { on: Transport; copies: Copies } {
   const on = restage(transport);
+  if (transport.drive !== null) on.drive = { ...transport.drive };
   const copies: Copies = new Map();
   // Copying a record runs its patch's `clone`, a read of the live mixes like any other of its callbacks.
   readingEach(transport.members, () => {
