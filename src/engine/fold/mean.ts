@@ -16,7 +16,7 @@ export interface MeanOptions<V> {
   width?: V extends readonly number[] ? V['length'] : never;
 }
 
-const means = shared<object, Channel<unknown>['lerp']>('mean@1');
+const means = shared<object, true | readonly Channel<unknown>[]>('mean@2');
 
 /**
  * A channel whose value is the weighted mean of the voices writing it, with no rest: two voices
@@ -49,14 +49,14 @@ export function mean<V>(opts?: MeanOptions<V>): Channel<V> {
 }
 
 /** Records that `channel` folds as a mean, as `vec` does for one whose every member does. */
-export function markMean(channel: Channel<unknown>): void {
-  means.set(channel, channel.lerp);
+export function markMean(channel: Channel<unknown>, members?: readonly Channel<unknown>[]): void {
+  means.set(channel.merge, members ?? true);
 }
 
-/** Whether `channel` folds as a mean: `mean` made it, or a `vec` of means, its `lerp` unchanged. */
+/** Whether the channel still uses a mean's merge rule, which takes its current interpolation. */
 export function isMean(channel: Channel<unknown>): boolean {
-  const lerp = means.get(channel);
-  return lerp !== undefined && lerp === channel.lerp;
+  const rule = means.get(channel.merge);
+  return rule === true || rule?.every(isMean) === true;
 }
 
 /** A pose's weight taken so far by each mean channel, by slot; valid where the pose holds a value. */

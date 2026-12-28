@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Means keep averaging through a replaced interpolation, and mixes honor merge changes just as standalone folds do.
+
 - Array means can declare their stored width for pull, including a one-number array.
 
 - Seeking restores role bands from silent frames and from frames where a channel threw after the band changed.

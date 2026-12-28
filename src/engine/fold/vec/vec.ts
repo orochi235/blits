@@ -100,7 +100,7 @@ function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
       },
       [member],
     );
-  if (isMean(member)) markMean(channel as Channel<unknown>);
+  if (isMean(member)) markMean(channel as Channel<unknown>, [member]);
   pointwise.set(channel, arithmeticOf(channel));
   return channel as Channel<unknown> as Channel<Vec<N>>;
 }
@@ -201,7 +201,7 @@ export function vec(
   const channel = n.some((m) => arrayMember(m as Channel<unknown>))
     ? vecWide(n)
     : vecNarrow(n as readonly Channel<number>[]);
-  if (means > 0) markMean(channel as Channel<unknown>);
+  if (means > 0) markMean(channel as Channel<unknown>, n.slice() as Channel<unknown>[]);
   return channel;
 }
 

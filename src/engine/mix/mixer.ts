@@ -71,7 +71,6 @@ import {
   passes,
   shared,
 } from '../fold/fold.js';
-import { isMean } from '../fold/mean.js';
 import { type RoleTravel, roleTravelOf } from '../fold/roles/first.js';
 import { foldRole, type RoleScratch } from '../fold/roles/role.js';
 import { foldRoles } from '../fold/roles/roles.js';
@@ -609,7 +608,6 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** By slot, whether a fold resets the array `out` holds to rest rather than copying rest. */
   readonly reuses: boolean[];
   /** By slot, whether the channel folds as a `mean`. */
-  readonly means: boolean[];
   /** The channels whose rest is an array, the only ones a probe writes into an array `out` holds. */
   readonly arrayNames: readonly string[];
   readonly arrayRests: ReadonlySet<unknown>;
@@ -662,7 +660,6 @@ export class Mixer<I, O> implements Mix<I, O> {
     });
     this.roleTravels = this.channels.map(roleTravelOf);
     this.reuses = this.channels.map((c) => reusesHeld(c));
-    this.means = this.channels.map(isMean);
     this.arrayRests = new Set(this.channels.map((c) => c.rest).filter(Array.isArray));
     this.arrayNames = this.names.filter((_, i) => {
       const c = this.channels[i] as Channel<unknown>;

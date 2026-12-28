@@ -42,6 +42,9 @@ DevTools extension's are in their READMEs.
 
 ## Behavior
 
+- A channel averages while it uses a mean’s merge rule. Replacing its `lerp` changes how it
+  averages. A vector averages while its merge rule and all its member means are still in place.
+
 - A whole-array mean can declare its stored `width` in `mean({ width, lerp })`. The width lets
   `pull` reserve columns for each subject, even when no writer contributes a value.
 
