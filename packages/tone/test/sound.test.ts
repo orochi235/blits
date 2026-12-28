@@ -11,6 +11,7 @@ import {
   sum,
   vec,
 } from '@msb235/blits';
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import { channels, drive, Tone } from './audio.js';
 
@@ -466,5 +467,68 @@ it.each([
     m.sync(0);
     d.write();
     expect(s.node.gain.getValueAtTime(0.1)).toBeCloseTo(0.25, 6);
+  });
+});
+
+it('refuses a drop inside a patch whole, and takes one after the read', async () => {
+  await offline((m, d, play) => {
+    const s = d.wire(new Tone.Gain(1));
+    let refused: unknown;
+    const voice = s.cue({
+      patch: patch(
+        0,
+        () => {
+          if (refused === undefined)
+            try {
+              s.drop();
+            } catch (error) {
+              refused = error;
+            }
+          return { gain: 0.5 };
+        },
+        { writes: ['gain'] },
+      ),
+    });
+    play(0, 32);
+    expect(String(refused)).toMatch(/inside a patch/);
+    expect(voice.state).not.toBe('done');
+    expect(s.node.gain.getValueAtTime(0.1)).toBeCloseTo(0.5, 6);
+    s.drop();
+    expect(voice.state).toBe('done');
+    expect(m.voices()).toEqual([]);
+    expect(s.node.gain.getValueAtTime(0.1)).toBeCloseTo(1, 6);
+  });
+});
+
+it('unwires the node when the mix fails to drop the subject', async () => {
+  await offline((m, d) => {
+    const s = d.wire(new Tone.Gain(1));
+    vi.spyOn(m, 'drop').mockImplementationOnce(() => {
+      throw new Error('off its transport');
+    });
+    expect(() => s.drop()).toThrow('off its transport');
+    expect(() => d.wire(s.node)).not.toThrow();
+  });
+});
+
+it('ends the voices a seek brought back when the tape plays the drop again', async () => {
+  await offline(() => {
+    const m = mix<unknown, Pose>(K, { history: { ms: 1000, tape } });
+    const d = drive<unknown, Pose>(m, { clock: () => 0, kit: K });
+    m.sync(0);
+    const s = d.wire(new Tone.Gain(1));
+    s.cue({ patch: hold({ gain: 0.5 }) });
+    m.sync(50);
+    m.call('drop', () => s.drop());
+    m.sync(100);
+    expect(m.voices()).toHaveLength(0);
+    m.seek(20);
+    expect(m.voices()).toHaveLength(1);
+    // Another sound has the node by the time the drop plays again, and keeps its parameters.
+    s.node.gain.value = 0.7;
+    d.wire(s.node);
+    m.sync(200);
+    expect(m.voices()).toHaveLength(0);
+    expect(s.node.gain.getValueAtTime(0.1)).toBeCloseTo(0.7, 6);
   });
 });

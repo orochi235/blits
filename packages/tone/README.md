@@ -202,8 +202,8 @@ timestamp as usual. The driver maps one onto the other by the offset `mix.book` 
   `mix.project` yourself.
 - **Wiring is not on the tape.** `wire`, `attach`, `detach` and a sound's `drop` are the host's,
   and a seek does not undo them. A sound dropped after the time sought stays unwired: the seek
-  brings its voices back in the mix, but its node holds its base until the tape plays the drop
-  again, and `cue` on it still throws.
+  brings its voices back in the mix until the tape plays the drop again, but its node keeps its base,
+  and `cue` on it still throws.
 - **An `angle` channel is written as the numbers the mix gives**, so where it wraps between two
   points the parameter ramps the long way round.
 - **Tone's `Transport` is not involved.** Times are on the audio context's clock, and the mix's

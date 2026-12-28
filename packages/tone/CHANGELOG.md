@@ -25,6 +25,9 @@ section here.
 - `wire` drives a parameter whose kit channel is a non-enumerable property, as the mix folds one.
 - `wire` leaves a parameter alone when its channel holds a list, such as a `vec` or a color. It reserved the parameter and
   cut the host's automation on it, and never wrote a value.
+- A sound's `drop` called inside a patch is refused whole. It unwired the node and left the voices playing, and a second
+  `drop` did nothing.
+- A sound's `drop` that the tape plays again after a seek back ends the voices the seek restored. They played on.
 
 ## 0.14.2
 

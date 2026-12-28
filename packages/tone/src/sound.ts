@@ -105,7 +105,7 @@ export function wire<I, O, N extends ToneAudioNode>(
   }
 
   const token = {};
-  let dropped = false;
+  let unwired = false;
   const sound: Sound<N, I, O> = {
     node,
     cue: (spec) => self.cue(spec as unknown as BoundSpec<I, O>),
@@ -129,9 +129,19 @@ export function wire<I, O, N extends ToneAudioNode>(
       );
     },
     drop() {
-      if (dropped) return;
-      dropped = true;
       const attempts = new Attempts();
+      try {
+        // On every call: a seek back can bring voices cued here back, and a replayed drop cuts them.
+        self.drop();
+      } catch (error) {
+        // Refused inside a read, before anything changed, so a later call can try again.
+        if ((host.mix as unknown as { readDepth?: number }).readDepth) throw error;
+        attempts.run(() => {
+          throw error;
+        });
+      }
+      if (unwired) return attempts.rethrow();
+      unwired = true;
       const reset = new Set(bases.map(([, param]) => param));
       attempts.run(() => host.unhook(sound as unknown as I, reset));
       release();
@@ -145,7 +155,6 @@ export function wire<I, O, N extends ToneAudioNode>(
             if (latest.get(node) === token && host.available(param)) param.setValueAtTime(base, at);
           });
       });
-      attempts.run(() => self.drop());
       attempts.rethrow();
     },
   };
