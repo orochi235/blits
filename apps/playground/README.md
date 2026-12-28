@@ -103,8 +103,8 @@ than `MAX_PLACE` characters.
 edits them. Unset, `stepMs` is one frame and the rest are blits' defaults.
 
 `rules` picks each channel's fold rule, from which `kitOf` in `src/blits/kit.ts` makes the kit
-every mix, wave, and flow node reads. A number channel takes `sum`, `mul`, `max`, `min`, `norm`, or `last`, and `turn` also
-`angle`, which adds the short way round; all but `last` and `angle` take `bounds`; `offset` folds
+every mix, wave, and flow node reads. A number channel takes `sum`, `mul`, `max`, `min`, `norm`, `mean`, or `last`, and `turn` also
+`angle`, which adds the short way round; `sum`, `mul`, `max`, `min`, and `norm` take `bounds`; `offset` folds
 its two numbers alike, so not by `last`; `rulesFor` in `src/blits/kit.ts` holds which channel takes which; `color`
 replaces, averages, or blends by any of blits' blend modes (`multiply`, `overlay`, `hue`, and the
 rest; `BLENDS` in `src/blits/kit.ts` lists them) over the subject's base color, as a `color` (straight across OKLab, as light mixes) or an `ink` (round the

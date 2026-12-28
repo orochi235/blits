@@ -72,24 +72,42 @@ export type SwingName = { [K in keyof Mixed]: Mixed[K] extends number ? K : neve
 
 export const SWINGS: readonly SwingName[] = ['turn', 'scale', 'opacity', 'glow'];
 
-/** How a channel of one or more numbers folds its voices. */
-export const NUMBER_RULES = ['sum', 'mul', 'max', 'min', 'norm', 'mean', 'last', 'angle'] as const;
-export type NumberRule = (typeof NUMBER_RULES)[number];
+/** Whether each numeric fold takes bounds. */
+const BOUNDED = {
+  sum: true,
+  mul: true,
+  max: true,
+  min: true,
+  norm: true,
+  mean: false,
+  last: false,
+  angle: false,
+} as const;
 
-/** The rules that take no bounds: `mean` and `last` have no rest, and an `angle` wraps round. */
-export const UNBOUNDED: readonly NumberRule[] = ['mean', 'last', 'angle'];
+export type NumberRule = keyof typeof BOUNDED;
+type BoundedRule = { [R in NumberRule]: (typeof BOUNDED)[R] extends true ? R : never }[NumberRule];
+type UnboundedRule = Exclude<NumberRule, BoundedRule>;
+export const NUMBER_RULES = Object.keys(BOUNDED) as readonly NumberRule[];
+export const takesBounds = (rule: NumberRule): rule is BoundedRule => BOUNDED[rule];
+export const UNBOUNDED: readonly NumberRule[] = NUMBER_RULES.filter((r) => !BOUNDED[r]);
 
-/**
- * The rules a number channel takes: `angle` only for `turn`, the one rotation, and not `last` for
- * `offset`, two numbers folded alike, which `last` cannot vouch for.
- */
-export const rulesFor = (ch: Exclude<ChannelName, 'color'>): readonly NumberRule[] =>
-  NUMBER_RULES.filter((r) => (r === 'angle' ? ch === 'turn' : !(ch === 'offset' && r === 'last')));
+const ANGLE_CHANNEL = 'turn';
+const VECTOR_CHANNEL = 'offset';
+type NumberChannel = Exclude<ChannelName, 'color'>;
+type RuleFor<C extends NumberChannel> =
+  | Exclude<NumberRule, 'angle' | 'last'>
+  | (C extends typeof ANGLE_CHANNEL ? 'angle' : never)
+  | (C extends typeof VECTOR_CHANNEL ? never : 'last');
 
-export interface NumberRuleSpec {
-  rule: NumberRule;
-  bounds?: [number, number];
-}
+/** The numeric folds the given channel supports. */
+export const rulesFor = <C extends NumberChannel>(ch: C): readonly RuleFor<C>[] =>
+  NUMBER_RULES.filter((r): r is RuleFor<C> =>
+    r === 'angle' ? ch === ANGLE_CHANNEL : r !== 'last' || ch !== VECTOR_CHANNEL,
+  );
+
+export type NumberRuleSpec<R extends NumberRule = NumberRule> =
+  | { rule: Extract<R, BoundedRule>; bounds?: [number, number] }
+  | { rule: Extract<R, UnboundedRule>; bounds?: never };
 
 /**
  * Whether `v` is a pair of bounds a number rule folds within, as blits takes them: finite, since a
@@ -145,14 +163,9 @@ export interface ColorRuleSpec {
 }
 
 /** Each channel's fold rule; `rulesFor` says which a channel takes. */
-export interface Rules {
-  offset: NumberRuleSpec & { rule: Exclude<NumberRule, 'last' | 'angle'> };
-  turn: NumberRuleSpec;
-  scale: NumberRuleSpec;
+export type Rules = { [C in NumberChannel]: NumberRuleSpec<RuleFor<C>> } & {
   color: ColorRuleSpec;
-  opacity: NumberRuleSpec;
-  glow: NumberRuleSpec;
-}
+};
 
 export const DEFAULT_RULES: Rules = {
   offset: { rule: 'sum' },

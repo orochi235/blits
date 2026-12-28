@@ -243,6 +243,7 @@ it.each([
 it.each(['angle', 'mean', 'last'] as const)(
   'draws %s, which takes no bounds, the same with them',
   (rule) => {
+    // @ts-expect-error Unbounded rules reject authored bounds.
     expect(stampCurves({ rule, bounds: [0, 720] }, 4)).toEqual(stampCurves({ rule }, 4));
   },
 );
