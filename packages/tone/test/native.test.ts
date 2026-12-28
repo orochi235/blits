@@ -1,7 +1,8 @@
-import { keys, kit, mix, sum } from '@msb235/blits';
+import { keys, kit, type Mix, mix, type Patch, patch, sum } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { OfflineAudioContext } from 'node-web-audio-api';
 import { describe, expect, it } from 'vitest';
+import type { Target } from '../src/index.js';
 import { drive } from './audio.js';
 import { render, worst } from './render.js';
 import { DUR, frameTimes, make, reference, SR, SUBJECT, scene } from './scene.js';
@@ -77,3 +78,85 @@ it.each([50, 150])(
     expect(sample(resume + 1)).toBeCloseTo(0.01, 3);
   },
 );
+
+describe('a write over a ramp already scheduled on a native target', () => {
+  type Gain = { gain: number };
+  /** Plays `patch` through writes at each of `writes`, ms, running `act` before the second. */
+  const play = async (
+    ramp: Patch<string, Gain>,
+    writes: readonly number[],
+    act?: (m: Mix<string, Gain>) => void,
+  ) => {
+    const context = new OfflineAudioContext(1, SR / 4, SR);
+    const param = context.createConstantSource();
+    param.offset.value = 0;
+    param.connect(context.destination);
+    param.start();
+    const calls: string[] = [];
+    // Replaces the event at a time with a later one there, as some native schedulers do.
+    const events = new Map<number, number>();
+    const offset = param.offset;
+    const target: Target = {
+      cancelAndHoldAtTime: (t) => {
+        for (const at of events.keys()) if (at > t) events.delete(at);
+        offset.cancelAndHoldAtTime(t);
+      },
+      linearRampToValueAtTime: (v, t) => {
+        events.set(t, v);
+        calls.push('ramp');
+        offset.linearRampToValueAtTime(v, t);
+      },
+      setValueAtTime: (v, t) => {
+        calls.push('set');
+        offset.setValueAtTime(v, t);
+      },
+    };
+    const m = mix<string, Gain>(kit({ gain: sum() }));
+    m.cue({ patch: ramp, start: 0, loop: true });
+    let now = 0;
+    const d = drive(m, { clock: () => now / 1000 });
+    d.attach('a', { gain: target });
+    let last: string[] = [];
+    writes.forEach((at, i) => {
+      now = at;
+      m.sync(at);
+      if (i === 1) act?.(m);
+      calls.length = 0;
+      d.write();
+      last = [...calls];
+    });
+    const buffer = await context.startRendering();
+    const data = buffer.getChannelData(0).slice();
+    return { at: (ms: number) => data[(ms * SR) / 1000] as number, events, last };
+  };
+  const rise = (to: number) =>
+    keys<string, Gain>(100, [
+      { at: 0, delta: { gain: 0 } },
+      { at: 1, delta: { gain: to } },
+    ]);
+  const step = (m: Mix<string, Gain>) =>
+    m.cue({ patch: patch<string, Gain>(0, () => ({ gain: 1 }), { writes: ['gain'] }) });
+
+  it.each([[[0, 50]], [[0, 50, 50]]])(
+    'steps to a voice cued mid-ramp and keeps the ramp up to it, writing at %j',
+    async (writes) => {
+      const r = await play(rise(1), writes, step);
+      expect(r.at(25)).toBeCloseTo(0.25, 3);
+      expect(r.at(49)).toBeCloseTo(0.49, 3);
+      expect(r.at(51)).toBeCloseTo(1.51, 3);
+    },
+  );
+
+  it('keeps the ramp into a loop when a write falls on the boundary', async () => {
+    const r = await play(rise(20), [0, 100]);
+    expect(r.events.get(0.1)).toBeCloseTo(20, 9);
+    expect(r.at(99)).toBeCloseTo(19.8, 2);
+    expect(r.at(101)).toBeCloseTo(0.2, 2);
+  });
+
+  it('carries a ramp on through a write that changes nothing', async () => {
+    const r = await play(rise(1), [0, 50]);
+    expect(r.last[0]).toBe('ramp');
+    for (const ms of [25, 49, 50, 51, 75]) expect(r.at(ms)).toBeCloseTo(ms / 100, 3);
+  });
+});

@@ -11,7 +11,7 @@ import {
 } from 'tone';
 import { Attempts } from './attempts.js';
 import { forwardEnd, mixGrid } from './clock-window.js';
-import { gainSpace, hold as holdAt, ramp, set } from './held.js';
+import { begin, forget, gainSpace, hold as holdAt, ramp, set } from './held.js';
 import { lines } from './lines.js';
 import { createSound, type Host, type Sound, type WireOptions, wire } from './sound.js';
 
@@ -141,10 +141,6 @@ export function drive<I, O, E = unknown>(
   const seconds = opts.clock ?? immediate;
   const bound = new Map<I, Bound<O>>();
   let done = false;
-  let covered = new WeakMap<Target, number>();
-  const unseek = mix.onSeek(() => {
-    covered = new WeakMap();
-  });
 
   const take = opts.take;
   const booker = mix.book<E>({
@@ -159,10 +155,7 @@ export function drive<I, O, E = unknown>(
   /** Holds each of the subject's targets at `time`, s, and returns the latest time one held at. */
   const hold = (b: Bound<O>, time: number): number => {
     let latest = time;
-    for (const [, target] of b.targets) {
-      const beforeStep = time * 1000 > (covered.get(target) ?? -Infinity);
-      latest = Math.max(latest, holdAt(target, time, beforeStep));
-    }
+    for (const [, target] of b.targets) latest = Math.max(latest, holdAt(target, time));
     return latest;
   };
 
@@ -175,7 +168,11 @@ export function drive<I, O, E = unknown>(
         throw new Error('blits-tone: that audio target is attached already');
       unique.add(target);
     }
-    for (const target of unique) attached.add(target);
+    for (const target of unique) {
+      attached.add(target);
+      // Its host, or another driver, may have scheduled on it since this module last did.
+      forget(target);
+    }
     bound.set(subject, { targets, release });
   };
 
@@ -188,7 +185,6 @@ export function drive<I, O, E = unknown>(
     for (const [, target] of b.targets) {
       if (time !== undefined && !reset?.has(target)) attempts.run(() => holdAt(target, time));
       attached.delete(target);
-      covered.delete(target);
     }
     attempts.run(() => b.release?.());
   };
@@ -272,8 +268,6 @@ export function drive<I, O, E = unknown>(
       for (const [subject, b] of bound)
         for (const [channel, target, move] of b.targets) {
           const run = trace.of(subject, channel as NumberChannel<O>);
-          const last = covered.get(target) ?? -Infinity;
-          covered.set(target, to);
           const decibels = gainSpace(target);
           const parameter = move ?? ((value: number) => value);
           const bends = run.bends ?? [];
@@ -289,10 +283,7 @@ export function drive<I, O, E = unknown>(
             const v0 = run.value[i - 1] as number;
             // A jump or the end of a gap applies at this point without moving the earlier audio.
             if (i === 0) {
-              // Keep the ramp endpoint when overlapping a previous write. A seek or a gap starts
-              // a new curve with a step, leaving earlier automation intact.
-              if (at <= last) ramp(target, parameter(value), at / 1000);
-              else set(target, parameter(value), at / 1000);
+              begin(target, parameter(value), at / 1000);
               continue;
             }
             if (t === t0 || !Number.isFinite(v0)) {
@@ -333,7 +324,6 @@ export function drive<I, O, E = unknown>(
         time = seconds();
       });
       for (const b of bindings) release(b, time, attempts);
-      attempts.run(unseek);
       attempts.run(() => booker.cancel());
       attempts.rethrow();
     },

@@ -29,9 +29,15 @@ it('passes checkDriver: the values each write schedules ahead', () => {
       // Rounded past hearing: host time in seconds rounds apart by 1e-12 across a rebase.
       const audible = (v: number) => Math.round(v * 1000) / 1000 + 0;
       let written: number[] = [];
+      let from = 0;
       const target: Target = {
-        cancelAndHoldAtTime: () => {},
-        linearRampToValueAtTime: (value) => written.push(audible(value)),
+        cancelAndHoldAtTime: (time) => {
+          from = time;
+        },
+        // A point before the hold ends the ramp an earlier write left there; it is not of this one.
+        linearRampToValueAtTime: (value, time) => {
+          if (time >= from) written.push(audible(value));
+        },
         setValueAtTime: (value) => written.push(audible(value)),
       };
       // The audio clock follows the host's, as a page's AudioContext does.

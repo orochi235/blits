@@ -4,6 +4,14 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `tone-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- A write that starts at a jump, such as a voice just cued or a loop's boundary, steps to the new value. On a native
+  `AudioParam` it could bend or lose the ramp already playing up to it.
+- Making a driver no longer adds a seek listener to the mix, which one refused inside a patch left behind.
+
 ## 0.14.2
 
 ### Changed
