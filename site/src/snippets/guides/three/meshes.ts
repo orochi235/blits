@@ -115,6 +115,10 @@ function frame(now: number) {
 }
 let id = requestAnimationFrame(frame);
 
+// Hidden, the page gets no frames. Rebased as it shows again, the scene picks up where it stopped.
+const shown = () => document.hidden || show.rebase();
+document.addEventListener('visibilitychange', shown);
+
 // Glow while the pointer is over a part: cue on enter, fade on leave.
 export function hover(part: Part): () => void {
   const h = m.cue({ patch: glow, subjects: [part], fade: { in: 200, out: 400 } });
@@ -126,6 +130,7 @@ export function stop() {
   if (stopped) return;
   stopped = true;
   cancelAnimationFrame(id);
+  document.removeEventListener('visibilitychange', shown);
   show.drop(m);
   show.drop(instances.mix);
   m.close();

@@ -1,0 +1,93 @@
+import { expect, it, vi } from 'vitest';
+
+const DOTS = 6;
+
+/** A material that keeps the color last written to it. */
+const material = () => {
+  const made = { hex: 0, color: { setHex: (hex: number) => (made.hex = hex) } };
+  return Object.assign(made, { clone: material, dispose: () => {} });
+};
+/** A mesh that keeps the position last written to it. */
+const mesh = () => {
+  const made = {
+    at: [0, 0, 0],
+    position: { set: (...to: number[]) => (made.at = to) },
+    quaternion: { set: () => {} },
+    scale: { setScalar: () => {} },
+    material: material(),
+  };
+  return made;
+};
+
+/** The listing on stand-ins for three's objects, with each animation frame given by hand. */
+async function scene() {
+  vi.resetModules();
+  let next: ((now: number) => void) | undefined;
+  vi.stubGlobal('requestAnimationFrame', (fn: typeof next) => {
+    next = fn;
+    return 1;
+  });
+  vi.stubGlobal('cancelAnimationFrame', () => {
+    next = undefined;
+  });
+  const document = Object.assign(new EventTarget(), { hidden: false });
+  vi.stubGlobal('document', document);
+  vi.spyOn(performance, 'now').mockReturnValue(1000);
+  const meshes = [mesh(), mesh()];
+  const array = new Float32Array(DOTS * 16);
+  const layout = { columns: 6 };
+  const render = vi.fn();
+  vi.stubGlobal('meshes', meshes);
+  vi.stubGlobal('scene', {});
+  vi.stubGlobal('camera', {});
+  vi.stubGlobal('renderer', { render });
+  vi.stubGlobal('field', {
+    count: DOTS,
+    instanceMatrix: { array, needsUpdate: false },
+    computeBoundingSphere: () => {},
+  });
+  vi.stubGlobal('grid', (i: number) => ({
+    x: i % layout.columns,
+    z: Math.floor(i / layout.columns),
+  }));
+  const listing = await import('./meshes');
+  return {
+    ...listing,
+    meshes,
+    layout,
+    render,
+    document,
+    /** Runs the frame asked for, and says whether there was one. */
+    frame(now: number) {
+      const run = next;
+      next = undefined;
+      run?.(now);
+      return run !== undefined;
+    },
+    /** How high each instance was last drawn. */
+    heights: () => Array.from({ length: DOTS }, (_, i) => array[i * 16 + 13] as number),
+    finish() {
+      listing.stop();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    },
+  };
+}
+
+it('leaves the time a tab spent hidden out of the scene', async () => {
+  const { show, frame, document, finish } = await scene();
+  try {
+    frame(1016);
+    frame(1100);
+    document.hidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+    document.hidden = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+    const before = show.now;
+    frame(9000);
+    frame(9016);
+    expect(show.now - before).toBeLessThan(50);
+  } finally {
+    finish();
+  }
+});
