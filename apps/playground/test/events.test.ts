@@ -52,7 +52,32 @@ describe('the event tables', () => {
           throw new Error('opaque');
         },
       }),
-    ).toBe('[Unserializable event]');
+    ).toBe('[Unserializable]');
+  });
+
+  it('formats every field of a payload, whatever keys and types it uses', () => {
+    class Beat {
+      pass = 1;
+      valueOf = 'beat';
+    }
+    expect(eventText(new Beat())).toBe('{"pass":1,"valueOf":"beat"}');
+    expect(eventText({ beat: 3, count: Object(7n) })).toBe('{"beat":3,"count":"7n"}');
+    expect(eventText({ [Symbol.for('beat')]: 3 })).toBe('{"Symbol(beat)":3}');
+    expect(eventText(Object.assign(new Error('late'), { pass: 2 }))).toBe(
+      '{"Error":"Error: late","pass":2}',
+    );
+    class LateError extends Error {
+      override name = 'LateError';
+    }
+    expect(eventText(new LateError('by 2'))).toBe('LateError: by 2');
+    const partly = {
+      beat: 3,
+      get late() {
+        throw new Error('not yet');
+      },
+      to: { x: 1 },
+    };
+    expect(eventText(partly)).toBe('{"beat":3,"late":"[Unserializable]","to":{"x":1}}');
   });
 
   it('formats what JSON would draw empty by its contents, or by its name', () => {
