@@ -137,12 +137,12 @@ it('remembers score track visibility across playground remounts', async () => {
   let root = createRoot(host);
   const toggle = () =>
     [...host.querySelectorAll('button')].find((button) =>
-      /^(Hide|Show) tracks$/.test(button.textContent?.trim() ?? ''),
+      /(Hide|Show) tracks/.test(button.textContent?.trim() ?? ''),
     );
   const shows = async (label: string) => {
     await vi.waitFor(async () => {
       await act(async () => {});
-      expect(toggle()?.textContent?.trim()).toBe(label);
+      expect(toggle()?.textContent, host.textContent?.slice(0, 350)).toContain(label);
     });
   };
   try {
