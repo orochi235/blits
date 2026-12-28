@@ -2027,3 +2027,39 @@ it('retains controls for numbered frames sharing an old grid cell', () => {
   }
   expect(m.project({ frame }).probe(a).x).toBe(2.5);
 });
+
+it('does not carry a completed rest spell from the discarded future into a branch', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape }, lanes: false }) as Mixer<Part, Pose>;
+  const resting = { id: 'resting' };
+  const active = { id: 'active' };
+  let atRest = false;
+  const handle = m.cue({
+    patch: patch<Part, Pose>(
+      1000,
+      (_p, subject) => ({ x: subject === resting && atRest ? 0 : 1 }),
+      {
+        writes: ['x'],
+      },
+    ),
+  });
+  m.sync(0);
+  m.probe(resting);
+  m.probe(active);
+  m.sync(10);
+  handle.fade({ at: 'rest', deadline: 900 });
+  m.sync(20);
+  expect(m.probe(resting).x).toBe(1);
+  const branch = m.seq;
+  m.sync(30);
+  atRest = true;
+  expect(m.probe(resting).x).toBe(0);
+  m.probe(active);
+  m.sync(60);
+  handle.rise();
+  expect(m.cued[0]?.subjects.get(resting)?.rests).toHaveLength(1);
+  m.seek({ frame: branch });
+  atRest = false;
+  handle.rise();
+  m.probe(resting);
+  expect(m.cued[0]?.subjects.get(resting)?.rests ?? []).toEqual([]);
+});
