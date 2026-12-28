@@ -72,7 +72,17 @@ export class Playhead<I, O, C> {
     const ask = t >= this.duration ? Math.ceil(this.duration / FRAME - 1e-6) * FRAME : t;
     const reached = this.player.seek(ask, preserveRate);
     this.time = Math.abs(reached.t - ask) < 1e-6 ? t : this.within(reached.t);
-    return reached.frame;
+    return this.shown(reached.frame);
+  }
+
+  /** `frame` at the exact time this stands at, which its newest sample is stamped with. */
+  private shown(frame: Frame<I, O>): Frame<I, O> {
+    return { ...frame, t: this.time };
+  }
+
+  /** Switches the voices called `name` where this stands, and returns the frame there. */
+  setVoiceEnabled(name: string, on: boolean): Frame<I, O> {
+    return this.shown(this.player.setVoiceEnabled(name, on));
   }
 
   /**
@@ -94,7 +104,7 @@ export class Playhead<I, O, C> {
       const back = this.player.reverse(now);
       if (back.t > 0 && this.player.rate < 0) {
         this.time = this.within(back.t);
-        return { frame: back.frame, ended: false };
+        return { frame: this.shown(back.frame), ended: false };
       }
       // At the start, or where the tape ran out, it turns forward from the start.
       this.way = 1;
@@ -113,7 +123,10 @@ export class Playhead<I, O, C> {
       t < this.duration ||
       (previous === this.duration && t === this.duration)
     )
-      return { frame: live.frame, ended: repeat === 'once' && this.time >= this.duration };
+      return {
+        frame: this.shown(live.frame),
+        ended: repeat === 'once' && this.time >= this.duration,
+      };
     if (repeat === 'once') return { frame: this.seekTo(this.duration, true), ended: true };
 
     const over = t - this.duration;

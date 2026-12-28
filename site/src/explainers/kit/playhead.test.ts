@@ -129,6 +129,34 @@ describe('where an explainer run stands', () => {
     }
   });
 
+  it.each(['once', 'loop', 'boomerang'] as const)(
+    'stamps each frame with the time of its newest sample, on a run played %s',
+    (repeat) => {
+      const recorded: Scene<string, Pose, object> = {
+        ...sceneWith(),
+        record: ({ poses }) => [poses[0]?.x ?? 0],
+        syncing: (t) => t < 200 || t >= 300,
+      };
+      const p = new Player(recorded, {}, { name: 'playhead-exact', duration: 600 });
+      const head = new Playhead(p, 600);
+      try {
+        for (let now = 1000; now < 2500; now += 13) {
+          const f = head.sync(now, repeat).frame;
+          expect(f.t).toBe(head.t);
+          if (!f.hidden && f.t < 600) expect(f.history.at(-1)?.t).toBeCloseTo(f.t);
+        }
+        for (const t of [123.4, 456.7]) {
+          for (const f of [head.seek(t), head.setVoiceEnabled('rise', false)]) {
+            expect(f.t).toBe(t);
+            expect(f.history.at(-1)?.t).toBeCloseTo(t);
+          }
+        }
+      } finally {
+        p.close();
+      }
+    },
+  );
+
   it('holds a time past a shortened run at its end', () => {
     const p = new Player(sceneWith(), {}, { name: 'playhead-clamp', duration: 1000 });
     const head = new Playhead(p, 1000);

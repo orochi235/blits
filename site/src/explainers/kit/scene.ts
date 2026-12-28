@@ -67,6 +67,7 @@ export interface Attached {
 }
 
 export interface Frame<I, O> {
+  /** Explainer ms it shows: a playhead's exact time, or the sample's grid time from `Player.at`. */
   t: number;
   /** The main mix's clock at this frame: what its patches and signals read as `timestamp`. */
   now: number;
