@@ -64,9 +64,10 @@ function onKey(event: KeyboardEvent): void {
  */
 export function onSpace(demo: Toggleable): () => void {
   if (demos.size === 0) window.addEventListener('keydown', onKey);
-  demos.add(demo);
+  const registration = { el: demo.el, toggle: () => demo.toggle() };
+  demos.add(registration);
   return () => {
-    demos.delete(demo);
+    demos.delete(registration);
     if (demos.size === 0) {
       ownsPress = false;
       window.removeEventListener('keydown', onKey);
