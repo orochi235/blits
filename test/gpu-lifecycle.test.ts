@@ -5,7 +5,8 @@ import { Buffers } from '../src/gpu/buffers.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { Usage } from '../src/gpu/webgpu.js';
-import { keys, kit, mix, patch, sum } from '../src/index.js';
+import { keys, kit, mix, patch, spring, sum, tween } from '../src/index.js';
+import { motionOf } from '../src/values/motion/motion.js';
 import { fakeDevice } from './gpu-device.js';
 
 const K = kit<{ x: number }>({ x: sum() });
@@ -337,3 +338,49 @@ it('releases the stagger codes of a voice that ends while no channel folds', () 
   expect(fake.destroyed).toContain('codes');
   m.close();
 });
+
+for (const where of ["a spring's from", "a due retarget's ms", "a hosted shader's at"])
+  it(`leaves nothing made or held behind where ${where} closes the side inside a fold`, async () => {
+    const fake = fakeDevice({ compile: 'held' });
+    const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+    const side = gpuOf(m);
+    const cell = {};
+    let close = false;
+    const closes = <T>(value: T): T => {
+      if (close) side.close();
+      return value;
+    };
+    const s = spring<object, { x: number }>('x', { from: () => closes(0), to: 1 });
+    const t = tween<object, { x: number }>('x', { from: 0, to: 1, ms: () => closes(500) });
+    side.subjects([cell], () => ({}));
+    m.sync(0);
+    const first = where.includes('ms') ? t : spring<object, { x: number }>('x', { to: 1 });
+    m.cue({ patch: first });
+    side.channel('x');
+    fake.compiled();
+    await side.ready;
+    expect(side.channel('x')).not.toBeNull();
+    if (where.includes('ms')) t.to(cell, 5);
+    else if (where.includes('from')) m.cue({ patch: s });
+    else
+      m.cue({
+        patch: shaderPatch<object, { x: number }>(1000, {
+          wgsl: 'out.x = 1.0;',
+          at: () => closes({ x: 1 }),
+          writes: ['x'],
+        }),
+      });
+    const logged = fake.log.length;
+    close = true;
+    m.sync(16);
+    expect(side.channel('x')).toBeNull();
+    expect(fake.log.slice(logged).filter((l) => /dispatch|submit|write/.test(l))).toEqual([]);
+    const { hosted, buffers } = side as unknown as {
+      hosted: { placed: unknown[]; length: number };
+      buffers: Pick<Buffers, 'of'>;
+    };
+    expect([hosted.placed.length, hosted.length]).toEqual([0, 0]);
+    expect(buffers.of('out')).toBeUndefined();
+    for (const p of [s, t, first]) expect(motionOf(p)?.listener).toBeNull();
+    m.close();
+  });

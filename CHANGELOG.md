@@ -478,6 +478,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A seek back over a drop restores what a voice’s `target` said of the subject before it, where only the GPU folded
   the voice. The answer given after the drop was kept, so a subject the voice had reached could be missing.
 
+- Closing a GPU engine from inside a callback it called, such as a spring’s `from`, a retarget’s `ms` or a shader’s
+  `at`, leaves nothing behind. The fold under way went on to dispatch, make buffers, or attach a watch to the patch
+  after the close.
+
 ## 3.1.1
 
 ### Fixed
