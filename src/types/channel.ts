@@ -52,7 +52,11 @@ export interface Channel<V> {
 declare const replacement: unique symbol;
 declare const omissible: unique symbol;
 
-/** A channel that can omit its field when no voice writes it. */
+/**
+ * A channel that can omit its field when no voice writes it.
+ *
+ * @category channel
+ */
 export type Omissible<V> = Channel<V> & { readonly [omissible]: true };
 
 /**
