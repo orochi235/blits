@@ -167,6 +167,7 @@ export async function referenceChecks(browser, root, viewport) {
     assert.ok(await offLane.filter({ hasText: 'travels a path' }).count());
     assert.ok(await offLane.filter({ hasText: 'runs through a remap' }).count());
     await filter.fill('no export will match this');
+    await page.locator('.api-none[role=status]').filter({ hasText: 'No export matches.' }).waitFor();
     assert.equal(await page.locator('.api-index a[aria-current="location"]').count(), 0);
 
     await filter.fill('mix');

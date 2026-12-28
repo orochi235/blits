@@ -287,6 +287,10 @@ pre.api-sig {
 
 .api-none {
   color: var(--ink-soft);
+  margin: 0;
+}
+
+.api-none:not(:empty) {
   margin-top: 1rem;
 }
 

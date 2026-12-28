@@ -24,7 +24,7 @@ import Badge from './Badge.astro';
       </ul>
     </div>
   ))}
-  <p class="api-none" hidden>No export matches.</p>
+  <p class="api-none" role="status"></p>
 </nav>
 
 <script>
@@ -43,7 +43,7 @@ import Badge from './Badge.astro';
       group.hidden = !group.querySelector('.api-entry:not([hidden])');
     }
     const none = index?.querySelector<HTMLElement>('.api-none');
-    if (none) none.hidden = !!index?.querySelector('li:not([hidden])');
+    if (none) none.textContent = index?.querySelector('li:not([hidden])') ? '' : 'No export matches.';
     mark();
   }
 
