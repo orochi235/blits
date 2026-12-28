@@ -15,6 +15,7 @@ import {
   reclaim,
   release,
   restretch,
+  retainedBefore,
   runAt,
   runThen,
   unpack,
@@ -1002,7 +1003,7 @@ export class Motions<I> {
       )
         return false;
     }
-    return true;
+    return this.prior === null || retainedBefore(this, this.prior[s]) === undefined;
   }
 
   /**

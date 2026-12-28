@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU-only motion reads prune obsolete versions of the current stretch as history expires.
+
 - GPU motions retain sub-f32 timing at tween jumps and bounded glide crossings.
 
 - Native GPU folds, hosted stand-ins and CPU probes share shader sampling clocks across silent reads, subject drops and seeks.

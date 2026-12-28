@@ -1,3 +1,4 @@
+import { createHistory } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
@@ -593,5 +594,40 @@ it('packs the CPU release decision for length-settled motion', () => {
   const releaseSettled = (row: number) =>
     ((mirror.rows[row * mirror.stride + 1] as number) & (1 << 21)) !== 0;
   expect(list.map((_, row) => releaseSettled(row))).toEqual([false, true, false]);
+  m.close();
+});
+
+it('prunes obsolete current versions while the motion sample clock is on a grid', () => {
+  const list = cells(1);
+  const cell = list[0] as C;
+  const patch = tween<C, P>('x', { from: 0, to: 100, ms: 100 });
+  const m = mix<C, P>(K, { history: { ms: 100, tape: createHistory } });
+  m.sync(0);
+  const voice = m.cue({ patch, subjects: list });
+  const packed = motionPack(patch, codesOf(mixerOf(m)));
+  if (packed === undefined || 'why' in packed) throw new Error('the tween did not pack');
+  const motions = motionOf<C>(patch) as Motions<C>;
+  const mirror = new Mirror(motions, list, packed.values);
+  mirror.prepare(0, -100);
+  for (const t of [10, 20, 30]) {
+    m.sync(t);
+    voice.to(cell, t, t);
+    mirror.prepare(t, t - 100);
+  }
+  m.sync(80);
+  voice.to(cell, 15, 15);
+  mirror.prepare(80, -20);
+  const slot = motions.known(cell) as number;
+  expect(motions.prior?.[slot]).toBeDefined();
+
+  m.sync(140);
+  mirror.prepare(140, 40);
+  expect(motions.prior?.[slot]).toBeDefined();
+  m.grid = 100;
+  m.sync(185);
+  const t = mixerOf(m).sampled;
+  mirror.prepare(t, t - 100);
+  expect(motions.older?.[slot]).toBeDefined();
+  expect(motions.prior?.[slot]).toBeUndefined();
   m.close();
 });

@@ -108,8 +108,7 @@ export class Mirror<I> {
     const numbering = new Numbering(m, this.list, this.reach, readable);
     this.numbering = numbering;
     this.due = new Set();
-    for (const s of numbering.slots)
-      if (s >= 0 && this.flags(s) & (PENDING | OLDER)) this.due.add(s);
+    for (const s of numbering.slots) if (s >= 0 && this.isDue(s)) this.due.add(s);
     this.stride = runWidth(m.shape.law[0] as Form, m.n);
     this.rows = new Float32Array(this.list.length * this.stride);
     this.touched.clear();
@@ -155,6 +154,11 @@ export class Mirror<I> {
 
   private flags(s: number): number {
     return this.motions.runs[this.motions.base(s) + 1] as number;
+  }
+
+  /** Whether a read can still commit a change or expire some of the run's history. */
+  private isDue(s: number): boolean {
+    return (this.flags(s) & (PENDING | OLDER)) !== 0 || this.motions.prior?.[s] !== undefined;
   }
 
   /**
@@ -254,10 +258,11 @@ export class Mirror<I> {
               const at = atRow(row);
               if (!readableAt(at, row, opts)) continue;
               reading.horizon = horizon - (this.delays?.[row] ?? 0);
+              const flags = this.flags(s);
               if (!m.quiet(s, at)) {
                 m.advance(s, at);
-                for (const changed of rows) this.dirty.add(changed);
-              } else if (this.flags(s) & OLDER) {
+                if (flags & (PENDING | OLDER)) for (const changed of rows) this.dirty.add(changed);
+              } else if (flags & OLDER) {
                 // A backwards clock can move between retained stretches without pruning them.
                 for (const changed of rows) this.dirty.add(changed);
               }
@@ -265,7 +270,7 @@ export class Mirror<I> {
             }
           }
           work.delete(s);
-          if (rows !== undefined && this.flags(s) & (PENDING | OLDER)) this.due.add(s);
+          if (rows !== undefined && this.isDue(s)) this.due.add(s);
           else this.due.delete(s);
         }
       } catch (error) {

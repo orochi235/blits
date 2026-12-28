@@ -437,17 +437,27 @@ function byFrame<I>(
   return { ...b, ord: end?.ord };
 }
 
-/** Removes versions made obsolete by changes older than the last readable frame. */
-export function pruneVersions<I>(motions: Motions<I>, prior: Segment['prior']): Segment['prior'] {
-  let previous: Segment['prior'];
+/**
+ * The last retained link before the first obsolete version, null where even the head is
+ * obsolete, or undefined where every version is still readable.
+ */
+export function retainedBefore<I>(
+  motions: Motions<I>,
+  prior: Segment['prior'],
+): Segment['prior'] | null {
+  let previous: NonNullable<Segment['prior']> | null = null;
   for (let link = prior; link !== undefined; link = link.segment.prior) {
-    if (motions.outdated(link.by)) {
-      if (previous === undefined) return undefined;
-      delete previous.segment.prior;
-      break;
-    }
+    if (motions.outdated(link.by)) return previous;
     previous = link;
   }
+  return undefined;
+}
+
+/** Removes versions made obsolete by changes older than the last readable frame. */
+export function pruneVersions<I>(motions: Motions<I>, prior: Segment['prior']): Segment['prior'] {
+  const previous = retainedBefore(motions, prior);
+  if (previous === null) return undefined;
+  if (previous !== undefined) delete previous.segment.prior;
   return prior;
 }
 
