@@ -182,6 +182,7 @@ const partingOf = (owner: Place | undefined, to: Place): Place =>
 function leaveFor(t: Transport, tape: Tape, next: Stamp, to: Place, synced = true): void {
   const { owner, stretch } = forkAt(t, tape, next);
   const start = owner === undefined || !synced ? undefined : startOf(t, owner);
+  retainAnswers(t);
   const off = detach(t, partingOf(start, to));
   let shared = NONE;
   if (owner !== undefined && start !== undefined) {
@@ -234,11 +235,42 @@ export function settleBranch(t: Transport): void {
   if (next !== undefined && starting.get(t) !== next) selectBranch(t, t.tape, next);
 }
 
+interface LiveAnswers {
+  readonly live: true;
+  answers?: Answers;
+}
+
+/** Each projection shares the journals' current view until the journals change owners. */
+const liveAnswers = new WeakMap<Transport, LiveAnswers>();
+
+export function projectionBranch(t: Transport): BranchAhead | undefined {
+  if (t.tape === undefined) return undefined;
+  let live = liveAnswers.get(t);
+  if (live === undefined) {
+    live = { live: true };
+    liveAnswers.set(t, live);
+  }
+  return branchAhead(t, nextStamp(t), live);
+}
+
+function retainAnswers(t: Transport): void {
+  const live = liveAnswers.get(t);
+  if (live === undefined) return;
+  const answers = new Map<Staggers<unknown>, { mix: Member; future: Future<unknown> }>();
+  for (const mix of t.members)
+    for (const journal of mix.staggerJournals) {
+      const future = journal.future();
+      if (future !== undefined) answers.set(journal, { mix, future });
+    }
+  live.answers = answers;
+  liveAnswers.delete(t);
+}
+
 /**
  * The branch a read ahead plays where the live journals stand for another, which it leaves alone:
  * `up` is the one it parted from, at `parting`, on the way. It starts at `start`.
  */
-export interface BranchAhead {
+interface SavedAnswers {
   readonly next: Stamp;
   readonly up: BranchAhead | undefined;
   readonly parting: Place;
@@ -247,6 +279,8 @@ export interface BranchAhead {
   readonly stretch: Answers;
 }
 
+export type BranchAhead = LiveAnswers | SavedAnswers;
+
 /** The branch a read ahead on `on` plays once the tape's next call is `next`. */
 export function branchAhead(
   t: Transport,
@@ -254,7 +288,8 @@ export function branchAhead(
   on: BranchAhead | undefined,
 ): BranchAhead | undefined {
   const filed = next === undefined ? undefined : detached.get(next);
-  if (next === undefined || filed === undefined || on?.next === next) return on;
+  if (next === undefined || filed === undefined || (on && 'next' in on && on.next === next))
+    return on;
   const { owner } = forkAt(t, t.tape as Tape, next);
   const start = startOf(t, next);
   const parting = partingOf(owner === undefined ? undefined : startOf(t, owner), start);
@@ -270,6 +305,7 @@ export function queuedOn<I>(
   if (on === undefined) return journal.queued(subject);
   const of = (answers: Answers) =>
     (answers.get(journal as Staggers<unknown>)?.future as Future<I> | undefined)?.of(subject) ?? [];
+  if ('live' in on) return on.answers === undefined ? journal.queued(subject) : of(on.answers);
   return [
     ...madeBy(queuedOn(journal, subject, on.up), on.parting),
     ...madeBy(of(on.stretch), on.start),

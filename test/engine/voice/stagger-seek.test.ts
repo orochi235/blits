@@ -414,6 +414,25 @@ describe('two branches that each asked `stagger` after a drop', () => {
     expect(v.subjects.get(b)?.delay).toBe(60);
   });
 
+  it.each(['first', 'second'] as const)('retains the %s branch for a projection first read after a switch', (from) => {
+    const { m, pick } = forked();
+    pick(from);
+    const wanted = m.project(190).probe(b).x;
+    const kept = m.project(190);
+    pick(from === 'first' ? 'second' : 'first');
+    m.probe({ id: 'settle' });
+    expect(kept.probe(b).x).toBe(wanted);
+  });
+
+  it('retains the selected branch for a projection first read after a fork', () => {
+    const { m, pick } = forked();
+    pick('second');
+    const wanted = m.project(190).probe(b).x;
+    const kept = m.project(190);
+    m.call('new branch', () => {});
+    expect(kept.probe(b).x).toBe(wanted);
+  });
+
   it('reads ahead past two forks with the answers of the branch picked at each', () => {
     const { m, says, pick } = forked();
     pick('first');
