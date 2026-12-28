@@ -82,6 +82,15 @@ export function onScreen(x: number, y: number, size: Size, view: View): Point {
 }
 
 /**
+ * How high the part of the page that shows is with no zoom. An on-screen keyboard takes from it, in most
+ * browsers without the layout viewport changing.
+ */
+function visibleHeight(): number {
+  const v = globalThis.visualViewport;
+  return v ? Math.round(v.height * (v.scale || 1)) : viewport().h;
+}
+
+/**
  * Where a `size` box left at (x, y) shows: on the page's `layout` viewport first, so one that has grown
  * since stays put as a zoomed-in reader pans across it, then on the `view` of it that shows.
  */
@@ -116,6 +125,7 @@ export function usePlace() {
   const [size, setSize] = useState<Size>({ w: 120, h: 40 });
   const [view, setView] = useState(viewport);
   const [layout, setLayout] = useState(layoutViewport);
+  const [visible, setVisible] = useState(visibleHeight);
   const [origin, setOrigin] = useState<Point>({ x: 0, y: 0 });
 
   /** Whether it is in the top layer. */
@@ -162,6 +172,7 @@ export function usePlace() {
     const resized = () => {
       setView(viewport());
       setLayout(layoutViewport());
+      setVisible(visibleHeight());
     };
     const visual = globalThis.visualViewport;
     addEventListener('resize', resized);
@@ -179,6 +190,7 @@ export function usePlace() {
     left: place.x - origin.x,
     top: place.y - origin.y,
     '--bp-viewport-width': `${layout.w}px`,
+    '--bp-visible-height': `${visible}px`,
   };
 
   const save = (open: boolean, x: number, y: number, box: Size, view: View) => {

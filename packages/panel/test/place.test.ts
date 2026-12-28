@@ -92,7 +92,7 @@ describe('where the floating panel sits', () => {
     const pill = host.querySelector('.bp-pill') as HTMLElement;
     expect([pill.style.left, pill.style.top]).toEqual(['270px', '16px']);
     await act(async () => {
-      Object.assign(visual, { width: 200, height: 400 });
+      Object.assign(visual, { width: 200, height: 400, scale: 2 });
       visual.dispatchEvent(new Event('resize'));
     });
     expect([pill.style.left, pill.style.top]).toEqual(['80px', '16px']);
@@ -101,6 +101,14 @@ describe('where the floating panel sits', () => {
       visual.dispatchEvent(new Event('scroll'));
     });
     expect([pill.style.left, pill.style.top]).toEqual(['180px', '300px']);
+    // A zoom leaves as much of the page to pan over; a keyboard takes from it.
+    const height = () => pill.style.getPropertyValue('--bp-visible-height');
+    expect(height()).toBe('800px');
+    await act(async () => {
+      Object.assign(visual, { height: 200 });
+      visual.dispatchEvent(new Event('resize'));
+    });
+    expect(height()).toBe('400px');
     await act(async () => root.unmount());
   });
 

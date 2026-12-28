@@ -60,9 +60,10 @@
   width: 640px;
   height: 420px;
   min-width: min(360px, var(--bp-viewport-width));
-  min-height: min(200px, 100dvh);
+  /* An on-screen keyboard shortens the visible height and not `dvh`. */
+  min-height: min(200px, 100dvh, var(--bp-visible-height));
   max-width: var(--bp-viewport-width);
-  max-height: 100dvh;
+  max-height: min(100dvh, var(--bp-visible-height));
   box-sizing: border-box;
   border-radius: 8px;
   overflow: auto;

@@ -15,6 +15,7 @@ section here.
 
 ### Fixed
 
+- The window is no higher than the page an on-screen keyboard leaves showing, so its lists scroll to their ends above it.
 - Under pinch zoom, panning reaches all of a window opened from a pill near the page's edge. The window moved with the view, showing the
   same half of itself.
 - A page that moves the panel's host to another place in one step leaves the panel over everything else. It fell out of the top layer
