@@ -386,7 +386,7 @@ function begin(onto: Transport, at: number, now: number, lands: boolean, u: numb
   }
   // With no mix on it to move, its clock still moves.
   onto.now = to;
-  onto.debug?.begins();
+  onto.begins();
 }
 
 /** The host time at which the mix clock reads `t`, under the rate it has now. */

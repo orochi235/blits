@@ -10,6 +10,8 @@ type Frame = WatchedFrame<unknown, unknown>;
 export interface Held {
   readonly active: boolean;
   sync(ts: number): void;
+  lineAt(timestamp: number): number;
+  deadline(at: number, line: number, timestamp: number): number;
   free(): void;
 }
 
@@ -20,14 +22,16 @@ export interface Held {
  */
 class Ctl implements Debugging {
   tapped = 0;
-  /** Counts the frames begun: one a sync, seek or held step, however many the engine plays in it. */
-  visit = 0;
   /** The visit the move under way began, NaN before it has; null with none under way. */
   private began: number | null = null;
   readonly pending = new Set<WeakRef<Any>>();
   held: Held | null = null;
 
   constructor(private readonly transport: Transport) {}
+
+  get visit(): number {
+    return this.transport.visit;
+  }
 
   sync(ts: number): void {
     this.frame(() => {
@@ -58,8 +62,8 @@ class Ctl implements Debugging {
 
   begins(back?: number): void {
     if (back !== undefined) cutReads(this.transport, back);
-    if (this.began !== null && !Number.isNaN(this.began)) return;
-    const visit = ++this.visit;
+    if (this.began === this.visit) return;
+    const visit = ++this.transport.visit;
     if (this.began !== null) this.began = visit;
     if (this.tapped > 0) for (const m of this.transport.members) age(m, visit);
   }
@@ -132,7 +136,7 @@ function deliveryOf(mix: Any): FrameDelivery {
   if (d === undefined) {
     d = new FrameDelivery();
     deliveries.set(mix, d);
-  } else d.watchedAgain();
+  }
   return d;
 }
 

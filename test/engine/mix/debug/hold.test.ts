@@ -397,6 +397,7 @@ it('does not cross a recorded jump beyond the step’s target', () => {
 
 it('does not leave a hold installed when its pending rebase sync throws', () => {
   const m = mix<object, Pose>(K);
+  m.cue({ patch: clock, start: 0 });
   m.sync(100);
   let fail = false;
   m.book({
@@ -411,8 +412,14 @@ it('does not leave a hold installed when its pending rebase sync throws', () => 
   m.rebase();
   fail = true;
   const e = entryOf(m);
+  const stop = e.watch(() => {
+    m.rate = 0.5;
+  });
+  m.probe(a);
   expect(() => e.hold()).toThrow('book clock failed');
   expect(e.held).toBe(false);
+  expect(m.rate).toBe(0.5);
+  stop();
   fail = false;
   e.hold().free();
   m.close();
@@ -1015,4 +1022,47 @@ describe("whether a mix's grid can be set alone", () => {
     m.close();
     other?.close();
   });
+});
+
+it.each([false, true])(
+  'wakes a sibling when the first stepped mix drops itself, tape %s',
+  (recorded) => {
+    const t = transport(recorded ? { history: { ms: 1000, tape } } : {});
+    const first = mix<object, Pose>(K, { transport: t });
+    const second = mix<object, Pose>(K, { transport: t });
+    t.sync(0);
+    const h = entryOf(first).hold();
+    let wakes = 0;
+    first.onWake(() => t.drop(first));
+    second.onWake(() => wakes++);
+    h.step(10);
+    expect(wakes).toBe(1);
+    h.free();
+    first.close();
+    second.close();
+  },
+);
+
+it.each([false, true])('schedules held grid boundaries in host time, shared %s', (shared) => {
+  const t = transport();
+  const m = mix<object, Pose>(K, shared ? { transport: t } : {});
+  const clock = shared ? t : m;
+  m.cue({ patch: patch<object, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] }) });
+  clock.grid = 100;
+  clock.sync(0);
+  const h = entryOf(m).hold();
+  const wakes: number[] = [];
+  const stop = clock.onWake(() => wakes.push(h.rate));
+  try {
+    for (const rate of [0.5, 1, 2]) {
+      h.rate = rate;
+      expect(m.next(0)).toBe(100 / rate);
+      expect(clock.next(0)).toBe(100 / rate);
+    }
+    expect(wakes).toEqual([0.5, 1, 2]);
+  } finally {
+    stop();
+    h.free();
+    m.close();
+  }
 });

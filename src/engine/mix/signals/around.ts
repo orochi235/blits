@@ -9,7 +9,7 @@ import { partsOf } from './signals.js';
 /** Each `around` signal's ball, which a voice it weighs is bounded to as if cued `within` it. */
 export interface SpatialInput {
   ball: Ball;
-  mix: { placeRevision: number };
+  mix: { placeRevision: number; places: { axes: number } | null };
 }
 
 const balls = new WeakMap<object, SpatialInput>();
@@ -35,8 +35,13 @@ export function eachBall(weight: unknown, fn: (ball: Ball, input: SpatialInput) 
   }
 }
 
+/** Coordinates beyond the source's plotted dimensions do not change its reads. */
+function axis(input: SpatialInput, key: 'y' | 'z', dimension: number): number {
+  return (input.mix.places?.axes ?? 0) >= dimension ? (input.ball[key] ?? 0) : 0;
+}
+
 /** Tracks the same geometry changes in a cached blend selector as a lane fill. */
-export function watchBalls(weight: unknown): (() => boolean) | undefined {
+export function watchBalls(weight: unknown): ((remember?: boolean) => boolean) | undefined {
   const seen: {
     input: SpatialInput;
     x: number;
@@ -50,18 +55,20 @@ export function watchBalls(weight: unknown): (() => boolean) | undefined {
     seen.push({
       input,
       x: ball.x,
-      y: ball.y ?? 0,
-      z: ball.z ?? 0,
+      y: axis(input, 'y', 2),
+      z: axis(input, 'z', 3),
       r: ball.r,
       revision: mix.placeRevision,
     });
   });
   if (seen.length === 0) return undefined;
-  return () => {
+  return (remember = true) => {
     let moved = false;
     for (const before of seen) {
       const { ball, mix } = before.input;
-      const { x, y = 0, z = 0, r } = ball;
+      const { x, r } = ball;
+      const y = axis(before.input, 'y', 2);
+      const z = axis(before.input, 'z', 3);
       if (
         same(before.x, x) &&
         same(before.y, y) &&
@@ -70,6 +77,7 @@ export function watchBalls(weight: unknown): (() => boolean) | undefined {
         before.revision === mix.placeRevision
       )
         continue;
+      if (!remember) return true;
       before.revision = mix.placeRevision;
       before.x = x;
       before.y = y;
@@ -87,10 +95,11 @@ export function snapBalls<I, O>(lanes: Lanes<I, O>): void {
   if (lanes.ballsAt.length < 5 * list.length) lanes.ballsAt = new Float64Array(5 * list.length);
   const at = lanes.ballsAt;
   for (let i = 0; i < list.length; i++) {
-    const { ball: b, mix } = list[i] as SpatialInput;
+    const input = list[i] as SpatialInput;
+    const { ball: b, mix } = input;
     at[5 * i] = b.x;
-    at[5 * i + 1] = b.y ?? 0;
-    at[5 * i + 2] = b.z ?? 0;
+    at[5 * i + 1] = axis(input, 'y', 2);
+    at[5 * i + 2] = axis(input, 'z', 3);
     at[5 * i + 3] = b.r;
     at[5 * i + 4] = mix.placeRevision;
   }
@@ -104,11 +113,12 @@ export function ballsStand<I, O>(lanes: Lanes<I, O>): boolean {
   const list = lanes.balls;
   const at = lanes.ballsAt;
   for (let i = 0; i < list.length; i++) {
-    const { ball: b, mix } = list[i] as SpatialInput;
+    const input = list[i] as SpatialInput;
+    const { ball: b, mix } = input;
     if (
       !same(at[5 * i] as number, b.x) ||
-      !same(at[5 * i + 1] as number, b.y ?? 0) ||
-      !same(at[5 * i + 2] as number, b.z ?? 0) ||
+      !same(at[5 * i + 1] as number, axis(input, 'y', 2)) ||
+      !same(at[5 * i + 2] as number, axis(input, 'z', 3)) ||
       !same(at[5 * i + 3] as number, b.r) ||
       at[5 * i + 4] !== mix.placeRevision
     )
@@ -140,7 +150,6 @@ export function around<I, O>(
         : (places.at.get(subject) ?? -1);
     if (i < 0 || !places.positioned(i)) return 0;
     const r = ball.r;
-    if (!(r > 0)) return 0;
     const y = ball.y ?? 0;
     const z = ball.z ?? 0;
     if (r === Number.POSITIVE_INFINITY) return places.finite(i) ? shape(1) : 0;
@@ -150,11 +159,11 @@ export function around<I, O>(
       const dy = (places.xy[2 * i + 1] as number) - y;
       d2 = dx * dx + dy * dy;
     } else d2 = places.d2(i, ball.x, y, z);
-    const r2 = r * r;
+    const r2 = r >= 0 ? r * r : Number.NaN;
     if (!(d2 <= r2)) return 0;
-    if (d2 < Number.POSITIVE_INFINITY) return shape(1 - Math.sqrt(d2) / r);
+    if (r > 0 && d2 < Number.POSITIVE_INFINITY) return shape(1 - Math.sqrt(d2) / r);
     const distance = places.distance(i, ball.x, y, z);
-    return distance <= r ? shape(1 - distance / r) : 0;
+    return distance <= r ? shape(r === 0 ? 1 : 1 - distance / r) : 0;
   };
   balls.set(read, { ball, mix: this });
   return read as Signal<I>;

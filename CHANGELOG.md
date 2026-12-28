@@ -84,6 +84,42 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Bounded voices release collected subject records while an unbounded general voice remains active.
+
+- Blend selectors keep their state through member rebuilds and share it with surviving projected members.
+
+- A same-frame finder result belongs to the placement it found, even if the index is reused.
+
+- A shared transport releases an orphaned debugger hold after its last listed mix is collected.
+
+- Watch subscriptions preserve frame delivery across failed syncs and advances made while unwatched.
+
+- Bound diagnostics sample weight with patch state and the engine’s reduced-motion timing.
+
+- A debugger hold schedules grid and tape deadlines at its playback rate and wakes hosts when that rate changes.
+
+- Moving a ball along an axis its source ignores leaves cached spatial reads valid.
+
+- A retired blend releases its selector cache even when the host retains a voice handle.
+
+- Current-time projections reuse the blend selector and finder results already sampled live.
+
+- Blend selector reads share one cache revision across lanes, probes, and read-ahead weights.
+
+- Debugger sample times account for grid changes recorded ahead on the tape.
+
+- A failed debugger hold preserves host clock writes accepted during acquisition.
+
+- An around ball keeps its center weight when it shrinks to a point.
+
+- A held step wakes the remaining mixes when a wake listener drops its own mix.
+
+- Bound diagnostics check a placed unit subject keyed by `undefined` and sample the full ring when its buffer grows.
+
+- An around selector gives the first blend member its full share outside the ball.
+
+- A registry listener stopped during a notification no longer receives that notification.
+
 - **`checkDriver` checks a scene whose rate goes below 0.** Running back discards the frames it passes, and the checks sought those by
   their numbers, so a correct driver was reported for a seek that threw or for output from another part of the scene. They seek and
   compare within the longest

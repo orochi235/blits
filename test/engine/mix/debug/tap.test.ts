@@ -1197,3 +1197,74 @@ describe('a watcher that syncs and reads twice each time it is called', () => {
     m.close();
   });
 });
+
+it('hands the replacement watcher a frame begun with no watcher attached', () => {
+  const m = mix<Part, Pose>(K);
+  const e = entryOf(m);
+  const seen: number[] = [];
+  const stop = e.watch(() => {
+    stop();
+    m.sync(50);
+    e.watch((frame) => seen.push(frame.now));
+    m.probe(a);
+  });
+  m.sync(0);
+  m.probe(a);
+  m.sync(100);
+  expect(seen).toEqual([50]);
+  m.close();
+});
+
+it('keeps a delivered visit closed across resubscription after a failed sync', () => {
+  const t = transport();
+  let fail = false;
+  const m = mix<Part, Pose>(K, {
+    transport: t,
+    reduce: () => {
+      if (fail) throw new Error('reduce failed');
+      return false;
+    },
+  });
+  const sibling = mix<Part, Pose>(K, { transport: t });
+  const seen: number[] = [];
+  const e = entryOf(m);
+  const stop = e.watch((frame) => seen.push(frame.now));
+  entryOf(sibling).watch(() => {});
+  t.sync(0);
+  m.probe(a);
+  fail = true;
+  expect(() => t.sync(100)).toThrow('reduce failed');
+  stop();
+  e.watch((frame) => seen.push(frame.now));
+  m.probe(a);
+  fail = false;
+  t.sync(100);
+  expect(seen).toEqual([0]);
+  m.close();
+  sibling.close();
+});
+
+it('frees the hold when the last listed mix drops and is collected', async () => {
+  setFlagsFromString('--expose_gc');
+  const gc = runInNewContext('gc') as () => void;
+  const t = transport();
+  const ref = (() => {
+    const m = mix<Part, Pose>(K, { transport: t });
+    t.sync(0);
+    entryOf(m).hold();
+    t.drop(m);
+    return new WeakRef(m);
+  })();
+  const held = () => (t as Transport).debug?.held != null;
+  expect(held()).toBe(true);
+  for (let i = 0; i < 20 && held(); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    gc();
+  }
+  expect(ref.deref()).toBeUndefined();
+  expect(held()).toBe(false);
+  t.sync(100);
+  const now = t.now;
+  t.sync(116);
+  expect(t.now - now).toBe(16);
+});

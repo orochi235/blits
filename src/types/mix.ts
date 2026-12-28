@@ -757,6 +757,7 @@ export interface Mix<I, O, H = unknown> {
    * A weight signal over the positions `plot` or `put` gave, highest at a ball's center. It is 1
    * at the center and 0 beyond {@link Ball.r | `r`}. The edge is inclusive and takes `ease(0)`,
    * which is 0 with the default linear easing. Easing runs from the edge (0) to the center (1).
+   * At radius 0, the center takes `ease(1)`.
    * The host moves or resizes the ball by writing to
    * it. A voice it weighs is bounded to the ball as if cued {@link VoiceSpec.within | `within`} it, with no check, since the
    * ball is the signal's own edge, from the first `place` or `plot` for one cued before it. A

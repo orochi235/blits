@@ -11,6 +11,15 @@ import { ctlOf, fit } from './tap.js';
 
 type Any = Mixer<unknown, unknown>;
 
+function runQueued(calls: (() => void)[]): void {
+  for (const call of calls)
+    try {
+      call();
+    } catch (error) {
+      throwLater(error);
+    }
+}
+
 export function hold(t: Transport): Hold {
   refuseInAnyRead(t.members, 'hold');
   const c = ctlOf(t);
@@ -122,16 +131,29 @@ export function hold(t: Transport): Hold {
       }
       break;
     }
-    if (!freed) for (const m of t.members) m.stir();
+    if (!freed)
+      hushed(() => {
+        for (const m of t.members) m.stir();
+      });
   };
 
+  const lineAt = (ts: number) => {
+    const gap = rate !== 0 && ts > t.hostLast ? (ts - t.hostLast) * rate : 0;
+    return Number.isNaN(t.last) ? ts : t.last + gap;
+  };
   c.held = {
     get active() {
       return !freed;
     },
     sync(ts) {
-      const gap = rate !== 0 && ts > t.hostLast ? (ts - t.hostLast) * rate : 0;
-      at(Number.isNaN(t.last) ? ts : t.last + gap, ts);
+      at(lineAt(ts), ts);
+    },
+    lineAt,
+    deadline(at, line, timestamp) {
+      if (at <= line || Number.isNaN(t.last)) return timestamp;
+      return rate === 0
+        ? Number.POSITIVE_INFINITY
+        : Math.max(timestamp, t.hostLast + (at - t.last) / rate);
     },
     free: () => handle.free(),
   };
@@ -166,12 +188,14 @@ export function hold(t: Transport): Hold {
       refuseInAnyRead(t.members, 'set the hold rate');
       if (!(r >= 0 && r < Number.POSITIVE_INFINITY))
         throw new RangeError(`blits: a hold's rate is a finite number, 0 or more, not ${r}`);
+      if (rate === r) return;
       rate = r;
-      if (t.heldStill !== (r === 0)) {
-        t.heldStill = r === 0;
-        // Not a stir, which lasts until mix time moves, and under a hold at rate 0 it never does.
-        for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();
-      }
+      t.heldStill = r === 0;
+      // Changing the deadline is itself a wake, even before another host sync.
+      t.woken = false;
+      t.woke();
+      // Not a stir, which lasts until mix time moves, and under a hold at rate 0 it never does.
+      for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();
     },
     seek(to) {
       live();
@@ -229,12 +253,7 @@ export function hold(t: Transport): Hold {
         if (t.gridsHeld) commitGrids(t);
         // Still behind the guard on the tape, so a call made behind its last one cuts nothing.
         // One that throws now leaves the rest to run, and `free` to finish, as a ticker does.
-        for (const fn of queue)
-          try {
-            fn();
-          } catch (err) {
-            throwLater(err);
-          }
+        runQueued(queue);
       } finally {
         letGo();
         t.woke();
@@ -252,9 +271,11 @@ export function hold(t: Transport): Hold {
     } catch (error) {
       if (!freed) {
         freed = true;
+        const hostCalls = queue.slice(pending === null ? 0 : 1);
         letGo();
         t.heldStill = false;
         t.restoreDozedRamp(pending);
+        runQueued(hostCalls);
       }
       throw error;
     }

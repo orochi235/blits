@@ -44,6 +44,7 @@ const byHand =
     const dx = s.x - area.x;
     const dy = s.y - area.y;
     const d2 = dx * dx + dy * dy;
+    if (area.r === 0) return dx === 0 && dy === 0 ? shape(1) : 0;
     return area.r > 0 && d2 <= area.r * area.r ? shape(1 - Math.sqrt(d2) / area.r) : 0;
   };
 
@@ -516,3 +517,68 @@ it('leaves a role at its first showing member while a bounded member waits', () 
   m.sync(10);
   expect(m.probe(dot).color).toBe(0x0000ff);
 });
+
+it.each([true, false])(
+  'keeps the first blend member outside the selector ball, lanes %s',
+  (lanes) => {
+    for (const count of [1, 2]) {
+      const m = plain<Dot, { x: number }>(kit({ x: sum() }), { lanes });
+      const dot = { x: 3, y: 0, seed: 0 };
+      const first = keys(1000, [{ at: 0, delta: { x: 4 } }]);
+      const second = keys(1000, [{ at: 0, delta: { x: 9 } }]);
+      m.blend(count === 1 ? [first] : [first, second], m.around({ x: 0, r: 2 }));
+      m.plot([dot], Float64Array.of(3, 0));
+      m.sync(0);
+      expect(m.probe(dot).x).toBe(4);
+    }
+  },
+);
+
+it.each([true, false])(
+  'keeps the center weight when an around ball shrinks to zero, lanes %s',
+  (lanes) => {
+    const m = plain<Dot, Pose>(K, { lanes });
+    const center = { x: 0, y: 0, seed: 0 };
+    const near = { x: 1e-200, y: 0, seed: 1 };
+    const area = { x: 0, r: 2 };
+    m.plot([center, near], Float64Array.of(0, 0, near.x, 0));
+    m.cue({ patch: glowPatch(), weight: m.around(area) });
+    m.sync(0);
+    expect(m.probe(center).gain).toBe(1.5);
+    area.r = 0;
+    m.sync(16);
+    expect(m.probe(center).gain).toBe(1.5);
+    expect(m.probe(near).gain).toBe(1);
+  },
+);
+
+it.each([true, false])(
+  'ignores ball motion along axes absent from its source, lanes %s',
+  (lanes) => {
+    for (const axes of [1, 2, 3] as const) {
+      const m = plain<Dot, { x: number }>(kit({ x: sum() }), { lanes });
+      const dot = { x: 0, y: 0, seed: 0 };
+      m.plot([dot], new Float64Array(axes), { axes });
+      const ball = { x: 0, y: 0, z: 0, r: 2 };
+      const near = m.around(ball);
+      let reads = 0;
+      const selector = input(
+        (s: Dot, setting: Parameters<Signal<Dot>>[1]) => {
+          reads++;
+          return near(s, setting);
+        },
+        [near],
+      );
+      m.blend(
+        [keys(1000, [{ at: 0, delta: { x: 0 } }]), keys(1000, [{ at: 0, delta: { x: 10 } }])],
+        selector,
+      );
+      m.sync(0);
+      expect(m.probe(dot).x).toBe(10);
+      const before = reads;
+      ball.z = 1;
+      expect(m.probe(dot).x).toBe(axes === 3 ? 5 : 10);
+      expect(reads - before).toBe(axes === 3 ? 1 : 0);
+    }
+  },
+);

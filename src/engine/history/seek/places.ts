@@ -1,4 +1,5 @@
 import { Grid } from '../../../values/geometry/grid.js';
+import { absent } from '../../subject/numbers.js';
 import type { Made } from '../../time/transport/stamps.js';
 import { type Cut, within } from './cut.js';
 import { isReference, Store } from './store.js';
@@ -133,8 +134,8 @@ export class Places<I> extends Grid {
   /** Whether `xy` is the mix's own, grown as `place` hands out indices, rather than the array `plot` was given. */
   owned = true;
   /**
-   * By index, the token its object subject is registered under: a reused index never hears of an
-   * old subject's collection.
+   * By index, the token identifying its current placement. Object subjects register under it so a
+   * reused index never hears of an old subject's collection.
    */
   private tokens: ({ i: number } | undefined)[] = [];
   private registry: FinalizationRegistry<{ i: number }> | null = null;
@@ -338,9 +339,9 @@ export class Places<I> extends Grid {
     if (slot >= 0) this.numbered(slot, i);
     const object = isReference(subject);
     if (this.refs !== null) this.refs[i] = object ? new WeakRef(subject as object) : subject;
-    if (!object) return;
     const token = { i };
     this.tokens[i] = token;
+    if (!object) return;
     this.registry ??= new FinalizationRegistry((t) => {
       if (this.tokens[t.i] === t) this.release(t.i);
     });
@@ -492,9 +493,13 @@ export class Places<I> extends Grid {
   private viewWith(after: Parked<I>[], late: Parked<I>[]): Places<I> {
     const base = this.at;
     const parked = new Store<I, number>();
+    const holders = new Map<number, Parked<I>>();
     for (const p of after) {
       const subject = subjectOf(p);
-      if (subject !== collected && !parked.has(subject)) parked.set(subject, p.i);
+      if (subject !== collected && !parked.has(subject)) {
+        parked.set(subject, p.i);
+        holders.set(p.i, p);
+      }
     }
     const at = Object.create(base) as Store<I, number>;
     const hidden = new Set(late.filter((p) => subjectOf(p) !== collected).map((p) => p.i));
@@ -504,6 +509,7 @@ export class Places<I> extends Grid {
     };
     const view = Object.create(this) as Places<I>;
     view.at = at;
+    view.holderAt = (i) => (hidden.has(i) ? undefined : (holders.get(i) ?? this.holderAt(i)));
     view.changes = undefined;
     return view;
   }
@@ -550,6 +556,10 @@ export class Places<I> extends Grid {
     };
     const view = Object.create(base) as Places<I>;
     view.at = at;
+    view.holderAt = (i) => {
+      const entry = changeAt(byIndex.get(i), next);
+      return entry === undefined ? base.holderAt(i) : entry.held ? entry : undefined;
+    };
     view.n = index === undefined ? this.n : Math.max(this.n, index + 1);
     view.positioned = (i: number) => {
       const seat = changeAt(byIndex.get(i), next);
@@ -575,11 +585,22 @@ export class Places<I> extends Grid {
     this.slots[i] = -1;
   }
 
+  /** The identity of the placement currently holding this index, if any. */
+  holderAt(i: number): object | undefined {
+    return this.tokens[i];
+  }
+
   /** The subject at index `i`, where it is still held; only outside production. */
-  subjectAt(i: number): I | undefined {
-    const ref = this.refs?.[i];
-    const s = ref instanceof WeakRef ? (ref.deref() as I | undefined) : ref;
-    return s !== undefined && this.at.get(s) === i ? s : undefined;
+  subjectAt(i: number): I | typeof absent {
+    if (this.refs === null) return absent;
+    const ref = this.refs[i];
+    if (ref instanceof WeakRef) {
+      const subject = ref.deref() as I | undefined;
+      if (subject === undefined) return absent;
+      return this.at.get(subject) === i ? subject : absent;
+    }
+    const subject = ref as I;
+    return this.at.get(subject) === i ? subject : absent;
   }
 
   /** Whether `subject` is within `r` of (`x`, `y`, `z`), by the same test `query` makes. */

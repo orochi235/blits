@@ -4,9 +4,8 @@ import { axesOf } from '../../fold/channels.js';
 import { isVec } from '../../fold/vec/vec.js';
 import { reachOf } from '../../history/seek/entry.js';
 import { inspectPage } from '../../history/tape/inspect-page.js';
-import { projectAll, projectStopped } from '../../history/tape/project.js';
+import { projectAll, projectedSample, projectStopped } from '../../history/tape/project.js';
 import { marksWithin } from '../../marks/within.js';
-import { sampleOf } from '../../time/grid.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
 import { refuseInAnyRead } from '../refuse.js';
@@ -96,12 +95,14 @@ function tell(shared: Shared, change: Change): void {
   dispatch.telling = true;
   try {
     for (let next = dispatch.backlog.shift(); next !== undefined; next = dispatch.backlog.shift())
-      for (const fn of [...shared.fns])
+      for (const fn of [...shared.fns]) {
+        if (!shared.fns.has(fn)) continue;
         try {
           fn(next);
         } catch (err) {
           throwLater(err);
         }
+      }
   } finally {
     dispatch.telling = false;
   }
@@ -131,6 +132,25 @@ export function gave(transport: object): void {
   r.gave ??= new WeakSet();
   r.gave.add(transport);
 }
+
+function orphanedHold(t: Any['transport'], r: Shared, except?: Any) {
+  const held = ctlOf(t).held;
+  return held !== null &&
+    !t.members.some((m) => m !== except && r.refs.has(r.entries_.get(m)?.id ?? -1))
+    ? held
+    : null;
+}
+
+// Keep this registry separate from the shared protocol's numeric gone notification.
+const collected = new FinalizationRegistry<WeakRef<Any['transport']>>((ref) => {
+  const t = ref.deref();
+  if (t === undefined) return;
+  try {
+    orphanedHold(t, registry())?.free();
+  } catch (error) {
+    throwLater(error);
+  }
+});
 
 /** Lists a mix the host made, under an entry this copy builds. */
 export function register(mix: Any): void {
@@ -167,7 +187,7 @@ export function register(mix: Any): void {
     get sampled() {
       return mix.sampled;
     },
-    sampledAt: (at) => sampleOf(mix, at),
+    sampledAt: (at) => projectedSample(mix, at),
     channels: mix.names as string[],
     kinds: mix.channels.map((c) => c.kind ?? (isVec(c) ? `vec(${axesOf(c)})` : undefined)),
     get axes() {
@@ -229,6 +249,7 @@ export function register(mix: Any): void {
   r.entries_.set(mix, entry);
   r.refs.set(id, new WeakRef(mix));
   r.gone.register(mix, id, mix);
+  collected.register(mix, new WeakRef(transport), mix);
   tell(r, { kind: 'add', entry });
 }
 
@@ -238,14 +259,13 @@ export function unregister(mix: Any): void {
   const entry = r.entries_.get(mix);
   if (entry === undefined || !r.refs.has(entry.id)) return;
   const t = mix.transport;
-  const held = ctlOf(t).held;
-  const listed = (m: object) => m !== mix && r.refs.has(r.entries_.get(m)?.id ?? -1);
-  const releaseHold = held !== null && !t.members.some(listed);
-  if (releaseHold) refuseInAnyRead(t.members, 'free the hold');
+  const held = orphanedHold(t, r, mix);
+  if (held !== null) refuseInAnyRead(t.members, 'free the hold');
   r.refs.delete(entry.id);
   r.gone.unregister(mix);
+  collected.unregister(mix);
   untap(mix);
-  if (releaseHold) held.free();
+  held?.free();
   tell(r, { kind: 'gone', id: entry.id });
 }
 

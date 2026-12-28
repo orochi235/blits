@@ -1,7 +1,8 @@
 import type { Places } from '../history/seek/places.js';
 import { Store } from '../history/seek/store.js';
-import { type Bound, findIn } from '../mix/signals/bound.js';
+import { type Bound, findIn, foundSlot } from '../mix/signals/bound.js';
 import { absent } from '../subject/numbers.js';
+import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
 import type { Lanes } from './lanes.js';
 
@@ -128,19 +129,13 @@ function rebuildBounds<I, O>(lanes: Lanes<I, O>): void {
     const cap = lanes.cap;
     const found = b.found;
     for (let k = 0; k < count; k++) {
-      const slot = places.slots[found[k] as number] ?? -1;
+      const slot = foundSlot(b, places, found[k] as number);
       if (slot < 0 || slot >= cap || (off[slot] as number) & 2) continue;
       off[slot] = (off[slot] as number) | 2;
       marked.push(slot);
     }
     for (const [held, slot] of reads) {
-      // Its subject gone, or the number another's: nothing will read the record again.
-      const subject = lanes.numbers.subject(slot);
-      if (
-        subject === absent ||
-        v.subjects.get(subject) !== held ||
-        (Object.is(held.weight, 0) && unbanded(held.bands))
-      ) {
+      if (!trackedRead(lanes, v, held, slot)) {
         reads.delete(held);
         continue;
       }
@@ -149,6 +144,21 @@ function rebuildBounds<I, O>(lanes: Lanes<I, O>): void {
       marked.push(slot);
     }
   }
+}
+
+/** Whether the subject still owns the record and a lane can need its previous contribution. */
+export function trackedRead<I, O>(
+  lanes: Lanes<I, O>,
+  voice: Voice<I, O>,
+  held: Subject<unknown>,
+  slot: number,
+): boolean {
+  const subject = lanes.numbers.subject(slot);
+  return (
+    subject !== absent &&
+    voice.subjects.get(subject) === held &&
+    !(Object.is(held.weight, 0) && unbanded(held.bands))
+  );
 }
 
 function unbanded(bands: Uint8Array | null): boolean {

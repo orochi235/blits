@@ -4,12 +4,14 @@ import type { Places } from '../../history/seek/places.js';
 import { unbandAt } from '../../lanes/keys/fill.js';
 import { keepProbed, type Lane, Per, Row } from '../../lanes/lane.js';
 import type { Lanes } from '../../lanes/lanes.js';
+import { absent } from '../../subject/numbers.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Cued } from '../../time/anchor.js';
 import type { Voice } from '../../voice/voice.js';
 import type { Mixer } from '../mixer.js';
 import { carried } from './around.js';
 import { check, checkEvery, checkSubjects, vet } from './bound-check.js';
+import { shareOf } from './signals.js';
 
 /**
  * A voice's signal declared 0 outside a bound (`within` on the cue): a ball around a point the host
@@ -23,6 +25,7 @@ export class Bound<I, O> {
   readonly finder: Finder | null;
   /** By index, the `marks` stamp of the last time the general path found it within: see `marked`. */
   hitAt = new Float64Array(0);
+  holders: (object | undefined)[] = [];
   marks = 0;
   /** The frame `hitAt` was last marked in, set once the finder has answered. */
   markedIn = Number.NaN;
@@ -63,6 +66,8 @@ export class Bound<I, O> {
    * a lane, or where nothing marks from it, as with no lanes.
    */
   reads: Map<Subject<unknown>, number> | null = null;
+  /** How many reads remained after the last growth-triggered sweep. */
+  sweptReads = 0;
 
   constructor(
     readonly mix: Mixer<I, O>,
@@ -99,7 +104,11 @@ export function checkWithin<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): void {
  */
 export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const spec = voice.spec;
-  const own = carried(spec.weight, mix);
+  const blend = voice.blend;
+  const own =
+    blend === null || shareOf(0, blend.i, blend.of.stops) === 0
+      ? carried(spec.weight, mix)
+      : undefined;
   const area = spec.within ?? (own !== undefined && mix.places !== null ? own : undefined);
   if (area === undefined) return;
   const implied = spec.within === undefined;
@@ -118,7 +127,7 @@ export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     voice.bound.reads = new Map();
 }
 
-/** A projection owns its membership cache, optionally carrying the live frame's sampled ball. */
+/** A projection owns its membership cache, optionally carrying the live frame's sampled membership. */
 export function copyBound<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
@@ -133,6 +142,14 @@ export function copyBound<I, O>(
     copy.z = bound.z;
     copy.r = bound.r;
     copy.r2 = bound.r2;
+  }
+  if (current && bound.finder !== null && bound.markedIn === bound.mix.frame) {
+    copy.found = bound.found.slice(0, bound.count);
+    copy.count = bound.count;
+    copy.hitAt = bound.hitAt.slice();
+    copy.holders = bound.holders.slice();
+    copy.marks = bound.marks;
+    copy.markedIn = mix.frame;
   }
   return copy;
 }
@@ -165,7 +182,8 @@ function snap<I, O>(b: Bound<I, O>, mix: Mixer<I, O>): void {
     b.r2 = a.r * a.r;
     if (b.checks && b.frames % checkEvery === 0) {
       const places = mix.places as Places<I>;
-      check(b, places.found, places.ring(b.x, b.y, b.z, b.r));
+      const count = places.ring(b.x, b.y, b.z, b.r);
+      check(b, places.found, count);
     }
   }
 }
@@ -198,7 +216,10 @@ function findOnce<I, O>(b: Bound<I, O>, places: Places<I>, finder: Finder): numb
     for (let k = 0; k < count; k++) {
       const i = out[k] as number;
       if (i < 0 || i >= n || hitAt[i] === stamp) continue;
+      const holder = places.holderAt(i);
+      if (holder === undefined) continue;
       hitAt[i] = stamp;
+      b.holders[i] = holder;
       out[b.count++] = i;
     }
     b.markedIn = frame;
@@ -216,9 +237,18 @@ function checkMissed<I, O>(b: Bound<I, O>, places: Places<I>): void {
   let count = 0;
   for (let k = 0; k < n && count < checkSubjects; k++) {
     const i = (from + k) % n;
-    if (b.hitAt[i] !== b.marks && places.subjectAt(i) !== undefined) missed[count++] = i;
+    if (!foundHolder(b, places, i) && places.subjectAt(i) !== absent) missed[count++] = i;
   }
   check(b, missed, count);
+}
+
+function foundHolder<I, O>(b: Bound<I, O>, places: Places<I>, i: number): boolean {
+  return b.hitAt[i] === b.marks && b.holders[i] === places.holderAt(i);
+}
+
+/** The still-current lane slot at a sampled bound index. */
+export function foundSlot<I, O>(b: Bound<I, O>, places: Places<I>, i: number): number {
+  return b.finder === null || foundHolder(b, places, i) ? (places.slots[i] ?? -1) : -1;
 }
 
 /** Whether `subject` is within the voice's bound, on the general path. */
@@ -229,7 +259,7 @@ export function inBound<I, O>(mix: Mixer<I, O>, b: Bound<I, O>, subject: I): boo
     const i = places.at.get(subject);
     if (i === undefined) return false;
     findIn(b);
-    return b.hitAt[i] === b.marks;
+    return foundHolder(b, places, i);
   }
   snap(b, mix);
   return places.inside(subject, b.x, b.y, b.z, b.r, b.r2);
@@ -272,9 +302,8 @@ export function runBounded<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, b: Bound<
   const signal = typeof voice.spec.weight === 'function';
   const inAt = b.inAt;
   const found = b.found;
-  const slots = places.slots;
   for (let k = 0; k < n; k++) {
-    const slot = slots[found[k] as number] ?? -1;
+    const slot = foundSlot(b, places, found[k] as number);
     if (slot < 0 || inAt[slot] === fills) continue;
     inAt[slot] = fills;
     const p = lane.positionOf(slot);
@@ -324,9 +353,8 @@ export function meetBound<I, O>(lanes: Lanes<I, O>, b: Bound<I, O>): void {
   grow(b, lanes.cap);
   const inAt = b.inAt;
   const found = b.found;
-  const slots = places.slots;
   for (let k = 0; k < n; k++) {
-    const slot = slots[found[k] as number] ?? -1;
+    const slot = foundSlot(b, places, found[k] as number);
     if (slot >= 0) inAt[slot] = fills;
   }
 }

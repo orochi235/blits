@@ -1,5 +1,5 @@
 import type { Setting } from '../../types.js';
-import { recordInput, remember } from '../history/history.js';
+import { copyState, recordInput, remember } from '../history/history.js';
 import { last } from '../history/sorted.js';
 import { Arg } from '../lanes/lane.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -15,6 +15,7 @@ import { ownersWeight, ownWeight } from '../time/owner.js';
 import { heldBack } from '../voice/records/held.js';
 import { keepAside, SampleSetting, stateFrom, unsent } from '../voice/sample-setting.js';
 import type { VoiceSetting } from '../voice/setting.js';
+import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
 
 const laneBases = new WeakMap<
@@ -343,11 +344,7 @@ export function weightAhead<I, O>(
   const elapsed = voice.shownTime(raw, voice.before(raw, now), now);
   if (Number.isNaN(elapsed) || outsideBound(mix, voice, subject, held)) return 0;
   const since = held?.since ?? mix.sinceOf(voice, delay);
-  const setting = new SampleSetting(voice.setting.host, keep, unsent);
-  setting.timestamp = now;
-  setting.lag = delay;
-  stateFrom(setting, state);
-  setting.place(voice, elapsed);
+  const setting = settingAhead(voice, now, elapsed, delay, keep, state);
   const owned = ownersWeight(voice, now, mix.reducedNow, (o) =>
     ownerBaseAhead(mix, o, subject, now),
   );
@@ -355,6 +352,43 @@ export function weightAhead<I, O>(
   const shown = held?.shown ?? mix.shownOf(voice, since);
   const fade = mix.envelope(voice, now, shown) * owned;
   return weighed(base, fade, mix.parting(voice, subject, now)) * mix.gained;
+}
+
+function settingAhead<I, O>(
+  voice: Voice<I, O>,
+  now: number,
+  elapsed: number,
+  delay: number,
+  keep: Setting['keep'],
+  state: () => unknown,
+): SampleSetting {
+  const setting = new SampleSetting(voice.setting.host, keep, unsent);
+  setting.timestamp = now;
+  setting.lag = delay;
+  stateFrom(setting, state);
+  setting.place(voice, elapsed);
+  return setting;
+}
+
+/** The isolated base read for a reachable subject before applying its spatial cutoff. */
+export function diagnosticWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
+  const held = voice.subjects.get(subject);
+  if (!(held?.reaches ?? mix.aims(voice, subject))) return 0;
+  const delay = held?.delay ?? delayAhead(mix, voice, subject, false);
+  const now = nowFor(mix, voice);
+  const raw = voice.rawAt(now, delay);
+  const elapsed = voice.shownTime(raw, voice.before(raw, now), now);
+  if (Number.isNaN(elapsed)) return 0;
+  let read = false;
+  let state: unknown;
+  const setting = settingAhead(voice, now, elapsed, delay, keepAside(held?.kept), () => {
+    if (!read) {
+      state = held === undefined ? voice.patch.state?.(subject) : copyState(voice, held.state);
+      read = true;
+    }
+    return state;
+  });
+  return baseAhead(mix, voice, subject, held, setting, held?.since ?? mix.sinceOf(voice, delay));
 }
 
 /** `ownerBase` without a record made or stepped: this frame's read where there is one. */
