@@ -657,6 +657,11 @@ DevTools extension's are in their READMEs.
 - **The logo draws through blinken, paler in dark mode than the old vendored copy** (2026-12-11): Mike
   compared both and prefers it.
 - **The logo runs at 30 frames a second and stops after 30 s idle** (2026-12-02, the agent's call).
+- **The logo naps by skipping draws inside one loop** (2026-12-27, the agent's call, scour `site.src.live.logo` D23 to
+  D27, D30 to D32, D35, D36). It had stopped its loop and set a timer, which lost the settle on blur and read mix time as
+  wall time. Its own clock is now synced through a nap, and a frame is skipped where the mix says it would be the same: the
+  same hue standing, the halo at rest, the gain unchanged. It draws 600 ms past that, for blinken's lights to finish
+  falling. Only the idle rest stops the clock.
 - **blinken keeps its own authoring shape** (`EffectSpec`, pieces `{ move | mod }`) and compiles it to
   a blits show (2026-12-09, the agent's call): renaming pieces to `kind:` would touch about 46 files
   and saved links, and change nothing that plays.

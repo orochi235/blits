@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { type Transport, transport } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { logoAt, shareLogoClock } from '../explainers/hues';
+import { LEAVE, logoAt, SHADE, shareLogoClock } from '../explainers/hues';
 import { SETTLE } from '../explainers/kit/settle-ms';
 import { fakeClock } from './test-clock';
 
@@ -27,8 +28,16 @@ const rig = vi.hoisted(() => ({
     }[];
   }[],
   near: [] as number[],
-  /** The standing scene's still stretch; by default one that never comes, so the sign never naps. */
-  active: { start: 14_000, ms: 0 },
+  /** The standing scene's still stretch, from its start by default. */
+  active: { start: 0, ms: 14_000 },
+  /** What the halo weighs, where it lags what it was asked for. */
+  halo: undefined as number | undefined,
+  /** Whether each voice plays with its sign's clock; else its test says how far it is. */
+  playing: false,
+  /** The pointer the halo is lit round. */
+  around: undefined as object | undefined,
+  /** Thrown by the next sign made. */
+  refuse: undefined as Error | undefined,
 }));
 
 vi.mock('@msb235/blinken', async (load) => {
@@ -39,6 +48,9 @@ vi.mock('@msb235/blinken', async (load) => {
       canvas: HTMLCanvasElement,
       opts: { ticker: { add(fn: () => void): void }; transport?: Transport },
     ) {
+      const refused = rig.refuse;
+      rig.refuse = undefined;
+      if (refused !== undefined) throw refused;
       const sign = {
         layers: [],
         restarts: 0,
@@ -52,13 +64,19 @@ vi.mock('@msb235/blinken', async (load) => {
       opts.ticker.add(() => sign.draws++);
       const voice = (spec: { owner?: unknown; seek?: number }) => {
         if (spec.seek !== undefined) sign.sought = spec.seek;
+        let elapsed = 0;
         const h = {
           owner: spec.owner,
           state: 'live',
           fade: vi.fn(),
           rise: vi.fn(),
           weight: 1,
-          elapsed: 0,
+          get elapsed() {
+            return rig.playing ? (opts.transport?.now ?? 0) : elapsed;
+          },
+          set elapsed(ms: number) {
+            elapsed = ms;
+          },
           seek: vi.fn(),
         };
         sign.voices.push(h);
@@ -71,9 +89,12 @@ vi.mock('@msb235/blinken', async (load) => {
         gain: 1,
         rebase() {},
         cue: voice,
-        owns: () => ({}),
+        owns: () => ({ weightOf: () => rig.halo ?? rig.near.at(-1) ?? 0 }),
         plot() {},
-        around: () => () => 1,
+        around: (at: object) => {
+          rig.around = at;
+          return () => 1;
+        },
         voices: () => sign.voices,
       };
       sign.mix = mix;
@@ -139,7 +160,10 @@ beforeEach(() => {
   undo = fakeClock();
   rig.signs = [];
   rig.near = [];
-  rig.active = { start: 14_000, ms: 0 };
+  rig.active = { start: 0, ms: 14_000 };
+  rig.halo = undefined;
+  rig.playing = false;
+  rig.refuse = undefined;
   media.clear();
   vi.stubGlobal('matchMedia', (query: string) => {
     const q = { matches: false, fns: new Set<() => void>() };
@@ -300,10 +324,13 @@ it('paints the first frame even if it arrives after the idle cutoff', () => {
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => frames.push(fn));
   start();
   vi.spyOn(performance, 'now').mockReturnValue(31_000);
+  link.focus();
   frames.shift()?.(31_000);
   expect(last().draws).toBe(1);
-  frames.shift()?.(31_050);
-  expect(last().draws).toBe(1);
+  for (let t = 31_050; t <= 32_000; t += 50) frames.shift()?.(t);
+  const idle = last().draws;
+  frames.shift()?.(32_050);
+  expect(last().draws).toBe(idle);
 });
 
 it('joins Home’s transport and aligns the hue once without seeking on each frame', () => {
@@ -328,16 +355,154 @@ it('joins Home’s transport and aligns the hue once without seeking on each fra
   expect(last().clock).not.toBe(clock);
 });
 
-it('naps while it stands still, until the next hue sets out', () => {
-  rig.active = { start: 0, ms: 14_000 };
-  start();
-  vi.advanceTimersByTime(100);
-  const first = last().draws;
-  expect(first).toBeGreaterThan(0);
-  vi.advanceTimersByTime(2000);
-  expect(last().draws).toBe(first);
-  vi.advanceTimersByTime(1000);
-  expect(last().draws).toBeGreaterThan(first);
+/** The number of draws over `ms` more: 21 a second at most, on frames 16 ms apart. */
+const drawsIn = (ms: number) => {
+  const before = last().draws;
+  vi.advanceTimersByTime(ms);
+  return last().draws - before;
+};
+const point = (type: string, at?: { clientX: number; clientY: number }) =>
+  link.dispatchEvent(at === undefined ? new Event(type) : new PointerEvent(type, at));
+const blur = () => {
+  vi.mocked(document.hasFocus).mockReturnValue(false);
+  window.dispatchEvent(new Event('blur'));
+};
+/** Gives each canvas a size, two dots by one with no margin, so a pointer has a place on it. */
+const sized = () =>
+  vi
+    .spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue({ left: 0, top: 0, width: 2, height: 1 } as DOMRect);
+
+describe('a standing logo', () => {
+  it('draws nothing between two hue sweeps, and each sweep whole', () => {
+    rig.playing = true;
+    start();
+    vi.advanceTimersByTime(1000);
+    expect(drawsIn(1700)).toBe(0);
+    expect(drawsIn(1300)).toBeGreaterThan(22);
+    vi.advanceTimersByTime(600);
+    expect(drawsIn(2000)).toBe(0);
+  });
+
+  it.each([0, 8])('finds the end of its nap in mix time at rate %s', (rate) => {
+    rig.playing = true;
+    start();
+    vi.advanceTimersByTime(1000);
+    const clock = last().clock as Transport;
+    clock.rate = rate;
+    vi.advanceTimersByTime(700);
+    if (rate === 0) expect(drawsIn(5000)).toBe(0);
+    // At 8 it takes 340 ms from one sweep to the next, less than the lights take to fall.
+    else expect(drawsIn(1000)).toBeGreaterThan(18);
+  });
+
+  it('settles on a blur during a nap', () => {
+    start();
+    vi.advanceTimersByTime(1000);
+    expect(drawsIn(200)).toBe(0);
+    blur();
+    expect(drawsIn(SETTLE / 2)).toBeGreaterThan(3);
+    expect(last().mix?.gain).toBeLessThan(1);
+    vi.advanceTimersByTime(SETTLE);
+    expect(last().mix?.gain).toBe(0);
+    expect(drawsIn(1000)).toBe(0);
+  });
+
+  it('settles on a blur while it is idle', () => {
+    start();
+    link.focus();
+    vi.advanceTimersByTime(32_000);
+    expect(drawsIn(200)).toBe(0);
+    blur();
+    vi.advanceTimersByTime(SETTLE + 100);
+    expect(last().mix?.gain).toBe(0);
+  });
+
+  it('draws the halo’s fall after a long still hover', () => {
+    sized();
+    start();
+    point('pointerenter', { clientX: 1, clientY: 0.5 });
+    vi.advanceTimersByTime(5000);
+    rig.halo = 0.5;
+    point('pointerleave');
+    expect(drawsIn(2000)).toBeGreaterThan(35);
+    rig.halo = 0;
+    vi.advanceTimersByTime(700);
+    expect(drawsIn(1000)).toBe(0);
+  });
+
+  it('goes idle with its rainbow held on, but not during a sweep or a fading halo', () => {
+    start();
+    link.focus();
+    rig.halo = 0.5;
+    vi.advanceTimersByTime(32_000);
+    expect(drawsIn(500)).toBeGreaterThan(8);
+    rig.halo = 0;
+    const hue = last().voices[0] as { elapsed: number };
+    hue.elapsed = LEAVE + 10;
+    expect(drawsIn(1000)).toBeGreaterThan(15);
+    hue.elapsed = SHADE;
+    vi.advanceTimersByTime(700);
+    expect(drawsIn(1000)).toBe(0);
+    const clock = last().clock as Transport;
+    const rested = clock.now;
+    vi.advanceTimersByTime(5000);
+    window.dispatchEvent(new Event('keydown'));
+    vi.advanceTimersByTime(100);
+    expect(clock.now - rested).toBeLessThan(200);
+    expect(clock.now).toBeGreaterThan(rested);
+  });
+
+  it('draws a seek at once, focused or not', () => {
+    start();
+    vi.advanceTimersByTime(1000);
+    const clock = last().clock as Transport;
+    let before = last().draws;
+    clock.seek(500);
+    expect(last().draws).toBeGreaterThan(before);
+    blur();
+    vi.advanceTimersByTime(1000);
+    before = last().draws;
+    clock.seek(400);
+    expect(last().draws).toBeGreaterThan(before);
+  });
+});
+
+it('settles on Home, and draws a focus or a seek there while its clock stands still', () => {
+  const clock = transport({ history: { ms: 5000, tape: createHistory } });
+  clock.sync(0);
+  clock.sync(100);
+  const shared = shareLogoClock(clock, () => 0);
+  try {
+    start();
+    vi.advanceTimersByTime(1000);
+    expect(drawsIn(500)).toBe(0);
+    link.focus();
+    expect(drawsIn(50)).toBeGreaterThan(0);
+    vi.advanceTimersByTime(700);
+    const before = last().draws;
+    clock.seek(50);
+    expect(last().draws).toBeGreaterThan(before);
+    vi.advanceTimersByTime(700);
+    blur();
+    expect(drawsIn(SETTLE + 50)).toBeGreaterThan(5);
+    expect(last().mix?.gain).toBe(0);
+    expect(clock.now).toBe(50);
+    const rested = last().draws;
+    clock.seek(20);
+    expect(last().draws).toBeGreaterThan(rested);
+  } finally {
+    shared.close();
+  }
+});
+
+it('stays stopped when its first draw stops it', () => {
+  const canvas = link.appendChild(document.createElement('canvas'));
+  stop = playLogo(canvas, () => stop());
+  vi.advanceTimersByTime(5000);
+  expect(last().draws).toBe(1);
+  expect(last().destroyed).toBe(true);
+  expect(link.querySelectorAll('canvas')).toHaveLength(1);
 });
 
 it('stops drawing while Home’s clock stands still, and goes on when the player moves it', () => {
@@ -346,10 +511,12 @@ it('stops drawing while Home’s clock stands still, and goes on when the player
   const shared = shareLogoClock(clock, () => 0);
   try {
     start();
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(1000);
     const sign = last();
     const still = sign.draws;
-    expect(still).toBe(1);
+    vi.advanceTimersByTime(1000);
+    expect(still).toBeGreaterThan(0);
+    expect(sign.draws).toBe(still);
     shared.moving(true);
     clock.sync(100);
     vi.advanceTimersByTime(100);
@@ -384,6 +551,7 @@ it('makes a rejoined sign on a fresh canvas, keeping the old one until the new o
 });
 
 it('does not idle just because wall time passes while the logo clock is paused', () => {
+  rig.active = { start: 14_000, ms: 0 };
   start();
   const clock = last().clock;
   if (!clock) throw new Error('missing logo clock');
