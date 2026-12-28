@@ -1,4 +1,3 @@
-import { production } from '../warn.js';
 import type { Buffers } from './buffers.js';
 import { layoutOf } from './compile.js';
 import type { Hosted } from './hosted.js';
@@ -43,7 +42,7 @@ export function submit<I>(s: Submission<I>, outputs: Map<string, GpuChannel>): G
   const out = buf.sized(
     'out',
     sizeOf(k, n) * 4,
-    Usage.STORAGE | Usage.COPY_SRC | (production() ? 0 : Usage.COPY_DST),
+    Usage.STORAGE | Usage.COPY_SRC | (k.overflow === undefined ? 0 : Usage.COPY_DST),
   );
   if (k.overflow !== undefined)
     dev.queue.writeBuffer(out, flagsOffsetOf(k, n) * 4, new Uint32Array(k.overflow.rules.length));

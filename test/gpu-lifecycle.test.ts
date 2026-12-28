@@ -1,5 +1,5 @@
 import { createHistory } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { watched } from '../src/engine/mix/debug/watch.js';
 import { Buffers } from '../src/gpu/buffers.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
@@ -556,3 +556,17 @@ it.each(['stagger', 'silence'])(
     m.close();
   },
 );
+
+it('retains buffer usage flags when an equal-sized fold needs another flag', () => {
+  const fake = fakeDevice();
+  const buffers = new Buffers(fake.device);
+  const create = vi.spyOn(fake.device, 'createBuffer');
+  const plain = Usage.STORAGE | Usage.COPY_SRC;
+  const first = buffers.sized('out', 16, plain);
+  const second = buffers.sized('out', 16, Usage.COPY_DST);
+  expect(second).not.toBe(first);
+  expect(create).toHaveBeenLastCalledWith(
+    expect.objectContaining({ usage: plain | Usage.COPY_DST }),
+  );
+  expect(buffers.sized('out', 16, plain)).toBe(second);
+});

@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU folds allocate and retain the output buffer usage required to reset overflow diagnostics.
+
 - GPU pipeline failures report the pipeline error when shader diagnostics are empty.
 
 - A rate ramp that reaches a completion edge before reversing publishes the resulting out and end marks immediately.
