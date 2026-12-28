@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Restoring an archive keeps send counts and input records with the subject life that recorded them.
+
 - Projecting a frame keeps subject-only host refreshes separate from the mix-wide host fields.
 
 - Repeated rewinds reclassify pending subject records by their meeting frame, and consumed records can be collected immediately.

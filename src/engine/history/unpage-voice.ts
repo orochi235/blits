@@ -310,16 +310,28 @@ function lives(
   const payload = (r: Paged) => (unpack ? lifeData(r) : r);
   const left = voice.left?.of(subject) ?? [];
   const out: [Subject<unknown>, Paged[]][] = [];
+  const rowsFor = (held: Subject<unknown>, fallback: (r: Paged) => boolean) =>
+    records
+      .filter((r) => {
+        const order = pageOrder(r);
+        return held.lifeOrder !== undefined && order !== 0 ? held.lifeOrder === order : fallback(r);
+      })
+      .map(payload);
   let after = (_r: Paged): boolean => true;
   for (const e of left) {
     const within = (r: Paged): boolean =>
       r.seq < e.seq || (r.seq === e.seq && pageOrder(r) <= (e.order ?? 0));
-    if (e.held !== null)
-      out.push([e.held, records.filter((r) => after(r) && within(r)).map(payload)]);
+    if (e.held !== null) {
+      const rows = rowsFor(e.held, (r) => after(r) && within(r));
+      if (rows.length > 0) out.push([e.held, rows]);
+    }
     after = (r) => !within(r);
   }
   const live = voice.subjects.get(subject);
-  if (live?.reaches) out.push([live, records.filter(after).map(payload)]);
+  if (live?.reaches) {
+    const rows = rowsFor(live, after);
+    if (rows.length > 0) out.push([live, rows]);
+  }
   return out;
 }
 
