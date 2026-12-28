@@ -70,6 +70,7 @@ function restore<I, O>(
   at: Moment,
   every: number,
   mine: boolean,
+  subject: I,
 ): Subject<unknown> | undefined {
   // Read here, not passed: a double passed to a call is boxed, once per record put back.
   const t = at.t;
@@ -89,7 +90,12 @@ function restore<I, O>(
     if (!(h.since <= t)) origin(mix, voice, h);
     if (h.metSeq > at.seq) {
       h.metSeq = Number.POSITIVE_INFINITY;
-      if (h.reaches) meet(mix, voice, h, t);
+      // A new life after a retained drop has had no sample in this gap.
+      if (
+        h.reaches &&
+        voice.left?.of(subject).some((left) => left.seq <= at.seq && left.held !== null)
+      )
+        meet(mix, voice, h, t);
     }
     putBack(mix, voice, h, live, at.seq, Number.POSITIVE_INFINITY);
     return h;
@@ -303,7 +309,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
       records,
       now,
       (live, at, mine, subject) => {
-        const h = restore(mix, voice, live, at, every, mine);
+        const h = restore(mix, voice, live, at, every, mine, subject);
         if (h === undefined) return h;
         if (h.reaches) voice.seen++;
         if (voice.out?.rest && isRested(h)) {
