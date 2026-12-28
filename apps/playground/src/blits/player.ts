@@ -401,8 +401,10 @@ export class Player {
       this.rebased = false;
       // The booker reads the host's clock during the sync.
       this.lastHost = op.at;
-      this.prepare(Number.isNaN(expect) ? transport.time(op.at) : expect);
+      const staged = Number.isNaN(expect) ? transport.time(op.at) : expect;
+      this.prepare(staged);
       transport.sync(op.at);
+      if (transport.now !== staged) this.prepare(transport.now);
       const moved = movedElsewhere(this.lastNow, before, expect, transport.now);
       this.follows = moved || (this.follows && transport.now === before);
       held = this.lastNow === transport.now && before === transport.now;
@@ -412,6 +414,7 @@ export class Player {
       this.anchorHost(op.at);
       this.prepare(op.to);
       if (transport.now !== op.to) transport.seek(op.to);
+      if (transport.now !== op.to) this.prepare(transport.now);
       this.follows = true;
       held = this.lastNow === transport.now;
       this.lastNow = transport.now;
@@ -436,6 +439,7 @@ export class Player {
         this.prepare(before);
         return true;
       }
+      if (transport.now !== op.to) this.prepare(transport.now);
       this.lastNow = transport.now;
     }
     if (held) coalesceHold(this.ops, transport.now);
@@ -530,7 +534,8 @@ export class Player {
       this.prepare(before);
       return true;
     }
-    this.cutOps(t);
+    if (transport.now !== t) this.prepare(transport.now);
+    this.cutOps(transport.now);
     this.remember({ kind: 'seek', to: t, at: this.lastHost });
     this.rememberSeekRate(rate);
     this.lastNow = transport.now;
