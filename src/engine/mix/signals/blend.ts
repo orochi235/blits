@@ -20,8 +20,6 @@ export interface Blend<I, O> {
   readonly moved: (() => boolean) | undefined;
   reported: number;
   revision: number;
-  localReported: number;
-  localRevision: number;
   selectorKeeps: WeakSet<object>;
   restoring: boolean;
   members: Voice<I, O>[];
@@ -67,8 +65,6 @@ export function blendOf<I, O>(
     moved: watchBalls(by),
     reported: reading.inputs,
     revision: 0,
-    localReported: reading.inputs,
-    localRevision: 0,
     selectorKeeps: new WeakSet(),
     restoring: false,
     members: [],
@@ -147,29 +143,22 @@ export function unread<I, O>(of: Blend<I, O>, subject: I): void {
   of.frame = Number.NaN;
 }
 
-function revision<I, O>(of: Blend<I, O>, lane: boolean): number {
-  if (of.moved?.() === true) {
-    of.revision++;
-    of.localRevision++;
-  }
-  if (lane) {
-    if (of.reported !== reading.inputs) {
-      of.reported = reading.inputs;
-      of.revision++;
-    }
-    return of.revision;
-  }
-  const before = of.localReported;
+function revision<I, O>(of: Blend<I, O>): number {
+  if (of.moved?.() === true) of.revision++;
+  const before = of.reported;
   if (before !== reading.inputs) {
-    of.localReported = reading.inputs;
+    of.reported = reading.inputs;
     for (const signal of reporters(of.by))
       if (changedSince(signal, before)) {
-        of.localRevision++;
+        of.revision++;
         break;
       }
   }
-  return of.localRevision;
+  return of.revision;
 }
+
+const fresh = (frame: number | undefined, heard: number | undefined, now: number, rev: number) =>
+  frame === now && heard === rev;
 
 /** Makes room for lanes' read of subject `slot`. */
 function reserve<I, O>(of: Blend<I, O>, slot: number): void {
@@ -207,13 +196,19 @@ export function blended<I, O>(
 ): number {
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
   const frame = this.frame;
-  const heard = revision(of, slot >= 0);
-  if (slot < 0 && of.frame === frame && of.heard === heard && of.subject === subject)
+  const heard = revision(of);
+  if (slot < 0 && fresh(of.frame, of.heard, frame, heard) && of.subject === subject)
     return shareOf(of.value, i, of.stops);
   const cell = of.reads.get(subject);
-  if (slot < 0) {
-    if (cell?.frame === frame && cell.heard === heard) return shareOf(cell.value, i, of.stops);
-  } else reserve(of, slot);
+  if (slot >= 0) reserve(of, slot);
+  if (cell !== undefined && fresh(cell.frame, cell.heard, frame, heard)) {
+    if (slot >= 0) {
+      of.frames[slot] = frame;
+      of.inputs[slot] = heard;
+      of.values[slot] = cell.value;
+    }
+    return shareOf(cell.value, i, of.stops);
+  }
   const kept = reading.kept;
   const from = voice.setting;
   const timestamp = from.timestamp;
@@ -277,9 +272,16 @@ export function blendedAhead<I, O>(
 ): number {
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
   const cell = of.reads.get(subject);
-  if (cell?.frame === mix.frame) return shareOf(cell.value, i, of.stops);
+  const heard = revision(of);
+  if (cell !== undefined && fresh(cell.frame, cell.heard, mix.frame, heard))
+    return shareOf(cell.value, i, of.stops);
   const { timestamp } = setting;
-  const dt = cell === undefined ? setting.dt : mix.capped(Math.max(0, timestamp - cell.timestamp));
+  const dt =
+    cell === undefined
+      ? setting.dt
+      : cell.frame === mix.frame
+        ? cell.capping ? mix.capped(cell.gap) : cell.gap
+        : mix.capped(Math.max(0, timestamp - cell.timestamp));
   return shareOf(of.by(subject, new SelectorSetting(timestamp, dt, setting)), i, of.stops);
 }
 
@@ -291,7 +293,7 @@ export function laneRead<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, slot: numb
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
   return slot < of.frames.length &&
     of.frames[slot] === this.frame &&
-    of.inputs[slot] === revision(of, true)
+    fresh(of.frames[slot], of.inputs[slot], this.frame, revision(of))
     ? shareOf(of.values[slot] as number, i, of.stops)
     : UNREAD;
 }

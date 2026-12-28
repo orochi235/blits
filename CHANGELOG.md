@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Blend selector reads share one cache revision across lanes, probes, and read-ahead weights.
+
 - Debugger sample times account for grid changes recorded ahead on the tape.
 
 - A failed debugger hold preserves host clock writes accepted during acquisition.

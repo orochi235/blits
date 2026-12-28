@@ -301,3 +301,25 @@ describe("a blend selector's setting", () => {
     expect(seen).toEqual(dts.map((dt) => [dt, dt]));
   });
 });
+
+it('shares the selector revision between lanes and the general fold', () => {
+  const m = mix<Part, Pose>(K, { lanes: true });
+  const selector = level<Part>(0.2);
+  const unrelated = level<Part>(0);
+  const parts = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  m.blend([holds(0), holds(10)], selector);
+  for (const t of [0, 16, 32]) {
+    m.sync(t);
+    for (const subject of parts) m.probe(subject);
+  }
+  const blend = blendIn(m);
+  const cell = blend.reads.get(parts[0] as Part);
+  expect(cell).toBeDefined();
+  const before = cell?.heard;
+  unrelated.set(1);
+  expect(m.probe(parts[0] as Part).crawl).toBeCloseTo(2);
+  expect(cell?.heard).toBe(before);
+  selector.set(0.8);
+  expect(m.probe(parts[0] as Part).crawl).toBeCloseTo(8);
+  expect(cell?.heard).not.toBe(before);
+});
