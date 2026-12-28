@@ -1124,3 +1124,22 @@ it('reports the ball of an around weight before the mix has indices', () => {
   expect(entryOf(m).voice(foreign)?.within).toBeUndefined();
   expect(entryOf(m).voice(own)?.within).toEqual(ball);
 });
+
+it('records each read’s sample time when a grid changes within a visit', () => {
+  const m = mix<Part, Pose>(K, { grid: 100 });
+  m.cue({ patch: clock, start: 0 });
+  const received: WatchedFrame<Part, Pose>[] = [];
+  const stop = entryOf(m).watch((f) => received.push(f));
+  m.sync(0);
+  m.sync(130);
+  m.probe(a);
+  m.grid = 25;
+  m.pull([a], { x: new Float64Array(1) });
+  m.sync(160);
+  stop();
+  expect(received[0]).toMatchObject({
+    now: 100,
+    probed: [{ sampled: 100 }],
+    pulled: [{ sampled: 130 }],
+  });
+});

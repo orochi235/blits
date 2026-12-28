@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Record each watched probe and pull’s sample time when a grid changes in the same visit.
+
 - Mark sampled time and hold grid controls optional in the shared debugger protocol so older entries can be checked before use.
 
 - Registry history defaults reject stores because independent clocks can overwrite or cut one another’s archives.

@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Plot watched reads at their own sample time and keep channels sampled at different times out of the same point.
+
 - Only offer held grid writes when the loaded blits release supports them.
 
 ### Added

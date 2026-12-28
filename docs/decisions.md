@@ -1276,3 +1276,8 @@ The outstanding recorded gap holds the pace at the current position. Future quer
 
 Registry history defaults apply to independently numbered clocks. Archive keys and cuts are local
 to a clock, so supply a store on the solo mix or shared transport that owns it.
+
+### Watched reads carry the time they sampled
+
+A grid write can change sample time within one watched visit. The frame keeps the first time,
+and each probe and pull carries its own. The panel combines reads for a subject at one time.

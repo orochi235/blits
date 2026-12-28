@@ -193,7 +193,7 @@ export interface WatchedVoice {
  */
 export interface WatchedFrame<I, O> {
   seq: number;
-  /** The time the frame sampled at: the mix clock, rounded down onto its grid where it has one. */
+  /** The sample time of the first recorded read in this visit. */
   now: number;
   /**
    * Host time: the host's timestamp at its last sync by the frame. A frame a {@link Hold}'s own `step` or
@@ -229,6 +229,8 @@ export interface Probed<I, O> {
    * {@link WatchedFrame.pulled | `pulled`} number together. Older copies of blits may omit this.
    */
   order?: number;
+  /** The mix time sampled by this read. Older copies of blits may omit this. */
+  sampled?: number;
 }
 
 /**
@@ -317,6 +319,8 @@ export interface Pulled<I> {
   arrays?: { [channel: string]: boolean | undefined };
   /** Its place among the frame's reads, as {@link Probed.order | `Probed.order`} numbers them. */
   order?: number;
+  /** The mix time sampled by this read. Older copies of blits may omit this. */
+  sampled?: number;
 }
 
 /**
