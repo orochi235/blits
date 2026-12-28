@@ -142,17 +142,16 @@ export default gpuDemo((d, ready) => {
 
   // The choices live out here, so one made before the device is ready still counts.
   let chosen: Choice = { map: 'iris', mode: 'hardMix' };
-  let remix = () => {};
-  let locked = () => false;
+  let remix: { pick(): void; locked(): boolean } | undefined;
   const press = ({ map, mode }: Choice) => {
     for (const b of maps.buttons) b.ariaPressed = String(b.textContent === map);
     for (const b of modes.buttons) b.ariaPressed = String(b.textContent === mode);
   };
   const choose = (next: Partial<Choice>) => {
-    if (locked()) return;
+    if (remix?.locked()) return;
     chosen = { ...chosen, ...next };
     press(chosen);
-    remix();
+    remix?.pick();
   };
   for (const b of maps.buttons) d.on(b, 'click', () => choose({ map: b.textContent ?? '' }));
   for (const b of modes.buttons) d.on(b, 'click', () => choose({ mode: b.textContent as Mode }));
@@ -195,13 +194,12 @@ export default gpuDemo((d, ready) => {
       for (const c of cells) c.base = base(map(c.x, c.y));
       regrid(pick);
     });
-    locked = picks.locked;
     // Pausing stops the transport; dragging seeks the level's voice.
     const place = scrubbed(d, show, play, scrub, PERIOD, () => [picks.current?.sweep]);
     play.disabled = false;
     scrub.disabled = false;
     // Each choice makes the mix again, its sweep carrying on from where it was.
-    remix = () => {
+    const pick = () => {
       const at = place();
       const m = mix<Cell, Wipe>(
         kit<Wipe>({ w: color(MODES[chosen.mode]()) }),
@@ -216,7 +214,7 @@ export default gpuDemo((d, ready) => {
       picks.keep({ ...chosen, mixes: [m], sweep, side });
     };
     d.stops(() => {
-      remix = () => {};
+      const pick = () => {};
       locked = () => false;
       grid?.destroy();
       picks.close();
@@ -233,19 +231,18 @@ export default gpuDemo((d, ready) => {
       });
       ctx.putImageData(image, 0, 0);
     };
-    let wasLocked = false;
     const paint = () => {
       picks.follow();
-      const off = locked();
-      if (off !== wasLocked) {
-        wasLocked = off;
+      const off = picks.locked();
+      if (off !== maps.buttons[0]?.disabled) {
         for (const b of maps.buttons) b.disabled = off;
         for (const b of modes.buttons) b.disabled = off;
       }
       scrub.value = String(place());
       draw();
     };
-    remix();
+    remix = { pick, locked: picks.locked };
+    pick();
     d.frame(show, (now) => show.sync(now), paint, {
       settle: () => picks.current?.mixes ?? [],
     });

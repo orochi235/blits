@@ -364,12 +364,10 @@ export default gpuDemo((d, ready) => {
 
     d.stops(() => picks.close());
     choose('norm2');
-    let wasLocked = false;
     const paint = () => {
       picks.follow();
       const locked = picks.locked();
-      if (locked !== wasLocked) {
-        wasLocked = locked;
+      if (locked !== thumbs[0]?.button.disabled) {
         for (const t of thumbs) t.button.disabled = locked;
       }
       scrub.value = String(place());

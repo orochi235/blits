@@ -249,12 +249,10 @@ export default gpuDemo((d, ready) => {
       picks.close();
     });
     const draw = device === null ? drawer(el, cells) : () => grid?.draw();
-    let wasLocked = false;
     const paint = () => {
       picks.follow();
       const locked = picks.locked();
-      if (locked !== wasLocked) {
-        wasLocked = locked;
+      if (locked !== auto.disabled) {
         for (const { b } of modeButtons) b.disabled = locked;
         double.disabled = locked;
         auto.disabled = locked;
