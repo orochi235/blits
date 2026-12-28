@@ -35,6 +35,15 @@ interface Stand {
   t: number;
 }
 
+/**
+ * A call on the mix's tape: its stamp there and the stamp of the call before it, which tell it from
+ * a call on another branch, as the tape gives its entries no ids.
+ */
+interface Entry {
+  stamp: number;
+  after: number | undefined;
+}
+
 export interface PlayerOptions {
   /** What a debugger lists the main mix as; each voice's solo mix is listed after it. */
   name: string;
@@ -63,6 +72,10 @@ export class Player<I, O, C> {
   private readonly subjects: I[];
   private readonly voices: VoiceDef<I, O>[];
   private readonly events: SceneEvent<I, O>[];
+  /** The events not known to be behind the mix, which each frame looks through; a move back opens all. */
+  private open: SceneEvent<I, O>[];
+  /** What each event run left on the tape; null where it left nothing a seek back could undo. */
+  private readonly made = new Map<SceneEvent<I, O>, Entry | null>();
   private readonly nows: Nows = [];
   private poses: O[];
   private alone: O[];
@@ -72,8 +85,6 @@ export class Player<I, O, C> {
   private history: { k: number; t: number; values: number[] }[] = [];
   /** The frame shown, as a count of `FRAME`s from 0; -1 before the first. */
   private k = -1;
-  /** The furthest frame played; events up to it are on the tape, and play from there. */
-  private reached = -1;
   private stand: Stand = { lead: 0, t: 0 };
   private needsRebase = true;
   private closed = false;
@@ -98,8 +109,10 @@ export class Player<I, O, C> {
    * every rebase an event makes.
    */
   private endFrame = 0;
-  /** Set until the mix is seen to hold the `end` mark, and again by a seek back that may lose it. */
+  /** Set until the `end` mark is announced behind the mix, and again by a move back. */
   private unmarked: boolean;
+  /** The announcement on the tape, once made. */
+  private marked: Entry | null | undefined;
   private readonly attached: Attached | null;
   private readonly cleanup: (() => void)[] = [];
   private readonly switches = new VoiceSwitches();
@@ -152,10 +165,7 @@ export class Player<I, O, C> {
           if (!s.back) return;
           const i = this.seqs.findIndex((seq) => seq !== undefined && seq > s.frame);
           if (i >= 0) this.seqs.length = i;
-          if (!this.own) {
-            this.reached = Math.min(this.reached, this.lastNow(this.k, true)?.k ?? -1);
-            this.unmarked = this.end !== null;
-          }
+          this.reopen();
         }),
       );
       this.watch = watched()
@@ -165,6 +175,7 @@ export class Player<I, O, C> {
       this.events = (scene.events?.(config) ?? [])
         .filter((e) => e.at <= opts.duration)
         .sort((a, b) => a.at - b.at);
+      this.open = this.events.slice();
     } catch (error) {
       try {
         this.close();
@@ -304,7 +315,6 @@ export class Player<I, O, C> {
       });
       if (this.k >= 0) {
         this.forget(this.k);
-        this.reached = Math.min(this.reached, this.k);
         this.seqs[this.k] = this.main.mix.seq;
         this.read(this.k * FRAME, true);
       }
@@ -460,10 +470,9 @@ export class Player<I, O, C> {
   ): boolean {
     const m = this.main.mix;
     const t = k * FRAME;
-    const { held, reached } = this;
+    const { held } = this;
     const previous = this.lastNow(this.k);
     const previousFrame = previous?.k ?? -1;
-    const advances = k > this.k;
     this.k = k;
     // A debugger holding the mix can step it while the scene models missing frames.
     if (!held && this.hiddenAt(k)) {
@@ -473,38 +482,28 @@ export class Player<I, O, C> {
       return true;
     }
     this.hidden = false;
-    const ran = advances && !held && this.due(k, previousFrame, reached, false);
+    const ran = held ? undefined : this.due(k, previousFrame, false);
     const was = m.now;
     if (!held) this.scene.beforeSync?.(t, this.config);
     if (anchored) this.clock.rebase();
     this.clock.sync(timestamp);
     // Still where it was at a rate above 0, the mix is there because the scene rebased.
-    const stood = m.now === was && (m.rate > 0 || (ran && this.rebases(k, previousFrame)));
+    const stood = m.now === was && (m.rate > 0 || ran === 'untaped');
     if (target !== undefined && !held && !stood && this.end !== null && off(m.now, target))
       this.clock.seek(target);
     const now = m.now;
-    const changedByScene = ran && off(now, predicted);
+    const changedByScene = ran !== undefined && off(now, predicted);
     const lead = previous === undefined || changedByScene ? now - planned : this.stand.lead;
     if (held || frameOf(now - lead) !== k) return this.follow(now);
     this.nows[k] = { now, lead };
     this.seqs[k] = m.seq;
     this.stand = { lead, t: this.timeAt(now, lead, t) };
-    if (advances) {
-      if (this.due(k, previousFrame, reached, true, lead)) this.seqs[k] = m.seq;
-      this.reached = Math.max(this.reached, k);
-    }
+    if (this.due(k, previousFrame, true, lead) !== undefined) this.seqs[k] = m.seq;
     this.placeEnd(k, lead);
     this.read(t);
     // Plotted at the time the poses were read, not the frame's grid time, or a trace kinks.
     this.keep(t, now, this.stand.t);
     return true;
-  }
-
-  /** Whether an event run before frame `k`'s sync was one the tape does not keep, as a rebase is. */
-  private rebases(k: number, previous: number): boolean {
-    return this.events.some(
-      (e) => e.replays && !e.afterSync && e.at > previous * FRAME && e.at <= k * FRAME,
-    );
   }
 
   /**
@@ -513,42 +512,109 @@ export class Player<I, O, C> {
    */
   private placeEnd(k: number, lead: number): void {
     if (!this.unmarked || this.end === null || k < this.endFrame) return;
-    const at = this.main.mix.when(lead + this.end);
-    if (!Number.isFinite(at)) return;
-    this.unmarked = false;
     // The tape replays the mark where a seek back went before it; announced again only where a
     // later call cut that branch off.
-    if (!this.marked()) this.main.mix.announce('end', { at });
-  }
-
-  /** Whether the main mix holds the `end` mark this player announces. */
-  private marked(): boolean {
-    return this.main.mix
-      .marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)
-      .some((m) => m.voice === undefined && m.name === 'end');
+    const stands = this.standing(this.marked);
+    if (stands === 'gone') {
+      const at = this.main.mix.when(lead + this.end);
+      if (!Number.isFinite(at)) return;
+      this.marked = this.record(() => this.main.mix.announce('end', { at }));
+    }
+    this.unmarked = stands === 'ahead';
   }
 
   /**
-   * Runs the events due in this phase of frame `k`; true where any ran. Past the furthest frame
-   * played, that is every event since it, so one a debugger's seek jumped over runs late rather than
-   * never; that bound is the top an earlier frame used, so none runs twice. On a frame played
-   * before, the tape replays the rest, and only those it does not keep run again.
+   * Runs the events due in this phase of frame `k`, any one a seek jumped over late rather than
+   * never. One the tape's path still holds is the tape's to make again; one whose branch a later
+   * call cut off runs again, and so does one the tape does not keep, each time it is passed. Says
+   * whether any ran, and whether one was of the kind the tape does not keep, as a rebase is.
    */
-  private due(k: number, previous: number, reached: number, afterSync: boolean, lead = 0): boolean {
+  private due(
+    k: number,
+    previous: number,
+    afterSync: boolean,
+    lead = 0,
+  ): 'taped' | 'untaped' | undefined {
     const t = k * FRAME;
-
-    let ran = false;
-    for (const e of this.events) {
-      const from = (e.replays ? Math.min(previous, reached) : reached) * FRAME;
-      if (Boolean(e.afterSync) !== afterSync || e.at <= from || e.at > t) continue;
-      ran = true;
-      e.run(this.main.mix, this.main.handles, undefined, lead + e.at);
-      this.solos.forEach((solo, i) => {
-        const only = this.main.handles.map((_, j) => (j === i ? solo.handles[0] : inert));
-        e.run(solo.mix, only as Handle[], i, lead + e.at);
-      });
+    let ran: 'taped' | 'untaped' | undefined;
+    for (let i = 0; i < this.open.length; ) {
+      const e = this.open[i] as SceneEvent<I, O>;
+      if (e.at > t) break;
+      if (Boolean(e.afterSync) !== afterSync) {
+        i++;
+        continue;
+      }
+      const passed = e.at <= previous * FRAME;
+      const stands = e.replays && !passed ? 'gone' : this.standing(this.made.get(e));
+      if (stands === 'ahead') {
+        i++;
+        continue;
+      }
+      if (stands === 'gone') {
+        ran = e.replays ? 'untaped' : (ran ?? 'taped');
+        const run = () => this.run(e, lead + e.at);
+        if (e.replays) {
+          run();
+          this.made.set(e, null);
+        } else this.made.set(e, this.record(run));
+      }
+      this.open.splice(i, 1);
     }
     return ran;
+  }
+
+  private run(e: SceneEvent<I, O>, at: number): void {
+    e.run(this.main.mix, this.main.handles, undefined, at);
+    this.solos.forEach((solo, i) => {
+      const only = this.main.handles.map((_, j) => (j === i ? solo.handles[0] : inert));
+      e.run(solo.mix, only as Handle[], i, at);
+    });
+  }
+
+  /** Has every event and the `end` mark looked for on the tape again, once the mix has moved back. */
+  private reopen(): void {
+    if (this.open.length !== this.events.length) this.open = this.events.slice();
+    this.unmarked = this.end !== null;
+  }
+
+  /**
+   * Runs `fn` and returns the last call it left on the tape, an empty one where it made none. Null
+   * where no seek back can undo it: with no tape, or before the first sync.
+   */
+  private record(fn: () => void): Entry | null {
+    const { tape, now } = this.main.mix;
+    if (tape === undefined || Number.isNaN(now)) {
+      fn();
+      return null;
+    }
+    const last = (): Entry | undefined => {
+      const i = tape.undoDepth() - 1;
+      const stamp = tape.timestampAt(i);
+      return stamp === undefined ? undefined : { stamp, after: tape.timestampAt(i - 1) };
+    };
+    const before = last();
+    fn();
+    const after = last();
+    if (after !== undefined && after.stamp !== before?.stamp) return after;
+    this.main.mix.call('scene event', () => {});
+    return last() ?? null;
+  }
+
+  /**
+   * Where a recorded call stands: behind the mix, ahead on the tape's path to be made again there,
+   * or gone, never made or on a branch since cut off. One pruned with age is behind.
+   */
+  private standing(entry: Entry | null | undefined): 'behind' | 'ahead' | 'gone' {
+    if (entry === undefined) return 'gone';
+    const { tape } = this.main.mix;
+    const oldest = tape?.timestampAt(0);
+    if (entry === null || tape === undefined || oldest === undefined || entry.stamp < oldest)
+      return 'behind';
+    const i = tape.depthAt(entry.stamp) - 1;
+    if (tape.timestampAt(i) !== entry.stamp) return 'gone';
+    // The first left on the tape has lost the call before it with age.
+    if (i > 0 && tape.timestampAt(i - 1) !== entry.after) return 'gone';
+    return i < tape.undoDepth() ? 'behind' : 'ahead';
   }
 
   /**
@@ -590,6 +656,7 @@ export class Player<I, O, C> {
       }
     }
     this.sought = false;
+    if (k < this.k) this.reopen();
     this.forget(k);
     this.k = k;
     this.hidden = this.hiddenAt(k);
@@ -637,7 +704,6 @@ export class Player<I, O, C> {
     this.forget(last.k);
     this.switches.restore();
     this.seqs[last.k] = main.seq;
-    if (this.end !== null) this.unmarked = true;
     this.k = k;
     this.stand = { lead: last.lead, t: k * FRAME };
     this.hidden = this.hiddenAt(k);

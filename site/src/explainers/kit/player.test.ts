@@ -1137,3 +1137,87 @@ it('reads the time of the frame it plays back to in a hidden stretch', () => {
     }
   }
 });
+
+describe('an event the player ran, once the mix goes back before it', () => {
+  const run = (wrap: (s: Scene<string, Pose, object>) => Scene<string, Pose, object>) => {
+    let runs = 0;
+    const p = new Player(
+      wrap({
+        ...scene,
+        voices: () =>
+          scene.voices({}).map((v) => ({ ...v, spec: { ...v.spec, loop: true, weight: 1 } })),
+        events: () => [
+          {
+            at: 300,
+            afterSync: true,
+            run: (_m, handles, solo) => {
+              if (solo === undefined) runs++;
+              const h = handles[0];
+              if (h) h.weight = 0.25;
+            },
+          },
+        ],
+      }),
+      {},
+      { name: 'event branch', duration: 1000 },
+    );
+    p.at(500);
+    expect(runs).toBe(1);
+    return { p, runs: () => runs };
+  };
+  const back = {
+    'the player': (p: Player<string, Pose, object>) => void p.at(100),
+    'a debugger': (p: Player<string, Pose, object>) => {
+      const { clock } = p as unknown as { clock: Mix<string, Pose> };
+      clock.seek(mixOf(p).now - 400);
+      expect(p.moved()?.t).toBeCloseTo(100);
+    },
+  };
+  describe.each([
+    ['one mix', (s: Scene<string, Pose, object>) => s],
+    ['a ledger', ledgered],
+  ])('on %s', (_kind, wrap) => {
+    it.each(Object.entries(back))('is left to the tape where %s sought back', (_by, seek) => {
+      const { p, runs } = run(wrap);
+      try {
+        seek(p);
+        expect(p.at(200).handles[0]?.weight).toBe(1);
+        expect(p.at(500).handles[0]?.weight).toBe(0.25);
+        expect(runs()).toBe(1);
+        expect(ends(p)).toHaveLength(1);
+      } finally {
+        p.close();
+      }
+    });
+
+    it.each(Object.entries(back))('runs again once a call cuts it off: %s', (_by, seek) => {
+      for (const cut of ['write', 'toggle']) {
+        const { p, runs } = run(wrap);
+        try {
+          seek(p);
+          const h = p.at(100).handles[0];
+          if (cut === 'toggle') p.setVoiceEnabled('rise', false);
+          else if (h) h.weight = 0.5;
+          expect(p.at(500).handles[0]?.weight).toBe(0.25);
+          expect(runs()).toBe(2);
+          expect(ends(p)).toHaveLength(1);
+        } finally {
+          p.close();
+        }
+      }
+    });
+  });
+
+  it('is left to the tape by frames that fall between those it was made in', () => {
+    const { p, runs } = run((s) => s);
+    try {
+      p.at(100);
+      p.sync(7000);
+      for (let now = 7000; now <= 7400; now += 7) p.sync(now);
+      expect(runs()).toBe(1);
+      expect(ends(p)).toHaveLength(1);
+    } finally {
+      p.close();
+    }
+  });
+});
