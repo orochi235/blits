@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clarify that a departed voice reports its rate and pass duration from when it left.
+
 - Clarify which reduced-motion settings apply to historical arc handoffs in projections.
 
 - Clarify that a patch can keep animating beyond its part boundary during an arc blend.

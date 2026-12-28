@@ -62,10 +62,13 @@ export interface Timing<I> {
   readonly state: 'waiting' | 'never' | 'shows';
   /** Whether its span's fit jumped it to its end. Its `plays`, `pass` and `rate` are then those it would have had. */
   readonly skipped: boolean;
-  /** Its clock's ms per host ms, through every owner and the mix's rate: below 0 running back, 0 held. */
+  /**
+   * Its clock's ms per host ms through every owner and the mix: below 0 running back, 0 held.
+   * Read now while live, at its opening before it starts, and at the moment it left once done.
+   */
   readonly rate: number;
   /**
-   * Host ms a pass lasts, Infinity while its clock is held. Undefined for a voice with no passes,
+   * Host ms a pass lasts at that `rate`, Infinity while its clock is held. Undefined for a voice with no passes,
    * or where a ramp or an owner's eased remap bends it.
    */
   readonly pass: number | undefined;

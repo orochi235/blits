@@ -798,7 +798,8 @@ export interface Mix<I, O, H = unknown> {
    * `target` are asked as `trace` asks them. The mix may ask either again when it meets a subject, so
    * one that doesn't always answer alike can play by another answer than this gave. Nothing in the
    * mix moves. A clock the host turns or stops later makes a new answer, and so does a span fitting
-   * its children again as one starts or ends. Throws for a handle another mix returned, or for a voice that left and
+   * its children again as one starts or ends. A voice that has left keeps its `rate` and
+   * `pass` from when it left. Throws for a handle another mix returned, or for a voice that left and
    * a history store paged out.
    */
   timing(voice: Handle<I>, opts?: TimingOptions<I>): Timing<I>;
