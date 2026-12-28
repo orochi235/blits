@@ -120,6 +120,15 @@ export async function referenceChecks(browser, root, viewport) {
         ),
       'the reference sort focus outline stays inside its button',
     );
+    const exports = page.locator('.api-index a');
+    await exports.nth(35).focus();
+    for (let i = 34; i >= 30; i--) {
+      await page.keyboard.press('Shift+Tab');
+      assert.ok(await exports.nth(i).evaluate((link) => {
+        const top = document.querySelector('.api-index-controls').getBoundingClientRect().bottom;
+        return link === document.activeElement && link.getBoundingClientRect().top >= top - 1;
+      }), 'the focused export stays below the controls');
+    }
     const contrast = await page.evaluate(() => {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 1;

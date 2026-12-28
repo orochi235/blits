@@ -12,6 +12,7 @@ import Badge from './Badge.astro';
       <button type="button" data-order="az" aria-pressed="false">A–Z</button>
     </div>
   </div>
+  <div class="api-index-links">
   {words.filter((w) => entriesFor(w.slug).length > 0).map((w) => (
     <div class="api-index-group" data-word={w.slug}>
       <h2>{w.title}</h2>
@@ -25,11 +26,12 @@ import Badge from './Badge.astro';
     </div>
   ))}
   <p class="api-none" role="status"></p>
+  </div>
 </nav>
 
 <script>
   const index = document.querySelector<HTMLElement>('.api-index');
-  const controls = index?.querySelector<HTMLElement>('.api-index-controls');
+  const list = index?.querySelector<HTMLElement>('.api-index-links');
   const filter = index?.querySelector<HTMLInputElement>('.api-filter');
 
   const mac = /^Mac/.test(navigator.platform);
@@ -141,12 +143,11 @@ import Badge from './Badge.astro';
     current = link;
     if (!link) return;
     link.setAttribute('aria-current', 'location');
-    const box = index?.getBoundingClientRect();
-    const at = link.getBoundingClientRect();
-    if (index && box) {
-      const top = Math.max(box.top, controls?.getBoundingClientRect().bottom ?? box.top);
-      if (at.top < top || at.bottom > box.bottom)
-        index.scrollTop += at.top - top - (box.bottom - top) / 2;
+    if (list && !list.contains(document.activeElement)) {
+      const box = list.getBoundingClientRect();
+      const at = link.getBoundingClientRect();
+      if (at.top < box.top || at.bottom > box.bottom)
+        list.scrollTop += at.top - box.top - (box.bottom - box.top) / 2;
     }
   }
   addEventListener('scroll', () => {

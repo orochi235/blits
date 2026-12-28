@@ -192,18 +192,20 @@ pre.api-sig {
   top: 0;
   align-self: start;
   max-height: 100vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   margin: -3rem 0;
   padding: 2rem 0.25rem 2rem 0;
   font-size: 0.85rem;
 }
 
 .api-index-controls {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  flex: none;
   padding-bottom: 0.35rem;
-  background: var(--paper);
+}
+
+.api-index-links {
+  overflow-y: auto;
 }
 
 .api-filter {
