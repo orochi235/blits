@@ -550,26 +550,29 @@ it('uploads changed motion rows after an incremental write throws', async () => 
   expect(d.written('persub')).not.toEqual(before);
 });
 
-it.each([false, true])('reads across control frames with an intervening failure: %s', async (fails) => {
-  const { fake, m, side, cells } = await folding();
-  let unavailable = false;
-  side.subjects(cells, () => {
-    if (unavailable) throw new Error('fields unavailable');
-    return {};
-  });
-  const first = side.read('y');
-  await fake.settle();
-  expect((await first)?.values[0]).toBe(1);
-  m.touch();
-  unavailable = fails;
-  if (fails) expect(() => side.channel('y')).toThrow('fields unavailable');
-  else expect(side.channel('y')).not.toBeNull();
-  m.touch();
-  unavailable = false;
-  const next = side.read('y');
-  await fake.settle();
-  expect((await next)?.values[0]).toBe(2);
-});
+it.each([false, true])(
+  'reads across control frames with an intervening failure: %s',
+  async (fails) => {
+    const { fake, m, side, cells } = await folding();
+    let unavailable = false;
+    side.subjects(cells, () => {
+      if (unavailable) throw new Error('fields unavailable');
+      return {};
+    });
+    const first = side.read('y');
+    await fake.settle();
+    expect((await first)?.values[0]).toBe(1);
+    m.touch();
+    unavailable = fails;
+    if (fails) expect(() => side.channel('y')).toThrow('fields unavailable');
+    else expect(side.channel('y')).not.toBeNull();
+    m.touch();
+    unavailable = false;
+    const next = side.read('y');
+    await fake.settle();
+    expect((await next)?.values[0]).toBe(2);
+  },
+);
 
 it('discards a readback source after a backward seek and branch', async () => {
   const fake = fakeDevice();

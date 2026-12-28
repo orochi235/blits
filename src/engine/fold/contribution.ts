@@ -158,7 +158,8 @@ export function contribution<I, O>(
     sample.stepped <= now &&
     !(sample.probed > now) &&
     (Number.isNaN(held.stepped) ||
-      sampledAt(sample.stepped, sample.probed) > sampledAt(held.stepped, readTime(this, held, subject)))
+      sampledAt(sample.stepped, sample.probed) >
+        sampledAt(held.stepped, readTime(this, held, subject)))
   ) {
     held.stepped = sample.stepped;
     held.probed = sample.probed;

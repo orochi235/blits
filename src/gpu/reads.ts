@@ -371,9 +371,9 @@ export class Reads<I> {
         const drop = history.at(-1);
         if (
           drop?.resumed === Infinity &&
-          answers.rowsOf(subject).some((row) =>
-            (held.probes === null ? held.probed : held.probes[row]) === mix.sampled,
-          )
+          answers
+            .rowsOf(subject)
+            .some((row) => (held.probes === null ? held.probed : held.probes[row]) === mix.sampled)
         )
           drop.resumed = mix.seq;
       }

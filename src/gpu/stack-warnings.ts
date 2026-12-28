@@ -1,5 +1,5 @@
-import { errorOnce } from '../warn.js';
 import { stackOverflow } from '../values/color/stacked-modes.js';
+import { errorOnce } from '../warn.js';
 import { flagsOffsetOf, type Kernel, type Overflow } from './kernel.js';
 import { mapCopy, staging } from './readback.js';
 import type { GpuBuffer, GpuDevice } from './webgpu.js';
@@ -45,29 +45,24 @@ export class StackWarnings {
     this.pending = read;
     this.unread = null;
     try {
-      mapCopy(
-        device,
-        read,
-        [{ from: out, offset, at: 0, bytes }],
-        (mapped) => {
-          if (this.pending !== read) return;
-          this.pending = null;
-          try {
-            if (mapped) {
-              const words = new Uint32Array(read.getMappedRange());
-              flags.rules.forEach((rule, i) => {
-                if (words[i] === 0) return;
-                this.reported.add(rule);
-                stackOverflow(rule, rule.layers);
-              });
-            }
-          } catch (error) {
-            errorOnce(this, `a gpu stack diagnostic could not read its flags: ${error}`);
-          } finally {
-            read.destroy();
+      mapCopy(device, read, [{ from: out, offset, at: 0, bytes }], (mapped) => {
+        if (this.pending !== read) return;
+        this.pending = null;
+        try {
+          if (mapped) {
+            const words = new Uint32Array(read.getMappedRange());
+            flags.rules.forEach((rule, i) => {
+              if (words[i] === 0) return;
+              this.reported.add(rule);
+              stackOverflow(rule, rule.layers);
+            });
           }
-        },
-      );
+        } catch (error) {
+          errorOnce(this, `a gpu stack diagnostic could not read its flags: ${error}`);
+        } finally {
+          read.destroy();
+        }
+      });
     } catch (error) {
       this.pending = null;
       read.destroy();
