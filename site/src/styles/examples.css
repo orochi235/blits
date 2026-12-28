@@ -60,7 +60,7 @@
 
 .live .physics-tidy {
   position: absolute;
-  top: calc(var(--stage-control-room) + 0.75rem);
+  top: 0.75rem;
   right: 0.75rem;
   max-width: calc(100% - 1.5rem);
   white-space: normal;
@@ -226,10 +226,6 @@
 .live .picker-controls input[type='range'] {
   flex: 1;
   min-width: 0;
-}
-
-.live-stage:has(.picker) {
-  padding-top: 2.5rem;
 }
 
 

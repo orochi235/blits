@@ -183,21 +183,6 @@ export default function Live({ of }: { of: string }) {
   const playing = allowed && !paused && !failed;
   return (
     <figure className="live" ref={figure}>
-      <div ref={stage} className="live-stage">
-        <div ref={root} className="live-output" />
-        {issue && (
-          <p className="live-failed" role="alert">
-            {issue.text}
-          </p>
-        )}
-        {loadError && (
-          <p className="live-failed" role="status">
-            {loadError.error === 'download' && loadError.attempt > 0
-              ? 'This demo could not load. Reload the page to try again.'
-              : 'This demo could not load.'}
-          </p>
-        )}
-      </div>
       <span className="stage-controls" ref={controls}>
         {canRetry && (
           <button
@@ -236,12 +221,29 @@ export default function Live({ of }: { of: string }) {
             Run again
           </button>
         )}
-        {run !== null && playing && !focused && (
+        {run !== null && playing && (
           <span className="stage-hint" role="status">
-            Paused — focus to resume
+            <span style={{ visibility: focused ? 'hidden' : undefined }}>
+              Paused — focus to resume
+            </span>
           </span>
         )}
       </span>
+      <div ref={stage} className="live-stage">
+        <div ref={root} className="live-output" />
+        {issue && (
+          <p className="live-failed" role="alert">
+            {issue.text}
+          </p>
+        )}
+        {loadError && (
+          <p className="live-failed" role="status">
+            {loadError.error === 'download' && loadError.attempt > 0
+              ? 'This demo could not load. Reload the page to try again.'
+              : 'This demo could not load.'}
+          </p>
+        )}
+      </div>
     </figure>
   );
 }

@@ -1065,3 +1065,7 @@ is one undo step.
 
 The recording limit gives the new take priority. Thinning keeps the endpoints when the budget
 permits and drops samples with the smallest changes first, starting with redundant samples.
+
+## Live playback controls occupy their own layout space
+
+The controls sit above the demo output and can wrap as the viewport narrows or text grows. While playing, the pause hint reserves the same space whether the window is focused or blurred, so switching focus does not move the artwork.
