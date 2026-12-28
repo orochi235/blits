@@ -259,6 +259,7 @@ export class Player {
     if (!this.slid.has(name)) return;
     this.slid = new Map(this.slid);
     this.slid.delete(name);
+    this.staging.release(this.built, name);
     this.prepare(this.built.transport.now);
     this.shown();
     this.emit();

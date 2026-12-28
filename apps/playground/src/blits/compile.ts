@@ -40,6 +40,7 @@ export interface Built {
   blendFaults: Voices['blendFaults'];
   fitFaults: Voices['fitFaults'];
   levels: Map<string, { set(v: number): void }>;
+  levelDefaults: ReadonlyMap<string, number>;
   /** By voice or group id. */
   faults: Map<string, Faults>;
   errors: FieldError[];
@@ -151,6 +152,7 @@ export function compile(
     blendFaults: full.blendFaults,
     fitFaults: full.fitFaults,
     levels: scope.levels,
+    levelDefaults: new Map(c.levels.map(({ name, value }) => [name, value])),
     faults,
     errors,
     ahead: c.book?.ahead ?? AHEAD,

@@ -658,3 +658,14 @@ it('publishes a lap only after restoring the plot history', () => {
   expect(published).toEqual([first]);
   p.list(false);
 });
+
+it('restores the authored value when releasing an unrecorded level', () => {
+  const p = player();
+  play(p, 1000);
+  const original = bits(p.columns);
+  p.setLevel('k', 0);
+  expect(bits(p.columns)).not.toEqual(original);
+  p.release('k');
+  expect(bits(p.columns)).toEqual(original);
+  p.list(false);
+});
