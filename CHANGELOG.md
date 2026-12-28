@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`drain` inside a read throws.** A step that sent an event, drained the mix and then threw had handed the event out already, and
+  sent it again as it was stepped again.
+
 - **A mix made on a transport from inside a read of that transport's mixes throws.** A patch that made one on the transport it plays
   on changed the transport's mixes and score partway through the read, where dropping a mix there already threw.
 

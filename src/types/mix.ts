@@ -801,7 +801,8 @@ export interface Mix<I, O, H = unknown> {
    * first probe for every subject probed that frame or the last. Events sent from a fixed
    * {@link MixOptions.stepMs | `stepMs`} interval carry that interval's end. Events sent from
    * a frame callback carry its sampled time. Time `rebase` took out sends nothing. Given a tag, it takes only the events
-   * of voices carrying it and leaves the rest for whoever drains them. `E` is the caller's
+   * of voices carrying it and leaves the rest for whoever drains them. It throws inside a read, as
+   * from a patch or an easing: a step that throws takes its events back. `E` is the caller's
    * assertion about the events it receives, unchecked.
    */
   drain<E = unknown>(tag?: string): Sent<I, E>[];

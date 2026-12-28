@@ -1185,6 +1185,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   drain<E = unknown>(tag?: string): Sent<I, E>[] {
+    // Before the empty queue answers: what a step under way sent goes with the step where it throws.
+    refuseInRead(this, 'drain');
     const all = this.sent;
     if (all.length === 0) return [];
     let out = all;
