@@ -629,8 +629,11 @@ describe('the motion form', () => {
     m.sync(66);
     m.probe('b');
     expect(s.read('a', 66)).toBeDefined();
+    expect(a.read('a', 66)).toEqual(s.read('a', 66));
+    expect(a.read('b', 66)).toBeUndefined();
     m.drop('a');
     expect(s.read('a', 66)).toBeUndefined();
+    expect(a.read('a', 66)).toBeUndefined();
   });
 
   it('forgets a dropped subject the host retargeted on a patch no voice played for it', () => {

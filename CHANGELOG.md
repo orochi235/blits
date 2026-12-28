@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Retired motion handles can read retained samples at explicit times for subjects their voices reached.
+
 - A debugger hold coalesces consecutive deferred rebases, keeping their order around other clock calls.
 - GPU-only motion reads prune obsolete versions of the current stretch as history expires.
 
