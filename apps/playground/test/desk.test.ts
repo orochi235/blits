@@ -273,4 +273,20 @@ describe('MixerDesk', () => {
     await press(other, 'keydown', 'Enter', true);
     expect(picked).toEqual(['warm', 'cool']);
   });
+
+  it.each([undefined, () => {}])(
+    'says in words that a strip or group is faulted (%s)',
+    async (onSelect) => {
+      const groups = [
+        { id: 'g', label: 'pair', hue: 0, first: 'a', last: 'a', depth: 0, faulted: true },
+      ];
+      await show(one({ faulted: true }, { groups }), onSelect ? { onSelect } : {});
+      const said = (at: string) => {
+        const el = container.querySelector(at);
+        return [el?.getAttribute('aria-label'), el?.querySelector('title')?.textContent];
+      };
+      expect(said('[data-strip]')).toEqual(['voice a, faulted', 'a, faulted']);
+      expect(said('[data-group]')).toEqual(['group pair, faulted', 'pair, faulted']);
+    },
+  );
 });

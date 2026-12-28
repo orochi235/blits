@@ -15,6 +15,8 @@ export interface MixerDeskProps {
 
 const TAP = 5;
 const unit = (v: number) => Math.min(1, Math.max(0, v));
+/** A strip's or group's name, with its fault in words, since color and dashes alone do not reach everyone. */
+const named = (name: string, faulted: boolean | undefined) => (faulted ? `${name}, faulted` : name);
 const colorOf = (hue: number | undefined) =>
   hue === undefined ? 'var(--wzl-fg-muted)' : hueColor(hue);
 
@@ -119,9 +121,9 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
             key={st.id}
             className={selected === st.id ? `${s.strip} ${s.picked}` : s.strip}
             data-strip={st.id}
-            {...button(st.id, `voice ${st.label}`)}
+            {...button(st.id, named(`voice ${st.label}`, st.faulted))}
           >
-            <title>{st.detail ? `${st.label} · ${st.detail}` : st.label}</title>
+            <title>{named(st.detail ? `${st.label} · ${st.detail}` : st.label, st.faulted)}</title>
             <rect
               className={s.hit}
               x={x - at.pitch / 2 + 1}
@@ -201,7 +203,7 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
         const k = at.brackets.get(g.id);
         if (!k) return null;
         const level = g.level === undefined ? '' : ` ${g.level.toFixed(2)}`;
-        const title = `${g.label}${level}`;
+        const title = named(`${g.label}${level}`, g.faulted);
         const text = bracketText(g.label, g.level, k.x1 - k.x0);
         return (
           <g
