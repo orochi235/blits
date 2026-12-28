@@ -299,6 +299,7 @@ function trim<I, O>(voice: Voice<I, O>, before: number): void {
   const turn = (n: number) => Math.floor((n - (voice.id % (MOST / 2))) / (MOST / 2));
   const given = stintCount(stints);
   if (turn(given) === turn(before)) return;
+  compactPause(voice, stints);
   let keep = given - MOST / 2;
   // Older ones its controls ran on, its owner having run back, are for `trimmed` to keep.
   const oldest = voice.log?.[0];
@@ -306,6 +307,42 @@ function trim<I, O>(voice: Voice<I, O>, before: number): void {
   let count = 0;
   while (count < stints.length && (stints[count] as Stint).n < keep) count++;
   if (count > 1) voice.stints = [...trimmed(voice, stints, count), ...stints.slice(count)];
+}
+
+/** Drop superseded rates at a single paused time once no retained control can name them. */
+function compactPause<I, O>(voice: Voice<I, O>, stints: Stint[]): void {
+  const last = stints[stints.length - 1] as Stint;
+  if (stints[stints.length - 2]?.since !== last.since || !Number.isNaN(voice.dozedAt)) return;
+  let first = stints.length - 1;
+  while (first > 0 && stints[first - 1]?.since === last.since) first--;
+  const named = new Set<number>([voice.stint]);
+  const log = voice.log;
+  if (log !== null) {
+    for (let i = log.length - 1; i >= 0; i--) {
+      const c = log[i] as (typeof log)[number];
+      if (c.at < last.since) break;
+      if (c.stint !== undefined) named.add(c.stint);
+      if (c.given !== undefined) named.add(c.given - 1);
+    }
+  }
+  let keep = first;
+  for (let i = first; i < stints.length - 1; i++) {
+    const s = stints[i] as Stint;
+    const next = stints[i + 1] as Stint;
+    // A write on another clock between these two can still date a read on the earlier one.
+    if (
+      !named.has(s.n) &&
+      !s.sought &&
+      !next.sought &&
+      s.from === next.from &&
+      clockBoundary(s) === clockBoundary(next) &&
+      orderOf(next) === orderOf(s) + 1
+    )
+      continue;
+    stints[keep++] = s;
+  }
+  stints[keep] = last;
+  stints.length = keep + 1;
 }
 
 /**

@@ -1,4 +1,6 @@
+import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { leastRead } from '../../../src/engine/time/history-range.js';
 import {
   inForce,
@@ -10,6 +12,7 @@ import {
   undozed,
 } from '../../../src/engine/time/stints.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
+import { clock, K, type Part, type Pose } from '../../owner-fixtures.js';
 
 /** A list of stints, each `[from, since]`, in the order they were written. */
 const list = (...all: [from: number, since: number][]): Stint[] =>
@@ -115,4 +118,23 @@ it('recomputes the least clock reading when the history window changes in one fr
   >;
   expect(leastRead(voice, 300, 500, 1)).toBe(100);
   expect(leastRead(voice, 450, 500, 1)).toBe(250);
+});
+
+it.each([false, true])('lets go of superseded rate writes in a pause (owned %s)', (owned) => {
+  const m = mix<Part, Pose>(K, { history: { ms: 100, tape: createHistory } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = owned ? m.owns({}) : undefined;
+  const child = m.cue({ owner, patch: clock });
+  m.sync(100);
+  m.rate = 0;
+  for (let t = 101; t < 2100; t++) {
+    m.sync(t);
+    child.rate = t % 2 === 0 ? 1 : 2;
+  }
+  const voice = m.cued.find((v) => v.holding === null);
+  expect(voice?.stints?.length).toBeLessThan(512);
+  expect(child.rate).toBe(2);
+  m.seek(50);
+  expect(child.rate).toBe(1);
+  expect(child.elapsed).toBe(50);
 });
