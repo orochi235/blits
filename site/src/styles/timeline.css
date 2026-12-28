@@ -40,13 +40,9 @@
 
 .timeline-curve {
   fill: none;
-  stroke: var(--track);
+  stroke: color-mix(in srgb, var(--track) 50%, var(--ink));
   stroke-width: 1.5px;
   vector-effect: non-scaling-stroke;
-}
-
-.timeline-ahead .timeline-curve {
-  opacity: 0.45;
 }
 
 .timeline-played {
