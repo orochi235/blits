@@ -42,7 +42,7 @@ export interface ShaderSpec<I, O, P extends Record<string, number>, T extends st
   /**
    * Per-voice tables the shader reads, their contents bound with `with` as `width * height` numbers,
    * row-major (row `y` starts at `y * width`). WGSL reads one as `table_<name>(x, y)` and `at` as
-   * `params.<name>(x, y)`; both floor their coordinates and give 0 outside `[0, width)` by
+   * `params.<name>(x, y)`; both convert their coordinates to f32, floor them, and give 0 outside `[0, width)` by
    * `[0, height)`. Only the contents are per-voice: re-giving them through `with` does not
    * recompile the kernel.
    */
@@ -181,8 +181,8 @@ export function shaderPatch<
       placed.map((t, k) => [
         t.name,
         (x: number, y: number) => {
-          const cx = Math.floor(x);
-          const cy = Math.floor(y);
+          const cx = Math.floor(Math.fround(x));
+          const cy = Math.floor(Math.fround(y));
           if (!(cx >= 0 && cx < t.width && cy >= 0 && cy < t.height)) return 0;
           return contents[k]?.[cy * t.width + cx] ?? 0;
         },

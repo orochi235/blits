@@ -4,6 +4,12 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## Shader table coordinates
+
+Table helpers convert both coordinates to f32 before flooring and checking the bounds.
+This matches the WGSL helper's argument types. Arithmetic in the calling shader still
+runs at the precision of its runtime.
+
 ## Scope and home
 
 - **Approach**: a mixer of tracks, chosen over a signal graph and over keyframes only (2026-09-15).
