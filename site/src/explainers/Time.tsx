@@ -368,8 +368,8 @@ export default function HideTab() {
           The same two voices, played twice on one clock. The lamp rides the sweep, a single 4 s
           pass, and glows with the fade. In the shaded stretch the tab is hidden and the host gets
           no frames. Without <code>rebase()</code>, the first frame back counts the hidden time:
-          hide it long enough and the fade has finished and the sweep's pass is over. With it, both
-          resume where they were and finish that much later.
+          hide it long enough and the fade has finished and the sweep's pass is over. With rebase,
+          any motion still in progress resumes where it left off and finishes later.
         </>
       }
       draw={(ctx, frame, size, ink, c, twin) => {
