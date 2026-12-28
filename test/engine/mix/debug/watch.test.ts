@@ -1115,7 +1115,7 @@ it('reports a dropped mix as free while a sibling holds the transport', () => {
   }
 });
 
-it('reports the ball of an around weight before the mix has indices', () => {
+it.each(['plot', 'place'])('reports the ball of an around weight before and after %s', (index) => {
   const m = mix<Part, Pose>(K);
   const other = mix<Part, Pose>(K);
   const ball = { x: 0, r: 10 };
@@ -1123,6 +1123,10 @@ it('reports the ball of an around weight before the mix has indices', () => {
   const foreign = m.cue({ patch: clock, weight: other.around(ball) });
   expect(entryOf(m).voice(foreign)?.within).toBeUndefined();
   expect(entryOf(m).voice(own)?.within).toEqual(ball);
+  if (index === 'plot') m.plot([a], new Float64Array([0, 0]));
+  else m.place(a);
+  expect(entryOf(m).voice(own)?.within).toEqual(ball);
+  expect(entryOf(m).voice(foreign)?.within).toBeUndefined();
 });
 
 it('records each read’s sample time when a grid changes within a visit', () => {
