@@ -86,6 +86,71 @@ it('stops the sounding note when the mix books the cut', () => {
   }
 });
 
+/** A chord held for a second from 300, on a voice faded at `fadeAt` as it is cued. */
+function chord(fadeAt?: number) {
+  const m = mix<Syllable, Pose>(K);
+  const event: Note = { part: 'chords', midi: [48], ms: 1000, beats: 2 };
+  const voice = m.cue({ ...spec, start: 300, hits: [{ at: 0, event }] });
+  if (fadeAt !== undefined) voice.fade({ at: fadeAt });
+  const attachment = choir(m, 'choir');
+  attachment.moving?.(true);
+  const sync = (ts: number) => {
+    audio.state.now = ts;
+    m.sync(ts);
+  };
+  sync(0);
+  const close = () => {
+    attachment.close();
+    m.close();
+  };
+  return { m, voice, sync, close };
+}
+
+it('launches a note to end with a fade its voice already has, leaving the audio clock to play it', () => {
+  const { sync, close } = chord(800);
+  try {
+    sync(250);
+    expect(audio.play).toHaveBeenCalledWith(
+      expect.objectContaining({
+        duration: 500,
+        envelope: expect.objectContaining({ release: 120 }),
+      }),
+    );
+    for (const ts of [700, 850, 1000]) sync(ts);
+    expect(audio.stop).not.toHaveBeenCalled();
+  } finally {
+    close();
+  }
+});
+
+it('stops a held chord at a fade first seen fifty milliseconds late', () => {
+  const { voice, sync, close } = chord();
+  try {
+    sync(310);
+    sync(500);
+    voice.fade();
+    sync(550);
+    expect(audio.stop).toHaveBeenCalledWith(120);
+  } finally {
+    close();
+  }
+});
+
+it('fades a note over as long as its voice fades at the rate the mix plays', () => {
+  const { m, voice, sync, close } = chord();
+  try {
+    m.rate = 0.5;
+    // The start is host time, whatever the rate.
+    sync(310);
+    expect(audio.play).toHaveBeenCalledOnce();
+    voice.fade();
+    sync(400);
+    expect(audio.stop).toHaveBeenCalledWith(240);
+  } finally {
+    close();
+  }
+});
+
 it('rebooks the first hit after a quiet jump and cancels pending notes on pause', () => {
   const { attachment, sync, close } = one();
   try {
