@@ -1,7 +1,6 @@
 import { keys, kit, last, type Mix, mix, patch, sum, wave } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
-import { mixGrid } from '../src/clock-window.js';
 import type { Target } from '../src/index.js';
 import { drive, Tone } from './audio.js';
 import { onsets, render, sampleAt } from './render.js';
@@ -336,12 +335,30 @@ it('ignores undefined optional targets and releases later subjects after a hold 
   expect(() => d.cancel()).not.toThrow();
 });
 
-it('chooses a mix sampling grid for the slower audio edge', () => {
-  const time = (audio: number) => audio - (0.99 * audio * audio) / 300;
-  const length = time(150);
-  const grid = mixGrid(time, 0, 150, length, 5, false);
-  expect(grid).toBeCloseTo(time(150) - time(145), 10);
-  expect(grid).toBeLessThan((length * 5) / 150);
+it.each([
+  // The clock at audio `t`, and its time `t` audio ms along, for a rate ramped over 100 ms.
+  ['1 to 0', 1, 0, (t: number) => (t < 100 ? t - (t * t) / 200 : 50)],
+  ['0 to 1', 0, 1, (t: number) => (t < 100 ? (t * t) / 200 : t - 50)],
+])('samples a custom patch at the audio grid through a rate ramp from %s', (_, first, last, at) => {
+  const m = mix<string, Level>(kit({ x: sum() }));
+  const curve = (t: number) => Math.sin(t / 10);
+  m.cue({ patch: patch(1000, (p) => ({ x: curve(p * 1000) }), { writes: ['x'] }), start: 0 });
+  const d = drive(m, { clock: () => 0 });
+  const a = recorder();
+  d.attach('a', { x: a.target });
+  m.rate = first;
+  m.sync(0);
+  m.ramp(last, 100);
+  const reads = vi.spyOn(m, 'project');
+  d.write();
+  // 150 ms at a 5 ms grid is 30 steps.
+  expect(reads.mock.calls.length).toBeLessThan(80);
+  let worst = 0;
+  a.ramps.forEach(({ value, time }) => {
+    worst = Math.max(worst, Math.abs(value - curve(at(time * 1000))));
+  });
+  expect(worst).toBeLessThan(0.04);
+  expect(a.ramps.length).toBeGreaterThan(20);
 });
 
 it('refuses multiple attachments to one audio target until it is released', () => {

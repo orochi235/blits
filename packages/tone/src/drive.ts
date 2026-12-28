@@ -1,4 +1,14 @@
-import type { Bend, BookedHit, Kit, Marked, Mix, NumberChannel, Taken } from '@msb235/blits';
+import type {
+  Bend,
+  BookedHit,
+  Kit,
+  Marked,
+  Mix,
+  NumberChannel,
+  Run,
+  Taken,
+  Trace,
+} from '@msb235/blits';
 import {
   dbToGain,
   gainToDb,
@@ -10,7 +20,7 @@ import {
   type ToneAudioNode,
 } from 'tone';
 import { Attempts } from './attempts.js';
-import { forwardEnd, mixGrid } from './clock-window.js';
+import { forwardEnd, join, pieces } from './clock-window.js';
 import { begin, forget, gainSpace, hold as holdAt, ramp, set } from './held.js';
 import { lines } from './lines.js';
 import { createSound, type Host, type Sound, type WireOptions, wire } from './sound.js';
@@ -264,15 +274,26 @@ export function drive<I, O, E = unknown>(
       // Under a ramp of the rate a line in mix time is a curve on the audio clock.
       const steady =
         !moves || Math.abs(raw((start + end) / 2) - (raw(start) + raw(end)) / 2) < STEADY_MS;
-      const trace = moves
+      const length = end - start;
+      const whole = moves
         ? mix.trace(start, end, {
-            grid: mixGrid(time, from, to, end - start, grid, steady),
+            grid: steady ? (length * grid) / (to - from) : length,
             bends: true,
           })
         : mix.trace(start, start);
+      let parts: Trace<I, O>[] | undefined;
+      const runOf = (subject: I, channel: NumberChannel<O>): Run => {
+        const run = whole.of(subject, channel);
+        if (steady || run.exact) return run;
+        // One spacing in mix time cannot suit a clock whose rate varies, so each piece has its own.
+        parts ??= pieces(time, from, to, start, end, grid).map((p) =>
+          mix.trace(p.from, p.to, { grid: p.grid, bends: true }),
+        );
+        return join(parts.map((part) => part.of(subject, channel)));
+      };
       for (const [subject, b] of bound)
         for (const [channel, target, move] of b.targets) {
-          const run = trace.of(subject, channel as NumberChannel<O>);
+          const run = runOf(subject, channel as NumberChannel<O>);
           const decibels = gainSpace(target);
           const parameter = move ?? ((value: number) => value);
           const bends = run.bends ?? [];
@@ -297,7 +318,7 @@ export function drive<I, O, E = unknown>(
             }
             while (next < bends.length && (bends[next] as Bend).index < i - 1) next++;
             const bend = bends[next]?.index === i - 1 ? bends[next] : undefined;
-            if (bend !== undefined || !steady || decibels) {
+            if (bend !== undefined || ((!steady || decibels) && v0 !== value)) {
               const a0 = audio(t0);
               const along = (a: number): number => {
                 const m = steady ? t0 + ((t - t0) * (a - a0)) / (at - a0) : time(a);

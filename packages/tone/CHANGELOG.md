@@ -14,6 +14,8 @@ section here.
 - `cancel` called inside a patch is refused whole. It detached the targets and left the booked notes to play, and a
   second `cancel` did nothing.
 - A `write` some time after a sync, with the mix running back, writes the pose at its own time, not the sync's.
+- A rate ramp that ends in a pause reads a patch of your own about twice per `grid` step at most. One `write` could
+  read it nearly a million times.
 
 ## 0.14.2
 
