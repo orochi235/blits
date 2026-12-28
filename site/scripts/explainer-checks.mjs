@@ -90,7 +90,6 @@ export async function explainerChecks(browser, base) {
       });
 
     await visit('guides/in-order/');
-    assert.notEqual(...(await glowWidths(page.locator('.in-order-badge'))));
     const report = page.locator('.in-order');
     await report.waitFor();
     const accessible = await report.ariaSnapshot();
@@ -275,6 +274,7 @@ export async function explainerChecks(browser, base) {
     );
 
     await visit('guides/in-order/');
+    assert.notEqual(...(await glowWidths(page.locator('.in-order-badge'))));
     const rule = page.locator('.in-order-rule');
     assert.notEqual(
       await style(rule, 'background-color'),
