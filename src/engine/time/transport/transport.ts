@@ -1259,7 +1259,12 @@ export class Transport implements TransportApi {
       members.every(dozing)
     ) {
       this.dozedRamp = { rate, over };
-      for (const m of this.members) m.stir();
+      this.hushed++;
+      try {
+        for (const m of this.members) m.stir();
+      } finally {
+        this.unhush();
+      }
       return;
     }
     // A call the tape plays again sets the rate it recorded; a drive is the host's, never taped. A

@@ -1053,3 +1053,16 @@ it('keeps an empty paused transport awake for a recorded announcement', () => {
   expect(t.replaysAt).toBeGreaterThan(200);
   expect(t.inert).toBe(false);
 });
+
+it('wakes every sleeping mix when a rate listener drops its own mix', () => {
+  const t = transport();
+  const a = mix(ROWS, { transport: t });
+  const b = mix(ROWS, { transport: t });
+  t.sync(0);
+  expect(t.inert).toBe(true);
+  a.onWake(() => t.drop(a));
+  let wakes = 0;
+  b.onWake(() => wakes++);
+  t.rate = 2;
+  expect(wakes).toBe(1);
+});
