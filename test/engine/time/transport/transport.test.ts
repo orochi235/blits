@@ -1040,3 +1040,16 @@ describe('transport membership and frame boundaries', () => {
     expect(h.elapsed).toBe(50);
   });
 });
+
+it('keeps an empty paused transport awake for a recorded announcement', () => {
+  const t = transport({ history: { ms: 1000, tape } }) as Transport;
+  t.rate = 0;
+  t.sync(100);
+  const frame = t.seq;
+  t.sync(200);
+  t.announce('later', { score: 'main' });
+  t.seek({ frame });
+  t.sync(200);
+  expect(t.replaysAt).toBeGreaterThan(200);
+  expect(t.inert).toBe(false);
+});

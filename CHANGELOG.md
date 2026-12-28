@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Keep an empty paused transport awake while a recorded call still needs a frame.
+
 - Custom marks reached after a backward start keep their first forward crossing through later reversals and clock compaction. An owner’s direction counts toward the child’s opening direction.
 
 - Score anchors release expired voices even after the anchored voice has begun playing.
