@@ -71,6 +71,66 @@
    "at": "2026-12-11T19:31:30.527Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2349852,
+   "minutes": 1.4172333333333333,
+   "at": "2026-12-27T15:34:30.211Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.20837139999999998,
+   "minutes": 1.5389333333333335,
+   "at": "2026-12-27T15:36:12.799Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2663521,
+   "minutes": 1.9539,
+   "at": "2026-12-27T15:38:21.720Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.22371999999999997,
+   "minutes": 1.45415,
+   "at": "2026-12-27T15:39:53.436Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.20517909999999998,
+   "minutes": 1.4567166666666667,
+   "at": "2026-12-27T15:41:24.620Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -117,17 +177,18 @@
    "sightings": [
     1,
     2,
-    3,
-    6
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     6
+     3
     ]
-   }
+   },
+   "late": [
+    6
+   ]
   },
   {
    "id": "D3",
@@ -347,13 +408,15 @@
    "sightings": [
     4,
     5,
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
      4,
      5,
-     6
+     6,
+     7
     ]
    }
   },
@@ -436,10 +499,175 @@
      6
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "The drop-verification queue grows without bound over the run when the optional hook that drains it is skipped",
+   "where": "apps/stress/src/scenarios/feed/scenario.ts:191 (release)",
+   "severity": "medium",
+   "scenario": "Drive the feed with repeated `step` calls and finish with `check`, as direct callers can do and the size-ten test does without a per-frame verification call. Every dropped item, including its handle and promise, stays in `dropped` until `check`, so a long run retains items in proportion to total churn. The delayed probe also misses residue that was present only at the drop frame.",
+   "size": "design",
+   "cause": "no bound or fallback drain for pending verification",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The canvas scales rows to storage capacity instead of the occupied feed rows",
+   "where": "apps/stress/src/scenarios/feed/view.ts:20 (draw)",
+   "severity": "medium",
+   "scenario": "Run the feed at size 100 on a 400 px tall canvas. The buffer reserves 4,401 entries including capacity for outgoing voices, but outgoing bars reuse rows in the same list coordinate space. With about 400 live rows, the settled list occupies about 36 px and each bar is about 0.045 px tall. Raising churn squeezes the same live list into a nearly invisible strip.",
+   "fix": [
+    "apps/stress/src/scenarios/feed/scenario.ts"
+   ],
+   "size": "function",
+   "cause": "storage capacity used as layout height",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "High churn sends newly arriving bars into their exit before they have appeared",
+   "where": "apps/stress/src/scenarios/feed/scenario.ts:200 (advance)",
+   "severity": "medium",
+   "scenario": "At size 1000, a frame near the population target starts with about 400 live items and adds about 1,667 new ones. The roughly 1,667 departures then sample the combined pool, so most exits are items cued on that same frame. Their exit envelope runs while the 300 ms entrance opacity is still increasing from zero. Many red outgoing bars therefore brighten into view before disappearing, and most departure samples exercise an interrupted entrance instead of retiring an established row.",
+   "size": "function",
+   "cause": "newly arrived items enter the same-frame departure pool",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A stalled replacement completion promise can pass the final check",
+   "where": "apps/stress/src/scenarios/feed/scenario.ts:182 (release)",
+   "severity": "medium",
+   "scenario": "Reverse the replacement case in apps/stress/test/feed.test.ts so the original done promise fulfills at retirement and the getter exposes a different promise that stays pending once the voice is done. The original's callback clears awaiting, and Promise.all never increments doubled. Check reports success even though the handle now exposes a completion that never resolves.",
+   "size": "function",
+   "cause": "only the original promise has a timeout",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The early-completion check can miss a completion across synchronous steps",
+   "where": "apps/stress/src/scenarios/feed/scenario.ts:151 (hook)",
+   "severity": "low",
+   "scenario": "Combine the already-fulfilled done stub in the early-completion test with the controlled helper's synchronous through loop. After requesting one departure, step through the entire fade in one call before yielding. The callback sees the handle already done and accepts a promise that was fulfilled while the entrance was still frozen. The checker needs to observe per-frame completion before advancing the handle past the evidence.",
+   "size": "design",
+   "cause": "completion is judged from live state after a microtask delay",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Duplicate completions are reported at the end of the grace drain",
+   "where": "apps/stress/src/scenarios/feed/scenario.ts:286 (check)",
+   "severity": "low",
+   "scenario": "Extend the controlled replacement-promise test so both promises fulfill when the departure is dropped. The duplicate is observed around the drop, but the finding points to the final grace frame. Another call to check advances the reported frame again without another duplicate. The recorded frame should identify when the duplicate was observed.",
+   "size": "line",
+   "cause": "duplicate counter stores no observation frame",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Branching after a debug seek can strand restored entrance voices",
+   "where": "apps/stress/src/scenarios/feed/scenario.ts:175 (release)",
+   "severity": "medium",
+   "scenario": "In the browser with the debug panel, let an item finish its departure and be dropped. Seek back to when its entrance was frozen and the item had not departed, then let the next arrival fork the tape. The seek restores the frozen entrance, and the fork cuts off its recorded fade and drop. The item is already gone from both `all` and `leaving`, so neither `depart` nor `release` can retire that voice on the new branch. The restored voice keeps its absent item alive and counts toward the voice budget until the scenario closes. The host list can stay at its current state while the restored voice is retired when playback branches.",
+   "size": "design",
+   "cause": "restored voice lifetime outlives host departure tracking",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Small feed sizes can discard ordinary arrival bursts while the list is below target",
+   "where": "apps/stress/src/scenarios/feed/scenario.ts:200 (advance)",
+   "severity": "low",
+   "scenario": "Run the supported size 0.05 used by the feed test. The target is 20 and the combined capacity is 23. At the start of a frame with 19 live items and four still fading from the last 12 frames, even a sampled batch of one arrival is discarded. Four departures in that window are an ordinary Poisson burst at five departures per second. The frame never applies that arrival even if a fade completes on its sync, so fade occupancy can throttle the benchmark's arrival workload while the live list is below its target.",
+   "size": "design",
+   "cause": "a shared capacity sized from mean fade occupancy caps admission before release",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "lines": 338,
- "reviewAt": "09882188abc673742c5fa4a0be31a19515a264ba",
+ "reviewAt": "948d4518fa0740a0bbdea25bad45c28394464dd0",
  "fixMoves": [
   {
    "run": 125,
@@ -447,6 +675,21 @@
    "from": "d8b31a915a333e45b6325147cd78ab129f6784bb",
    "to": "09882188abc673742c5fa4a0be31a19515a264ba",
    "changed": true
+  },
+  {
+   "run": 378,
+   "after": 6,
+   "from": "09882188abc673742c5fa4a0be31a19515a264ba",
+   "to": "8a4de966ca6464d4cbaad3398ddae72703ac1519",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "8a4de966ca6464d4cbaad3398ddae72703ac1519",
+   "to": "948d4518fa0740a0bbdea25bad45c28394464dd0",
+   "kept": 1
   }
  ]
 }

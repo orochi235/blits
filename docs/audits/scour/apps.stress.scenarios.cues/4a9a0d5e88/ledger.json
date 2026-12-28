@@ -61,6 +61,54 @@
    "at": "2026-12-07T02:27:35.431Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.23477330000000002,
+   "minutes": 1.8172,
+   "at": "2026-12-27T04:41:55.048Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3053437,
+   "minutes": 2.4129666666666667,
+   "at": "2026-12-27T04:44:25.454Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2621636,
+   "minutes": 1.6097166666666665,
+   "at": "2026-12-27T04:46:08.683Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2510278,
+   "minutes": 1.6895166666666668,
+   "at": "2026-12-27T04:47:59.013Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -374,7 +422,220 @@
      5
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "GO leaves superseded BACK voices in the live voice count",
+   "where": "apps/stress/src/scenarios/cues/scenario.ts:108 (go)",
+   "severity": "low",
+   "scenario": "Give cueDesk a manual sheet that plays two cues, presses BACK, then presses GO 750 ms into the 1500 ms crossfade. GO sets the outgoing cue's weight to zero and forgets its handle, so stats().voices still counts the outgoing voices for the remaining 750 ms. The reference clears all old parts on GO, and the scenario immediately retires the other superseded voices.",
+   "size": "function",
+   "cause": "muting a fading voice leaves its lifetime intact",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A short canvas inverts the fixture level bars",
+   "where": "apps/stress/src/scenarios/cues/view.ts:18 (draw)",
+   "severity": "low",
+   "scenario": "Shrink the browser viewport until the stress canvas is 25 CSS pixels tall. The fixed insets put the bottom at 3 and the top at 8, so the fixture backgrounds have negative heights and a higher level grows down from the baseline. The drawing should fit the available height and grow up from the baseline.",
+   "size": "function",
+   "cause": "fixed vertical insets exceed the canvas height",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/cues/view.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "The reference starts a frame-zero GO one frame early",
+   "where": "apps/stress/src/scenarios/cues/model.ts:93 (step)",
+   "severity": "medium",
+   "scenario": "Use the same manual cue sheet shape as the cue desk tests, with one 320 ms cue at hue 100, and schedule its first GO on frame 0. The desk's first sync reads that cue at elapsed 0. The reference timestamps GO at -16.67 ms, expects hue about 5.21 at frame 0, and reports a mismatch on a correct engine.",
+   "size": "line",
+   "cause": "the reference assumes frame zero has a previous sync",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/cues/model.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Holding the cues mix in the panel makes the benchmark report false failures",
+   "where": "apps/stress/src/scenarios/cues/scenario.ts:163 (step)",
+   "severity": "medium",
+   "scenario": "Open the browser benchmark with `?s=cues&panel` and hold the cues mix during its opening GO fade. The panel holds mix time steady, but the browser keeps supplying increasing frame indices and `verify` advances the reference through the fade. The desk records the resulting disagreement as an engine failure and keeps it after the hold is released. A panel hold should allow inspection without invalidating the benchmark's comparisons.",
+   "fix": [
+    "apps/stress/src/main.ts",
+    "apps/stress/src/scenarios/cues/scenario.ts",
+    "apps/stress/src/scenarios/cues/model.ts"
+   ],
+   "size": "design",
+   "cause": "the reference and workload advance on browser frame indices while the panel can independently stop mix time",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Seeking the cue desk loses the recorded manual fader levels",
+   "where": "apps/stress/src/scenarios/cues/scenario.ts:43 (cueDesk)",
+   "severity": "medium",
+   "scenario": "Run the generated show until a group fader has illuminated fixtures, then use the panel timeline to seek to a frame during that fader move. The fader values are external `level()` inputs, and the mix enables tape history without enabling input history. The tape therefore cannot restore the fader level read at the target frame. On fixtures where the preset wins the max blend, the recalled stage should show the fader contribution that was visible at that frame.",
+   "fix": [
+    "apps/stress/src/scenarios/cues/scenario.ts"
+   ],
+   "size": "line",
+   "cause": "input history disabled for the fader weight signals",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 532
+ "lines": 532,
+ "reviewAt": "23f10b916913ce4b04ea5953366f1b600f9e7a86",
+ "fixMoves": [
+  {
+   "run": 108,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+   "to": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "to": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "to": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "to": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "to": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "to": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "to": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "to": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "ff5dfccb2013122cfb12463ce6c8562d5e18db84",
+   "to": "23f10b916913ce4b04ea5953366f1b600f9e7a86",
+   "kept": 1
+  }
+ ]
 }
