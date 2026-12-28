@@ -233,4 +233,31 @@ describe('a function easing’s slope', () => {
     }
     expect(slopeAt((v) => v * v, 0)).not.toBe(0);
   });
+  it('is exactly 0 on a hold and never of a sign the curve does not have, however near the release', () => {
+    for (const p of [1.1, 2, 3])
+      for (const base of [0, 0.25]) {
+        const f = (u: number) => base + 0.5 * Math.max(0, 2 * u - 1) ** p;
+        const mirrored = (u: number) => 1 - f(1 - u);
+        for (const d of [0.3, 9e-5, 7e-5, 5e-5, 3e-5, 1e-5, 1e-6]) {
+          const name = `${p} ${base} ${d}`;
+          expect(slopeAt(f, 0.5 - d), name).toBe(0);
+          expect(slopeAt(f, 0.5 - d, true), name).toBe(0);
+          if (d > 2e-6 || base === 0) {
+            expect(slopeAt(f, 0.5 + d), name).toBeGreaterThan(0);
+            expect(slopeAt(f, 0.5 + d, true), name).toBeGreaterThan(0);
+          }
+          expect(slopeAt(mirrored, 0.5 + d, true), name).toBe(0);
+          // This near the release, a cube's change is lost beside the value.
+          if (d > 2e-6) expect(slopeAt(mirrored, 0.5 - d), name).toBeGreaterThan(0);
+        }
+        // Resting at a point going on, and flat going back.
+        if (p < 3 || base === 0) expect(slopeAt(f, 0.5), `${p} ${base}`).toBeGreaterThan(0);
+        expect(slopeAt(f, 0.5), `${p} ${base}`).toBeLessThan(1e-3);
+        expect(slopeAt(f, 0.5, true), `${p} ${base}`).toBe(0);
+      }
+    // At the top of a hump the curve goes down on both sides.
+    const hump = (u: number) => Math.sin(u * Math.PI);
+    expect(slopeAt(hump, 0.5)).toBeCloseTo(0, 3);
+    expect(slopeAt(hump, 0.5 - 1e-5)).toBeCloseTo(Math.PI ** 2 * 1e-5, 6);
+  });
 });

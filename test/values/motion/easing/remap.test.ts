@@ -423,6 +423,25 @@ it('tells an owner standing still by the side its clock runs on to, under a func
   }
 });
 
+it('has an owner’s children stand to the end of a hold, and never run back off it, under a smooth release', () => {
+  for (const p of [2, 3]) {
+    const r = remapFor(
+      { window: [0, 1000], curve: (u) => (2 * Math.max(0, u - 0.5)) ** p },
+      0,
+      true,
+    );
+    for (const t of [499.91, 499.95, 499.99]) {
+      expect([childSpeed(r, t), childStands(r, t, false)], `${p} ${t}`).toEqual([0, true]);
+      expect([childSpeed(r, t, true), childStands(r, t, true)], `${p} ${t}`).toEqual([0, true]);
+    }
+    for (const t of [500, 500.01, 500.05]) {
+      expect(childSpeed(r, t), `${p} ${t}`).toBeGreaterThan(0);
+      expect(childStands(r, t, false), `${p} ${t}`).toBe(false);
+    }
+    expect(childStands(r, 500, true)).toBe(true);
+  }
+});
+
 const leaping = {
   steps: { steps: 2 },
   'a function': (u: number) => (u >= 1 ? 1 : u >= 0.5 ? 0.5 : 0),

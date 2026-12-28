@@ -234,8 +234,9 @@ const resting = (change: number): number => Math.sign(change) * Number.EPSILON;
 
 /**
  * A plain function's slope at `u`, read on the side it runs on to alone. Two readings a span apart
- * agree where the curve is smooth between; where they don't, a corner or a jump is there, and nearer
- * ones miss it. One still there at the nearest is a jump at `u`, left out for the slope past it.
+ * agree where the curve is smooth between; where they don't, or would give a sign neither has, a corner
+ * or a jump is there, and nearer ones miss it. One still there at the nearest is a jump at `u`, left
+ * out for the slope past it.
  */
 function sideSlope(c: Curve, u: number, back: boolean): number {
   let way = u >= 1 || (back && u > 0) ? -1 : 1;
@@ -243,6 +244,11 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
   const room = way > 0 ? 1 - u : u;
   const start = c(u);
   let whole = Number.NaN;
+  let last = Number.NaN;
+  let change = 0;
+  // Whether every span so far was slower than the one outside it, by no less than the first was.
+  let shrinks = true;
+  let ratio = 0;
   for (let span = SPAN; ; span /= 100) {
     const far = u + way * Math.min(span, room);
     const mid = u + (far - u) / 2;
@@ -250,14 +256,34 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
     const end = c(far);
     const first = (half - start) / (mid - u);
     const second = (end - half) / (far - mid);
-    if (Math.abs(first - second) <= 0.01 * (1 + Math.abs(first))) {
-      const slope = (3 * first - second) / 2;
-      return (slope === 0 ? first : slope) + 0;
+    if (first === 0 && second === 0) {
+      // Too near to read a curve resting here at a value its change is lost beside, though it shows
+      // further out.
+      const lost = span <= 1.5e-8 && Math.abs(change) * 1e-4 < Number.EPSILON * Math.abs(start);
+      return lost ? resting(change * way) + 0 : 0;
     }
-    if (Number.isNaN(whole)) whole = (end - start) / (far - u);
+    const slope = (3 * first - second) / 2;
+    if (
+      first !== 0 &&
+      second !== 0 &&
+      (slope * first > 0 || slope * second > 0) &&
+      Math.abs(first - second) <= 0.01 * (1 + Math.abs(first))
+    )
+      return slope;
+    const over = (end - start) / (far - u);
+    if (Number.isNaN(whole)) whole = over;
+    else {
+      const now = over / last;
+      shrinks &&= now > 0 && now < 0.99 && (ratio === 0 || now <= 1.01 * ratio);
+      if (ratio === 0) ratio = now;
+    }
+    last = over;
+    change = end - start;
+    if (span > NEAREST * 1.5) continue;
+    if (first === 0 && !(shrinks && start !== 0)) return 0;
     // A vertical curve never agrees either, but goes on rising past the first reading.
-    if (span <= NEAREST * 1.5)
-      return Math.abs(second) <= 0.01 * Math.abs(first) ? second + 0 : whole;
+    if (Math.abs(second) <= 0.01 * Math.abs(first)) return second + 0;
+    return shrinks ? resting(whole) : whole;
   }
 }
 

@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **An owner remapped by a smooth function stands still to the end of a hold.** Just before the release its children's clock read as
+  running back, so `describe` and a child waiting on it said it moved.
+
 - **A voice remapped by a Bézier reads the speed it leaves a vertical point at.** Where the curve turned back there, its velocity had
   one sign both ways, wrong for one of them.
 
