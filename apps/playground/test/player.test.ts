@@ -187,6 +187,24 @@ describe('Player', () => {
     expect(p.livened).toBe(true);
   });
 
+  it('leaves live status alone when a completed voice cannot take a change', () => {
+    const finite = compOf([
+      voice({
+        id: 'finite',
+        patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { glow: 1 } }] },
+      }),
+    ]);
+    const p = new Player((listed) => compile(finite, subjects, { listed }), subjects);
+    play(p, 500);
+    expect(p.handleOf('finite')?.state).toBe('done');
+    const act = vi.fn();
+    p.live('finite', act);
+    p.liveRate('finite', 0.5);
+    expect(act).not.toHaveBeenCalled();
+    expect(p.livened).toBe(false);
+    expect(p.liveAhead).toBe(false);
+  });
+
   it('steps back to a retained frame and falls back to an interval after a jump', () => {
     const p = player();
     p.sync(0);
