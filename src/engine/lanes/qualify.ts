@@ -79,13 +79,29 @@ export function qualify(
   return { channels, voices: laned };
 }
 
-export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
+/** Consumes qualification touches only after the pass can be retried safely. */
+export function qualifyLanes<I, O>(lanes: Lanes<I, O>, version: number): void {
+  const touched = lanes.touched;
+  lanes.touched = [];
+  try {
+    const incremental = !Number.isNaN(lanes.qualifiedVersion) && touched.length > 0;
+    lanes.qualifiedVersion = version;
+    if (!incremental || !retouch(lanes, touched)) {
+      lanes.qualifiedVersion = version;
+      requalify(lanes, touched);
+    }
+  } catch (error) {
+    lanes.qualifiedVersion = Number.NaN;
+    lanes.filledVersion = Number.NaN;
+    for (const voice of touched) lanes.touched.push(voice);
+    throw error;
+  }
+}
+
+function requalify<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[]): void {
   flush(lanes);
   const host = lanes.host;
-  lanes.qualifiedVersion = version;
   lanes.filledVersion = Number.NaN;
-  const touched = lanes.touched.slice();
-  lanes.touched.length = 0;
   // An owner writes nothing and no fold meets it, so it neither takes a lane nor keeps one whole.
   const present: Voice<I, O>[] = [];
   for (const v of host.voices) {
@@ -213,15 +229,8 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
     compactSparse(lanes);
     return;
   }
-  // The rebuild keeps each row's last sample, which runs its easing: worked out while the crowds still
-  // stand, so one that throws leaves the next read to qualify again.
-  try {
-    for (const c of lanes.crowds) fixRows(c);
-  } catch (error) {
-    lanes.qualifiedVersion = Number.NaN;
-    lanes.touched.push(...touched);
-    throw error;
-  }
+  // Work out the old samples while the crowds and their channels still stand.
+  for (const c of lanes.crowds) fixRows(c);
   lanes.laned = [];
   lanes.copier = null;
   lanes.bySlot = host.channels.map(() => undefined);
@@ -370,19 +379,13 @@ export function open<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): number {
  * change the array-call heuristic also qualifies again.
  * A crowd a quarter empty rows is compacted.
  */
-export function retouch<I, O>(lanes: Lanes<I, O>): boolean {
-  const touched = byId(lanes.touched);
-  lanes.touched = [];
+function retouch<I, O>(lanes: Lanes<I, O>, touched: Voice<I, O>[]): boolean {
+  byId(touched);
   let kept = 0;
   for (let i = 0; i < touched.length; i++)
     if (i === 0 || touched[i] !== touched[i - 1]) touched[kept++] = touched[i] as Voice<I, O>;
   touched.length = kept;
-  // The qualify a false answer calls takes up every touched voice, crowd rows starting included.
-  const qualify = (): false => {
-    lanes.touched = touched;
-    return false;
-  };
-  if (retiredWriters(lanes, touched)) return qualify();
+  if (retiredWriters(lanes, touched)) return false;
   const left: Voice<I, O>[] = [];
   for (const v of touched) {
     const known = v.id <= lanes.known;
@@ -399,16 +402,16 @@ export function retouch<I, O>(lanes: Lanes<I, O>): boolean {
     if (v.state === 'done' && !known) continue;
     const lane = lanes.byId.get(v.id);
     if (lane !== undefined) {
-      if (!relane(lanes, lane)) return qualify();
+      if (!relane(lanes, lane)) return false;
       continue;
     }
     if (v.state === 'done') {
-      if (v.spec.role !== undefined) return qualify();
+      if (v.spec.role !== undefined) return false;
       left.push(v);
       continue;
     }
     // A role's members are on lanes together or not at all, so one joining may move the others.
-    if (v.spec.role !== undefined) return qualify();
+    if (v.spec.role !== undefined) return false;
     const laned = v.slots.some((slot) => lanes.bySlot[slot] !== undefined);
     const why = whyOff(lanes, v);
     const fits = why === undefined;
@@ -420,12 +423,12 @@ export function retouch<I, O>(lanes: Lanes<I, O>): boolean {
       continue;
     }
     if (known || !fits || !laned || v.slots.some((slot) => lanes.bySlot[slot] === undefined))
-      return qualify();
+      return false;
     if (crowdable(v)) join(lanes, v, undefined, undefined, lanes.crowds);
     else enlane(lanes, v);
     holdBall(lanes, v);
   }
-  if (left.length > 0 && !settleLeft(lanes, left)) return qualify();
+  if (left.length > 0 && !settleLeft(lanes, left)) return false;
   compactSparse(lanes);
   // As a qualify leaving nothing on lanes: no fill comes to let go of what the last probes held.
   if (lanes.lanes.length === 0 && lanes.crowds.every((c) => c.dead === c.size)) lanes.subjects = [];
@@ -605,29 +608,29 @@ function relane<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): boolean {
 
 /** Hands a voice back to the general path, with the weights `weightOf` reports kept on its records. */
 function leave<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
-  if (lane.idle) wake(lanes, lane);
   // A retired voice reports no weight, so only a motion's samples are left to settle.
   const done = lane.voice.state === 'done';
   if (!done || lane.motion !== undefined)
     for (let p = 0; p < lane.list.length; p++) {
       const rec = lane.records[p];
       const slot = lane.list[p] as number;
+      if (lane.motion !== undefined) {
+        if (rec !== undefined) settle(lanes, lane, p, slot, rec);
+        else lane.fix(p);
+      }
       const w = done ? undefined : lanes.reported(lane, slot);
       if (rec !== undefined && w !== undefined) {
         if (lane.voice.sharing) weighAt(lane.voice, slot, w, lanes.cap);
         else rec.weight = w;
       }
-      if (rec !== undefined && lane.motion !== undefined) settle(lanes, lane, p, slot, rec);
     }
+  if (lane.idle) wake(lanes, lane);
   const run = lane.motion;
   if (run !== undefined) {
     const watching = lanes.motionLanes.get(run);
-    if (watching?.delete(lane)) {
-      for (let p = 0; p < lane.list.length; p++) lane.fix(p);
-      if (watching.size === 0) {
-        lanes.motionLanes.delete(run);
-        if (!lanes.motionSeats.has(run)) run.unwatchLanes(lanes);
-      }
+    if (watching?.delete(lane) && watching.size === 0) {
+      lanes.motionLanes.delete(run);
+      if (!lanes.motionSeats.has(run)) run.unwatchLanes(lanes);
     }
   }
   lane.voice.laned = false;

@@ -50,7 +50,7 @@ import { type Copier, copy } from './pull/copyout.js';
 import { Early } from './pull/early.js';
 import { fold, foldDelta, foldInto, foldRun, gate, gather, unplain } from './pull/gather.js';
 import type { Column } from './pull/layout.js';
-import { requalify, retouch } from './qualify.js';
+import { qualifyLanes } from './qualify.js';
 import {
   alone,
   forget,
@@ -405,17 +405,13 @@ export class Lanes<I, O> implements Watcher<I> {
     // Past a qualify that stands, the mix's version moves when a voice over every subject comes,
     // goes, starts or stops waiting, each of which touches it, or stops sharing one record, which
     // moves no voice on or off a lane: so with voices touched it is a set of touches.
-    if (this.qualifiedVersion !== version) {
-      if (!Number.isNaN(this.qualifiedVersion) && this.touched.length > 0 && retouch(this))
-        this.qualifiedVersion = version;
-      else requalify(this, version);
-    } else if (this.touched.length > 0 && !retouch(this)) requalify(this, version);
+    if (this.qualifiedVersion !== version || this.touched.length > 0) qualifyLanes(this, version);
     if (this.laned.length === 0) return Begin.GENERAL;
     if (!this.current(now, version)) {
       fillAll(this, now, version);
       // A patch call in that fill made kept state, which took its voice off its lane: fill without it.
       if (this.qualifiedVersion !== version) {
-        requalify(this, version);
+        qualifyLanes(this, version);
         if (this.laned.length === 0) return Begin.GENERAL;
         fillAll(this, now, version);
       }

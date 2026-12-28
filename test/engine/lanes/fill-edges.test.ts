@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { kit, mul, sum, vec } from '../../../src/engine/fold/channels.js';
-import { Row } from '../../../src/engine/lanes/lane.js';
+import { Per, Row } from '../../../src/engine/lanes/lane.js';
 import { Owed } from '../../../src/engine/lanes/subjects/owed.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
@@ -1047,4 +1047,64 @@ it('folds a bare tween into the current buffer after a nested probe grows it', (
   m.sync(30);
   expect(m.probe(parts[0] as Part).x).toBeCloseTo(30);
   expect(m.lanes?.cap).toBeGreaterThan(64);
+});
+
+it.each([
+  'lane retirement',
+  'lane requalification',
+  'crowd retirement',
+  'crowd requalification',
+] as const)('retries qualification after a throwing %s', (kind) => {
+  const { m, parts, read } = scene(true);
+  const first = parts[0] as Part;
+  let failing = false;
+  const motion = tween('x', { from: 0, to: 100, ms: 100, ease: 'linear' });
+  m.cue({
+    patch: motion,
+    ...(kind.startsWith('crowd') ? { subjects: [first] } : {}),
+  });
+  m.cue({ patch: keys(100, [{ at: 0, delta: { x: 1 } }]) });
+  for (const t of [0, 10, 20, 30]) read(t);
+  const lanes = m.lanes;
+  if (lanes === null) throw new Error('missing lanes');
+  const voice = m.cued[0];
+  if (voice === undefined) throw new Error('missing voice');
+  const seat = lanes.seatFor(voice);
+  const position = seat ? seat.crowd : lanes.byId.get(voice.id);
+  if (position === undefined) throw new Error('missing position');
+  const fix = position.fix.bind(position);
+  position.fix = (p) => {
+    if (failing) {
+      failing = false;
+      throw new Error('retirement easing failed');
+    }
+    fix(p);
+  };
+  const idle = m.chain(first).slot * Per.SLOT + Per.IDLE;
+  const idleBefore = lanes.per[idle] as number;
+  if (seat !== undefined) {
+    seat.crowd.idle = true;
+    lanes.per[idle] = idleBefore + 1;
+  }
+  if (kind !== 'lane requalification') {
+    voice.state = 'done';
+    lanes.touch(voice);
+  }
+  if (kind === 'lane requalification')
+    m.cue({
+      subjects: [first],
+      patch: patch<Part, Pose>(100, () => ({ x: 3 }), { writes: ['x'], state: () => 0 }),
+    });
+  if (kind === 'crowd requalification') {
+    lanes.qualifiedVersion = Number.NaN;
+  }
+  failing = true;
+  expect(() => lanes.begin(m.sampled, m.version)).toThrow('retirement easing failed');
+  expect(lanes.qualifiedVersion).toBeNaN();
+  if (seat !== undefined) expect(lanes.per[idle]).toBe(idleBefore + 1);
+  lanes.begin(m.sampled, m.version);
+  if (seat !== undefined) expect(lanes.per[idle]).toBe(idleBefore);
+  const run = voice.motion as NonNullable<typeof voice.motion>;
+  expect(m.lanes?.motionSeats.has(run)).toBe(false);
+  expect(m.lanes?.motionLanes.has(run)).toBe(false);
 });
