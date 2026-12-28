@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- A `Panel` whose source throws as it subscribes, as a `wireSource` over a wire that is down does, is let go of with the error. The source
+  held on to it for as long as the source lived.
 - Refreshing a `wireSource` empties the panel until the page answers. It kept the last page's mixes, plots and clock controls, and a page
   whose mix had the same id could be offered the scrub range of the one before.
 - A seek or a press of the pick button that the source throws on, as a `Wire` over a socket still connecting does, leaves the scrub bar and the

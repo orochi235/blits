@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import type { Command, HoldInfo, MixInfo, Source } from '../protocol.js';
+import type { Command, Event, HoldInfo, MixInfo, Source } from '../protocol.js';
 import { Samples } from '../store.js';
 import { ask, disarm, follow, heard, leave, unarmed } from './arm.js';
 import { Clock, GridSelect, RateSelect, steppable, useScrub } from './Clock.js';
@@ -118,7 +118,15 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       observe(initial.hold);
     };
     anew();
-    const off = source.subscribe((e) => {
+    let off = () => {};
+    const stop = () => {
+      off();
+      unfollow();
+      if (queued !== 0) cancelAnimationFrame(queued);
+      // Last: another subscriber can throw from it.
+      leave(source, viewer);
+    };
+    const hear = (e: Event) => {
       if (e.kind === 'picked') {
         // The samples of another pick are not this one's, whether or not a reset follows.
         if (e.mix !== mix || e.subject !== subject) samples.current.reset();
@@ -153,14 +161,15 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         if (e.kind === 'arming') heard(source, e);
         dispatch(e);
       }
-    });
-    return () => {
-      off();
-      unfollow();
-      if (queued !== 0) cancelAnimationFrame(queued);
-      // Last: another subscriber can throw from it.
-      leave(source, viewer);
     };
+    try {
+      off = source.subscribe(hear);
+    } catch (error) {
+      // React runs no cleanup of an effect that threw.
+      stop();
+      throw error;
+    }
+    return stop;
   }, [source, observe, viewer]);
 
   const send = (command: Command) => {
