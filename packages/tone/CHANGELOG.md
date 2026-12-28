@@ -13,6 +13,7 @@ section here.
 - Making a driver no longer adds a seek listener to the mix, which one refused inside a patch left behind.
 - `cancel` called inside a patch is refused whole. It detached the targets and left the booked notes to play, and a
   second `cancel` did nothing.
+- A `write` some time after a sync, with the mix running back, writes the pose at its own time, not the sync's.
 
 ## 0.14.2
 

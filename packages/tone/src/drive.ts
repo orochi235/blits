@@ -251,8 +251,13 @@ export function drive<I, O, E = unknown>(
       from = held * 1000;
       const time = (audio: number): number => mix.time(stamp + audio - est);
       const to = forwardEnd(time, from, Math.max(from, est + ahead));
-      const start = Math.max(now, time(from));
-      const end = Math.max(start, time(to));
+      const reached = time(from);
+      const rounding = 16 * Number.EPSILON * Math.max(1, Math.abs(stamp), from, Math.abs(now));
+      // Running back, a write after the sync is behind the mix, and is the one pose there. Forward,
+      // rounding alone can put it behind, where a trace knows no shapes.
+      const back = reached < now - rounding;
+      const start = back ? reached : Math.max(now, reached);
+      const end = back ? start : Math.max(start, time(to));
       const moves = end > start;
       const raw = (t: number): number => est + mix.when(t) - stamp;
       const audio = (t: number): number => (moves ? Math.min(to, Math.max(from, raw(t))) : from);

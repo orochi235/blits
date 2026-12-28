@@ -1,4 +1,4 @@
-import { keys, kit, last, mix, patch, sum, wave } from '@msb235/blits';
+import { keys, kit, last, type Mix, mix, patch, sum, wave } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import { mixGrid } from '../src/clock-window.js';
@@ -382,3 +382,35 @@ it.each([true, false])('sizes a decibel sine from its excursion with convert=%s'
   expect(Math.min(...a.ramps.map((r) => r.value))).toBeLessThan(-11.9);
   expect(a.ramps.length).toBeLessThan(1000);
 });
+
+it.each([
+  ['at a steady rate', backward, 490],
+  // 10 ms into a turn from -1 to 1 over 40 ms, the clock has gone back 7.5.
+  ['on its way to turning forward', turning, 492.5],
+] as const)(
+  'writes the pose of its own time when it comes after a sync running back %s',
+  (_, back, x) => {
+    const m = mix<string, Level>(kit({ x: sum() }), { history: { ms: 2000, tape } });
+    m.cue({ patch: patch(1000, (p) => ({ x: p * 1000 }), { writes: ['x'] }), start: 0 });
+    m.sync(0);
+    m.sync(500);
+    back(m);
+    let clock = 0;
+    const d = drive(m, { clock: () => clock });
+    const a = recorder();
+    d.attach('a', { x: a.target });
+    m.sync(500);
+    clock = 0.01;
+    d.write();
+    expect(a.calls).toEqual([`set ${x} @10`]);
+  },
+);
+
+function backward(m: Mix<string, Level>) {
+  m.rate = -1;
+}
+
+function turning(m: Mix<string, Level>) {
+  m.rate = -1;
+  m.ramp(1, 40);
+}
