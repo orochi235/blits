@@ -200,8 +200,7 @@ export function valueBelow(c: Curve, u: number): number {
   } else if (data?.[0] === CURVES.steps && u > 0) {
     const n = data[1] as number;
     const k = Math.round(u * n);
-    if (k / n === u)
-      return (k - 1 + (data[2] as number)) / (n + (data[3] as number));
+    if (k / n === u) return (k - 1 + (data[2] as number)) / (n + (data[3] as number));
   }
   return c(u);
 }

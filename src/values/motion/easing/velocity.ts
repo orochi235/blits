@@ -147,7 +147,11 @@ function fnRead<I, O>(
   if (!mix.aims(voice, subject) || held?.reaches === false) return undefined;
   const now = nowFor(mix, voice);
   let raw = at ?? frameOf(mix, voice, subject, true);
-  const first = at === undefined && handoff && (Number.isNaN(raw) || (raw < 0 && !voice.beginless)) && unframed(mix, voice, subject);
+  const first =
+    at === undefined &&
+    handoff &&
+    (Number.isNaN(raw) || (raw < 0 && !voice.beginless)) &&
+    unframed(mix, voice, subject);
   if (first) raw = voice.elapsedAt(now);
   else if (patch.state !== undefined && (held === undefined || unmet(held))) return undefined;
   if (Number.isNaN(raw)) return undefined;
@@ -184,7 +188,9 @@ function fnRead<I, O>(
     lastWeight(mix, voice, subject) ?? weightAhead(mix, voice, subject, lag, keep, state);
   stateFrom(setting, state);
   setting.lag = lag;
-  const sampled = patch.at(phase, subject, setting as never)[channel as never];
+  const sampled = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
+    channel
+  ];
   if (!isValue(sampled)) return undefined;
   // Copied now: the patch may write its velocity into the same array.
   const value = typeof sampled === 'number' ? sampled : [...sampled];
@@ -196,13 +202,17 @@ function fnRead<I, O>(
   if (seam || leavingSource !== source) {
     setting.elapsed = leavingSource;
     if (seam) setting.pass--;
-    const other = patch.at(leaving, subject, setting as never)[channel as never];
+    const other = (
+      patch.at(leaving, subject, setting as never) as Partial<Record<keyof O, unknown>>
+    )[channel];
     if (Array.isArray(value) && Array.isArray(other)) {
       rotations = rotationsOf(mix.kit[channel] as Channel<unknown>);
       if (rotations.length > 0) rotation = [...other];
     }
   }
-  const rate = (velocity.call(patch, leaving, subject, setting as never) as Partial<Record<keyof O, Value>>)[channel];
+  const rate = (
+    velocity.call(patch, leaving, subject, setting as never) as Partial<Record<keyof O, Value>>
+  )[channel];
   if (rate === undefined) return undefined;
   if (typeof rate === 'number') return { value, velocity: rate * speed };
   const scaled = rate.map((r) => r * speed);

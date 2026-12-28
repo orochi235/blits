@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import { slew } from '../src/engine/mix/signals/follow.js';
+import { reading } from '../src/engine/mix/signals/reading.js';
 import { transport } from '../src/engine/time/transport/transport.js';
 import type { Voice } from '../src/engine/voice/voice.js';
 import { setting } from '../src/testing.js';
@@ -798,32 +799,41 @@ it('reads the predecessor from a retarget’s own duration callback', () => {
   expect(measured).toEqual([9, 10, 11]);
 });
 
-it.each([false, true])('releases a retarget again after a nested sample commits its predecessor (older: %s)', (older) => {
-  const subject = {};
-  let armed = false;
-  const sample = (elapsed: number) => p.at(0, subject, setting({ elapsed })).x;
-  const p = tween<object, { x: number }>('x', {
-    from: 0,
-    to: 100,
-    ease: 'linear',
-    ms: () => {
-      if (armed) {
-        armed = false;
-        p.set(subject, 50, 100);
-        expect(sample(150)).toBeCloseTo(52.5);
+it.each([false, true])(
+  'releases a retarget again after a nested sample commits its predecessor (older: %s)',
+  (older) => {
+    const subject = {};
+    let armed = false;
+    const sample = (elapsed: number) => p.at(0, subject, setting({ elapsed })).x;
+    const p = tween<object, { x: number }>('x', {
+      from: 0,
+      to: 100,
+      ease: 'linear',
+      ms: () => {
+        if (armed) {
+          armed = false;
+          p.set(subject, 50, 100);
+          expect(sample(150)).toBeCloseTo(52.5);
+        }
+        return 1000;
+      },
+    });
+    const horizon = reading.horizon;
+    if (older) reading.horizon = Number.NEGATIVE_INFINITY;
+    try {
+      sample(0);
+      if (older) {
+        p.to(subject, 150, 300);
+        sample(300);
       }
-      return 1000;
-    },
-  });
-  sample(0);
-  if (older) {
-    p.to(subject, 150, 300);
-    sample(300);
-  }
-  p.to(subject, 200, 200);
-  armed = true;
-  expect(sample(200)).toBeCloseTo(55);
-});
+      p.to(subject, 200, 200);
+      armed = true;
+      expect(sample(200)).toBeCloseTo(55);
+    } finally {
+      reading.horizon = horizon;
+    }
+  },
+);
 
 describe('an easing asked by a motion patch’s own read', () => {
   it.each(['cue', 'seek', 'rate', 'to'])('may not change a mix that plays it: %s', (call) => {

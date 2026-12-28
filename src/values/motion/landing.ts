@@ -34,8 +34,11 @@ export function motionLanded<I>(
       const earlier = motion.playing(s, t);
       if (
         t < earlier.at ||
-        !(tween ? tweenArrived(motion, earlier, t, end) : motion.evaluateSegment(earlier, t, xs, vs))
-      ) return false;
+        !(tween
+          ? tweenArrived(motion, earlier, t, end)
+          : motion.evaluateSegment(earlier, t, xs, vs))
+      )
+        return false;
     } else if (tween) {
       const x = b + RunField.X0;
       const u = progress(t, since, runs[b + RunField.MS] as number);
@@ -75,12 +78,20 @@ export function motionLandsIn<I>(
     }
     const flags = runs[motion.base(s) + RunField.FLAGS] as number;
     if (flags & RunFlag.PENDING) return 0;
-    const left = segmentLandsIn(motion, motion.playing(s, t), t);
-    if (Number.isNaN(left)) return 0;
     const latest = runs[motion.base(s) + RunField.AT] as number;
-    const older = motion.older?.[s];
-    const next = latest <= t ? undefined : older?.[lastIndex(older, t, true, 0) + 1];
-    const untilChange = latest > t ? (next?.at ?? latest) - t : Number.POSITIVE_INFINITY;
+    const older = t < latest ? motion.older?.[s] : undefined;
+    let segment: Segment;
+    let untilChange = Number.POSITIVE_INFINITY;
+    if (older === undefined) segment = motion.latest(s);
+    else {
+      const from = older[0]?.change === undefined ? 1 : 0;
+      const i = lastIndex(older, t, true, from);
+      segment = (older[i] ?? older[0]) as Segment;
+      const next = older[Math.max(from, i + 1)];
+      untilChange = (next?.at ?? latest) - t;
+    }
+    const left = segmentLandsIn(motion, segment, t);
+    if (Number.isNaN(left)) return 0;
     most = Math.max(most, Math.min(left, untilChange));
   }
   return most;

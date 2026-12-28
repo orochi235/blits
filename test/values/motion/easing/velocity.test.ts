@@ -5,6 +5,7 @@ import { standingAt } from '../../../../src/engine/history/tape/project.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
 import type { Easing, Handle, Mix, Patch } from '../../../../src/index.js';
+import { quat } from '../../../../src/values/geometry/rotation.js';
 import { readOf } from '../../../../src/values/motion/easing/velocity.js';
 import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
@@ -904,6 +905,54 @@ describe('a function patch at an edge its clock runs back from', () => {
     frame(m, 301, a, b);
     expect(h.read(a)).toEqual({ value: 0, velocity: 0 });
   });
+});
+
+it('prepares the entering pass’s keep entries at a backward loop seam', () => {
+  const key = {};
+  const subject = { id: 'seam' };
+  const m = mix<Part, Pose>(K);
+  const moving = patch<Part, Pose>(
+    1000,
+    (u, _s, { keep }) => {
+      keep(key, () => ({ rate: 0 })).rate = 200 * u;
+      return { x: 100 * u * u };
+    },
+    {
+      writes: ['x'],
+      velocity: (_u, _s, { keep }) => ({ x: keep(key, () => ({ rate: 0 })).rate }),
+    },
+  );
+  m.sync(0);
+  const h = m.cue({ patch: moving, loop: true, rate: -1, seek: 1000 });
+  m.probe(subject);
+  expect(h.read(subject)).toEqual({ value: 0, velocity: 200 });
+});
+
+it('expresses the entering quaternion velocity at the rotation shown at a backward seam', () => {
+  type Rotation = { q: number[] };
+  const m = mix<Part, Rotation>(kit<Rotation>({ q: quat() as never }));
+  const subject = { id: 'spin' };
+  const halfTurn = Math.PI / 2;
+  const moving = patch<Part, Rotation>(
+    1000,
+    (u) => ({
+      q: [Math.sin(halfTurn * u), 0, 0, Math.cos(halfTurn * u)],
+    }),
+    {
+      writes: ['q'],
+      velocity: (u) => ({
+        q: [halfTurn * Math.cos(halfTurn * u), 0, 0, -halfTurn * Math.sin(halfTurn * u)],
+      }),
+    },
+  );
+  m.sync(0);
+  const h = m.cue({ patch: moving, loop: true, rate: -1, seek: 1000, tags: ['spin'] });
+  m.probe(subject);
+  const reading = h.read(subject);
+  expect(reading?.value).toEqual([0, 0, 0, 1]);
+  expect((reading?.velocity as number[] | undefined)?.[0]).toBeCloseTo(halfTurn);
+  const rate = m.velocity(subject, { channel: 'q', tag: 'spin' }) as number[];
+  expect(rate[0]).toBeCloseTo(-halfTurn);
 });
 
 it('reads the velocity of the side a backward remap enters at a jump', () => {

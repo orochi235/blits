@@ -81,7 +81,7 @@ export function dueBy(
     if (a !== undefined && a <= t) due.push({ a, change });
   }
   // Waking requeues each sleeping change after the changes already booked for that time.
-  due.sort((p, q) => {
+  return due.sort((p, q) => {
     const heldP = retimed?.has(p.change) === true;
     const heldQ = retimed?.has(q.change) === true;
     return (
@@ -92,9 +92,6 @@ export function dueBy(
         : wakeOrder(p.change, q.change))
     );
   });
-  const blocked = due.findIndex(({ change }) => releasing.has(change));
-  if (blocked >= 0) due.length = blocked;
-  return due;
 }
 
 /** `seg`, at the wake `retimed` moves the change that released it to. */
@@ -118,6 +115,7 @@ export function land<I>(
 ): Segment {
   for (let k = from; k < due.length; k++) {
     const { a, change } = due[k] as Due;
+    if (releasing.has(change)) break;
     const seg = motions.applied(subject, playingIn(chain, a), change, a);
     insertStretch(motions, subject, chain, seg);
   }

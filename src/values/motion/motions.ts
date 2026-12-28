@@ -1278,8 +1278,8 @@ export class Motions<I> {
       const a = change.at ?? change.firstAt;
       if (a === undefined || Number.isNaN(a)) continue;
       // One landing before the stretch it plays reshapes the run, which takes `peekStretch` to read.
-      if (!(a <= t) || a < seg.at) return undefined;
       if (releasing.has(change)) break;
+      if (!(a <= t) || a < seg.at) return undefined;
       seg = this.applied(subject, seg, change, a);
     }
     return seg;

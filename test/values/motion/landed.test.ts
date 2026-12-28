@@ -215,7 +215,7 @@ describe('landing queries through clock and subject changes', () => {
     const h = m.cue({
       patch: spring('x', { from: 0, to: 1 }),
       subjects: [a, b],
-      stagger: (subject) => subject === b ? 100 : 0,
+      stagger: (subject) => (subject === b ? 100 : 0),
     });
     m.probe(b);
     m.sync(150);
@@ -287,16 +287,19 @@ describe('landing queries through clock and subject changes', () => {
     ['linear plateau', { linear: [0, 1, 1] }, 0, 75, 10, true],
     ['rounded step', { steps: 3, jump: 'start' } as const, 0, 100 * (2 / 3), 20 / 3, false],
     ['stationary tween', 'linear' as const, 10, 25, 10, true],
-  ] as const)('reports landing from the sampled stretch for %s', (_name, ease, from, time, value, landed) => {
-    const m = mix<Part, Pose>(K);
-    m.sync(0);
-    const h = m.cue({ patch: tween('x', { from, to: 10, ms: 100, ease }), subjects: [a] });
-    m.probe(a);
-    m.sync(time);
-    expect(m.probe(a).x).toBeCloseTo(value);
-    expect(h.landed).toBe(landed);
-    if (landed) expect(h.landsIn).toBe(0);
-  });
+  ] as const)(
+    'reports landing from the sampled stretch for %s',
+    (_name, ease, from, time, value, landed) => {
+      const m = mix<Part, Pose>(K);
+      m.sync(0);
+      const h = m.cue({ patch: tween('x', { from, to: 10, ms: 100, ease }), subjects: [a] });
+      m.probe(a);
+      m.sync(time);
+      expect(m.probe(a).x).toBeCloseTo(value);
+      expect(h.landed).toBe(landed);
+      if (landed) expect(h.landsIn).toBe(0);
+    },
+  );
 
   it('lands at the final plateau of steps with jump-start', () => {
     const m = mix<Part, Pose>(K);

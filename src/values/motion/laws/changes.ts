@@ -147,6 +147,7 @@ export function peekStretch<I>(
     let k = 0;
     for (; k < due.length && (due[k] as Due).a >= seg.at; k++) {
       const { a, change } = due[k] as Due;
+      if (releasing.has(change)) return seg;
       seg = motions.applied(subject, seg, change, a);
     }
     // One landing before the stretch playing at `t` reshapes the run from there on.
@@ -452,14 +453,18 @@ export function insert<I>(this: Motions<I>, s: number, seg: Segment): boolean {
   // Do not replace the run or consume the queued change before every release succeeds.
   const revision = this.revisions[s];
   const chain = [...(list ?? []), now];
-  if (!insertStretch(
-    this,
-    this.numbers.subject(s),
-    chain,
-    seg,
-    !this.alone || reading.horizon !== Number.POSITIVE_INFINITY,
-    true,
-  ) || this.revisions[s] !== revision) return false;
+  if (
+    !insertStretch(
+      this,
+      this.numbers.subject(s),
+      chain,
+      seg,
+      !this.alone || reading.horizon !== Number.POSITIVE_INFINITY,
+      true,
+    ) ||
+    this.revisions[s] !== revision
+  )
+    return false;
   const last = chain.pop() as Segment;
   if (chain.length > 0) {
     this.older ??= [];
