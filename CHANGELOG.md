@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU ink keys preserve which stop supplies the hue when chroma is near the gray cutoff.
+
 - GPU motion rows preserve the side of a half-turn cut for an angle held at its release or goal.
 
 - Cached GPU kernels respect device buffer limits, including development overflow flags when reused in production.

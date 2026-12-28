@@ -1,6 +1,6 @@
 import type { Patch } from '../../types.js';
 import { asColor } from '../../values/color/blend-modes.js';
-import { lchPair } from '../../values/color/lch.js';
+import { GRAY, lchPair } from '../../values/color/lch.js';
 import { shortWay } from '../../values/geometry/turns.js';
 import { CURVE_WIDTH } from '../../values/motion/easing/easing.js';
 import { builtOf } from '../../values/motion/patch.js';
@@ -140,7 +140,9 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
       if (pair !== undefined) {
         const current = hueStop(stop, code);
         if (prior !== undefined) lchPair(prior, 0, current, 0, pair);
-        values.push(Math.sign((pair[6] as number) - (pair[2] as number)));
+        const sense = Math.sign((pair[6] as number) - (pair[2] as number));
+        const gray = Number((pair[1] as number) < GRAY) + 2 * Number((pair[5] as number) < GRAY);
+        values.push(4 * gray + sense);
         prior = current;
       }
     }

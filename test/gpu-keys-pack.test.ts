@@ -7,11 +7,13 @@ import { codeFor } from '../src/gpu/wgsl/channels.js';
 import {
   type Channel,
   type Easing,
+  ink,
   keys,
   kit,
   last,
   min,
   mix,
+  overlay,
   spring,
   sum,
   tween,
@@ -420,4 +422,17 @@ it('keeps a proven vector on the CPU after its member gains a custom lerp', () =
   expect(codeFor(ch as Channel<unknown>)).toBeDefined();
   axis.lerp = (a, b, u) => a + (b - a) * u * u;
   expect(codeFor(ch as Channel<unknown>)).toBeUndefined();
+});
+
+it.each([false, true])('packs which ink stop lends its hue (reverse %s)', (reverse) => {
+  const inkCode = codeOf(ink(overlay()) as Channel<unknown>);
+  const gray = [0.6, 0.000099999999, 0, 1];
+  const colored = [0.6, 0, 0.1, 1];
+  const p = keys<unknown, { c: number[] }>(1000, [
+    { at: 0, delta: { c: reverse ? colored : gray } },
+    { at: 1, delta: { c: reverse ? gray : colored } },
+  ]);
+  const got = packOf(p, new Map([['c', inkCode]]));
+  if (got === undefined || !('values' in got)) throw new Error('not packed');
+  expect(got.values.at(-1)).toBe(reverse ? 8 : 4);
 });

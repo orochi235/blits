@@ -349,13 +349,15 @@ export function freeTravel(
   x: string,
   y: string,
   u: string,
-  hue: string | undefined,
+  hue: string | null | undefined,
   add: boolean,
 ): string {
   const value =
     hue === undefined
       ? `blits_lerp_free(${x}, ${y}, ${u})`
-      : `blits_lerp_lch(blits_free_as_color(${x}), blits_free_as_color(${y}), ${u}, ${hue})`;
+      : hue === null
+        ? `blits_lerp_lch(blits_free_as_color(${x}), blits_free_as_color(${y}), ${u})`
+        : `blits_lerp_lch_key(blits_free_as_color(${x}), blits_free_as_color(${y}), ${u}, ${hue})`;
   const way = add ? `blits_add_travel(${x}, ${y}, ${value}, ${u})` : value;
   return `blits_free_end(${x}, ${y}, ${way}, ${u})`;
 }
@@ -402,7 +404,7 @@ function travel(
         ...(rule.op === 'sum' ? [ADD_TRAVEL_WGSL] : []),
         ...(rule.round ? [LERP_LCH_WGSL] : []),
       ],
-      lerpAll: freeTravel('x', 'y', 'u', rule.round ? '0.0' : undefined, rule.op === 'sum'),
+      lerpAll: freeTravel('x', 'y', 'u', rule.round ? null : undefined, rule.op === 'sum'),
       ...(rule.round ? { keyHue: 'free' } : {}),
     };
   if (rule.round === false)
@@ -413,7 +415,7 @@ function travel(
   if (rule.round === true)
     return {
       helpers: [LINEAR_WGSL, LERP_LCH_WGSL],
-      lerpAll: 'blits_lerp_lch(x, y, u, 0.0)',
+      lerpAll: 'blits_lerp_lch(x, y, u)',
       keyHue: 'held',
     };
   return { helpers: LINEAR_WGSL };
