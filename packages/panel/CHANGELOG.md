@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- The color strip keeps the newest swatch visible when the playhead is in its pixel column.
+
 - The color strip paints samples in time order during reverse playback and keeps right-edge samples inside the final pixel column.
 
 - `ChannelPlot` and the color strip draw no playhead where it is outside the span they show. They pinned it to the nearer edge,

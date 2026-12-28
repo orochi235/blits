@@ -23,6 +23,7 @@ const CSS = `
 .bp-strip-label { font-family: var(--wzl-font-ui); font-size: var(--wzl-font-size-xs); color: var(--wzl-fg-muted); }
 .bp-strip-check-a { fill: var(--wzl-surface-sunken); }
 .bp-strip-check-b { fill: var(--wzl-border); }
+.bp-strip svg { overflow: visible; }
 .bp-strip-playhead { stroke: var(--wzl-danger); stroke-width: 1; }
 .bp-strip-layer-label { font-family: var(--wzl-font-ui); font-size: 8px; fill: var(--wzl-fg-muted); }
 `;
@@ -104,7 +105,10 @@ export function ColorStrip({
   const visible = cellsOf(times, colors, x, width);
   const layers = visible.reduce((n, cell) => Math.max(n, cell.colors.length - 1), 0);
   const height = SHOWN + layers * (LAYER + GAP);
-  const px = inSpan(playhead, [xMin, xMax]) ? x(playhead) : null;
+  const at = inSpan(playhead, [xMin, xMax]) ? x(playhead) : null;
+  const last = visible.at(-1);
+  const px =
+    at !== null && last !== undefined && at >= last.x0 && at <= last.x1 ? last.x1 + 0.5 : at;
   const row = (j: number) =>
     j === 0 ? { y: 0, h: SHOWN } : { y: SHOWN + (j - 1) * (LAYER + GAP) + GAP, h: LAYER };
   const bands = Array.from({ length: layers + 1 }, (_, j) => ({

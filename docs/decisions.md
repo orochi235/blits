@@ -1117,3 +1117,6 @@ permits and drops samples with the smallest changes first, starting with redunda
 ## Live playback controls occupy their own layout space
 
 The controls sit above the demo output and can wrap as the viewport narrows or text grows. While playing, the pause hint reserves the same space whether the window is focused or blurred, so switching focus does not move the artwork.
+
+- **The color strip keeps its newest swatch visible.** A playhead over its final color cell moves to
+  the pixel immediately after it, including past the right edge when the swatch ends there.

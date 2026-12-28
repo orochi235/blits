@@ -311,3 +311,23 @@ it('sets the rightmost sample in the last partial pixel', () => {
     expect(cells.at(-1)).toEqual({ x0: Math.floor(width), x1: width, colors: ['blue'] });
   }
 });
+
+it('leaves the latest color visible underneath the playhead time', () => {
+  const line = (time: number, playhead: number) =>
+    parse(
+      renderToStaticMarkup(
+        createElement(ColorStrip, {
+          label: 'x',
+          times: [0, time],
+          colors: [['red'], ['blue']],
+          range: [0, 640],
+          playhead,
+        }),
+      ),
+    )
+      .querySelector('.bp-strip-playhead')
+      ?.getAttribute('x1');
+  expect(line(321, 321)).toBe('161.5');
+  expect(line(640, 640)).toBe('320.5');
+  expect(line(321, 100)).toBe('50');
+});
