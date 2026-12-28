@@ -241,6 +241,9 @@
 
   .live .picker-strip button[aria-pressed='true'] {
     border-color: Highlight;
-    outline: 1px solid Highlight;
+  }
+
+  .live .picker-strip button[aria-pressed='true']:focus-visible {
+    outline-offset: -3px;
   }
 }
